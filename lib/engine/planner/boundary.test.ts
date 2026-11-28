@@ -9,7 +9,7 @@
 // so the check has one owner. The population is globbed from git, never listed.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { execSync } from 'node:child_process'
 
 /**
@@ -28,6 +28,7 @@ const ALLOWED = [
   '@/lib/plan/weekdayOverrunNote', // weekdayBudgetFor — one owner shared with the note
   '@/lib/plan/days',               // the Day type
   '@/lib/plan/paceBands',          // the PaceGuide type
+  '@/lib/plan/longRunTimeCap',     // §9/§40's long-run TIME cap — single owner, LONG-RUN-TIME-CAP-OWNER-01
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {
@@ -49,9 +50,16 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
       const src = readFileSync(join(process.cwd(), m), 'utf8')
       const imports = Array.from(src.matchAll(/^\s*import[^;]*?from\s+'([^']+)'/gm)).map(x => x[1])
       expect(imports.length, `${m}: no imports read — this file would pass vacuously`).toBeGreaterThan(0)
-      for (const i of imports) {
+      for (const raw of imports) {
+        // 🔴 A RELATIVE IMPORT USED TO EVADE THIS ARM ENTIRELY (code review, B4i). The test matched
+        // `@/lib/(plan|coaching)/…` only, so `'../../plan/ruleEngine'` — a perfectly ordinary
+        // spelling, and relative imports are already normal INSIDE L3 — reached the old engine with
+        // nothing to say about it. Normalise to the alias form first, then judge.
+        const i = raw.startsWith('.')
+          ? '@/' + resolve(dirname(join(process.cwd(), m)), raw).slice(process.cwd().length + 1)
+          : raw
         if (/^@\/lib\/(plan|coaching)\//.test(i) && !(ALLOWED as readonly string[]).includes(i)) {
-          offenders.push(`${m} → ${i}`)
+          offenders.push(`${m} → ${raw}${raw === i ? '' : ` (resolves to ${i})`}`)
         }
       }
     }

@@ -283,7 +283,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/composeBlocks.ts` | **L3: the block planner** — `composeBlocks`, the single owner of a race plan's phase table and of §97's `shortOnRamp` predicate (B4a; § L3 below) and `getPhaseForWeek`, the phase table's reader, moved in B4b |
 | `lib/engine/planner/coachNotes.ts` | **L3: the coach-note writer** — `appendCoachNote`, `firstActiveSession`, V3's estimated-HR propagation, V7's taper rationale (B4h; § L3 below) |
 | `lib/engine/planner/peakStepBacks.ts` | **L3: the peak step-back passes** — §47's step-back re-clamp, §80's delivered-volume step-back (B4g; § L3 below) |
-| `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f; § L3 below) |
+| `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f), and §4's repeat ceiling, **the only pass that can RAISE a long run** (B4i); § L3 below |
+| `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below) |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1110,6 +1111,78 @@ file the population could not see. `git add` fixed it, and the arm was right bot
 owner's own `export function appendCoachNote` satisfies any pattern a rival would. Its population is
 `ruleEngine.ts` + L3, so a rival in `invariants.ts` passes — falsified, stays green, and that is the
 right boundary: L5 is required to derive independently, so an accessor of its own there is doctrine.
+
+#### B4i: the taper's delivered depth and §4's long-run repeat ceiling (`ADR027-B4I-TAPER-DEPTH`)
+
+§6 Amendment 2's delivered-taper re-anchor becomes `lib/engine/planner/taperDepth.ts`; §4's repeat
+ceiling joins the four cap passes in `longRunCaps.ts`, because it is one — **the only pass that can
+RAISE a long run**, reading §52's ratio and §6 Am. 1's taper ceiling as settled bounds. Both call
+sites unchanged. `verify:parity` IDENTICAL over 6,210.
+
+✅ **AND PARITY IS GENUINE EVIDENCE FOR BOTH, with the figures to say so:** 📐 `applyTaperDeliveredDepth`
+reaches its loop on **100% of 9,182 generated plans** and §4 records an adjustment on **1,030
+(11.2%)**. Bodies byte-identical to `HEAD`, proven by extraction and comparison — **except one line,
+named rather than quietly dropped:** `const distKey = raceDistanceKey(raceDistanceKm)` was dead
+*before* the move and was the only consumer of that import; both removed. Not the `race_pace_pct`
+case, which was a ratified VALUE read by nothing; this is an unused local.
+
+🔴 **THE REMAINING COUNT WAS WRONG, AND IT WAS MINE.** B4g and B4h both reported *"8 of the 10
+post-passes remain"* and then *"6 remain"*. 📐 Enumerated from the call region instead of from a
+list: there are **ELEVEN**, and `applyRacePaceSegmentDuration` (71 lines) appeared in no list I had
+written. **Seven remained before this brick, five after it.** Measured dependencies at the same time,
+which is what makes the next bricks orderable rather than guessed:
+
+| Pass | Lines | Blocked on |
+|---|---|---|
+| `applyV2Vo2MaxOnsetTiming` | 208 | nothing |
+| `applyRacePaceSegmentDuration` | 71 | nothing |
+| `applyV5StimulusProgression` | 85 | `bandOrZoneTable`, `runnerBand` |
+| `applyV1VolumeQualityStimulusSplit` | 52 | `flattenIntroducingWeek`, `reanchorWeekAfterTrim` |
+| `protectCrossWeekRaceEve` | 47 | `DAY_INDEX`, `shakeoutSession` |
+
+⚠️ **`exactWeekKm` IS A FOURTH WEEK-KM ACCUMULATOR AND IT STAYS.** The engine has four:
+`deliveredVolume.sumWeeklyKm` (the owner), `verifyPlan.deliveredKm` and `invariants.ts`'s inline
+total (both L5 deriving independently, which is doctrine), and this one. It differs twice — **it does
+not round**, which is deliberate and documented (the invariant checking this pass measures unrounded,
+and a producer and its checker must agree on the unit, D-16), and **it does not exclude
+`type: 'race'` sessions**, which is undocumented and nothing says was chosen. 📐 Latent: **0 of 9,182
+plans have a non-race week holding a `type: 'race'` session**, and the pass filters race WEEKS out
+before calling it. Filed `TAPER-DEPTH-EXACT-WEEK-KM-01`; gated as a census of four, each named.
+
+🔴 **I WROTE THE SAME HOLLOW ARM B4h SHIPPED, HOURS AFTER FIXING IT.** The "the engine must still
+CALL this pass" assertion read `engineCode`, which **contains the owner**, whose own
+`export function <fn>(` line matches `<fn>\(` — so it passed with **both call sites deleted**. It
+reads `ruleEngine.ts` alone now, pins one call each, and was falsified by deleting the call site.
+⚠️ **Knowing a trap and avoiding it are different acts**, and the gap between them was one wave.
+
+✅ **AND ARCH-ENG-001 HAD A HOLE A RELATIVE IMPORT WALKED THROUGH.** The offender test matched
+`@/lib/(plan|coaching)/…` specifiers only, so `'../../plan/ruleEngine'` — an ordinary spelling, and
+relative imports are already normal inside L3 — reached the old engine with nothing to say about it.
+Specifiers are resolved to the alias form before judging, and the failure names both spellings.
+Falsified in both forms. ⚠️ Pre-existing, and it was the arm four hand-typed copies were consolidated
+into: **consolidating a check does not widen what it can see.**
+
+🔴 **AND THE BIGGEST FINDING OF THE BRICK IS NOT ABOUT THE BRICK: EVERY ADR-027 WAVE HAS BEEN
+SHRINKING THE SWEEPS THAT GLOB `lib/plan` BY HAND.** 📐 **1,206 lines deleted from
+`lib/plan/ruleEngine.ts` across B4a–B4i**, all of it landing in `lib/engine/planner/`, which was in
+no hand-written population. ⚠️ **A sweep whose population shrinks reports CLEANER, never redder** —
+so nothing fails and nothing warns. Two were blind: `hardcodedUnits.test.ts` (📐 **28 hits in
+`lib/engine/` it had never opened**, none of them new debt — 26 are L5's ports of files already
+exempt as violation messages, 2 are comparison keys) and `prescribedFieldsRendered.test.ts`, the gate
+whose subject is *"the engine writes it, so something must render it"* (📐 `long_run_hrs` **6 → 10**
+writer files, `weekly_km` 40 → 50, `distance_km` 66 → 78; **verdicts unchanged at 8/8 both ways — the
+population was wrong, not yet the answers**).
+🔑 **The falsification is the finding:** on the RESERVED arm, a planted `fueling_protocol:` producer
+in `lib/engine/planner/` fires with the widened glob and **passes 8/8 GREEN with the old one** —
+`run_walk_strategy`, invisible for three days while its invariant stayed green, in its new home.
+⚠️ **Only one moved line revealed it, and only because it carried registered debt.** A *fix* fires
+that same arm, and a move is not a fix. ✅ Gated by `lib/engine/stranglerPopulation.test.ts`, filed
+and closed as `STRANGLER-SWEEP-POPULATION-01`. ⚠️ **The remaining four sweeps that mention `lib/plan`
+glob `lib` whole and followed the code unaided — the right pattern was already here.**
+
+🔑 **`longRunTimeCap` was added to the boundary allow-list, which that file calls a decision.** It is
+§9/§40's single owner (`LONG-RUN-TIME-CAP-OWNER-01`) and V4 was the second of three hand-written
+copies, so reading the owner is the whole point; a local re-derivation is falsified as a case.
 
 ### L5: the independent verifier (B3 step 2)
 

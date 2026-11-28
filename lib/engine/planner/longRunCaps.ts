@@ -33,6 +33,9 @@
 // is harder than it is costs a brick rather than a correction.
 
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+// ADR-027 B4i — §9/§40's long-run TIME cap, from its single owner. It was the second of three
+// hand-written copies (`LONG-RUN-TIME-CAP-OWNER-01`), so V4 reads the owner and never re-derives.
+import { longRunTimeCapMins } from '@/lib/plan/longRunTimeCap'
 import { isLongRun } from '@/lib/plan/sessionRole'
 // ⚠️ `sessionKm` is deliberately NOT imported: the comment at the §45 site warns against using
 // that converter here, and importing it unused invited exactly that. Found by code review.
@@ -41,9 +44,11 @@ import { longRunOf, longRunSessionOf, computeLongRunHrs } from './longRunAccess'
 import { sumWeeklyKm } from './deliveredVolume'
 import type { Day } from '@/lib/plan/days'
 import type { PaceGuide } from '@/lib/plan/paceBands'
+import type { GeneratorInput } from '@/types/plan'
 import type { Phase, Session, Week } from '@/types/plan'
 import type { GeneratorPhase as PhaseType } from '@/types/plan'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
+import type { RuleAdjustment } from '@/types/plan'
 
 /**
  * §6 Amendment 1 — cap each taper week's long run at the peak phase's long run.
@@ -368,5 +373,177 @@ export function applyLongRunProgressionCap(weeks: Week[], pace: PaceGuide, floor
       curr.weekly_km = sumWeeklyKm(curr.sessions, pace)
       curr.long_run_hrs = computeLongRunHrs(curr.sessions, pace)
     }
+  }
+}
+
+// ─── ADR-027 B4i (ADR027-B4I-TAPER-DEPTH) ────────────────────────────────────────────────────────
+// §4's long-run repeat ceiling joins the four cap passes above, because it IS one: it is the only
+// pass that can RAISE a long run, and §6 Am. 1 / §52 are the two ceilings it must not cross — both
+// already owned here. 📐 It fires on **1,030 of 9,182 generated plans (11.2%)**, so parity means
+// something for it. Keeping it in a module of its own would have put the §52 ratio cap and the §6
+// Am. 1 taper ceiling in two places, which is the defect this layer exists to remove.
+//
+// ⚠️ IT RUNS AFTER ALL FIVE CALLS THE ORDER NOTE AT THE TOP OF THIS FILE ENUMERATES, and that
+// note did not say so until code review. V4 is the only pass here that can RAISE a long run,
+// so it is the one for which "after the caps" is load-bearing rather than incidental: it reads
+// the §52 ratio and the §6 Am. 1 taper ceiling as already-settled bounds.
+// 🔻 ONE LINE IS NOT BYTE-IDENTICAL TO THE PRE-MOVE BODY, STATED RATHER THAN QUIETLY DROPPED:
+// `const distKey = raceDistanceKey(raceDistanceKm)` was dead BEFORE the move (verified against
+// `HEAD`) and was the only consumer of the `raceDistanceKey` import. Both removed. Not the
+// `race_pace_pct` case — that was a ratified VALUE read by nothing; this is an unused local.
+
+// V4 — long run distance must not repeat identically across more than
+// LR_MAX_CONSECUTIVE_REPEATS non-deload weeks. Walks the plan, tracks runs of
+// identical LR distance through non-deload weeks, and increments by
+// LR_REPEAT_INCREMENT_KM on the third (and subsequent) consecutive week.
+// Capped per race-distance multiplier so we don't push a 10K plan to a 25km
+// long run by accident.
+//
+// Deload weeks reset the counter (they intentionally drop) and are themselves
+// never modified. Race week is excluded.
+export function applyV4LongRunRepeatCeiling(
+  weeks: Week[],
+  input: GeneratorInput,
+  pace: PaceGuide,
+  adjustments: RuleAdjustment[],
+): void {
+  const raceDistanceKm = input.race_distance_km
+  const incrementKm = GENERATION_CONFIG.LR_REPEAT_INCREMENT_KM
+  const maxRepeats  = GENERATION_CONFIG.LR_MAX_CONSECUTIVE_REPEATS
+  const cap = raceDistanceKm <= 21
+    ? raceDistanceKm * GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_SHORT
+    : raceDistanceKm * GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_LONG
+  const precision = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+
+  // Time-based absolute cap (§9 + §40's 5K finish-goal tightening), from its single
+  // owner — this was the second of three hand-written copies (LONG-RUN-TIME-CAP-OWNER-01).
+  const timeCapMins: number = longRunTimeCapMins(input)
+
+  // §52 long-run-as-fraction-of-weekly cap — V4 must not push LR above this
+  // ratio. Mirrors LONG_RUN_MAX_PCT_OF_WEEKLY (60%).
+  const lrMaxPctOfWeekly = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+
+  // Streak state: tracks the last-seen non-deload LR distance and how many
+  // consecutive non-deload weeks have carried that exact distance.
+  let streakDist: number | null = null
+  let streakCount = 0
+  const incrementedWeeks: number[] = []
+
+  for (let i = 0; i < weeks.length; i++) {
+    const w = weeks[i]
+    if (w.type === 'race') continue
+    // §6 Am.1 / LR-TAPER-BUMP-01 (Coaching Board 2026-10-09) — V4 may only
+    // increment in the phases its OWN rationale names. It previously iterated
+    // every week and skipped only deloads, so it incremented TAPER long runs,
+    // which §6 Amendment 1 forbids: "a taper week's long run MUST NOT exceed the
+    // longest long run of the peak phase".
+    //
+    // ⚠️ `continue` WITHOUT resetting the streak, and the honest note is that
+    // this is a NO-OP TODAY: no eligible phase follows the taper (race is also
+    // excluded), so nothing downstream can observe the difference. Falsified —
+    // making this arm reset the streak leaves every test green. Preserving the
+    // streak is the behaviour that would still be right if a post-taper eligible
+    // phase ever existed; it is a choice, not a proven requirement, and it is
+    // recorded as one rather than defended with a reason the code cannot show.
+    if (!GENERATION_CONFIG.LR_REPEAT_ELIGIBLE_PHASES.includes(w.phase ?? '')) continue
+
+    if (w.type === 'deload') {
+      // Deload resets the streak — the post-deload week starts fresh.
+      streakDist = null
+      streakCount = 0
+      continue
+    }
+    const lr = longRunOf(w)
+    // ⚠️ READS THE SESSION'S SIZE, NOT ITS `distance_km` FIELD (V4-ANCHOR-01,
+    // 2026-09-19). This gate was `lr.session.distance_km == null`, and a
+    // session is anchored EITHER by distance OR by duration — beginners and
+    // ultra runners get duration-anchored long runs (§79/§80, time on feet),
+    // so `distance_km` is null and V4 reset the streak and moved on. The rule
+    // it enforces is written "LR_MAX_CONSECUTIVE_REPEATS non-deload weeks",
+    // not "distance-anchored weeks", and it had never once run on the cohort
+    // the founder ranks first.
+    //
+    // Measured before the fix: the duration-anchored exit was **81% of every
+    // exit V4 took** — 17,268 skips against 380 fires on a 1-in-7 sample of
+    // the cohort grid.
+    //
+    // ⚠️ AND THE OBVIOUS CONCLUSION FROM THAT NUMBER IS WRONG, so it is
+    // recorded here rather than left for someone to re-derive. 81% of exits
+    // sounds like most of the repeats; it is not. Plans carrying 3+ identical
+    // consecutive long runs measured **30.3% duration-anchored against 30.4%
+    // distance-anchored before the fix — indistinguishable** — because where
+    // V4 already ran it was being blocked by the §40/§9 time cap and the
+    // long-run ceiling anyway. After the fix the duration-anchored rate moves
+    // **30.3% -> 27.8%**, distance-anchored unchanged at 30.4%.
+    //
+    // So this is a CORRECTNESS fix — a rule now applies to the cohort it
+    // always claimed to cover — and buys 2.5pp, not the 81% the exit counter
+    // suggests. **The residual 27.8% is V4 being weak everywhere, which is a
+    // separate coaching-level question and is NOT fixed here.**
+    //
+    // Third occurrence of this exact class: LR-CAP-BLIND-01 (§45's cap) and
+    // SESSION-KM-01/02 are the same `distance_km`-shaped hole.
+    const lrKm = lr ? sessionKmSelfPaced(lr.session) : null
+    if (!lr || lrKm == null) {
+      streakDist = null
+      streakCount = 0
+      continue
+    }
+    const dist = lrKm
+    if (streakDist != null && Math.abs(dist - streakDist) < 0.05) {
+      streakCount++
+      if (streakCount > maxRepeats) {
+        // Increment this week's LR. The streak's tracked distance also
+        // advances so subsequent weeks compare against the new floor.
+        const proposed = dist + incrementKm
+        const newKm = Math.min(
+          Math.round(proposed / precision) * precision,
+          Math.floor(cap / precision) * precision,
+        )
+        if (newKm <= dist + 0.01) continue  // capped out; no-op
+
+        // Safety guards — V4 must not break other invariants. If applying
+        // the increment would breach any of these, skip this week (the
+        // repeat continues, but no other rule fires).
+        const newWeekly = w.weekly_km + (newKm - dist)
+        const newLrMins = newKm * pace.minPerKmEasy
+        if (newLrMins > timeCapMins) continue                      // §40/§9 absolute time cap
+        if (newKm / newWeekly > lrMaxPctOfWeekly + 0.005) continue // §52 LR/weekly cap (0.005 tolerance for rounding)
+        // S9-RATIO-MINUTES-01 — an increment must lengthen the run ON THE AXIS IT
+        // USES. `dist` is self-paced (the session's own pace band) and the new
+        // minutes are priced at the plan's easy pace, so on a duration-anchored
+        // long run the "increment" could come out SHORTER: measured 420 → 416 min
+        // on a 100K plan, which then sat under §9's ratio beside a 336-min easy run.
+        if (lr.session.distance_km == null && lr.session.duration_mins != null
+            && dur(newKm, pace.minPerKmEasy) <= lr.session.duration_mins) continue
+
+        // WRITE BACK TO THE ANCHOR THE SESSION ACTUALLY USES — the same
+        // correction, and the same wording, as §45's cap at
+        // `applyLongRunProgressionCap`. Setting `distance_km` on a
+        // duration-anchored session would flip a beginner's card from minutes
+        // to kilometres and break §79/§80's metric contract.
+        if (lr.session.distance_km != null) {
+          lr.session.distance_km = newKm
+        }
+        lr.session.duration_mins = dur(newKm, pace.minPerKmEasy)
+        w.weekly_km = sumWeeklyKm(w.sessions, pace)
+        w.long_run_hrs = computeLongRunHrs(w.sessions, pace)
+        streakDist = newKm
+        streakCount = 1  // fresh streak so the increment doesn't fire again next week
+        incrementedWeeks.push(w.n)
+      }
+    } else {
+      streakDist = dist
+      streakCount = 1
+    }
+  }
+
+  if (incrementedWeeks.length > 0) {
+    adjustments.push({
+      rule:           'V4-long-run-repeat-ceiling',
+      violation:      `Long run distance repeated identically across more than ${maxRepeats} consecutive non-deload weeks.`,
+      resolution:     `Incremented long run by ${incrementKm} km on weeks ${incrementedWeeks.join(', ')} (capped at race × ${raceDistanceKm <= 21 ? GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_SHORT : GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_LONG}).`,
+      weeks_affected: incrementedWeeks,
+    })
   }
 }

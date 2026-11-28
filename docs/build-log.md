@@ -6,6 +6,79 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-28 — ADR027-B4I-TAPER-DEPTH: I finally counted the thing I'd been reporting all day
+
+Fourth post-pass group. The taper's delivered-depth re-anchor gets its own module; the long-run
+repeat ceiling joins the four cap passes, because it is one — it's the only pass in the engine that
+can make a long run *longer*, and the two ceilings it mustn't cross already live there. Parity
+identical, and this time it means something: the taper pass runs on every plan, the repeat ceiling
+fires on eleven per cent of them.
+
+**The embarrassing bit first.** All day I'd been reporting "eight of the ten post-passes left", then
+"six left". Both numbers came from a list I was carrying in my head rather than from the code. This
+morning I finally enumerated them from the call site: there are **eleven**, and one of them —
+seventy-one lines of race-pace segment timing — appeared in no list I had ever written down. Seven
+were left, not six. I corrected it in the four places the wrong number had been published.
+
+While I was there I measured each remaining pass's dependencies, which is the part that actually
+helps: two can move with nothing else, three need a named helper moved first. That turns the next few
+bricks from guesswork into a queue.
+
+**And I wrote the same hollow test I'd fixed four hours earlier.** The arm was supposed to assert the
+engine still *calls* these passes. It searched the whole engine — including the file that now *owns*
+them, whose own `export function` line matches the same pattern as a call. So the check passed with
+both call sites deleted. Exactly the defect review caught in the previous brick, written again by me,
+in the same session, in a file I created to avoid it. Knowing a trap and not falling into it turn out
+to be two separate skills.
+
+**Then a hole in the guard I'd been trusting most.** The layer-boundary check — the one I'd
+consolidated from four inconsistent copies a few bricks ago and been quietly pleased about — only
+recognised imports written in the `@/lib/...` form. A plain relative import of the old engine walked
+straight past it, and relative imports are completely normal inside that directory. Consolidating a
+check doesn't widen what it can see; it just makes one place to not look.
+
+**And then the thing that actually matters, which I only found because of a coincidence.**
+
+One of the lines I moved happened to be on a debt register — a string that bakes "km" into it, logged
+years ago as acceptable. The register is keyed by file path, so the move made the entry stale and a
+test went red. Fine: re-path it, count unchanged, done. Except re-pathing it didn't fix the test,
+which is when I looked properly at the scanner.
+
+`lib/engine/` was not in its population. At all. Never had been.
+
+Every brick in this rebuild deletes from one file in `lib/plan` and writes to `lib/engine` — twelve
+hundred lines so far — and that sweep globs its directories by hand. So I have spent this whole
+rebuild quietly moving code out from under it, brick by brick, and **a check whose population shrinks
+reports cleaner, not redder.** Nothing fails. Nothing warns. The only reason I found out is that one
+of a thousand moved lines happened to be a registered site, and a *fix* would have fired the same
+alarm as a *move*.
+
+I checked the others. One more was blind, and it's the one whose entire job is "if the engine writes
+a field, something must show it to the runner". Every field it tracks had writer files it couldn't
+see — the long-run duration was six of ten. Its answers were all still correct today, which is the
+honest version: the population was wrong, the verdicts weren't yet.
+
+To prove the fix mattered I planted a producer for a *reserved* field — one the gate is supposed to
+catch the instant anything writes it — inside the new directory. With the widened glob it fires. With
+the old one it passes, eight of eight green. That exact defect shipped here once before and was
+invisible for three days under a green invariant.
+
+So it's gated now: no sweep may glob the old directory by name without also globing the new one.
+**And the gate cried wolf four times before it was right** — it matched a filename in an exemption
+table, judged a directory name by the character after it, read a `git ls-files` out of a *comment*
+(flagging the very file it had just fixed), and finally defeated me with a regex, because the thing
+I was trying to parse was JavaScript. It uses a scanner. There's a suite elsewhere in this repo that
+reached the same conclusion about the same problem, and I didn't think to read it first.
+
+**One honest deviation from "byte-identical".** The repeat-ceiling pass had a dead variable in it,
+and the only reason one of its imports existed was to feed that dead variable. Both deleted. I'd
+rather say that out loud than let "byte-identical" quietly mean "byte-identical except where I tidied
+up".
+
+Five post-passes left.
+
+---
+
 ## 2026-11-28 — ADR027-B4H-COACH-NOTES: two writers, one cap, two different answers
 
 Third post-pass group, and the smallest so far: the thing that appends a coach note, the thing that
@@ -56,6 +129,8 @@ right both times; the input wasn't.
 
 Eight of the ten post-passes left, less the two I just took: six.
 
+**Both of those numbers are wrong** — see B4i, where I finally enumerated them from the call region instead of from a list I was carrying. There are eleven, not ten, and seven were left, not six.
+
 ---
 
 ## 2026-11-28 — ADR027-B4G-PEAK-STEPBACKS: the gates followed the code for the first time
@@ -84,7 +159,7 @@ dependencies before beginning: both call helpers still private to the old engine
 callers — the same precondition that made yesterday's accessor brick necessary. So the helpers are
 their own brick, and I know it before writing anything rather than three edits in.
 
-Eight of the ten post-passes left.
+Eight of the ten post-passes left. *(Wrong: eleven, and nine. Counted properly in B4i.)*
 
 ---
 

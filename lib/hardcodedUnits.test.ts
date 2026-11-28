@@ -151,6 +151,17 @@ const DEVELOPER_FACING_FILES: ReadonlySet<string> = new Set([
   'lib/plan/baseBuildValidate.ts',   //  7 — §116 base-build validator messages
   'lib/plan/planQuality.ts',         //  6 — audit objection `detail` strings
   'lib/plan/useCaseEnvelope.ts',     //  1 — the measurement grid's case label
+  // 🔴 ADR-027's L5, added 2026-11-28 WITH the population that first made them visible. These are
+  // the ports of the three files already exempt above, for the identical reason: a verifier emits
+  // `detail` strings read in logs and ops rows, never rendered to a runner.
+  'lib/engine/verifier/verifyPlan.ts',     // 23 — rule_id `detail` strings; invariants.ts's port
+  'lib/engine/verifier/verifyStrength.ts', //  3 — the same, for the strength verifier
+  // ⚠️ `formulas.ts` is NOT violation messages and is exempt for a DIFFERENT, narrower reason: its
+  // two band strings exist to be COMPARED against the producer's own band strings, which carry the
+  // baked `/km` and are registered UNITS-PROSE-01 debt in `paceBands.ts`. A unit-converted copy
+  // would stop matching — reason (3) of the register's own entry, from the checker's side. Its only
+  // consumers are `verifyPlan.ts` and its own test; nothing renders them.
+  'lib/engine/verifier/formulas.ts',       //  2 — comparison keys, not copy
 ])
 
 function scan(): Array<{ file: string; line: number; code: string }> {
@@ -169,10 +180,32 @@ function scan(): Array<{ file: string; line: number; code: string }> {
   // ⚠️ This is the same class as the regex fix above and they compounded: the
   // pattern could not see a pace unit, AND the file list could not see the file
   // that wrote one. Either alone would have hidden PACE-UNITS-01.
+  //
+  // 🔴 AND IT HAPPENED AGAIN FOR A DIFFERENT REASON: `lib/engine/` WAS NEVER IN
+  // THE POPULATION, SO THE ADR-027 STRANGLER HAD BEEN MOVING CODE OUT OF THIS
+  // GATE, BRICK BY BRICK (2026-11-28, found by B4i).
+  //
+  // Every L3 brick deletes from `lib/plan/ruleEngine.ts` and writes to
+  // `lib/engine/planner/`, which this scan did not glob — so ~1,500 moved lines
+  // left the sweep silently, and the only reason anyone noticed is that ONE of
+  // them was a registered debt site: §4's `${incrementKm} km` adjustment string
+  // went with the pass, and the "every registered site still exists" arm fired.
+  // ⚠️ **A fix would have fired the same arm, and a move is not a fix.** That arm
+  // is the only thing standing between this gate and silent shrinkage, and it can
+  // only see the moves that happen to carry registered debt.
+  //
+  // 📐 MEASURED on widening: **28 hits in `lib/engine/`** — 23 in
+  // `verifier/verifyPlan.ts`, 3 in `verifier/verifyStrength.ts`, 2 in
+  // `verifier/formulas.ts`. All three are exempt by whole file above, for the
+  // reasons stated there; none was new debt. **The population was the defect, not
+  // the tree.** Falsified: a bake planted in `lib/engine/planner/taperDepth.ts`
+  // goes red, the same bake in a comment stays green, and reverting this glob
+  // turns the re-pathed register entry red.
   const files = execSync(
     "git ls-files 'app/*.ts' 'app/*.tsx' 'app/**/*.ts' 'app/**/*.tsx' " +
       "'components/*.ts' 'components/*.tsx' 'components/**/*.ts' 'components/**/*.tsx' " +
-      "'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts'",
+      "'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts' " +
+      "'lib/engine/*.ts' 'lib/engine/**/*.ts'",
     { encoding: 'utf8', cwd: process.cwd() },
   )
     .trim()

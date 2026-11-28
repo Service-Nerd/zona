@@ -84,7 +84,19 @@ const RESERVED: ReadonlyArray<{ field: string; reservedFor: string }> = [
 ]
 
 /** Where the engine could write a session field. */
-const ENGINE_GLOBS = "git ls-files 'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts'"
+// 🔴 `lib/engine/` ADDED 2026-11-28 (found in B4i). ADR-027's strangler moves prescription code out
+// of `lib/plan/ruleEngine.ts` into `lib/engine/planner/` brick by brick — 📐 1,206 deletions from
+// that one file across B4a–B4i — and this glob did not include the destination. 📐 Every prescribed
+// field has writer files it could not see: `long_run_hrs` 6 → 10, `weekly_km` 40 → 50,
+// `distance_km` 66 → 78, `coach_notes` 23 → 26. ⚠️ **The verdicts are unchanged today, 8/8 both
+// ways — the POPULATION was wrong, not yet the answers.** A ratchet saved, not a defect caught.
+// 🔴 And the RESERVED arm is where it would have bitten: a producer for a reserved field written in
+// `lib/engine/` was invisible. Falsified exactly that way — a planted
+// `fueling_protocol: 'gel every 45 min'` in `lib/engine/planner/taperDepth.ts` fires with this glob
+// and passes **8/8 green** with the old one. That is `run_walk_strategy`, which shipped invisible
+// for three days while its invariant stayed green, in its new home.
+const ENGINE_GLOBS = "git ls-files 'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts' " +
+  "'lib/engine/*.ts' 'lib/engine/**/*.ts'"
 
 const engineWriters = (field: string): string[] => {
   const files = execSync(ENGINE_GLOBS, { encoding: 'utf8' }).trim().split('\n')
