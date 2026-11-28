@@ -1093,7 +1093,7 @@ review in the same pass as the append census. Measured across `lib/plan`, `lib/e
 byte-identical private `Day[]` (which `firstActiveSession` needed the owner for anyway), and
 `invariants.ts`'s third copy — **in a file already importing the owner as `DAY_ORDER_OWNED`**, so one
 file held both, which is the shadowed-identifier class `zona-debug` catalogues. Three uses routed;
-no behaviour delta, so no board. 🔻 `firstRun.ts` and `coaching/diff/sessionDiff.ts` keep theirs
+no behaviour delta, so no board. 🔻 `lib/plan/firstRun.ts` and `lib/coaching/diff/sessionDiff.ts` keep theirs
 deliberately: both are `as const` TUPLES rather than `Day[]`, and `sessionDiff` derives its own `Day`
 type from its tuple and re-exports it as `DIFF_DAY_ORDER`, so routing them changes types across a
 public export. Filed `DAY-ORDER-COPIES-01`. ⚠️ **The census arm's population is wider than
