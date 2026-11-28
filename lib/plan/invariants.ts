@@ -806,7 +806,6 @@ function paceFromVdot(vdot: number, fraction: number): number {
 // lengths) remain independently checked, which is where the verification lives.
 
 /** Weekday order, for the adjacency rules §28 states as absolute. */
-const DAY_ORDER: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 /**
  * §30's RPE ceiling for a race-week shakeout, read from its owner in the L2 catalogue
@@ -8931,9 +8930,9 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
           expected: 'easy',
         })
       }
-      const i = DAY_ORDER.indexOf(day)
-      const next = DAY_ORDER[i + 1]
-      const prev = DAY_ORDER[i - 1]
+      const i = DAY_ORDER_OWNED.indexOf(day)
+      const next = DAY_ORDER_OWNED[i + 1]
+      const prev = DAY_ORDER_OWNED[i - 1]
       const nextSn = next ? w.sessions[next] : undefined
       const prevSn = prev ? w.sessions[prev] : undefined
       if (nextSn && isLongRun(nextSn)) {

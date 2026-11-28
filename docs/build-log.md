@@ -6,6 +6,58 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-28 — ADR027-B4H-COACH-NOTES: two writers, one cap, two different answers
+
+Third post-pass group, and the smallest so far: the thing that appends a coach note, the thing that
+finds a week's first real session, and the two passes that are nothing but those two. Parity
+identical. Nothing for a runner.
+
+**Counting by shape found more writers with no names — and then I still undercounted.** I'd expected
+one function. I found four, wrote that down, and code review found three more. Seven things in this
+engine append to a session's three-note list; six of them have no name, so grepping for the function
+tells you nothing at all. Fourth time today I've been low on the same kind of count, every time in
+the same direction.
+
+**Then the interesting bit: they disagree, four different ways.** When a session already holds three
+notes, the unnamed ternary throws away the third and keeps the new one. The function I moved keeps the
+three and throws away the new one. Two others keep only the first note and bin the rest. One inserts
+at slot two and reorders what was there. Four answers to one question, scattered a thousand lines
+apart, and the count mattered: each extra writer I'd missed was a *different* answer, not another copy
+of the same one. I measured before
+reacting: across fifteen thousand plans, sixty-three thousand calls, neither branch has ever run. So
+it's latent — but eight per cent of those calls arrive with exactly two notes, and nothing in the
+engine puts a third note on a session before these appends. One new note source and all four sites
+disagree the same afternoon. Filed, not fixed, because choosing a winner decides which piece of
+coaching a runner doesn't see, and that's a decision, not a tidy-up.
+
+**A string the engine can't reach.** Writing the test for the taper explanation, I found a branch for
+one-week tapers: "More would risk arriving flat." It can't fire. The function bails out unless there's
+a taper week that isn't race week, and race week always counts as taper — so the count is always two
+or more. Zero of fifteen thousand plans. My arm reaches it only by building a plan the engine can't,
+and the arm says so, because a test that exercises dead code otherwise reads as protecting something
+live.
+
+**"Identical" was only half an answer, again.** Parity is real evidence for the taper pass: every plan
+has a taper. For the heart-rate pass it's worth nothing — that one needs a runner who gave us neither
+a max nor a resting heart rate, and every one of the 6,210 parity rows supplies both. Zero reach,
+structurally. Remove both inputs and 413 of 413 plans carry the note. That's the runner with no watch,
+the one our own data doctrine names as served and paid-for, and no corpus we have can see them.
+
+**The same review found a day-of-week list declared five times.** I'd deleted one copy, written
+"two declarations, now one", and been wrong by two — one of them in a file that was *already importing
+the real one under a different name* and shadowing it locally. Two closed. The last two are typed
+differently and one re-exports its type, so they're filed rather than forced. Every error in this wave
+was in something I wrote about the code, not in the code.
+
+**And a check lied because of how I ran it, not what it said.** A count arm read six where it should
+read eight, for about ten minutes. The population comes from `git ls-files`, and my new file was
+untracked — so the code had moved somewhere the check couldn't look. `git add` fixed it. The check was
+right both times; the input wasn't.
+
+Eight of the ten post-passes left, less the two I just took: six.
+
+---
+
 ## 2026-11-28 — ADR027-B4G-PEAK-STEPBACKS: the gates followed the code for the first time
 
 Second post-pass group: §47's step-back re-clamp and §80's delivered step-back. Parity identical, both

@@ -224,6 +224,57 @@ that high in the first place.
 
 ---
 
+### 🔲 `COACH-NOTE-APPEND-OWNER-01` — four things append to `coach_notes` and they disagree at the cap *(filed 2026-11-28)* 🏃 **COACHING BOARD** · ⚙️ measurement done
+
+**Found in B4h**, by counting the append SHAPE rather than the name. 🔴 **And the first filing of this
+item said FOUR writers; code review found three more — the fourth undercount of that day, every one
+in the same direction.** There are **seven**, and six have no name at all.
+
+📐 **FOUR different answers at the cap, which is why the count mattered:** each writer I had missed
+was a *different* answer, not another copy of the same one.
+
+| Writer | At three existing notes |
+|---|---|
+| `appendCoachNote` (L3's owner) | keeps the three, **drops the new note**; skips an exact duplicate |
+| the positional ternary ×3 — §28's hill strides, §28's stride conversion, `foundationBlock.ts` | **evicts slot 3**, keeps the new note, re-appends duplicates |
+| §30/§77's shakeout rebuild | keeps slot 0 **or a default**, discards slots 1–2 |
+| §28's shakeout stride note | keeps slot 0, discards slots 1–2 |
+| §96's Z2 ceiling cue | **inserts at slot 1**, drops slot 3, reorders the rest |
+
+📐 **Latent, and one note away.** Measured over 15,303 generated plans (cohort + targeted, stride 3)
+plus 16 ultra shapes (50 and 100 km x the 8 combinations `ultraFuelNote.test.ts` calls *"the plans most likely to be full"*):
+**63,188 `appendCoachNote` calls, 0 at the cap, 0 duplicates** — neither divergent branch has ever
+run. But **5,183 of those calls (8.2%) arrive with exactly two notes**, and nothing in the engine
+puts a third note on a session before these appends. **One new note source makes all seven sites
+disagree on the same day.** ⚠️ §28's conversion path and `foundationBlock.ts` recorded **0 calls** in
+that corpus (a yield path; and composed by `composePlanWithFoundation`, outside `generateRulePlan`) —
+unreached is not unreachable.
+
+🏃 **Why the board, for what looks like a refactor:** the fix is to pick a winner at the cap, and
+that decides **which coaching message a runner does not see**. Per the seam rule, coaching owns the
+meaning. One sitting, one answer, then one owner. ⚠️ `ultraFuelNote.test.ts` already reasons about
+the cap being reached, so the answer has a consumer waiting.
+
+---
+
+### 🔲 `V7-SHORT-TAPER-RATIONALE-DEAD-01` — the one-week taper rationale is unreachable by construction *(filed 2026-11-28)* ⚙️ **NO BOARD** to delete it; 🏃 **COACHING BOARD** only if the answer is to make it reachable
+
+**Found in B4h** while writing the arm for it, which is the honest way these surface. V7's
+`taperWeeks <= 1` branch produces *"More would risk arriving flat."* 📐 **0 of 15,303 generated
+plans**, and it cannot fire: V7 returns early unless a **non-race** taper week exists, and race week
+always carries `phase: 'taper'` (0 of 3,613 otherwise), so `taperWeeks >= 2` whenever the function
+proceeds. Measured counts are 2 (7,600), 3 (4,140), 4 (3,563).
+
+⚠️ **The unit arm reaches it only through a plan the engine cannot produce, and says so**, because an
+arm exercising dead copy otherwise reads as protecting something live — `--section-gap`'s shape.
+
+🔻 **Two possible answers and they route differently.** Deleting the branch is a no-delta tidy
+(⚙️ no board). Keeping it means §44 / §49 should be able to produce a one-week taper, which is a
+prescription question (🏃). ⚠️ **Do not delete on the measurement alone** — `race_pace_pct` is the
+recorded precedent for deleting a ratified value because nothing read it.
+
+---
+
 ### 🔲 `PEAK-CEILING-NO-INVARIANT-01` — nothing checks that a week may not EXCEED the peak target *(filed 2026-11-28)* ⚙️ **NO BOARD**
 
 **Found while attributing a Decision in B4b**, which is the kind of place these turn up. §106's only
@@ -1587,6 +1638,55 @@ the cohort with the strongest tissue argument and no corpus reaches it. Same cla
 and as `measure-plan-fitness.ts`'s hand-built injury × masters cohort, which exists for exactly this reason.
 
 **Scope:** a corpus change only — no prescription, no new principle. Ruling deferred until a grid can build the cell.
+
+### 🔲 `DAY-ORDER-COPIES-01` — `DAY_ORDER` is declared five times; B4h closed two *(filed 2026-11-28)* ⚙️ **NO BOARD**
+
+**Found by code review in B4h**, correcting a claim I had just written: the contract said *"two
+declarations and now has one"* and it was wrong by two. 📐 Measured across `lib/plan`,
+`lib/engine` and `lib/coaching`: **five** declarations of the same seven strings.
+
+✅ **Two closed in B4h.** `ruleEngine.ts`'s byte-identical private `Day[]` (which `firstActiveSession`
+needed the owner for anyway), and `invariants.ts`'s third copy — ⚠️ **in a file already importing the
+owner as `DAY_ORDER_OWNED`**, so one file held both and the local shadowed the import. That is the
+shadowed-identifier class `zona-debug` catalogues. Three uses routed; no behaviour delta, so no board.
+
+🔻 **Two left standing deliberately.** `lib/plan/firstRun.ts` and `lib/coaching/diff/sessionDiff.ts`
+declare `as const` **tuples**, not `Day[]`, and `sessionDiff` derives its own `Day` type from its
+tuple (`typeof DAY_ORDER[number]`) and re-exports the tuple as `DIFF_DAY_ORDER`. Routing those changes
+types across a public export — a refactor, not a move. **Scope:** swap both to the owner's `Day`,
+check every `DIFF_DAY_ORDER` consumer, no behaviour delta expected.
+
+✅ **Gated at the measured census**, not at zero: `coachNotes.test.ts` pins the declarer list to
+exactly those three files (owner + two), so a NEW copy fails and a REMOVED one is a deliberate edit to
+this item. ⚠️ Its population is wider than `engineSources` on purpose — two of the five sat in files
+L3's population excludes, so an L3-scoped arm would have reported this closed with three copies
+standing. **A census is only ever as wide as its population.**
+
+---
+
+### 🔲 `PARITY-GRID-FIXED-HR-01` — all 6,210 parity rows set `max_hr` AND `resting_hr`, so every rule keyed on an estimated-HR runner is outside the grid *(filed 2026-11-28)* ⚙️ **NO BOARD**
+
+**Found in B4h**, because the move's own evidence forced the question. `verify:parity` came back
+IDENTICAL over 6,210 and that is genuine evidence for V7 (every plan has a taper) and **structurally
+worthless for V3**: `applyV3HrEstimationNotePropagation` needs
+`hr_zone_method === 'percent_of_estimated_max'`, which `hrZones.ts` returns **only when both
+`max_hr` and `resting_hr` are absent** — and every parity row sets `age: 40, resting_hr: 55,
+max_hr: 180`.
+
+📐 **Measured:** as the grid sends it, **0 of 413 sampled plans** carry the estimated-HR note. With
+both HR inputs removed, **413 of 413 do, across 2,839 sessions.** Removing `max_hr` alone changes
+nothing — the fallback goes to `karvonen_estimated_max`, which V3 deliberately does not fire on. So
+the rule is live for a real cohort and invisible to the gate.
+
+⚠️ **The cohort is ADR-011's watchless runner**, which that ADR calls out by name as served and
+paid-for: *"iPhone-only runners get no HR-based coaching"*. The one note we do give them is the one
+no corpus checks.
+
+**Same family as `PARITY-GRID-UNSET-LEVEL-01` and `COHORT-GRID-UNSET-LEVEL-01`** — a corpus field the
+product does send, fixed to one value by every row. ⚠️ CLAUDE.md already records that the grid
+*"still fixes `age`, `resting_hr` and `max_hr` on every row"*; what was missing was a named
+consequence. **Scope:** corpus only. Vary the pair across a block of rows and re-baseline with the
+reason in the commit; expect new cases rather than changed ones.
 
 ### ✅ `GRID-NO-ASSESSED-BEGINNER-01` — neither measurement grid can build a runner the engine ASSESSES as a beginner on intensity *(filed 2026-11-03)* ⚙️ **NO BOARD**
 

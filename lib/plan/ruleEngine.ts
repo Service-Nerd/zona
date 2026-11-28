@@ -46,7 +46,7 @@ import { isEffortGovernedRow } from './hrBand'
 import { effectiveStartKm } from './startVolume'
 import { weeksBetweenLocal } from './length'
 import { enforcePrepTime, enforceDaysAvailable, validateInputFields, coherentGoal, type PrepTimeAwareInput, type PrepTimeResult, type DaysAvailableResult } from './inputs'
-import { normaliseDays, longRunDayFor, dayGap, canHoldSpacedQuality } from './days'
+import { normaliseDays, longRunDayFor, dayGap, canHoldSpacedQuality, DAY_ORDER } from './days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { bandForAnchors, anchorsForQualityPrescription, type AnchorBand, type BandRunner } from './anchorBand'
@@ -132,6 +132,10 @@ import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/plan
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 export { sumWeeklyKm }
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
+// ADR-027 B4h — the coach-note writer, the week's first active session, and the two passes
+// that are nothing but those two. ⚠️ The previous wave filed this as "7 callers"; re-measured,
+// `appendCoachNote` has SIX call sites — three stay here, three moved inside the two passes.
+import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 
 // Parse pace string ("5:00 /km" or "5:00") to total minutes-per-km.
 function paceStrToMins(s: string): number | null {
@@ -357,7 +361,6 @@ function isReturningRunner(input: GeneratorInput, peakKm: number): boolean {
 
 // ─── Day utilities ────────────────────────────────────────────────────────────
 
-const DAY_ORDER: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 const DAY_INDEX: Record<Day, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 }
 
 // `dayGap` now has ONE owner in `./days` (§110 Am. 3). This local copy is retired.
@@ -4614,36 +4617,6 @@ export function applyRacePaceSegmentDuration(weeks: Week[], pace: PaceGuide): vo
 
 import type { RuleAdjustment } from '@/types/plan'
 
-// Helper: append a coach note to a session, respecting the 3-element tuple cap
-// declared in the schema. If the session already has 3 notes, the new note is
-// dropped — better to lose a propagation note than to break a structurally
-// important note (catalogue voice, segment pace target).
-function appendCoachNote(s: Session, note: string): void {
-  const existing = s.coach_notes ?? []
-  // Avoid exact duplicates so V3 propagation doesn't double-up if applied twice.
-  if (existing.some(n => n === note)) return
-  if (existing.length >= 3) return
-  if (existing.length === 0)      s.coach_notes = [note]
-  else if (existing.length === 1) s.coach_notes = [existing[0]!, note]
-  else                            s.coach_notes = [existing[0]!, existing[1], note]
-}
-
-// Helper: find the first non-rest, non-strength session of a week, in mon→sun
-// order. Used by V3 + V7 — they want "the first thing the runner sees" for
-// that week, not the long run / quality slot specifically.
-function firstActiveSession(week: Week): Session | null {
-  for (const d of DAY_ORDER) {
-    const s = week.sessions[d]
-    if (!s) continue
-    if (s.type === 'strength' || s.type === 'rest') continue
-    return s
-  }
-  return null
-}
-
-// Helper: identify the long-run session in a week (mirrors findLong inside
-// applyLongRunProgressionCap). Returns null if none.
-
 // V5 — map a quality-session label to a STIMULUS_RANK key. Substring match,
 // case-insensitive. Returns null when the label doesn't fit any known bucket
 // (should never happen for engine-generated labels — defensive).
@@ -5228,42 +5201,6 @@ function applyV2Vo2MaxOnsetTiming(
   })
 }
 
-// V3 — propagate the meta-level HR-estimation note into session-level coach
-// notes when the zones were derived from an estimated max HR. Targets:
-//   • every session in Week 1
-//   • the first session of each phase transition (base→build, build→peak,
-//     peak→taper)
-// Skipped on sessions whose week is already a recalibration week (the deload
-// already carries the recalibration prompt — duplicate would be noise).
-const HR_ESTIMATED_NOTE = 'HR zones in this plan are estimated from age. Run the first session by feel (RPE 4 = conversational, easy). If your HR sits consistently above or below target at that effort, flag it for zone recalibration.'
-
-function applyV3HrEstimationNotePropagation(
-  weeks: Week[],
-  hrZoneMethod: string | undefined,
-  recalibrationWeeks: number[] | undefined,
-): void {
-  if (hrZoneMethod !== 'percent_of_estimated_max') return
-  const recalSet = new Set(recalibrationWeeks ?? [])
-
-  // Week 1 — every active session.
-  if (weeks.length > 0 && !recalSet.has(weeks[0].n)) {
-    for (const s of Object.values(weeks[0].sessions)) {
-      if (!s || s.type === 'strength' || s.type === 'rest' || s.type === 'race') continue
-      appendCoachNote(s, HR_ESTIMATED_NOTE)
-    }
-  }
-
-  // Phase transitions — first active session of the new phase.
-  for (let i = 1; i < weeks.length; i++) {
-    const prev = weeks[i - 1]
-    const curr = weeks[i]
-    if (curr.phase === prev.phase) continue
-    if (recalSet.has(curr.n)) continue
-    const first = firstActiveSession(curr)
-    if (first) appendCoachNote(first, HR_ESTIMATED_NOTE)
-  }
-}
-
 // V4 — long run distance must not repeat identically across more than
 // LR_MAX_CONSECUTIVE_REPEATS non-deload weeks. Walks the plan, tracks runs of
 // identical LR distance through non-deload weeks, and increments by
@@ -5517,48 +5454,6 @@ function applyV5StimulusProgression(
       weeks_affected: escalatedWeeks,
     })
   }
-}
-
-// V7 — taper rationale coach note. Adds a coach note to the first session of
-// the first taper week (excluding race week) explaining why the taper length
-// is what it is. Coaching rationale: athletes mistrust short tapers ("only
-// one week?") and over-taper long ones ("three weeks is too much rest").
-// A direct sentence about why it's the right length pre-empts both.
-function applyV7TaperRationale(
-  weeks: Week[],
-  raceDistanceKm: number,
-): void {
-  const firstTaperIdx = weeks.findIndex(w => w.phase === 'taper' && w.type !== 'race')
-  if (firstTaperIdx < 0) return
-  const target = firstActiveSession(weeks[firstTaperIdx])
-  if (!target) return
-
-  // analysis F9 — the note used to be chosen from race DISTANCE while the taper
-  // length came from TAPER_QUALITY_PER_WEEK[distKey].length. Two owners for one
-  // fact (D-08), so a 21.1 km race got a three-week taper described as "two
-  // week taper". Count the weeks that actually exist.
-  const taperWeeks = weeks.filter(w => w.phase === 'taper').length
-  const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five']
-  const word = WORDS[taperWeeks] ?? String(taperWeeks)
-
-  // "Intensity stays" is only true if the taper actually prescribes any.
-  const taperHasQuality = weeks
-    .filter(w => w.phase === 'taper')
-    .some(w => Object.values(w.sessions).some(
-      s => isQualitySession(s),
-    ))
-
-  let rationale: string
-  if (taperWeeks <= 1) {
-    rationale = 'More would risk arriving flat.'
-  } else if (raceDistanceKm > 50) {
-    rationale = 'Your aerobic base is what carries you; arriving rested matters more than last-minute fitness.'
-  } else {
-    rationale = 'Long enough for adaptation to consolidate without losing sharpness.'
-  }
-
-  const closer = taperHasQuality ? ' Intensity stays, volume drops.' : ' Volume drops. Trust the work.'
-  appendCoachNote(target, `${word} week taper. ${rationale}${closer}`)
 }
 
 // V6 — emit pre-plan buffer guidance when prep_time_weeks_available exceeds

@@ -281,6 +281,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/contracts/planV2.ts` | Plan v2 (strict Zod), built by extending `lib/plan/schema.ts` |
 | `lib/engine/contracts/planV1V2.ts` | `toV2`, `toV1`, `parsePlanV2` |
 | `lib/engine/planner/composeBlocks.ts` | **L3: the block planner** — `composeBlocks`, the single owner of a race plan's phase table and of §97's `shortOnRamp` predicate (B4a; § L3 below) and `getPhaseForWeek`, the phase table's reader, moved in B4b |
+| `lib/engine/planner/coachNotes.ts` | **L3: the coach-note writer** — `appendCoachNote`, `firstActiveSession`, V3's estimated-HR propagation, V7's taper rationale (B4h; § L3 below) |
 | `lib/engine/planner/peakStepBacks.ts` | **L3: the peak step-back passes** — §47's step-back re-clamp, §80's delivered-volume step-back (B4g; § L3 below) |
 | `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f; § L3 below) |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
@@ -1029,13 +1030,86 @@ earning a correction, and nothing catches it because nothing fails. Corrected in
 
 🔻 **THE NEXT GROUP NEEDS ITS HELPERS FIRST, MEASURED BEFORE STARTING IT.** The two note passes
 (`applyV3HrEstimationNotePropagation`, `applyV7TaperRationale` — 62 lines) call `appendCoachNote`
-(7 callers) and `firstActiveSession` (3), both still private to `ruleEngine.ts`. **Same precondition
-B4e existed for**, so the helpers are their own brick. 8 of the 10 post-passes remain.
+and `firstActiveSession`, both still private to `ruleEngine.ts`. **Same precondition B4e existed
+for.** ⚠️ **Both numbers here were wrong and the plan was too conservative:** `appendCoachNote` has
+**SIX** call sites, not 7 (the seventh was its own declaration line), and B4h moved the helpers AND
+both passes in one brick, because the passes turned out to depend on nothing else. 8 of the 10
+post-passes remained at the time of writing.
 
 ✅ **AND THIS IS THE FIRST PROOF `__enginePopulation.ts` EARNS ITS PLACE.** Three gates fired for a
 relocation on each of the three previous bricks. On this one **not a single count moved** — the
 `isLongRun` pin, the look-alike count and the region readers all followed the code without an edit.
 The only arm that fired was the contract-coverage gate asking for this section, which is its job.
+
+#### B4h: the coach-note writer and the two note passes (`ADR027-B4H-COACH-NOTES`)
+
+`appendCoachNote`, `firstActiveSession`, `HR_ESTIMATED_NOTE` and the two passes that are nothing but
+those two — V3's estimated-HR propagation and V7's taper rationale — move to
+`lib/engine/planner/coachNotes.ts`. Third post-pass group; both call sites unchanged.
+`verify:parity` IDENTICAL over 6,210.
+
+📐 **And the move is byte-identical, proven rather than asserted:** all five bodies
+(`appendCoachNote`, `firstActiveSession`, `HR_ESTIMATED_NOTE`, V3, V7) were extracted from
+`git show HEAD:lib/plan/ruleEngine.ts` by brace-matching and compared against the new module —
+**identical in every case**, with only the `export` keyword added. That is a stronger claim than a
+parity run, because it holds for every input rather than for 6,210 of them. One-off, not an arm: an
+arm comparing against `HEAD` goes stale on the next commit, which is why B4a–B4d used throwaway
+equivalence probes and deleted them.
+
+⚠️ **AND IDENTICAL IS EVIDENCE FOR ONE OF THE TWO PASSES, NOT BOTH.** V7 runs on every plan with a
+taper, and 📐 every plan has one (taper-week counts across 15,303 plans: 2 · 3 · 4, never fewer).
+V3 needs `hr_zone_method === 'percent_of_estimated_max'`, which `hrZones.ts` returns only when
+**both** `max_hr` and `resting_hr` are absent — and all 6,210 parity rows set both, so **V3 is
+0 of 6,210, structurally**. Its evidence is three unit arms plus a direct measurement: remove both HR
+inputs and 413 of 413 plans carry the note across 2,839 sessions. That is ADR-011's watchless
+runner, a served cohort the grid cannot see. Filed `PARITY-GRID-FIXED-HR-01`.
+
+🔴 **SEVEN THINGS APPEND TO `coach_notes`, IN FOUR DIFFERENT ANSWERS AT THE CAP.** Counted by SHAPE,
+since six have no name — and ⚠️ **the first version of this section said FOUR; code review found
+three more, the fourth undercount of the day in the same direction.** The answers:
+`appendCoachNote` keeps the three and **drops the new note**; the positional ternary (×3 — §28's hill
+strides, §28's stride conversion, `foundationBlock.ts`) **evicts slot 3** and re-appends duplicates;
+§30/§77's shakeout rebuild and §28's shakeout stride note each **keep slot 0 and discard slots 1–2**;
+§96's Z2 ceiling cue **inserts at slot 1**, drops slot 3 and reorders the rest.
+📐 **0 of 63,188 calls have reached `appendCoachNote`'s divergent branches**, but **5,183 (8.2%)
+arrive with exactly two notes**: latent, one note away, and nothing puts a third note on a session
+before these appends run. Filed `COACH-NOTE-APPEND-OWNER-01`, not folded here — picking a winner
+decides which coaching message a runner does not see, which is a decision and not a move.
+⚠️ **Named by their RULE, never by line: this brick's own deletions moved two of the ternaries within
+the hour** (3887 → 3890, 8499 → 8394), which is the one-file-pin class in prose form.
+
+🔴 **V7's ONE-WEEK RATIONALE IS DEAD COPY, AND UNREACHABLE BY CONSTRUCTION RATHER THAN MERELY
+UNMEASURED.** `taperWeeks <= 1` → *"More would risk arriving flat."* produced **0 of 15,303 plans**:
+V7 returns early unless a NON-RACE taper week exists, and race week always carries `phase: 'taper'`
+(0 of 3,613 otherwise), so `taperWeeks >= 2` whenever the function proceeds. Filed
+`V7-SHORT-TAPER-RATIONALE-DEAD-01`. The unit arm reaches it only through a plan the engine cannot
+produce, and **says so in the arm**, because an arm that exercises dead copy otherwise reads as
+protecting something live.
+
+🔴 **`DAY_ORDER` HAD FIVE DECLARATIONS, NOT TWO, AND THIS BRICK CLOSED TWO OF THEM.** ⚠️ The first
+version of this section said *"two declarations and now has one"* — wrong by two, found by code
+review in the same pass as the append census. Measured across `lib/plan`, `lib/engine` and
+`lib/coaching`: five declarations of the same seven strings. Closed here: `ruleEngine.ts`'s
+byte-identical private `Day[]` (which `firstActiveSession` needed the owner for anyway), and
+`invariants.ts`'s third copy — **in a file already importing the owner as `DAY_ORDER_OWNED`**, so one
+file held both, which is the shadowed-identifier class `zona-debug` catalogues. Three uses routed;
+no behaviour delta, so no board. 🔻 `firstRun.ts` and `coaching/diff/sessionDiff.ts` keep theirs
+deliberately: both are `as const` TUPLES rather than `Day[]`, and `sessionDiff` derives its own `Day`
+type from its tuple and re-exports it as `DIFF_DAY_ORDER`, so routing them changes types across a
+public export. Filed `DAY-ORDER-COPIES-01`. ⚠️ **The census arm's population is wider than
+`engineSources` on purpose:** two of the five sat in files it excludes, so an L3-scoped arm would
+have reported this closed with three copies standing. `DAY_INDEX` is left alone — one declaration.
+
+🔴 **THE GIT-BASED POPULATION MEANS A NEW MODULE MUST BE STAGED BEFORE ANY COUNT ARM IS HONEST.**
+`engineSources` reads `git ls-files`, so while `coachNotes.ts` was untracked it was outside the
+population and `deliveredVolume.test.ts`'s `strength` pin read **6 against 8** — a relocation into a
+file the population could not see. `git add` fixed it, and the arm was right both times.
+⚠️ Same shape as `stage-before-you-verify`: the check was correct and the input was not.
+
+🔻 **The ownership arm counts DECLARERS BY FILE, not a negative match over the engine**, because the
+owner's own `export function appendCoachNote` satisfies any pattern a rival would. Its population is
+`ruleEngine.ts` + L3, so a rival in `invariants.ts` passes — falsified, stays green, and that is the
+right boundary: L5 is required to derive independently, so an accessor of its own there is doctrine.
 
 ### L5: the independent verifier (B3 step 2)
 
