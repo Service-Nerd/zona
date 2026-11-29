@@ -294,6 +294,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/raceSessionBuild.ts` | **L3: the race session and its opening note.** A SHARED owner, not an export from the builder — `raceOpeningNote` keeps a caller in `ruleEngine.ts` (B4m); § L3 below |
 | `lib/engine/planner/longRunFit.ts` | **L3: §114's "get you round" long-run fit** — the share bound, closed by §9/§40's absolute time cap. Reads SEVEN values and writes ONE, so a pure transform; the second seam out of `buildWeekSessions` (B4n); § L3 below |
 | `lib/engine/planner/timeTrialStrides.ts` | **L3: §78's recalibration time trial and §28's strides** — the time trial CONVERTS a deload midweek easy run rather than adding one, so weekly volume is untouched; strides go on ONE midweek easy run, never after quality, never after the long run (Willy's bound), never inside §79's re-entry window. `applyRecalibrationTimeTrial` moved with it — one caller, inside the seam (B4o); § L3 below |
+| `lib/engine/planner/sessionTypes.ts` | **L3: the week's session-type DECISION** — `decideWeekSessionTypes` returns `{ daysAvailable, includeQualityCount }`. The first seam whose output is a DECISION rather than a session or a number, which is the shape B5's explanation layer needs (B4p); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1544,8 +1545,45 @@ boundary arm widened in B4m caught both on the first run.**
 6,210**, with the caveat that grid carries. One `hardcodedUnits` debt entry re-pathed, count
 unchanged at 54 — **the fifth re-path for a strangler move.**
 
-📐 **`lib/plan/ruleEngine.ts`: 8,283 → 8,171.** `buildWeekSessions` and its seam count are stated
+📐 **`lib/plan/ruleEngine.ts`: 8,283 → 8,146.** ⚠️ This line said **8,171** — the figure before B4o's own
+code-review fixes shrank the file further in the same commit. B4o's commit message, build-log entry and
+both state blocks all say 8,146; **this contract line was the only one left behind**, which is the same
+pre-commit-measurement class recorded three times today. `buildWeekSessions` and its seam count are stated
 in the state blocks, read after the commit.
+
+### L3: the week's session-type decision (B4p, `ADR027-B4P-SESSION-TYPES`)
+
+`lib/engine/planner/sessionTypes.ts` — the fourth seam out of `buildWeekSessions`, and the cleanest
+left on the **corrected** surface table (B4o re-measured which-types at **11**, published as 15).
+
+🔑 **THE FIRST SEAM WHOSE OUTPUT IS A DECISION.** 110 lines that read eleven values and declare
+**thirteen** locals — of which only **six** are read downstream, and two of those (`sessions`, `used`)
+are the accumulators the rest of the function builds into and the caller initialises. So the return is
+`{ daysAvailable, includeQualityCount }`: how many days this week has, and how many quality sessions
+it gets. 🔑 **That is the shape B5's explanation layer needs** — *"why does this week have one
+quality session"* is answerable from the decision plus its reasons, and is **not** answerable from the
+finished week, which is the gap `CAT-DEPTH-01` and `INPUT-EFFECT-01` are both filed against.
+
+⚠️ **`qualityCountInPeak` is a LEGACY ALIAS and the code says so** (*"legacy variable name for
+downstream"*): assigned `includeQualityCount` verbatim. Kept at the CALL SITE rather than collapsed,
+because collapsing touches downstream references and that is not an extraction.
+
+✅ **ONE DECLARED SUBSTITUTION, AND I CHECKED IT WAS NOT A DUPLICATE FIRST.**
+`hasVolumeCappedInjury(input)` → `hasVolumeCappedInjuryHistory(input.injury_history)`. The private one
+is **not** a duplicate of the owner — it is a deliberate adapter under `INJURY-GUARD-PREDICATE-01`
+that delegates to exactly this function so the producer and four checkers cannot hold different ideas
+of §12's scope ('Shin splints' vs 'shin_splints' having already happened). Calling the owner directly
+is what the adapter does, one hop fewer, and it keeps L3 off a `ruleEngine.ts` private.
+📐 **Checked because `roundDist` in B4n WAS a duplicate** — the extraction question asks the same
+thing of every helper and the answer is not always the same.
+
+⚠️ **`tsc` corrected the signature for the third brick running:** `distKey: string` is too loose and
+must be `RaceDistanceKey`, or the `[1, 0]` taper-shape lookup is an implicit `any`.
+
+⚠️ Two ALLOWED entries, each a decision: `@/lib/plan/injuryScope` (§2/§12's scope owner) and
+`@/lib/plan/qualityCeiling` (the per-level ceiling's single owner).
+
+📐 **`lib/plan/ruleEngine.ts`: 8,146 → 8,048.** `verify:parity` **IDENTICAL over 6,210**.
 
 ### L5: the independent verifier (B3 step 2)
 
