@@ -18,6 +18,13 @@ import { execSync } from 'node:child_process'
  * ⚠️ Adding to this list is a decision: it widens what the strangler permits. Reaching
  * `ruleEngine.ts` or `invariants.ts` is what it exists to forbid — that is the old planner, and an
  * L3 module importing it has no grip on anything.
+ *
+ * ⚠️ **"TYPE-ONLY" IS AN INTENT, NOT A CONSTRAINT THIS ARM CAN ENFORCE.** The reader below matches
+ * the import PATH; it cannot tell `import type` from a value import, so `@/lib/plan/zones` and
+ * `@/lib/plan/sessionCatalogueData` would also admit `V1_SESSION_CATALOGUE` or a zone computation.
+ * Code review named it on B4r. Enforcing it needs the `type` keyword in the match, which is a
+ * widening of this arm's job and a decision of its own — recorded here rather than implied by an
+ * annotation that reads like a rule.
  */
 const ALLOWED = [
   '@/lib/plan/generationConfig',   // L2 data (ARCH-ENG-003)
@@ -38,6 +45,8 @@ const ALLOWED = [
   '@/lib/plan/injuryScope',        // §2/§12's injury-scope owner — INJURY-GUARD-PREDICATE-01 (B4p)
   '@/lib/plan/qualityCeiling',     // the per-level quality ceiling, single owner (B4p)
   '@/lib/plan/easyDistribution',   // waterFillEasyKm — §9's easy-volume distributor (B4q)
+  '@/lib/coaching/zoneRules',      // zoneStringFromZoneKeys — §14's zone-key→string owner, shared with invariants (B4r)
+  '@/lib/plan/sessionCatalogueData', // SessionCatalogueRow — TYPE-ONLY by INTENT, see below (B4r)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

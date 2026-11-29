@@ -296,6 +296,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/timeTrialStrides.ts` | **L3: §78's recalibration time trial and §28's strides** — the time trial CONVERTS a deload midweek easy run rather than adding one, so weekly volume is untouched; strides go on ONE midweek easy run, never after quality, never after the long run (Willy's bound), never inside §79's re-entry window. `applyRecalibrationTimeTrial` moved with it — one caller, inside the seam (B4o); § L3 below |
 | `lib/engine/planner/sessionTypes.ts` | **L3: the week's session-type DECISION** — `decideWeekSessionTypes` returns `{ daysAvailable, includeQualityCount }`. The first seam whose output is a DECISION rather than a session or a number, which is the shape B5's explanation layer needs (B4p); § L3 below |
 | `lib/engine/planner/easyFill.ts` | **L3: §9's easy-run fill** — re-derives easy volume from the slots and volume ACTUALLY left, so a quality session that failed to place returns its freed volume to the easy runs. A procedure over `sessions`/`used`: 16 values in, nothing out. ✅ It cannot see `isRaceWeek`, which makes §121's `placedKm` property stronger than it was inline (B4q); § L3 below |
+| `lib/engine/planner/longRunPlace.ts` | **L3: §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION.** The sixth and largest seam out of `buildWeekSessions`: 195 lines, 19 values in, and it RETURNS the day because the TWO passes after it need it — quality placement and §78/§28; **not** §9's easy fill, which is never passed it. **Four session builders moved with it** — seven call sites, every one inside the seam (B4r); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1347,8 +1348,12 @@ builder never touches. `lib/engine/planner/easySessionBuild.ts` — `easyZonePai
 
 🔑 **THE CONSTRUCTORS GOT THEIR OWN OWNER RATHER THAN BEING EXPORTED FROM THE PASS, AND THAT WAS
 THE ONE DECISION IN THIS BRICK.** The dependency chain is `protectCrossWeekRaceEve` →
-`shakeoutSession` → `easySession` → `easyZonePair`, and **each of the three keeps callers inside
-`ruleEngine.ts`** (2, 3 and 2). Exporting them from the pass would make `ruleEngine.ts` import from
+`shakeoutSession` → `easySession` → `easyZonePair`, and **each of the three kept callers inside
+`ruleEngine.ts`** (2, 3 and 2) — ⚠️ **true when written, and false for two of the three since B4r:**
+`shakeoutSession` lost its engine-side callers to B4m's race-week move and `easyZonePair` lost its
+last to B4r, both leaving a dead import line that nothing flags. Only `easySession` still has one.
+**The decision was still right** — a constructor with any engine-side caller cannot be an export of
+the pass that replaced that engine — but the count behind it is a snapshot, not a property. Exporting them from the pass would make `ruleEngine.ts` import from
 the module that replaced part of it. ⚠️ **It was flagged beforehand as a new pattern needing an
 architect decision, and on measurement it is not a new pattern at all:**
 `lib/engine/planner/longRunAccess.ts` has been exactly this shared-owner shape since B4e. Reuse before writing, one rung down.
@@ -1632,7 +1637,71 @@ call*, which is the property rather than an address.
 
 ⚠️ ALLOWED gains `@/lib/plan/easyDistribution` (`waterFillEasyKm`, §9's easy-volume distributor).
 
-📐 **`lib/plan/ruleEngine.ts`: 8,048 → 7,934.** `verify:parity` **IDENTICAL over 6,210**.
+📐 **`lib/plan/ruleEngine.ts`: 8,048 → 7,935.** `verify:parity` **IDENTICAL over 6,210**.
+
+### L3: §18 Am. 2's long-run day and §25/§24b/§24c/§24d/§80's session (B4r, `ADR027-B4R-LONGRUN-PLACE`)
+
+`lib/engine/planner/longRunPlace.ts` — the **sixth** seam out of `buildWeekSessions`, and the largest
+yet to move.
+
+🔑 **FOUR SESSION BUILDERS MOVED WITH IT, and the census is the reason they are PRIVATE here** rather
+than a shared owner like `easySessionBuild.ts`: `longSession` 3 call sites, `raceSpecificLongRunSession`
+2, `fiveKTenKPeakLongRunSession` 1, `finishGoalPeakLongRunSession` 1 — **seven, every one inside the
+seam.** Nothing left behind, nothing imported back.
+
+🔴 **THE PUBLISHED `out` FIGURE FOR THIS SEAM WAS 2 AND THE HONEST FIGURE IS 1, which is the ranking
+metric wrong a THIRD time** — after B4q found it blind to the return shape and blind to the banner
+boundary. `easyFill.ts` mutates `sessions` AND `used` and is recorded as **0 out**; this seam mutates
+the same two and returns `longDay`, so under its own convention it is **1**. The 2 counted a mutation
+on one row and not on the other. 🔑 **A metric is only comparable if the convention is applied the
+same way to every row** — and this one has now been corrected once per brick that used it.
+
+| seam | lines | in | out |
+|---|---|---|---|
+| **1. long run (this)** | **195** | **19** | **1** |
+| 0. volume | 215 | 14 | 9 |
+| 2. quality | **280** | 37 | 0 |
+
+🔴 **AND TWO MORE FIGURES IN THAT TABLE WERE WRONG, BOTH INHERITED AND NEITHER RE-DERIVED.** Long run
+is **195** lines banner-to-`used.push`, not 196 — the 196 counted the trailing blank. Quality is
+**280** banner-to-banner (`2519`–`2798`), not the 272 published three times; the pre-move boundaries
+gave 280 as well (`2899`–`3178`), so **272 was never a measurement of anything**. 🔑 **Four of this
+one table's cells have now been corrected on four consecutive bricks.** Volume's 215 and both `in`
+figures re-derive clean.
+
+📐 **`tsc` confirmed 19 parameters and every one is READ — but my first count was prose, not code.**
+Counted with `//` comments stripped, which is the only honest way when a parameter is called `pace`
+and the block above it says "pace" eleven times: `pace` 16, `sessions` 13, `weekN` 9, `longKm` 9,
+`metric` 7, `zones` 7, `distKey` 6, `input` 5, `phase` 4, `isDeload` 3, `phases` 2, `goalPace` 2,
+`intensityFitness` 2, `catalogue` 2, `tier` 2, `used` 1, `deloadWeeksSet` 1, `blocked` 1,
+`isFinishGoalPeakLongRun` 1. **Zero-read: none.** The figures I published first were wrong on 7 of 19
+because they counted comment prose; the CONCLUSION — all 19 read, none decorative — survived, which
+is exactly how a wrong number stays in a record. **The scan RANKS; the compiler MEASURES** — sixth
+brick running.
+
+⚠️ **TWO DECLARED SUBSTITUTIONS, both forced by ARCH-ENG-001, both stated in the module header.**
+`Tier` is declared in `ruleEngine.ts` itself, which L3 may not import, so the union is written out —
+and the cost is named: a fourth tier added there without touching this file would widen it silently.
+`SessionCatalogueRow` is named from `sessionCatalogueData.ts`, a **coaching-doctrine file**, TYPE-ONLY;
+the catalogue DATA arrives as a parameter, as it always did. Same shape as the `@/lib/plan/zones`
+entry (B4l): the type crosses, the owner stays L2.
+
+🔴 **ONE COMMENT DELETED RATHER THAN CARRIED, BECAUSE IT WAS FALSE.** Above the §25 Am. 2 window the
+engine said *"PROTOTYPE (distance-split sitting) … Env-gated so both are measurable"* — **there is no
+env gate in that block and there never was**; the prototype landed as the only behaviour. B4n's
+precedent: a false sentence carried across a file boundary reads as doctrine in its new home.
+
+✅ **A DEAD IMPORT WOULD HAVE BEEN INVISIBLE, AND TWO WERE CHECKED FOR.** `noUnusedLocals` is off, so
+after the cut `longRunDayFor` and `easyZonePair` were each left with exactly ONE reference in
+`ruleEngine.ts` — their own import line. Both removed. B4q's fifth-dead-import finding is why the
+check now runs on every seam rather than waiting for review.
+
+⚠️ ALLOWED gains `@/lib/coaching/zoneRules` (`zoneStringFromZoneKeys`, §14's zone-key→string owner,
+shared with `invariants.ts`) and `@/lib/plan/sessionCatalogueData` (type-only). ✅ **Both falsified by
+removal**: the arm names `lib/engine/planner/longRunPlace.ts → @/lib/coaching/zoneRules` and
+`… → @/lib/plan/sessionCatalogueData` respectively, so neither entry is decorative.
+
+📐 **`lib/plan/ruleEngine.ts`: 7,935 → 7,555.** `verify:parity` **IDENTICAL over 6,210**.
 
 ### L5: the independent verifier (B3 step 2)
 

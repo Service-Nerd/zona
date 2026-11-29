@@ -6,6 +6,55 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4R-LONGRUN-PLACE: the metric was wrong a third time, and this time it was my own convention
+
+Eighteenth L3 brick, and the biggest single cut yet: the long run is out. `ruleEngine.ts` 7,935 to
+7,555, and `buildWeekSessions` is **601 lines** from 1,250 this morning. Two real seams left in it.
+
+Yesterday I found the seam-ranking metric was blind to what a seam returns, and blind to where a
+banner ends. Today the same table was wrong a third time, in the row for the seam I was about to
+build. I had the long run at **2 out**. The easy fill mutates the sessions map and the used-days
+list and I recorded it as **0 out**. The long run mutates the same two and returns one day. Under my
+own convention that is **1**. I had counted a mutation on one row and not on the other.
+
+Nobody would have noticed. The ordering conclusion does not move. But a metric is only comparable
+if the convention is applied the same way to every row, and I had published this table three times
+with a different convention in different rows. That is not a measurement, it is a vibe with numbers
+attached.
+
+The useful part: the compiler settled it again. `tsc` accepted nineteen parameters and I then counted
+each one's reads inside the body. All nineteen are read, none decorative. Sixth brick running where
+the scan ranked and the compiler measured.
+
+And then the per-parameter numbers I published were wrong on **seven of nineteen**, because I counted
+the word rather than the code. A parameter called `pace` appears in the comments above it eleven
+times. Stripping `//` lines first gives 16, not 35. **The conclusion survived the wrong numbers**, and
+that is the dangerous shape: nobody re-checks a figure that supports a claim they already accept.
+Two more cells in the same small table were also inherited rather than derived — the long run is 195
+lines not 196, and the quality seam is 280 not the 272 I had published three times. **Four cells of
+one seven-cell table corrected on four consecutive bricks.**
+
+**Two forced substitutions.** The tier type is declared inside the old engine, which the new layer is
+forbidden from importing, so I wrote the union out by hand — and said in the file what that costs: a
+fourth tier added over there, without touching this file, widens it in silence. The catalogue row
+type comes from a coaching-doctrine file, type-only; the catalogue data itself still arrives as a
+parameter, as it always did.
+
+**And one comment deleted rather than carried.** The old code said the race-pace long-run window was
+"env-gated so both are measurable". There is no env gate in that block and there never was — the
+prototype landed as the only behaviour. Carried across a file boundary a false sentence reads as
+doctrine in its new home, so it went, and the deletion is in the record.
+
+**What I got wrong in the records, again.** I had published "17 phase rows, 9 done, 6 not started"
+for ADR-027's own progress. The table has **15 rows** — 10 done, 3 partial, 2 untouched — and one of
+those rows bundles **five** phases into one line, which is exactly why a row count under-weights the
+half that has not started. Counted by phase it is 17 units: 10 done, 2 partial, 5 not started. The
+honest figure is **about 67%**, and this time the derivation is written down beside it, because I
+cannot reconcile it with the 63% I published this morning: I did not record how that one was
+computed, so the two are not comparable and I am not going to pretend they are.
+
+---
+
 ## 2026-11-29 — ADR027-B4Q-EASY-FILL: the ranking metric I built the plan on was wrong twice over
 
 Seventeenth L3 brick. §9's easy-run fill out, 120 lines. `ruleEngine.ts` 8,048 → 7,935, and
