@@ -295,6 +295,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/longRunFit.ts` | **L3: §114's "get you round" long-run fit** — the share bound, closed by §9/§40's absolute time cap. Reads SEVEN values and writes ONE, so a pure transform; the second seam out of `buildWeekSessions` (B4n); § L3 below |
 | `lib/engine/planner/timeTrialStrides.ts` | **L3: §78's recalibration time trial and §28's strides** — the time trial CONVERTS a deload midweek easy run rather than adding one, so weekly volume is untouched; strides go on ONE midweek easy run, never after quality, never after the long run (Willy's bound), never inside §79's re-entry window. `applyRecalibrationTimeTrial` moved with it — one caller, inside the seam (B4o); § L3 below |
 | `lib/engine/planner/sessionTypes.ts` | **L3: the week's session-type DECISION** — `decideWeekSessionTypes` returns `{ daysAvailable, includeQualityCount }`. The first seam whose output is a DECISION rather than a session or a number, which is the shape B5's explanation layer needs (B4p); § L3 below |
+| `lib/engine/planner/easyFill.ts` | **L3: §9's easy-run fill** — re-derives easy volume from the slots and volume ACTUALLY left, so a quality session that failed to place returns its freed volume to the easy runs. A procedure over `sessions`/`used`: 16 values in, nothing out. ✅ It cannot see `isRaceWeek`, which makes §121's `placedKm` property stronger than it was inline (B4q); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1584,6 +1585,54 @@ must be `RaceDistanceKey`, or the `[1, 0]` taper-shape lookup is an implicit `an
 `@/lib/plan/qualityCeiling` (the per-level ceiling's single owner).
 
 📐 **`lib/plan/ruleEngine.ts`: 8,146 → 8,048.** `verify:parity` **IDENTICAL over 6,210**.
+
+### L3: §9's easy-run fill, and the plan's own metric corrected twice (B4q, `ADR027-B4Q-EASY-FILL`)
+
+`lib/engine/planner/easyFill.ts` — the fifth seam out of `buildWeekSessions`.
+
+🔴 **SURFACE ALONE RANKS WRONG, BECAUSE IT IGNORES WHAT A SEAM RETURNS.** Re-measured with the
+return shape alongside it:
+
+| seam | lines | in | out |
+|---|---|---|---|
+| 0. volume | 215 | 14 | **9** |
+| 1. long run | 196 | 19 | 2 |
+| **4. easy (this)** | **119** | **16** | **0** |
+| 2. quality | 272 | 37 | 0 |
+
+📐 **Seams 2 and 4 need NOTHING downstream** — they are procedures over `sessions`, like
+`planner/timeTrialStrides.ts`, so their high surface is input-only. **Volume's surface of 14 hides a
+NINE-value return shape**, which makes it harder than easy despite looking easier: the opposite of
+the order B4m published.
+
+🔴 **AND THE BANNER BOUNDARIES ARE NOT THE SEAM BOUNDARIES.** Measured by banner this seam read
+**22** values; cut where the easy fill actually ends it reads **16**. The difference is B4o's own
+`applyTimeTrialAndStrides` call, which sits after the fill inside the same banner and drags `phase`,
+`isDeload`, `isRaceWeek`, `longDay`, `fitness` and `excludeHighTissueStress` into the count.
+**A seam's boundary moves as earlier bricks land, and the number moves with it.**
+
+⚠️ **SO THE SURFACE NUMBERS ARE AN UPPER BOUND AND `tsc` IS THE MEASUREMENT.** The scan has four
+known defects, every one found by using it:
+1. a parameter with a **default** was invisible to its regex (B4o);
+2. enclosing locals tracked **by name, no scope analysis**, so a re-declared name read as external (B4o);
+3. a short **arrow-function parameter** matching an earlier name is counted (`s`, from `.reduce((sum, s) => …)`);
+4. **destructured declarations are invisible** — which is how B4p's own `daysAvailable` went missing
+   from this seam's count until `tsc` named it.
+🔑 It also reports **reads, not writes**: `easyKm` is REASSIGNED by this pass, and 0 references
+survive the cut, so it became a local. **The scan RANKS; the compiler MEASURES** — it has corrected
+the signature on all five seam bricks.
+
+✅ **TWO EXISTING ARMS FIRED AND BOTH WERE RIGHT**, and re-aiming one made it stronger.
+`deliveredVolume.test.ts` guards §121's ruling that `placedKm` must NOT exclude the race (*"DISPLAY
+AND TOTALS ONLY — nothing placed in race week moves"*), and the *"no `!isRaceWeek` guard of its own"*
+property. Both read `ruleEngine.ts`; `placedKm` moved here. 🔑 **Pointed at `easyFill.ts` the second
+property is stronger than it was inline: this module cannot see `isRaceWeek` at all, because it is
+not one of its parameters.** The order assertion is now *the early return precedes the `fillEasyRuns`
+call*, which is the property rather than an address.
+
+⚠️ ALLOWED gains `@/lib/plan/easyDistribution` (`waterFillEasyKm`, §9's easy-volume distributor).
+
+📐 **`lib/plan/ruleEngine.ts`: 8,048 → 7,934.** `verify:parity` **IDENTICAL over 6,210**.
 
 ### L5: the independent verifier (B3 step 2)
 

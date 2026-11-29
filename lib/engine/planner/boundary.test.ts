@@ -37,6 +37,7 @@ const ALLOWED = [
   '@/lib/plan/fitnessAssessment',  // FitnessLevel — TYPE-ONLY; §79's assessor stays L2 (B4o)
   '@/lib/plan/injuryScope',        // §2/§12's injury-scope owner — INJURY-GUARD-PREDICATE-01 (B4p)
   '@/lib/plan/qualityCeiling',     // the per-level quality ceiling, single owner (B4p)
+  '@/lib/plan/easyDistribution',   // waterFillEasyKm — §9's easy-volume distributor (B4q)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

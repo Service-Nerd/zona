@@ -15,7 +15,8 @@ import {
   formatDate, addDays, parseDateLocal,
 } from './length'
 // ⚠️ `qualityCeilingFor` left with the B4p seam; `deloadVolumeFraction` too (see below).
-import { waterFillEasyKm } from './easyDistribution'
+// ⚠️ `waterFillEasyKm` left with the B4q seam — §9's easy-volume distributor now sits behind
+// `planner/easyFill.ts`. Fifth dead import a seam move has left in this file; nothing catches them.
 import { longRunTimeCapMins, longRunTimeCap, INJURY_CAP_LABEL } from './longRunTimeCap'
 import { LR_SHORTFALL_UNREHEARSED_FUELLING, FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from './fuellingNotes'
 import { runWalkApplies, runWalkPrescriptionApplies, runWalkPeakKm, applyRunWalk } from './runWalkPlan'
@@ -145,6 +146,8 @@ import { fitLongRunToWeek } from '@/lib/engine/planner/longRunFit'
 import { applyTimeTrialAndStrides } from '@/lib/engine/planner/timeTrialStrides'
 // B4p — the week's session-type DECISION: how many days, how many quality sessions.
 import { decideWeekSessionTypes } from '@/lib/engine/planner/sessionTypes'
+// B4q — §9's easy-run fill. A procedure over `sessions`/`used`: 16 values in, nothing out.
+import { fillEasyRuns } from '@/lib/engine/planner/easyFill'
 import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { easyZonePair, easySession, shakeoutSession } from '@/lib/engine/planner/easySessionBuild'
 // ADR-027 B4g — §47's step-back re-clamp and §80's delivered step-back. Both call sites stay where
@@ -3165,125 +3168,9 @@ function buildWeekSessions(
     }
   }
 
-  // ── 4. Easy runs (fill remaining slots) ───────────────────────────────────
-  // Re-derive easyKm based on ACTUAL remaining slots and remaining volume.
-  // Why re-derive: the upfront easyKm assumed all planned quality/strength
-  // slots would be placed. When one fails (e.g. qual2 with no eligible day),
-  // the freed slot is filled by an easy run — and the freed volume should
-  // flow to that easy run, not be lost.
-  //
-  // Constraints (CoachingPrinciples §9):
-  //   • Floor: every placed easy session is at least MIN_SESSION_DISTANCE_KM.easy.
-  //     Below this, the session is too short to be coaching-meaningful.
-  //   • Ceiling: easy must not exceed longKm / LONG_RUN_MIN_RATIO_VS_EASY —
-  //     the long run is always the longest run of the week. If the freed volume
-  //     would invert this, cap easy at the ratio limit and let the week run
-  //     slightly under target volume rather than break the principle.
-  //
-  // The floors are self-consistent: minDist.long / minRatio = 5/1.25 = 4 =
-  // minDist.easy, so the cap and floor never collide.
-  const remainingSlots = daysAvailable - used.length
-  // DELOAD-INVERSION-01 part 2b — how many easy runs to actually place. Normally
-  // all remaining slots; for an INJURY-CAPPED week it is trimmed to what the
-  // ceiling supports (below), dropping the excess to rest days.
-  let easyToPlace = remainingSlots
-  // Hoisted so the Stage B budget-weighted redistribution below can read them
-  // (they were block-locals when the easy split was uniform).
-  let remainingVolume = 0
-  let easyCap = Infinity
-  if (remainingSlots > 0) {
-    // 🔴 THIS DOES NOT MIRROR `sumWeeklyKm`, AND THE COMMENT SAYING SO WAS FALSE (B4c).
-    // It excludes `strength || rest` and NOT `race`, which the owner has excluded since §121.
-    // ⚠️ THE DIVERGENCE IS CORRECT: §121's ruling is explicitly "DISPLAY AND TOTALS ONLY … nothing
-    // placed in race week moves", so mirroring the owner here would change PLACEMENT and breach the
-    // ruling's own scope. It cannot fire either way — `if (isRaceWeek) { … return sessions }` 897
-    // lines above means a race session is never present when this is summed. **Safe by an early
-    // return that nothing connected to it**, which `deliveredVolume.test.ts` now pins, because
-    // removing that return would count a marathon here and leave race week with no easy runs.
-    // What IS shared with the owner: distance metric reads `distance_km`, duration metric converts
-    // `duration_mins` back to km via easy pace, and strength carries no volume.
-    const placedKm = Object.values(sessions).reduce((sum, s) => {
-      if (!s || s.type === 'strength' || s.type === 'rest') return sum
-      return sum + sessionKmOrZero(s, pace.minPerKmEasy)
-    }, 0)
-    remainingVolume = Math.max(0, weeklyKm - placedKm)
-    // DELOAD-INVERSION-01 part 2b (§12, Coaching Board 2026-09-06) — on an
-    // injury-capped week the injury cap is a DELIVERED ceiling. The long run
-    // (§52-protected) and count-capped quality are already placed; flooring EVERY
-    // remaining easy slot at minDist.easy over-sums a low budget and breaks the
-    // cap at delivery (the +36% sawtooth). So cap the NUMBER of easy runs to what
-    // the ceiling budget supports at the floor, dropping the rest to rest days —
-    // a reduced-but-whole week (McMillan), never the long run (§52). At least one
-    // easy run is always kept so the week is not just long + quality. Healthy
-    // weeks are untouched (Hutchinson scope): they keep all slots and may run
-    // slightly over, which §52 already governs as lopsided → maintenance.
-    if (injuryVolumeCapped) {
-      const supported = Math.max(1, Math.floor(remainingVolume / minDist.easy))
-      easyToPlace = Math.min(remainingSlots, supported)
-    }
-    // Cap rounded DOWN so post-round easyKm cannot exceed longKm/minRatio.
-    // (`roundDistance` uses round-nearest and could otherwise lift easy across the cap,
-    // breaking the long-vs-easy invariant by 0.5 km on the boundary.)
-    easyCap = Math.floor((longKm / minRatio) / precision) * precision
-    const naturalRounded = roundDistance(remainingVolume / Math.max(1, easyToPlace))
-    easyKm = Math.max(Math.min(naturalRounded, easyCap), minDist.easy)
-  }
-
-  // Day-spacing heuristic: at each step, pick the candidate day whose minimum
-  // gap to ANY already-used day is largest. Spreads runs across the week
-  // instead of stacking them. (Bug fix: prior version filled in fixed
-  // easyPreferred order, producing back-to-back runs when blocked days
-  // narrowed the candidate pool — e.g. tue+thu blocked → fri/sat/sun consecutive.)
-  // Place `easyToPlace` easy runs (all remaining slots, unless an injury-capped
-  // week trimmed the count above). Unused days stay rest — a reduced-but-whole
-  // week on a capped week (§12/§52, DELOAD-INVERSION-01).
-  // Collect the easy days first (same max-spacing selection), THEN size them —
-  // so Stage B can water-fill the fixed easy volume across them by budget. The
-  // selection is identical to the old in-loop placement: spacing is scored
-  // against the days already taken (used ∪ easy-days-so-far).
-  const easyDays: Day[] = []
-  while (easyDays.length < easyToPlace && (used.length + easyDays.length) < daysAvailable) {
-    const taken: Day[] = [...used, ...easyDays]
-    const candidates = DAY_ORDER.filter(d => !blocked.has(d) && !taken.includes(d))
-    if (candidates.length === 0) break
-    let best: Day = candidates[0]
-    let bestScore = -1
-    for (const c of candidates) {
-      const score = taken.length === 0 ? 7 : Math.min(...taken.map(u => dayGap(c, u)))
-      if (score > bestScore) {
-        bestScore = score
-        best = c
-      }
-    }
-    easyDays.push(best)
-  }
-
-  // UX-WIZARD-01 Stage B item 4 — REDISTRIBUTION. Without per-day budgets every
-  // easy day gets the uniform `easyKm` exactly as before (byte-identical,
-  // verify:parity). With them, water-fill the same fixed easy volume across the
-  // days weighted by each day's room, so a roomy day absorbs what a tight day
-  // cannot hold instead of that volume being trimmed away. The per-day ceiling
-  // is min(§9 long-vs-easy cap, this day's budget in km); weekends carry no
-  // weekday cap and are bounded by §9 alone. The weekly total is unchanged.
-  let easyKmForDay: (d: Day) => number = () => easyKm
-  if (input.day_budgets && easyDays.length > 0) {
-    const weekdayKeys = new Set<Day>(['mon', 'tue', 'wed', 'thu', 'fri'])
-    const ceilOf = (d: Day): number => {
-      const budgetMin = weekdayKeys.has(d)
-        ? (input.day_budgets?.[d as 'mon' | 'tue' | 'wed' | 'thu' | 'fri'] ?? input.max_weekday_mins)
-        : undefined
-      const budgetKm = budgetMin != null && pace.minPerKmEasy > 0 ? budgetMin / pace.minPerKmEasy : Infinity
-      return Math.min(easyCap, budgetKm)
-    }
-    const km = waterFillEasyKm(easyDays.map(ceilOf), remainingVolume, minDist.easy, precision)
-    const byDay = new Map<Day, number>(easyDays.map((d, i) => [d, km[i]]))
-    easyKmForDay = (d) => byDay.get(d) ?? easyKm
-  }
-
-  for (const d of easyDays) {
-    sessions[d] = easySession(weekN, d, easyKmForDay(d), metric, zones, pace)
-    used.push(d)
-  }
+  // §9 — fill the week's remaining slots with easy runs (ADR-027 B4q).
+  fillEasyRuns({ sessions, used, weekN, weeklyKm, easyKm, longKm, minDist, minRatio, precision,
+    blocked, injuryVolumeCapped, input, metric, zones, pace, daysAvailable })
 
   // §78's recalibration time trial and §28's strides (ADR-027 B4o).
   applyTimeTrialAndStrides({ sessions, weekN, phase, isDeload, isRaceWeek, blocked, longDay, input,

@@ -130,7 +130,10 @@ describe('ADR-027 B4c — the eight look-alikes, counted', () => {
     // §121: "DISPLAY AND TOTALS ONLY — nothing placed in race week moves." Making `placedKm` mirror
     // the owner would change placement and breach the ruling's own scope, so this arm fails if
     // somebody "fixes" it — the opposite direction from a normal drift check.
-    const code = strip(src('lib/plan/ruleEngine.ts'))
+    // ⚠️ B4q MOVED `placedKm` to `planner/easyFill.ts` with the easy-fill seam. The RULING is
+    // unchanged and still the thing worth asserting, so this arm follows the code rather than
+    // pinning its old address — the same correction B4m made to the arm below.
+    const code = strip(src('lib/engine/planner/easyFill.ts'))
     const i = code.indexOf('const placedKm')
     expect(i, '`placedKm` is gone — if it was routed through the owner, §121\'s scope was breached').toBeGreaterThan(0)
     const body = code.slice(i, i + 320)
@@ -153,18 +156,24 @@ describe('ADR-027 B4c — the eight look-alikes, counted', () => {
     expect(guard, 'the race-week early return is gone').toBeGreaterThan(-1)
     // It must RETURN, not fall through — now on the same line.
     expect(lines[guard], 'the race-week path must return before the easy fill').toMatch(/return /)
-    const placed = lines.findIndex(l => /const placedKm/.test(l))
-    expect(placed, '`placedKm` is gone').toBeGreaterThan(-1)
-    expect(placed, 'the early return must come BEFORE the easy fill that omits `race`').toBeGreaterThan(guard)
+    // ⚠️ AND IT MUST STILL PRECEDE THE FILL, which B4q turned into a call rather than a block. The
+    // property is the ORDER: race week returns before anything reads `placedKm`.
+    const fill = lines.findIndex(l => /fillEasyRuns\(/.test(l))
+    expect(fill, 'the easy fill is gone').toBeGreaterThan(-1)
+    expect(fill, 'the race-week return must come BEFORE the easy fill').toBeGreaterThan(guard)
     // 🔴 THERE IS NO SECOND GUARD, AND THIS ARM USED TO CLAIM THERE WAS. It asserted that some
-    // `!isRaceWeek` appeared before `placedKm` — true, but the only one is §9's redistribution guard
-    // 548 lines away, which protects nothing here. Code review falsified it: deleting that unrelated
-    // guard turned the arm red under the message "the easy fill is no longer guarded". **The early
-    // return is the SOLE protection**, so the assertion above is the whole gate, and a reader who
-    // believed in a second one could have removed it.
-    const fill = lines.slice(placed - 40, placed).join('\n')
-    expect(fill, 'the easy fill has no !isRaceWeek guard of its own — do not add a claim that it does')
-      .not.toMatch(/!isRaceWeek/)
+    // `!isRaceWeek` appeared before `placedKm` — true, but the only one was §9's redistribution guard
+    // hundreds of lines away, which protects nothing here. Code review falsified it: deleting that
+    // unrelated guard turned the arm red under the message "the easy fill is no longer guarded".
+    // **The early return is the SOLE protection**, so the order assertion above is the whole gate,
+    // and a reader who believed in a second one could have removed it.
+    // ⚠️ B4q moved the fill into `planner/easyFill.ts`, so the "no guard of its own" property is now
+    // asserted against THAT file — where it is stronger, because the module cannot even see
+    // `isRaceWeek`: it is not one of its parameters.
+    const fillSrc = strip(src('lib/engine/planner/easyFill.ts'))
+    expect(fillSrc.indexOf('const placedKm'), '`placedKm` is gone from the fill').toBeGreaterThan(0)
+    expect(fillSrc, 'the easy fill must have no !isRaceWeek guard of its own — the early return is it')
+      .not.toMatch(/isRaceWeek/)
   })
 })
 
