@@ -1601,7 +1601,7 @@ return shape alongside it:
 | 2. quality | 272 | 37 | 0 |
 
 📐 **Seams 2 and 4 need NOTHING downstream** — they are procedures over `sessions`, like
-`planner/timeTrialStrides.ts`, so their high surface is input-only. **Volume's surface of 14 hides a
+`lib/engine/planner/timeTrialStrides.ts`, so their high surface is input-only. **Volume's surface of 14 hides a
 NINE-value return shape**, which makes it harder than easy despite looking easier: the opposite of
 the order B4m published.
 

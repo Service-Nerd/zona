@@ -6,6 +6,41 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4Q-EASY-FILL: the ranking metric I built the plan on was wrong twice over
+
+Seventeenth L3 brick. §9's easy-run fill out, 120 lines. `ruleEngine.ts` 8,048 → 7,935, and
+`buildWeekSessions` is 788 lines from 1,250 this morning.
+
+I have been ranking the remaining seams by **closure surface** — how many values each reads from its
+enclosing scope. Two things turned out to be wrong with that, and both were found by using it rather
+than by thinking about it.
+
+**It ignores what a seam RETURNS.** The volume seam reads only fourteen values, so it looked like the
+next easy one. It also produces **nine** that later code needs, which makes it the hardest of the
+four left. The easy-fill seam reads twenty-two and returns **nothing** — it is a procedure over the
+sessions map. Ranked on the pair instead of the first number, the order reverses.
+
+**And the banner boundaries are not the seam boundaries.** Measured by banner, easy-fill read
+twenty-two values. Cut where the easy fill actually ends, sixteen. The difference is a call I
+inserted myself two bricks ago, which sits after the fill but inside the same banner comment, and
+drags six more values into the count. A seam's boundary moves as earlier bricks land, and nobody
+re-measures a number they already published.
+
+**The compiler has now corrected the signature on all five of these bricks.** This time it named a
+fourth defect in my scan: destructured declarations are invisible to its regex, so the decision
+object B4p introduced — `const { daysAvailable, includeQualityCount } = …` — was not counted as
+something later seams read. That is the honest division of labour: **the scan ranks, the compiler
+measures.** I should have written it that way from the first brick instead of publishing the scan's
+numbers as if they were exact.
+
+**One good thing came out of the move rather than the measuring.** Two existing arms guard a ruling
+about the easy fill never counting a race session. They read `ruleEngine.ts`, and the code moved, so
+both fired. Re-pointed at the new module, one of them is stronger than it ever was inline: the easy
+fill now cannot see `isRaceWeek` at all, because it is not one of its parameters. The extraction
+turned a property that had to be asserted into one that is structurally true.
+
+---
+
 ## 2026-11-29 — ADR027-B4P-SESSION-TYPES: the first seam that returns a decision
 
 Sixteenth L3 brick. The which-session-types seam out, 107 lines, `ruleEngine.ts` 8,146 → 8,048.
