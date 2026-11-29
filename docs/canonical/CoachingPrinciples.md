@@ -920,14 +920,30 @@ Amendment 1's error exactly: *read by nothing is evidence a consumer is missing,
 is junk.*
 
 ⚠️ **What this amendment does NOT settle, recorded because two seats raised it and the ruling does
-not cover it.** 📐 **60.2% of plans (22,896 of 38,016) are FLAT across the whole build** and
-`VO2MAX_WORK_TARGET_MINS` is keyed `{ build, peak }`, so the dose is flat *within* build too — rank
-flat and dose flat. Seiler holds that a pyramidal build with one VO2max exposure is correct for a
+not cover it, and the measurement has since arrived.**
+
+📐 **MEASURED 2026-11-29, AFTER this sitting, AND IT FALSIFIES TWO OF THE THREE THINGS THE SITTING
+RECORDED.** Of the **32,400** plans with a build sequence to describe at all (≥2 build qualities;
+7,344 have fewer, where the question is undefined exactly as §1 is at two runs a week):
+**rank is flat in 70.7%**, falls 23.1%, mixed 5.3%, rises **0.9%** — so Seiler's reading holds and
+rank genuinely does not move. 🔴 **But the DOSE IS NOT FLAT: flat in 0.44%, MOVING in 99.6%**
+(mixed 68.8%, monotonically rising **23.1%**, falling 7.7%). The "flat" above was inferred from
+`VO2MAX_WORK_TARGET_MINS` being keyed `{ build, peak }` — **a config key read where a delivered value
+had to be measured.** 🔴 **And McMillan's own proposed remedy is ALREADY IMPLEMENTED: the session
+ROW rotates at every build quality slot in 95.1% of plans, and never rotates in 0.44% (144).**
+`444444` is six weeks at rank 4 carrying six DIFFERENT sessions, so *"six weeks of the same
+stimulus"* is not what the engine delivers. ⚠️ **The residual is therefore far narrower than it was
+filed:** the 144 plans that never rotate, and whether rank-flat matters at all — which Seiler says it
+does not. 🔑 Also note the denominator: **70.7% of plans where the question is defined, 60.2% of all
+38,016 generated**, and the first is the honest one.
+
+**As the sitting recorded it:** 22,896 plans flat across the whole build, dose assumed flat too.
+Seiler holds that a pyramidal build with one VO2max exposure is correct for a
 four-hour-a-week runner and there is nothing to fix. McMillan: *"six weeks of the same stimulus is
 not a build"*, and `444444` is in the top eight sequences. Sims: if neither rank nor dose moves, the
 top-end neuromuscular and bone-loading stimulus is absent for most of the block, which she will not
-generalise from male cohorts. **Deliberately not synthesised.** What would settle it is a measurement
-of whether anything progresses week-to-week inside a build phase, which does not exist →
+generalise from male cohorts — ⚠️ **and her premise "if neither rank nor dose moves" is the half the
+measurement above falsifies: the dose moves in 99.6% of plans.** **Deliberately not synthesised** →
 `BUILD-PHASE-PROGRESSION-UNMEASURED-01`.
 
 ### §5 Amendment — the build share is DECLARATIVE, and it has no designed channel *(Coaching Board 2026-10-06, BUILD-SPECIFICITY-ZERO-01)*
