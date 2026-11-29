@@ -1,8 +1,8 @@
 {
  "item": "UNITS-PROSE-01",
  "recorded": "2026-09-23",
- "reason": "PRODUCER-SIDE BY DESIGN, AND CONVERTED AT THE READ. These sites build a unit into a string at GENERATION or ANALYSIS time, where the reader's preference is not in scope. They are deliberately NOT fixed at the producer, for three reasons any one of which is sufficient: (1) 100% of generated plans and 19 of 19 stored plans already carry these strings, so a producer fix repairs none of them; (2) the units toggle is MUTABLE after generation, so baking miles is wrong for the runner who switches back; (3) the producer strings stay byte-identical, so section 44's REFUSAL_NAMES_NEXT_STEP and every other prose matcher keep passing - this repo broke 8 prose matchers across 5 files once by editing four refusal strings. The runner-facing READ sites are wired through lib/format.ts convertDistanceString: planRationaleNotes (the single owner of meta-note display), coach_notes in DashboardClient, the refusal message in GeneratePlanScreen, and GeneratingCeremony. Gated by lib/plan/prosePreference.test.ts. WHAT REMAINS, AND AN HONEST NOTE ON THE COUNT: after phases 1-4 most surviving entries are FALLBACK expressions behind the owner, not primary paths - `formatDuration(v) ?? `${v} min`` still matches this pattern, which is why the count moved 57 to 56 while four live defects were fixed. A count is not a measure of exposure here. Genuinely unwired: nothing runner-facing that has been measured as reachable. Ten of the eleven DURATION entries were measured UNREACHABLE at 60+ minutes across 48,547 sessions (`sessionComposer` descriptions and `buildStepGroups` rows produced ZERO) - a rep or a warm-up is minutes by construction, so they cannot breach ADR-015's 60-to-hours rule. The one that could was `amountStr`, the session-card header, at 21,062 of 48,547 sessions and a maximum of 172 raw minutes; it is fixed.  \u2014 2026-09-28 (PACE-BANDS-OWNER-01): five entries RE-PATHED from lib/plan/ruleEngine.ts to lib/plan/paceBands.ts. The VDOT\u2192band derivation was extracted so a client surface could call the producer instead of re-deriving it; the debt moved with the code and the COUNT IS UNCHANGED. Nothing was fixed and nothing was added. \u26a0\ufe0f 2026-10-03 (FOUNDATION-BUDGET-01): the two `foundationBlock.ts` entries were RE-ANCHORED, not added. \u00a7122 changed the interpolated expression (`longRunFinalKm` \u2192 `lrCappedKm`, `eachKm` \u2192 the per-day `km`) so the register's old text no longer matched and the sites read as NEW. Same two sites, same debt, same `count`. The register is closed to new entries by design and stays closed.",
- "measured": "\ud83d\udd34 CORRECTED 2026-09-23. This field first read: '19 stored plans: 17 carry /km pace, ZERO carry prose km anywhere in the document. The class is REAL but currently UNREALISED in production.' THAT WAS WRONG, and the cause was the instrument, not the data: the production query used '\\d\\s*km\\b', and in Postgres POSIX regex \\b is a BACKSPACE CHARACTER, not a word boundary (\\y is). It matched nothing and returned a clean zero. Re-measured with \\y: ALL 19 of 19 stored plans carry prose km. 101 of 888 sessions carry it in runner-facing coach_notes, 16 of 19 plans in meta.notes, 7 in volume_constraint_note, 3 sessions in derived_set step lengths. Generated corpus agrees: 1,167 of 1,167 plans (100%). A clean zero from a broken pattern is indistinguishable from a clean zero from clean data.",
+ "reason": "PRODUCER-SIDE BY DESIGN, AND CONVERTED AT THE READ. These sites build a unit into a string at GENERATION or ANALYSIS time, where the reader's preference is not in scope. They are deliberately NOT fixed at the producer, for three reasons any one of which is sufficient: (1) 100% of generated plans and 19 of 19 stored plans already carry these strings, so a producer fix repairs none of them; (2) the units toggle is MUTABLE after generation, so baking miles is wrong for the runner who switches back; (3) the producer strings stay byte-identical, so section 44's REFUSAL_NAMES_NEXT_STEP and every other prose matcher keep passing - this repo broke 8 prose matchers across 5 files once by editing four refusal strings. The runner-facing READ sites are wired through lib/format.ts convertDistanceString: planRationaleNotes (the single owner of meta-note display), coach_notes in DashboardClient, the refusal message in GeneratePlanScreen, and GeneratingCeremony. Gated by lib/plan/prosePreference.test.ts. WHAT REMAINS, AND AN HONEST NOTE ON THE COUNT: after phases 1-4 most surviving entries are FALLBACK expressions behind the owner, not primary paths - `formatDuration(v) ?? `${v} min`` still matches this pattern, which is why the count moved 57 to 56 while four live defects were fixed. A count is not a measure of exposure here. Genuinely unwired: nothing runner-facing that has been measured as reachable. Ten of the eleven DURATION entries were measured UNREACHABLE at 60+ minutes across 48,547 sessions (`sessionComposer` descriptions and `buildStepGroups` rows produced ZERO) - a rep or a warm-up is minutes by construction, so they cannot breach ADR-015's 60-to-hours rule. The one that could was `amountStr`, the session-card header, at 21,062 of 48,547 sessions and a maximum of 172 raw minutes; it is fixed.  — 2026-09-28 (PACE-BANDS-OWNER-01): five entries RE-PATHED from lib/plan/ruleEngine.ts to lib/plan/paceBands.ts. The VDOT→band derivation was extracted so a client surface could call the producer instead of re-deriving it; the debt moved with the code and the COUNT IS UNCHANGED. Nothing was fixed and nothing was added. ⚠️ 2026-10-03 (FOUNDATION-BUDGET-01): the two `foundationBlock.ts` entries were RE-ANCHORED, not added. §122 changed the interpolated expression (`longRunFinalKm` → `lrCappedKm`, `eachKm` → the per-day `km`) so the register's old text no longer matched and the sites read as NEW. Same two sites, same debt, same `count`. The register is closed to new entries by design and stays closed.",
+ "measured": "🔴 CORRECTED 2026-09-23. This field first read: '19 stored plans: 17 carry /km pace, ZERO carry prose km anywhere in the document. The class is REAL but currently UNREALISED in production.' THAT WAS WRONG, and the cause was the instrument, not the data: the production query used '\\d\\s*km\\b', and in Postgres POSIX regex \\b is a BACKSPACE CHARACTER, not a word boundary (\\y is). It matched nothing and returned a clean zero. Re-measured with \\y: ALL 19 of 19 stored plans carry prose km. 101 of 888 sessions carry it in runner-facing coach_notes, 16 of 19 plans in meta.notes, 7 in volume_constraint_note, 3 sessions in derived_set step lengths. Generated corpus agrees: 1,167 of 1,167 plans (100%). A clean zero from a broken pattern is indistinguishable from a clean zero from clean data.",
  "count": 54,
  "entries": [
   {
@@ -71,7 +71,7 @@
   },
   {
    "file": "lib/plan/maintenance.ts",
-   "code": "detail: `${distKm.toFixed(1)}km easy with 4\u00d720s strides. Zone 2 bulk, strides feel easy-fast.`,"
+   "code": "detail: `${distKm.toFixed(1)}km easy with 4×20s strides. Zone 2 bulk, strides feel easy-fast.`,"
   },
   {
    "file": "lib/plan/resolveMainSet.ts",
@@ -87,23 +87,23 @@
   },
   {
    "file": "lib/plan/paceBands.ts",
-   "code": "return `${formatPace(fast)}\u2013${formatPace(slow)} /km`"
+   "code": "return `${formatPace(fast)}–${formatPace(slow)} /km`"
   },
   {
    "file": "lib/plan/paceBands.ts",
-   "code": "easyPaceStr:      `${formatPace(eFast)}\u2013${formatPace(eSlow)} /km`,"
+   "code": "easyPaceStr:      `${formatPace(eFast)}–${formatPace(eSlow)} /km`,"
   },
   {
    "file": "lib/plan/paceBands.ts",
-   "code": "qualityPaceStr:   `${formatPace(tFast)}\u2013${formatPace(tSlow)} /km`,"
+   "code": "qualityPaceStr:   `${formatPace(tFast)}–${formatPace(tSlow)} /km`,"
   },
   {
    "file": "lib/plan/paceBands.ts",
-   "code": "cvPaceStr:        `${formatPace(cvFast)}\u2013${formatPace(cvSlow)} /km`,"
+   "code": "cvPaceStr:        `${formatPace(cvFast)}–${formatPace(cvSlow)} /km`,"
   },
   {
    "file": "lib/plan/paceBands.ts",
-   "code": "intervalPaceStr:  `${formatPace(iFast)}\u2013${formatPace(iSlow)} /km`,"
+   "code": "intervalPaceStr:  `${formatPace(iFast)}–${formatPace(iSlow)} /km`,"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
@@ -115,7 +115,7 @@
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "type: 'race', label: raceName ? `Race \u2014 ${raceName}` : `Race day \u2014 ${distKm} km`, detail: null,"
+   "code": "type: 'race', label: raceName ? `Race — ${raceName}` : `Race day — ${distKm} km`, detail: null,"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
@@ -123,35 +123,35 @@
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "`Middle ${Math.round(midPct * 100)}% (\u2248${midKm} km) at marathon pace: ${mpStr}. Controlled, not a tempo session.`,"
+   "code": "`Middle ${Math.round(midPct * 100)}% (≈${midKm} km) at marathon pace: ${mpStr}. Controlled, not a tempo session.`,"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "`Final ${Math.round(finalPct * 100)}% (\u2248${finalKm} km) at HM pace: ${hmStr}. This is the work. Exit feeling like you had more.`,"
+   "code": "`Final ${Math.round(finalPct * 100)}% (≈${finalKm} km) at HM pace: ${hmStr}. This is the work. Exit feeling like you had more.`,"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "`Negative-split finish over the last ${Math.round(finalPct * 100)}% (\u2248${finalKm} km): go by feel, slightly faster than your easy pace. No pace target; proprioception, not pace.`,"
+   "code": "`Negative-split finish over the last ${Math.round(finalPct * 100)}% (≈${finalKm} km): go by feel, slightly faster than your easy pace. No pace target; proprioception, not pace.`,"
   },
   {
-   "file": "lib/plan/ruleEngine.ts",
+   "file": "lib/engine/planner/volumeQualitySplit.ts",
    "code": "violation:      `Week ${curr.n} introduced ${introduced} AND stepped volume up from ${prev.weekly_km} to ${preCorrectionWeeklyKm} km (>${GENERATION_CONFIG.V1_VOLUME_QUALITY_SPLIT_THRESHOLD_PCT}% bump).`,"
   },
   {
-   "file": "lib/plan/ruleEngine.ts",
+   "file": "lib/engine/planner/volumeQualitySplit.ts",
    "code": "resolution:     newWeekly <= prev.weekly_km ? `Held weekly volume at ${newWeekly} km (target ${prev.weekly_km}) by trimming easy runs; long run + quality preserved.` : `Trimmed easy runs to ${newWeekly} km against a target of ${prev.weekly_km}; the long run and quality were kept, so the week stays above target.`,"
   },
   {
-   "file": "lib/plan/ruleEngine.ts",
+   "file": "lib/engine/planner/volumeQualitySplit.ts",
    "code": "violation:      `Week ${reanchored[0]} stepped up from the volume curve (${firstBefore} km) rather than from the ${trimmedToKm} km week ${weeks[trimIdx].n} actually delivered after its quality-split trim, a +${Math.round((firstBefore - trimmedToKm) / trimmedToKm * 100)}% delivered rise.`,"
   },
   {
-   "file": "lib/plan/ruleEngine.ts",
-   "code": "resolution:     `Re-anchored week${reanchored.length > 1 ? 's' : ''} ${reanchored.join(', ')} to \u00a72's ${capPct}% cap measured from delivered volume (now ${deliveredKm} km) by trimming easy runs; long run + quality preserved.`,"
+   "file": "lib/engine/planner/volumeQualitySplit.ts",
+   "code": "resolution:     `Re-anchored week${reanchored.length > 1 ? 's' : ''} ${reanchored.join(', ')} to §2's ${capPct}% cap measured from delivered volume (now ${deliveredKm} km) by trimming easy runs; long run + quality preserved.`,"
   },
   {
    "file": "lib/engine/planner/longRunCaps.ts",
-   "code": "resolution:     `Incremented long run by ${incrementKm} km on weeks ${incrementedWeeks.join(', ')} (capped at race \u00d7 ${raceDistanceKm <= 21 ? GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_SHORT : GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_LONG}).`,"
+   "code": "resolution:     `Incremented long run by ${incrementKm} km on weeks ${incrementedWeeks.join(', ')} (capped at race × ${raceDistanceKm <= 21 ? GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_SHORT : GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_LONG}).`,"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
@@ -159,7 +159,7 @@
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "? `${ULTRA_FUELLING_PREFIX}${cadence.min}\u2013${cadence.max} minutes, starting in the first hour. ` +"
+   "code": "? `${ULTRA_FUELLING_PREFIX}${cadence.min}–${cadence.max} minutes, starting in the first hour. ` +"
   },
   {
    "file": "lib/plan/ruleEngine.ts",
@@ -195,7 +195,7 @@
   },
   {
    "file": "lib/plan/ruleEngine.ts",
-   "code": "notes:        `Standard plan \u2014 ${input.race_distance_km}km, ${totalWeeks} weeks`,"
+   "code": "notes:        `Standard plan — ${input.race_distance_km}km, ${totalWeeks} weeks`,"
   },
   {
    "file": "lib/plan/runWalkPlan.ts",
@@ -215,14 +215,15 @@
   },
   {
    "file": "lib/plan/sessionComposer.ts",
-   "code": "return `${m.duration_mins ?? '\u2014'} min progression: ${m.zone_start ?? 'Z2'} \u2192 ${m.zone_end ?? 'Z3'}.`"
+   "code": "return `${m.duration_mins ?? '—'} min progression: ${m.zone_start ?? 'Z2'} → ${m.zone_end ?? 'Z3'}.`"
   },
   {
    "file": "lib/plan/sessionSteps.ts",
    "code": "return formatDuration(value) ?? `${value} min`"
   }
  ],
- "note_2026_11_05": "SITE-ENGINE-EMDASH-01: 6 entries were re-quoted, NOT added. The founder ruled a step note is a sentence, so the em dash in these generated strings became a colon, comma or full stop. Same 55 sites, same debt, same count \u2014 this register stays closed to new entries, and re-quoting an existing one is how it stays pointed at the code rather than at copy that no longer exists.",
- "note_2026_11_09": "\ud83d\udd34 AN ENTRY'S TEXT CHANGED WITHOUT THE SITE MOVING, AND THIS REGISTER BROKE BOTH WAYS AT ONCE. EMDASH-LIB-COPY-01 repunctuated the Fresh-from-layoff note (em dash \u2192 semicolon, founder's rule, no word changes). Because entries are keyed by the literal's TEXT, the registered entry went STALE and the identical site read as a NEW offender in the same run. Count unchanged; this is the SAME site, and the gate's \"closed to new entries\" rule is not in play. \u26a0\ufe0f A register keyed by prose is a register that a punctuation fix invalidates \u2014 keep the key, or key on file:line and accept that an insert above moves it. Both have a failure mode; this one at least fails LOUDLY and in both directions.",
- "note_2026_11_28": "RE-PATHED, NOT FIXED AND NOT ADDED (ADR027-B4I-TAPER-DEPTH). One entry moved from lib/plan/ruleEngine.ts to lib/engine/planner/longRunCaps.ts: \u00a74's long-run repeat-ceiling pass became an L3 module and its adjustment string went with it, byte-identical. Same site, same debt, count UNCHANGED at 54. Exactly the PACE-BANDS-OWNER-01 and FOUNDATION-BUDGET-01 precedents already recorded above, and the fifth time in one day that a register keyed by FILE could not tell a relocation from a fix. \u26a0\ufe0f lib/engine/planner/__enginePopulation.ts exists for that class but cannot help here: this register is a repo-wide units sweep, not an engine arm, and it addresses its debt by path. Verified MECHANICALLY rather than by reacting to the one failure the arm reported \u2014 every entry's code was searched for across every tracked .ts/.tsx, and exactly ONE had moved. The ADR-027 strangler will keep doing this; re-path, never re-baseline."
+ "note_2026_11_05": "SITE-ENGINE-EMDASH-01: 6 entries were re-quoted, NOT added. The founder ruled a step note is a sentence, so the em dash in these generated strings became a colon, comma or full stop. Same 55 sites, same debt, same count — this register stays closed to new entries, and re-quoting an existing one is how it stays pointed at the code rather than at copy that no longer exists.",
+ "note_2026_11_09": "🔴 AN ENTRY'S TEXT CHANGED WITHOUT THE SITE MOVING, AND THIS REGISTER BROKE BOTH WAYS AT ONCE. EMDASH-LIB-COPY-01 repunctuated the Fresh-from-layoff note (em dash → semicolon, founder's rule, no word changes). Because entries are keyed by the literal's TEXT, the registered entry went STALE and the identical site read as a NEW offender in the same run. Count unchanged; this is the SAME site, and the gate's \"closed to new entries\" rule is not in play. ⚠️ A register keyed by prose is a register that a punctuation fix invalidates — keep the key, or key on file:line and accept that an insert above moves it. Both have a failure mode; this one at least fails LOUDLY and in both directions.",
+ "note_2026_11_28": "RE-PATHED, NOT FIXED AND NOT ADDED (ADR027-B4I-TAPER-DEPTH). One entry moved from lib/plan/ruleEngine.ts to lib/engine/planner/longRunCaps.ts: §4's long-run repeat-ceiling pass became an L3 module and its adjustment string went with it, byte-identical. Same site, same debt, count UNCHANGED at 54. Exactly the PACE-BANDS-OWNER-01 and FOUNDATION-BUDGET-01 precedents already recorded above, and the fifth time in one day that a register keyed by FILE could not tell a relocation from a fix. ⚠️ lib/engine/planner/__enginePopulation.ts exists for that class but cannot help here: this register is a repo-wide units sweep, not an engine arm, and it addresses its debt by path. Verified MECHANICALLY rather than by reacting to the one failure the arm reported — every entry's code was searched for across every tracked .ts/.tsx, and exactly ONE had moved. The ADR-027 strangler will keep doing this; re-path, never re-baseline.",
+ "note_2026_11_29": "ADR-027 B4k (ADR027-B4K-VOLUME-QUALITY-SPLIT): the FOUR V1 adjustment-string entries were RE-PATHED from lib/plan/ruleEngine.ts to lib/engine/planner/volumeQualitySplit.ts. Same four sites, same debt, count UNCHANGED at 54 — identical to the 2026-09-28 PACE-BANDS-OWNER-01 move and the 2026-10-03 re-anchor noted above. ⚠️ THIS REGISTER IS WHAT CAUGHT THE MOVE: the 'every registered site still exists' arm fired because these four lines carried registered debt, which is exactly the one arm STRANGLER-SWEEP-POPULATION-01 says is the only thing between the hand-globbed sweeps and silent shrinkage — and it can only see a move that happens to carry a registered site. A brick that moves no registered line still shrinks the population and says nothing."
 }

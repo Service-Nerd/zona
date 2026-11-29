@@ -6,6 +6,47 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4K-VOLUME-QUALITY-SPLIT: three left, and I picked the one whose helpers nobody else calls
+
+Eleventh L3 brick. §2's V1 rule — a week that introduces intensity holds its volume flat — leaves
+`ruleEngine.ts` with the whole trim cluster it owns: five functions, 364 lines deleted, 14 added.
+
+**The brick chose itself on a count, and my first count was wrong.** Three named post-passes were
+left, not five; the two I thought were outstanding had moved in B4h and I'd carried the old figure
+forward. Of the three, V1 was the one whose helpers had no outside callers — so nothing had to be
+exported and imported back. Except grep said three call sites for two of those helpers, which made
+them look shared. The three were the declaration, a comment, and the one real call. Reading them
+instead of counting them also turned up the fourth and fifth members of the cluster — the dependency
+scan had found three. **Count by what calls a thing, not by what mentions it.**
+
+**The number I corrected yesterday was still wrong.** B4j found `1,206 lines deleted` published in
+eight places and replaced it with `10,846 → 9,125, net −1,721`. That's off by one, in seven places:
+`10,846` came from `wc -l` and `9,125` from splitting on newlines, which counts the trailing empty
+string. Two definitions either side of one subtraction. The per-commit sum was wrong the same way my
+own B4j row was wrong about its own commit — I measured before the last docs edits landed in it. So
+the figure has now been wrong twice in two days in opposite ways, and neither error was in code.
+`wc -l` is written down as the definition now, which is the only part of this that is a fix.
+
+**Reach first, parity second.** 13,120 of 39,744 cohort plans carry a V1 split, 3,004 carry the
+forward re-anchor, and 256 fire Willy's second trigger on its own week. That's why IDENTICAL over
+6,210 means something for this brick; B4h's V3 was 0 of 6,210 and B4j's §5 onset was 0 everywhere.
+Measuring it before the move costs ten minutes and is the difference between evidence and a green
+tick.
+
+**One edit that wasn't a move, declared as such.** `type Day` was a private copy of a union
+`lib/plan/days.ts` already owns, character for character. The new module imports the owner, and an
+arm compares the two declarations — because that only stays safe while they stay identical, and
+`DAY_INDEX` next door is still a copy, still filed.
+
+The banner above the passes said `V1–V7` and named five that had left. I retitled it — and the
+retitle was wrong too, claiming V5 was the only pass still declared there with V6 seventeen lines
+below it, and saying "six" over a list of five. Code review caught it. B4j shipped a comment
+describing an arithmetic mirror the same commit had deleted; B4k reproduced that habit inside the
+sentence correcting it. **Prose about a strangler goes stale on every single brick**, and it is
+always the prose, never the code.
+
+---
+
 ## 2026-11-29 — ADR027-B4J-VO2-ONSET: a number I'd published eight times was wrong, and the audit was green throughout
 
 Fifth post-pass group, and the smallest one yet in code: §25's race-pace segment pricing and §5's
@@ -41,8 +82,10 @@ contract, its own registry row, and *two test file headers*.
 a record EXISTS and whether records cross-reference each other consistently. None reads whether a
 record is TRUE. That limitation is already written in `CLAUDE.md`, in the section about the audit, and
 I'd read it. The rule that bites is the one in the same breath: **re-derive the number a record states
-before you build on it.** The honest figure, with this brick: 1,848 deletions, 127 insertions, 10,846
-→ 9,125 lines, net −1,721.
+before you build on it.** The honest figure, with this brick: 1,852 deletions, 130 insertions, 10,846
+→ 9,124 lines, net −1,722 — by `wc -l` at both ends, which is the correction B4k had to make:
+I had subtracted a split-on-newline count from a `wc -l` count, and the per-commit sum read 1,848/127
+because I measured my own commit before its last docs edits went into it.
 
 **Two of my seven mutations stayed green on the first try and neither was the check's fault.** One
 planted the owner's name in a comment — and the arms strip comments, which is right, because a comment

@@ -4871,7 +4871,8 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
   //   - foundation weeks, which have their own +10% rule (§57).
   //
   // PRODUCER SHIPPED 2026-09-11 (§100, RAMP-PRODUCER-01). Until then this was
-  // detection with nothing behind it: `reanchorWeekAfterTrim` in ruleEngine now
+  // detection with nothing behind it: `reanchorWeekAfterTrim` (L3's
+  // `planner/volumeQualitySplit.ts` since ADR-027 B4k; it was in `ruleEngine.ts`) now
   // ramps the week after a V1 trim from DELIVERED volume rather than the curve,
   // which took the breach rate on a 611-plan grid from 22.7% to 11.5% and the
   // worst delivered rise from 55% to 39%. This check stays `warn` and stays

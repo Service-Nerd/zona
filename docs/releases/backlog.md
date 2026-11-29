@@ -231,7 +231,7 @@ pass, whose adjustment string carries `${incrementKm} km` — a registered `UNIT
 "every registered site still exists" arm fired, and the cause was not the move: **`lib/engine/` was
 never in `hardcodedUnits.test.ts`'s population at all.**
 
-📐 **ADR-027 has taken `lib/plan/ruleEngine.ts` from 10,846 to 9,125 lines across B4a–B4j, a net −1,721** (1,848 deletions summed over the ten brick commits; this line published **1,206** and was wrong), all of it landing
+📐 **ADR-027 has taken `lib/plan/ruleEngine.ts` from 10,846 to 8,774 lines across B4a–B4k, a net −2,072** (2,216 deletions summed over the eleven brick commits, `wc -l` at both ends; this line published **1,206**, then **9,125 / −1,721**, and both were wrong), all of it landing
 in `lib/engine/planner/`. Any sweep that hand-writes its population directory by directory therefore
 shrinks with every brick — and ⚠️ **a sweep whose population shrinks reports CLEANER, never redder.**
 
@@ -280,7 +280,7 @@ lines deleted from `lib/plan/ruleEngine.ts` across B4a–B4i"*.
 
 The second and third agree (a diff range nets out lines deleted in one brick and re-added in
 another); the first is the honest "how much did these commits delete" figure. **1,206 matches no
-definition I can reconstruct.** With B4j: **1,848 / 127, 10,846 → 9,125, net −1,721.**
+definition I can reconstruct.** With B4j: **1,852 / 130, 10,846 → 9,124, net −1,722.** ⚠️ **And `9,125` / −`1,721` was itself off by one, corrected in B4k: two definitions either side of one subtraction.** `10,846` was a `wc -l` newline count and `9,125` a split-on-newline count, which counts the trailing empty string. The per-commit sum also read 1,848/127 because B4j measured its OWN commit before the final docs edits landed in it; the committed `--numstat` is 342/17, so the sum is 1,852/130. **`wc -l` is the definition from here on.**
 
 ⚠️ **It was in EIGHT places** — `roadmap.md` ×2, `backlog.md` ×2, `docs/contracts/engine.md`,
 its own `feature-registry.md` row, and **two test file headers**
@@ -301,6 +301,36 @@ repo), and a gate that fires on correct writing gets switched off. **Measure how
 exist and how many are parseable before building anything.**
 
 ---
+
+### 🔲 `STRANGLER-STALE-POINTER-01` — every brick leaves prose pointing at the function's old home, and three have landed in two bricks *(filed 2026-11-29)* ⚙️ **NO BOARD**
+
+**The population half of this is already gated** — `STRANGLER-SWEEP-POPULATION-01` catches a sweep
+whose hand-written directory list stops following the code. **The PROSE half is not**, and it has now
+bitten three times across two bricks:
+
+| Where | What it said |
+|---|---|
+| B4j, `ruleEngine.ts` | *"Mirrors `applyV2Vo2MaxOnsetTiming`'s arithmetic deliberately"* — left five lines above the comment that quoted it in the past tense, in the commit that removed the mirror |
+| B4k, `invariants.ts:4874` | §100's producer note located `reanchorWeekAfterTrim` *"in ruleEngine"* after it had moved in the same diff |
+| B4k, `ruleEngine.ts` banner | my own retitle claimed V5 was the only pass still declared there, with `buildV6PrePlanGuidance` seventeen lines below, and said "six" over a list of five |
+
+⚠️ **All three were found by code review, none by a gate**, and `volumeQualitySplit.test.ts`'s call
+arm reads `ruleEngine.ts` alone by design, so it cannot see a pointer anywhere else.
+
+🔑 **THE OBVIOUS GATE IS THE WRONG ONE AND MUST NOT BE BUILT AS SPECIFIED.** "No comment may
+name a moved function near `ruleEngine`" fires on at least four CORRECT writings — each L3 module's
+own header says where it came from, `docs/contracts/engine.md` says it for every brick, this item
+says it three times, and the migration note in `hardcodedUnitsDebt.json` says it too. **This repo has
+recorded four times that a guard firing on ordinary work gets switched off, which it also records as
+equivalent to having no guard.**
+
+**So the first step is a SPIKE, not a build:** measure how many lines in the tree name an L3-owned
+function within N characters of `ruleEngine`, and how many of those are correct. If correct writings
+outnumber defects the answer is **DON'T SHIP** and this item closes as measured. A plausible narrow
+shape worth measuring: the preposition — `in ruleEngine` / `in \`ruleEngine.ts\`` asserts a LOCATION
+and is falsifiable, where *"moved out of"*, *"was in"* and *"since B4k"* are history and are fine.
+⚠️ **That is a hypothesis about grammar, not a measurement**, and it is exactly the shape that gave
+`stranglerPopulation.test.ts` three false positives before its arm was right.
 
 ### 🔲 `V2-ONSET-UNREACHED-BY-EVERY-CORPUS-01` — §5's onset pass fires on 0 of 46,000 plans across three grids, and the only thing that reaches it is one unit test *(filed 2026-11-29)* ⚙️ **NO BOARD** to widen a corpus; 🏃 **COACHING BOARD** only if the answer is that §5 should bind more often
 

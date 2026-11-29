@@ -287,6 +287,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below) |
 | `lib/engine/planner/segmentPricing.ts` | **L3: §25/§24b's race-pace segment pricing** — a segmented long run is priced at the paces it prescribes (B4j); § L3 below |
 | `lib/engine/planner/vo2Onset.ts` | **L3: §5's VO2max adaptation-window onset** (CD-16/CD-22/V2-SWAP-*), and `vo2MaxOnsetDeadlineWeekN`, the **single owner of §5's deadline arithmetic** — `vo2MustOpenBuild` used to recompute it (B4j); § L3 below |
+| `lib/engine/planner/volumeQualitySplit.ts` | **L3: §2's V1 volume-quality stimulus split** — a week introducing intensity holds volume flat, two triggers (first quality, first VO2max — CD-16), plus `RAMP-PRODUCER-01`'s forward re-anchor. Four helpers moved with it; **nothing but the pass is exported** (B4k); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1242,11 +1243,71 @@ your own mutation before the check.**
 ⚠️ **`catalogueLink` was added to the boundary allow-list**, which that file treats as a decision:
 `catalogueRowFor` is ADR-018's single owner of the session→row join, and reading it is the point.
 
-📐 **`lib/plan/ruleEngine.ts`: 338 deletions, 14 insertions.** Running total across B4a–B4j:
-**1,848 deletions / 127 insertions**, the file 10,846 → 9,125 lines, a net **−1,721**. ⚠️ **This line first read
+📐 **`lib/plan/ruleEngine.ts`: 342 deletions, 17 insertions** (committed `--numstat`; this line first said 338/14, measured pre-commit). Running total across B4a–B4j:
+**1,852 deletions / 130 insertions**, the file 10,846 → 9,124 lines, a net **−1,722**. ⚠️ **And `9,125` / −`1,721` was itself off by one, corrected in B4k: two definitions either side of one subtraction.** `10,846` was a `wc -l` newline count and `9,125` a split-on-newline count, which counts the trailing empty string. The per-commit sum also read 1,848/127 because B4j measured its OWN commit before the final docs edits landed in it; the committed `--numstat` is 342/17, so the sum is 1,852/130. **`wc -l` is the definition from here on.** ⚠️ **This line first read
 "1,544", which is `1,206 + 338` — built on the very figure this brick retracts.** Code review caught it.
 The stale-base error is the whole point of `AUDIT-RECORD-TRUTH-01` and I committed it inside the fix. The population gate added in B4i (`lib/engine/stranglerPopulation.test.ts`) was
 re-run rather than assumed, and `lib/engine/` is in both previously-blind sweeps.
+
+### L3: §2's volume-quality split (B4k, `ADR027-B4K-VOLUME-QUALITY-SPLIT`)
+
+`lib/engine/planner/volumeQualitySplit.ts` — §2's V1 rule: a week that introduces a new intensity
+stress holds its volume flat. Two triggers, one rule: the first week carrying **any** quality
+session (original §2) and the first carrying a **VO2max** session (Willy's binding condition on
+CD-16). It trims EASY runs only, never the long run and never quality, and `RAMP-PRODUCER-01`
+re-anchors the following week on what the runner actually ran rather than on the volume curve.
+
+🔑 **FIVE functions moved, and the cluster is why this was the next brick of the three left.**
+`applyV1VolumeQualityStimulusSplit` is the only export; `flattenIntroducingWeek`,
+`trimWeekEasyToTarget` (the single trimmer both flatten paths share, on Willy's instruction
+*"extend it rather than inventing a parallel rule"*), `smallestEasyKm` and `reanchorWeekAfterTrim`
+each had **exactly one caller, inside the pass**, so nothing is exported and `ruleEngine.ts` imports
+nothing back. ⚠️ **The first dependency count said three call sites for two of them** — the
+declaration, a comment, and the one real call. **Count by what CALLS, never by what grep matches.**
+
+📐 **Reach measured BEFORE the move, not inferred from a green parity run.** Of 39,744
+`cohortGrid` inputs (1,728 designed refusals): **13,120 plans carry a V1 split (33.0%)**, **3,004
+carry the re-anchor (7.6%)**, 16,444 weeks are touched, and **256 fire the second (VO2max) trigger**
+on a week distinct from the first quality week. So `verify:parity` IDENTICAL over 6,210 is genuine
+evidence here — unlike B4h's V3 (0 of 6,210) and B4j's §5 onset (0 across all three corpora).
+
+⚠️ **ONE declared edit beyond `export`; the five bodies are otherwise byte-identical to
+`7d00af3d`.** `type Day` was `ruleEngine.ts`'s own private copy of a union `@/lib/plan/days` already
+owns, character for character, and the new module imports the owner. That is a **sliver** of
+`DAY-ORDER-COPIES-01` and not its closure: `DAY_INDEX` is untouched and belongs to
+`protectCrossWeekRaceEve`'s brick. An arm compares the two declarations so the copies cannot drift
+apart underneath the move.
+
+⚠️ **The declaration banner said `V1–V7` and named FIVE passes that had left.** V1 →
+`volumeQualitySplit`, V2 → `vo2Onset`, V3 and V7 → `coachNotes`, V4 → `longRunCaps`; **V5 and V6**
+are the two still declared in `ruleEngine.ts`. The **call-site** banner still reads V1–V7 and is
+correct, because every one of those calls is still made there. 🔴 **AND THE RETITLED BANNER WAS
+ITSELF WRONG ON ITS FIRST CUT, WHICH IS THE POINT RATHER THAN AN ASIDE:** it claimed "V5 is the only
+one still declared" with `buildV6PrePlanGuidance` seventeen lines below it, and said "six" over a
+list of five. Code review caught it. **Prose about a strangler goes stale on every brick** — B4j
+shipped a comment claiming an arithmetic mirror the same commit had removed, and B4k's correction of
+that habit reproduced it inside the same sentence.
+
+| Arm | Falsified by |
+|---|---|
+| one declarer per cluster function, **counted by FILE** | a rival `function trimWeekEasyToTarget(` in `ruleEngine.ts` — takes two arms |
+| the pass still CALLED, read from `ruleEngine.ts` **alone** | deleting the call, 1 → 0 |
+| nothing but the pass is exported | `export` on `smallestEasyKm` |
+| no helper is named in `ruleEngine.ts` again | importing `flattenIntroducingWeek` back, **as code** |
+| the `Day` union the owner imports is the one it replaced | adding `\| 'hol'` to `days.ts` |
+| the population is non-empty | pointing `git ls-files` at a glob matching nothing — takes two arms |
+
+**Six mutations, six red, each on the arm it targeted.** Behaviour is covered end-to-end through
+`generateRulePlan` by `volumeQualitySplitMessage.test.ts`, `deliveredRampDriver.test.ts` and
+`invariants.ts`'s own arms, so `volumeQualitySplit.test.ts` asserts ownership and the cluster
+property instead of restating it.
+
+⚠️ **What this does not prove.** The parity grid's own V1 reach is NOT measured — the 33.0% is
+the cohort grid. Byte-identity is the load-bearing proof and holds for every input rather than for
+6,210. **Two post-passes remain** (`applyV5StimulusProgression`, `protectCrossWeekRaceEve`), both
+with helpers that have outside callers and so need an import-back decision, and then
+`buildWeekSessions` (1,266 lines), which changes prescription and needs the Coaching Board from the
+start.
 
 ### L5: the independent verifier (B3 step 2)
 
