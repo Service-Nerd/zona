@@ -407,7 +407,7 @@ export const PlanMetaSchema = z.object({
   training_age:                      z.enum(['<6mo', '6-18mo', '2-5yr', '5yr+']).optional(),
   returning_runner_allowance_active: z.boolean().optional(),
 
-  // Audit trail of post-pass rule firings (V1, V2, V4, V5, V7 etc.)
+  // Audit trail of post-pass rule firings (V1, V2, V4, V7 etc. — V5 deleted, §5 Am. 3)
   rule_adjustments: z.array(z.object({
     rule:           z.string(),
     violation:      z.string(),

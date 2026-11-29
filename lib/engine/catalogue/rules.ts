@@ -53,6 +53,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE', principle_ref: '§19 Am. 2', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT', principle_ref: '§8', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VO2MAX-ONSET', principle_ref: '§5', scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-BUILD-ONE-VO2MAX', principle_ref: '§5 Am. 3', scope: 'plan', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS', principle_ref: '§18', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-COACH-NOTES-MATCH-INTENT', principle_ref: '§33', related_refs: ['§78'], scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK', principle_ref: '§84', scope: 'session', kind: 'hard', config_key: null, explain: null },

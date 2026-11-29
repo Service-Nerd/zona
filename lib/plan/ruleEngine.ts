@@ -4255,129 +4255,22 @@ function applyPeakLongRunAlternation(
 }
 
 
-// ─── V5 and V6 post-pass rules ──────────────────────────────────────
-// V5 runs after weeks/sessions are built, mutates the weeks array (and a shared
-// ruleAdjustments audit list) in place, and returns nothing: a pure function of
-// the plan state, no I/O, deterministic. V6 builds the pre-plan guidance block
-// alongside meta and mutates no week. Running order matters — see the call-site
-// comments in generateRulePlan, which still banner V1–V7 because every one of
-// those CALLS is still made there.
+// ─── V6 post-pass rule ──────────────────
+// V6 builds the pre-plan guidance block alongside meta and mutates no week.
+// Running order matters — see the call-site comments in generateRulePlan.
 //
-// ⚠️ THIS BANNER SAID "V1–V7" UNTIL ADR-027 B4k AND NAMED FIVE PASSES THAT HAD LEFT.
-// V1 → planner/volumeQualitySplit · V2 → planner/vo2Onset · V3 and V7 → planner/coachNotes ·
-// V4 → planner/longRunCaps. V5 and V6 are the two still DECLARED here. ⚠️ AND THE RETITLED
-// BANNER WAS WRONG TOO ON ITS FIRST CUT — it said "V5 is the only one" and "six passes", with
-// `buildV6PrePlanGuidance` seventeen lines below it and five names in its own list. Code review
-// caught it. A banner is prose, and prose about a strangler goes stale on every brick: B4j
-// shipped a comment claiming an arithmetic mirror that the same commit had just removed.
+// ⚠️ THIS BANNER HAS NOW BEEN WRONG TWICE AND REWRITTEN THREE TIMES IN TWO DAYS.
+// It said "V1–V7" through B4j (five passes had already left), then "V5 and V6"
+// through B4l — and V5 itself was DELETED on 2026-11-29 by Coaching Board
+// §5 Amendment 3. V1 → planner/volumeQualitySplit · V2 → planner/vo2Onset ·
+// V3 and V7 → planner/coachNotes · V4 → planner/longRunCaps · V5 → deleted, not
+// moved. V6 is the only one left here. 🔑 A banner that enumerates its
+// neighbours goes stale every time one of them moves, which is every brick —
+// the lesson is not "write it more carefully", it is that this shape of comment
+// has a running cost.
 
 import type { RuleAdjustment } from '@/types/plan'
 
-// V5 — map a quality-session label to a STIMULUS_RANK key. Substring match,
-// case-insensitive. Returns null when the label doesn't fit any known bucket
-// (should never happen for engine-generated labels — defensive).
-// classifyStimulus now lives in ./sessionRole — the declared single owner of
-// session classification (INV-CLASS / D-17). It was here, private, while
-// invariants.ts grew its own label checks; SC-07 needed it in both, and a third
-// copy is exactly the drift D-17 warns about. Imported at the top of this file.
-
-// V5 — quality-session stimulus progression within the build phase.
-// Walks build-phase quality sessions in order. If session N's stimulus rank
-// is ≤ session N-1's rank, escalate session N to the next rank (when a
-// suitable replacement exists in the catalogue / engine vocabulary).
-// Exception: a quality session immediately following a deload week is
-// allowed to regress — the deload resets the ladder.
-//
-// Escalation map (current → escalated): each transition keeps the session
-// distance and HR target identical, only the label / zone / pace changes
-// to match the new physiology. Implemented as a label rewrite + zone bump,
-// not a full session regeneration — keeps the change minimal.
-function applyV5StimulusProgression(
-  weeks: Week[],
-  raceDistanceKm: number,
-  pace: PaceGuide,
-  zones: ZoneTargets,
-  adjustments: RuleAdjustment[],
-): void {
-  // Collect build-phase quality positions in week-order.
-  type Pos = { weekIdx: number; day: Day; session: Session; rank: number; afterDeload: boolean }
-  const positions: Pos[] = []
-  for (let i = 0; i < weeks.length; i++) {
-    const w = weeks[i]
-    if (w.phase !== 'build') continue
-    if (w.type === 'race' || w.type === 'deload') continue
-    const afterDeload = i > 0 && weeks[i - 1].type === 'deload'
-    for (const [d, s] of Object.entries(w.sessions) as [Day, Session | undefined][]) {
-      if (!s || s.type !== 'quality') continue
-      const key = classifyStimulus(s)
-      if (!key) continue
-      positions.push({
-        weekIdx: i, day: d, session: s, rank: GENERATION_CONFIG.STIMULUS_RANK[key], afterDeload,
-      })
-    }
-  }
-  if (positions.length < 2) return
-
-  const escalatedWeeks: number[] = []
-  // VO2max only meaningful for short races (catalogue eligibility).
-  const canEscalateToVo2 = raceDistanceKm <= 12
-
-  for (let k = 1; k < positions.length; k++) {
-    const curr = positions[k]
-    const prev = positions[k - 1]
-    if (curr.afterDeload) continue  // deload resets the ladder
-    // Only true regressions trigger escalation. Equal-rank consolidation
-    // (e.g. tempo → tempo for marathon plans where the catalogue has no
-    // rank-5 vo2max for marathon) is normal coaching and should not be
-    // forced upward — there is no upward path in the catalogue.
-    if (curr.rank >= prev.rank) continue
-
-    // Pick a target rank: one above prev. Choose label class by target rank.
-    const targetRank = prev.rank + 1
-    let escalated = false
-    if (targetRank <= 4) {
-      // Bump to tempo (or stay at tempo if already there but ranks tied).
-      // Mechanically: rewrite to a "Continuous tempo" / threshold session.
-      const s = curr.session
-      s.label        = 'Continuous tempo'
-      // 🔴 THIS AUTHORED `'Zone 3'` BY HAND BESIDE THE HR BAND — §84 AMENDMENT 1'S DEFECT,
-      // STILL LIVE IN §97's ESCALATION PATH, AND A PATH THAT AMENDMENT NEVER ENUMERATED.
-      // Invisible today because `zones.qualityZone` IS the literal `'Zone 3'`, so the
-      // hand-written label and the band agreed by coincidence. ⚠️ ZERO DELTA — the same
-      // string, from the owner that pairs it with the HR — which is the whole of the
-      // amendment's rule: *"authored in the same expression, so the two cannot drift."*
-      // ADR-026 — this rung REWRITES the session to "Continuous tempo" at `pace.qualityPaceStr`,
-      // which is the `T` anchor, so the band is that anchor. Named rather than read from the
-      // row, because the row it is overwriting is whatever regressed.
-      Object.assign(s, bandOrZoneTable(bandForAnchors(['T'], runnerBand(zones, pace)), zones.qualityZone, zones.qualityHR))
-      s.pace_target  = pace.qualityPaceStr
-      s.coach_notes  = ['Sustainable. Same pace at the end as at the start.']
-      curr.rank = GENERATION_CONFIG.STIMULUS_RANK.tempo
-      escalated = true
-    } else if (targetRank === 5 && canEscalateToVo2) {
-      const s = curr.session
-      s.label        = 'Classic VO2max'
-      // Same as the tempo rung above: hand-authored string, paired by the owner. Zero delta
-      // (`zones.intervalsZone` IS `'Zone 4–5'`), and the pairing is what §84 Am. 1 asks for.
-      // ADR-026 — rewritten to interval pace, so the `I` anchor, floored at the CV ceiling.
-      Object.assign(s, bandOrZoneTable(bandForAnchors(['I'], runnerBand(zones, pace)), zones.intervalsZone, zones.intervalsHR))
-      s.pace_target  = pace.intervalPaceStr
-      s.coach_notes  = ['Three minutes is long. Don\'t blow rep one.']
-      curr.rank = GENERATION_CONFIG.STIMULUS_RANK.vo2max
-      escalated = true
-    }
-    if (escalated) escalatedWeeks.push(weeks[curr.weekIdx].n)
-  }
-
-  if (escalatedWeeks.length > 0) {
-    adjustments.push({
-      rule:           'V5-stimulus-progression',
-      violation:      'Build-phase quality session(s) regressed in stimulus rank vs the prior quality.',
-      resolution:     `Escalated quality on weeks ${escalatedWeeks.join(', ')} to maintain progressive build-phase stimulus.`,
-      weeks_affected: escalatedWeeks,
-    })
-  }
-}
 
 // V6 — emit pre-plan buffer guidance when prep_time_weeks_available exceeds
 // prep_time_weeks_required by more than the threshold. Returns the guidance
@@ -5885,11 +5778,12 @@ function buildRulePlanOnce(
 
   // ── V1–V7 post-passes ───────────────────────────────────────────────────────
   // Order matters:
-  //   V2 first — moves vo2max sessions earlier; downstream V5 reads the new
-  //     placements when checking build-phase stimulus progression.
-  //   V5 next — escalates regressing build-phase quality before V1 inspects
-  //     the "first quality" position (V5 may have rewritten the label, but
-  //     never moves which week it lives in).
+  //   V2 first — moves vo2max sessions earlier.
+  //   ⚠️ V5 USED TO RUN HERE, between V2 and V1, and is DELETED (§5 Amendment 3,
+  //     Coaching Board 2026-11-29): a descending stimulus rank inside build is
+  //     §5's one-VO2max cap being honoured, not a regression. It could not fire
+  //     by arithmetic, and the obvious repair would have breached §5. Nothing
+  //     downstream depended on it — it only ever rewrote a label, never a week.
   //   V1 — checks first-quality-session week vs prior-week volume bump and
   //     scales non-quality sessions down. Does not touch quality.
   //   V4 — long-run repeat ceiling. Mutates LR distances; runs after the §45
@@ -5962,7 +5856,6 @@ function buildRulePlanOnce(
       }
       return false
     })
-  applyV5StimulusProgression(weeks, input.race_distance_km, pace, zones, ruleAdjustments)
   applyV1VolumeQualityStimulusSplit(weeks, pace, ruleAdjustments, sessionFloorsFor(input.longest_recent_run_km))
   applyV4LongRunRepeatCeiling(weeks, input, pace, ruleAdjustments)
 
@@ -8374,7 +8267,8 @@ function buildRulePlanOnce(
       ? { days_available_alternatives: daysCheck.alternatives }
       : {}),
 
-    // V1/V2/V4/V5 audit trail — only emitted when at least one rule fired.
+    // V1/V2/V4 audit trail — only emitted when at least one rule fired.
+    // (V5 was here until §5 Am. 3 deleted it on 2026-11-29.)
     ...(ruleAdjustments.length > 0 ? { rule_adjustments: ruleAdjustments } : {}),
   }
 

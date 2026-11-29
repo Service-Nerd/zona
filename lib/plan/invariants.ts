@@ -95,6 +95,7 @@ export const INVARIANT_CODES = [
   'INV-PLAN-RACE-SPECIFIC-RACE-SHARE',
   'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT',
   'INV-PLAN-VO2MAX-ONSET',
+  'INV-PLAN-BUILD-ONE-VO2MAX',
   'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS',
   'INV-PLAN-COACH-NOTES-MATCH-INTENT',
   'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK',
@@ -6456,6 +6457,54 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
           })
         }
       }
+    }
+  }
+
+  // INV-PLAN-BUILD-ONE-VO2MAX (CoachingPrinciples §5, CD-16/CD-22/SC-07 — the cap
+  // itself; §5 Amendment 3, Coaching Board 2026-11-29)
+  //
+  // "Build carries at most ONE VO2max exposure." Seiler's reasoning is recorded
+  // in §5: without the cap the catalogue rotation cycles back, and a three-week
+  // build runs vo2max/threshold/vo2max — four VO2max sessions where the plan had
+  // two. "Moving VO2max earlier must not become more VO2max." A second build
+  // quality session (Option B) was rejected unanimously.
+  //
+  // 🔴 WHY THIS EXISTS NOW AND NOT IN AUGUST. The cap has been doctrine since
+  // 2026-08-20 with NO mechanical check, and the pass that looked like it was
+  // policing build-phase stimulus — `applyV5StimulusProgression` — was reading
+  // the axis the opposite way round: it called a vo2max→tempo step a REGRESSION
+  // and tried to escalate it back up, which is the cap's violation, not its
+  // enforcement. 📐 It made 85,064 comparisons over 39,744 plans, detected 9,216
+  // "regressions", escalated 0, and could not escalate any (`targetRank =
+  // prev.rank + 1` is 6; `STIMULUS_RANK` stops at 5). Deleted by §5 Amendment 3,
+  // and this arm replaces it: the thing worth checking was the cap all along.
+  //
+  // COUNTED AS EXPOSURES, NOT WEEKS, and the distinction is the one §5 argues:
+  // the hazard is how many times the runner meets the stimulus, so two VO2max
+  // sessions inside one build week are two exposures. Derived from the PLACED
+  // sessions via `classifyStimulus` (INV-CLASS's single owner), the same
+  // derivation INV-PLAN-VO2MAX-ONSET uses, so the two §5 arms cannot disagree
+  // about what a VO2max session is.
+  //
+  // DELOADS AND RACE WEEKS ARE EXCLUDED from the count the same way the engine
+  // excludes them when placing quality, so a deload that carries no quality
+  // cannot mask or inflate an exposure.
+  {
+    const buildVo2Exposures = plan.weeks
+      .filter(w => w.phase === 'build' && w.type !== 'race' && w.type !== 'deload')
+      .flatMap(w => Object.values(w.sessions ?? {})
+        .filter(sn => sn && sn.type === 'quality' && classifyStimulus(sn) === 'vo2max')
+        .map(() => w.n))
+    if (buildVo2Exposures.length > 1) {
+      violations.push({
+        code: 'INV-PLAN-BUILD-ONE-VO2MAX',
+        principle_ref: 'CoachingPrinciples §5',
+        severity: 'error',
+        week: buildVo2Exposures[1],
+        message: `Build phase carries ${buildVo2Exposures.length} VO2max exposures (weeks ${buildVo2Exposures.join(', ')}); §5 caps build at one. "Moving VO2max earlier must not become more VO2max."`,
+        actual: buildVo2Exposures.length,
+        expected: '<= 1 VO2max exposure in build',
+      })
     }
   }
 

@@ -1540,7 +1540,17 @@ describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', 
       // stride-note mutation below grew the corpus, so these counts moved for a POPULATION reason
       // and not a code one. **A rate moving is not automatically good news** — the engine can move,
       // the definition can move, or the population can move, and only the first is a change.
-      ['INV-PLAN-DELIVERED-RAMP', 753],
+      // ⚠️ 753 → 756 ON 2026-11-29, SAME CAUSE, and the pin earned its keep twice: §5 Amendment 3
+      // added the `two VO2max exposures in build` mutation for INV-PLAN-BUILD-ONE-VO2MAX, which
+      // grew the mutated population again. 🔴 I FIRST READ THIS AS "deleting V5 changed the
+      // engine", which would have meant V5 was not inert after all — so I measured instead of
+      // rewriting the principle: V5 escalated **0 plans on the golden corpus** as well as 0 of
+      // 39,744 on the cohort grid, every descending transition there is `5->4` too (8 of them),
+      // and `diffs`/`gained`/`lost` are all still empty. **Population, not code** — and the only
+      // reason that was distinguishable is that this arm reports the three numbers separately.
+      // TAPER-DELIVERED-DEPTH did NOT move, which is what a population change looks like when the
+      // new mutation only touches one rule's subject.
+      ['INV-PLAN-DELIVERED-RAMP', 756],
       ['INV-PLAN-TAPER-DELIVERED-DEPTH', 186],
     ] as const) {
       const c = compare(rule)

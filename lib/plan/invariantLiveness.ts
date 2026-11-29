@@ -788,6 +788,29 @@ export const MUTATIONS: Mutation[] = [
     sn.catalogue_id = 'intervals_classic'; sn.label = 'Classic VO2max'
   } },
 
+  // §5 / INV-PLAN-BUILD-ONE-VO2MAX — a SECOND VO2max exposure inside build.
+  // §5 caps build at one: "Moving VO2max earlier must not become more VO2max."
+  // ⚠️ Stamping ONE session is not enough — most probe plans already carry a
+  // build vo2max, but some carry none, so this loads TWO in distinct build weeks
+  // and the rule fires either way. `stimulus` + `catalogue_id` + `label` are all
+  // set because `classifyStimulus` reads the stamp first and falls back to the
+  // label (ZONE-STRING-CLASSIFIER-01), and a half-stamped session is the hole
+  // the onset mutation above records.
+  { name: 'two VO2max exposures in build', apply: p => {
+    const buildWeeks = p.weeks.filter(w => w.phase === 'build' && w.type !== 'race' && w.type !== 'deload')
+    if (buildWeeks.length < 2) return
+    let loaded = 0
+    for (const w of buildWeeks) {
+      const q = Object.values(w.sessions ?? {}).find(s => s && (s as { type?: string }).type === 'quality')
+        ?? Object.values(w.sessions ?? {}).find(s => s && (s as { type?: string }).type !== 'rest')
+      if (!q) continue
+      const sn = q as unknown as Poke
+      sn.type = 'quality'; sn.stimulus = 'vo2max'
+      sn.catalogue_id = 'intervals_classic'; sn.label = 'Classic VO2max'
+      if (++loaded >= 2) return
+    }
+  } },
+
   // §26 / INV-PLAN-RACE-WEEK-SHARPENING — race week is for sharpening, not
   // training. 'all sessions quality' leaves the LABEL alone and the rule reads
   // the label; 'all sessions hills' leaves the TYPE alone. It needs both.

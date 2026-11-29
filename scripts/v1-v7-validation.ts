@@ -203,40 +203,17 @@ function runChecks(label: string, plan: Plan, expectations: {
     detail: `max consecutive identical LR streak = ${maxStreak} (≤ 2 expected)`,
   })
 
-  // V5 — build phase stimulus progression
-  const buildQualities: { weekN: number; rank: number; afterDeload: boolean }[] = []
-  const RANK_BY_LABEL = (label: string, zone: string): number => {
-    const l = label.toLowerCase(); const z = zone.toLowerCase()
-    if (l.includes('vo2') || z.includes('zone 4–5') || z.includes('zone 5')) return 5
-    if (l.includes('-pace') || l.includes('sharpener')) return 4
-    if (l.includes('tempo') || l.includes('cruise') || l.includes('threshold') || l.includes('progressive')) return 4
-    if (l.includes('hill')) return 3
-    if (l.includes('strid')) return 1
-    if (l.includes('aerobic') || l.includes('steady')) return 2
-    return 0
-  }
-  for (let i = 0; i < plan.weeks.length; i++) {
-    const w = plan.weeks[i]
-    if (w.phase !== 'build' || w.type === 'race' || w.type === 'deload') continue
-    const afterDeload = i > 0 && plan.weeks[i - 1].type === 'deload'
-    for (const s of Object.values(w.sessions)) {
-      if (!s || s.type !== 'quality') continue
-      const r = RANK_BY_LABEL(s.label ?? '', s.zone ?? '')
-      if (r > 0) buildQualities.push({ weekN: w.n, rank: r, afterDeload })
-    }
-  }
-  // True regressions only — equal-rank consolidation (tempo→tempo on
-  // marathon, where catalogue has no rank-5 alternative) is acceptable.
-  let regressions = 0
-  for (let i = 1; i < buildQualities.length; i++) {
-    if (buildQualities[i].afterDeload) continue
-    if (buildQualities[i].rank < buildQualities[i - 1].rank) regressions++
-  }
-  checks.push({
-    name: 'V5 — build-phase stimulus monotonicity',
-    pass: regressions === 0 || buildQualities.length < 2,
-    detail: `build qualities: ${buildQualities.map(q => `W${q.weekN}r${q.rank}${q.afterDeload ? '*' : ''}`).join(' ')} ; regressions=${regressions}`,
-  })
+  // 🔴 V5's ARM IS DELETED, AND IT WAS PASSING BY ACCIDENT (code review, 2026-11-29).
+  // §5 Amendment 3 (Coaching Board, V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01) vacated the rule
+  // this arm asserted: a descending stimulus rank inside build is §5's one-VO2max cap being
+  // honoured, not a regression. ⚠️ Worse than stale — it carried its own `RANK_BY_LABEL`, a FOURTH
+  // parallel classifier beside `classifyStimulus` (INV-CLASS / D-17's single owner), and the two
+  // disagreed on 2 of 4 build qualities in this script's OWN fixture: "10K-pace progression" ranked
+  // 5 off the "Zone 4–5" display string where the owner says race_pace, and "Over-unders" ranked 0
+  // and silently dropped where the owner says tempo. So its ✓ was an artefact of the disagreement —
+  // with the owner's ranks it would have printed ✗ on a §5-COMPLIANT plan.
+  // 🔑 A check that asserts a vacated rule and passes for the wrong reason is worse than no check.
+  // The cap now has a real one: INV-PLAN-BUILD-ONE-VO2MAX in validatePlan().
 
   // V6 — pre_plan presence
   checks.push({

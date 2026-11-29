@@ -107,13 +107,20 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
   const inv = RULES.filter(r => r.id.startsWith('INV-'))
   const strength = RULES.filter(r => r.id.startsWith('S-'))
 
-  it('🔴 222 = 172 INV + 50 S, and PORTED_RULES is 163 of the INV family', () => {
+  it('🔴 223 = 173 INV + 50 S, and PORTED_RULES is 163 of the INV family', () => {
     // ⚠️ 221 → 222 on 2026-11-28: `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
     // Amendment 1 (BLOCK-TAPER-SQUEEZE-01, Coaching Board 2026-11-28) gave the taper cap a floor,
     // and the invariant is that ruling's third artifact. It shipped ported, so the held list is
     // unchanged at 9 and the cut-over's denominator moves 221 → 222.
-    expect(RULES.length).toBe(222)
-    expect(inv.length).toBe(172)
+    // ⚠️ 222 → 223 on 2026-11-29, AND THE HELD LIST GREW FOR THE FIRST TIME (9 → 10).
+    // `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
+    // (V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01): §5's one-VO2max-per-build cap had been doctrine
+    // since 2026-08-20 with NO mechanical check. Unlike §49 Am. 1's, it shipped UNPORTED — the
+    // verifier has no predicate for it — so both the denominator and the held count move.
+    // 🔑 Every prior move shrank the held set; this gate reads it in both directions, which is
+    // why a new old-engine check could not quietly widen the cut-over gate.
+    expect(RULES.length).toBe(223)
+    expect(inv.length).toBe(173)
     expect(strength.length).toBe(50)
     // ⚠️ 157 → 159 on 2026-11-27: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left the held list
     // once their stated reason was re-derived (both "planner" helpers are `invariants.ts`'s own).
@@ -122,7 +129,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     expect(PORTED_RULES.length).toBe(163)
     expect(PORTED_RULES.filter(r => r.startsWith('S-')), 'no strength rule is in PORTED_RULES').toEqual([])
     // The held count the cut-over sign-off names, derived rather than typed.
-    expect(inv.length - PORTED_RULES.length).toBe(9)
+    expect(inv.length - PORTED_RULES.length).toBe(10)
     // ⚠️ IN CONTEXT, not as bare digits. Code review mutation-verified that 2 of 5 were vacuous: `'50'`
     // matched the pre-existing `engine fault | 500` row and `'14'` matched `ARCH-ENG-013/014/019` and a
     // `**144**` cell — so **the 14-held figure the cut-over sign-off names was bound to nothing.**
@@ -132,8 +139,8 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
       new RegExp(`${RULES.length} = ${inv.length} \`INV-\` \\+ ${strength.length} \`S-\``))
     expect(V2, 'the ported count with its family').toMatch(
       new RegExp(`\`PORTED_RULES\` is ${PORTED_RULES.length}, all \`INV-\``))
-    expect(V2, 'the 9 held rules, as a derivation not a bare number').toMatch(/9 are HELD/)
-    expect(V2, 'and where the 9 comes from').toMatch(
+    expect(V2, 'the 10 held rules, as a derivation not a bare number').toMatch(/10 are HELD/)
+    expect(V2, 'and where the 10 comes from').toMatch(
       new RegExp(`${inv.length} . ${PORTED_RULES.length}`))
   })
 

@@ -302,7 +302,12 @@ exist and how many are parseable before building anything.**
 
 ---
 
-### 🔲 `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01` — §V5 detects 9,216 stimulus regressions, escalates 0, and 5,328 of them are silent *(filed 2026-11-29)* 🏃 **COACHING BOARD**
+### ✅ `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01` — **CLOSED 2026-11-29 by Coaching Board §5 Amendment 3: INCORRECT, unanimous, pass DELETED.** The item's own hypothesis was falsified on measurement *(filed and closed 2026-11-29)* 🏃 **COACHING BOARD**
+
+✅ **RULING: the rule is unsound, not merely inert.** §5 already caps build at ONE VO2max exposure, so a `vo2max → tempo` step is that cap being HONOURED — V5 was calling 7,488 compliant plans faulty, and its remedy (escalate back to rank 5) is the thing §5 forbids by name. **Its inertness was the only thing preventing harm, and the obvious repair would have been the breach.** ⚠️ **PRECISION — the first draft overstated this.** The remedy is unreachable for the only transition either corpus produces: a `5→4` step targets rank 6 and the scale stops at 5. A LOWER regression (`hills 3 → steady_aerobic 2`) targets rank 4 and **would** have escalated. 📐 0 of 85,064 cohort comparisons and 0 on the golden corpus produce one, so the pass was inert **in fact**; the item id's word ARITHMETIC is true of the 5→4 case only. 🔴 **This item's filed hypothesis — that these were normal undulating periodisation — was WRONG, and measuring it is what killed it: 0 of 5,328 regressions recover; all are terminal.** The right answer was neither mine nor the item's. Artifacts: §5 Amendment 3 · `STIMULUS_RANK` documented and out of the debt baseline · `INV-PLAN-BUILD-ONE-VO2MAX` (0 false fires / 39,744, woken by a new mutation). Residual → `BUILD-PHASE-PROGRESSION-UNMEASURED-01`.
+
+<details><summary>original filing</summary>
+
 
 **Measured on the 39,744-input `cohortGrid`, by replaying V5's own detection logic on the output**
 (valid because V5 escalated nothing anywhere, so the final plan IS what V5 examined):
@@ -339,6 +344,37 @@ changes what the engine prescribes for up to 5,328 of 39,744 grid plans.
 **NOT MOVED IN B4l for that reason.** Porting an arithmetically-dead rung into L3 and then rewriting
 it is double work, and a faithful port would ship the new engine with a rule that cannot fire. It is
 the last of the eleven post-passes still in `ruleEngine.ts`.
+
+</details>
+
+### 🔲 `BUILD-PHASE-PROGRESSION-UNMEASURED-01` — nothing is known to progress week-to-week inside a build phase, and three seats disagree about whether that matters *(filed 2026-11-29)* 🏃 **COACHING BOARD**
+
+**Raised by the §5 Amendment 3 sitting and deliberately NOT settled by it.** The ruling deleted a
+rule that enforced a *rank* progression the constitution never asked for. It did not answer whether
+anything progresses at all.
+
+📐 **Measured on the 39,744-input `cohortGrid`:** **60.2% of plans (22,896 of 38,016) are FLAT
+across the entire build phase** on the stimulus axis — `4444` alone is 11,340 plans and `444444` is
+in the top eight sequences. Monotone-down is 19.7%, alternating 4.5%, **monotone-up 0.8% (288
+plans)**. And `VO2MAX_WORK_TARGET_MINS` / `THRESHOLD_WORK_TARGET_MINS` are keyed `{ build, peak }`, so
+**the DOSE is flat within build too** — it steps only at the phase boundary. Rank flat, dose flat.
+
+**The recorded disagreement, which must not be synthesised:**
+- **Seiler** — a pyramidal build holding one VO2max exposure and otherwise threshold work is correct
+  for a four-hour-a-week runner. Nothing to fix; do not import elite periodisation.
+- **McMillan** — *"six weeks of the same stimulus is not a build"*, and a real amateur feels that as
+  stale. Fix it with the DOSE or with rotation inside rank 4 (`tempo` and `race_pace` are both rank 4
+  and are different sessions on a Tuesday), never by rank-bumping.
+- **Sims** — if neither rank nor dose moves, the top-end neuromuscular and bone-loading stimulus is
+  absent for most of the block, and she will not generalise that cost from male cohorts.
+
+🔑 **What would settle it is a measurement that does not exist:** does anything — rank, dose,
+work-minutes, volume, rep count — change week-to-week within a build phase, for each fitness level?
+⚠️ **Measure before proposing.** `SPECIFICITY_BY_PHASE` delivering 0% against a declared 60%, and
+§1's `INTENSITY_DISTRIBUTION` being wrong for four months, are both in this repo's history: a
+declared progression and a delivered one are different numbers, and only one of them reaches a runner.
+⚠️ **Any change here changes prescription for up to 22,896 of 39,744 grid plans** and needs the
+founder as well as the board.
 
 ### 🔲 `CORPUS-NO-MONDAY-RACE-01` — no grid ever places a race on a Monday, so one live pass and §39 Am. 1's cross-week arm are reached by zero sweep cases *(filed 2026-11-29)* ⚙️ **NO BOARD**
 

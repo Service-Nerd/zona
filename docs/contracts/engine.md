@@ -522,7 +522,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **222 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **223 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -548,15 +548,20 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **222 = 172 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **223 = 173 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
 ⚠️ **221 → 222 on 2026-11-28:** `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
-Amendment 1's third artifact (`BLOCK-TAPER-SQUEEZE-01`). It shipped ported, so the held list is
+Amendment 1's third artifact (`BLOCK-TAPER-SQUEEZE-01`). It shipped ported, so the held list was
 unchanged at 9 and only the denominator moved.
-Measured 2026-11-28. **`PORTED_RULES` is 163, all `INV-`** — the 50 strength rules are named in
+🔴 **222 → 223 on 2026-11-29, AND THIS ONE MOVED THE HELD LIST TOO, 9 → 10 — the first time it has
+GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
+(`V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`); §5's one-VO2max-per-build cap had been doctrine since
+2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so the
+verifier has no predicate for it and the cut-over gate widens by one.
+Measured 2026-11-29. **`PORTED_RULES` is 163, all `INV-`** — the 50 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"213 of 222 ported"* is a SUM OVER BOTH MODULES** (163 + 50), and the 9 held rules are
-`172 − 163`, not `222 − 213` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 222
-denominator gives **59 held**, which is wrong, and `heldRules.test.ts` derives the real list as
+*"213 of 223 ported"* is a SUM OVER BOTH MODULES** (163 + 50), and the 10 held rules are
+`173 − 163`, not `223 − 213` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 223
+denominator gives **60 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
 the held list once their stated reason was re-derived — both "planner" helpers are `invariants.ts`'s
@@ -1141,7 +1146,7 @@ which is what makes the next bricks orderable rather than guessed:
 |---|---|---|
 | `applyV2Vo2MaxOnsetTiming` | 208 | nothing |
 | `applyRacePaceSegmentDuration` | 71 | nothing |
-| `applyV5StimulusProgression` | 85 | `bandOrZoneTable`, `runnerBand` |
+| `applyV5StimulusProgression` | 85 | — **DELETED 2026-11-29, §5 Am. 3; not ported** |
 | `applyV1VolumeQualityStimulusSplit` | 52 | `flattenIntroducingWeek`, `reanchorWeekAfterTrim` |
 | `protectCrossWeekRaceEve` | 47 | `DAY_INDEX`, `shakeoutSession` |
 
@@ -1306,7 +1311,15 @@ property instead of restating it.
 
 ⚠️ **What this does not prove.** The parity grid's own V1 reach is NOT measured — the 33.0% is
 the cohort grid. Byte-identity is the load-bearing proof and holds for every input rather than for
-6,210. **Two post-passes remain** (`applyV5StimulusProgression`, `protectCrossWeekRaceEve`), both
+6,210. ✅ **BOTH of those are now gone:** `protectCrossWeekRaceEve` moved in B4l and
+`applyV5StimulusProgression` was DELETED on 2026-11-29 by §5 Amendment 3 rather than ported.
+📐 **So all TEN mutating post-passes are out of `ruleEngine.ts` — nine moved to L3, one deleted.**
+⚠️ **Not "eleven", and I wrote eleven first:** `buildV6PrePlanGuidance` is still there. It sits in
+the V1–V7 family but was never in the post-pass call region, because it builds the `pre_plan` block
+beside `meta` and mutates no week — which is why the enumeration that produced "eleven" counted it
+and the call region does not. **Derived from the code before publishing, which is the only reason the
+number is right.** The next B4 step is `buildWeekSessions` (1,266 lines), which needs the Coaching
+Board from the start. Originally: both
 with helpers that have outside callers and so need an import-back decision, and then
 `buildWeekSessions` (1,266 lines), which changes prescription and needs the Coaching Board from the
 start.
@@ -1376,7 +1389,7 @@ makes **85,064 comparisons**, detects **9,216 regressions** and escalates **0**.
 the same shape, `vo2max (5) → tempo (4)`; 3,888 are correctly skipped after a deload and the other
 **5,328 are silently permitted** — no adjustment, no note. It computes `targetRank = prev.rank + 1`,
 so the target is always **6**, and `STIMULUS_RANK` tops out at **5**. **It is unreachable by
-arithmetic, not by corpus** — no widened grid can wake it — and `STIMULUS_RANK` has no principle
+arithmetic for that transition** — a 5→4 step targets rank 6 against a scale topping at 5 — and `STIMULUS_RANK` had no principle
 (baselined debt in `configPrincipleSync.test.ts`) while nothing references `V5-stimulus-progression`.
 Porting an arithmetically-dead rung and then rewriting it is double work →
 `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`, 🏃 **Coaching Board**.
@@ -1448,11 +1461,13 @@ place of `validatePlan`.
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **163 of 172 `INV-` rules have a predicate; 9 are HELD** and the old checker keeps judging them, so **the
-cut-over gate is the verifier PLUS those 9** until B4 gives each an independent derivation. The 9 are named
+📐 **163 of 173 `INV-` rules have a predicate; 10 are HELD** and the old checker keeps judging them, so **the
+cut-over gate is the verifier PLUS those 10** until B4 gives each an independent derivation. The 10 are named
 in ADR-027 § Build status and that paragraph is held to the derived list by `heldRules.test.ts` — it is the
 one document a founder decision is read from, and it was hand-written beside a derivable set.
-⚠️ **The held list is a JUDGEMENT and re-deriving it has shrunk it every time anyone has** — four rules have
+⚠️ **On 2026-11-29 it GREW for the first time** — §5 Am. 3's `BUILD-ONE-VO2MAX` shipped unported, and
+`heldRules.test.ts` caught it on the first run, which is the half of that gate nobody had exercised.
+⚠️ **The held list is a JUDGEMENT and re-deriving it had shrunk it every time until then** — four rules have
 left it (`5K10K-LR-PACE-CAP`, `RACE-WEEK-SHAKEOUT-CAP`, `VO2MAX-FLOAT-IS-A-CEILING`, then `DELIVERED-RAMP`
 and `TAPER-DELIVERED-DEPTH` together), each because the helper it was said to need turned out to be the old
 checker's own. **Re-read a held reason before quoting the count.**

@@ -277,7 +277,8 @@ export interface Session {
    *  lib/plan/resolveMainSet.ts → DerivedSet. */
   derived_set?: DerivedSet
   /** CLASSIFY-STIMULUS-01 — the STIMULUS this quality session delivers, the axis
-   *  `STIMULUS_RANK` orders (progression, VO2max onset, V5 regression escalation).
+   *  `STIMULUS_RANK` orders. ⚠️ It is an ORDERING AXIS, not a ladder (§5 Am. 3): read by
+   *  `classifyStimulus` and §5's VO2max onset. V5's "regression escalation" was deleted 2026-11-29.
    *
    *  `classifyStimulus` (lib/plan/sessionRole.ts) is the single owner of this
    *  signal, and it read the display `label` — the D-17 anti-pattern. A §22
@@ -992,7 +993,7 @@ export interface PlanMeta {
 
   // Audit trail of automatic post-pass corrections the engine made to honour
   // coaching rules (e.g. V1 simultaneous-stimulus split, V2 vo2max onset
-  // shift, V5 stimulus regression escalation). One entry per rule fired —
+  // shift; V5's stimulus escalation was deleted 2026-11-29, §5 Am. 3). One entry per rule fired —
   // human-readable, intended for debugging and post-hoc review.
   rule_adjustments?: RuleAdjustment[]
 

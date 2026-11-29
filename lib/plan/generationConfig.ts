@@ -2940,16 +2940,40 @@ export const GENERATION_CONFIG = {
   // count the plan must say so and classify maintenance (§52's third remedy).
   EASY_RUN_FLOOR_PROTECTION_MAINTENANCE_WEEKS: 2,
 
-  // ── Stimulus rank — quality session escalation order (V5) ──────────────────
-  // Numeric stimulus rank used to validate progressive escalation of quality
-  // sessions through the build phase. A later quality session must NOT regress
-  // below the previous one in rank, except immediately following a deload week
-  // (recovery resets the ladder). Coaching rationale: build-phase progression
-  // is what produces adaptation — repeating tempo → tempo → tempo or stepping
-  // back from hills to strides wastes the build window.
+  // ── Stimulus rank — an ORDERING AXIS, not a ladder (§5 Amendment 3) ─────────
+  // CoachingPrinciples §5 Amendment 3 (Coaching Board 2026-11-29,
+  // V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01, unanimous).
+  //
+  // Orders the stimulus a quality session delivers. Two live readers:
+  // `sessionRole.classifyStimulus` (the type of what it returns) and §5's own
+  // onset pass in `planner/vo2Onset.ts`, which filters swap candidates at or
+  // above `tempo` rank.
+  //
+  // 🔴 IT IS NOT A LADDER TO BE CLIMBED, AND THIS COMMENT USED TO SAY IT WAS:
+  // "a later quality session must NOT regress below the previous one in rank".
+  // §5 caps build at ONE VO2max exposure, so after that exposure every
+  // remaining build quality session MUST sit lower on this axis — a descending
+  // rank inside build is that cap being honoured, not a regression.
+  // 📐 `applyV5StimulusProgression` enforced the old sentence and was deleted
+  // for it: 85,064 comparisons over 39,744 plans, 9,216 "regressions" detected,
+  // 0 escalated, 5,328 silently permitted, every one the same shape
+  // (vo2max 5 -> tempo 4), and 0 of 5,328 recovering. It could not fire at all:
+  // `targetRank = prev.rank + 1` is 6 for a 5->4 step and this table stops at 5.
+  // ⚠️ PRECISION: that is unreachable for the 5->4 step ONLY. A 3->2 regression
+  // would target rank 4 and WOULD escalate — 0 of 85,064 cohort comparisons and 0
+  // on the golden corpus produce one, so the pass was inert in fact, not in principle.
+  // ⚠️ The obvious repair — a sixth rung — would have breached §5 by adding a
+  // second VO2max exposure, which that section forbids by name.
+  //
+  // WHERE BUILD-PHASE PROGRESSION ACTUALLY LIVES: the DOSE, per SC-08 —
+  // VO2MAX_WORK_TARGET_MINS and THRESHOLD_WORK_TARGET_MINS, by fitness x phase.
+  //
+  // ⚠️ RETAINED DELIBERATELY. V5 was not its only consumer, and deleting it on
+  // that belief would have been §25 Amendment 1's error: read by nothing is
+  // evidence a CONSUMER is missing, not that the value is junk.
   // Keys match the canonical labels emitted by the catalogue / quality session
-  // builders. `match()` lookup in ruleEngine.ts maps free-text labels onto
-  // these keys via substring match.
+  // builders; `STIMULUS_OF_CATEGORY` in sessionRole.ts maps catalogue
+  // categories onto them.
   STIMULUS_RANK: {
     strides:        1,
     easy:           1,

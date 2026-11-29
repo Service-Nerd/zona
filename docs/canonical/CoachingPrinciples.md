@@ -883,6 +883,53 @@ Seiler, recorded: two isolated exposures in the last weeks before a taper are *t
 ---
 
 
+
+### §5 Amendment 3 — a DESCENDING stimulus rank inside build is this cap being honoured, not a regression *(Coaching Board 2026-11-29, `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`, unanimous)*
+
+**Build-phase progression is DOSE, never RANK.** A quality session whose stimulus rank is lower than
+the previous one is not a fault. It is the direct arithmetic consequence of the cap one paragraph
+above: **at most one VO2max exposure per build** means that after that single exposure every
+remaining build quality session *must* sit lower on the rank axis. Where progression does belong is
+SC-08's work-minute targets — `VO2MAX_WORK_TARGET_MINS` runs `build: 12 → peak: 15` (intermediate)
+and `15 → 18` (experienced), *"by fitness × phase, never by weekly volume"*.
+
+**Why this had to be written down.** `ruleEngine.ts` carried a post-pass, `applyV5StimulusProgression`,
+that read any rank decrease as a regression and tried to escalate the session back up. 📐 Measured
+across the 39,744-input `cohortGrid`: it reached its comparison loop on **32,400 plans (81.5%)**, made
+**85,064 comparisons**, detected **9,216 regressions** and escalated **0**. Of those 9,216, 3,888 were
+correctly skipped after a deload and the other **5,328 were silently permitted** — no adjustment, no
+note. **Every single one was the same shape, `vo2max (5) → tempo/race_pace (4)`**, and **0 of 5,328
+recovered** later in the build. The commonest sequences are `4444` (11,340 plans) and **`544` (7,488)**.
+
+🔑 **So the pass was calling 7,488 compliant plans faulty, and its remedy was the thing this
+section forbids by name.** Escalating a rank-4 session back to rank 5 adds a VO2max exposure:
+*"Moving VO2max earlier must not become more VO2max."* Option B was rejected unanimously here, and
+the pass would have re-introduced it one session at a time.
+
+⚠️ **It could never fire, and that is the only reason no harm was done.** It computed
+`targetRank = prev.rank + 1`, so for a 5→4 step the target was **6**, and `STIMULUS_RANK` tops out at
+**5**. The rule was unreachable **by arithmetic for that transition** — no input can wake a 5→4 step. ⚠️ **PRECISION, because the first draft of this overstated it:** the remedy is unreachable **for the only transition either corpus produces**. A `5→4` step targets rank 6 and the scale stops at 5, so no input can wake it. A *lower* regression — `hills (3) → steady_aerobic (2)`, say — targets rank 4 and **would** have escalated. 📐 **0 of 85,064 comparisons on the cohort grid and 0 on the golden corpus produce one**, so the pass was inert in fact; "by arithmetic" is true of the 5→4 case and "by measurement" of the rest. The item id says ARITHMETIC and overstates it. **The obvious repair, adding a sixth rung, would have breached this section.** Deleted, not
+amended (Hutchinson).
+
+⚠️ **`STIMULUS_RANK` is RETAINED and this amendment is its principle.** It had none — it sat in
+`configPrincipleSync.test.ts`'s debt baseline. It is an **ordering axis for classification and onset
+eligibility**, read by `sessionRole.ts`'s `classifyStimulus` and by §5's own onset pass
+(`planner/vo2Onset.ts`, which filters swap candidates at or above tempo rank). **It is not a ladder
+to be climbed.** Deleting it on the grounds that V5 was its only consumer would have been §25
+Amendment 1's error exactly: *read by nothing is evidence a consumer is missing, not that the value
+is junk.*
+
+⚠️ **What this amendment does NOT settle, recorded because two seats raised it and the ruling does
+not cover it.** 📐 **60.2% of plans (22,896 of 38,016) are FLAT across the whole build** and
+`VO2MAX_WORK_TARGET_MINS` is keyed `{ build, peak }`, so the dose is flat *within* build too — rank
+flat and dose flat. Seiler holds that a pyramidal build with one VO2max exposure is correct for a
+four-hour-a-week runner and there is nothing to fix. McMillan: *"six weeks of the same stimulus is
+not a build"*, and `444444` is in the top eight sequences. Sims: if neither rank nor dose moves, the
+top-end neuromuscular and bone-loading stimulus is absent for most of the block, which she will not
+generalise from male cohorts. **Deliberately not synthesised.** What would settle it is a measurement
+of whether anything progresses week-to-week inside a build phase, which does not exist →
+`BUILD-PHASE-PROGRESSION-UNMEASURED-01`.
+
 ### §5 Amendment — the build share is DECLARATIVE, and it has no designed channel *(Coaching Board 2026-10-06, BUILD-SPECIFICITY-ZERO-01)*
 
 **Ruling: the mechanism was INCORRECT (vetoed and reverted). The finding stands and is recorded:
