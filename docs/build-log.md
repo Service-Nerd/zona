@@ -6,6 +6,45 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4O-TT-STRIDES: I corrected a right number into a wrong one, and that told me the instrument was broken
+
+Fifteenth L3 brick. §78's time trial and §28's strides out, 148 lines, `ruleEngine.ts` 8,283 → 8,146.
+
+I have been choosing which seam to extract from a 1,000-line function by measuring each one's
+**closure surface** — the parameters and enclosing locals it reads, because that is what becomes a
+parameter list. For this seam I measured 12. Then I noticed the seam declares its own `s` and
+"corrected" myself to 11. The review re-derived it as 12. Both of us were reading the output of a
+script with two defects, and they cancel:
+
+- its parameter regex required `?` or `:` after the name, so a parameter with a **default value** —
+  `excludeHighTissueStress = false` — was invisible to it;
+- it recorded an enclosing local by **name**, with no scope analysis, so a name the seam re-declares
+  read as something it needs from outside.
+
+Drop one, add one, same total. The honest membership is eight declared parameters plus
+`excludeHighTissueStress` plus `blocked`, `longDay` and `sessions` — twelve, which is exactly the
+parameter count the new function ended up with.
+
+**The part that matters is not this seam.** That script chose the last three bricks, and its numbers
+are published as the plan for the rest of the extraction. Re-measured with both defects fixed, six of
+seven rows move: which-types 15 → 11, volume 17 → 16, long run 22 → 19, easy 24 → 23, quality 43 → 38.
+The conclusion survives — quality is still far the largest, still a redesign rather than an
+extraction, and which-types is now the cleanest seam left — but only because the gaps were small next
+to quality's. If two seams had been close, I would have picked the wrong one and had no way to know.
+
+**`tsc` wrote the signature again, for the second brick running.** Four of the parameter types I
+hand-wrote were wrong, including one that only showed up because the strides branch reads
+`injury_history` off the input. The lesson from B4n held immediately: extract against the compiler,
+not against your reading of the code.
+
+**And the review caught the §78 docstring stranded.** Eighteen lines explaining why a time trial is
+typed `hard` rather than `quality` — which `enrich.ts`, `isTimeTrial()` and an invariant all depend on
+— left behind above an unrelated section banner, with the function it describes now documented
+nowhere. That is the fifth or sixth time today a move has left prose pointing at the wrong thing, and
+it is the one class of defect in this project that no gate catches.
+
+---
+
 ## 2026-11-29 — ADR027-B4N-LONGRUN-FIT: the question the extraction forces is worth more than the extraction
 
 Fourteenth L3 brick. §114's long-run fit out, 103 lines, `ruleEngine.ts` 8,368 → 8,283.
