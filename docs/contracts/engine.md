@@ -288,6 +288,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/segmentPricing.ts` | **L3: §25/§24b's race-pace segment pricing** — a segmented long run is priced at the paces it prescribes (B4j); § L3 below |
 | `lib/engine/planner/vo2Onset.ts` | **L3: §5's VO2max adaptation-window onset** (CD-16/CD-22/V2-SWAP-*), and `vo2MaxOnsetDeadlineWeekN`, the **single owner of §5's deadline arithmetic** — `vo2MustOpenBuild` used to recompute it (B4j); § L3 below |
 | `lib/engine/planner/volumeQualitySplit.ts` | **L3: §2's V1 volume-quality stimulus split** — a week introducing intensity holds volume flat, two triggers (first quality, first VO2max — CD-16), plus `RAMP-PRODUCER-01`'s forward re-anchor. Four helpers moved with it; **nothing but the pass is exported** (B4k); § L3 below |
+| `lib/engine/planner/raceEveProtection.ts` | **L3: §39 Am. 1's cross-week race-eve protection** — a Monday race's eve falls in the PREVIOUS week, which the race-week builder never touches. 📐 **0 of 39,744 cohort plans**: Monday only, and no grid has a Monday race (B4l); § L3 below |
+| `lib/engine/planner/easySessionBuild.ts` | **L3: the easy-session constructors** — `easyZonePair`, `easySession`, `shakeoutSession`. A SHARED owner, not exported from the pass, because all three keep callers in `ruleEngine.ts` (B4l); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1316,6 +1318,76 @@ said 8,777 → 8,774 and 364/14 — measured before the code-review fixes added 
 commit. That is exactly the error B4j's registry row made about its own commit, and which this
 brick's record was written to correct: third instance in three days.** `wc -l` after `git commit` is
 the definition.
+
+### L3: §39's cross-week race eve, and the easy-session constructors (B4l, `ADR027-B4L-RACE-EVE`)
+
+`lib/engine/planner/raceEveProtection.ts` — §39 Amendment 1: a race's eve is protected on any
+weekday, and for a **Monday** race that eve is the previous week's **Sunday**, which the race-week
+builder never touches. `lib/engine/planner/easySessionBuild.ts` — `easyZonePair`, `easySession` and
+`shakeoutSession`, the constructors the pass needs.
+
+🔑 **THE CONSTRUCTORS GOT THEIR OWN OWNER RATHER THAN BEING EXPORTED FROM THE PASS, AND THAT WAS
+THE ONE DECISION IN THIS BRICK.** The dependency chain is `protectCrossWeekRaceEve` →
+`shakeoutSession` → `easySession` → `easyZonePair`, and **each of the three keeps callers inside
+`ruleEngine.ts`** (2, 3 and 2). Exporting them from the pass would make `ruleEngine.ts` import from
+the module that replaced part of it. ⚠️ **It was flagged beforehand as a new pattern needing an
+architect decision, and on measurement it is not a new pattern at all:**
+`lib/engine/planner/longRunAccess.ts` has been exactly this shared-owner shape since B4e. Reuse before writing, one rung down.
+
+🔴 **PARITY'S VERDICT IS SPLIT, AND MEASURED BEFORE IT WAS QUOTED.** 📐 The three constructors
+are reached hard — **66,528 shakeouts across 39,744 of 39,744 plans (100%)** and **1,890,180 easy
+sessions** — so `verify:parity` IDENTICAL is real evidence for them. 📐 The **pass** reaches **0 of
+39,744**, structurally: `RACE_EVE_PROTECTED_DAYS` is 1, so `indexOf(raceDay) - 1 >= 0`
+short-circuits every weekday but Monday, and the grid's six race dates are all Saturdays or Sundays
+(**19,872 each, 0 Mondays**). ✅ **It is NOT uncovered, and that was checked rather than assumed:**
+`lib/plan/mondayRaceEve.test.ts` (MONDAY-RACE-EVE-LONG-RUN-01) drives four Monday-race runners
+through `generateRulePlan`, and the tree holds **30 distinct Monday `race_date` literals** across ten
+files. 📐 **Boston Marathon is a Monday** → `CORPUS-NO-MONDAY-RACE-01`.
+
+⚠️ **TWO DECLARED SUBSTITUTIONS; all four bodies are otherwise byte-identical to `4b4a9da2`.**
+`type Day` from `@/lib/plan/days` (as B4k), and **`DAY_INDEX[d]` → `DAY_ORDER.indexOf(d)`, which was
+FORCED**: `DAY_INDEX` is `ruleEngine.ts`-private with three callers left behind, and ARCH-ENG-001
+forbids an L3 module importing from the engine it replaces — so the choice was substitute or **copy**,
+and a copy would make `DAY-ORDER-COPIES-01` worse. An arm reads both encodings off disk and compares
+them, so the equivalence is asserted rather than claimed in a comment.
+
+⚠️ **`@/lib/plan/zones` was added to the boundary allow-list**, which that file treats as a
+decision: `ZoneTargets` is §14's type, the import is **type-only**, and `zones.ts` itself stays L2.
+This is L3's first edge to it.
+
+| Arm | Falsified by |
+|---|---|
+| one declarer per function, **counted by FILE** | a rival `function shakeoutSession(` in `ruleEngine.ts` |
+| the pass still CALLED, read from `ruleEngine.ts` alone | deleting the call, 1 → 0 |
+| the constructors are NOT exported from the pass | re-exporting `shakeoutSession` from `raceEveProtection.ts` |
+| the forced `DAY_INDEX` rewrite is equivalent | rotating `DAY_ORDER` in `days.ts` |
+| the pass carries no copy of the table | planting a `DAY_INDEX` const in it **as code** |
+| the population is non-empty | pointing `git ls-files` at a glob matching nothing — takes two arms |
+
+**Six mutations, six red first time.** ⚠️ **One arm failed on its first run for a reason worth
+keeping:** the "no copy of the table" check read the raw file, and this module's own header *explains*
+the substitution and so contains the word. **Searching for the hardcode finds the comment about the
+hardcode** — `HOOK-RGBA-COMMENTS-01`, from the author's side. It strips comments now, as every guard
+here does.
+
+🔴 **V5 WAS THE OTHER CANDIDATE AND IT IS DELIBERATELY NOT MOVED.**
+📐 `applyV5StimulusProgression` reaches its comparison loop on **32,400 of 39,744 plans (81.5%)**,
+makes **85,064 comparisons**, detects **9,216 regressions** and escalates **0**. Every regression is
+the same shape, `vo2max (5) → tempo (4)`; 3,888 are correctly skipped after a deload and the other
+**5,328 are silently permitted** — no adjustment, no note. It computes `targetRank = prev.rank + 1`,
+so the target is always **6**, and `STIMULUS_RANK` tops out at **5**. **It is unreachable by
+arithmetic, not by corpus** — no widened grid can wake it — and `STIMULUS_RANK` has no principle
+(baselined debt in `configPrincipleSync.test.ts`) while nothing references `V5-stimulus-progression`.
+Porting an arithmetically-dead rung and then rewriting it is double work →
+`V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`, 🏃 **Coaching Board**.
+
+📐 **`lib/plan/ruleEngine.ts`: 8,777 → 8,657 lines.** Running totals are re-derived after the
+commit, never before — see B4k's record for why.
+
+⚠️ **What this does not prove.** The pass's own behaviour rests on `mondayRaceEve.test.ts` and
+byte-identity, **not** on the parity run, and no sweep reaches a Monday race on any grid. **One
+post-pass of eleven remains**, and it is V5, which needs a board sitting before it moves — so the
+next brick after this is `buildWeekSessions` (1,266 lines), which also needs the board.
 
 ### L5: the independent verifier (B3 step 2)
 

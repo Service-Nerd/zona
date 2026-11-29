@@ -128,6 +128,11 @@ import { applyRacePaceSegmentDuration } from '@/lib/engine/planner/segmentPricin
 import { applyV2Vo2MaxOnsetTiming, vo2MaxOnsetDeadlineWeekN } from '@/lib/engine/planner/vo2Onset'
 // B4k — §2's V1 split. Its four helpers moved with it: each had exactly one caller, inside the pass.
 import { applyV1VolumeQualityStimulusSplit } from '@/lib/engine/planner/volumeQualitySplit'
+// B4l — §39 Am. 1's cross-week race-eve protection, plus the easy-session constructors it needs.
+// Those three live in their OWN owner, not exported from the pass: each keeps callers here, and
+// `ruleEngine.ts` importing from the module that replaced part of it is not a shape worth having.
+import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
+import { easyZonePair, easySession, shakeoutSession } from '@/lib/engine/planner/easySessionBuild'
 // ADR-027 B4g — §47's step-back re-clamp and §80's delivered step-back. Both call sites stay where
 // they were; only the code moved. ⚠️ B4f's claim that the re-clamp could not move was wrong: the
 // step-back set is a PARAMETER, not closure state.
@@ -399,28 +404,6 @@ export const INTENSITY_YIELD_NOTE = 'Easy today. Keeping this one easy holds the
 /** …and the week's theme when that was its only hard session. Founder approved 2026-10-19. */
 export const INTENSITY_YIELD_WEEK_THEME = 'All easy this week. The plan already has its share of hard running, so this one stays easy.'
 
-function easySession(
-  weekN: number, day: Day,
-  distKm: number, metric: 'distance' | 'duration',
-  zones: ZoneTargets, pace: PaceGuide,
-  label = 'Easy run — Zone 2',
-  rpe = 4,
-  notes?: Session['coach_notes'],
-): Session {
-  // Round to nearest 0.5 km — cleaner display (11.9 → 12.0; 14.7 → 14.5).
-  const rounded = roundDistance(distKm)
-  return {
-    id: `w${weekN}-${day}`,
-    type: 'easy', label, detail: null,
-    ...(metric === 'distance' ? { distance_km: rounded } : {}),
-    duration_mins: dur(rounded, pace.minPerKmEasy),
-    primary_metric: metric,
-    ...easyZonePair(zones),
-    pace_target: pace.easyPaceStr, rpe_target: rpe,
-    ...(notes ? { coach_notes: notes } : {}),
-  }
-}
-
 function longSession(
   weekN: number, day: Day,
   distKm: number, metric: 'distance' | 'duration',
@@ -465,22 +448,6 @@ function bandOrZoneTable(band: AnchorBand | null, zoneFallback?: string, hrFallb
   const zone = band?.zone ?? zoneFallback
   const hr = band?.hr ?? hrFallback
   return { ...(zone ? { zone } : {}), ...(hr ? { hr_target: hr } : {}) }
-}
-
-/**
- * The easy-band zone/HR pair, omitted TOGETHER when nothing is derivable.
- *
- * 🔴 `zone: 'Zone 2'` WAS A HARDCODED LITERAL BESIDE A DERIVED HR (MAXHR-AGE-ABSENT-01). With no
- * age and no max the HR is absent and the literal stayed, which is exactly what §14 Amendment 2
- * forbids in as many words: *"`session.zone` without `session.hr_target` is a label about
- * nothing."* 📐 Measured on the constructed ageless case before the fix: 0 of 55 sessions had an
- * `hr_target` and 48 of 55 still claimed a zone.
- *
- * ⚠️ THE PAIR, ALWAYS — the same rule §84 Amendment 1 exists for, one band down from the quality
- * sessions that already obey it.
- */
-function easyZonePair(zones: ZoneTargets) {
-  return zones.easyHR ? { zone: 'Zone 2', hr_target: zones.easyHR } : {}
 }
 
 function qualitySession(
@@ -2091,93 +2058,6 @@ function raceSession(
     coach_notes: [opening, 'No new shoes, no new food.'],
     ...(goal === 'time_target' && currentRacePace ? { race_opening_pace: currentRacePace } : {}),
   }
-}
-
-/**
- * MONDAY-RACE-EVE-LONG-RUN-01 (hotfix, 2026-11-22; Coaching Board ADR027-B3-RAISED-LIST-01 ruled INCORRECT).
- *
- * §39 Am. 1 protects race eve on ANY weekday: no session within `RACE_EVE_PROTECTED_DAYS` of race day may exceed §30's
- * shakeout cap. The race-week builder enforces that inside race week only, so a race early in the week (a Monday race)
- * left the PREVIOUS week's session on race eve untouched: measured, the long run (63–85 min) the day before the race in
- * 4 of 37 golden plans. §77 already names the remedy: the preceding week carries the priming. So a session over the cap
- * on a protected day of the previous week becomes §30's race-eve shakeout with strides. That week's long run is not
- * moved: the only days left before it are two or more days out, and §26 asks for no fatigue-adding session that close.
- */
-function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace: PaceGuide): void {
-  const raceIdx = weeks.findIndex(w => Object.values(w.sessions ?? {}).some(s => s?.type === 'race'))
-  if (raceIdx < 1) return
-  const raceDay = (Object.keys(weeks[raceIdx].sessions) as Day[]).find(d => weeks[raceIdx].sessions[d]?.type === 'race')
-  if (!raceDay) return
-  const prev = weeks[raceIdx - 1]
-  const cap = GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
-  let changed = false
-  for (let k = 1; k <= GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS; k++) {
-    const idx = DAY_INDEX[raceDay] - k
-    if (idx >= 0) continue                          // inside race week: the race-week builder owns it
-    const day = DAY_ORDER[7 + idx]
-    const s = prev.sessions[day]
-    if (!s || s.type === 'rest' || s.type === 'race') continue   // the same sessions the race-eve check judges
-    const mins = s.duration_mins ?? (s.distance_km != null ? s.distance_km * pace.minPerKmEasy : 0)
-    if (mins <= cap && !isLongRun(s)) continue
-    const shake = shakeoutSession(prev.n, day, zones, pace, 0)
-    // §30's cap binds the shakeout itself, as the race-week builder's enforceCap does (a slow runner's 4 km is > 35 min).
-    if (shake.duration_mins != null && shake.duration_mins > cap) {
-      const ratio = cap / shake.duration_mins
-      shake.duration_mins = cap
-      if (shake.distance_km != null) shake.distance_km = roundDistance(shake.distance_km * ratio)
-    }
-    // §28 allows strides on ONE easy run a week and never the day after quality. The race-eve priming (§30, §77) takes
-    // the week's stride note when it can; otherwise the week keeps the strides it already has.
-    const before = prev.sessions[DAY_ORDER[(DAY_INDEX[day] + 6) % 7]]
-    if (before?.type !== 'quality') {
-      for (const d of DAY_ORDER) {
-        const other = prev.sessions[d]
-        if (!other?.coach_notes) continue
-        // The label names the strides it carried (STRIDE-VISIBILITY-01); it must lose them with the note (code review).
-        if (other.coach_notes.some(note => !!note && /strides/i.test(note)) && other.label) other.label = other.label.replace(/ \+ (hill strides|strides)/, '')
-        const kept = other.coach_notes.filter(note => !!note && !/strides/i.test(note))
-        if (kept.length) other.coach_notes = kept as Session['coach_notes']
-        else delete other.coach_notes   // the schema wants at least one note when the field is present
-      }
-      shake.coach_notes = [shake.coach_notes?.[0] ?? 'Short and relaxed. Wake the legs, nothing more.', '4×100m strides at 5K effort, full recovery between.']
-    }
-    // A duration-anchored runner keeps duration-anchored sessions (§79's beginner default).
-    if (s.primary_metric === 'duration') { shake.primary_metric = 'duration'; delete shake.distance_km; if (s.duration_anchored) shake.duration_anchored = true }
-    prev.sessions[day] = shake
-    changed = true
-  }
-  if (changed) {
-    prev.weekly_km = sumWeeklyKm(prev.sessions, pace)
-    prev.long_run_hrs = computeLongRunHrs(prev.sessions, pace)   // every pass that edits sessions restates it (code review)
-  }
-}
-
-/**
- * §30 (amended, F14) — the two race-week shakeouts are not the same session.
- * They were emitted identically (4 km, same label, differing only by a stride
- * note), which reads as a copy-paste rather than a plan.
- *
- * `slot` 0 is the earlier one: longer, carries the strides. `slot` 1 is the
- * final run before the race: minimal, and meant to leave the runner wondering
- * whether it was enough.
- */
-function shakeoutSession(
-  weekN: number, day: Day, zones: ZoneTargets, pace: PaceGuide, slot: 0 | 1 = 0,
-): Session {
-  const km = GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_KM[slot]
-    ?? GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_KM[0]
-  const label = slot === 0 ? 'Easy shakeout' : 'Pre-race shakeout'
-  const note = slot === 0
-    ? 'Short and relaxed. Wake the legs, nothing more.'
-    : 'The last one before race day. Short on purpose: if it feels too easy, that is the point.'
-  const session = easySession(weekN, day, km, 'distance', zones, pace, label, 2, [note])
-  // MAXHR-AGE-ABSENT-01 — §78's shakeout keeps its Z1 claim only while it has a Z1 NUMBER.
-  if (zones.shakeoutHR) session.zone = 'Zone 1'
-  else delete session.zone
-  if (zones.shakeoutHR) session.hr_target = zones.shakeoutHR
-  else delete session.hr_target
-  session.role = 'shakeout'   // structural, label-independent (see sessionRole.ts)
-  return session
 }
 
 /**

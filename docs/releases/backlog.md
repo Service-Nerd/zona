@@ -302,6 +302,65 @@ exist and how many are parseable before building anything.**
 
 ---
 
+### 🔲 `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01` — §V5 detects 9,216 stimulus regressions, escalates 0, and 5,328 of them are silent *(filed 2026-11-29)* 🏃 **COACHING BOARD**
+
+**Measured on the 39,744-input `cohortGrid`, by replaying V5's own detection logic on the output**
+(valid because V5 escalated nothing anywhere, so the final plan IS what V5 examined):
+
+| | |
+|---|---|
+| plans reaching the comparison loop | **32,400 of 39,744 (81.5%)** |
+| rank comparisons made | **85,064** |
+| regressions detected | **9,216** |
+| …correctly skipped (`afterDeload` — the deload resets the ladder, by design) | 3,888 |
+| …**silently permitted: detected, no escalation, NO adjustment, no note** | **5,328** |
+| …escalated | **0** |
+
+🔑 **IT IS UNREACHABLE BY ARITHMETIC, NOT BY CORPUS, WHICH IS STRICTLY WORSE THAN
+`V2-ONSET-UNREACHED-BY-EVERY-CORPUS-01`.** Every one of the 9,216 regressions is the **same shape**:
+`vo2max (rank 5) → tempo/race_pace (rank 4)`. V5 computes `targetRank = prev.rank + 1`, so the target
+is always **6**, and `STIMULUS_RANK` tops out at **5** (`vo2max`). The `targetRank <= 4` rung and the
+`targetRank === 5` rung are both unreachable for the only regression the engine produces. **No grid
+can be widened to wake this** — the remedy is defined one step above the top of its own scale.
+
+🔴 **AND NOTHING ABOVE IT CAN SAY WHETHER 5→4 IS EVEN WRONG.** `STIMULUS_RANK` has **no
+principle** in `CoachingPrinciples.md` — it is one of the baselined debt keys in
+`configPrincipleSync.test.ts` — and **no invariant references `V5-stimulus-progression`**. So a pass
+that silently permits 5,328 of its own findings has no doctrine, no numeric rationale and no check.
+
+🔑 **THE PASS'S OWN COMMENT MAKES THE LIKELY ANSWER, ONE BRANCH AWAY.** For EQUAL rank it says:
+*"Equal-rank consolidation … is normal coaching and should not be forced upward — there is no upward
+path in the catalogue."* **The identical argument applies to 5→4**, and nobody extended it:
+alternating VO2max and threshold inside a build is ordinary undulating periodisation, not a fault. So
+the probable ruling is that the **DEFINITION of regression is wrong**, not that the ladder needs a
+sixth rung. ⚠️ **That is a hypothesis, not a measurement** — the board rules, and either answer
+changes what the engine prescribes for up to 5,328 of 39,744 grid plans.
+
+**NOT MOVED IN B4l for that reason.** Porting an arithmetically-dead rung into L3 and then rewriting
+it is double work, and a faithful port would ship the new engine with a rule that cannot fire. It is
+the last of the eleven post-passes still in `ruleEngine.ts`.
+
+### 🔲 `CORPUS-NO-MONDAY-RACE-01` — no grid ever places a race on a Monday, so one live pass and §39 Am. 1's cross-week arm are reached by zero sweep cases *(filed 2026-11-29)* ⚙️ **NO BOARD**
+
+📐 **`cohortGrid`'s six race dates are all Saturdays or Sundays: 19,872 race sessions on `sat`,
+19,872 on `sun`, 0 on every other weekday.** `protectCrossWeekRaceEve` fires only when
+`indexOf(raceDay) - RACE_EVE_PROTECTED_DAYS < 0`, which with the cap at 1 means **Monday alone** — the
+only weekday whose race eve falls in the PREVIOUS week. So the pass is a no-op across the whole
+corpus, and `verify:parity` pins its dates too.
+
+📐 **Boston Marathon is a Monday.** This is live code for real runners that no sweep reaches.
+✅ **It is not uncovered** — `lib/plan/mondayRaceEve.test.ts` (MONDAY-RACE-EVE-LONG-RUN-01,
+2026-11-22) drives four Monday-race runners through `generateRulePlan` and validates them, and the
+tree holds **30 distinct Monday `race_date` literals** across ten files. **Checked before claiming
+otherwise**, because the first draft of this item said "first coverage" and that was wrong.
+
+⚠️ **The point is the SWEEP, not the coverage.** `cohortGrid`, `targetedGrid` and the parity grid
+all pin race dates to weekends, so every property sweep, cohort-shape measurement and parity run is
+blind to a whole weekday axis — the same shape as `COHORT-GRID-UNSET-LEVEL-01`, from the other side:
+there the corpus set a field the product never sends, here it pins a field the product varies freely.
+**Measure what adding a Monday (and a midweek) race date costs before widening** — `cohortGrid` is
+39,744 rows and a seventh date multiplies it.
+
 ### 🔲 `STRANGLER-STALE-POINTER-01` — every brick leaves prose pointing at the function's old home, and three have landed in two bricks *(filed 2026-11-29)* ⚙️ **NO BOARD**
 
 **The population half of this is already gated** — `STRANGLER-SWEEP-POPULATION-01` catches a sweep

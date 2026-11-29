@@ -6,6 +6,56 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4L-RACE-EVE: I measured both candidates first, and both were dead
+
+Twelfth L3 brick, and the useful part is not the brick.
+
+Two post-passes were left. I measured the reach of both before moving either, which is the rule I
+wrote down two bricks ago, and **both came back at zero across 39,744 plans** — for completely
+different reasons.
+
+**`protectCrossWeekRaceEve` is live code no sweep reaches.** It protects the eve of a race, and for a
+Monday race that eve falls in the *previous* week, which the race-week builder never touches. The cap
+is one day, so the pass can only fire for a Monday race. Every race date in the cohort grid is a
+Saturday or a Sunday: 19,872 each, zero Mondays. The parity grid pins its dates too. Boston Marathon
+is a Monday. So this is real behaviour for real runners that every property sweep, every cohort
+measurement and every parity run is blind to. It is not uncovered — there is a dedicated
+`mondayRaceEve.test.ts` from a week ago and thirty Monday race dates across ten test files — and I
+checked that before writing "first coverage", which is what I had drafted.
+
+**`applyV5StimulusProgression` is worse, and it is not a corpus problem.** It reaches its comparison
+loop on 81.5% of plans, makes 85,064 comparisons, finds 9,216 stimulus regressions, and escalates
+zero of them. Every regression is the same shape, VO2max down to tempo. It computes a target rank of
+"one above the previous", so the target is always 6, and the rank scale stops at 5. **The remedy is
+defined one step past the top of its own scale**, so no widened grid can ever wake it. 5,328 of those
+regressions are silently permitted: detected, no adjustment, no note, nothing. The numeric has no
+principle and the rule has no invariant, so nothing above it can even say whether a VO2max-to-tempo
+step is wrong — and the pass's own comment argues it isn't, one branch away, for the equal-rank case.
+That goes to the Coaching Board. I did not port it: porting an arithmetically dead rung and then
+rewriting it is double work.
+
+**The decision I'd flagged for the founder turned out to be mine, and then turned out not to be a
+decision at all.** I'd said the remaining passes needed an import-back shape nobody had used yet.
+Measured: the chain is the pass to `shakeoutSession` to `easySession` to `easyZonePair`, and all three
+helpers keep callers behind. Exporting them from the pass would have `ruleEngine.ts` importing from
+the module that replaced part of it. The alternative — a shared owner both sides import — has been in
+the tree since B4e as `longRunAccess.ts`. So there was no new pattern to agree, just an existing one
+to find.
+
+**One substitution was forced, and the review found it was not equivalent.** `DAY_INDEX` is private to
+the old engine with three callers staying there, and an L3 module may not import from the engine it
+replaces, so the index had to be read off `DAY_ORDER` instead. The two agree on all seven days, which
+I asserted in a test. Off the union they don't: `indexOf` returns -1 where the table returns
+`undefined`, which turns a no-op into rewriting the previous week's Saturday. Unreachable from the one
+caller, but my header said "agree by construction" with no qualifier. There is a guard now, and an arm
+that fails if someone removes it.
+
+Also: my own B4k header, written yesterday, said `DAY_INDEX` "belongs to `protectCrossWeekRaceEve`".
+This brick moved that pass. **Third instance of the stale-pointer class in two days, and the item I
+filed for it yesterday did not stop me writing the fourth.**
+
+---
+
 ## 2026-11-29 — ADR027-B4K-VOLUME-QUALITY-SPLIT: three left, and I picked the one whose helpers nobody else calls
 
 Eleventh L3 brick. §2's V1 rule — a week that introduces intensity holds its volume flat — leaves

@@ -30,6 +30,7 @@ const ALLOWED = [
   '@/lib/plan/paceBands',          // the PaceGuide type
   '@/lib/plan/longRunTimeCap',     // §9/§40's long-run TIME cap — single owner, LONG-RUN-TIME-CAP-OWNER-01
   '@/lib/plan/catalogueLink',      // ADR-018's session→row join — catalogueRowFor, single owner
+  '@/lib/plan/zones',              // §14's ZoneTargets — TYPE-ONLY here; zones.ts itself stays L2 (B4l)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

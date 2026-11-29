@@ -20,7 +20,11 @@
 // ⚠️ ONE DECLARED SUBSTITUTION, otherwise the bodies are byte-identical to `7d00af3d`. `type Day`
 // was `ruleEngine.ts`'s own private copy of a union `@/lib/plan/days` already owns, character for
 // character; this module imports the owner. That is a sliver of `DAY-ORDER-COPIES-01` and no more:
-// `DAY_INDEX` is untouched and stays filed, because it belongs to `protectCrossWeekRaceEve`.
+// `DAY_INDEX` is untouched and stays filed. ⚠️ This sentence used to add
+// *"because it belongs to `protectCrossWeekRaceEve`"* — true when written and false one brick later:
+// B4l moved that pass to `lib/engine/planner/raceEveProtection.ts` and substituted the index away,
+// so `DAY_INDEX`'s three remaining callers are the race-week builder. `STRANGLER-STALE-POINTER-01`,
+// third instance, in prose I wrote yesterday.
 //
 // ⚠️ WHAT THIS DOES NOT PROVE. The parity grid's own V1 reach is NOT measured — the 33.0% above is
 // the cohort grid. Byte-identity is the load-bearing proof and it holds for every input rather than
