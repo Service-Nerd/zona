@@ -33,6 +33,8 @@ const ALLOWED = [
   '@/lib/plan/zones',              // §14's ZoneTargets — TYPE-ONLY here; zones.ts itself stays L2 (B4l)
   '@/lib/plan/length',             // parseDateLocal — L1's buildRunnerProfile already depends on it (B4m)
   '@/lib/plan/goalPaceReach',      // RACE_OPENING_PREFIX — the note's own marker, single owner (B4m)
+  '@/lib/plan/neuromuscular',      // §28's owner — strideCarrierDay, neuromuscularLabel/Note (B4o)
+  '@/lib/plan/fitnessAssessment',  // FitnessLevel — TYPE-ONLY; §79's assessor stays L2 (B4o)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

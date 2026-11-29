@@ -38,7 +38,11 @@ import { hasInjuryKeyword, hasVolumeCappedInjuryHistory } from './injuryScope'
 import { assessBaseBuild, baseVolumeRefusal, runWalkInadequateRefusal, BaseVolumeError } from './baseVolume'
 import { assessLongRunReadiness, LongRunReadinessError } from './longRunReadiness'
 import { sessionFloorsFor, heldEasyMins, type SessionFloors } from './sessionFloors'
-import { strideCarrierDay, isDayAfterLongRun, neuromuscularNote, neuromuscularLabel, hasHillRestrictingInjury, weekHasNeuromuscular } from './neuromuscular'
+// ⚠️ Four names left this import with the §28 seam in B4o (`strideCarrierDay`,
+// `isDayAfterLongRun`, `neuromuscularNote`, `neuromuscularLabel`) — nothing in the toolchain
+// catches an unused import here (`noUnusedLocals` is off and there is no reachable eslint
+// config), which is the trap `boundary.test.ts` records for `@/lib/format`. Code review found it.
+import { hasHillRestrictingInjury, weekHasNeuromuscular } from './neuromuscular'
 import { computeZones, type ZoneTargets } from './zones'
 import { buildHRZonesWithFallback } from './hrZones'
 import { mastersCadenceApplies } from './mastersCadence'
@@ -78,7 +82,6 @@ type PhaseType = GeneratorPhase
 // ZoneTargets + computeZones now live in ./zones (single owner, CLIENT-SAFE,
 // shared with the dashboard's HR-correction path). Extracted 2026-09-24 —
 // PLAN-ZONE-VS-HRTARGET-01. Same reason as maxHrGuard and fitnessAssessment.
-
 
 // PACE-BANDS-OWNER-01 — the VDOT -> pace-band derivation lives in `paceBands.ts` so a
 // CLIENT surface can call the producer rather than re-derive it (BUNDLE-BOUNDARY-01 bars
@@ -137,6 +140,9 @@ import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
 import { buildRaceWeekSessions } from '@/lib/engine/planner/raceWeek'
 // B4n — §114's long-run fit. `applyLongRunCap` moved to planner/longRunCaps.ts, its family's owner.
 import { fitLongRunToWeek } from '@/lib/engine/planner/longRunFit'
+// B4o — §78's recalibration time trial + §28's strides; `applyRecalibrationTimeTrial` moved with it
+// (one caller, inside the seam).
+import { applyTimeTrialAndStrides } from '@/lib/engine/planner/timeTrialStrides'
 import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { easyZonePair, easySession, shakeoutSession } from '@/lib/engine/planner/easySessionBuild'
 // ADR-027 B4g — §47's step-back re-clamp and §80's delivered step-back. Both call sites stay where
@@ -399,7 +405,6 @@ function blockedDays(input: GeneratorInput): Set<Day> {
 // ─── Session constructors ──────────────────────────────────────────────────────
 
 
-
 /** §1 Am.3 — the note on a quality session that became easy so the plan keeps its hard-easy balance. Founder approved 2026-10-19. */
 export const INTENSITY_YIELD_NOTE = 'Easy today. Keeping this one easy holds the plan to the share of hard running it can absorb.'
 /** …and the week's theme when that was its only hard session. Founder approved 2026-10-19. */
@@ -486,7 +491,6 @@ function qualitySession(
  * rehearsal, not the quantity.
  */
 const CONTROLLED_THRESHOLD_CUE = 'Controlled effort: if you can’t say a short sentence, you’ve drifted into the grey zone.'
-
 
 // Coaching Board 2026-09-03 — resolve a v2 pace anchor to a numeric min/km for
 // SIZING purposes (distinct from resolveMainSet's anchor→STRING resolution
@@ -1762,7 +1766,6 @@ export function makeQualitySession(args: {
     : notes.length === 2 ? [notes[0], notes[1]] as [string, string]
     : [notes[0], notes[1], notes[2]] as [string, string, string]
 
-
   // SC-08 vo2max, generalised 2026-09-03 — a scaled paced-rep session is
   // STRUCTURE-DRIVEN: its size is the rep structure's own length (work +
   // recovery), converted to distance via the WORK STEP'S OWN pace — NOT
@@ -2003,90 +2006,6 @@ export function currentRacePaceStr(vdot: number, distKm: number): string {
   // Through the SAME formatter as the goal pace, not a second `/km` bake: both are the UNITS-PROSE-01 debt (a pace
   // written into prose at generation, where the reader's units are not in scope), and one owner keeps it one site.
   return kmPaceString(racePaceMinPerKm(vdot, distKm))
-}
-
-/**
- * CoachingPrinciples §78 — convert a deload week's midweek easy run into a 5K
- * time trial. Converts rather than adds: distance and duration are preserved, so
- * weekly volume is untouched and the session reads as what a time trial actually
- * is — warm up, run 5K hard, cool down.
- *
- * Typed `hard`, not `quality`, deliberately. `hard` already maps to Z4-5 in
- * zoneRules (the correct band for a maximal effort, so the coaching pipeline
- * doesn't flag the runner for exceeding a Z3 ceiling they were never given), and
- * INV-PLAN-QUALITY-PER-WEEK counts only `quality` — so a beginner on a
- * zero-quality plan still gets this. A benchmark is a measurement, not a
- * training stimulus.
- *
- * Returns the day converted, or null when no slot is long enough to hold a real
- * 5K plus warm-up and cool-down. The caller must then NOT list the week as a
- * recalibration week — metadata follows the plan, never the intent.
- */
-function applyRecalibrationTimeTrial(
-  sessions: Partial<Record<Day, Session>>,
-  longDay: Day,
-  zones: ZoneTargets,
-  pace: PaceGuide,
-): Day | null {
-  const cfg = GENERATION_CONFIG.RECALIBRATION_TIME_TRIAL
-  const candidates = (Object.keys(sessions) as Day[])
-    .filter(d => d !== longDay)
-    // §78 Am.2 / §7 (TT-BEFORE-LONG-01): never the day either side of the long run. The sort below already prefers
-    // the furthest day; this is for when the only slot big enough is the adjacent one (a day budget under a weekday
-    // cap with a Saturday long run did exactly that). Its runner's limits and long-run day are never moved instead.
-    .filter(d => dayGap(d, longDay) >= cfg.min_gap_days_from_long_run)
-    .filter(d => {
-      const s = sessions[d]
-      if (!s || s.type !== 'easy') return false
-      const km = sessionKmOrZero(s, pace.minPerKmEasy)
-      return km >= cfg.min_slot_km
-    })
-    // Furthest from the long run — freshest legs, and it keeps the hard effort
-    // and the week's longest run apart (§7 spacing intent).
-    .sort((a, b) => dayGap(b, longDay) - dayGap(a, longDay))
-
-  const day = candidates[0]
-  if (!day) return null
-
-  const s = sessions[day]!
-  s.type = 'hard'
-  s.label = `${cfg.distance_km}K time trial`
-  s.zone = 'Zone 4–5'
-  s.rpe_target = 9
-  // CD-8 / §78 — a 5K time trial is a DISTANCE-fixed measurement: you cover the
-  // 5 km and the time is the result. It was inheriting the easy slot's shape
-  // (duration-primary, ~63 min, no distance), which is incoherent — the app had
-  // no distance to measure the effort against. Fix the distance; the duration is
-  // a rough estimate of the effort itself (warm-up/cool-down live in the note).
-  s.distance_km = cfg.distance_km
-  s.primary_metric = 'distance'
-  s.duration_mins = dur(cfg.distance_km, pace.minPerKmQuality)
-  // A time trial has NO pace target — prescribing one would defeat the point.
-  // The session exists to discover the runner's current pace, not to rehearse
-  // the stale one.
-  delete s.pace_target
-  // CD-8 — HR is RECORDED, not targeted. You don't cap heart rate on a maximal
-  // effort, and the old ceiling (zones.intervalsHR) topped at an estimated max
-  // the runner has never observed. Effort is led by RPE; HR is an output.
-  delete s.hr_target
-  s.coach_notes = [
-    `Warm up easy for 10 minutes, then ${cfg.distance_km} km as hard as you can hold. Cool down easy.`,
-    // TIER-HONEST, and it names no screen (TT-NOTE-HONESTY-01, 2026-09-17).
-    // It used to promise "Log the result in your profile and your paces update
-    // for the next block" to EVERY runner. Two things were wrong with that.
-    // (1) Recalibration is PAID (`dynamic_reshape_r20`, ADR-014) and free plans
-    // carry the trial too — measured, both tiers get `recalibration_weeks: [8]`
-    // — so the free runner was promised an outcome the tier cannot deliver,
-    // while `RecalibrationTile` sitting one surface away already told them the
-    // truth. (2) "In your profile" is the wrong place: the entry point is a
-    // tile on Today, and Me's route is labelled "Race benchmark".
-    // "You'll get the option" is what actually happens at BOTH tiers, and it
-    // keeps ADR-014's prompted-and-confirmed model honest: the rewrite is never
-    // silent. The tile stays the single owner of what the option costs.
-    "This is a measurement, not a session. Log the time when you're done and you'll get the option to rebuild your paces around it.",
-    'A parkrun counts. So does a solo effort, just make it honest.',
-  ]
-  return day
 }
 
 // ─── Injury adjustments ───────────────────────────────────────────────────────
@@ -3464,57 +3383,9 @@ function buildWeekSessions(
     used.push(d)
   }
 
-  // ── 4a. Recalibration time trial (CoachingPrinciples §78) ─────────────────
-  // Deload weeks in base/build carry the benchmark the week's theme has always
-  // promised. Runs before strides so the converted session is no longer type
-  // 'easy' and can't also pick up a stride note.
-  const isRecalibrationWeek = isDeload && (phase === 'base' || phase === 'build')
-  if (isRecalibrationWeek) {
-    applyRecalibrationTimeTrial(sessions, longDay, zones, pace)
-  }
-
-  // ── 4b. Strides on a midweek easy run (CoachingPrinciples §28) ────────────
-  // From W3 onwards (skip race week and deloads), pick a midweek easy session
-  // that is NOT the day before the long run, NOT the day after a quality, and
-  // append "4×20s strides at 5K effort, full recovery" as a coach note. This
-  // preserves neuromuscular sharpness without adding fatigue.
-  // BUG-FIX-STRIDES: weekN > 0 guards against foundation weeks (weekN ≤ 0).
-  // The STRIDES_FIRST_WEEK (≥3) check already implies this for correctly-numbered
-  // weeks, but the explicit guard prevents misfire if a future caller passes a
-  // foundation-week weekN into this function.
-  if (weekN > 0
-      && weekN >= GENERATION_CONFIG.STRIDES_FIRST_WEEK
-      && !isRaceWeek
-      && !isDeload) {
-    // §28 + §28 Am.1 — placement delegates to `lib/plan/neuromuscular.ts`, which
-    // the INVARIANT also calls. The eligibility rule used to live only here, and
-    // when the invariant re-derived it the two disagreed on 2-day plans: 12 cases
-    // in the property sweep, invisible to both cohort grids.
-    const carrier = strideCarrierDay(sessions, longDay, blocked)
-    if (carrier) {
-      const s = sessions[carrier]!
-      // §28 Am.3 — a carrier the Am.3 fallback found is almost always the day
-      // after the long run, and hills are refused there (Willy's bound). Passed
-      // as a STRUCTURAL fact from the shared predicate, never inferred from the
-      // note or label afterwards (D-17).
-      const postLR = isDayAfterLongRun(carrier, longDay)
-      // ▲ §28 Am.1 Am.4 (Coaching Board 2026-11-03, `STRIDE-ASSESSED-LEVEL-01`) — the
-      // RESOLVED structural level. This read `input.fitness_level`, which the wizard
-      // never sends, so the hill arm was false for every real runner: hill strides on
-      // 0 of 39 live plans against 23 live beginners. Structural, not intensity — §79,
-      // because hills are tendon loading and tissue takes the conservative read.
-      // `excludeHighTissueStress` is §79's EXISTING per-week owner of "this week is inside
-      // the re-entry window" — reused, never re-derived (the §28 Am.4 re-sitting's condition).
-      const note = neuromuscularNote(weekN, fitness, input.injury_history, postLR, excludeHighTissueStress)
-      const e0 = s.coach_notes?.[0]
-      const e1 = s.coach_notes?.[1]
-      s.coach_notes = e0 && e1 ? [e0, e1, note] : e0 ? [e0, note] : [note]
-      // STRIDE-VISIBILITY-01 (SLT) — the label names what the session contains.
-      // Derived HERE, where "strides were placed" is a structural fact, never
-      // re-parsed from the string afterwards (D-17).
-      if (s.label) s.label = neuromuscularLabel(s.label, weekN, fitness, input.injury_history, postLR, excludeHighTissueStress)
-    }
-  }
+  // §78's recalibration time trial and §28's strides (ADR-027 B4o).
+  applyTimeTrialAndStrides({ sessions, weekN, phase, isDeload, isRaceWeek, blocked, longDay, input,
+    zones, pace, fitness, excludeHighTissueStress })
 
   // ── 5. Honour max_weekday_mins constraint ────────────────────────────────
   applyWeekdayMinsCap(sessions, input)
@@ -3558,7 +3429,6 @@ function buildWeekSessions(
 // Full history is at the call site in generateRulePlan: it was a measured no-op
 // while only the long run was exempt, and became load-bearing the moment §81
 // was extended to structured sessions.
-
 
 // ─── Week metadata ────────────────────────────────────────────────────────────
 
@@ -3720,7 +3590,6 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
-
 
 
 // CoachingPrinciples §47 — peak long-run alternation. Applied as a post-pass so
@@ -3986,7 +3855,6 @@ function applyPeakLongRunAlternation(
   return steppedBack
 }
 
-
 // ─── V6 post-pass rule ──────────────────
 // V6 builds the pre-plan guidance block alongside meta and mutates no week.
 // Running order matters — see the call-site comments in generateRulePlan.
@@ -4002,7 +3870,6 @@ function applyPeakLongRunAlternation(
 // has a running cost.
 
 import type { RuleAdjustment } from '@/types/plan'
-
 
 // V6 — emit pre-plan buffer guidance when prep_time_weeks_available exceeds
 // prep_time_weeks_required by more than the threshold. Returns the guidance
@@ -4794,7 +4661,6 @@ function buildRulePlanOnce(
     ? levelPeakKm
     : Math.max(levelPeakKm, startKm * GENERATION_CONFIG.PEAK_FLOOR_VS_START_RATIO)
 
-
   // Fresh-return runners get the standard 10% ramp (no allowance) — their
   // structural base is gone and the cap exists to protect them.
   const returningRunner = !isFreshReturn && isReturningRunner(input, peakKm)
@@ -4871,7 +4737,6 @@ function buildRulePlanOnce(
   const metric: 'distance' | 'duration' =
     intensityFitness === 'beginner' || input.race_distance_km >= GENERATION_CONFIG.ULTRA_MIN_RACE_KM
       ? 'duration' : 'distance'
-
 
   // CoachingPrinciples §29 — fresh-from-layoff detection. Two paths:
   //  1. Explicit: weeks_at_current_volume < threshold (the input the wizard
@@ -6527,7 +6392,6 @@ function buildRulePlanOnce(
     ? `This plan holds your fitness rather than growing it. ${input.current_weekly_km}km a week across ${input.days_available} day${input.days_available === 1 ? '' : 's'} leaves no room to add: ${whyItCannotGrow}, so a harder session takes volume out of the week instead of adding to it. The lever is days, not effort: ${input.days_available + 1} running days would let the same volume climb.`
     : null
 
-
   // ── MAINT-LABEL-01 (2026-09-11) — WHAT THESE NOTES CALL THE PLAN ──────────
   //
   // Every one of these used to open "Plan generated as maintenance". Measured:
@@ -7204,7 +7068,6 @@ function buildRulePlanOnce(
   // it is written at the single exit from the ramp checks' own verdict (`reconcileLoadResidualNote`),
   // not here: this predicate over-declared on 78% of plans, could name a week the checker never
   // flagged, and could stay silent on a warned plan.
-
 
 
   // CoachingPrinciples §31 — persona-aware compression classification. Computed

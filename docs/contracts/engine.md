@@ -293,6 +293,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/raceWeek.ts` | **L3: §77/§30/§39 Am. 1 — the whole of race week.** The first seam out of `buildWeekSessions`, and the only one of its nine that was already a function of its inputs (it returns early). 🔴 **Byte-identity is not the proof from here on** — a seam gains a parameter list, so parity is load-bearing (B4m); § L3 below |
 | `lib/engine/planner/raceSessionBuild.ts` | **L3: the race session and its opening note.** A SHARED owner, not an export from the builder — `raceOpeningNote` keeps a caller in `ruleEngine.ts` (B4m); § L3 below |
 | `lib/engine/planner/longRunFit.ts` | **L3: §114's "get you round" long-run fit** — the share bound, closed by §9/§40's absolute time cap. Reads SEVEN values and writes ONE, so a pure transform; the second seam out of `buildWeekSessions` (B4n); § L3 below |
+| `lib/engine/planner/timeTrialStrides.ts` | **L3: §78's recalibration time trial and §28's strides** — the time trial CONVERTS a deload midweek easy run rather than adding one, so weekly volume is untouched; strides go on ONE midweek easy run, never after quality, never after the long run (Willy's bound), never inside §79's re-entry window. `applyRecalibrationTimeTrial` moved with it — one caller, inside the seam (B4o); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1506,6 +1507,45 @@ variable, and parity is what stands behind it.
 📐 **`lib/plan/ruleEngine.ts`: 8,368 → 8,282.** `buildWeekSessions` is now **1,051 lines** (I wrote 1,038 first and derived it), with
 **EIGHT of B4m's nine seams left** — B4n removes exactly one, and I wrote "seven" first — and
 **quality's 43-value surface still the last of them.**
+
+### L3: §78's time trial and §28's strides (B4o, `ADR027-B4O-TT-STRIDES`)
+
+`lib/engine/planner/timeTrialStrides.ts` — the third seam out of `buildWeekSessions`, carrying
+`applyRecalibrationTimeTrial` (66 lines) with it because that helper had **exactly one caller, inside
+the seam**. Nothing left behind, nothing imported back.
+
+🔑 **Closure surface TWELVE. I said 12, "corrected" it to 11, and 12 was right** — the scan had
+two defects that cancelled: its parameter regex required `?` or `:`, so a DEFAULTED parameter
+(`excludeHighTissueStress = false`) was invisible, and it counted an earlier local by NAME even
+where the seam RE-DECLARES it, so a shadowed `s` read as external.
+
+📐 **THE PUBLISHED SEAM TABLE IS THEREFORE RE-MEASURED, AND SIX OF SEVEN ROWS MOVE:** preamble 6 ·
+which-types **11** (was 15) · volume **16** (17) · long run **19** (22) · easy **23** (24) ·
+**quality 38** (43) · cap 2. ✅ **The ordering conclusion survives** — quality is still far the
+largest and still a redesign; which-types is now the next cleanest. ⚠️ **An instrument used to
+choose three seams was wrong in both directions**, and only survived because the gaps were small
+next to quality's. ⚠️ **Same class as B4m's `distKey`,
+from the other direction: the surface moves as the seam's boundaries move**, so it has to be
+re-measured against the exact cut rather than against the banner block.
+
+🔴 **AND `tsc` DEFINED THE SIGNATURE, FOR THE SECOND BRICK RUNNING.** I hand-wrote the parameter
+types and four were wrong: `PhaseType` is `ruleEngine.ts`-local (it aliases `GeneratorPhase`),
+`longDay` is `Day` not `Day | null` (the caller defaults it to `'sun'`), `input` needs the whole
+`GeneratorInput` because the strides branch reads `injury_history`, and `FitnessLevel` lives in
+`fitnessAssessment`, not a `fitness` module. **Extract against the compiler, not against a scan** —
+B4n's lesson, and it paid again immediately.
+
+⚠️ **Two ALLOWED entries, each a decision:** `@/lib/plan/neuromuscular` (§28's own owner —
+`strideCarrierDay`, `neuromuscularLabel`, `neuromuscularNote`, `isDayAfterLongRun`) and
+`@/lib/plan/fitnessAssessment` (`FitnessLevel`, **type-only**; §79's assessor stays L2). ✅ **The
+boundary arm widened in B4m caught both on the first run.**
+
+⚠️ Byte-identity is not the proof (see `planner/raceWeek.ts`); `verify:parity` **IDENTICAL over
+6,210**, with the caveat that grid carries. One `hardcodedUnits` debt entry re-pathed, count
+unchanged at 54 — **the fifth re-path for a strangler move.**
+
+📐 **`lib/plan/ruleEngine.ts`: 8,283 → 8,171.** `buildWeekSessions` and its seam count are stated
+in the state blocks, read after the commit.
 
 ### L5: the independent verifier (B3 step 2)
 
