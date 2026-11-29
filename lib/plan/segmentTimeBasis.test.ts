@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyRacePaceSegmentDuration } from './ruleEngine'
+import { applyRacePaceSegmentDuration } from '@/lib/engine/planner/segmentPricing'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { Session, Week } from '@/types/plan'
 import type { PaceGuide } from './paceBands'

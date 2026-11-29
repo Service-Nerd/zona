@@ -121,6 +121,11 @@ import { longRunOf, longRunSessionOf, computeLongRunHrs } from '@/lib/engine/pla
 import { applyTaperLongRunCap, applyLongRunStepBacks, applyLongRunProgressionCap, rampedSpecificityFloor, applyV4LongRunRepeatCeiling } from '@/lib/engine/planner/longRunCaps'
 // ADR-027 B4i — §6 Am. 2's delivered-taper re-anchor. Call site unchanged.
 import { applyTaperDeliveredDepth } from '@/lib/engine/planner/taperDepth'
+// B4j — the last two post-passes with no private dependencies.
+import { applyRacePaceSegmentDuration } from '@/lib/engine/planner/segmentPricing'
+// `vo2MaxOnsetDeadlineWeekN` is the §5 deadline's single owner; `vo2MustOpenBuild` below used to
+// recompute it, which is why it is imported here as well as used inside the pass.
+import { applyV2Vo2MaxOnsetTiming, vo2MaxOnsetDeadlineWeekN } from '@/lib/engine/planner/vo2Onset'
 // ADR-027 B4g — §47's step-back re-clamp and §80's delivered step-back. Both call sites stay where
 // they were; only the code moved. ⚠️ B4f's claim that the re-clamp could not move was wrong: the
 // step-back set is a PARAMETER, not closure state.
@@ -4368,122 +4373,6 @@ function applyPeakLongRunAlternation(
 }
 
 
-
-
-
-
-/**
- * §25 / §24b — price a race-pace long run at the paces its own coach note
- * prescribes (I7b, MKT-PLAN-SHAPE-01, 2026-09-21).
- *
- * THE DEFECT. Every long run in the engine is priced `dur(km, minPerKmEasy)`,
- * which is right for a long run that is entirely easy. The three constructors
- * that build a long run with a RACE-PACE SEGMENT inherited that line unchanged,
- * so the published marathon plan told the runner:
- *
- *     "Marathon-pace long run · 29 km · 192 min"
- *     "Final 40% at MP: 5:40 /km."
- *
- * 192 min over 29 km is **6:37/km**. The session states a 5:40/km segment in its
- * own second line and then prices none of it. Measured across the nine published
- * plans, all five segmented long runs overstate their duration, by 6–9%.
- *
- * ⚠️ WHY IT IS A DISPLAY FIX AND NOT A PRESCRIPTION CHANGE, which is what keeps
- * it out of the Coaching Board (ADR-017's "defect fixes restoring documented
- * intent"). The distance is unchanged, the segment is unchanged, the pace is
- * unchanged — the runner is asked to run exactly what they were asked to run
- * before. Only the minutes the card claims it will take are corrected, and they
- * only ever go DOWN, so no minutes-based ceiling (§9's `LONG_RUN_CAP_MINUTES`,
- * INV-PLAN-LONG-CAP-MINS) can be newly breached. ADR-015 already owns exactly
- * this assertion one layer up: the number shown to the runner must be the number
- * the prescription implies.
- *
- * ⚠️ THE DOSE IS READ AS A FRACTION OF DISTANCE, AND THE CODEBASE IS NOT
- * UNANIMOUS ABOUT THAT. §24b's own coach note states it in km ("Middle 20%
- * (≈3.7 km)"), which is the distance reading; `sessionComposer.ts` splits §25's
- * rows by TIME (`segMins = total * mpPct / 100`). For the five live sessions the
- * two readings differ by under a minute (marathon: 181 vs 180), so nothing here
- * turns on it — but it is a real ambiguity in §25's `race_pace_pct` and it is
- * filed rather than silently resolved (MKT-PLAN-SEGMENT-BASIS-01).
- */
-/** Exported for `segmentTimeBasis.test.ts`: the §25 Am. 2 basis is only
- *  assertable with KNOWN paces, and a generated plan does not carry its pace
- *  guide (`minPerKmEasy` appears nowhere in the plan JSON), so a plan-level
- *  identity check cannot reconstruct it without re-deriving VDOT — which would
- *  be the checker computing the answer the same way the producer did. */
-export function applyRacePaceSegmentDuration(weeks: Week[], pace: PaceGuide): void {
-  for (const w of weeks) {
-    for (const s of Object.values(w.sessions) as (Session | undefined)[]) {
-      if (!s || !isLongRun(s)) continue
-      if (!s.lr_segment_pace) continue          // §47 strips this on a step-back
-      const distKm = s.distance_km
-      if (distKm == null || distKm <= 0) continue   // duration-anchored: §79/§80's metric contract
-
-      const row = catalogueRowFor(s)
-      const mss = row?.main_set_structure as
-        { type?: string; race_pace_pct?: number; race_pace_zone?: string } | undefined
-
-      // Segments as { fraction of distance, min/km }. Two shapes exist and
-      // neither is inferred from a label (D-17): §25's rows DECLARE their dose
-      // in `main_set_structure.race_pace_pct`, and §24b's inline 5K/10K session
-      // has no row at all, so its own two config constants are the authority.
-      let segments: { frac: number; minPerKm: number }[] = []
-      if (mss?.type === 'long_run_with_segment' && typeof mss.race_pace_pct === 'number') {
-        const segMinPerKm = mss.race_pace_zone === 'HM' ? pace.minPerKmHM : pace.minPerKmMarathon
-        if (segMinPerKm == null) continue
-        segments = [{ frac: mss.race_pace_pct / 100, minPerKm: segMinPerKm }]
-      } else if (!row && pace.minPerKmMarathon != null && pace.minPerKmHM != null) {
-        segments = [
-          { frac: GENERATION_CONFIG.LR_5K10K_PEAK_MID_SEGMENT_PCT,   minPerKm: pace.minPerKmMarathon },
-          { frac: GENERATION_CONFIG.LR_5K10K_PEAK_FINAL_SEGMENT_PCT, minPerKm: pace.minPerKmHM },
-        ]
-      } else continue
-
-      const segFrac = segments.reduce((a, x) => a + x.frac, 0)
-      if (segFrac <= 0 || segFrac > 1) continue
-      // §25 AMENDMENT 2 (Coaching Board 2026-09-30) — `race_pace_pct` IS A SHARE
-      // OF THE LONG RUN'S DURATION, NOT ITS DISTANCE.
-      // MKT-PLAN-SEGMENT-ENGINE-BASIS-01, a defect fix restoring documented
-      // intent: `sessionComposer.ts` was already on the time basis and this
-      // function was not, so the engine and the composer disagreed about the same
-      // declared dose.
-      //
-      // On the time basis the segment occupies `p` of the TOTAL TIME, so for a
-      // distance-anchored session the total follows from the distance rather than
-      // being summed from per-segment distances:
-      //
-      //     distKm = T * ( Σ frac_i / minPerKm_i  +  (1 − segFrac) / easyMinPerKm )
-      //   → T      = distKm / ( Σ frac_i / minPerKm_i  +  (1 − segFrac) / easyMinPerKm )
-      //
-      // i.e. the HARMONIC form where the old code used the arithmetic one.
-      //
-      // ⚠️ BOUNDED AND ALWAYS DOWNWARD. By Cauchy-Schwarz the harmonic mean never
-      // exceeds the arithmetic, so no minutes ceiling (§9's LONG_RUN_CAP_MINUTES,
-      // INV-PLAN-LONG-CAP-MINS) can be newly breached by this change. On the
-      // board's own example: 168 → 167 min.
-      //
-      // ⚠️ THE KILOMETRES DO NOT CHANGE. The session is distance-anchored and this
-      // function only ever writes `duration_mins`; `distKm` is read, never
-      // assigned. So the runner covers exactly the same ground.
-      //
-      // ⚠️ REACHES DISTANCE-ANCHORED RUNNERS ONLY — the `distKm == null` guard
-      // above returns early, and per SESSION-KM-01/02 beginners are
-      // duration-anchored on 95.8% of sessions. The cohort is intermediate and
-      // experienced time-target HM/marathon runners in peak.
-      const invRate = segments.reduce((a, x) => a + x.frac / x.minPerKm, 0)
-        + (1 - segFrac) / pace.minPerKmEasy
-      if (!(invRate > 0)) continue
-      const mins = distKm / invRate
-      const priced = Math.round(mins)
-      // Only ever REDUCES — a race-pace segment is by definition faster than
-      // easy. A guard, not an expectation: if a pace table ever inverts, the
-      // session keeps the conservative number rather than silently growing.
-      if (priced > 0 && priced < (s.duration_mins ?? Infinity)) s.duration_mins = priced
-    }
-    w.long_run_hrs = computeLongRunHrs(w.sessions, pace)
-  }
-}
-
 // ─── V1–V7 post-pass rules ────────────────────────────────────────────────────
 // Each helper runs after weeks/sessions are built, mutates the weeks array
 // (and a shared ruleAdjustments audit list) in place, and returns nothing.
@@ -4858,224 +4747,6 @@ function reanchorWeekAfterTrim(
   })
 }
 
-// V2 — VO2max onset must allow at least VO2MAX_ONSET_MIN_ADAPTATION_WEEKS
-// weeks of build/peak before taper. Applies only to races ≤ 21km — the
-// catalogue does not produce vo2max sessions for marathon+ (no rows with
-// distance_eligibility containing MARATHON/50K/100K), so the rule is a no-op
-// for those distances.
-//
-// Resolution: if the first vo2max session lands later than the deadline,
-// swap day-positions with the latest non-VO2 quality session that sits at or
-// before the deadline. Preserves total quality count and weekday placements.
-function applyV2Vo2MaxOnsetTiming(
-  weeks: Week[],
-  raceDistanceKm: number,
-  phases: Phase[],
-  adjustments: RuleAdjustment[],
-  /** V2-SWAP-RESIZE-01 — re-size a relocated session for its new week's phase.
-   *  Supplied by the caller so the resize runs through the SAME constructor
-   *  that sized it originally. Optional so existing tests keep compiling; when
-   *  absent the swap behaves as it did before (dose not corrected). */
-  resizeForPhase?: (session: Session, week: Week, day: Day) => void,
-  /** §79 vs §5 — is this plan week inside the intensity re-entry window's
-   *  protected QUALITY weeks? Supplied by the caller because the window is
-   *  plan-level state this function has no other route to. */
-  isReentryProtectedWeek?: (weekN: number) => boolean,
-): void {
-  if (raceDistanceKm > 21) return  // V2 limited to short races per spec
-
-  const taperPhase = phases.find(p => p.name === 'taper')
-  if (!taperPhase) return
-  // Earliest week index (0-based) where the first vo2max session is allowed
-  // to land. weekN <= deadline ⇒ compliant.
-  const taperWeeks = (weeks.length - taperPhase.start_week) + 1
-  const deadlineWeekN = weeks.length - taperWeeks - GENERATION_CONFIG.VO2MAX_ONSET_MIN_ADAPTATION_WEEKS
-  if (deadlineWeekN < 1) return  // plan too short — nothing to enforce
-
-  // Scan for the first vo2max session and the latest pre-deadline non-vo2 quality.
-  let firstVo2Pos: { weekIdx: number; day: Day } | null = null
-  for (let i = 0; i < weeks.length; i++) {
-    for (const [d, s] of Object.entries(weeks[i].sessions) as [Day, Session | undefined][]) {
-      if (s && s.type === 'quality' && classifyStimulus(s) === 'vo2max') {
-        firstVo2Pos = { weekIdx: i, day: d }
-        break
-      }
-    }
-    if (firstVo2Pos) break
-  }
-  if (!firstVo2Pos) return  // catalogue produced no vo2max for this plan
-  if (weeks[firstVo2Pos.weekIdx].n <= deadlineWeekN) return  // already compliant
-
-  const fromWeek = weeks[firstVo2Pos.weekIdx]
-
-  // SC-07 / CD-16 + CD-22 (2026-08-20) — THE OLD EARLY-RETURN IS DELETED.
-  //
-  // It read: if the first vo2max session is in peak, log "No swap — catalogue
-  // places VO2max only in peak phase for this race distance" and accept the
-  // late placement. That sentence was true when it was written and is now
-  // false: the three vo2max rows are build-eligible and the build rotation
-  // selects them (see buildRotationCategories). Leaving a stale excuse in the
-  // record is worse than no record — it explains the plan with a constraint
-  // that no longer exists, and it is why this sat unexamined for months.
-  //
-  // The swap below now has somewhere to swap FROM, so it runs.
-
-  // Can this plan's geometry contain the adaptation window at all? The deadline
-  // must fall at or after the first week that carries a quality session — i.e.
-  // build start. Below 12 weeks it does not: for an 11-week 10K the deadline is
-  // W4 while build begins W5, so the window lands in base phase, where there is
-  // no quality to move. 5K.min_weeks is 8 and 10K.min_weeks is 10, so these are
-  // SUPPORTED plan lengths, not edge cases.
-  //
-  // CD-22: the window is BINDING WHERE REACHABLE and EXPLICITLY RECORDED WHERE
-  // NOT. Not lowered to 4 to make short plans pass — the adaptation window is a
-  // physiological quantity and does not shrink because the runner chose a
-  // shorter plan (Seiler). Not thrown either: refusing to generate a plan a
-  // runner legitimately asked for, over a window that plan cannot geometrically
-  // contain, is a crash rather than enforcement (Hutchinson).
-  //
-  // Same shape, same treatment, third time: CD-20 recorded the withheld second
-  // quality session; CD-21 exempted maintenance plans from the §1 ceiling.
-  const buildStartWeekN = phases.find(p => p.name === 'build')?.start_week
-  if (buildStartWeekN != null && deadlineWeekN < buildStartWeekN) {
-    adjustments.push({
-      rule:           'V2-vo2max-onset-unreachable',
-      violation:      `First VO2max session is in week ${fromWeek.n}; the adaptation window needs it by week ${deadlineWeekN}.`,
-      resolution:     `Plan is ${weeks.length} weeks: too short to contain a ${GENERATION_CONFIG.VO2MAX_ONSET_MIN_ADAPTATION_WEEKS}-week VO2max adaptation window, because week ${deadlineWeekN} falls in the base phase (build starts week ${buildStartWeekN}) where no quality session exists. The VO2max sessions are kept for their other value; expect them to sharpen rather than to build a new ceiling. A ${weeks.length + (buildStartWeekN - deadlineWeekN)}-week plan would fit the full window.`,
-      weeks_affected: [fromWeek.n],
-    })
-    return
-  }
-
-  // Find latest non-vo2 quality session at or before deadline week. Restrict
-  // swap candidates to sessions whose stimulus rank is at or above tempo (rank
-  // 4) — pulling a low-rank aerobic session forward into the deadline weeks
-  // is a no-op for the V2 rationale (the runner still doesn't get vo2max
-  // adaptation early enough). Threshold/race-pace sessions provide useful
-  // adaptation overlap and are physiologically suitable in either week slot.
-  let swapTarget: { weekIdx: number; day: Day } | null = null
-  for (let i = weeks.length - 1; i >= 0; i--) {
-    if (weeks[i].n > deadlineWeekN) continue
-    if (weeks[i].type === 'race' || weeks[i].type === 'deload') continue
-    for (const [d, s] of Object.entries(weeks[i].sessions) as [Day, Session | undefined][]) {
-      if (!s || s.type !== 'quality') continue
-      const stim = classifyStimulus(s)
-      if (stim === 'vo2max') continue
-      if (!stim) continue
-      const rank = GENERATION_CONFIG.STIMULUS_RANK[stim]
-      if (rank < GENERATION_CONFIG.STIMULUS_RANK.tempo) continue
-      swapTarget = { weekIdx: i, day: d }
-      break
-    }
-    if (swapTarget) break
-  }
-  if (!swapTarget) return  // no suitable swap candidate — leave plan unchanged
-
-  // §79 vs §5, SECOND MECHANISM (2026-09-15). `vo2MustOpenBuild` is not the only
-  // way §5 outranks the re-entry window — this swap relocates VO2max EARLIER to
-  // meet the adaptation deadline, and it was landing it inside the very weeks
-  // §79 withholds it from. The rotation had already placed the slot correctly
-  // (index 1, clear of a 1-week window) and the swap pulled it back to index 0.
-  //
-  // The board ruled §79 wins that conflict. A swap that would put VO2max inside
-  // the protected window is declined, exactly as an absent candidate is — §5's
-  // window is then recorded unreachable by the CD-22 path below rather than
-  // being met by overriding a tissue-tolerance rule.
-  if (isReentryProtectedWeek?.(weeks[swapTarget.weekIdx].n)) return
-
-  const toWeek = weeks[swapTarget.weekIdx]
-  const vo2Session     = fromWeek.sessions[firstVo2Pos.day]!
-  const targetSession  = toWeek.sessions[swapTarget.day]!
-
-  // Swap session objects between the two day-slots. Update IDs to match new
-  // (week, day) so deterministic-ID invariant (INV-PLAN-009) survives.
-  vo2Session.id    = `w${toWeek.n}-${swapTarget.day}`
-  targetSession.id = `w${fromWeek.n}-${firstVo2Pos.day}`
-  toWeek.sessions[swapTarget.day]   = vo2Session
-  fromWeek.sessions[firstVo2Pos.day] = targetSession
-
-  // V2-SWAP-RESIZE-01 (Coaching Board 2026-09-15) — A RELOCATED SESSION MUST BE
-  // RE-SIZED FOR THE PHASE IT NOW SITS IN.
-  //
-  // Updating `id` and nothing else was the whole defect. Several row families
-  // are sized by fitness x PHASE — `progressive_tempo` from
-  // PROGRESSIVE_TEMPO_MAIN_MINS (intermediate: build 24 / peak 28 / taper 20),
-  // and every `pacedRepPlan` row from its WORK_TARGET band — so moving the
-  // object across a phase boundary left it carrying the OLD block's dose.
-  // Measured: 64 plans in a 2,916-input probe, all `progressive_tempo`, a build
-  // dose (24 min main, 43 min stated) sitting in a peak week that needs 28/~48.
-  // `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT` (§8) fired on every one.
-  //
-  // Latent on main until now only because §79's re-entry window was inert, so
-  // VO2max landed early and this swap rarely had to run.
-  //
-  // The board's amendment is that re-sizing goes through THE SAME SIZER the
-  // constructor uses, inheriting its floor protections rather than growing a
-  // second, bespoke resize path (Willy/Sims). `resizeForPhase` is therefore a
-  // callback onto `makeQualitySession` supplied by the caller — this function
-  // stays ignorant of pace/zone construction detail, and there is exactly one
-  // implementation of "how big is this session in this phase" (D-08).
-  //
-  // Only the phase-dependent DOSE is adopted. Identity, label, coach notes and
-  // the §1/Q2 threshold cue stay as they were: the session is the same session,
-  // prescribed at the dose its new block calls for.
-  //
-  // ⚠️ CURRENTLY LATENT, AND SAID PLAINLY RATHER THAN IMPLIED LIVE. Measured
-  // 2026-09-15: this swap branch fires on 0 of 2,304 varied inputs and 0 of the
-  // 7,452-plan cohort grid — the plan is either already compliant or the window
-  // is geometrically unreachable (346 of 2,304, recorded as
-  // V2-vo2max-onset-unreachable). The swap only comes alive once §79's re-entry
-  // window is repaired (QUALITY-ONSET-ORDER-01), because withholding VO2max is
-  // what pushes the first VO2max session past the §5 deadline. So this re-size
-  // changes no plan today; it is the prerequisite that stops the onset repair
-  // shipping a build dose into a peak week. Filed as V2-SWAP-INERT-01.
-  if (resizeForPhase) {
-    resizeForPhase(vo2Session, toWeek, swapTarget.day)
-    resizeForPhase(targetSession, fromWeek, firstVo2Pos.day)
-  }
-
-  // §22 Amendment (Coaching Board 2026-09-15) — V2-SWAP-S22-01.
-  //
-  // `fromWeek` held a VO2max session, which satisfies §22's per-week check BY
-  // EXEMPTION (`isVo2maxSession`). The swap replaces it with a threshold row
-  // that is not exempt, so a week that was legal becomes illegal — measured at
-  // 288 ERROR violations, a completely homogeneous cohort (144x 5K + 144x 10K,
-  // all time-targeted, all returning runners with recent_quality_training
-  // 'regular'). `ruleEngine.ts`'s own construct-compliant comment already said
-  // late swapping "breaks §22"; nothing enforced it.
-  //
-  // The board rejected making §79 yield (it reinstates the very defect §79
-  // exists for — a returning runner's first quality session at Zone 4-5) and
-  // rejected making §5 yield (Willy: pushing VO2max later compresses the same
-  // dose into fewer weeks, a density increase for the runner whose tissue is
-  // already the limiting factor). Swapping with a race_pace partner instead
-  // covers only 144 of the 288 — measured — so it is a tactic, not a rule.
-  //
-  // So the displaced session is EXEMPT from §22's per-week naming check, on
-  // exactly the footing of the three exemptions §22 already grants (VO2max,
-  // effort-governed §40b, mixed-anchor §85), and with their identical
-  // justification: the PLAN-level `INV-PLAN-RACE-SPECIFIC-EXPOSURE-RATIO` still
-  // holds the plan to a race-pace share, so exempting one week cannot let a
-  // plan avoid race-specific work overall.
-  //
-  // Stamped STRUCTURALLY. A label or row-id test would be rewritten by the
-  // enricher (D-17) — the same fault that silently killed the shakeout
-  // invariant for months.
-  targetSession.displaced_by_adaptation_window = true
-
-  // Add the adaptation-window coach note onto the (now-earlier) vo2 session.
-  appendCoachNote(
-    vo2Session,
-    'VO2max work requires 4–6 weeks to produce measurable adaptation. This session marks the start of that window.',
-  )
-
-  adjustments.push({
-    rule:           'V2-vo2max-onset-timing',
-    violation:      `First VO2max session was placed in week ${fromWeek.n}; latest compliant week is ${deadlineWeekN} (need ≥${GENERATION_CONFIG.VO2MAX_ONSET_MIN_ADAPTATION_WEEKS} adaptation weeks before taper).`,
-    resolution:     `Swapped VO2max session to week ${toWeek.n} (${swapTarget.day}); displaced quality moved to week ${fromWeek.n}.`,
-    weeks_affected: [fromWeek.n, toWeek.n].sort((a, b) => a - b),
-  })
-}
 
 // V5 — quality-session stimulus progression within the build phase.
 // Walks build-phase quality sessions in order. If session N's stimulus rank
@@ -6322,17 +5993,21 @@ function buildRulePlanOnce(
   // to, every one of them got the same session category.
   let peakRotationIndex = 0
 
-  // Does the VO2max adaptation deadline land on the first build quality week?
-  // Mirrors applyV2Vo2MaxOnsetTiming's arithmetic deliberately — same inputs,
-  // same answer — so the plan is CONSTRUCTED compliant instead of being built
-  // late and swapped afterwards (which breaks §22; see preferredQualityCategory).
+  // Does the VO2max adaptation deadline land on the first build quality week? If so the plan is
+  // CONSTRUCTED compliant instead of being built late and swapped afterwards (which breaks §22;
+  // see preferredQualityCategory).
   const vo2MustOpenBuild = (() => {
     if (input.race_distance_km > 21) return false
-    const taperPhase = phases.find(p => p.name === 'taper')
     const buildPhase = phases.find(p => p.name === 'build')
-    if (!taperPhase || !buildPhase) return false
-    const taperWeeks = (totalWeeks - taperPhase.start_week) + 1
-    const deadlineWeekN = totalWeeks - taperWeeks - GENERATION_CONFIG.VO2MAX_ONSET_MIN_ADAPTATION_WEEKS
+    if (!buildPhase) return false
+    // 🔴 B4j — ONE PRODUCER OF THE §5 DEADLINE. The six lines this replaces recomputed the
+    // arithmetic that `applyV2Vo2MaxOnsetTiming` also computed, reconciled by a comment reading
+    // "Mirrors applyV2Vo2MaxOnsetTiming's arithmetic deliberately — same inputs, same answer".
+    // `vo2MaxOnsetDeadlineWeekN` owns it now. The `taperPhase` existence check moved INSIDE the
+    // owner (it returns null), which is the only guard shared by both callers; the build-phase
+    // comparisons below are this site's own policy and stay here verbatim.
+    const deadlineWeekN = vo2MaxOnsetDeadlineWeekN(totalWeeks, phases)
+    if (deadlineWeekN == null) return false
     // Unreachable deadlines (short plans, CD-22) are handled by V2's recorded
     // adjustment — do not distort the rotation chasing a week that cannot work.
     if (deadlineWeekN < buildPhase.start_week) return false

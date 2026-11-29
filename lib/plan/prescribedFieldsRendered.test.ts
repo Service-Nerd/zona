@@ -85,7 +85,7 @@ const RESERVED: ReadonlyArray<{ field: string; reservedFor: string }> = [
 
 /** Where the engine could write a session field. */
 // 🔴 `lib/engine/` ADDED 2026-11-28 (found in B4i). ADR-027's strangler moves prescription code out
-// of `lib/plan/ruleEngine.ts` into `lib/engine/planner/` brick by brick — 📐 1,206 deletions from
+// of `lib/plan/ruleEngine.ts` into `lib/engine/planner/` brick by brick — 📐 1,510 deletions, a net −1,397, from
 // that one file across B4a–B4i — and this glob did not include the destination. 📐 Every prescribed
 // field has writer files it could not see: `long_run_hrs` 6 → 10, `weekly_km` 40 → 50,
 // `distance_km` 66 → 78, `coach_notes` 23 → 26. ⚠️ **The verdicts are unchanged today, 8/8 both

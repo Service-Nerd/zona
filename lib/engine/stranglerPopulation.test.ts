@@ -1,7 +1,10 @@
 // 🔴 STRANGLER-SWEEP-POPULATION-01 — a sweep that globs `lib/plan` must also glob `lib/engine`.
 //
 // ADR-027 moves prescription code out of `lib/plan/ruleEngine.ts` into `lib/engine/planner/` one
-// brick at a time. 📐 **1,206 lines deleted from that one file across B4a–B4i.** Every repo-wide
+// brick at a time. 📐 **`ruleEngine.ts` has gone 10,846 → 9,125 lines across B4a–B4j, a net −1,721** (1,848 deletions
+// summed over the ten brick commits). 🔴 **The figure here read "1,206" until B4j and was wrong under
+// every definition I can reconstruct** — the per-commit sum through B4i is 1,510 and the range diff is
+// 1,488. Re-derived because a number in a record rots exactly as fast as a reason does. Every repo-wide
 // sweep that hand-writes its population directory by directory therefore shrinks a little with each
 // brick, silently, and a sweep whose population shrinks reports CLEANER, never redder.
 //

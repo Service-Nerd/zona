@@ -285,6 +285,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/peakStepBacks.ts` | **L3: the peak step-back passes** — §47's step-back re-clamp, §80's delivered-volume step-back (B4g; § L3 below) |
 | `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f), and §4's repeat ceiling, **the only pass that can RAISE a long run** (B4i); § L3 below |
 | `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below) |
+| `lib/engine/planner/segmentPricing.ts` | **L3: §25/§24b's race-pace segment pricing** — a segmented long run is priced at the paces it prescribes (B4j); § L3 below |
+| `lib/engine/planner/vo2Onset.ts` | **L3: §5's VO2max adaptation-window onset** (CD-16/CD-22/V2-SWAP-*), and `vo2MaxOnsetDeadlineWeekN`, the **single owner of §5's deadline arithmetic** — `vo2MustOpenBuild` used to recompute it (B4j); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1163,7 +1165,7 @@ Falsified in both forms. ⚠️ Pre-existing, and it was the arm four hand-typed
 into: **consolidating a check does not widen what it can see.**
 
 🔴 **AND THE BIGGEST FINDING OF THE BRICK IS NOT ABOUT THE BRICK: EVERY ADR-027 WAVE HAS BEEN
-SHRINKING THE SWEEPS THAT GLOB `lib/plan` BY HAND.** 📐 **1,206 lines deleted from
+SHRINKING THE SWEEPS THAT GLOB `lib/plan` BY HAND.** 📐 **1,510 lines deleted (net −1,397, the file 10,846 → 9,449) from
 `lib/plan/ruleEngine.ts` across B4a–B4i**, all of it landing in `lib/engine/planner/`, which was in
 no hand-written population. ⚠️ **A sweep whose population shrinks reports CLEANER, never redder** —
 so nothing fails and nothing warns. Two were blind: `hardcodedUnits.test.ts` (📐 **28 hits in
@@ -1183,6 +1185,68 @@ glob `lib` whole and followed the code unaided — the right pattern was already
 🔑 **`longRunTimeCap` was added to the boundary allow-list, which that file calls a decision.** It is
 §9/§40's single owner (`LONG-RUN-TIME-CAP-OWNER-01`) and V4 was the second of three hand-written
 copies, so reading the owner is the whole point; a local re-derivation is falsified as a case.
+
+#### B4j: §25's segment pricing, §5's VO2max onset, and one owner for the §5 deadline (`ADR027-B4J-VO2-ONSET`)
+
+The last two post-passes with no private dependencies move. §25/§24b's segment re-pricing becomes
+`lib/engine/planner/segmentPricing.ts`; §5's adaptation-window onset becomes
+`lib/engine/planner/vo2Onset.ts`. Both call sites unchanged. `verify:parity` IDENTICAL over 6,210.
+
+🔴 **AND PARITY IS GENUINE FOR ONE OF THEM AND WORTHLESS FOR THE OTHER — measured, not judged.**
+📐 `applyRacePaceSegmentDuration` reaches **29,552 segmented long runs across 15,552 of 39,744
+`cohortGrid` plans (39.1%)**, 22,064 of them distance-anchored and so actually re-priced, and its
+trailing `long_run_hrs` recompute runs on **570,240 weeks (100%)**. 📐 `applyV2Vo2MaxOnsetTiming`
+reaches **0 of 39,744**, 0 of `targetedGrid`'s 6,164 and 0 of `targetedGridExtra`'s 20 — neither of
+its two adjustments appears once in any corpus. ⚠️ **An IDENTICAL run says nothing about code it
+never executed**, so V2's evidence is the byte-identity of its body against `7d00af3d` (which holds
+for every input, not for 6,210) plus `lib/plan/vo2maxOnsetPlacement.test.ts`'s CD-22 arm, which does
+reach the unreachable branch — confirmed by breaking the arithmetic and watching that arm go red.
+The swap branch itself stays inert: `V2-SWAP-INERT-01`, filed long before this brick.
+
+🔴 **THE §5 DEADLINE HAD TWO PRODUCERS, AGREEING BY COMMENT.** `vo2MustOpenBuild`, inside
+`buildWeekSessions`, carried the identical arithmetic under the note *"Mirrors
+applyV2Vo2MaxOnsetTiming's arithmetic deliberately — same inputs, same answer"*. That is
+`DELOAD-OWNER-01`'s shape exactly: **a sentence where a mechanism belongs.**
+`vo2MaxOnsetDeadlineWeekN(totalWeeks, phases)` is the single owner now and both producers call it.
+⚠️ **Only the `taperPhase` guard moved inside** (it returns `null`); every other guard stays with its
+caller verbatim, because the two sites guard *differently* — V2 refuses below week 1 and records
+`V2-vo2max-onset-unreachable` against the build start (CD-22), while `vo2MustOpenBuild` compares
+against the build start to decide whether to construct the plan compliant in the first place. **The
+NUMBER is shared; the POLICY is not.** 📐 The routed site is thoroughly reached, both ways —
+`vo2MustOpenBuild` measured **true 19,872 / false 20,404** over 40,276 evaluations — so parity does
+bear on the de-duplication even though it bears on nothing inside V2.
+
+⚠️ **COUNTED BY ROLE, NOT BY NAME, and that is the only reason this was safe.**
+`VO2MAX_ONSET_MIN_ADAPTATION_WEEKS` has four readers in code: the two producers above, plus
+`invariants.ts` (`INV-PLAN-VO2MAX-ONSET`) and L5's `verifyPlan.ts`. **Those two are CHECKERS and are
+deliberately NOT routed** — both derive the window from the PLACED sessions, and a checker that
+shares its producer's predicate cannot catch the producer being wrong. Routing them would have read
+as tidying and blinded two gates; an arm asserts each still reads the constant and does **not**
+import the owner.
+
+| Arm | Falsified by |
+|---|---|
+| one declarer per pass, **counted by FILE** | a second `function applyRacePaceSegmentDuration(` planted in `taperDepth.ts` |
+| each pass still CALLED, read from `ruleEngine.ts` **alone** | deleting each call site, 1 → 0 |
+| one producer of the deadline arithmetic | restoring the real pre-B4j six lines in `vo2MustOpenBuild` |
+| both checkers independent | importing the owner into `invariants.ts` **as code** |
+| the deadline owner's arithmetic | dropping `taperWeeks` — takes this arm *and* the CD-22 arm red |
+| the population is non-empty | pointing `git ls-files` at a glob matching nothing — takes three arms with it |
+
+⚠️ **Two of those mutations stayed GREEN on the first attempt and both were MY error, not the
+check's.** One planted the owner's name in a **comment** (the arms strip comments, which is correct —
+a comment naming an owner is prose, not a dependency) and one landed its edit on a *comment*
+occurrence of `git ls-files` rather than the `execSync` call. **When a mutation stays green, suspect
+your own mutation before the check.**
+
+⚠️ **`catalogueLink` was added to the boundary allow-list**, which that file treats as a decision:
+`catalogueRowFor` is ADR-018's single owner of the session→row join, and reading it is the point.
+
+📐 **`lib/plan/ruleEngine.ts`: 338 deletions, 14 insertions.** Running total across B4a–B4j:
+**1,848 deletions / 127 insertions**, the file 10,846 → 9,125 lines, a net **−1,721**. ⚠️ **This line first read
+"1,544", which is `1,206 + 338` — built on the very figure this brick retracts.** Code review caught it.
+The stale-base error is the whole point of `AUDIT-RECORD-TRUTH-01` and I committed it inside the fix. The population gate added in B4i (`lib/engine/stranglerPopulation.test.ts`) was
+re-run rather than assumed, and `lib/engine/` is in both previously-blind sweeps.
 
 ### L5: the independent verifier (B3 step 2)
 

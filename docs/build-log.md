@@ -6,6 +6,57 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4J-VO2-ONSET: a number I'd published eight times was wrong, and the audit was green throughout
+
+Fifth post-pass group, and the smallest one yet in code: §25's race-pace segment pricing and §5's
+VO2max onset move out of the old engine, 338 lines deleted, 14 added. Parity IDENTICAL. The two
+interesting things both sit beside the code rather than in it.
+
+**Parity was genuine for one pass and worthless for the other, and this time I measured which before
+quoting it.** The segment pricing reaches 29,552 long runs across 15,552 of 39,744 cohort plans —
+39.1% — and its trailing recompute touches every one of 570,240 weeks. The VO2max onset reaches zero.
+Zero of 39,744, zero of the targeted grid's 6,164, zero of its extra 20. Neither of its two recorded
+adjustments appears once in any corpus we have. So "IDENTICAL over 6,210" is real evidence for the
+first and *says nothing at all* about the second, and I'd have shipped it as if it covered both if
+I hadn't learnt that one the hard way three bricks running. What covers the second is byte-identity
+of the extracted body, which holds for every possible input rather than for 6,210, plus an existing
+test I verified reaches it by breaking the arithmetic and watching that test go red.
+
+**The §5 deadline had two producers reconciled by a comment.** One inside the pass, one inside
+`buildWeekSessions`, the second carrying the note *"Mirrors applyV2Vo2MaxOnsetTiming's arithmetic
+deliberately — same inputs, same answer."* That sentence is doing a mechanism's job, which is exactly
+the deload-cadence defect this repo has already paid for. One owner now, and only the guard both
+callers share moved inside it: the number is shared, the policy isn't. What made it safe was counting
+the constant's readers *by role* rather than by name — four files read it, and two of them are
+checkers that derive the window independently from the placed sessions. Routing those would have
+looked like tidying and blinded both gates.
+
+**And then the actual finding.** Yesterday's records say, in eight places, that ADR-027 had deleted
+*1,206 lines* from `ruleEngine.ts`. I re-derived it three ways before quoting it again: per-commit sum
+1,510, range diff 1,488, file line count 10,846 → 9,449 for a net 1,397. The number I published
+matches no definition I can reconstruct. It's in the roadmap twice, the backlog twice, the engine
+contract, its own registry row, and *two test file headers*.
+
+`audit-docs.sh` printed ALL CLEAN through all of it, and was not wrong. Every arm it has asks whether
+a record EXISTS and whether records cross-reference each other consistently. None reads whether a
+record is TRUE. That limitation is already written in `CLAUDE.md`, in the section about the audit, and
+I'd read it. The rule that bites is the one in the same breath: **re-derive the number a record states
+before you build on it.** The honest figure, with this brick: 1,848 deletions, 127 insertions, 10,846
+→ 9,125 lines, net −1,721.
+
+**Two of my seven mutations stayed green on the first try and neither was the check's fault.** One
+planted the owner's name in a comment — and the arms strip comments, which is right, because a comment
+naming an owner is prose, not a dependency. The other landed its edit on a comment occurrence of
+`git ls-files` rather than the actual `execSync` call. When a mutation stays green, the mutation is the
+first suspect, not the check.
+
+**The honest bit.** Three of the five bricks before this one found a wrong *count* of mine, always in
+the direction of making the work look bigger. This one found a wrong count that was already shipped and
+had survived a full day of green gates and a code review, because nothing in the toolchain can read a
+sentence and tell you it's false. The code keeps holding. The prose keeps not.
+
+---
+
 ## 2026-11-28 — ADR027-B4I-TAPER-DEPTH: I finally counted the thing I'd been reporting all day
 
 Fourth post-pass group. The taper's delivered-depth re-anchor gets its own module; the long-run
