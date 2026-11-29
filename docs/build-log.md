@@ -6,6 +6,49 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01: the rule was wrong, and its being broken was the only thing protecting us
+
+A Coaching Board sitting, and the most interesting ruling I have taken part in.
+
+The setup: a post-pass called `applyV5StimulusProgression` checked that build-phase quality sessions
+never stepped DOWN in stimulus rank. It found 9,216 violations across 39,744 plans and fixed zero of
+them, because it computed its target as "one rank above the previous" — and every violation it found
+was a step down from the top rank, so the target was always one past the end of the scale. A guard
+that detects thousands of faults and cannot act on any of them.
+
+**The obvious fix would have broken a unanimous ruling from August.** §5 says, in as many words,
+"Build carries at most ONE VO2max exposure", and "Moving VO2max earlier must not become more
+VO2max". A second build quality session was rejected unanimously at that sitting. So a step down from
+VO2max to tempo is not a regression — it is the cap being honoured. V5 was calling 7,488 compliant
+plans faulty, and adding the missing rung would have added a VO2max exposure to each of them.
+
+I have never had an inert thing turn out to be protective before. Everything else of this shape in
+the repo — a token nothing read, config nothing consumed, gates that could not fire — was a silent
+absence of protection. This was a silent absence of harm.
+
+**The hypothesis I filed was wrong, and measuring it is what killed it.** I had written that these
+were probably normal undulating periodisation, so the definition of "regression" was too strict.
+Measured: 0 of 5,328 recover. None of it is alternation. The definition was wrong for a better
+reason, and that reason was sitting one paragraph above the sentence V5 enforced.
+
+**Then I overstated the finding in five places.** I wrote "unreachable by arithmetic, not by corpus".
+True for the transition that occurs; a lower regression would have had a rung and would have fired.
+It never gets one on either corpus, so the pass was inert in fact, not in principle. The item's own id
+says ARITHMETIC and overstates it.
+
+**And I nearly rewrote the principle on a misread.** A pinned count moved by three after I deleted
+V5, which reads as proof it was never inert. I cut a worktree at the previous commit and measured
+instead of editing: V5 escalated nothing on the golden corpus either. The cause was a liveness
+mutation I had added myself growing the population — the same cause that arm recorded two days ago,
+and only distinguishable because it reports found/gained/lost separately instead of one number.
+
+**What came out of it that I actually value:** §5's cap had been doctrine for fifteen months with no
+mechanical check at all. It has one now, and it is the first thing in this repo's held-rule list to
+make that list GROW rather than shrink — which caught a stale founder-facing sign-off paragraph on
+the first run.
+
+---
+
 ## 2026-11-29 — ADR027-B4L-RACE-EVE: I measured both candidates first, and both were dead
 
 Twelfth L3 brick: 125 lines deleted, 5 added, `ruleEngine.ts` 8,777 → 8,657 — figures read after the
