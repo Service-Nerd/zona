@@ -9,7 +9,9 @@ it specific, no polish. The content system adds the voice.
 ## 2026-11-29 — ADR027-B4K-VOLUME-QUALITY-SPLIT: three left, and I picked the one whose helpers nobody else calls
 
 Eleventh L3 brick. §2's V1 rule — a week that introduces intensity holds its volume flat — leaves
-`ruleEngine.ts` with the whole trim cluster it owns: five functions, 364 lines deleted, 14 added.
+`ruleEngine.ts` with the whole trim cluster it owns: five functions, 364 lines deleted, 17 added — and
+I first wrote 14, measured before the review fixes went into the same commit, which is the third time in
+three days I have published a number about my own commit from before it was finished.
 
 **The brick chose itself on a count, and my first count was wrong.** Three named post-passes were
 left, not five; the two I thought were outstanding had moved in B4h and I'd carried the old figure

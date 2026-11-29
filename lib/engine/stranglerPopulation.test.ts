@@ -1,8 +1,9 @@
 // 🔴 STRANGLER-SWEEP-POPULATION-01 — a sweep that globs `lib/plan` must also glob `lib/engine`.
 //
 // ADR-027 moves prescription code out of `lib/plan/ruleEngine.ts` into `lib/engine/planner/` one
-// brick at a time. 📐 **`ruleEngine.ts` has gone 10,846 → 8,774 lines across B4a–B4k, a net −2,072** (2,216 deletions
-// summed over the eleven brick commits, `wc -l` at both ends). 🔴 **The figure read "1,206" until B4j and
+// brick at a time. 📐 **`ruleEngine.ts` has gone 10,846 → 8,777 lines across B4a–B4k, a net −2,069** (2,216 deletions /
+// 147 insertions summed over the eleven brick commits, `wc -l` at both ends, read AFTER the commit —
+// the first cut of this line said 8,774 / −2,072, measured before that commit's own review fixes). 🔴 **The figure read "1,206" until B4j and
 // "9,125 / −1,721" until B4k, and BOTH were wrong** — the second because 10,846 was a `wc -l` newline
 // count and 9,125 a split-on-newline count, two definitions either side of one subtraction. The
 // per-commit sum through B4i was 1,510 and the range diff 1,488, so "1,206" matched nothing.

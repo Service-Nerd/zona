@@ -1309,6 +1309,14 @@ with helpers that have outside callers and so need an import-back decision, and 
 `buildWeekSessions` (1,266 lines), which changes prescription and needs the Coaching Board from the
 start.
 
+📐 **`lib/plan/ruleEngine.ts`: 364 deletions, 17 insertions** (committed `--numstat`). Running
+total across B4a–B4k: **2,216 deletions / 147 insertions**, the file 10,846 → **8,777** lines, a net
+**−2,069** by `wc -l` at both ends. ⚠️ **Read AFTER the commit, because the first cut of this line
+said 8,777 → 8,774 and 364/14 — measured before the code-review fixes added three lines to the same
+commit. That is exactly the error B4j's registry row made about its own commit, and which this
+brick's record was written to correct: third instance in three days.** `wc -l` after `git commit` is
+the definition.
+
 ### L5: the independent verifier (B3 step 2)
 
 **What L5 is:** a second, independent answer to *"is this plan right?"*, derived from L1's view of the runner
