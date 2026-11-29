@@ -6,6 +6,44 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4N-LONGRUN-FIT: the question the extraction forces is worth more than the extraction
+
+Fourteenth L3 brick. §114's long-run fit out, 103 lines, `ruleEngine.ts` 8,368 → 8,283.
+
+Cutting a seam out of a 1,100-line function forces one question you would otherwise never ask:
+**which of this seam's local variables do the seams after it depend on?** You cannot move the code
+without answering it. For §114 the answer was two — `minDist`, which is legitimate, and `roundDist`,
+which turned out to be a byte-for-byte re-implementation of `roundDistance` from
+`sessionDistance.ts`. Same constant, same arithmetic, the declared owner **already imported at the top
+of the same file with seven call sites of its own**, while three sites used the local copy. Nothing had
+ever flagged it. A sweep looking for duplicated logic would not have found it either, because the two
+implementations are three words long and agree.
+
+**That is the argument for the extraction being worth doing even where the move itself is boring.**
+The move was boring: eighty lines, seven values in, one out, parity identical twice over.
+
+**The latent finding is more interesting than the duplicate.** §114's share bound carried a comment
+saying deload and race weeks were exempt. The guard tests neither, and never has. The comment's
+reasoning is right — bounding a long run to 60% of an already-reduced week cuts it twice — so my first
+instinct was to add the missing test. I measured instead: across 97,108 deload weeks, every single one
+already sits under the cap and none sits at it. The bound never binds, so the defect the comment warns
+about has never happened. Meanwhile the invariant that checks the same rule *does* carry the exemption,
+so the checker and the producer disagree about what the rule is — harmlessly, and in the safe
+direction, with the producer stricter. Filed rather than fixed, with a note not to add the exemption on
+the strength of the comment, because that comment is the thing the item exists to correct.
+
+**Nine review findings, every one in prose I wrote.** The code was sound throughout. The worst was
+labelling the moved function "§45's progression cap" in five places when it is §9+§40's absolute time
+cap — its own body says so — and §45's progression cap is a different export **in the same file**. So
+the file that exists to own the long-run cap family briefly had two exports both claiming §45.
+
+And the commit message said 8,282 when the committed file is 8,283, because the review fixes added a
+line after I wrote the message. Fourth time today for that class, and it exposed a limit in the rule I
+had written for it: **a commit message cannot carry a number derived after the commit it is part of.**
+Figures belong in the registry row and the state blocks, which get written afterwards.
+
+---
+
 ## 2026-11-29 — ADR027-B4M-RACE-WEEK: the proof I had been relying on stopped being available
 
 Thirteenth L3 brick, and the first one inside `buildWeekSessions`. 190 lines out, `ruleEngine.ts`
