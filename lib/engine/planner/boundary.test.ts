@@ -46,6 +46,7 @@ const ALLOWED = [
   '@/lib/plan/qualityCeiling',     // the per-level quality ceiling, single owner (B4p)
   '@/lib/plan/easyDistribution',   // waterFillEasyKm — §9's easy-volume distributor (B4q)
   '@/lib/coaching/zoneRules',      // zoneStringFromZoneKeys — §14's zone-key→string owner, shared with invariants (B4r)
+  '@/lib/plan/planSignatures',     // PLAN_SIGNATURES — L2 data (ARCH-ENG-003), the same class as generationConfig; L5 already reads it (B4s)
   '@/lib/plan/sessionCatalogueData', // SessionCatalogueRow — TYPE-ONLY by INTENT, see below (B4r)
 ] as const
 

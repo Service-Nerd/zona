@@ -2043,6 +2043,61 @@ and as `measure-plan-fitness.ts`'s hand-built injury × masters cohort, which ex
 
 **Scope:** a corpus change only — no prescription, no new principle. Ruling deferred until a grid can build the cell.
 
+### 🔲 `ENGINE-DEAD-DECLS-01` — two dead FUNCTIONS in `ruleEngine.ts`, and seven comments cite one of them as live *(filed 2026-11-29)* ⚙️ **NO BOARD**
+
+**Found by `tsc --noUnusedLocals --noUnusedParameters` in B4s** — the flags that already existed and that
+nothing had run. B4s deleted the 11 dead-IMPORT diagnostics plus `DAY_INDEX` (12 in all); **six declarations
+remain in `ruleEngine.ts`** and none is an import, so they are a different judgement:
+
+| What | Line | Why it is not a one-line delete |
+|---|---|---|
+| `qualitySession()` | 457 | A whole session builder with no callers. ⚠️ `sessionComposer.test.ts` declares its OWN local `qualitySession` fixture, so a grep for the name finds a live symbol that is a different function — **an unreachable consumer reads exactly like a consumer** (`SMOKE-PLUMBING-01`'s shape) |
+| `hasInjury()` | 1949 | 🔴 **NAMED IN SEVEN COMMENTS ACROSS SIX FILES as the live producer-side predicate**, including `injuryScope.ts`'s own table (*"ruleEngine.ts (producer) · `hasInjury(...)` · MATCHED"*) and `invariants.ts`'s note that it *"was made separator-insensitive on 2026-09-16 precisely because…"*. Deleting it makes seven records name a ghost; keeping it leaves a dead function the docs cite as the producer. **Both halves have to move in one commit** |
+| `pace` (a member of the `ctx` object TYPE) | 3287 | ⚠️ **NOT a parameter, which is what this row said until code review read it** — `--noUnusedLocals` cannot report a parameter at all, and the register contains none. It is `const { oldAnchors, newAnchors, pace } = ctx` with `pace` never read, so the dead thing is a declared FIELD every caller still fills. Same family as `DEFAULT-ARG-HIDES-AN-UNWIRED-PARAMETER`: check whether a caller MEANT it to be read |
+| `input` (parameter of `hasInjury`) | 1958 | Dead only because `hasInjury` is — reported once `--noUnusedParameters` was added, and it goes with the function |
+| `assessedIntensity` | 3700 | A dead local inside §79's resolution. ⚠️ §79 has a recorded history of a signal being computed and not read (`project_79_two_axes`) — **confirm it is dead rather than SHOULD-be-read before deleting** |
+| `taperPhase` | 4138 | A dead local |
+
+**Scope:** delete the three locals/parameter after confirming the `assessedIntensity` case is dead
+rather than unwired; `hasInjury` needs its seven citations rewritten to name `injuryScope.ts` in the
+same commit. **No behaviour delta is expected from any of them, so `verify:parity` IDENTICAL is the
+gate** — ⚠️ except `pace` and `assessedIntensity`, where a live-but-unread signal would mean the
+right fix is to WIRE it, not to delete it, and parity would then be the wrong evidence.
+
+🔻 **Held, not forgotten:** `GUARD-UNUSED-DECL-01`'s ratchet has `lib/plan/ruleEngine.ts: 6` as
+declared debt, so these cannot grow and cannot be lost.
+
+### 🔲 `UNUSED-DECL-DEBT-01` — 320 unused declarations across 131 files, ratcheted but not scheduled *(filed 2026-11-29)* 🧭 **DESIGN BOARD** *(for the dashboard files)* · ⚙️ **NO BOARD** *(for the rest)*
+
+**Measured by `npm run check:unused` on the day it was written**, which is the only measurement there
+has ever been: `noUnusedLocals` and `noUnusedParameters` are both off, eslint on this path is react-hooks
+only, and `tsc --noEmit` is silent, so **no gate in this repo could see a dead declaration until 2026-11-29.**
+⚠️ **The first figure published was 320 and the honest one is 352**: `--noUnusedLocals` alone does not cover
+parameters, which three records claimed it did.
+
+| File | Count |
+|---|---|
+| `app/dashboard/DashboardClient.tsx` | **82** |
+| `components/dashboard/MeScreen.tsx` | 14 |
+| `components/dashboard/TodayScreen.tsx` | 14 |
+| `components/dashboard/SessionPopupInner.tsx` | 13 |
+| 133 other files | 229 |
+
+🔴 **82 in one file is not tidiness, it is a signal.** `DashboardClient.tsx` is where `SMOKE-PLUMBING-01`
+found a dead SELECT on every dashboard load, three dead props, a dead write path and an unreachable
+branch — and that investigation was triggered by a human reading the file, not by a gate. **A dead
+declaration is the cheapest available evidence that a feature was half-removed.** The 74 should be
+read before they are deleted.
+
+⚠️ **A DECLARED REASON IS NOT A FIXED PROBLEM** (CLAUDE.md). The ratchet stops it growing. Nothing
+schedules the 352, and this item exists so the number is nameable rather than implied by a baseline
+file.
+
+🔻 **Out of scope and stated:** an unused **EXPORT** is invisible to both flags, which are
+module-scoped — a function exported and imported by nobody passes `check:unused` cleanly. That needs
+`knip` or `ts-prune` and is a separate decision with its own false-positive surface (dynamic imports,
+Next.js route exports, test-only helpers).
+
 ### 🔲 `DAY-ORDER-COPIES-01` — `DAY_ORDER` is declared five times; B4h closed two *(filed 2026-11-28)* ⚙️ **NO BOARD**
 
 **Found by code review in B4h**, correcting a claim I had just written: the contract said *"two

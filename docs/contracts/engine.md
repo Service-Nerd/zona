@@ -297,6 +297,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/sessionTypes.ts` | **L3: the week's session-type DECISION** — `decideWeekSessionTypes` returns `{ daysAvailable, includeQualityCount }`. The first seam whose output is a DECISION rather than a session or a number, which is the shape B5's explanation layer needs (B4p); § L3 below |
 | `lib/engine/planner/easyFill.ts` | **L3: §9's easy-run fill** — re-derives easy volume from the slots and volume ACTUALLY left, so a quality session that failed to place returns its freed volume to the easy runs. A procedure over `sessions`/`used`: 16 values in, nothing out. ✅ It cannot see `isRaceWeek`, which makes §121's `placedKm` property stronger than it was inline (B4q); § L3 below |
 | `lib/engine/planner/longRunPlace.ts` | **L3: §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION.** The sixth and largest seam out of `buildWeekSessions`: 195 lines, 19 values in, and it RETURNS the day because the TWO passes after it need it — quality placement and §78/§28; **not** §9's easy fill, which is never passed it. **Four session builders moved with it** — seven call sites, every one inside the seam (B4r); § L3 below |
+| `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1701,7 +1702,96 @@ shared with `invariants.ts`) and `@/lib/plan/sessionCatalogueData` (type-only). 
 removal**: the arm names `lib/engine/planner/longRunPlace.ts → @/lib/coaching/zoneRules` and
 `… → @/lib/plan/sessionCatalogueData` respectively, so neither entry is decorative.
 
-📐 **`lib/plan/ruleEngine.ts`: 7,935 → 7,555.** `verify:parity` **IDENTICAL over 6,210**.
+📐 **`lib/plan/ruleEngine.ts`: 7,935 → 7,560.** `verify:parity` **IDENTICAL over 6,210**.
+🔴 **AND 7,555 IS WHAT THIS LINE SAID FOR AN HOUR.** I measured it after the edits and published it after the
+code-review round, which added five comment lines to the same file. B4n recorded that *a commit message cannot
+carry a number derived after the commit it is part of*; this is the mirror — **a number derived before the review
+round is not the number that shipped.** Measure after the last edit.
+
+### L3: §5/§93/§97's quality-category rotation (B4s, `ADR027-B4S-QUALITY-CATEGORY`)
+
+`lib/engine/planner/qualityCategory.ts` — **a shared OWNER, not a seam**, and the first of two bricks
+for the volume seam.
+
+🔑 **WHY IT IS ITS OWN BRICK.** The volume seam calls `preferredQualityCategory` for `primaryCat`;
+**the quality seam calls it too**, 184 lines later; and `buildRotationCategories` has a third caller
+outside both. So it cannot move INSIDE either seam — it has to be an owner both import, which is the
+`easySessionBuild.ts` / `raceSessionBuild.ts` pattern (B4l, B4m) and a decision of its own. 204 lines
+of ratified §5/§93/§97 rotation plus a 212-line seam in one commit is two jobs.
+
+✅ **BYTE-IDENTITY IS AVAILABLE AGAIN, for the first time since B4m.** Every brick since has been a
+SEAM — code that gains a parameter list, so its body changes by construction and only `verify:parity`
+can speak for it. This is a whole-function move; the three declarations are byte-for-byte what
+`git show` holds and the diff proves it directly. `MIDWEEK_QUALITY_LADDER` moves whole and stays
+unexported, because its only two reads are inside `buildRotationCategories` — censused, not assumed.
+
+⚠️ ALLOWED gains `@/lib/plan/planSignatures`, a **coaching-doctrine file** and a **VALUE** import, not
+type-only. Same class as `@/lib/plan/generationConfig` — ARCH-ENG-003's *"L2 config that a rule
+REFERENCES"* — and L5's `verifier/verifyPlan.ts` already imports the same constant. ✅ Falsified by
+removal: the arm names `lib/engine/planner/qualityCategory.ts → @/lib/plan/planSignatures`.
+
+### 📐 And the volume seam's own published figures were wrong in BOTH directions
+
+Measured while planning the brick, before writing any of it:
+
+| | published | measured | why it was wrong |
+|---|---|---|---|
+| lines | 215 | **212** | never re-derived |
+| in | 14 | **16** | 🔴 `daysAvailable` and `includeQualityCount` are **destructured** from `decideWeekSessionTypes` — the scan's own documented defect #4, **the same two names it hid from the easy-fill count, one seam later** |
+| out | 9 | **9, but only 6 are products** | `minRatio` and `precision` are single reads of a `GENERATION_CONFIG` constant and `minDist` is one call to `sessionFloorsFor`; they are declared inside the banner and are not outputs of anything |
+
+🔑 **So the figure that made volume look like the hardest remaining seam — "nine out" — counts three
+values the seam does not produce.** The genuine return is `longKm`, `easyKm`, `qualKmPerSession`,
+`qualKmPrimary`, `isFinishGoalPeakLongRun` and `peakWeeksTotal`. **FIVE cells of this one table have
+now been corrected on five consecutive bricks**, which is the measurement being rebuilt by use rather
+than by design.
+
+### 🔴 A dead declaration leaves no trace here, and nothing looked (`GUARD-UNUSED-DECL-01`)
+
+`tsconfig.json` has **`noUnusedLocals` off**, `verify:hooks` is eslint react-hooks only, and
+`tsc --noEmit` is silent about an import nobody reads. ADR-027's strangler **creates dead
+declarations by construction** — every brick moves a function and orphans whatever only it used.
+
+📐 **Run as a census with the flag that already existed: 17 in `ruleEngine.ts`, of which ONE was this
+brick's own move, and 332 repo-wide.** ⚠️ **B4r's remedy was a hand-rolled one-reference grep over the
+two names I happened to expect** — a check whose population is the names you remember is not a check.
+B4s deleted **11 import diagnostics** (12 names — only the `maxHrGuard` line is a `TS6192`, which covers a
+whole declaration) **plus `DAY_INDEX`**, which is 12 diagnostics in all: `ruleEngine.ts` **17 → 5** under
+`--noUnusedLocals`. 🔴 **"12 import diagnostics (14 names)" is what this line said and it cannot reconcile with
+17 → 5** — code review caught it; the 12 is the TOTAL cut, `DAY_INDEX` included.
+⚠️ **AND THE CENSUS ITSELF WAS NARROWER THAN THREE RECORDS CLAIMED: `--noUnusedLocals` DOES NOT COVER
+PARAMETERS.** This section, the baseline's own reason field and CLAUDE.md all said it did. Adding
+`--noUnusedParameters` costs **32 more declarations (320 → 352, 131 → 137 files)** and makes the claim true,
+which is the better repair: retracting it would have left the gap and merely stopped lying about it. Under both
+flags `ruleEngine.ts` is **6** — the sixth is `hasInjury`'s own `input`, dead because `hasInjury` is.
+The six that remain are two dead FUNCTIONS, a dead member of a `ctx` object type, and two dead locals, filed as
+`ENGINE-DEAD-DECLS-01` because `hasInjury` is **named in seven comments across six files as the live
+producer-side predicate**.
+
+✅ **`npm run check:unused`, in `verify:ci`**, a per-file ratchet over
+`lib/__fixtures__/unusedDeclBaseline.json` (**352 across 137 files**). Per FILE, never a total, so a new dead
+import cannot hide behind a deletion elsewhere. 🔴 **FOUR REFUSAL ARMS, THREE OF THEM ADDED BY CODE REVIEW
+AFTER IT FALSIFIED THE FIRST CUT:** an unparseable or unknown diagnostic (which fired on the very first run, on
+a `TS6198` the code list did not know); **a FATAL compiler exit, which `|| true` had been discarding — one
+diagnostic fed in against the real 320-entry baseline printed `✓ 131 file(s) improved` and exited 0, so a
+compile that DIED read as a tree that got better**; **an ABSENT baseline, which silently became `{files:{}}`
+and disarmed the zero-diagnostic arm** (`test-hooks.sh` already records that state as *the one state in which a
+gutted suite passes*); and **a baselined file missing from `--listFiles`**, because a file that was not
+compiled has no count, only an absence. 🔻 **It will not see an unused EXPORT**, printed every run: both flags
+are module-scoped.
+
+### ✅ And an existing arm fired on its own instruction
+
+`raceEveProtection.test.ts` carried an equivalence arm comparing B4m's `DAY_ORDER.indexOf(d)`
+substitution against `ruleEngine.ts`'s private `DAY_INDEX` table, with the message *"ruleEngine.ts no
+longer declares DAY_INDEX: close DAY-ORDER-COPIES-01 and drop this arm"*. Deleting `DAY_INDEX` fired
+it. 🔑 **Inverted rather than dropped, which is strictly stronger:** the old arm asserted the two
+encodings AGREE; it now asserts there is only one, so they cannot disagree. ⚠️ **Its instruction was
+half right** — `DAY-ORDER-COPIES-01` tracks `DAY_ORDER` TUPLE declarations, two of which stand
+deliberately, and `DAY_INDEX` was the sixth encoding beside them rather than one of the five.
+
+📐 **`lib/plan/ruleEngine.ts`: 7,560 → 7,358, −202.** Running total **10,846 → 7,358, net −3,488.**
+`verify:parity` **IDENTICAL over 6,210**.
 
 ### L5: the independent verifier (B3 step 2)
 

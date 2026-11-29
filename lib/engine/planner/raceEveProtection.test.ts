@@ -57,27 +57,33 @@ describe('ADR-027 B4l — one owner each, and no import-back from a pass', () =>
     }
   })
 
-  it('🔴 the FORCED DAY_INDEX rewrite is equivalent, asserted rather than claimed', () => {
-    // ARCH-ENG-001 forbids an L3 module importing from ruleEngine.ts, and `DAY_INDEX` keeps three
-    // callers there, so the move had to either substitute `DAY_ORDER.indexOf` or COPY the table —
-    // and a copy makes DAY-ORDER-COPIES-01 worse. This arm is why the substitution is not a leap:
-    // it reads BOTH encodings off disk and compares them, so a future edit to either goes red.
+  it('🔴 the FORCED DAY_INDEX rewrite is now unconditional: the rival encoding is GONE', () => {
+    // ⚠️ THIS ARM USED TO COMPARE TWO ENCODINGS AND ITS SUBJECT NO LONGER EXISTS. B4m substituted
+    // `DAY_ORDER.indexOf(d)` for `ruleEngine.ts`'s private `DAY_INDEX` table because ARCH-ENG-001
+    // forbids an L3 module importing from the engine, and this arm read BOTH off disk and compared
+    // them so a future edit to either went red. ✅ **B4s deleted `DAY_INDEX`** — `tsc
+    // --noUnusedLocals` showed B4m's own move had taken its last call site — so the comparison has
+    // nothing to compare.
+    //
+    // 🔑 INVERTED RATHER THAN DROPPED. The old arm asserted the two encodings AGREE; this asserts
+    // there is only one, so they cannot disagree. ⚠️ **NOT "strictly stronger", which is what I first
+    // wrote and code review refused:** it is stronger about the SAME name and NARROWER about
+    // everything else. It reads `ruleEngine.ts` only and matches a declaration of this exact name,
+    // so a rival table under another name, in another file, is outside it — as it was outside the
+    // old arm too. The arm's own message said "close DAY-ORDER-COPIES-01 and drop this arm" —
+    // ⚠️ also half right: that item tracks `DAY_ORDER` TUPLE declarations, two of which stand
+    // deliberately, and `DAY_INDEX` was the SIXTH encoding beside them, not one of the five.
+    // ⚠️ The pattern allows `export`, `let` and leading whitespace, because the first cut anchored
+    // `^const` and a re-declaration spelled any of those three ways would have passed in silence.
     const re = readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8')
-    const m = re.match(/^const DAY_INDEX: Record<Day, number> = \{([^}]*)\}/m)
-    expect(m, 'ruleEngine.ts no longer declares DAY_INDEX: close DAY-ORDER-COPIES-01 and drop this arm').toBeTruthy()
-    const byIndex: Record<string, number> = {}
-    for (const pair of m![1].split(',')) {
-      const [k, v] = pair.split(':').map(x => x.trim())
-      if (k) byIndex[k] = Number(v)
-    }
+    expect(/^\s*(?:export\s+)?(?:const|let|var)\s+DAY_INDEX\b/m.test(stripComments(re)),
+      'ruleEngine.ts has re-declared DAY_INDEX: `days.ts` owns the ordering and a second encoding of it is what B4m\'s substitution exists to avoid').toBe(false)
+    // days.ts must still declare the owner the substitution reads.
     const days = readFileSync(join(root, 'lib/plan/days.ts'), 'utf8')
     const om = days.match(/^export const DAY_ORDER: Day\[\] = \[([^\]]*)\]/m)
     expect(om, 'days.ts no longer declares DAY_ORDER in the expected form').toBeTruthy()
-    const order = om![1].split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean)
-    expect(Object.keys(byIndex).length, 'DAY_INDEX must cover all seven days').toBe(7)
-    for (const [day, idx] of Object.entries(byIndex)) {
-      expect(order.indexOf(day), `DAY_ORDER.indexOf('${day}') must equal DAY_INDEX['${day}']`).toBe(idx)
-    }
+    expect(om![1].split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean).length,
+      'DAY_ORDER must still cover all seven days').toBe(7)
     // And the substitution only bites where it was made: the pass must not have kept a copy.
     // ⚠️ STRIPPED FIRST, and the first cut was not: this module's own HEADER explains the
     // substitution and so contains the word, which failed the arm. Searching for the hardcode finds

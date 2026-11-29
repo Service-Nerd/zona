@@ -6,6 +6,81 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4S-QUALITY-CATEGORY: I wrote a grep to find dead imports, and the compiler already had a flag
+
+Asked for the volume seam. Started measuring it and found the seam calls the quality-category
+selector — and so does the quality seam, 184 lines further down, and a third site calls its helper
+from outside both. So the selector can't move *inside* either seam; it has to be an owner they both
+import, which is a decision of its own. 204 lines of ratified rotation logic plus a 212-line seam in
+one commit is two jobs. B4s is the selector. B4t is the seam.
+
+`ruleEngine.ts` 7,560 to 7,358. (And B4r's entry above says 7,555 for the same starting point. I measured that
+one after my edits and published it after the code-review round, which added five comment lines to the same
+file. **A number derived before the review round is not the number that shipped.**)
+
+**The volume seam's published numbers were wrong in both directions, and I had published them twice.**
+215 lines is 212. Fourteen inputs is **sixteen** — because `daysAvailable` and `includeQualityCount`
+arrive by **destructuring**, which my seam-surface scan cannot see. That is the scan's documented
+defect number four, and it is **the same two names it hid from the easy-fill count one seam ago**. A
+known blind spot I wrote down and then walked into again, in the next seam along.
+
+And "nine out", the figure that made volume look like the hardest seam left: three of the nine aren't
+outputs at all. Two are single reads of a config constant and one is a call to a single-owner
+function; they're declared inside the banner, which is not the same thing as being produced by it.
+The genuine return is six. **Five cells of that one small table have now been corrected on five
+consecutive bricks.**
+
+**Then the real find.** I wrote a one-reference grep in the last brick to catch dead imports left by a
+move. This brick I ran `tsc --noUnusedLocals` — a compiler flag that has existed the whole time and
+that nothing here has ever run.
+
+Seventeen dead declarations in `ruleEngine.ts`. **One of them was this brick's.** The other sixteen had
+been orphaned by earlier moves and nothing noticed, because `noUnusedLocals` is off in the tsconfig,
+the eslint run on that path is react-hooks only, and `tsc --noEmit` says nothing about an import
+nobody reads. Repo-wide: **332**.
+
+My grep was a hand-rolled approximation of a flag I didn't check for. Worse than that — its population
+was *the names I happened to expect*, which is not a population.
+
+Deleted eleven import diagnostics and a dead `DAY_INDEX` table — twelve in all, which is where my "twelve
+import diagnostics" came from and why it could not be squared with 17 going to 5. Review caught that, and a
+worse one beside it: **`--noUnusedLocals` does not cover parameters at all**, while this file, the baseline's
+own reason field and CLAUDE.md each said it did. Adding `--noUnusedParameters` costs 32 more and makes the
+sentence true, which beats retracting it and leaving the hole. Six remain in that file and
+they're a different judgement: two dead **functions**, and one of them, `hasInjury`, is named in
+**seven comments across six files as the live producer-side predicate** — including a table in
+`injuryScope.ts` asserting the two agree. Delete it and seven records name a ghost. Filed with both
+halves in scope.
+
+**Left a gate, not a note.** `npm run check:unused`, in `verify:ci`: a per-file ratchet over the 352
+that remain. Per file, never a total, because a total lets a new dead import hide behind a deletion
+somewhere else. Turning `noUnusedLocals` on properly would fail the build 320 times and be reverted
+inside the hour — this repo has recorded four separate times that a guard which fires on ordinary work
+gets switched off, which it also records as the same thing as having no guard.
+
+The refusal arm fired on its own first run, on a diagnostic code I hadn't listed. That's the arm
+working: an unused-family code it doesn't recognise stops the census rather than being quietly dropped
+from it. Then code review falsified three more states it would have passed, and the worst was the
+one I'd written on purpose: `|| true` on the compiler call. Fed one diagnostic against the real
+320-entry baseline it printed `✓ 131 file(s) improved` and exited zero. **A compile that died read as
+a tree that got better.** Three arms added: a fatal exit, an absent baseline, and a baselined file
+missing from the compiler's own file list.
+
+**And one small thing I did to myself.** The gate exited 2 once during the fix round and I could not
+say why, because I had run it as `node scripts/check-unused.mjs >/dev/null 2>&1; echo $?` — the
+refusal printed its reason and I threw the reason away. Three clean runs after, deterministic, cause
+unknown. *Do not pipe away your instrumentation* is a lesson already written down here, in those
+words.
+
+**And an existing test fired on its own instruction.** B4m substituted `DAY_ORDER.indexOf(d)` for that
+`DAY_INDEX` table and left an arm comparing the two encodings, with the message *"ruleEngine.ts no
+longer declares DAY_INDEX: drop this arm"*. Deleting the table fired it. I inverted it instead of
+dropping it — it used to assert the two encodings agree, it now asserts there is only one — which is
+strictly stronger. Its instruction was half right about which item to close, though: that item tracks
+a different kind of copy.
+
+---
+
 ## 2026-11-29 — ADR027-B4R-LONGRUN-PLACE: the metric was wrong a third time, and this time it was my own convention
 
 Eighteenth L3 brick, and the biggest single cut yet: the long run is out. `ruleEngine.ts` 7,935 to
