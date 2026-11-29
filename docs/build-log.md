@@ -6,6 +6,48 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4M-RACE-WEEK: the proof I had been relying on stopped being available
+
+Thirteenth L3 brick, and the first one inside `buildWeekSessions`. 190 lines out, `ruleEngine.ts`
+8,551 → 8,368.
+
+**Twelve bricks taught me a habit that does not transfer.** Each of them moved a whole function, so I
+could extract both bodies, diff them, and show them byte-identical — a proof that holds for every
+input a runner could ever have, not for the 6,210 cases in the parity grid. `buildWeekSessions` has
+nine seams and not one of them is a function. They are inline blocks over 26 parameters and 146
+shared locals, mutated in sequence. The moment a seam becomes a function it gains a parameter list,
+so the body changes by construction and that proof is gone. What is left is parity — the grid that
+this same week turned out to be blind to a Monday race, to §5's VO2max onset, and to V3 entirely.
+
+So I measured something other than line count before choosing: each seam's **closure surface**, the
+parameters and earlier locals it reads, because that is the number that becomes a parameter list.
+Preamble 6, §114 11, types 15, TT+strides 16, volume 17, long run 22, easy 24, **quality 43**. Two
+things fell out immediately: the weekday-cap "seam" is four lines that already call into L3, so it
+needed no brick at all, and quality's 43 is not an extraction, it is a redesign that needs its own
+decision. Race week was the one to take — it returns early, so it was already a function of its
+inputs and nobody had noticed.
+
+**My own measurement was wrong for the seam I then built.** I had it at 6 and it missed `distKey`,
+because I profiled the preamble *including* its declarations and then extracted only the branch, so a
+local that was inside the seam became earlier once the seam shrank. `tsc` listed all five gaps in one
+go. The lesson is cheap and worth keeping: extract against the compiler, not against your scan of the
+code.
+
+**And the review found me doing something worse than a bad measurement.** I had passed `blockedDays`
+into the new L3 module as an injected function — a runtime dependency on the very file the
+architecture forbids reaching, and invisible to the gate that reads imports, because a parameter is
+not an import. It turned out to be a one-line wrapper over `normaliseDays`, which the module already
+imported. The same review found the boundary gate only ever judged `@/lib/plan/` and `@/lib/coaching/`,
+so its allow-list *read* as governing all of `@/lib` while an import of the Supabase wrapper would
+have passed in silence.
+
+Three existing gates fired on the move and all three were right, which is the part of this system I
+have come to trust: a census whose population is `git ls-files` (so an untracked new file reads as a
+deletion), a safety arm that had pinned the early return's *location* rather than its property, and a
+call-site count that moved 4 → 3 with the fourth now living in the new file.
+
+---
+
 ## 2026-11-29 — V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01: the rule was wrong, and its being broken was the only thing protecting us
 
 A Coaching Board sitting, and the most interesting ruling I have taken part in.
