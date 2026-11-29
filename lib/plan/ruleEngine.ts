@@ -46,7 +46,7 @@ import { isEffortGovernedRow } from './hrBand'
 import { effectiveStartKm } from './startVolume'
 import { weeksBetweenLocal } from './length'
 import { enforcePrepTime, enforceDaysAvailable, validateInputFields, coherentGoal, type PrepTimeAwareInput, type PrepTimeResult, type DaysAvailableResult } from './inputs'
-import { normaliseDays, longRunDayFor, dayGap, canHoldSpacedQuality, DAY_ORDER } from './days'
+import { normaliseDays, longRunDayFor, dayGap, canHoldSpacedQuality, firstAvailableDay, DAY_ORDER } from './days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { bandForAnchors, anchorsForQualityPrescription, type AnchorBand, type BandRunner } from './anchorBand'
@@ -132,6 +132,10 @@ import { applyV1VolumeQualityStimulusSplit } from '@/lib/engine/planner/volumeQu
 // Those three live in their OWN owner, not exported from the pass: each keeps callers here, and
 // `ruleEngine.ts` importing from the module that replaced part of it is not a shape worth having.
 import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
+// B4m — §77's race week, the first seam out of buildWeekSessions. `raceSession`/`raceOpeningNote`
+// got a shared owner rather than an export from the builder; `firstAvailableDay` moved to days.ts.
+import { buildRaceWeekSessions } from '@/lib/engine/planner/raceWeek'
+import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { easyZonePair, easySession, shakeoutSession } from '@/lib/engine/planner/easySessionBuild'
 // ADR-027 B4g — §47's step-back re-clamp and §80's delivered step-back. Both call sites stay where
 // they were; only the code moved. ⚠️ B4f's claim that the re-clamp could not move was wrong: the
@@ -388,11 +392,6 @@ const DAY_INDEX: Record<Day, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4,
 // entirely — see the note in days.ts.
 function blockedDays(input: GeneratorInput): Set<Day> {
   return normaliseDays(input.days_cannot_train)
-}
-
-function firstAvailableDay(preferred: Day[], blocked: Set<Day>, also: Day[] = []): Day | null {
-  const exclude = new Set([...Array.from(blocked), ...also])
-  return preferred.find(d => !exclude.has(d)) ?? null
 }
 
 // ─── Session constructors ──────────────────────────────────────────────────────
@@ -2005,62 +2004,6 @@ export function currentRacePaceStr(vdot: number, distKm: number): string {
 }
 
 /**
- * §80 Amendments 1 and 2 — THE ONE OWNER of the race-day opening sentence. `raceSession` writes it and
- * `applyRecalibration` rewrites it, so a confirmed time trial moves the pace it quotes (McMillan, binding).
- *   past the §120 Am. 2 line → the CURRENT race-fitness pace (founder's words)
- *   time target              → goal pace, the pace the plan rehearsed (§80 Am. 1)
- *   finish goal              → Zone 2
- */
-export function raceOpeningNote(
-  distKm: number, goal: string | null | undefined, goalPace: string | null | undefined, currentRacePace?: string | null,
-): string {
-  // §80 Amendment 1 (Coaching Board 2026-09-14) — the opening instruction scales
-  // with the race, and its effort follows the runner's GOAL.
-  //
-  // This note used to read "First 5 km at Zone 2." for EVERY distance. On a
-  // marathon that is sensible. On a 10K it gives away half the race; on a 5K it
-  // instructs the runner not to race their goal race at all. 5 km IS 11.85% of a
-  // marathon — the constant was the marathon's opening fraction written out in
-  // kilometres and then applied to distances it was never derived for.
-  const openingKm = distKm * GENERATION_CONFIG.RACE_OPENING_FRACTION
-  // One decimal under 10 km (0.6 km reads as a real instruction; "1 km" does
-  // not), whole kilometres above — ADR-015's precision rule for a prescribed
-  // distance a runner has to act on mid-race.
-  const openingStr = openingKm < 10
-    ? `${Math.round(openingKm * 10) / 10} km`
-    : `${Math.round(openingKm)} km`
-  // A time-targeted runner opens AT GOAL PACE — the pace the whole plan has
-  // rehearsed. Opening a sub-50 10K in Zone 2 loses the race in the first
-  // kilometre and it cannot be got back. A finish-goal runner opens in Zone 2,
-  // because completing the distance is the goal.
-  if (goal === 'time_target' && currentRacePace) {
-    // §80 Amendment 2 — FIRST, because Amendment 1's reason (below) does not hold for this runner. (RACE-DAY-PACE-WITHHELD-01, Coaching Board 2026-10-27; founder's words). Past the §120 Am. 2
-    // line the plan rehearsed no goal pace, so the premise above is false: open at the pace the training supports,
-    // held even, and the goal becomes a second-half option. ~76% of recreational marathoners positive-split.
-    return `${RACE_OPENING_PREFIX} First ${openingStr} at ${currentRacePace}, the pace your training says you can hold today. If halfway feels controlled, that's where you go after your goal.`
-  }
-  return goal === 'time_target' && goalPace
-    ? `Start slower than feels right. First ${openingStr} at goal pace: ${goalPace}.`
-    : `Start slower than feels right. First ${openingStr} at Zone 2.`
-}
-
-function raceSession(
-  weekN: number, day: Day, distKm: number, raceName: string | null,
-  goal?: string | null, goalPace?: string | null, currentRacePace?: string | null,
-): Session {
-  const opening = raceOpeningNote(distKm, goal, goalPace, currentRacePace)
-  return {
-    id: `w${weekN}-${day}`,
-    // F6 — "Race — Target Race" is a placeholder leaking into the plan. When no
-    // name was given, say the true thing instead of inventing one.
-    type: 'race', label: raceName ? `Race — ${raceName}` : `Race day — ${distKm} km`, detail: null,
-    distance_km: distKm, primary_metric: 'distance',
-    coach_notes: [opening, 'No new shoes, no new food.'],
-    ...(goal === 'time_target' && currentRacePace ? { race_opening_pace: currentRacePace } : {}),
-  }
-}
-
-/**
  * CoachingPrinciples §78 — convert a deload week's midweek easy run into a 5K
  * time trial. Converts rather than adds: distance and duration are preserved, so
  * weekly volume is untouched and the session reads as what a time trial actually
@@ -2618,134 +2561,8 @@ function buildWeekSessions(
   // ceiling (part 2b), never the race-anchored long run (§52).
   const injuryVolumeCapped = hasVolumeCappedInjury(input)
 
-  if (isRaceWeek) {
-    const sessions: Partial<Record<Day, Session>> = {}
-    const raceName = input.race_name ?? null
-    // CoachingPrinciples §77 — the race sits on the ACTUAL weekday of race_date.
-    // It deliberately ignores `days_cannot_train`: the race is an external fixed
-    // event, not a training session, and a runner who cannot train on Wednesdays
-    // can still race on one. Every other session in this block does respect it.
-    const raceDay = DAY_ORDER[(parseDateLocal(input.race_date).getDay() + 6) % 7]
-    const raceDayIdx = DAY_INDEX[raceDay]
-    // §77 — nothing in race week may fall after the race.
-    const beforeRace = (d: Day): boolean => DAY_INDEX[d] < raceDayIdx
-    // §39 Amendment 1 — how many days before the race does this day sit?
-    // Same vocabulary §77 uses for shakeout spacing, so the protected window
-    // generalises to any race weekday rather than naming Saturday.
-    const daysBeforeRace = (d: Day): number => raceDayIdx - DAY_INDEX[d]
-    sessions[raceDay] = raceSession(weekN, raceDay, input.race_distance_km, raceName, input.goal, goalPace, pace.currentRacePaceStr)
-
-    // CoachingPrinciples §30 — race-week shakeouts capped at
-    // RACE_WEEK_SHAKEOUT_MAX_MINS. The first shakeout carries a stride note
-    // to preserve neuromuscular sharpness with no fatigue cost.
-    const capMins = GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
-    const enforceCap = (s: Session): Session => {
-      if (s.duration_mins != null && s.duration_mins > capMins) {
-        const ratio = capMins / s.duration_mins
-        s.duration_mins = capMins
-        if (s.distance_km != null) s.distance_km = roundDistance(s.distance_km * ratio)
-      }
-      return s
-    }
-
-    // §77 — shakeouts are spaced in days BEFORE the race, so the placement
-    // generalises to any race weekday. Offsets landing outside race week (a race
-    // early in the week) or on a blocked day are skipped, never relocated to
-    // after the race — the preceding taper week carries that load instead.
-    const shakeoutDays: Day[] = []
-    for (const daysBefore of GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_DAYS_BEFORE_RACE) {
-      const idx = raceDayIdx - daysBefore
-      if (idx < 0) continue                    // before race week began
-      const d = DAY_ORDER[idx]
-      if (blocked.has(d) || shakeoutDays.includes(d)) continue
-      shakeoutDays.push(d)
-    }
-
-    // §77 / §30 (CD-7) — an early-week race (Tue/Wed) leaves no room for the
-    // [5,3]-days-before shakeouts inside race week, so the loop above places
-    // none and the runner gets days of complete rest with no neuromuscular
-    // priming — exactly what §30 warns against. Fallback: place ONE short
-    // pre-race shakeout with strides on the nearest AVAILABLE day before the
-    // race that still sits in race week (respects blocked days). A Monday race
-    // genuinely has no earlier in-week day, so this correctly does nothing there
-    // (the preceding week would carry it — a separate cross-week change).
-    if (shakeoutDays.length === 0) {
-      for (let idx = raceDayIdx - 1; idx >= 0; idx--) {
-        const d = DAY_ORDER[idx]
-        if (blocked.has(d)) continue
-        shakeoutDays.push(d)
-        break
-      }
-    }
-
-    const [shakeout1, shakeout2] = shakeoutDays
-
-    if (shakeout1) {
-      const s = enforceCap(shakeoutSession(weekN, shakeout1, zones, pace, 0))
-      const e0 = s.coach_notes?.[0]
-      const strideNote = '4×100m strides at 5K effort, full recovery between.'
-      s.coach_notes = e0 ? [e0, strideNote] : [strideNote]
-      sessions[shakeout1] = s
-    }
-
-    if (shakeout2 && input.days_available >= 3) {
-      sessions[shakeout2] = enforceCap(shakeoutSession(weekN, shakeout2, zones, pace, 1))
-    }
-
-    // CoachingPrinciples §39 — race-week mid-week easy for HM/marathon.
-    // 8 km of total non-race volume is too deep a taper; add one slightly
-    // longer easy run on a remaining available day.
-    const raceWeekEasyKm = (GENERATION_CONFIG.RACE_WEEK_EASY_KM as Record<string, number>)[distKey]
-    if (raceWeekEasyKm != null && input.days_available >= 4) {
-      const used: Day[] = [raceDay]
-      if (shakeout1) used.push(shakeout1)
-      if (sessions[shakeout2 as Day]) used.push(shakeout2 as Day)
-      // §39 Amendment 1 (Coaching Board 2026-09-14) — THAT SEPARATE QUESTION IS
-      // NOW ANSWERED, and the answer was no.
-      //
-      // This preference order began with 'sat'. For a Sunday race — nearly every
-      // real race — Saturday is the day before the gun, so §39's run landed on
-      // race eve in **81 of 81 plans on the measured grid (100%)**, mean 54 min,
-      // worst case 9 km / 72 min the day before a BEGINNER's first marathon.
-      //
-      // §39 is titled "Race-week MID-WEEK easy run" and §77 calls it "the §39
-      // mid-week easy" — the constitution said mid-week in two places while the
-      // engine said Saturday. §26 independently forbids scheduling a
-      // fatigue-adding session in race week.
-      //
-      // Earliest, not latest: §39's job is aerobic preservation, which any day
-      // serves equally. The only axis that varies is proximity to the race, and
-      // on that axis earlier is strictly better.
-      const easyDay = firstAvailableDay(
-        (['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as Day[])
-          .filter(beforeRace)
-          // `> N`, not `>= N`: RACE_EVE_PROTECTED_DAYS = 1 means the day 1 before
-          // the race is protected, so the run must sit at least 2 days out. The
-          // first cut wrote `> N - 1`, which is a no-op on top of `beforeRace`
-          // and left 'sat' reachable whenever every earlier day was blocked or
-          // already used. The property sweep caught it — the reorder alone had
-          // hidden it on the measurement grid.
-          .filter(d => daysBeforeRace(d) > GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS),
-        blocked, used,
-      )
-      if (easyDay) {
-        sessions[easyDay] = easySession(weekN, easyDay, raceWeekEasyKm, 'distance', zones, pace,
-          'Race-week easy', 4,
-          ['Conversational. Keep the legs moving without adding fatigue.'])
-      }
-    }
-
-    // Life-first (INV-PLAN-MAX-WEEKDAY-MINS). This branch returns early and so
-    // never reached the shared cap pass at the end of the function — a runner
-    // with a 30-minute weekday limit got a 35-minute weekday shakeout
-    // (RACE_WEEK_SHAKEOUT_MAX_MINS). §30's intent is a short, sharp, low-fatigue
-    // shakeout, so shortening it further to honour the runner's stated limit
-    // costs the session nothing; the stride note is set on the object and rides
-    // along unchanged. The race itself is exempt inside the helper.
-    applyWeekdayMinsCap(sessions, input, /* isRaceWeek */ true)
-
-    return sessions
-  }
+  // §77 — race week is its own builder and returns early (ADR-027 B4m).
+  if (isRaceWeek) return buildRaceWeekSessions(weekN, input, zones, pace, goalPace)
 
   // ── Determine which session types to include ──────────────────────────────
   // CoachingPrinciples §64 — cap at six training days so every week keeps a rest

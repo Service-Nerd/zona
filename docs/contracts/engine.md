@@ -290,6 +290,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/volumeQualitySplit.ts` | **L3: §2's V1 volume-quality stimulus split** — a week introducing intensity holds volume flat, two triggers (first quality, first VO2max — CD-16), plus `RAMP-PRODUCER-01`'s forward re-anchor. Four helpers moved with it; **nothing but the pass is exported** (B4k); § L3 below |
 | `lib/engine/planner/raceEveProtection.ts` | **L3: §39 Am. 1's cross-week race-eve protection** — a Monday race's eve falls in the PREVIOUS week, which the race-week builder never touches. 📐 **0 of 39,744 cohort plans**: Monday only, and no grid has a Monday race (B4l); § L3 below |
 | `lib/engine/planner/easySessionBuild.ts` | **L3: the easy-session constructors** — `easyZonePair`, `easySession`, `shakeoutSession`. A SHARED owner, not exported from the pass, because all three keep callers in `ruleEngine.ts` (B4l); § L3 below |
+| `lib/engine/planner/raceWeek.ts` | **L3: §77/§30/§39 Am. 1 — the whole of race week.** The first seam out of `buildWeekSessions`, and the only one of its nine that was already a function of its inputs (it returns early). 🔴 **Byte-identity is not the proof from here on** — a seam gains a parameter list, so parity is load-bearing (B4m); § L3 below |
+| `lib/engine/planner/raceSessionBuild.ts` | **L3: the race session and its opening note.** A SHARED owner, not an export from the builder — `raceOpeningNote` keeps a caller in `ruleEngine.ts` (B4m); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -787,7 +789,7 @@ changed (the ARCH-ENG-001 precedent: `TRIGGER_TYPES` moved into L2 and `planAdju
 exporting it). The re-export is **load-bearing** — a gate asserts the two names are the same
 function object, and a second a definition cannot reappear in the old home.
 
-🔻 **WHAT THIS WAVE IS NOT.** The placer proper is `buildWeekSessions` (1,266 lines),
+🔻 **WHAT THIS WAVE IS NOT.** The placer proper is `buildWeekSessions` (1,124 lines (1,250 before B4m took race week out; read after the commit)),
 `applyWeekdayMinsCap` and some fifteen `apply*` post-passes, and **none of it has moved.** This is
 the metric every placement rule reads — ADR-022's delivered ceiling, §82's easy trim, §52's long run.
 ⚠️ **No decisions:** a `Decision` records what L3 SET; this MEASURES. Emitting one would be decoration.
@@ -1318,10 +1320,10 @@ the cohort grid. Byte-identity is the load-bearing proof and holds for every inp
 the V1–V7 family but was never in the post-pass call region, because it builds the `pre_plan` block
 beside `meta` and mutates no week — which is why the enumeration that produced "eleven" counted it
 and the call region does not. **Derived from the code before publishing, which is the only reason the
-number is right.** The next B4 step is `buildWeekSessions` (1,266 lines), which needs the Coaching
+number is right.** The next B4 step is `buildWeekSessions` (1,124 lines (1,250 before B4m took race week out; read after the commit)), which needs the Coaching
 Board from the start. Originally: both
 with helpers that have outside callers and so need an import-back decision, and then
-`buildWeekSessions` (1,266 lines), which changes prescription and needs the Coaching Board from the
+`buildWeekSessions` (1,124 lines (1,250 before B4m took race week out; read after the commit)), which changes prescription and needs the Coaching Board from the
 start.
 
 📐 **`lib/plan/ruleEngine.ts`: 364 deletions, 17 insertions** (committed `--numstat`). Running
@@ -1403,7 +1405,67 @@ number about their own commit from before it was finished.
 ⚠️ **What this does not prove.** The pass's own behaviour rests on `mondayRaceEve.test.ts` and
 byte-identity, **not** on the parity run, and no sweep reaches a Monday race on any grid. **One
 post-pass of eleven remains**, and it is V5, which needs a board sitting before it moves — so the
-next brick after this is `buildWeekSessions` (1,266 lines), which also needs the board.
+next brick after this is `buildWeekSessions` (1,124 lines (1,250 before B4m took race week out; read after the commit)), which also needs the board.
+
+### L3: race week, the first seam out of `buildWeekSessions` (B4m, `ADR027-B4M-RACE-WEEK`)
+
+`lib/engine/planner/raceWeek.ts` — §77/§30/§39 Am. 1's whole race week; `raceSessionBuild.ts` — the
+race session and its opening note, a shared owner because `raceOpeningNote` keeps a second caller in
+`ruleEngine.ts`. `firstAvailableDay` moved to `lib/plan/days.ts`, its family's owner
+(`longRunDayFor`, `spreadDays`, `dayGap`).
+
+🔑 **THE SEAM WAS CHOSEN ON A MEASUREMENT, AND THE MEASUREMENT IS THE DELIVERABLE.**
+📐 `buildWeekSessions` is **1,124 lines (1,250 before B4m took race week out; read after the commit) in nine seams, and none of them is a function** — they are
+inline blocks over **26 parameters and 146 shared locals**, mutated in sequence. The architecture pass
+measured each seam's **closure surface** (parameters + earlier locals it reads), because the parameter
+list is the risk rather than the line count:
+
+| seam | lines | § | cfg | closure surface |
+|---|---|---|---|---|
+| preamble — types, deload inversion, §110 | 139 | 6 | 4 | **6** |
+| §114 — the long run fits its week | 104 | 10 | 2 | **11** |
+| which session types | 110 | 15 | 5 | 15 |
+| recalibration TT + strides | 52 | 3 | 1 | 16 |
+| volume distribution | 183 | 16 | 12 | 17 |
+| long run placement | 196 | 13 | 2 | 22 |
+| easy runs | 120 | 4 | 0 | 24 |
+| **quality sessions** | **272** | **18** | 4 | **43** |
+| weekday cap | 4 | 0 | 0 | 2 |
+
+⚠️ **The weekday-cap seam is 4 lines and already one call into L3** (B4d), so it needed no brick.
+⚠️ **The quality seam's 43 is not an extraction, it is a redesign**, and needs its own decision.
+
+🔴 **BYTE-IDENTITY IS NO LONGER AVAILABLE AS THE PROOF, AND THAT CHANGES THE REMAINING PHASE.**
+B4a–B4l each moved a WHOLE FUNCTION, so the body was diffed against the previous commit and shown
+identical — which holds for every input, not for 6,210 cases. A seam becomes a function with a
+parameter list, so the body changes by construction. What remains is `verify:parity` — **the same grid
+this week proved blind to a Monday race (`CORPUS-NO-MONDAY-RACE-01`), to §5's onset (0 of three
+corpora) and to V3 entirely (0 of 6,210).** Weigh an IDENTICAL run here accordingly.
+
+⚠️ **THREE DECLARED SUBSTITUTIONS.** `DAY_INDEX[d]` → `DAY_ORDER.indexOf(d)` (forced — ARCH-ENG-001
+forbids importing the engine this replaces, and a copy would add another encoding), plus `blocked`
+and `distKey` recomputed from `input` through the same owners the caller uses rather than passed.
+🔴 **My closure-surface figure for this seam said 6 and MISSED `distKey`:** I profiled the preamble
+INCLUDING its declarations, then extracted only the branch, so a local that was *inside* the seam
+became *earlier* once the seam shrank. `tsc` named all five gaps at once — which is the argument for
+extracting against the compiler rather than against a scan.
+
+⚠️ **`@/lib/plan/length`, `@/lib/plan/goalPaceReach` and `@/lib/format` were added to the boundary
+allow-list**, which that file treats as a decision: `parseDateLocal` (L1's `buildRunnerProfile`
+already depends on it), `RACE_OPENING_PREFIX` (the note's own marker) and ADR-015's display owner.
+🔑 **Filed alongside:** `parseDateLocal` is a date utility living in a plan-length module with six
+importers, and `lib/dates.ts` is its natural owner.
+
+**THREE GATES FIRED ON THE MOVE AND ALL THREE WERE RIGHT**, which is the register-shrink class this
+repo has now paid for six times:
+| gate | what moved |
+|---|---|
+| `coachNotes.test.ts` census | a `slot-0 keep` append left `ruleEngine.ts`; the population globs `lib/engine/**` and the file was **untracked** — `git ls-files` is the population, so stage before you verify |
+| `deliveredVolume.test.ts` | asserted the early return's **location** (*"897 lines away"*). **Re-aimed at the property** — the race-week path must return before `placedKm` — which is what was worth asserting all along |
+| `weekdayCap.test.ts` | call sites in `ruleEngine.ts` 4 → 3, with 1 now in `raceWeek.ts`. **Total unchanged**, and the pin is split across both files so the ordering defect it guards is still covered |
+| `hardcodedUnits` debt | three race-copy entries re-pathed, count unchanged at 54. **Fourth re-path for a strangler move**, and still the only gate that fires on a move carrying no other registered line |
+
+📐 **`lib/plan/ruleEngine.ts`: 8,551 → 8,368.** `verify:parity` **IDENTICAL over 6,210**.
 
 ### L5: the independent verifier (B3 step 2)
 

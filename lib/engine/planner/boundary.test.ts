@@ -31,6 +31,8 @@ const ALLOWED = [
   '@/lib/plan/longRunTimeCap',     // §9/§40's long-run TIME cap — single owner, LONG-RUN-TIME-CAP-OWNER-01
   '@/lib/plan/catalogueLink',      // ADR-018's session→row join — catalogueRowFor, single owner
   '@/lib/plan/zones',              // §14's ZoneTargets — TYPE-ONLY here; zones.ts itself stays L2 (B4l)
+  '@/lib/plan/length',             // parseDateLocal — L1's buildRunnerProfile already depends on it (B4m)
+  '@/lib/plan/goalPaceReach',      // RACE_OPENING_PREFIX — the note's own marker, single owner (B4m)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {
@@ -60,7 +62,16 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
         const i = raw.startsWith('.')
           ? '@/' + resolve(dirname(join(process.cwd(), m)), raw).slice(process.cwd().length + 1)
           : raw
-        if (/^@\/lib\/(plan|coaching)\//.test(i) && !(ALLOWED as readonly string[]).includes(i)) {
+        // 🔴 WIDENED 2026-11-29 (B4m, code review). This matched `@/lib/(plan|coaching)/` ONLY, so the
+        // ALLOWED list READ as governing `@/lib/*` while an L3 import of `@/lib/supabase/server`,
+        // `@/lib/ai/*` or anything else outside those two folders passed in silence — and
+        // `enginePurity` matches the `@supabase/` PACKAGE, not the wrapper, so nothing caught it.
+        // 📐 Measured before widening: L3's only non-plan/coaching `@/lib` imports are `@/lib/engine/*`
+        // (6 across the tracked modules), so this costs nothing today and closes the hole. It also
+        // means a stale ALLOWED entry is now reachable: `@/lib/format` was added for an import that
+        // turned out to be unused and has been removed.
+        const ownLayer = i.startsWith('@/lib/engine/')
+        if (/^@\/lib\//.test(i) && !ownLayer && !(ALLOWED as readonly string[]).includes(i)) {
           offenders.push(`${m} → ${raw}${raw === i ? '' : ` (resolves to ${i})`}`)
         }
       }

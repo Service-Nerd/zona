@@ -109,7 +109,12 @@ describe('ADR-027 B4d — the strangler boundary', () => {
     // The call-site count is pinned because the ORDERING is a known defect (`S28-CAP-ORDER-01`):
     // this runs after §28's stride note and can convert a quality session to easy. A fifth site is
     // a deliberate act, and the move must not quietly change how many times it runs.
-    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(4)
+    // ⚠️ 4 → 3 ON 2026-11-29: ADR-027 B4m moved the race-week branch to `planner/raceWeek.ts` and its
+    // call went with it. The TOTAL across both files is still 4 — the ordering defect this pin
+    // guards is unchanged, and a fifth site anywhere is still a deliberate act.
+    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(3)
+    const inRaceWeek = (strip(src('lib/engine/planner/raceWeek.ts')).match(/applyWeekdayMinsCap\(/g) ?? []).length
+    expect(inRaceWeek, 'race week must still cap its own sessions').toBe(1)
   })
 
 

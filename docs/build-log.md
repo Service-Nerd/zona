@@ -555,7 +555,7 @@ than shipped as a refusal, and the register says so.
 
 ## 2026-11-28 — ADR027-B4C-VOLUME: I corrected a count, and my correction was wrong too
 
-Step 3 of the planner is the session placer, and it's 1,266 lines plus fifteen post-passes, so it
+Step 3 of the planner is the session placer, and it's 1,124 lines (1,250 before B4m took race week out; read after the commit) plus fifteen post-passes, so it
 isn't one wave. The first brick is the thing the HLD calls the placer's defining property: "the
 single owner of delivered volume". That's `sumWeeklyKm`, and it moved into L3.
 

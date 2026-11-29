@@ -11,8 +11,10 @@
 // (`TRIGGER_TYPES` moved into L2 and `planAdjustment` kept exporting it). The re-export is
 // load-bearing and `deliveredVolume.test.ts` asserts the two names are the same function object.
 //
-// 🔻 WHAT THIS WAVE IS NOT. The placer proper is `buildWeekSessions` (1,266 lines),
-// `applyWeekdayMinsCap` and some fifteen `apply*` post-passes, and none of it has moved. This is
+// 🔻 WHAT THIS WAVE IS NOT. The placer proper is `buildWeekSessions` (1,124 lines (1,250 before B4m took race week out; read after the commit)),
+// `applyWeekdayMinsCap` and some fifteen `apply*` post-passes. ⚠️ **"None of it has moved" was true
+// when this was written and is not now:** all ten mutating post-passes are out (nine to L3, V5
+// deleted by §5 Am. 3) and B4m took race week out of `buildWeekSessions` itself. This is
 // the METRIC every placement rule reads — ADR-022's delivered ceiling, §82's easy trim, §52's long
 // run — which is why it is the first brick rather than the last.
 //

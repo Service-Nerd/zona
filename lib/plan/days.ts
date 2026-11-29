@@ -35,6 +35,11 @@ const FULL_TO_SHORT: Record<string, Day> = {
   friday: 'fri', saturday: 'sat', sunday: 'sun',
 }
 
+export function longRunDayFor(preferred: 'sat' | 'sun' | undefined, blocked: ReadonlySet<Day>): Day | null {
+  const weekend: Day[] = preferred === 'sat' ? ['sat', 'sun'] : ['sun', 'sat']
+  return [...weekend, ...GENERATION_CONFIG.LONG_RUN_FALLBACK_DAYS].find(d => !blocked.has(d)) ?? null
+}
+
 /**
  * Normalise a free-form list of day names to the canonical short form.
  *
@@ -59,9 +64,18 @@ export function normaliseDays(days: readonly string[] | undefined): Set<Day> {
  * Mon). Never a blocked day. `null` only when every day is blocked (ALL-DAYS-BLOCKED-01).
  * The engine and the foundation block each had their own copy; the engine's ended in a blocked Sunday.
  */
-export function longRunDayFor(preferred: 'sat' | 'sun' | undefined, blocked: ReadonlySet<Day>): Day | null {
-  const weekend: Day[] = preferred === 'sat' ? ['sat', 'sun'] : ['sun', 'sat']
-  return [...weekend, ...GENERATION_CONFIG.LONG_RUN_FALLBACK_DAYS].find(d => !blocked.has(d)) ?? null
+/**
+ * The first of `preferred` that is neither blocked nor already taken.
+ *
+ * Moved out of `ruleEngine.ts` by ADR-027 B4m: it had four call sites, one of
+ * them inside the race-week builder that moved to L3, and this file already
+ * owns the day-selection family (`longRunDayFor`, `spreadDays`, `dayGap`).
+ * A shared owner both sides import, not an export from the pass — the shape
+ * `planner/longRunAccess.ts` has had since B4e.
+ */
+export function firstAvailableDay(preferred: Day[], blocked: Set<Day>, also: Day[] = []): Day | null {
+  const exclude = new Set([...Array.from(blocked), ...also])
+  return preferred.find(d => !exclude.has(d)) ?? null
 }
 
 /**

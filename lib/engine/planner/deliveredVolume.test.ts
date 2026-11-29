@@ -139,17 +139,20 @@ describe('ADR-027 B4c — the eight look-alikes, counted', () => {
     expect(body, '§121 is display-and-totals only: `placedKm` must NOT exclude the race').not.toMatch(/'race'/)
   })
 
-  it('🔴 the race-week early return is what makes `placedKm` safe — 897 lines away', () => {
+  it('🔴 the race-week early return is what makes `placedKm` safe', () => {
     // This is the arm that matters. `placedKm` omits `race`, which would count a marathon and leave
     // race week with no easy runs — and the only reason it cannot is that `buildWeekSessions` returns
-    // before reaching it. Nothing connected the two. Measured: the return precedes `placedKm`.
+    // before reaching it. Nothing connected the two.
+    // ⚠️ ADR-027 B4m MOVED THAT BRANCH to `planner/raceWeek.ts`, so the guard is no longer an inline
+    // `if (isRaceWeek) {` 897 lines away — it is a one-line early return to the new builder. The
+    // PROPERTY is unchanged and still the thing worth asserting: the race-week path must return
+    // before `placedKm` is ever reached. This arm is why the move could not quietly drop it.
     const code = strip(src('lib/plan/ruleEngine.ts'))
     const lines = code.split('\n')
-    const guard = lines.findIndex(l => /if \(isRaceWeek\) \{/.test(l))
-    expect(guard, 'the race-week branch is gone').toBeGreaterThan(-1)
-    // The branch must RETURN, not fall through.
-    const after = lines.slice(guard, guard + 220).join('\n')
-    expect(after, 'the race-week branch must return before the easy fill').toMatch(/return sessions/)
+    const guard = lines.findIndex(l => /if \(isRaceWeek\)\s+return buildRaceWeekSessions\(/.test(l))
+    expect(guard, 'the race-week early return is gone').toBeGreaterThan(-1)
+    // It must RETURN, not fall through — now on the same line.
+    expect(lines[guard], 'the race-week path must return before the easy fill').toMatch(/return /)
     const placed = lines.findIndex(l => /const placedKm/.test(l))
     expect(placed, '`placedKm` is gone').toBeGreaterThan(-1)
     expect(placed, 'the early return must come BEFORE the easy fill that omits `race`').toBeGreaterThan(guard)
