@@ -6,6 +6,43 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-29 — ADR027-B4P-SESSION-TYPES: the first seam that returns a decision
+
+Sixteenth L3 brick. The which-session-types seam out, 107 lines, `ruleEngine.ts` 8,146 → 8,048.
+`buildWeekSessions` is down to 904 lines from 1,250 this morning.
+
+This seam is a different shape from the three before it, and the difference is the point. It declares
+thirteen local variables and only six are read by anything downstream — two of which are the
+accumulators the rest of the function builds into. So what it actually produces is two numbers: how
+many days this week has, and how many quality sessions it gets. Everything else is working.
+
+That makes it the first seam whose output is a **decision** rather than a session or a measurement,
+and that is the shape B5's explanation layer needs. *"Why does this week have one quality session?"*
+is answerable from `{ daysAvailable, includeQualityCount }` plus the reasons that produced them. It is
+not answerable from the finished week, which is exactly the gap two filed items are about.
+
+**I checked whether a helper was a duplicate and this time it wasn't.** `hasVolumeCappedInjury` looked
+like the same shape as `roundDist` from the last brick — a private one-liner beside an owned module
+that does the same job. It isn't: it is a deliberate adapter whose comment explains that the keyword
+list must live in one place because the producer and four checkers once held different ideas of §12's
+scope, one of them spelling it 'Shin splints' and another 'shin_splints'. So the extraction calls the
+owner directly, one hop fewer, and the adapter stays for its other callers. The extraction question
+asks the same thing of every helper; the answer is not always the same.
+
+**The review found me doing something I had just written a note about.** I moved the seam's body
+including two lines that derive `includeQuality` and `qualityCountInPeak` — and also added those
+derivations at the call site, where they are actually read. So both were dead in the new module.
+Nothing in this toolchain catches an unused local. Worse, the header I wrote said the alias was "kept
+at the CALL SITE", which reads as *not in this file* while it sat twelve lines below.
+
+And B4o's line in the engine contract said the file was 8,171 when it is 8,146 — the figure from
+before B4o's own review fixes shrank it further inside the same commit. Its commit message,
+build-log entry and both state blocks are all correct; the contract line was the only one left
+behind. Fourth time today for that class, and the clearest statement of it yet: **any number written
+before the review round is a number about a commit that does not exist yet.**
+
+---
+
 ## 2026-11-29 — ADR027-B4O-TT-STRIDES: I corrected a right number into a wrong one, and that told me the instrument was broken
 
 Fifteenth L3 brick. §78's time trial and §28's strides out, 148 lines, `ruleEngine.ts` 8,283 → 8,146.

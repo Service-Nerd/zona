@@ -1475,7 +1475,7 @@ repo has now paid for six times:
 `lib/engine/planner/longRunFit.ts` — §114's *"the long run fits the week it is in"*: the share bound,
 closed by §9/§40's absolute time cap (`applyLongRunCap`; ⚠️ **I first wrote "§45's progression cap" in five
 places — that is `applyLongRunProgressionCap`, a different export in the same file**). `applyLongRunCap`
-moved to `planner/longRunCaps.ts`, which already
+moved to `lib/engine/planner/longRunCaps.ts`, which already
 owned that family (`applyTaperLongRunCap`, `applyLongRunStepBacks`, `applyLongRunProgressionCap`,
 `applyV4LongRunRepeatCeiling`); one caller stays in `ruleEngine.ts` and imports it.
 
@@ -1501,7 +1501,7 @@ depend on** — `roundDist` was one of two, and the other (`minDist`) is legitim
 as *"calls `applyLongRunCap`, already in L3"*; it was still private in `ruleEngine.ts` with two
 callers. Stated here because the claim shaped the plan, not just a sentence.
 
-⚠️ Byte-identity is not the proof here either (see `planner/raceWeek.ts`): the body is unchanged
+⚠️ Byte-identity is not the proof here either (see `lib/engine/planner/raceWeek.ts`): the body is unchanged
 statement for statement, `longKm` becomes a parameter returned rather than a mutated closure
 variable, and parity is what stands behind it.
 
@@ -1541,7 +1541,7 @@ B4n's lesson, and it paid again immediately.
 `@/lib/plan/fitnessAssessment` (`FitnessLevel`, **type-only**; §79's assessor stays L2). ✅ **The
 boundary arm widened in B4m caught both on the first run.**
 
-⚠️ Byte-identity is not the proof (see `planner/raceWeek.ts`); `verify:parity` **IDENTICAL over
+⚠️ Byte-identity is not the proof (see `lib/engine/planner/raceWeek.ts`); `verify:parity` **IDENTICAL over
 6,210**, with the caveat that grid carries. One `hardcodedUnits` debt entry re-pathed, count
 unchanged at 54 — **the fifth re-path for a strangler move.**
 
