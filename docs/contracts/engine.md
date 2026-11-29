@@ -292,6 +292,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/easySessionBuild.ts` | **L3: the easy-session constructors** — `easyZonePair`, `easySession`, `shakeoutSession`. A SHARED owner, not exported from the pass, because all three keep callers in `ruleEngine.ts` (B4l); § L3 below |
 | `lib/engine/planner/raceWeek.ts` | **L3: §77/§30/§39 Am. 1 — the whole of race week.** The first seam out of `buildWeekSessions`, and the only one of its nine that was already a function of its inputs (it returns early). 🔴 **Byte-identity is not the proof from here on** — a seam gains a parameter list, so parity is load-bearing (B4m); § L3 below |
 | `lib/engine/planner/raceSessionBuild.ts` | **L3: the race session and its opening note.** A SHARED owner, not an export from the builder — `raceOpeningNote` keeps a caller in `ruleEngine.ts` (B4m); § L3 below |
+| `lib/engine/planner/longRunFit.ts` | **L3: §114's "get you round" long-run fit** — the share bound, closed by §9/§40's absolute time cap. Reads SEVEN values and writes ONE, so a pure transform; the second seam out of `buildWeekSessions` (B4n); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1466,6 +1467,45 @@ repo has now paid for six times:
 | `hardcodedUnits` debt | three race-copy entries re-pathed, count unchanged at 54. **Fourth re-path for a strangler move**, and still the only gate that fires on a move carrying no other registered line |
 
 📐 **`lib/plan/ruleEngine.ts`: 8,551 → 8,368.** `verify:parity` **IDENTICAL over 6,210**.
+
+### L3: §114's long-run fit, and a duplicate the extraction question found (B4n, `ADR027-B4N-LONGRUN-FIT`)
+
+`lib/engine/planner/longRunFit.ts` — §114's *"the long run fits the week it is in"*: the share bound,
+closed by §9/§40's absolute time cap (`applyLongRunCap`; ⚠️ **I first wrote "§45's progression cap" in five
+places — that is `applyLongRunProgressionCap`, a different export in the same file**). `applyLongRunCap`
+moved to `planner/longRunCaps.ts`, which already
+owned that family (`applyTaperLongRunCap`, `applyLongRunStepBacks`, `applyLongRunProgressionCap`,
+`applyV4LongRunRepeatCeiling`); one caller stays in `ruleEngine.ts` and imports it.
+
+🔑 **CHOSEN BY CLOSURE SURFACE, AS B4m ESTABLISHED.** 80 lines that read **seven** values and
+write exactly **one** (`longKm`) — a pure transform, the cleanest shape left inside that function now
+that race week (which returned early) is gone.
+
+⚠️ **THE CUT IS AT §45's CAP, NOT AT THE NEXT BANNER.** The banner's block runs 104 lines, but its
+last 24 declare `precision`, `floorDist` and `minDist`, which the seams AFTER it share. Extracting
+those too would mean handing four values back into the caller's scope; cutting at `applyLongRunCap`
+puts the boundary where the §114 decision actually ends.
+
+📐 **AND THAT QUESTION FOUND A DUPLICATE NOTHING ELSE HAD.** `roundDist`, declared in the same
+tail, was a **byte-for-byte re-implementation of `roundDistance`** from `sessionDistance.ts` — the
+declared owner, same `DISTANCE_ROUNDING_PRECISION_KM`, same arithmetic — **already imported into
+`ruleEngine.ts` with SEVEN call sites of its own**, with three call sites on the copy. `DELOAD-OWNER-01`'s
+shape: a second implementation agreeing with the first by accident. Deleted, three sites repointed at
+the owner, `verify:parity` **IDENTICAL over 6,210** before the seam itself moved. 🔑 **The only
+reason it surfaced is that extracting a seam forces you to ask which of its locals the seams after it
+depend on** — `roundDist` was one of two, and the other (`minDist`) is legitimate.
+
+⚠️ **`applyLongRunCap` was NOT already in L3, and I said it was.** The B4m plan described this seam
+as *"calls `applyLongRunCap`, already in L3"*; it was still private in `ruleEngine.ts` with two
+callers. Stated here because the claim shaped the plan, not just a sentence.
+
+⚠️ Byte-identity is not the proof here either (see `planner/raceWeek.ts`): the body is unchanged
+statement for statement, `longKm` becomes a parameter returned rather than a mutated closure
+variable, and parity is what stands behind it.
+
+📐 **`lib/plan/ruleEngine.ts`: 8,368 → 8,282.** `buildWeekSessions` is now **1,051 lines** (I wrote 1,038 first and derived it), with
+**EIGHT of B4m's nine seams left** — B4n removes exactly one, and I wrote "seven" first — and
+**quality's 43-value surface still the last of them.**
 
 ### L5: the independent verifier (B3 step 2)
 

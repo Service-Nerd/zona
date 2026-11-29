@@ -547,3 +547,33 @@ export function applyV4LongRunRepeatCeiling(
     })
   }
 }
+
+/**
+ * §9 + §40 — the long run's ABSOLUTE TIME cap, resolved by `longRunTimeCapMins`
+ * (LONG-RUN-TIME-CAP-OWNER-01), with §9 Am. 3's back/plantar ceiling inside it.
+ *
+ * 🔴 THIS SAID "§45 — the long-run progression cap" ON ITS FIRST CUT AND THAT IS A DIFFERENT
+ * FUNCTION IN THIS SAME FILE: `applyLongRunProgressionCap`, 343 lines above. Two exports both
+ * claiming §45 is exactly the confusion a family owner is supposed to remove. Caught by code
+ * review; the body's own comment had said §9/§40 all along.
+ *
+ * Moved out of `ruleEngine.ts` by ADR-027 B4n: the §114
+ * seam ends ON this call, so it had to come too, and this file already owns the long-run cap
+ * family (`applyTaperLongRunCap`, `applyLongRunStepBacks`, `applyLongRunProgressionCap`,
+ * `applyV4LongRunRepeatCeiling`). One caller stays in `ruleEngine.ts` and imports it — the
+ * shared-owner shape, not an export from the seam. Body byte-identical to `40f3aa77`.
+ */
+export function applyLongRunCap(distKm: number, paceMinPerKm: number, input: GeneratorInput): number {
+  let result = distKm
+  // Absolute cap per race distance (CoachingPrinciples §9 — protects against
+  // unrealistic time-on-feet for the race).
+  // §9 + §40, resolved by their single owner (LONG-RUN-TIME-CAP-OWNER-01). This was
+  // spelled out here and once more in the maintenance path; §122 needed it a third time.
+  const absCapMins: number = longRunTimeCapMins(input)
+  if (paceMinPerKm > 0 && result * paceMinPerKm > absCapMins) {
+    result = absCapMins / paceMinPerKm
+  }
+  // The back / plantar fasciitis ceiling (§9 Am. 3) is applied by `longRunTimeCapMins` above; it
+  // was a literal 120 here until 2026-10-28.
+  return result
+}

@@ -388,6 +388,34 @@ cannot act, which is exactly what `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01` w
 sitting earlier.** A cheap first step regardless: make §53 **record** its rebalances, so the question
 is answerable from a plan.
 
+### 🔲 `LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01` — §114's share bound claims a deload exemption its code does not implement, and the invariant that checks it DOES *(filed 2026-11-29)* ⚙️ **NO BOARD** to measure; 🏃 **COACHING BOARD** only if the exemption should be added
+
+**Found while extracting the seam (ADR-027 B4n), not by a gate.**
+
+§114's share bound carried the comment *"DELOAD AND RACE WEEKS EXEMPT — the same exemption
+`INV-PLAN-LR-MAX-WEEKLY-PCT` already carries, and leaving it out broke §3 Am."* ⚠️ **The guard is
+`weeklyKm > 0 && !isRaceWeek`: there is no deload test and `git log -S` finds none ever.** The
+reasoning is sound — a deload scales the whole week down together, so bounding the long run to 60% of
+the REDUCED week cuts it twice, which is `LR-DELOAD-CUT-01` and what §3 Am. prevents.
+
+📐 **IT IS LATENT, AND THAT IS MEASURED:** across 39,744 plans and **97,108 deload weeks, ALL sit at
+or under the 60% cap and NONE sits at it.** A deload's long run is proportionally small, so the bound
+never binds and the double cut never happens.
+
+⚠️ **But the checker and the producer disagree about the rule.** `INV-PLAN-LR-MAX-WEEKLY-PCT` *does*
+carry the deload exemption. Two registers describing one rule, differing, with a human in between —
+the shape `DELOAD-OWNER-01` and `TIER-OWNER-01` are both filed under. Harmless today **because the
+producer is stricter than the checker, which is the safe direction**; a future change to either could
+reverse that without anything noticing.
+
+⚠️ **`isRaceWeek` is DEAD in this function** — `buildWeekSessions` returns for race week before
+reaching it (B4m made that an explicit one-line return). The parameter is kept for now because
+removing it was not part of an extraction; it is the cheaper half of this item.
+
+🔑 **Decide which register is right before touching either.** If the exemption belongs, it goes in
+the producer and the comment becomes true; if it does not, it comes out of the invariant. **Do not
+add it on the strength of the comment** — that comment is the thing this item exists to correct.
+
 ### 🔲 `BUILD-FONT-NETWORK-DEPENDENCY-01` — every build and every deploy depends on Google's font server answering correctly, and nothing guards it *(filed 2026-11-29)* ⚙️ **NO BOARD**
 
 🔴 **CI failed on 2026-11-29 with `An error occurred in next/font` → `TypeError: Cannot read
