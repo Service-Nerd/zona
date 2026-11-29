@@ -8,7 +8,9 @@ it specific, no polish. The content system adds the voice.
 
 ## 2026-11-29 — ADR027-B4L-RACE-EVE: I measured both candidates first, and both were dead
 
-Twelfth L3 brick, and the useful part is not the brick.
+Twelfth L3 brick: 125 lines deleted, 5 added, `ruleEngine.ts` 8,777 → 8,657 — figures read after the
+commit, which is the rule B4k left behind after three days of getting it wrong. The useful part is
+not the brick.
 
 Two post-passes were left. I measured the reach of both before moving either, which is the rule I
 wrote down two bricks ago, and **both came back at zero across 39,744 plans** — for completely

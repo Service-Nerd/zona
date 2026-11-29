@@ -1381,8 +1381,11 @@ arithmetic, not by corpus** — no widened grid can wake it — and `STIMULUS_RA
 Porting an arithmetically-dead rung and then rewriting it is double work →
 `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`, 🏃 **Coaching Board**.
 
-📐 **`lib/plan/ruleEngine.ts`: 8,777 → 8,657 lines.** Running totals are re-derived after the
-commit, never before — see B4k's record for why.
+📐 **`lib/plan/ruleEngine.ts`: 125 deletions, 5 insertions** (committed `--numstat`), the file
+**8,777 → 8,657** lines. Running total across B4a–B4l: **2,341 deletions / 152 insertions**, 10,846
+→ **8,657**, a net **−2,189** by `wc -l` at both ends. ⚠️ **Every figure here was read AFTER
+`git commit`**, which is B4k's rule and the reason it exists: B4i, B4j and B4k each published a
+number about their own commit from before it was finished.
 
 ⚠️ **What this does not prove.** The pass's own behaviour rests on `mondayRaceEve.test.ts` and
 byte-identity, **not** on the parity run, and no sweep reaches a Monday race on any grid. **One
