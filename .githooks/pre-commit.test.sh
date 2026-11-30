@@ -212,5 +212,28 @@ run_msg "a coach-name block SAYS to use BRAND.coachName" "BRAND.coachName" "comp
   'export const MSG = "Kit noticed"
 '
 
+# ── a GENERATED coaching-round stub, staged (SCORECARD-UNGATED-01, 2026-11-30) ──
+# Three cases, and the PASS ones carry the weight: the filled file IS the record, so a rule
+# that blocked it would stop every real sitting being committed.
+run_case "an UNFILLED coaching-round stub is blocked" block "coaching-review/2026-12-01/review.md" \
+  '# Coaching review round — 2026-12-01
+
+**REVIEW PENDING** — run `/coaching-board` over `generated-plans.md`.
+'
+run_case "a round with its ruling written back commits" pass "coaching-review/2026-12-01/review.md" \
+  '# Coaching review round — 2026-12-01
+
+## Ruling: CORRECT WITH AMENDMENT. The board accepted the band with Willy dissenting.
+'
+run_case "a write-up that merely MENTIONS the marker is not a stub" pass "coaching-review/2026-12-01/review.md" \
+  '# Coaching review round — 2026-12-01
+
+The audit fires when a file still says **REVIEW PENDING** at the start of a line, which this
+explains rather than declares. Ruling: CORRECT.
+'
+run_msg "a stub block SAYS which file and how to remove it" "REVIEW PENDING" "coaching-review/2026-12-01/review.md" \
+  '**REVIEW PENDING** — stub
+'
+
 echo "  $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

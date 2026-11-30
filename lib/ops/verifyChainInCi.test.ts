@@ -116,4 +116,51 @@ describe('CI runs the whole verify chain (CI-CHAIN-OWNER-01)', () => {
     const steps = chainSteps(scripts()['verify:ci'] ?? '')
     expect(steps.filter(step => !invoked.has(step))).toEqual([])
   })
+
+  // 🔴 SCORECARD-UNGATED-01 (2026-11-30) — THE SCRIPTS CI MUST RUN THAT ARE NOT ON THE CHAIN.
+  //
+  // `scorecard` is ARCH-ENG-008's "never worse" ratchet and B5's exit criterion, and it runs as its
+  // own parallel job rather than inside `verify:ci`. ⚠️ Its RUNNER cost is not measured: the ~170s
+  // local figure is wall clock for nine subprocesses under one `Promise.all` on ten cores, so it is
+  // the parallel time and not the work. The verify job's last green run was 22m08s against a
+  // 35-minute cap, and `verify:ci` is an `&&` chain whose early exit left nine days of main
+  // unchecked — either reason is enough to keep it out of that job.
+  //
+  // ⚠️ THAT PUTS IT OUTSIDE THE "verify:ci IS THE SINGLE OWNER" DOCTRINE, so it needs this arm. The
+  // doctrine exists because a hand-listed step went missing FOUR TIMES; a job in a workflow is a
+  // hand-listed step. Measured before wiring it: the scorecard had been exiting 1 for eight days
+  // with nothing to say so, which is precisely what "not on any chain" buys.
+  //
+  // ⚠️ It checks INVOCATION, not that the job is correctly configured — a `runs-on` typo or a
+  // missing `npm ci` is beyond what reading a YAML string can see. The first push after wiring is
+  // what tests that, exactly as this file's header says of every CI change.
+  const CI_ONLY: Record<string, string> = {
+    scorecard:
+      'ARCH-ENG-008\'s never-worse ratchet and B5\'s exit criterion. A separate parallel job, not a '
+      + '`verify:ci` step: its runner cost is UNMEASURED (the ~170s local figure is parallel wall clock '
+      + 'on ten cores, not the work), the verify job already runs 22m08s against a 35-minute cap, and a '
+      + 'parallel job still runs when the && chain exits early — the CI-CHAIN-OWNER-01 incident is the '
+      + 'argument for that one.',
+  }
+
+  it('runs the scripts that are CI-only, and states why each is off the chain', () => {
+    const invoked = ciInvokes()
+    const absent = Object.keys(CI_ONLY).filter(k => !invoked.has(k))
+    expect(absent, 'a CI-only script is in no workflow job — if the job was removed on purpose, '
+      + 'remove it from CI_ONLY in the same commit and say why').toEqual([])
+    for (const [step, why] of Object.entries(CI_ONLY)) {
+      expect(why.length, `${step} needs a reason, not a placeholder`).toBeGreaterThan(40)
+    }
+    // Both directions: a CI-only entry that has since joined the chain is a stale exemption, the
+    // same rot the arm above guards for CI_EXEMPT.
+    const onChain = new Set(chainSteps(scripts()['verify:ci'] ?? ''))
+    expect(Object.keys(CI_ONLY).filter(k => onChain.has(k)),
+      'this script is on `verify:ci` now — drop it from CI_ONLY').toEqual([])
+  })
+
+  it('names a real npm script for every CI-only entry', () => {
+    // A guard that pins a script name nothing defines would pass forever on a typo.
+    const s = scripts()
+    expect(Object.keys(CI_ONLY).filter(k => !(k in s))).toEqual([])
+  })
 })

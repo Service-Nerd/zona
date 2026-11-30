@@ -103,3 +103,54 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-build-only
         run: npm run build
+
+  # ── SCORECARD-UNGATED-01 (2026-11-30) — ARCH-ENG-008's RATCHET, ACTUALLY WIRED ──
+  #
+  # 🔴 WHY IT IS HERE AT ALL. ADR-027's ARCH-ENG-008 is "Never worse: a Scorecard v2
+  # ratchet, shadow parity, and a recorded sign-off for every cut-over". The ratchet
+  # existed and ran when somebody typed it. Measured 2026-11-30: it had been exiting 1
+  # on `review.envelope.fit_pct.100km` for EIGHT DAYS — since hotfix 6 (686c141b)
+  # re-baselined the envelope's own register and not the scorecard's copy of the same
+  # figure — and nothing said so. B5's exit criterion is measured by this script.
+  #
+  # ⚠️ A SEPARATE JOB, NOT A STEP IN `verify:ci`.
+  # (1) COST, AND THE RUNNER COST IS NOT MEASURED. The scorecard is ~170s locally — but that
+  #     is WALL CLOCK for nine subprocesses under one `Promise.all` on a 10-core machine, so
+  #     it is the PARALLEL time, not the work. On a 2-4 vCPU runner wall clock tracks the CPU
+  #     SUM, not the slowest step, so multiplying 170s by CI-TIMEOUT-01's ~3.5x isolation
+  #     ratio is not a sound estimate and the "~10 minutes" first written here was wrong.
+  #     🔑 READ THE FIRST RUN'S DURATION AND TIGHTEN THIS CAP TO IT. 45 is deliberate
+  #     headroom for an unmeasured cost, and it is too loose to be a good gate: a hang will
+  #     look like slowness for three quarters of an hour until someone replaces it with the
+  #     measured number. Either way it does not belong inside the verify job, whose last
+  #     green run was 22m08s against a 35-minute cap — this file's own comment says a
+  #     timeout that fires is indistinguishable from a real failure.
+  # (2) EARLY EXIT: `verify:ci` is an `&&` chain. CI-CHAIN-OWNER-01 records nine days of
+  #     red main during which the chain stopped at its first failure, so most of what it
+  #     exists to check never ran. A parallel job is immune to that: the scorecard runs
+  #     whether or not the chain breaks, which is the property the incident argues for.
+  #
+  # ⚠️ THAT SPLITS THE "verify:ci IS THE SINGLE OWNER" DOCTRINE, so it gets the guard the
+  # doctrine exists for: `lib/ops/verifyChainInCi.test.ts` asserts CI invokes `scorecard`,
+  # reusing the same `ciInvokes()` reader. Delete this job and that test goes red — which
+  # is exactly what did NOT happen the four times a hand-listed step went missing.
+  #
+  # ⚠️ IT IS NOT ON THE `verify` CHAIN, so a local `npm run verify` does not run it. That
+  # is deliberate at ~170s; the pre-push hook already costs ~3 minutes.
+  scorecard:
+    runs-on: ubuntu-latest
+    # ⚠️ UNMEASURED ON A RUNNER — see the note above. 45 is headroom, not an estimate.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install
+        run: npm ci
+      # Exit 1 = a line got WORSE / MOVED / NEW / MISSING / NOT MEASURED. Exit 2 = the
+      # scorecard itself could not run. Both fail the job, and that is the point: its own
+      # header says unverified is never a pass.
+      - name: Scorecard v2 (never worse — ARCH-ENG-008)
+        run: npm run scorecard

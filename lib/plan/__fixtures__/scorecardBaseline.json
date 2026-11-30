@@ -1,7 +1,7 @@
 {
- "reason": "ONRAMP-INJURY-CLIMB-01 (ADR-027 hotfix 2) landed: ramp injury-over-cap 847->0, post-deload jump 1466->863, session>2x longest 211->196; no line worse",
- "written_at": "2026-11-21T01:14:34.042Z",
- "git_head": "c121be9f",
+ "reason": "reconcile with envelopeBaseline.json after hotfix 6 (686c141b, MONDAY-RACE-EVE-LONG-RUN-01): 100K fit 100->98, BINGE-WEEK 0->2. That commit re-baselined the ENVELOPE's register with its reason and not this one; nothing compared them because the scorecard is ungated. Gated in the same wave.",
+ "written_at": "2026-11-30T10:31:51.823Z",
+ "git_head": "8418e0c4",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -69,7 +69,7 @@
     "tol": 0.6
    },
    "review.envelope.fit_pct.100km": {
-    "value": 100,
+    "value": 98,
     "better": "higher",
     "tol": 0.6
    },

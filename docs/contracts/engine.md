@@ -1935,9 +1935,15 @@ short_opening_block 7.3% · goal_below_easy_ceiling 3.3% · terrain_effort **0%*
    `c121be9f` baseline of 100. ✅ Re-measured in a worktree at `5d568419`: **98 there too**, so B4t
    did not cause it and the parity grid (no ultra) could not have seen it either way. ⚠️ B5's stated
    exit is *"note truth 100% on the golden corpus"*, measured by that script; **the golden corpus
-   and the `--corpus <module>#<export>` hook both exist, so the exit is RUNNABLE today and merely
-   NOT GATED.** The only reason it is not in `verify:ci` is its **171 s** runtime.
-   → `SCORECARD-UNGATED-01`.
+   and the `--corpus <module>#<export>` hook both exist, so the exit is RUNNABLE today.**
+   ✅ **GATED on the founder's call the same day (`SCORECARD-UNGATED-01`, "Yes gate it"):** it runs
+   as its own parallel job in `.github/workflows/verify.yml`, kept there by a `CI_ONLY` arm on
+   `lib/ops/verifyChainInCi.test.ts`. 🔑 **And the red line was not a defect: it was a SECOND COPY.**
+   Bisected to `686c141b` (hotfix 6), which re-baselined `envelopeBaseline.json` with its reason and
+   not `scorecardBaseline.json`, which holds the same seven figures. Re-baselined to reconcile — one
+   value, `100 → 98` — and `lib/ops/envelopeBaselineReconciled.test.ts` now compares the two
+   registers every build, both directions. 🔻 The scorecard still KEEPS that copy rather than reading
+   the envelope's register → `SCORECARD-ENVELOPE-SECOND-COPY-01`.
    🔴 **THIS ENTRY FIRST CLAIMED A SECOND REASON — that the golden corpus “does not exist”, citing
    it under lib/plan/ — AND IT WAS FALSE.** It exists at **`lib/corpus/goldenCorpus.ts`**, 453 lines, headed
    `ADR027-B0-GOLDEN-CORPUS`, imported by seven suites. I took the path from

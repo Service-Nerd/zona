@@ -1340,7 +1340,32 @@ say "── coaching rounds: ruling written back ──"
 # was never recorded -- which is exactly how the board came to re-litigate two
 # items it had already closed (see docs/canonical/coaching-rulings.md).
 pending=0
-for f in coaching-review/*/review.md; do
+# ⚠️ TRACKED ROUNDS ONLY, and the reason is a recurring false positive (2026-11-30).
+# `npm run scorecard` COMPOSES `review:coaching`, so running it writes a fresh
+# `coaching-review/<today>/review.md` carrying the stub marker. That stub is this-minute
+# OUTPUT from taking a measurement, not a sitting whose outcome went unrecorded -- and a
+# sitting that actually happened has its directory committed. Reading the filesystem made
+# this arm fire twice in one session on a round nobody held, which is how a gate that cries
+# wolf gets switched off (NOISE-GATE-01, recorded four times here). Population from git, the
+# lesson `boundary.test.ts` states as "a probe is never a module".
+tracked_rounds=$(git ls-files 'coaching-review/*/review.md')
+# ⚠️ AN EMPTY POPULATION HERE WOULD PRINT `ok` WHILE CHECKING NOTHING. A rename, a sparse
+# checkout or a pathspec change and the loop runs zero times — the `sweep-colours` lesson
+# ("refuses an empty population", because `CLEAN -- 0 files` was its first cut's answer to
+# selecting nothing). Code review caught this on the same change that introduced the population.
+if [ -z "$tracked_rounds" ]; then
+  say "  ✗ NO TRACKED coaching rounds matched 'coaching-review/*/review.md' -- this arm checked nothing"
+  fail=1
+fi
+# 🔻 AND AN UNTRACKED STUB IS REPORTED, never silently skipped. It is not a failure -- it is
+# this-minute output from `npm run scorecard` -- but one `git add -A` turns it into a committed
+# stub that fires this arm forever, on a sitting nobody held. Saying so is what stops that.
+for u in $(git ls-files --others --exclude-standard 'coaching-review/*/review.md'); do
+  if grep -qE '^\*\*REVIEW PENDING\*\*' "$u" 2>/dev/null; then
+    say "  note UNTRACKED stub $u -- scorecard output, not a sitting. Delete it rather than committing it."
+  fi
+done
+for f in $tracked_rounds; do
   [ -e "$f" ] || continue
   # Anchored to the STUB MARKER at line start, not any mention of the phrase:
   # the first cut matched a round whose write-up explains the phrase, which is

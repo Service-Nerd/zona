@@ -6,6 +6,90 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — SCORECARD-UNGATED-01: the ratchet was red for eight days, and the red line was a second copy
+
+Founder: "Yes gate it." So the scorecard runs in CI now. The interesting part is what gating it
+required first.
+
+**You cannot gate a red check.** It was exiting 1 on one line — the 100 km band's fit-for-purpose
+rate, 98 against a baseline of 100 — and it had been doing that for eight days with nothing to say
+so, because it was in no CI job and no verify chain. It ran when somebody typed it.
+
+So: is that line a defect or not? Three steps, in this order, and the order is the point.
+
+**First, rule out the clock.** We have a named incident where a bisect blamed the commit that
+authored a fixture rather than the day the fixture expired. So I froze the clock to the baseline's
+own date and re-measured: 98 there too. Not time-dependent. Only then is a bisect allowed to produce
+a cause.
+
+**Second, resist the plausible candidate.** A commit five days earlier had changed what `peakLR`
+means in the same rubric file — from "largest session of any kind" to "the long run". That is exactly
+the shape of thing that would move a lopsided-week objection. It isn't the cause: BINGE-WEEK doesn't
+read `peakLR` at all, it reads every run in the week. Two minutes of grep saved a wrong answer that
+would have read very convincingly.
+
+**Third, bisect.** 245 commits, eight probes, and the answer is hotfix 6 — the fix that stopped the
+engine putting a long run on the eve of a Monday race.
+
+And then the actual finding, which is in that commit's own message:
+
+> The 100K envelope moved: fit-for-purpose 100 → 98 (BINGE-WEEK 0 → 2) … The runner's load fell; the
+> share rose. Re-baselined with this reason.
+
+It re-baselined the *envelope's* register. The scorecard holds **the same seven figures in its own
+register**, and that one was not touched. Two copies of one measurement with a human in between.
+The hotfix did its half correctly; the other half had no reader, because the scorecard wasn't gated.
+
+So the red line was never a regression. The runner is better off — a long run came off race eve — and
+the share rose because the week got lighter. Re-baselined with that reason, and the diff is four
+insertions and four deletions: one value, plus the reason. The whole-product figure was already
+correct and didn't move. That is reconciliation, not going green, and the distinction is the only
+thing standing between a ratchet and a rubber stamp.
+
+**Two gates, because a note would not have helped.** One compares the two registers every build, both
+directions, including a band in one and missing from the other. The other stops the new CI job
+quietly disappearing — which matters because putting it in its own parallel job splits the
+"`verify:ci` is the single owner" doctrine, and that doctrine exists because a hand-listed CI step
+went missing four separate times.
+
+**Why a separate job and not a chain step**, both measured rather than asserted: the scorecard is
+~170 seconds locally and our runners are ~3.5× slower, so ~10 minutes; the verify job's last green
+run was 22 minutes against a 35-minute timeout, which leaves about three minutes of headroom, and
+that workflow's own comment says a timeout that fires is indistinguishable from a real failure. And
+`verify:ci` is an `&&` chain — we have nine days of red main on record during which it stopped at its
+first failure and most of what it checks never ran. A parallel job is immune to that.
+
+**And then code review found the new gate had the defect it was written to prevent.** I compared the
+two registers with exact equality. Both are gated at plus or minus 0.6 of a percentage point. So my
+reconciliation was stricter than either thing it reconciled, and it runs inside `npm run test`, which
+the pre-push hook runs — meaning a drift both ratchets call fine would have blocked every push. In
+the same commit where I widened an audit arm because a gate that fires on ordinary work gets switched
+off. It compares at the declared tolerance now, imported from the owner rather than copied.
+
+It also found my timeout arithmetic was built on sand. The 170 seconds I kept quoting is wall clock
+for nine subprocesses running in parallel on a ten-core machine. On a two-core runner the wall clock
+tracks the sum of the work, not the slowest piece, so multiplying by our measured slowness ratio
+gives a number that means nothing. The runner cost is not measured. The cap is now generous headroom
+with a note to read the first run and replace the guess with the measurement.
+
+**And then I committed the stub.** In the commit that added the note about not committing the stub.
+A plain `git add -A` after the final verification run — the second time in one session. Amended out,
+and the note is a gate now: the pre-commit hook blocks a staged round file that still carries the
+PENDING marker. A note you have to read before committing is not a guard against committing, and
+`git add -A` is what everyone actually types. The hook's suite went from 38 cases to 42, and the
+three that matter most are the ones that must still PASS — a filled round file is the record, so a
+rule that blocked it would stop every real sitting being committed.
+
+**What I filed instead of fixing.** The honest repair is for the scorecard to read the envelope's
+register rather than keep a copy, so there is one number. That moves seven lines out of a 457-line
+ratchet and changes how it composes — a design decision, not a repair. And those seven lines are
+currently built by *scraping the envelope's printed table with a regex*, so the coupling is textual
+as well as duplicated. Also filed: a note-truth predicate that scores `0 0 0 OK` on every run and has
+never judged a single plan. Zero of zero is not a pass, and the report can't tell it apart from one
+that read four thousand plans and found nothing.
+
+---
+
 ## 2026-11-30 — ADR027-B5-NOTE-SOURCES: B5 is blocked, and finding out produced better work than guessing
 
 B5 is L4 — "every note, generated only from decision records". I went to start it and read the HLD's
