@@ -176,17 +176,20 @@ describe('INV-PLAN-VDOT-PLAUSIBLE — the backstop for any path that skips the g
 
 // ── The recalibration route, run for real with its I/O mocked ─────────────────
 
-const { fetchPlanForUser } = vi.hoisted(() => ({ fetchPlanForUser: vi.fn() }))
+// ⚠️ `fetchPlanWithVersion`, not `fetchPlanForUser`: ADR-027 B4b moved this route onto the
+// version-returning read so its save can compare-and-set. The mock follows the route, and this
+// test's own `toHaveBeenCalled` arm is what caught the rename rather than passing on a stale mock.
+const { fetchPlanWithVersion } = vi.hoisted(() => ({ fetchPlanWithVersion: vi.fn() }))
 vi.mock('@/lib/supabase/getUserFromRequest', () => ({ getUserFromRequest: vi.fn(async () => ({ id: 'u1' })) }))
 vi.mock('@/lib/trial', () => ({ getUserTier: vi.fn(async () => 'paid') }))
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: null }) }) }) }) }),
 }))
 vi.mock('@/lib/plan', () => ({
-  fetchPlanForUser: (...a: unknown[]) => fetchPlanForUser(...a),
+  fetchPlanWithVersion: (...a: unknown[]) => fetchPlanWithVersion(...a),
   savePlanForUser: vi.fn(), getCurrentWeek: vi.fn(),
 }))
-beforeEach(() => { fetchPlanForUser.mockReset(); fetchPlanForUser.mockResolvedValue({ weeks: [] }) })
+beforeEach(() => { fetchPlanWithVersion.mockReset(); fetchPlanWithVersion.mockResolvedValue({ plan: { weeks: [] }, version: null }) })
 
 describe('/api/recalibrate-zones refuses an impossible benchmark before touching the plan', () => {
   const call = async (benchmark: unknown) => {
@@ -198,12 +201,12 @@ describe('/api/recalibrate-zones refuses an impossible benchmark before touching
     const res = await call(race(5, '0:05:04'))
     expect(res.status).toBe(422)
     expect((await res.json()).error).toBe(BENCHMARK_PROBLEM_COPY.too_fast_race)
-    expect(fetchPlanForUser).not.toHaveBeenCalled()
+    expect(fetchPlanWithVersion).not.toHaveBeenCalled()
   })
 
   it('a real benchmark passes the gate (and reaches the plan read)', async () => {
     const res = await call(race(5, '25:20'))
-    expect(fetchPlanForUser).toHaveBeenCalled()
+    expect(fetchPlanWithVersion).toHaveBeenCalled()
     expect(res.status).toBe(404) // the mock has no plan — past the gate is all this proves
   })
 })

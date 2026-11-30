@@ -15,7 +15,7 @@ import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-import { fetchPlanForUser, savePlanForUser } from '@/lib/plan'
+import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
 import { computePostRaceReshape } from '@/lib/coaching/postRaceReshape'
 import {
   buildPostRaceReshapePrompt,
@@ -82,7 +82,8 @@ export async function POST(req: NextRequest) {
     .eq('id', user.id)
     .single()
 
-  const plan = await fetchPlanForUser(user.id, serviceClient, {
+  // ARCH-ENG-016 — read the version with the plan so the save can compare-and-set.
+  const { plan, version: planVersion } = await fetchPlanWithVersion(user.id, serviceClient, {
     gistUrl:        settings?.gist_url,
     legacyPlanJson: settings?.plan_json as Plan | null,
   })
@@ -95,7 +96,9 @@ export async function POST(req: NextRequest) {
   // by the optional reshape decision. Save the result-embedded plan now and
   // return it so the client reflects it immediately (goal ladder + debrief).
   const planWithResult = embedRaceResult(plan, raceResult, raceWeekN)
-  await savePlanForUser(user.id, planWithResult, serviceClient)
+  await savePlanForUser(user.id, planWithResult, serviceClient, planVersion !== null
+      ? { expect_version: planVersion }
+      : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })
 
   // ── 3. Run rule engine (skipped when the user opted to keep their plan) ────────
   const reshapeOutput = offerReshape ? computePostRaceReshape(plan, raceResult, raceWeekN) : null

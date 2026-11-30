@@ -300,6 +300,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
+| `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
+| `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1994,6 +1996,122 @@ Caught before the commit; the `--section-gap` / `flexShrink` shape.
 first time I claimed them:** the empty-`reason` mutation's anchor did not match, so the suite ran the
 UNMUTATED file and printed `7 passed`; the retry broke the syntax and printed `no tests`. **A
 mutation you predict is not one you ran**, and both failures look exactly like a green run.
+
+### ARCH-ENG-016: one writer, and its concurrency check (B4b step 1, `ADR027-B4B-SAVE-CONCURRENCY`)
+
+`savePlanForUser` (`lib/plan.ts`) is the one plan writer, and from 2026-11-30 it takes a **required**
+`SaveConcurrency` saying what the caller knows about the version it is overwriting.
+
+🔴 **THE RESIDUAL HOTFIX 7 NAMED AND LEFT OPEN:** *"the PLAN write is still last-writer-wins across
+two devices — ARCH-ENG-016's job, not closed here."* Two readers, two writers, one row: the second
+upsert silently discarded the first, and **a lost update leaves no trace**, so the live data cannot
+show its rate. An event is the only way to learn it.
+
+**The version is the stored `updated_at`, not a new column.** `plans` has five columns and none is a
+version; adding one is DDL, which cannot run from this machine, so the check would have waited on a
+hand-over. `updated_at` is already written by the one writer on every save. ⚠️ **What that costs,
+stated:** the value comes from the CALLER's clock, so it is **not monotonic** across devices — fine
+for compare-and-SET, which only tests equality with what was read, but it cannot ORDER two writes;
+and at millisecond precision two saves in the same tick compare equal and the second is missed.
+📐 Measured on 44 live rows: `updated_at` NULL on **0**, all 44 **distinct**, sub-second precision on
+**36 of 44**. The failure mode of a collision is a MISSED conflict, which is today's behaviour — so
+it is never worse.
+
+🔑 **OBSERVE-ONLY, AND THAT IS THE WHOLE SCOPE OF THIS BRICK.** On a mismatch it records
+`plan_save_conflict` and **then writes anyway**. Refusing a save is a runner-facing error state that
+ARCH-ENG-016 does not specify and the **Design Board** owns; the validator twenty lines above logs
+rather than blocks for a reason written there (*"a runner whose reshape fails to persist is worse off
+than a runner holding a plan with a violation in it"*), and that applies with more force here because
+the runner's change is what is at stake. **This brick buys the measurement a refusal decision needs.**
+
+⚠️ **THE ARGUMENT IS REQUIRED, NOT OPTIONAL**, on `decideTrialEmails`'s precedent — *"the dangerous
+default is send, so the compiler makes each call site answer"*. Here the dangerous default is
+**overwrite blindly**, which is what all nineteen sites did. `tsc` named **40** of them (tests
+included) and each one answered.
+
+🔴 **`invalidateAfterPlanWrite` WAS EXTRACTED BY THIS, AND THE EXTRACTION IS THE INTERESTING PART.**
+The probe's success path has already written the row, so it returns early — and that early return
+would have **skipped the weekly-note invalidation and the charity-grant re-anchor on the path that
+now does most of the saving**, silently. A relocation makes correct code wrong without touching it
+(`/build` § 5b). An arm asserts it, and the mutation that removes it goes red.
+
+#### Reach — 10 checked, 12 unchecked, 1 forwarded
+
+| | |
+|---|---|
+| **checked** (compare-and-set) | 5 API routes · `confirm-adjustment` · `revert-adjustment` · 3 operator-script calls |
+| **unchecked** | `DashboardClient` **8** · `lib/plan.ts` **2** · post-race `confirm`/`revert` **2** |
+| **forwarded** | `applyAnsweredProposal` — it does not read the plan, its caller does, so it must not decide |
+
+🔻 **The unchecked set is ARCH-ENG-016's remaining work list, ratcheted:** it may shrink and may not
+grow. The eight in `DashboardClient` are the other half of the principle in as many words — *"the
+browser never writes `plan_json`"* — and each is a different runner flow behind its own future route.
+⚠️ **They cannot simply pass a version:** the component holds the plan in React state across a
+session, so a version read at mount is stale by save time and would **report a conflict on every
+ordinary save** — worse than no check, because it would bury the real ones. The two in `lib/plan.ts`
+are migrate-on-read, where the absence of a stored row IS the branch condition. 🔴 **And the two
+post-race proposal routes are an exposure, not an oversight:** `confirm` writes
+`reshaped_plan_json` and `revert` writes `original_plan_json`, both snapshotted when the reshape was
+PROPOSED, and neither reads the row it replaces — so a plan the runner changed in between is silently
+overwritten. **The lost update through the front door.** Recording it needs the proposal to carry the
+version it was computed against, which is a schema change. ⚠️ **This paragraph and the `revert`
+route's own comment both said `reshaped_plan_json` for BOTH routes** — copied from the `confirm`
+sibling, and wrong about the one field that names what is being written.
+
+#### What this does not do, of ARCH-ENG-016's five parts
+
+| part | state |
+|---|---|
+| optimistic concurrency | ✅ this brick, observe-only |
+| archive | ✅ already |
+| "the browser never writes `plan_json`" | 🔴 **false** — 8 sites, each its own brick |
+| retire the generate-plan backstop write | 🔻 **38 live firings** (`plan_enrich_server_saved`); it exists because the client may not persist, so it depends on the line above |
+| verify **(L5)** | 🔻 the save validates with `validatePlan`, not `verifyPlan`. Switching is the B3 cut-over, blocked on the founder's sign-off of the 10 held rules |
+
+🥇 **SEVEN SOURCE-ASSERTION TESTS CAUGHT THIS CHANGE, EVERY ONE THROUGH A WORKING VACUITY GUARD.**
+`planRouteClient.test.ts` keys its population on the read helper's NAME, so moving three routes onto
+`fetchPlanWithVersion` took it **4 → 1** — and its own arm fired, saying *"no route calls
+`fetchPlanForUser`; has it been renamed?"*. **That is hotfix 7's recorded hazard arriving on the READ
+side** (`CLIENT_ACCEPTING_HELPERS` keys on a route naming `savePlanForUser`); unfixed it would have
+dropped three plan-fetching routes out of the service-client check in silence. The others:
+`raceResultWriteBoundary`'s `at()` refuses a needle it cannot find rather than returning `-1`,
+`benchmarkCheck`'s `toHaveBeenCalled` caught a stale mock, `planReadOwner` pins the read's exact
+shape, and three markup tests pin the exact call text — which is why they noticed a fourth argument.
+
+#### 🔴 Code review: six findings, every one a STATEMENT
+
+No defect in the runtime path — the probe, the extraction and the reach counts all verified. All six
+were things I had written:
+
+1. **`revert` writes `original_plan_json`, not `reshaped_plan_json`** — copied from its sibling, and
+   it propagated into this contract. The one field that names what is being written.
+2. **The repair script's comment claimed the version "closes that window".** It does not: the probe
+   is observe-only and falls through to the upsert, so an operator repair still overwrites a
+   concurrent save. What the version buys is that the overwrite is no longer silent.
+3. 🔴 **The precision measurement was wrong in both halves.** I wrote "36 of 44 carry sub-second
+   precision, the other 8 landed on an exact second". Re-measured: **44 of 44 carry a fractional
+   second, 0 on an exact second** (histogram {1:1, 2:7, 3:35, 6:1}). My test was `/\.\d{3,}/` —
+   three or more PRINTED digits — and I read trailing-zero trimming as absent precision.
+   **It understated it a thousandfold, in the paragraph whose only job is to bound collision risk.**
+   A regex over a printed representation is not a measurement of precision.
+4. **Two routes' `unchecked` fallback named "migrate-on-read or first write"** — neither exists on a
+   path that 404s when the read returns no plan. The reason now says it is unreachable and why.
+5. **`plan_save_conflict` was in no contract.** Added to `docs/contracts/api/ops-events.md` with its
+   detail shape, its observe-only reason, the reach caveat, and a cookbook query — *the whole
+   deliverable is a measurement someone must later read from there.*
+6. **The latency gate's population excluded the new hot path.** Its arms only exercised `unchecked`,
+   so the round-trip budget was unasserted on the path 10 of 23 sites now take. 📐 Bounded both ways:
+   a MATCH costs **no extra trip** (depth 3, the conditional update replaces the upsert) and a
+   CONFLICT costs **5** (probe + re-read + upsert). ⚠️ **And the first arm I wrote for it measured
+   the wrong path**: the fixture could not produce a version match, so it reported 5 where it
+   expected 3. **A fixture that cannot produce the case is not measuring it.**
+
+📐 **Falsified, five mutations, each on its own arm:** skip the post-write steps on the early return ·
+treat "no row" as a conflict · refuse instead of writing · disable the probe · let a probe failure
+swallow the save. ⚠️ **And the reach sweep's first cut had the defect it exists to catch:** it read
+`savePlanForUser(` only, so the four proposal routes were **invisible** — they hand their decision to
+`applyAnsweredProposal`, which forwards it. I asserted those four as direct sites and the arm failed.
+**A check whose population excludes the cases at risk**, in the sweep written to measure reach.
 
 ### L5: the independent verifier (B3 step 2)
 

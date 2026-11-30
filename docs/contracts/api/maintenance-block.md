@@ -139,3 +139,15 @@ rather than inheriting a platform default that has changed twice. The reasoning,
 durations and the client-side `AbortSignal` timeout are owned by
 **`docs/contracts/api/ai-route-duration.md`** and are referenced, never restated here: fourteen
 copies of one number is how the number drifts (`OPS-FN-DURATION-01`, 2026-11-08).
+
+## Concurrency (ARCH-ENG-016, 2026-11-30)
+
+This route reads the plan's **version** (the stored `updated_at`) with the plan itself and passes it
+to `savePlanForUser` as `{ expect_version }`, so the write is a **compare-and-set**: it lands only if
+the row is still the one the route read.
+
+⚠️ **OBSERVE-ONLY. A mismatch does not change the response.** The writer records a
+`plan_save_conflict` ops event and then writes anyway — refusing a save is a runner-facing error
+state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
+decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
+trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.

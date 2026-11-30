@@ -6,6 +6,69 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — ADR027-B4B-SAVE-CONCURRENCY: a lost update leaves no trace, so the first job is leaving one
+
+B4b is `adapt`, and ADR-027 says its first step is B7 brought forward: one server writer with a
+concurrency check. The writer already existed. The check did not.
+
+Hotfix 7 named this and left it open, in these words: *the PLAN write is still last-writer-wins
+across two devices.* Two readers, two writers, one row — the second upsert silently discards the
+first. **And a lost update leaves no trace.** You cannot ask the data how often it happens, because
+the evidence is precisely what got overwritten. That is the whole argument for building the detector
+before building the refusal.
+
+**The version is a timestamp, not a new column.** `plans` has five columns and none of them is a
+version. Adding one is DDL, which cannot run from this machine, so a column would have made this
+whole thing wait on a hand-over. `updated_at` is already written by the one writer on every save, so
+compare-and-set on it works today. What that costs, said out loud rather than discovered later: the
+value comes from the caller's clock, so it cannot be used to *order* two writes — only to test
+equality with what was read — and two saves inside the same millisecond would compare equal and the
+second would go undetected. Measured on the 44 live rows: never null, all 44 distinct, sub-second
+precision on 36 of them. A collision's failure mode is a *missed* conflict, which is exactly today's
+behaviour, so it is never worse.
+
+**It records and then writes anyway, and that is the whole scope of the brick.** Refusing a save is a
+runner-facing error state. ARCH-ENG-016 doesn't specify what the runner sees, and that belongs to the
+Design Board. The validator twenty lines above this code logs rather than blocks, and the reason is
+written right there: a runner whose reshape fails to persist is worse off than one holding a plan
+with a violation in it. That applies with more force here, because what's at stake is the runner's
+own change. So this buys the measurement a refusal decision needs. It does not make the decision.
+
+**The argument is required, not optional.** We have a precedent in this repo for exactly this: the
+trial-email decision takes a required access argument "because the dangerous default is *send* — the
+compiler makes each call site answer." Here the dangerous default is *overwrite blindly*, which is
+what all nineteen call sites did. The compiler named forty of them, tests included, and each one
+answered.
+
+**The interesting part was what the check forced out of the function.** On a version match, the
+conditional update has already written the row, so the function returns early. That early return
+would have skipped the weekly-note invalidation and the charity-grant re-anchor — on the path that
+now does most of the saving, silently, with a green suite. Those two steps were correct where they
+were and would have become unreachable without being touched. They're extracted now, called from
+both branches, with an arm that goes red if the early return stops calling them.
+
+**Reach: ten checked, twelve not, one forwarded.** The twelve are the work list and they're ratcheted
+so they can shrink and not grow. Eight are in the dashboard, which is ARCH-ENG-016's other half in as
+many words — *the browser never writes plan_json*. They can't simply pass a version either: the
+component holds the plan in React state across a session, so a version read at mount is stale by save
+time and would report a conflict on every ordinary save. That's worse than no check, because it would
+bury the real ones.
+
+And two are a genuine exposure rather than an oversight. The post-race confirm and revert routes
+write a plan that was computed when the reshape was *proposed*, and they never read the row they're
+replacing. So a plan the runner changed in between is silently overwritten. That's the lost update
+arriving through the front door rather than from a second device.
+
+**Two measurement mistakes of my own, both in the sweep.** My first census counted occurrences of
+`expect_version` and `unchecked` per file and reported nine and nine — wrong both ways, because the
+five routes pass a ternary holding both and the function's own parameter declaration matched the call
+pattern. A count of occurrences is not a count of call sites. Then the sweep itself read
+`savePlanForUser(` only, so the four proposal routes were invisible to it: they hand their decision
+to a shared writer that forwards it. I asserted those four as direct sites, and the arm failed. A
+check whose population excludes the cases at risk — in the sweep written to measure reach.
+
+---
+
 ## 2026-11-30 — SCORECARD-UNGATED-01: the ratchet was red for eight days, and the red line was a second copy
 
 Founder: "Yes gate it." So the scorecard runs in CI now. The interesting part is what gating it

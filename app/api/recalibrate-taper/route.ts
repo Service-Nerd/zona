@@ -42,6 +42,8 @@ export async function POST(req: NextRequest) {
 
   // Load plan
   const planRes = await readPlanJson(serviceSupabase, user.id)
+  // ARCH-ENG-016 — the version read with the plan is the one being replaced.
+  const planVersion = planRes.version
 
   // PLANS-SINGLE-NOT-MAYBE-01 — a failed READ is not "no plan": answering that would be false.
   if (planRes.error) return NextResponse.json({ error: 'Could not load your plan' }, { status: 500 })
@@ -127,7 +129,13 @@ export async function POST(req: NextRequest) {
   }
 
   // Save the recalibrated plan (savePlanForUser archives to plan_archive automatically)
-  await savePlanForUser(user.id, result.plan!, serviceSupabase)
+  await savePlanForUser(user.id, result.plan!, serviceSupabase, planVersion !== null
+      ? { expect_version: planVersion }
+      // ⚠️ UNREACHABLE, and the reason says so rather than describing a case that cannot arise.
+      // This route reads via `readPlanJson` and refuses with a 404 when there is no plan, so it
+      // never reaches a save without a version. The first version of this line said "migrate-on-read
+      // or first write" — neither of which exists on this path.
+      : { unchecked: 'unreachable: this route 404s when readPlanJson returns no plan, so a save without a version cannot happen here' })
 
   return NextResponse.json({
     recalibrated:     true,

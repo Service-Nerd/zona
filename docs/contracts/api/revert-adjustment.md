@@ -87,3 +87,15 @@ of the week was rewritten, undoing changes made since.
 ## Week coordinate — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 A row whose `week_n` no week of the live plan carries is **resolved without a save**: `200 { plan, reason: 'week_not_found' }`, the row marked `reverted` and then the Me flag cleared, the plan NOT written, and `adjustment_week_not_found` recorded (with any write error). It used to save the unchanged plan as well. "Reverted" claims the change is not in the plan, which is true when no week carries it; confirm REFUSES the same row because "confirmed" would claim the opposite. Refusing both would strand a pending row: `adjust-plan` re-serves a pending row before it runs the engine. The week is resolved by `findWeekByN`. ⚠️ The four rows misplaced before the fix still name a real (wrong) week, so a revert of one of them applies `sessions_before` to that wrong week: `docs/runbooks/adjust-week-coord-repair.md`. The owner is `lib/plan/weekResolution.ts` (`getCurrentWeekN`, `weekNAt`, `findWeekByN`, `weekIndexOfN`, `lastWeekN`; `getCurrentWeekOrdinal` for display only), and `lib/plan/weekCoordinate.test.ts` fails the build on a position written as a key (ARCH-ENG-015).
+
+## Concurrency (ARCH-ENG-016, 2026-11-30)
+
+This route reads the plan's **version** (the stored `updated_at`) with the plan itself and passes it
+to `savePlanForUser` as `{ expect_version }`, so the write is a **compare-and-set**: it lands only if
+the row is still the one the route read.
+
+⚠️ **OBSERVE-ONLY. A mismatch does not change the response.** The writer records a
+`plan_save_conflict` ops event and then writes anyway — refusing a save is a runner-facing error
+state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
+decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
+trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.

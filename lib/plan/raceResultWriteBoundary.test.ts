@@ -48,7 +48,9 @@ describe('§74 — the write is unconditional', () => {
   it('nothing returns between fetching the plan and saving the result', () => {
     // Except the "no plan found" guard, which is the one legitimate early exit:
     // there is nothing to embed the result into.
-    const between = src.slice(at('await fetchPlanForUser('), at('await savePlanForUser('))
+    // ⚠️ `fetchPlanWithVersion` since ADR-027 B4b. The `at()` helper REFUSES a needle it cannot
+    // find rather than returning -1 and asserting nothing, which is what caught the rename.
+    const between = src.slice(at('await fetchPlanWithVersion('), at('await savePlanForUser('))
     const returns = between.match(/return NextResponse\.json\([^)]*/g) ?? []
     expect(returns.length, `unexpected early return before the write: ${returns.join(' | ')}`).toBe(1)
     expect(returns[0]).toContain('No plan found')

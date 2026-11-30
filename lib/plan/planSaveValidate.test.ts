@@ -70,12 +70,12 @@ describe('SAVE-VALIDATE-01 — savePlanForUser validates before it persists', ()
     // week-on-week increase blows through §2's ramp cap.
     const broken = JSON.parse(JSON.stringify(plan)) as Plan
     for (const w of broken.weeks) w.weekly_km = (w.weekly_km ?? 0) * (w.n % 2 === 0 ? 4 : 1)
-    await expect(savePlanForUser('u1', broken, stubSupabase())).rejects.toThrow(/invalid plan/i)
+    await expect(savePlanForUser('u1', broken, stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })).rejects.toThrow(/invalid plan/i)
   })
 
   it('3. a VALID plan saves untouched — the guard must never block a good save', async () => {
     const plan = generateRulePlan(BASE, 'paid', PINNED_PLAN_START_0921)
-    await expect(savePlanForUser('u1', plan, stubSupabase())).resolves.toBeUndefined()
+    await expect(savePlanForUser('u1', plan, stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })).resolves.toBeUndefined()
   })
 
   it('4. a legacy plan with no generator_input is SKIPPED, not guessed at', async () => {
@@ -85,14 +85,14 @@ describe('SAVE-VALIDATE-01 — savePlanForUser validates before it persists', ()
     delete (legacy.meta as unknown as Record<string, unknown>).generator_input
     // Same broken plan as case 2. Without the input there is nothing to validate
     // against, so it saves — stated as behaviour, not hidden as an accident.
-    await expect(savePlanForUser('u1', legacy, stubSupabase())).resolves.toBeUndefined()
+    await expect(savePlanForUser('u1', legacy, stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })).resolves.toBeUndefined()
   })
 
   it('5. an empty-weeks plan is skipped rather than validated into a false error', async () => {
     const plan = generateRulePlan(BASE, 'paid', PINNED_PLAN_START_0921)
     const empty = JSON.parse(JSON.stringify(plan)) as Plan
     empty.weeks = []
-    await expect(savePlanForUser('u1', empty, stubSupabase())).resolves.toBeUndefined()
+    await expect(savePlanForUser('u1', empty, stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })).resolves.toBeUndefined()
   })
 })
 
@@ -102,7 +102,7 @@ describe('SCHEMA-LIVE-01 — the canonical schema runs on the live save path', (
 
   it('6. a conforming plan records NO drift event', async () => {
     const spy = vi.spyOn(ops, 'recordOpsEvent').mockResolvedValue(undefined)
-    await savePlanForUser('u1', generateRulePlan(BASE, 'paid', PINNED_PLAN_START_0921), stubSupabase())
+    await savePlanForUser('u1', generateRulePlan(BASE, 'paid', PINNED_PLAN_START_0921), stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(spy.mock.calls.filter(c => c[0] === 'plan_schema_drift')).toHaveLength(0)
   })
 
@@ -115,7 +115,7 @@ describe('SCHEMA-LIVE-01 — the canonical schema runs on the live save path', (
     const plan = JSON.parse(JSON.stringify(generateRulePlan(BASE, 'paid', PINNED_PLAN_START_0921)))
     delete (plan.meta as Record<string, unknown>).generator_input  // skip the validatePlan arm
     plan.weeks[0].sessions.tue = { type: 'not_a_session_type', label: 7, detail: null }
-    await expect(savePlanForUser('u1', plan, stubSupabase())).resolves.toBeUndefined()
+    await expect(savePlanForUser('u1', plan, stubSupabase(), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })).resolves.toBeUndefined()
     const drift = spy.mock.calls.filter(c => c[0] === 'plan_schema_drift')
     expect(drift).toHaveLength(1)
     expect((drift[0][1] as { issues: number }).issues).toBeGreaterThan(0)

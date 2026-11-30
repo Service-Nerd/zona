@@ -29,6 +29,18 @@ export type OpsEventKind =
   // persist is a worse outcome than a plan with a violation in it, and the
   // daily audit still sweeps. This makes the 24-hour window minutes instead.
   | 'plan_save_invalid'
+  // ARCH-ENG-016 (2026-11-30, B4b step 1) — a plan save found the stored version was not the one
+  // the caller read, so another write landed in between. The classic lost update.
+  //
+  // ⚠️ OBSERVE-ONLY, AND THE WRITE STILL GOES THROUGH. Refusing a save is a runner-facing error
+  // state, which ARCH-ENG-016 does not specify and which the Design Board owns. So this records and
+  // proceeds, exactly as `plan_save_invalid` above logs rather than blocks and for the same stated
+  // reason: a runner whose change fails to persist is worse off than one whose change raced. The
+  // event is the measurement that a refusal decision needs; behaviour is unchanged until it is made.
+  //
+  // 🔑 Hotfix 7 left this as its named residual: "the PLAN write is still last-writer-wins across
+  // two devices -- ARCH-ENG-016's job, not closed here."
+  | 'plan_save_conflict'
   // SCHEMA-LIVE-01 (2026-09-19) — a saved plan did not match the canonical
   // Zod schema `types/plan.ts` and `lib/plan/schema.ts` jointly declare.
   //

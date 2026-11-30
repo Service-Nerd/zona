@@ -30,7 +30,10 @@ function client(result: { data: unknown; error: { message: string } | null }) {
 describe('readPlanJson — the one owner', () => {
   it('a runner with no plan is null with NO error (maybeSingle, not single)', async () => {
     const { sb, calls } = client({ data: null, error: null })
-    expect(await readPlanJson(sb, 'u1')).toEqual({ plan: null, error: null })
+    // ⚠️ `version` is part of the shape since ADR-027 B4b: the stored `updated_at`, for
+    // ARCH-ENG-016's compare-and-set. A runner with no row has no version either, and `null`
+    // here is the ONLY honest value — absence must not be written as a value.
+    expect(await readPlanJson(sb, 'u1')).toEqual({ plan: null, version: null, error: null })
     expect(calls).toContain('maybeSingle')
     expect(calls).not.toContain('single')
   })
@@ -41,7 +44,7 @@ describe('readPlanJson — the one owner', () => {
   })
   it('a database error is an ERROR, not "no plan"', async () => {
     const { sb } = client({ data: null, error: { message: 'connection reset' } })
-    expect(await readPlanJson(sb, 'u1')).toEqual({ plan: null, error: 'connection reset' })
+    expect(await readPlanJson(sb, 'u1')).toEqual({ plan: null, version: null, error: 'connection reset' })
   })
 })
 

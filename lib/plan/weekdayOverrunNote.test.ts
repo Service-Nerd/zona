@@ -255,7 +255,7 @@ describe('review round 2', () => {
       maybeSingle: () => Promise.resolve({ data: null }), insert: () => Promise.resolve({ error: null }),
       upsert: (row: { plan_json: Plan }) => { saved = row.plan_json; return Promise.resolve({ error: null }) },
       then: (r: (v: unknown) => unknown) => r({ data: [], error: null }) }
-    await savePlanForUser('u1', p, { from: () => b } as any)
+    await savePlanForUser('u1', p, { from: () => b } as any, { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     const stored = (x: { n: number; d: string }) => ((saved as unknown as Plan).weeks.find(w => w.n === x.n)!.sessions as any)[x.d]
     expect(stored(noted).weekday_overrun_note, 'the missing note is written in what is stored').toBeTruthy()
     expect(stored(fits).weekday_overrun_note, 'the stale note is cleared in what is stored').toBeUndefined()

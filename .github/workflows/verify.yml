@@ -119,12 +119,14 @@ jobs:
   #     it is the PARALLEL time, not the work. On a 2-4 vCPU runner wall clock tracks the CPU
   #     SUM, not the slowest step, so multiplying 170s by CI-TIMEOUT-01's ~3.5x isolation
   #     ratio is not a sound estimate and the "~10 minutes" first written here was wrong.
-  #     🔑 READ THE FIRST RUN'S DURATION AND TIGHTEN THIS CAP TO IT. 45 is deliberate
-  #     headroom for an unmeasured cost, and it is too loose to be a good gate: a hang will
-  #     look like slowness for three quarters of an hour until someone replaces it with the
-  #     measured number. Either way it does not belong inside the verify job, whose last
-  #     green run was 22m08s against a 35-minute cap — this file's own comment says a
-  #     timeout that fires is indistinguishable from a real failure.
+  #     📐 MEASURED ON THE FIRST RUN: 8m05s (run 46411910535, 11:43:26 -> 11:51:31 UTC), so the
+  #     45-minute placeholder is replaced by this number plus headroom. ⚠️ It lands close to
+  #     the 10 minutes first guessed, and the guess was still unsound — a figure that happens
+  #     to be near the right one is not a measurement, and the reasoning behind it (parallel
+  #     wall clock x an isolation ratio) would have been wrong by a lot on a different step mix.
+  #     Either way it does not belong inside the verify job, whose last green run was 22m08s
+  #     against a 35-minute cap — this file's own comment says a timeout that fires is
+  #     indistinguishable from a real failure.
   # (2) EARLY EXIT: `verify:ci` is an `&&` chain. CI-CHAIN-OWNER-01 records nine days of
   #     red main during which the chain stopped at its first failure, so most of what it
   #     exists to check never ran. A parallel job is immune to that: the scorecard runs
@@ -139,8 +141,9 @@ jobs:
   # is deliberate at ~170s; the pre-push hook already costs ~3 minutes.
   scorecard:
     runs-on: ubuntu-latest
-    # ⚠️ UNMEASURED ON A RUNNER — see the note above. 45 is headroom, not an estimate.
-    timeout-minutes: 45
+    # 📐 8m05s measured on the first run (see the note above). 20 is ~2.5x headroom: enough for
+    # a loaded runner, tight enough that a hang is distinguishable from slowness.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

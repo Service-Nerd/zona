@@ -53,7 +53,7 @@
 // that touches Supabase or `new Date()` does not belong under `lib/plan/`.**
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { savePlanForUser } from '@/lib/plan'
+import { savePlanForUser, type SaveConcurrency } from '@/lib/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { Plan } from '@/types/plan'
 
@@ -90,6 +90,12 @@ export type ApplyOutcome =
   | { ok: false; reason: 'save_failed'; message: string }
 
 export interface ApplyAnsweredProposalArgs {
+  /**
+   * ARCH-ENG-016 — what this route knows about the version of the `plans` row it is overwriting.
+   * Threaded rather than decided here: this module does not read the plan, its CALLER does, so
+   * only the caller can say whether it holds the version it is about to replace.
+   */
+  concurrency: SaveConcurrency
   userId: string
   /** Names the API route, for the ops detail. Matches the `route` tag the siblings already use. */
   route: string
@@ -134,7 +140,7 @@ export async function applyAnsweredProposal(
 
   // ── 1. The plan. Save FIRST, and a failure stops everything (ADJUST-STATUS-WITHOUT-SAVE-01).
   try {
-    await savePlanForUser(userId, plan, db)
+    await savePlanForUser(userId, plan, db, args.concurrency)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     await recordOpsEvent('plan_save_failed', { route, ...detail, message }, userId)

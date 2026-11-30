@@ -41,7 +41,10 @@ describe('the consent frame (shared by the run and strength screens)', () => {
 describe('the run journey lands on Plan with a readback', () => {
   it('🔴 acceptModify sets the readback only AFTER the save lands', () => {
     const body = fn('async function acceptModify')
-    const save = body.indexOf('await savePlanForUser(user.id, pending.next, supabase)')
+    // ⚠️ The call carries a FOURTH argument since ADR-027 B4b (`BROWSER_WRITE`, ARCH-ENG-016's
+    // required concurrency decision). Pinning the exact text is why this arm caught it rather than
+    // passing on a call that no longer exists.
+    const save = body.indexOf('await savePlanForUser(user.id, pending.next, supabase, BROWSER_WRITE)')
     const read = body.indexOf('setPlanReadback(runPlanReadback(')
     expect(save).toBeGreaterThan(-1)
     expect(read).toBeGreaterThan(save)

@@ -125,6 +125,47 @@ nobody generates is a plan no sweep can judge.
 engine reads, so adding it to `cohortGrid` moves that grid's row count and every `cohort:shape`
 baseline keyed on it.
 
+### 🔲 `BROWSER-PLAN-WRITES-01` — the browser writes `plan_json` from eight places, against ARCH-ENG-016 *(filed 2026-11-30)* ⚙️ **NO BOARD** to move them · 🧭 **DESIGN BOARD** for any new error state
+
+**ARCH-ENG-016 reads:** *"One writer, on the server. ... **The browser never writes `plan_json`**."*
+It does. `app/dashboard/DashboardClient.tsx` calls `savePlanForUser` **eight times**, measured by the
+reach sweep in `lib/planSaveConcurrencyReach.test.ts`, which ratchets the count so it cannot grow.
+
+📐 **Each is a different runner flow** — enrichment landing, accepting a pending adjustment, a
+benchmark update, the foundation decision — so each is its own route and its own piece of work.
+
+🔴 **AND THEY CANNOT SIMPLY PASS A VERSION, which is the part that makes this a move and not a
+parameter.** The component holds the plan in React state across a session, so a version read at
+mount is stale by the time a save fires: a compare-and-set there would **report a conflict on every
+ordinary save**. That is worse than no check, because it would bury the real ones. Carrying the
+version in state beside the plan is exactly what moving these behind a route makes unnecessary, so
+it waits for that rather than being built twice.
+
+⚠️ **Blocks the retirement of the generate-plan backstop write**, which ARCH-ENG-016 says it
+supersedes: that write exists because the client might not persist the enriched plan, and it has
+**38 live firings** (`plan_enrich_server_saved`). It cannot go until the client write does.
+
+**Scope:** one route per flow, each returning the saved plan's new version. 🧭 A route that can
+refuse needs a runner-facing state, which is the Design Board's — but only once refusing is the
+decision, which `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make.
+
+### 🔲 `POSTRACE-PROPOSAL-VERSION-01` — a post-race reshape overwrites the plan it was not computed from *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class; schema change)
+
+📐 **`app/api/post-race-reshape/confirm/route.ts` and `.../revert/route.ts` write
+`post_race_reshapes.reshaped_plan_json` — a plan computed and stored when the reshape was PROPOSED —
+and never read the `plans` row they replace.** So a plan the runner changed between the proposal and
+the answer is silently overwritten.
+
+🔑 **This is the lost update arriving through the front door**, not from two devices: one of the two
+writers is the runner's own earlier self. `ADR027-B4B-SAVE-CONCURRENCY` gave every other server path
+a compare-and-set; these two are the only ones that **cannot have one**, because the version they
+would need to expect was never recorded.
+
+**Scope:** `post_race_reshapes` carries the version its `reshaped_plan_json` was computed against,
+and the confirm/revert routes pass it. A schema change, hence its own item. ⚠️ **Measure the live
+exposure first** — 7 lifetime proposal resolutions in 7 months, so this is latent and the fix should
+not cost more than the risk.
+
 ### 🔲 `SCORECARD-ENVELOPE-SECOND-COPY-01` — the scorecard keeps its own copy of the envelope's seven figures *(filed 2026-11-30)* ⚙️ **NO BOARD** (tooling)
 
 **The residual of `SCORECARD-UNGATED-01`, and its actual cause.** `scorecardBaseline.json` holds

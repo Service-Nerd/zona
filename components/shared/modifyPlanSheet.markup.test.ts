@@ -34,7 +34,11 @@ describe('P-02 — the save path is the single writer', () => {
     // on a correct change while catching nothing extra.
     const i  = DASH.indexOf('async function acceptModify')
     const fn = DASH.slice(i, i + 1600)
-    expect(fn).toMatch(/await savePlanForUser\(user\.id, [A-Za-z.]+, supabase\)/)
+    // ⚠️ A FOURTH ARGUMENT since ADR-027 B4b — ARCH-ENG-016's required concurrency decision,
+    // `BROWSER_WRITE` here because the browser still writes `plan_json`. Matched rather than
+    // loosened to `.*`: the point of this arm is that the save goes through the ONE writer with
+    // the arguments it actually takes, and a wildcard would stop noticing the next change.
+    expect(fn).toMatch(/await savePlanForUser\(user\.id, [A-Za-z.]+, supabase, BROWSER_WRITE\)/)
     expect(fn).not.toMatch(/from\('plans'\)|plan_json/)
     // 🔴 And the second write — the queued enrichment — must go through it too. That is
     // the write the two-writer race was losing.

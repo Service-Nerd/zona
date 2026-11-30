@@ -38,8 +38,19 @@ function routeFiles(dir = 'app/api', out: string[] = []): string[] {
   return out
 }
 
+/**
+ * 🔴 BOTH READ HELPERS, AND THE SECOND ONE IS HERE BECAUSE THIS TEST CAUGHT ITS OWN BLIND SPOT.
+ * `ADR027-B4B-SAVE-CONCURRENCY` added `fetchPlanWithVersion` — the same read, returning the row's
+ * version beside the plan — and moved three routes onto it. Keyed on one name, this population went
+ * **4 → 1** and three plan-fetching routes left the check in silence. ✅ **The vacuity arm below
+ * fired, and its message already asked the right question: *"has it been renamed?"*** — written by
+ * someone who knew a register keyed on a NAME is a register one rename from being empty.
+ * ⚠️ Not an alternation inside one pattern by accident: both names must be matched for the SAME
+ * reason the arm exists, and a third read helper has to be added here or this count drops again.
+ */
+const PLAN_READ_HELPER = /\b(fetchPlanForUser|fetchPlanWithVersion)\s*\(/
 const PLAN_FETCHERS = routeFiles().filter(f =>
-  /\bfetchPlanForUser\s*\(/.test(readFileSync(f, 'utf8')))
+  PLAN_READ_HELPER.test(readFileSync(f, 'utf8')))
 
 /**
  * 🔴 THE WRITE HALF, ADDED 2026-10-13 (`ADJUST-PLAN-SAVE-CLIENT-01`).
@@ -95,7 +106,8 @@ const PLAN_SAVERS = routeFiles().filter(f => {
 
 describe('plan-fetching routes use the service client', () => {
   it('there ARE such routes — otherwise the assertion below is vacuous', () => {
-    expect(PLAN_FETCHERS.length, 'no route calls fetchPlanForUser; has it been renamed?')
+    expect(PLAN_FETCHERS.length,
+      'no route calls fetchPlanForUser or fetchPlanWithVersion; has a read helper been renamed again?')
       .toBeGreaterThanOrEqual(4)
   })
 
@@ -113,15 +125,15 @@ describe('plan-fetching routes use the service client', () => {
     ).toBe(false)
   })
 
-  it.each(PLAN_FETCHERS)('%s passes the service client INTO fetchPlanForUser', file => {
+  it.each(PLAN_FETCHERS)('%s passes the service client INTO the read helper', file => {
     const src = readFileSync(file, 'utf8')
     // Whatever identifier it passes must be assigned from a service-client call,
     // not from a bare `createClient()`.
-    const passed = src.match(/fetchPlanForUser\(\s*[^,]+,\s*([A-Za-z_$][\w$]*)/)?.[1]
-    expect(passed, `${file}: could not read the client argument to fetchPlanForUser`).toBeTruthy()
+    const passed = src.match(/(?:fetchPlanForUser|fetchPlanWithVersion)\(\s*[^,]+,\s*([A-Za-z_$][\w$]*)/)?.[1]
+    expect(passed, `${file}: could not read the client argument to the plan read helper`).toBeTruthy()
     const assignment = new RegExp(`(const|let)\\s+${passed}\\s*=\\s*createServiceClient\\(`)
     expect(assignment.test(src),
-      `${file}: fetchPlanForUser receives \`${passed}\`, which is not assigned from createServiceClient`,
+      `${file}: the plan read helper receives \`${passed}\`, which is not assigned from createServiceClient`,
     ).toBe(true)
   })
 })

@@ -65,3 +65,15 @@ of 94 Supabase warnings in a day. **A database error now answers `500 { error: '
 ## Week coordinate — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 The current week is `getCurrentWeekN` (`week.n`), the coordinate the taper phase's `start_week` is in. `computeTaperRecalibration` reads the pre-taper anchor as the week keyed `start_week - 1` and reports `weeksModified` as `week.n` values; the race week is the plan's last array entry. Before this, a plan with foundation weeks passed the entry check a foundation block's length early and anchored on the wrong week. The client gate in `DashboardClient` uses the same owner. Shapes unchanged. The owner is `lib/plan/weekResolution.ts` (`getCurrentWeekN`, `weekNAt`, `findWeekByN`, `weekIndexOfN`, `lastWeekN`; `getCurrentWeekOrdinal` for display only), and `lib/plan/weekCoordinate.test.ts` fails the build on a position written as a key (ARCH-ENG-015).
+
+## Concurrency (ARCH-ENG-016, 2026-11-30)
+
+This route reads the plan's **version** (the stored `updated_at`) with the plan itself and passes it
+to `savePlanForUser` as `{ expect_version }`, so the write is a **compare-and-set**: it lands only if
+the row is still the one the route read.
+
+⚠️ **OBSERVE-ONLY. A mismatch does not change the response.** The writer records a
+`plan_save_conflict` ops event and then writes anyway — refusing a save is a runner-facing error
+state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
+decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
+trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.

@@ -116,3 +116,28 @@ for the filter on the line below it.
 
 Nothing has run on a device. The `reshape_available: false` branch has no production sample: it
 needs a runner whose race is the final week of their plan.
+
+## Concurrency (ARCH-ENG-016, 2026-11-30) — the generate path
+
+This route reads the plan's **version** (the stored `updated_at`) with the plan itself and passes it
+to `savePlanForUser` as `{ expect_version }`, so the write is a **compare-and-set**: it lands only if
+the row is still the one the route read.
+
+⚠️ **OBSERVE-ONLY. A mismatch does not change the response.** The writer records a
+`plan_save_conflict` ops event and then writes anyway — refusing a save is a runner-facing error
+state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
+decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
+trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.
+
+### …and the confirm / revert paths
+
+🔻 **This route's confirm and revert paths pass `{ unchecked }` and the reason is an exposure, not an
+oversight.** `confirm` writes `post_race_reshapes.reshaped_plan_json` and `revert` writes
+`original_plan_json`, both snapshotted when the reshape was **proposed**; neither reads the `plans`
+row it replaces. So a plan the runner changed between proposing and answering is silently
+overwritten — **the lost update through the front door**, where one of the two writers is the
+runner's own earlier self.
+
+Recording it needs the proposal row to carry the version its plan was computed against, which is a
+schema change: `POSTRACE-PROPOSAL-VERSION-01`. ⚠️ Latent — 7 lifetime proposal resolutions in 7
+months. The route's own `POST /api/post-race-reshape` read DOES compare-and-set.

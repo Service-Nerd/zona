@@ -63,11 +63,18 @@ export async function POST(req: NextRequest) {
   // `components/` and `lib/` finds ZERO callers of this path. It is live and reachable by API, so
   // it is fixed rather than exempted, and filed as `POSTRACE-REVERT-UNREACHABLE-01`
   // (the `WAITLIST-UNREACHABLE-01` class).
+  // 🔻 ARCH-ENG-016 — NO VERSION IN HAND, AND THE REASON IS ITSELF THE EXPOSURE. The plan written
+  // here is `original_plan_json` — the plan as it was BEFORE the reshape, stored when the reshape
+  // never reads the `plans` row it is about to overwrite. So a plan the runner changed between the
+  // proposal and the answer is silently replaced — which is the lost update, arriving through the
+  // front door rather than from two devices. Recording it needs the proposal to carry the version
+  // it was computed against, which is a schema change and a decision of its own.
   const applied = await applyAnsweredProposal(serviceClient, {
     userId:  user.id,
     route:   'post-race-reshape/revert',
     plan:    row.original_plan_json as Plan,
     proposal: { table: 'post_race_reshapes', id: reshapeId, fromStatus: row.status as string, answer: 'reverted' },
+    concurrency: { unchecked: 'the plan comes from post_race_reshapes.original_plan_json, snapshotted at proposal time; this route never reads the plans row it replaces' },
     clearAdjustmentFlag: false,
   })
   if (!applied.ok) return NextResponse.json({ error: 'Could not save the plan' }, { status: 500 })

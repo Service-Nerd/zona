@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Adjustment is not pending' }, { status: 409 })
   }
 
-  const { plan: planRowPlan, error: planRowError } = await readPlanJson(serviceSupabase, user.id)
+  const { plan: planRowPlan, version: planVersion, error: planRowError } = await readPlanJson(serviceSupabase, user.id)
   // PLANS-SINGLE-NOT-MAYBE-01 — a failed READ is not "no plan": answering that would be false.
   if (planRowError) return NextResponse.json({ error: 'Could not load your plan' }, { status: 500 })
 
@@ -103,6 +103,11 @@ export async function POST(req: NextRequest) {
     route:   'confirm-adjustment',
     plan:    updatedPlan,
     proposal: { table: 'plan_adjustments', id: adjustment_id, fromStatus: adjustment.status, answer: 'confirmed' },
+    // ARCH-ENG-016 — the plan saved below is derived from the row read above, so the version
+    // read with it is exactly the one being replaced. A real compare-and-set.
+    concurrency: planVersion !== null
+      ? { expect_version: planVersion }
+      : { unchecked: 'readPlanJson returned a plan with no version, which cannot happen for an existing row' },
     clearAdjustmentFlag: true,
     detail:  { week_n: weekN },
   })

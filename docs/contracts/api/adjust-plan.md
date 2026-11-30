@@ -481,3 +481,15 @@ copies of one number is how the number drifts (`OPS-FN-DURATION-01`, 2026-11-08)
 ## Week coordinate — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 `weekN` is the current week's **`week.n`** (`getCurrentWeekN`), not `getCurrentWeekIndex + 1`. It scopes the `plan_adjustments` count, is stored as the row's `week_n`, and is the week the engine reads AND writes (it now looks the week up by `n`, never `plan.weeks[weekN - 1]`). The engine's `totalWeeks` is the final week's `n`, so taper protection counts weeks remaining in one coordinate. Before this, on a plan with foundation weeks (`n <= 0`), the row and the write landed a foundation block's length LATER than the runner's week. No change for a plan whose `n` equals its position (byte-identical over 1,040 cases). Request and response shapes unchanged. The owner is `lib/plan/weekResolution.ts` (`getCurrentWeekN`, `weekNAt`, `findWeekByN`, `weekIndexOfN`, `lastWeekN`; `getCurrentWeekOrdinal` for display only), and `lib/plan/weekCoordinate.test.ts` fails the build on a position written as a key (ARCH-ENG-015).
+
+## Concurrency (ARCH-ENG-016, 2026-11-30)
+
+This route reads the plan's **version** (the stored `updated_at`) with the plan itself and passes it
+to `savePlanForUser` as `{ expect_version }`, so the write is a **compare-and-set**: it lands only if
+the row is still the one the route read.
+
+⚠️ **OBSERVE-ONLY. A mismatch does not change the response.** The writer records a
+`plan_save_conflict` ops event and then writes anyway — refusing a save is a runner-facing error
+state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
+decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
+trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.

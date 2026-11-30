@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { enforceAiRateLimit } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
-import { fetchPlanForUser, savePlanForUser } from '@/lib/plan'
+import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
 import { generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent } from '@/lib/plan/maintenance'
 import { enrichMaintenanceBlock } from '@/lib/plan/enrichMaintenance'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
@@ -54,7 +54,8 @@ export async function POST(req: NextRequest) {
     .eq('id', user.id)
     .single()
 
-  const plan = await fetchPlanForUser(user.id, serviceClient, {
+  // ARCH-ENG-016 — read the version with the plan so the save can compare-and-set.
+  const { plan, version: planVersion } = await fetchPlanWithVersion(user.id, serviceClient, {
     gistUrl:        settings?.gist_url,
     legacyPlanJson: settings?.plan_json as Plan | null,
   })
@@ -239,7 +240,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await savePlanForUser(user.id, maintenancePlan, serviceClient)
+    await savePlanForUser(user.id, maintenancePlan, serviceClient, planVersion !== null
+      ? { expect_version: planVersion }
+      : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })
   } catch (err) {
     console.error('[maintenance-block] save failed:', err)
     return NextResponse.json({ error: 'Failed to save plan' }, { status: 500 })

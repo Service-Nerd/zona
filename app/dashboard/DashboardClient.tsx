@@ -54,6 +54,7 @@ import { authedFetch } from '@/lib/supabase/authedFetch'
 // Eighteen hand-written copies lived here and eleven dropped their `{ error }`.
 import { writeUserSettings, updateUserSettings } from '@/lib/supabase/userSettingsWrite'
 import { fetchPlanFromUrl, fetchPlanForUser, savePlanForUser, PlanReadError, DEFAULT_GIST_URL, EMPTY_PLAN, getCurrentWeek, getCurrentWeekIndex, isDatePastWeek, parseLocalDate, readPlanJson } from '@/lib/plan'
+import type { SaveConcurrency } from '@/lib/plan'
 import { resolveEffectiveDay, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
 import { RUN_ANALYSIS_CARD_COLUMNS, type RunAnalysisCardRow } from '@/lib/coaching/runAnalysisColumns'
 import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
@@ -304,6 +305,31 @@ function todayCheckpointLine(plan: Plan | null, now: Date, units: 'km' | 'mi'): 
   if (isCheckpointWeek(plan, now)) return CHECKPOINT_THIS_WEEK_LINE
   const passed = checkpointPassed(plan, now)
   return passed ? checkpointPassedLine(passed.observedKm, passed.raceKm, units) : null
+}
+
+
+/**
+ * 🔻 ARCH-ENG-016's OTHER HALF, DECLARED ONCE RATHER THAN EIGHT TIMES.
+ *
+ * ARCH-ENG-016 reads: "One writer, on the server. ... **The browser never writes `plan_json`**."
+ * It does, from the eight `savePlanForUser` calls in this file. Each is a different runner flow —
+ * enrichment landing, accepting a pending adjustment, a benchmark update, the foundation decision —
+ * and moving each one behind a route is its own piece of work, with its own error state.
+ *
+ * ⚠️ SO THESE SAVES CANNOT COMPARE-AND-SET, AND THE REASON IS NOT "we did not get round to it":
+ * this component holds the plan in React state across a session, so the version it read at mount is
+ * not the version of the row by the time a save fires. **A stale expectation would report a conflict
+ * on every ordinary save** — which is worse than no check, because it would bury the real ones.
+ * Carrying the version in state alongside the plan is exactly what moving these behind a route
+ * makes unnecessary, so it waits for that rather than being built twice.
+ *
+ * 🔑 One constant, so the gap has ONE statement and a grep finds it, rather than eight strings that
+ * can drift into eight different stories about the same thing.
+ */
+const BROWSER_WRITE: SaveConcurrency = {
+  unchecked: 'ARCH-ENG-016: the browser still writes plan_json. This component holds the plan in '
+    + 'React state, so a version read at mount is stale by save time and would false-positive on '
+    + 'every ordinary save. Closes when these move behind a server route.',
 }
 
 export default function DashboardClient() {
@@ -565,7 +591,7 @@ export default function DashboardClient() {
           if (action === 'patch') {
             // Already saved. Write the enriched copy over what they committed.
             const { data: { user } } = await supabase.auth.getUser()
-            if (user) await savePlanForUser(user.id, enriched, supabase)
+            if (user) await savePlanForUser(user.id, enriched, supabase, BROWSER_WRITE)
             setPlan(enriched)
           } else if (action === 'ignore') {
             // Not accepted yet, so the pending accept will carry it — but ONLY because
@@ -605,13 +631,13 @@ export default function DashboardClient() {
         setModifyError('You are signed out. Sign in and try again.'); return
       }
       const before = plan
-      await savePlanForUser(user.id, pending.next, supabase)
+      await savePlanForUser(user.id, pending.next, supabase, BROWSER_WRITE)
       setPlan(pending.next)
       if (before) setPlanReadback(runPlanReadback(before, pending.next, getCurrentWeekIndex(before.weeks), preferredUnits))
       // Anything that arrived mid-save is now safe to write.
       const queued = modifyCoordRef.current.saveCompleted()
       if (queued) {
-        await savePlanForUser(user.id, queued, supabase)
+        await savePlanForUser(user.id, queued, supabase, BROWSER_WRITE)
         setPlan(queued)
       }
       void refreshPlanScopedRows()
@@ -851,7 +877,7 @@ export default function DashboardClient() {
       // This call is deliberately fire-and-forget (the resting-HR save above
       // is the load-bearing write; plan.meta sync is best-effort), so swallow
       // the rejection here rather than re-architect the call shape.
-      savePlanForUser(user.id, updatedPlan as any, supabase).catch((err: unknown) => {
+      savePlanForUser(user.id, updatedPlan as any, supabase, BROWSER_WRITE).catch((err: unknown) => {
         console.error('plan.meta sync failed:', err)
       })
     }
@@ -2468,7 +2494,7 @@ export default function DashboardClient() {
       // not be lost, and a rejected settings write must not take it down with it.
       // Their failure modes are graded separately below, exactly as before.
       const [planWrite, onboardWrite] = await Promise.allSettled([
-        savePlanForUser(user.id, savedPlan, supabase),
+        savePlanForUser(user.id, savedPlan, supabase, BROWSER_WRITE),
         supabase.from('user_settings').upsert(onboardPatch),
       ])
       // The plan write keeps its original semantics: it throws, and the wizard's
@@ -2548,7 +2574,7 @@ export default function DashboardClient() {
         return
       }
 
-      await savePlanForUser(user.id, enrichedPlan, supabase)
+      await savePlanForUser(user.id, enrichedPlan, supabase, BROWSER_WRITE)
       setPlan(enrichedPlan)
     } catch (err) {
       console.error('Failed to persist AI enrichment (plan itself is safe):', err)
@@ -2737,7 +2763,7 @@ export default function DashboardClient() {
     setPlan(next)
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) await savePlanForUser(user.id, next, supabase)
+      if (user) await savePlanForUser(user.id, next, supabase, BROWSER_WRITE)
     } catch (err) { console.error('[handover] seen-flag save failed', err) }
   }
 
@@ -2795,7 +2821,7 @@ export default function DashboardClient() {
     setPlan(updatedPlan)
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) await savePlanForUser(user.id, updatedPlan, supabase)
+      if (user) await savePlanForUser(user.id, updatedPlan, supabase, BROWSER_WRITE)
     } catch (err) { console.error('[maintenance] transition-seen save failed', err) }
   }
   function handleSeeMaintenancePlan() {

@@ -60,6 +60,12 @@ export async function POST(req: NextRequest) {
   // `plan_save_failed` event; this one and its revert sibling do the identical job and got
   // neither. The save had NO try/catch, so a failure was a bare 500 with nothing recorded, and
   // the status update that followed was unconditional and unread.
+  // 🔻 ARCH-ENG-016 — NO VERSION IN HAND, AND THE REASON IS ITSELF THE EXPOSURE. The plan written
+  // here is `reshaped_plan_json`, computed and stored when the reshape was PROPOSED; this route
+  // never reads the `plans` row it is about to overwrite. So a plan the runner changed between the
+  // proposal and the answer is silently replaced — which is the lost update, arriving through the
+  // front door rather than from two devices. Recording it needs the proposal to carry the version
+  // it was computed against, which is a schema change and a decision of its own.
   const applied = await applyAnsweredProposal(serviceClient, {
     userId:  user.id,
     route:   'post-race-reshape/confirm',
@@ -67,6 +73,7 @@ export async function POST(req: NextRequest) {
     proposal: { table: 'post_race_reshapes', id: reshapeId, fromStatus: row.status as string, answer: 'confirmed' },
     // This route has never touched the Me-screen adjustment flag; a post-race reshape is not a
     // `plan_adjustments` proposal and does not set that flag when it is created either.
+    concurrency: { unchecked: 'the plan comes from post_race_reshapes.reshaped_plan_json, computed at proposal time; this route never reads the plans row it replaces' },
     clearAdjustmentFlag: false,
     detail:  { weeks_affected: row.weeks_affected },
   })

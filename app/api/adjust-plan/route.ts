@@ -132,6 +132,8 @@ export async function POST(req: NextRequest) {
 
   // Fetch plan first — weekN is needed to scope the adjustment count query.
   const planRes = await readPlanJson(serviceSupabase, user.id)
+  // ARCH-ENG-016 — the version of the row this route will overwrite, read with the plan itself.
+  const planVersion = planRes.version
 
   // PLANS-SINGLE-NOT-MAYBE-01 — a failed READ is not "no plan": answering that would be false.
   if (planRes.error) return NextResponse.json({ error: 'Could not load your plan' }, { status: 500 })
@@ -494,7 +496,13 @@ export async function POST(req: NextRequest) {
     // ops_events before rethrowing so it's visible without waiting for the
     // daily integrity probe (or founder dogfooding).
     try {
-      await savePlanForUser(user.id, updatedPlan, serviceSupabase)
+      await savePlanForUser(user.id, updatedPlan, serviceSupabase, planVersion !== null
+      ? { expect_version: planVersion }
+      // ⚠️ UNREACHABLE, and the reason says so rather than describing a case that cannot arise.
+      // This route reads via `readPlanJson` and refuses with a 404 when there is no plan, so it
+      // never reaches a save without a version. The first version of this line said "migrate-on-read
+      // or first write" — neither of which exists on this path.
+      : { unchecked: 'unreachable: this route 404s when readPlanJson returns no plan, so a save without a version cannot happen here' })
     } catch (err) {
       await recordOpsEvent(
         'plan_save_failed',

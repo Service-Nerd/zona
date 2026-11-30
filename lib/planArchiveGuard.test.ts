@@ -72,7 +72,7 @@ const maintenancePlan = {
 describe('savePlanForUser archive guard', () => {
   it('archives the prior race plan on a race-identity change', async () => {
     const state = { plans: racePlan, archive: [] as ArchiveRow[] }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(1)
     expect(state.archive[0].race_name).toBe('Race to the Stones')
   })
@@ -82,7 +82,7 @@ describe('savePlanForUser archive guard', () => {
       plans: racePlan,
       archive: [{ race_name: 'Race to the Stones', race_date: '2026-07-11', archived_at: new Date().toISOString() }],
     }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(1) // skipped — no duplicate
   })
 
@@ -94,14 +94,14 @@ describe('savePlanForUser archive guard', () => {
         archived_at: new Date(Date.now() - 20 * 60_000).toISOString(), // 20 min ago
       }],
     }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(2) // old row is outside the window → genuine re-archive
   })
 
   it('does not archive when the race identity is unchanged (reshape/recalibrate)', async () => {
     const state = { plans: racePlan, archive: [] as ArchiveRow[] }
     const sameRaceReshape = { ...racePlan, weeks: [{ n: 1, date: '2026-01-05' }, { n: 2, date: '2026-01-12' }] } as unknown as Plan
-    await savePlanForUser('u', sameRaceReshape, makeClient(state))
+    await savePlanForUser('u', sameRaceReshape, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(0)
   })
 })
@@ -127,7 +127,7 @@ describe('savePlanForUser supersedes week-keyed rows with the archive', () => {
 
   it('stamps every week-keyed table on a race-identity change', async () => {
     const state = { plans: racePlan, archive: [] as ArchiveRow[], superseded: [] as string[] }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(Array.from(new Set(state.superseded)).sort()).toEqual([...WEEK_KEYED].sort())
   })
 
@@ -140,7 +140,7 @@ describe('savePlanForUser supersedes week-keyed rows with the archive', () => {
       archive: [{ race_name: 'Race to the Stones', race_date: '2026-07-11', archived_at: new Date().toISOString() }],
       superseded: [] as string[],
     }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(1)                       // archive deduped
     expect(Array.from(new Set(state.superseded))).toHaveLength(WEEK_KEYED_TABLES.length)   // stamp still ran
   })
@@ -154,14 +154,14 @@ describe('savePlanForUser supersedes week-keyed rows with the archive', () => {
       weeks: [{ n: 1, date: '2026-01-05' }, { n: 2, date: '2026-01-12' }],
     } as unknown as Plan
     const state = { plans: racePlan, archive: [] as ArchiveRow[], superseded: [] as string[] }
-    await savePlanForUser('u', reshaped, makeClient(state))
+    await savePlanForUser('u', reshaped, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.archive).toHaveLength(0)
     expect(state.superseded).toEqual([])
   })
 
   it('does NOT stamp on a first-ever plan (nothing to supersede)', async () => {
     const state = { plans: null, archive: [] as ArchiveRow[], superseded: [] as string[] }
-    await savePlanForUser('u', racePlan, makeClient(state))
+    await savePlanForUser('u', racePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.superseded).toEqual([])
   })
 })
@@ -183,7 +183,7 @@ describe('savePlanForUser — same race, new calendar', () => {
 
   it('🔴 a rebuild on a new start date stamps the moved weeks in every week-keyed table, and archives the old plan', async () => {
     const state = { plans: dorney('2026-09-21'), archive: [] as ArchiveRow[], superseded: [] as string[], stampedWeeks: {} as Record<string, number[] | 'all'> }
-    await savePlanForUser('u', dorney('2026-10-19'), makeClient(state))
+    await savePlanForUser('u', dorney('2026-10-19'), makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(Array.from(new Set(state.superseded)).sort()).toEqual([...WEEK_KEYED_TABLES].sort())
     for (const t of WEEK_KEYED_TABLES) expect(state.stampedWeeks[t]).toEqual([1, 2, 3])
     expect(state.archive).toHaveLength(1)
@@ -191,19 +191,19 @@ describe('savePlanForUser — same race, new calendar', () => {
   it('🔴 control: an edit that keeps the calendar stamps nothing and archives nothing', async () => {
     const state = { plans: dorney('2026-09-21'), archive: [] as ArchiveRow[], superseded: [] as string[], stampedWeeks: {} as Record<string, number[] | 'all'> }
     const edited = { ...dorney('2026-09-21'), weeks: dorney('2026-09-21').weeks.map(w => ({ ...w, label: 'changed' })) } as unknown as Plan
-    await savePlanForUser('u', edited, makeClient(state))
+    await savePlanForUser('u', edited, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.superseded).toEqual([])
     expect(state.archive).toHaveLength(0)
   })
   it('appending weeks (a maintenance block) moves no existing week, so nothing is stamped', async () => {
     const state = { plans: dorney('2026-09-21'), archive: [] as ArchiveRow[], superseded: [] as string[], stampedWeeks: {} as Record<string, number[] | 'all'> }
     const longer = dorney('2026-09-21', 5)
-    await savePlanForUser('u', longer, makeClient(state))
+    await savePlanForUser('u', longer, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     expect(state.superseded).toEqual([])
   })
   it('a race change still stamps EVERY live row (no week filter)', async () => {
     const state = { plans: racePlan, archive: [] as ArchiveRow[], superseded: [] as string[], stampedWeeks: {} as Record<string, number[] | 'all'> }
-    await savePlanForUser('u', maintenancePlan, makeClient(state))
+    await savePlanForUser('u', maintenancePlan, makeClient(state), { unchecked: 'test fixture: this suite asserts validate/archive/latency behaviour, not concurrency' })
     for (const t of WEEK_KEYED_TABLES) expect(state.stampedWeeks[t]).toBe('all')
   })
 })

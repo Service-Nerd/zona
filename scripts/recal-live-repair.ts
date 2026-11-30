@@ -289,7 +289,9 @@ async function regenerate() {
       continue
     }
     try {
-      await savePlanForUser(r.user_id, candidate, sb as never)
+      // ARCH-ENG-016 — this script reads `updated_at` with the row (see `Row`), so a repair that
+      // races a live runner's own save is detected rather than silently winning.
+      await savePlanForUser(r.user_id, candidate, sb as never, { expect_version: r.updated_at })
       console.log('  WRITTEN (prior plan archived first).')
     } catch (e) {
       console.log(`  ! WRITE FAILED: ${(e as Error).message}`)
@@ -605,7 +607,7 @@ async function main() {
       continue
     }
     try {
-      await savePlanForUser(r.user_id, after, sb as never)
+      await savePlanForUser(r.user_id, after, sb as never, { expect_version: r.updated_at })
       applied.push(short)
       console.log('  WRITTEN (prior plan archived first).')
     } catch (e) {

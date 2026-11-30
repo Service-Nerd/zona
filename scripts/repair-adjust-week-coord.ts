@@ -125,11 +125,20 @@ async function main() {
   if (!APPLY) { console.log('\nDRY RUN — nothing written. Re-run with --apply.'); return }
 
   if (next) {
-    const fresh = await db.from('plans').select('plan_json').eq('user_id', uid).single(); check('plans re-read', fresh)
+    // ARCH-ENG-016 — the re-read now takes `updated_at` as well. This script already compared the
+    // plan's CONTENT to refuse a concurrent change, which is a stronger test of what changed but
+    // leaves a TOCTOU window between the compare and the save.
+    //
+    // 🔴 AND THE VERSION DOES NOT CLOSE THAT WINDOW — THIS COMMENT CLAIMED IT DID. The writer's
+    // probe is OBSERVE-ONLY: on a mismatch it records `plan_save_conflict` and then upserts anyway,
+    // so a repair still overwrites a concurrent runner save. What the version buys is that the
+    // overwrite is no longer SILENT. Closing the window needs the writer to refuse, which is a
+    // Design Board decision `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make.
+    const fresh = await db.from('plans').select('plan_json, updated_at').eq('user_id', uid).single(); check('plans re-read', fresh)
     if (JSON.stringify(fresh.data!.plan_json) !== JSON.stringify(live)) refuse('the plan changed while this ran')
     const arch = await db.from('plan_archive').insert({ user_id: uid, plan_json: live, race_name: (live.meta as any).race_name ?? null, race_date: (live.meta as any).race_date ?? null })
     check('plan_archive', arch)
-    await savePlanForUser(uid, next, db as any)
+    await savePlanForUser(uid, next, db as any, { expect_version: fresh.data!.updated_at as string })
     const saved = await db.from('plans').select('plan_json').eq('user_id', uid).single(); check('plans verify', saved)
     const ok = toFix.every(n => DAYS.every(d => sig((week(saved.data!.plan_json, n)?.sessions as any)?.[d]) === sig((week(next!, n)?.sessions as any)?.[d])))
     if (!ok) refuse('plan save did not land as written')

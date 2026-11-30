@@ -4,7 +4,7 @@ import type { BenchmarkInput, Plan } from '@/types/plan'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-import { fetchPlanForUser, savePlanForUser, getCurrentWeek } from '@/lib/plan'
+import { fetchPlanWithVersion, savePlanForUser, getCurrentWeek } from '@/lib/plan'
 import { applyRecalibration } from '@/lib/plan/ruleEngine'
 import { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
 
@@ -68,7 +68,8 @@ export async function POST(req: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    const plan = await fetchPlanForUser(user.id, supabase, {
+    // ARCH-ENG-016 — read the version with the plan so the save can compare-and-set.
+    const { plan, version: planVersion } = await fetchPlanWithVersion(user.id, supabase, {
       gistUrl:        settings?.gist_url,
       legacyPlanJson: settings?.plan_json as Plan | null,
     })
@@ -87,7 +88,9 @@ export async function POST(req: NextRequest) {
       applied.add(recalibration_week_n)
       updatedPlan.meta.recalibrations_applied = Array.from(applied).sort((a, b) => a - b)
     }
-    await savePlanForUser(user.id, updatedPlan, supabase)
+    await savePlanForUser(user.id, updatedPlan, supabase, planVersion !== null
+      ? { expect_version: planVersion }
+      : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })
 
     const weeksUpdated = plan.weeks.length - (fromWeekN - 1)
     return NextResponse.json({ plan: updatedPlan, weeks_updated: weeksUpdated })

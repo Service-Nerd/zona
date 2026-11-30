@@ -120,11 +120,12 @@ describe('CI runs the whole verify chain (CI-CHAIN-OWNER-01)', () => {
   // 🔴 SCORECARD-UNGATED-01 (2026-11-30) — THE SCRIPTS CI MUST RUN THAT ARE NOT ON THE CHAIN.
   //
   // `scorecard` is ARCH-ENG-008's "never worse" ratchet and B5's exit criterion, and it runs as its
-  // own parallel job rather than inside `verify:ci`. ⚠️ Its RUNNER cost is not measured: the ~170s
-  // local figure is wall clock for nine subprocesses under one `Promise.all` on ten cores, so it is
-  // the parallel time and not the work. The verify job's last green run was 22m08s against a
-  // 35-minute cap, and `verify:ci` is an `&&` chain whose early exit left nine days of main
-  // unchecked — either reason is enough to keep it out of that job.
+  // own parallel job rather than inside `verify:ci`. 📐 Its runner cost is **8m05s, measured on the
+  // first run** — the ~170s local figure was never a sound basis for it (wall clock for nine
+  // subprocesses under one `Promise.all` on ten cores, so the parallel time rather than the work),
+  // and it happening to land near the first guess does not make the guess a measurement. The verify
+  // job's last green run was 22m08s against a 35-minute cap, and `verify:ci` is an `&&` chain whose
+  // early exit left nine days of main unchecked — either reason is enough to keep it out of that job.
   //
   // ⚠️ THAT PUTS IT OUTSIDE THE "verify:ci IS THE SINGLE OWNER" DOCTRINE, so it needs this arm. The
   // doctrine exists because a hand-listed step went missing FOUR TIMES; a job in a workflow is a
@@ -137,7 +138,7 @@ describe('CI runs the whole verify chain (CI-CHAIN-OWNER-01)', () => {
   const CI_ONLY: Record<string, string> = {
     scorecard:
       'ARCH-ENG-008\'s never-worse ratchet and B5\'s exit criterion. A separate parallel job, not a '
-      + '`verify:ci` step: its runner cost is UNMEASURED (the ~170s local figure is parallel wall clock '
+      + '`verify:ci` step: 8m05s on a runner (measured; the ~170s local figure was parallel wall clock '
       + 'on ten cores, not the work), the verify job already runs 22m08s against a 35-minute cap, and a '
       + 'parallel job still runs when the && chain exits early — the CI-CHAIN-OWNER-01 incident is the '
       + 'argument for that one.',
