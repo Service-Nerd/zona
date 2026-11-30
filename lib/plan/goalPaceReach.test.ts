@@ -7,7 +7,7 @@ import { goalPaceReach, goalGapSentence, goalGapClause, benchmarkFreshness, hasG
 import { runEngine } from './engine'
 import { applyRecalibration } from './ruleEngine'
 import { validatePlan } from './invariants'
-import { mergePlan, quotesGoalPace, type WeekCopyRejection } from './enrich'
+import { mergePlan, quotesGoalPace, type WeekCopyRejection } from '@/lib/ai/enrich'
 import { GENERATION_CONFIG } from './generationConfig'
 import { V1_SESSION_CATALOGUE, requiredPaceAnchors } from './sessionCatalogueData'
 import { slowGoalDates, slowGoalGrid } from './slowGoalGrid'

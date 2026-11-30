@@ -136,7 +136,7 @@ describe('INV-MAINT-NO-PLACEHOLDER-COPY — the population, which is the whole f
     // maintenance plan by construction. This arm is what makes that claim falsifiable: if the
     // maintenance enricher's schema ever widens to a field the constitution reads — `label`,
     // `theme` or a session's structure — the ladder becomes the right answer and this fails.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/enrichMaintenance.ts'), 'utf8')
+    const src = readFileSync(join(process.cwd(), 'lib/ai/enrichMaintenance.ts'), 'utf8')
     const schema = src.slice(src.indexOf('MaintEnrichmentSchema'), src.indexOf('// ─── Main export'))
     expect(schema.length, 'the schema really was read').toBeGreaterThan(100)
     for (const field of ['label:', 'theme:', 'distance_km:', 'type:', 'category:']) {
@@ -183,7 +183,11 @@ describe('MAINT-ENRICH-VALIDATE-01 — the rejection is attributed, and reachabl
     // `DB-USER-PURGE-01`: `ops_events.user_id` is an argued SET NULL, not a cascade, so the
     // AI-spend ledger survives a deletion anonymised. A uuid in `detail` is outside it.
     // Both enrichers, because this was a copied mistake.
-    for (const f of [['lib', 'plan', 'enrichMaintenance.ts'], ['lib', 'plan', 'enrich.ts']]) {
+    // ⚠️ `lib/ai`, not `lib/plan` — both moved with `ENGINE-AI-LAYER-01`. 🔑 THIS FORM IS WHY THE
+    // MOVE NEEDED THREE SWEEPS: path SEGMENTS as separate arguments contain no `lib/plan/`
+    // substring, so a grep for the path could never find them. The other two forms were an
+    // extensionless specifier (`vi.mock('@/lib/plan/enrich')`) and a `__dirname`-relative read.
+    for (const f of [['lib', 'ai', 'enrichMaintenance.ts'], ['lib', 'ai', 'enrich.ts']]) {
       const src = read(...f)
       const calls = Array.from(src.matchAll(/recordOpsEvent\(\s*'[a-z_]*enrich[a-z_]*copy_rejected'[\s\S]{0,600}?\n {4}\}, userId\)/g))
       expect(calls.length, `${f.join('/')}: the copy-rejection event must pass userId as the third argument`).toBe(1)
@@ -196,7 +200,7 @@ describe('MAINT-ENRICH-VALIDATE-01 — the rejection is attributed, and reachabl
     // items. A reader's description going stale against the thing it counts mis-attributes
     // which prompt rule broke, which is this number's only use.
     const route = read('app', 'api', 'ops', 'enrich-health', 'route.ts')
-    const union = read('lib', 'plan', 'enrich.ts')
+    const union = read('lib', 'ai', 'enrich.ts')
     // ⚠️ BOUNDED FROM `boundary: {`, not from the first `meaning:`. The first cut sliced to
     // `indexOf('maintCopyRejected30d')`, which with comments stripped finds the CONST
     // DECLARATION above the object — a negative-length slice, so the arm read an empty string.

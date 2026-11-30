@@ -54,7 +54,7 @@ Strava webhook  ──▶ tryEnrichHealthKitRow (patch a matching HealthKit row;
 | `lib/plan/engine.ts` | `runEngine`: the engine boundary every generation route calls |
 | `lib/plan/ruleEngine.ts` | Deterministic plan construction |
 | `lib/plan/invariants.ts` | `validatePlan()`: the constitutional check on every generated plan |
-| `lib/plan/enrich.ts`, `lib/plan/freeIntro.ts` | AI enrichment (paid) and the free first-plan intro line |
+| `lib/ai/enrich.ts`, `lib/ai/freeIntro.ts` | AI enrichment (paid) and the free first-plan intro line |
 | `lib/ai/callAnthropic.ts` | Single owner of every Anthropic call |
 | `lib/trial.ts` | `resolveTier`: single owner of the tier order |
 | `components/training/PlanCalendar.tsx` | Week/calendar view of training sessions |
@@ -134,13 +134,13 @@ route is the auth boundary). The tier changes only what AI adds afterwards (ADR-
 
 ### Free tier
 - The rule plan is returned as JSON with `meta.enrichment = 'skipped'`. No enrichment.
-- **One AI call, on the runner's first plan only:** `generateFreeIntro` (`lib/plan/freeIntro.ts`) is awaited
+- **One AI call, on the runner's first plan only:** `generateFreeIntro` (`lib/ai/freeIntro.ts`) is awaited
   when the user has no `plans` row yet and writes one short line to `meta.plan_intro` (model
   `ANTHROPIC_MODEL`). Any failure leaves the rule plan unchanged. Later free plans make no AI call.
 
 ### Paid / trial tier
 - The route streams NDJSON: the rule plan first (`type: 'rule_plan'`), then the enriched plan
-  (`type: 'final_plan'`) once `enrich()` (`lib/plan/enrich.ts`) finishes. Enrichment adds voice, coaching copy
+  (`type: 'final_plan'`) once `enrich()` (`lib/ai/enrich.ts`) finishes. Enrichment adds voice, coaching copy
   and a confidence assessment; it never changes the prescription.
 - Enrichment runs under `waitUntil`, so it can persist after the response ends. If it fails, the rule plan
   stands and the failure is recorded in `meta.enrichment`.

@@ -206,10 +206,32 @@ presentation and copy (`coaching/weekVoice`, `coaching/zoneTrace`, `coaching/kit
 (`coaching/healthkitConsolidate`, `plan/hrSaveResolution`, `plan/enrichSaveCoordinator`), and a
 React hook (`coaching/useDisciplineLedger`, already a declared `enginePurity` offender).
 
-🔑 **That 87 is the sequence of bricks that brings 198 down to 111, and the criterion is the
-engine's own import graph rather than anyone's judgement.** ⚠️ **The AI layer must move as ONE
-slice:** `lib/plan/enrich.ts` imports `coaching/prompts/*`, so moving the prompts alone would leave
-the engine importing the app — the direction `ENGINE-PURITY-GATE-01` exists to forbid.
+🔴 **AND THE SENTENCE THAT USED TO BE HERE WAS WRONG IN DIRECTION. MEASURED 2026-11-30 BY DOING IT**
+(`ENGINE-AI-LAYER-01`). It read: *"that 87 is the sequence of bricks that brings 198 down to 111."*
+Moving the first four — the model-callers — took the surface **UP**: files 262 → 266, imports
+945 → 967, **distinct modules 198 → 200**.
+
+🔑 **WHY, AND IT GENERALISES: a module leaving the engine converts its INTERNAL imports into
+EXTERNAL ones.** The four import **25 engine modules** between them (`enrich` alone 14), and those
+edges were invisible while the modules sat inside. So moving app-facing code out **grows** the
+measured public API in proportion to how much engine that code reaches.
+
+🔑 **The surface comes down through ENTRY POINTS, not relocation** — which is exactly what the
+three bricks that worked did: `ENGINE-ENTRY-01` 18 → 8 for generate-plan, `ADJUST-ENGINE-ENTRY-01`
+14 → 5, `ENGINE-ENRICH-ENTRY-01` 8 → 4. **Those reduce the count because a consumer stops naming
+internals; a move only relabels which side of the line the naming happens on.**
+
+⚠️ **So the 87 is a CORRECTNESS list, not a surface-reduction list.** Each entry is code that does
+not belong in the engine and would otherwise ship inside `packages/engine` against the contract
+that governs it. That is worth doing, and it is a different claim from *"it makes the number
+smaller"* — **the metric and the goal diverge here, and the metric is the one that misleads.**
+🔻 Next on the surface itself: a narrower engine interface for `lib/ai/enrich.ts`, whose 14 engine
+imports are now public API.
+
+⚠️ **The AI layer must move as ONE slice:** `lib/plan/enrich.ts` imports `coaching/prompts/*`, so
+moving the prompts alone would leave the engine importing the app — the direction
+`ENGINE-PURITY-GATE-01` exists to forbid. ✅ **The model-callers moved 2026-11-30; the 15 prompt
+builders remain** and are the next slice.
 
 ⚠️ **Not gated: nothing yet forbids a NEW app-facing module being added inside an engine directory.**
 `enginePurity` catches only a forbidden *import* (`next`/`react`/`@app`/`@components`/`@supabase`);

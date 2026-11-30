@@ -6,6 +6,90 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENGINE-AI-LAYER-01 — I moved the AI layer out of the engine, and the number I was optimising got worse
+
+2026-11-30.
+
+The engine contract has said for months that the AI layer is the caller's. Four modules that
+call Anthropic were living in `lib/plan/`, so the day the folder becomes a package it would
+ship the AI layer inside it, against the contract that governs it. They are in `lib/ai/` now,
+and a new gate says no engine module can reach the model however many hops away.
+
+Then I measured the surface, which is the number this whole sequence is supposed to reduce.
+
+**It went up.** Files 262 → 266. Imports 945 → 967. Distinct modules 198 → 200.
+
+### Why, and it generalises
+
+A module sitting inside the engine imports other engine modules privately. Move it out and
+every one of those becomes a public call across the boundary. The four I moved import **25
+engine modules** between them — `enrich.ts` alone reaches fourteen. Invisible while they were
+inside; all public API the moment they left.
+
+So **relocating app-facing code out of the engine grows the measured public API**, roughly in
+proportion to how much engine that code reaches. This morning I wrote, in two records, that the
+87 app-facing modules were "the sequence of bricks that brings 198 down to 111". That was wrong
+in direction, and I found out by doing the first four.
+
+**The surface comes down through entry points, not relocation.** Every reduction that has
+actually happened came from a door: 18 → 8 for generate-plan, 14 → 5 for adjust-plan, 8 → 4
+yesterday, 4 → 3 today. A door works because the consumer stops naming internals. A move only
+changes which side of the line the naming happens on.
+
+The 87 is still worth doing. It is a **correctness** list — code that does not belong in the
+engine and would otherwise be shipped inside it. That is a different claim from "it makes the
+number smaller", and I had merged the two.
+
+### A path has three spellings and the compiler sees none of them
+
+`tsc` found every broken import in seconds. It cannot see a path written as a string, and there
+were three kinds:
+
+- `vi.mock('@/lib/plan/enrich')` — extensionless, so my grep for `lib/plan/enrich.ts` missed it.
+  **A mock of a path nothing imports is a silent no-op.** No error, no failure, just a test that
+  stops mocking.
+- `readFileSync(join(__dirname, 'invariants.ts'))` — contains no path at all. It follows the
+  test to its new home and throws ENOENT, which is the loud, harmless outcome.
+- `read('lib', 'plan', 'enrich.ts')` — **segments as separate arguments.** There is no
+  `lib/plan/` substring anywhere in that line. No grep for the path could ever have found it.
+
+The first one is the one that matters. The other two announce themselves.
+
+### And the suite found four things my targeted runs did not
+
+Including eleven documents citing moved paths, caught by the records arm I put into the
+pre-push hook this morning for precisely this class of defect. Which is the nice version of
+this story: the gate I built because the same mistake kept shipping caught the same mistake,
+on the day.
+
+The less nice version: I ran the suite as `npm test | tail -5`, which discarded both the
+failure detail and the exit code. Third discarded exit code of the session.
+
+### Code review found six things, all in the gates, and the two that mattered were mine
+
+The move was fine. What I broke was the gate measuring it.
+
+Updating the engine-contract arm, I **inverted** the assertion "L6's door is imported" into
+"L6's door is not an engine module" — which is true, and which deleted the only check that the
+route goes through the door at all. Pointing the route straight at `lib/ai/enrich`, bypassing
+the entry the previous brick existed to create, left all eleven arms green.
+
+Then I added `'ai/enrich'` to a forbidden list whose keys can only ever be `plan/*` or
+`coaching/*`. Two entries asserting nothing, under a comment claiming they were asserted
+rather than described. I have a name for that already: a gate aimed at an impossible failure
+mode.
+
+And the type-import strip in my new arm used `[^;\n]`, which cannot match a multi-line
+`import type { … }`. There are twenty-odd of those in the engine directories. The arm's own
+comment says type edges are excluded because `import type` is erased; the code counted them as
+value edges. No live instance, so nothing was wrong today — but the comment described a
+behaviour the code did not have, which is the thing I keep writing down and keep doing.
+
+The pattern across all three: **I changed the gate to match the new reality and checked that it
+was green, not that it was still asking anything.**
+
+---
+
 ## ENGINE-SURFACE-RELATIVE-BLIND-01 — the gate I built yesterday to measure the surface could see 55% of it
 
 2026-11-30.

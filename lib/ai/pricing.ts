@@ -11,7 +11,7 @@ import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_DEEP } from './models'
  * estimate against the real invoice stays a human job.
  *
  * Cache multipliers are Anthropic's published ones: a cache WRITE costs 1.25x
- * the input rate, a cache READ 0.1x. `lib/plan/enrich.ts` and
+ * the input rate, a cache READ 0.1x. `lib/ai/enrich.ts` and
  * `enrichMaintenance.ts` are the two surfaces that use prompt caching, and
  * they are also the two largest prompts, so ignoring the multipliers would
  * mis-state the biggest line.

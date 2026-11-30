@@ -59,14 +59,14 @@ describe('repairEnrichedCopy (ENRICH-RESTORE-REPAIR-01)', () => {
   // 🔴 SPLIT IN TWO BY ENGINE-ENRICH-ENTRY-01 (2026-11-30), AND NOT RELAXED. This was one
   // arm over `['app/api/generate-plan/route.ts', 'scripts/reenrich-plans.ts']` asserting
   // `await enrich(` → `repairEnrichedCopy(` → the first WRITE, all inside one file. The
-  // generator's half now spans two: `lib/plan/enrichEntry.ts` enriches and repairs and
+  // generator's half now spans two: `lib/ai/enrichEntry.ts` enriches and repairs and
   // writes nothing, the route writes and enriches nothing. **The easy fix was to let a file
   // with no write pass the bound, and that is precisely the Infinity hole this arm's own
   // comment records** — so the bound moves to each file's real end instead: the entry's
   // `return`, the script's write.
   const LADDER_CALLERS = [
     // The entry has no write by design; its plan escapes at the `return`, so that is the bound.
-    { file: 'lib/plan/enrichEntry.ts', ends: ['return finalPlan'] },
+    { file: 'lib/ai/enrichEntry.ts', ends: ['return finalPlan'] },
     { file: 'scripts/reenrich-plans.ts', ends: ['.update(', '.upsert(', 'savePlanForUser(', 'plan_json: res.plan'] },
   ] as const
 
@@ -157,7 +157,7 @@ describe('REENRICH-REPAIR-VALIDATOR-KIND-01 — one validator across the repair 
   it('the L6 entry keeps `composeViolations`, and only a RACE plan can reach that branch', () => {
     // ENGINE-ENRICH-ENTRY-01: this read `app/api/generate-plan/route.ts` until 2026-11-30.
     // The reuse moved with the decision that makes it; the route now only forwards the field.
-    const entry = code('lib/plan/enrichEntry.ts')
+    const entry = code('lib/ai/enrichEntry.ts')
     expect(entry, 'the live path reuses the compose verdicts rather than re-validating')
       .toMatch(/errorBaseline\(composeViolations\)/)
     expect(code('app/api/generate-plan/route.ts'),

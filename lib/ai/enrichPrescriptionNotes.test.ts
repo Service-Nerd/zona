@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mergePlan } from './enrich'
-import { FUELLING_PRACTICE_NOTE } from './fuellingNotes'
+import { FUELLING_PRACTICE_NOTE } from '@/lib/plan/fuellingNotes'
 import type { Plan } from '@/types/plan'
 
 /**

@@ -245,7 +245,7 @@ describe('withoutEmDashesDeep — the enrichment boundary', () => {
     // ⚠️ Source-shaped and declared: `enrichPlan` makes a model call, so it cannot run
     // under `environment: 'node'`. Order matters — running the walk AFTER `safeParse`
     // would validate a shape that is not the one used.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/enrich.ts'), 'utf8')
+    const src = readFileSync(join(process.cwd(), 'lib/ai/enrich.ts'), 'utf8')
     expect(src).toContain("from '@/lib/coaching/runnerProse'")
     const walk = src.indexOf('withoutEmDashesDeep(parsed)')
     const parse = src.indexOf('EnrichedPlanSchema.safeParse(cleaned)')

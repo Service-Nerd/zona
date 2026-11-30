@@ -479,7 +479,7 @@ export const PlanSchema = z.object({
 
 // ─── Enricher output schema ───────────────────────────────────────────────────
 // Validates the subset of fields Claude is allowed to modify.
-// Used in lib/plan/enrich.ts to check the enriched plan before accepting it.
+// Used in lib/ai/enrich.ts to check the enriched plan before accepting it.
 // Numeric fields (distance, duration, hr, zone) must not change — enforced by
 // comparing the enriched plan against the original after validation passes.
 

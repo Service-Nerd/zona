@@ -88,7 +88,7 @@ describe('isOverloadWeek — §27\'s overload arm', () => {
 })
 
 describe('the prompt and the invariant describe the SAME predicates', () => {
-  const enrichSrc = readFileSync(join(process.cwd(), 'lib/plan/enrich.ts'), 'utf8')
+  const enrichSrc = readFileSync(join(process.cwd(), 'lib/ai/enrich.ts'), 'utf8')
   const invSrc = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
 
   it('both derive the flags through the shared owner, not their own copy', () => {

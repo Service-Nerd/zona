@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mergePlan, type WeekCopyRejection } from './enrich'
-import { validatePlan } from './invariants'
+import { validatePlan } from '@/lib/plan/invariants'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
 /**
@@ -173,7 +173,7 @@ describe('ENRICH-RISK-TOKEN-01 — the invariant can now SEE an array-valued pro
 })
 
 describe('ENRICH-RISK-TOKEN-01 — the POPULATION, because a list is blind to what is not on it', () => {
-  const ENRICH_SRC = readFileSync(join(process.cwd(), 'lib/plan/enrich.ts'), 'utf8')
+  const ENRICH_SRC = readFileSync(join(process.cwd(), 'lib/ai/enrich.ts'), 'utf8')
 
   /**
    * 🔴 THE ARM THE PREVIOUS TWO INSTANCES OF THIS CLASS BOTH NEEDED AND NEITHER HAD.

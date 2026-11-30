@@ -93,7 +93,7 @@ describe('🔴 THE GUARD — no prompt builder may interpolate the name', () => 
   })
 
   it('the plan enricher sends the token, not the name', () => {
-    const src = readFileSync('lib/plan/enrich.ts', 'utf8')
+    const src = readFileSync('lib/ai/enrich.ts', 'utf8')
     expect(src).toMatch(/\bRUNNER_NAME_TOKEN\b/)
     expect(src).not.toContain('${input.athlete_name ?? \'Athlete\'}')
   })

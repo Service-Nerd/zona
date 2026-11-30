@@ -84,7 +84,7 @@ describe('buildVoiceHeader carries both rules, for every surface', () => {
   // KILOMETRES. `post-run-reframe.md` already carried the rule from UNITS-DURATION-01:
   // required, not defaulted, because a value restated in the wrong unit is SILENTLY
   // wrong. `units` is now required, so the compiler is the check — and making it so
-  // immediately surfaced a call site my own grep had missed (`lib/plan/freeIntro.ts`,
+  // immediately surfaced a call site my own grep had missed (`lib/ai/freeIntro.ts`,
   // which already HELD units and simply never passed them).
   it('every call site supplies units — derived from source, never a hand-written list', () => {
     const offenders: string[] = []

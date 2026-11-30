@@ -4,7 +4,7 @@
 // auth boundary (ADR-003) — this module is a pure function of (weeks, context, key).
 //
 // Failure is ALWAYS silent — returns the input weeks unchanged (ADR-006 hybrid pattern,
-// same contract as lib/plan/enrich.ts). Never throws to the caller.
+// same contract as lib/ai/enrich.ts). Never throws to the caller.
 //
 // Voice register is locked in CoachingPrinciples §75. The maintenance block is not a
 // reward and not a fallback — it is the mechanical consequence of racing. The voice is
@@ -13,7 +13,7 @@
 import { z } from 'zod'
 import type { Week, RaceResult } from '@/types/plan'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
-import { firstPlaceholder } from './renderGuidance'
+import { firstPlaceholder } from '@/lib/plan/renderGuidance'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'

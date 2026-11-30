@@ -168,7 +168,7 @@ describe('FOUNDATION-META-ALIAS-01 — the route stamps the plan it returns', ()
    * still "after the compose call".
    *
    * 🔴 AND THE POPULATION WAS ONE FILE UNTIL 2026-11-30 (`ENGINE-ENRICH-ENTRY-01`),
-   * AFTER THE CODE IT GUARDS HAD MOVED OUT OF IT. `lib/plan/enrichEntry.ts` is now
+   * AFTER THE CODE IT GUARDS HAD MOVED OUT OF IT. `lib/ai/enrichEntry.ts` is now
    * where both plans sit in one scope — exactly this trap's shape — and code review
    * falsified the gap: planting `rulePlan.meta.enrichment = 'pending'` in the entry
    * left **four suites green**, while the same line in the route went red. **A move
@@ -176,7 +176,7 @@ describe('FOUNDATION-META-ALIAS-01 — the route stamps the plan it returns', ()
    */
   const BOTH_PLANS_IN_SCOPE = [
     'app/api/generate-plan/route.ts',
-    'lib/plan/enrichEntry.ts',
+    'lib/ai/enrichEntry.ts',
   ] as const
 
   it('nothing holding BOTH plans mutates rulePlan.meta — it only passes it to the AI', () => {

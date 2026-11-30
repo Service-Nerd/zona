@@ -1,6 +1,6 @@
 // FREE — rule engine
 // Deterministic plan generator. Zero AI calls. Same inputs always produce the same structure.
-// Enrichment (labels, coaching voice, confidence score) is layered on top in lib/plan/enrich.ts.
+// Enrichment (labels, coaching voice, confidence score) is layered on top in lib/ai/enrich.ts.
 // This file owns all numeric values: distances, durations, zones, HR targets.
 //
 // Zone model: dual-anchor (pace + HR). Pace derived from VDOT when benchmark available;

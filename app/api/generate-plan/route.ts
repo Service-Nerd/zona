@@ -13,8 +13,13 @@ import { getUserTier } from '@/lib/trial'
 // synchronous path now lives behind `runEngine` — see `lib/plan/engine.ts` for
 // what it takes, what it deliberately does NOT take, and why.
 //
-// ⚠️ IT WAS 18 → 8, AND IT IS 18 → 4 SINCE ENGINE-ENRICH-ENTRY-01 (2026-11-30).
-// The five enrichment/AI modules now sit behind `plan/enrichEntry` — L6's door, the
+// ⚠️ IT WAS 18 → 8, THEN 18 → 4 (ENGINE-ENRICH-ENTRY-01), AND IT IS **18 → 3** SINCE
+// ENGINE-AI-LAYER-01 — both on 2026-11-30. L6's door itself left the engine for `lib/ai/`
+// with the three modules that call Anthropic, so the route still imports `enrichEntry`; it
+// simply is not engine surface any more. ⚠️ This paragraph said "18 → 4" and
+// `plan/enrichEntry` for an hour after that stopped being true, which is the header-vs-gate
+// drift the next paragraph records as a prior defect, committed again by the same hand.
+// The five enrichment/AI modules now sit behind `@/lib/ai/enrichEntry` — L6's door, the
 // twin of this one. They are still the CALLER's by doctrine (ADR-006, and
 // `docs/contracts/engine.md` § What this contract does NOT cover) and `freeIntro`
 // still calls Anthropic; what changed is that the route no longer SEQUENCES them.
@@ -24,10 +29,10 @@ import { getUserTier } from '@/lib/trial'
 // `coaching/weeklyActualLoad`, which `engineContract.test.ts` counts because it is an
 // engine module the route imports. **Read the count from the gate, never from here.**
 //
-// The four that remain: this entry, L6's entry, `canGenerateDistance` — a COMMERCIAL
-// gate at the auth boundary (ADR-003); it answers 403, not 422, and a second consumer
-// of a hosted engine would not apply Zonna's price list — and `fetchWeeklyLoad`, the
-// activity-log read the base-build checkpoint needs. Collapsing those would drag the AI
+// The three that remain: this entry, `canGenerateDistance` — a COMMERCIAL gate at the auth
+// boundary (ADR-003); it answers 403, not 422, and a second consumer of a hosted engine would
+// not apply Zonna's price list — and `fetchWeeklyLoad`, the activity-log read the base-build
+// checkpoint needs. L6's entry is a fourth import and no longer a fourth ENGINE module. Collapsing those would drag the AI
 // layer and persistence inside the engine, which `ENGINE-PURITY-GATE-01` forbids.
 import { runEngine, evaluateCheckpoint, isBaseBuildPlan, type EngineOutcome } from '@/lib/plan/engine'
 import { fetchRunnerFacts, RUNNER_FACTS_TIMEOUT_MS } from '@/lib/supabase/fetchRunnerFacts'
@@ -35,7 +40,7 @@ import type { RunnerFacts } from '@/lib/engine/contracts/facts'
 import { canGenerateDistance } from '@/lib/plan/canUseFeature'
 import {
   enrichPlanForRunner, generateFreeIntro, shouldServerPersist, statusForReason,
-} from '@/lib/plan/enrichEntry'
+} from '@/lib/ai/enrichEntry'
 import { waitUntil } from '@vercel/functions'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { recordPlanFindings } from '@/lib/ops/planFindings'
@@ -440,7 +445,7 @@ export async function POST(req: NextRequest) {
         // L6, behind one door (ENGINE-ENRICH-ENTRY-01). 169 lines of enrichment
         // policy — baseline, enrich, re-attach the foundation weeks the model never
         // saw, stamp, repair the narrowest rung that clears, record — used to be
-        // written out here, inside a stream handler. `lib/plan/enrichEntry.ts` holds
+        // written out here, inside a stream handler. `lib/ai/enrichEntry.ts` holds
         // the seam's reasoning and the two things it deliberately does NOT own.
         //
         // It MAY reject, by design: the `waitUntil` contract below needs a promise

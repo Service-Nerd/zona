@@ -199,7 +199,7 @@ vi.mock('@/lib/supabase/getUserFromRequest', () => ({
   getUserFromRequest: async () => S.user,
 }))
 
-vi.mock('@/lib/plan/freeIntro', () => ({
+vi.mock('@/lib/ai/freeIntro', () => ({
   generateFreeIntro: async (plan: Plan) => { S.freeIntroSaw.push(plan); return S.freeIntro },
 }))
 
@@ -224,7 +224,7 @@ vi.mock('@/lib/plan/engine', async (importOriginal) => {
   return { ...real, runEngine: (req: Parameters<typeof real.runEngine>[0]) => { S.engineReqs.push(req); return real.runEngine(req) } }
 })
 
-vi.mock('@/lib/plan/enrich', () => ({
+vi.mock('@/lib/ai/enrich', () => ({
   enrich: async (plan: Plan) => {
     S.enrichSaw.push(plan)
     if (S.gate) await S.gate.wait

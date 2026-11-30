@@ -90,9 +90,9 @@ const DEV_FACING: Record<string, string> = {
   'lib/plan/generationConfig.ts': 'config commentary; the runner-facing numerics carry no prose',
   // AI prompt text — model INPUT, never rendered. Same reason as
   // lib/coaching/prompts, which SKIP_DIRS already covers.
-  'lib/plan/enrich.ts': 'AI prompt text: model input, never rendered',
-  'lib/plan/enrichMaintenance.ts': 'AI prompt text: model input, never rendered',
-  'lib/plan/freeIntro.ts': 'AI prompt text: model input, never rendered',
+  'lib/ai/enrich.ts': 'AI prompt text: model input, never rendered',
+  'lib/ai/enrichMaintenance.ts': 'AI prompt text: model input, never rendered',
+  'lib/ai/freeIntro.ts': 'AI prompt text: model input, never rendered',
   // 🔴 THE ONE THAT MUST KEEP ITS EM DASHES. Its KEYS are the superseded copy
   // verbatim — the exact strings production stamped into plan_json — and they
   // are what a stored plan is matched against. Rewriting a key would silently

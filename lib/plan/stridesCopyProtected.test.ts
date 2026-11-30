@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { enrich, buildUserMessage } from './enrich'
+import { enrich, buildUserMessage } from '@/lib/ai/enrich'
 import { generateRulePlan } from './ruleEngine'
 import { validatePlan } from './invariants'
 import { GENERATION_CONFIG } from './generationConfig'

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { generateRulePlan } from './ruleEngine'
-import { composePlanWithFoundation } from './foundationCompose'
+import { generateRulePlan } from '@/lib/plan/ruleEngine'
+import { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 import { enrichPlanForRunner } from './enrichEntry'
-import { statusForReason } from './enrichAttribution'
+import { statusForReason } from '@/lib/plan/enrichAttribution'
 import type { GeneratorInput } from '@/types/plan'
 
 /**

@@ -3797,7 +3797,7 @@ The free-tier counterpart to the per-week Plan Voice Card (§24). A plan-*level*
 
 **Where it renders:** the generation preview (`GeneratePlanScreen`) and the top of the saved Plan screen (`DashboardClient → PlanScreen`, above the §24 "This week" card). Single field, two read sites; persists in `meta.plan_intro` across save/reload.
 
-**Source:** the field is set in `app/api/generate-plan/route.ts` (free branch, first-plan only) via `lib/plan/freeIntro.ts` — **not** the enricher. Silent fallback (ADR-006): on any AI failure the field is simply absent and the card doesn't render.
+**Source:** the field is set in `app/api/generate-plan/route.ts` (free branch, first-plan only) via `lib/ai/freeIntro.ts` — **not** the enricher. Silent fallback (ADR-006): on any AI failure the field is simply absent and the card doesn't render.
 
 Reference: `components/shared/PlanIntroCard.tsx`
 

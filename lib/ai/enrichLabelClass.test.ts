@@ -17,7 +17,7 @@
 // both sides read the same thing.
 import { describe, it, expect } from 'vitest'
 import { preserveLabelClass } from './enrich'
-import { labelImplications } from './invariants'
+import { labelImplications } from '@/lib/plan/invariants'
 
 describe('ENRICH-LABEL-CLASS-01', () => {
   it('1. 🔴 refuses a cross-class rename — the measured live failure', () => {

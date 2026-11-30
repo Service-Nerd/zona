@@ -88,7 +88,7 @@
     "lib/plan/deloadInversion.test.ts": 1,
     "lib/plan/easyPace.ts": 1,
     "lib/plan/engine.ts": 1,
-    "lib/plan/enrich.ts": 2,
+    "lib/ai/enrich.ts": 2,
     "lib/plan/envelopeMeasure.ts": 1,
     "lib/plan/foundationDayFitting.test.ts": 1,
     "lib/plan/injuryDeliveredCoverage.test.ts": 2,

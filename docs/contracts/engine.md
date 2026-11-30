@@ -189,8 +189,12 @@ Named so the work is visible rather than discovered later:
    **eighteen** engine modules and sequenced them itself, so the **route** was the
    orchestrator and extracting would have made all eighteen public API. It imported
    **eight** engine modules — `lib/plan/engine.ts` plus the seven the caller legitimately
-   owns — and since `ENGINE-ENRICH-ENTRY-01` (2026-11-30) it imports **four**: the five
-   enrichment modules sit behind `lib/plan/enrichEntry.ts`, L6's door and this one's twin.
+   owns — and since `ENGINE-AI-LAYER-01` (2026-11-30) **it imports **three****. Two steps the same
+   day: `ENGINE-ENRICH-ENTRY-01` took it 8 → 4 by putting the five enrichment modules behind one
+   door, and `ENGINE-AI-LAYER-01` took it 4 → 3 by moving that door — and the three modules that
+   actually call Anthropic — out of the engine entirely, to `lib/ai/`. The route still imports
+   `enrichEntry`; it simply is not engine surface any more, which is the point. The five
+   enrichment modules sit behind `lib/ai/enrichEntry.ts`, L6's door and this one's twin.
    `adjust-plan` imports **five**, behind `lib/coaching/adjustmentEngine.ts`. The eighth
    (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) is `fetchWeeklyLoad`, the activity-log **read** the
    base-build checkpoint needs: IO, so the caller's; the decision it feeds,

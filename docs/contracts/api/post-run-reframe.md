@@ -181,7 +181,7 @@ means a new surface silently tells a miles runner KILOMETRES: the exact defect t
 to close, reintroduced through its own default. `post-run-reframe.md` already carried the rule
 from **UNITS-DURATION-01** — *"`units` is required, not defaulted: a rate restated in the wrong
 unit is silently wrong"* — and making it required immediately surfaced a tenth call site a
-directory-scoped grep had missed (`lib/plan/freeIntro.ts`, which already HELD units and simply
+directory-scoped grep had missed (`lib/ai/freeIntro.ts`, which already HELD units and simply
 never passed them).
 
 ⚠️ **One site passes `'km'` explicitly and says why** (`planAdjustment.ts`): nothing on the

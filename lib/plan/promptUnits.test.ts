@@ -17,7 +17,7 @@
 // trace. `decideTrialEmails` takes its access argument for the same reason.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { buildUserMessage, enrich } from './enrich'
+import { buildUserMessage, enrich } from '@/lib/ai/enrich'
 import type { Plan, GeneratorInput } from '@/types/plan'
 
 const input = {

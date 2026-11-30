@@ -172,6 +172,110 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
    * not the app, and a pattern that fires on it is a guard that fires on ordinary work, which
    * this repo has recorded four times as equivalent to having no guard.
    */
+  /**
+   * 🔴 THE ENGINE MAY NOT REACH THE MODEL (`ENGINE-AI-LAYER-01`, 2026-11-30).
+   *
+   * `docs/contracts/engine.md` § *What this contract does NOT cover* has always said the AI layer
+   * is **the caller's** — and until today four model-calling modules lived in `lib/plan/`
+   * (`enrich`, `freeIntro`, `enrichMaintenance`, `enrichEntry`). **The claim existed; nothing
+   * enforced it**, so the folder would have carried the AI layer into `packages/engine` against
+   * the contract that governs it.
+   *
+   * ⚠️ TRANSITIVE, not a direct-import check. `lib/plan/enrich.ts` never named
+   * `api.anthropic.com`; it called `callAnthropic`, the single owner `noRawAnthropicCalls.test.ts`
+   * establishes. Reaching the model through two hops is reaching the model, so this walks the
+   * import closure. **A one-hop version of this arm would have passed on the code it was written
+   * to forbid.**
+   *
+   * ⚠️ TYPE-ONLY EDGES ARE EXCLUDED, DELIBERATELY. `import type` is erased at compile time and
+   * creates no ability to call anything — and the one edge the move left behind was exactly that
+   * (`enrichAttribution` importing `type { EnrichFailureReason }`). Counting it would make the arm
+   * fire on a module that provably cannot reach the model, which is a guard firing on correct
+   * code. The type was moved to `types/plan.ts` anyway, so there is no live instance either way.
+   */
+  it('🔴 no engine module can reach the model, however many hops away', () => {
+    const MODEL = 'lib/ai/callAnthropic'
+    // Same predicate `engineConsumerSurface.test.ts` uses, over the `ENGINE_DIRS` THIS file owns.
+    const inEngine = (f: string) => ENGINE_DIRS.some(d => f.startsWith(`${d}/`) || f === `${d}.ts`)
+    const norm = (f: string) => f.replace(/\.tsx?$/, '')
+    const resolve = (from: string, spec: string): string | null => {
+      if (spec.startsWith('@/')) return norm(spec.slice(2))
+      if (!spec.startsWith('.')) return null
+      const out: string[] = []
+      for (const part of `${from.split('/').slice(0, -1).join('/')}/${spec}`.split('/')) {
+        if (part === '.' || part === '') continue
+        else if (part === '..') out.pop()
+        else out.push(part)
+      }
+      return norm(out.join('/'))
+    }
+    // Bare repo-relative paths, matching this file's existing style (cwd is the repo root).
+    const tracked = execSync('git ls-files', { encoding: 'utf8' })
+      .trim().split('\n').filter(f => /\.tsx?$/.test(f) && !f.includes('.test.'))
+    const edges = new Map<string, Set<string>>()
+    for (const f of tracked) {
+      let src: string
+      try { src = readFileSync(f, 'utf8') } catch { continue }
+      // Value imports only: `import type` is erased, so it cannot carry a call.
+      //
+      // ⚠️ `[\s\S]` NOT `[^;\n]` (code review, 2026-11-30). The first cut could not match a
+      // MULTI-LINE `import type { … }` — 20+ live in these directories — nor `import { type X }`
+      // nor `export type { X } from`, so all three counted as VALUE edges: **the exact false
+      // positive this comment claims to avoid.** No live instance, because the one type edge the
+      // move left was relocated; latent all the same, and a doc that describes a behaviour the
+      // code does not have is the shape this repo keeps paying for.
+      const bare = src
+        .replace(/import\s+type\s+[\s\S]*?from\s+'[^']+'/g, '')
+        .replace(/export\s+type\s+[\s\S]*?from\s+'[^']+'/g, '')
+        // `import { type X, y }` is a MIXED edge: `y` is a value, so the line stays — only the
+        // `type X` specifier is dropped, which is why this is a narrow strip and not a line kill.
+        .replace(/\btype\s+[A-Za-z0-9_]+\s*(,|\})/g, '$1')
+      const outs = new Set<string>()
+      for (const m of Array.from(bare.matchAll(/from '([^']+)'|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g))) {
+        const r = resolve(f, (m[1] ?? m[2]) as string)
+        if (r) outs.add(r)
+      }
+      edges.set(norm(f), outs)
+    }
+    // The population must be real before any claim about it — this file's own recorded rule.
+    expect(edges.has(MODEL), `${MODEL} must exist, or this arm proves nothing`).toBe(true)
+    // 🔑 A REVERSE WALK FROM THE MODEL, not a memoised DFS per module (code review, 2026-11-30).
+    // The first cut cached `false` for nodes whose only unexplored path was cut by the per-root
+    // `seen` set, so a module could be reported clean on one root's walk and the OFFENDER LIST
+    // could come back short. The verdict survived — something always reaches it — but a fix
+    // instruction that does not name every offender is a fix instruction someone has to repeat.
+    // Inverting the graph removes the question: one BFS, no recursion, no memo, complete.
+    const inbound = new Map<string, Set<string>>()
+    for (const [from, outs] of Array.from(edges.entries())) {
+      for (const to of Array.from(outs)) {
+        if (!inbound.has(to)) inbound.set(to, new Set())
+        inbound.get(to)!.add(from)
+      }
+    }
+    const reaching = new Set<string>()
+    const queue = [MODEL]
+    while (queue.length) {
+      const n = queue.shift()!
+      for (const dep of Array.from(inbound.get(n) ?? [])) {
+        if (reaching.has(dep)) continue
+        reaching.add(dep)
+        queue.push(dep)
+      }
+    }
+    const offenders = Array.from(reaching)
+      .filter(n => inEngine(`${n}.ts`) || inEngine(`${n}/`))
+      .sort()
+    expect(offenders, 'these engine modules can reach Anthropic. The AI layer is the CALLER\'s '
+      + '(docs/contracts/engine.md § What this contract does NOT cover) — move them to `lib/ai/`, '
+      + 'as ENGINE-AI-LAYER-01 did for enrich/freeIntro/enrichMaintenance/enrichEntry. A hosted '
+      + 'engine carries no model dependency and no per-call cost.').toEqual([])
+    // And the walk must be live: something OUTSIDE the engine must reach the model, or the
+    // closure is broken and the arm above is vacuous.
+    expect(Array.from(reaching).filter(n => !inEngine(`${n}.ts`)).length,
+      'nothing at all reaches the model — the import closure is broken, not the tree')
+      .toBeGreaterThanOrEqual(5)
+  })
+
   it('🔑 every FORBIDDEN pattern is proven against a sample, in both directions', () => {
     const match = (what: string, line: string) =>
       FORBIDDEN.find(f => f.what === what)!.pattern.test(line)

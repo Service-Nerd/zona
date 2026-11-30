@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isFeatureAllowed } from './canUseFeature'
+import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
 import { buildUserMessage } from './enrich'
 import type { Plan, GeneratorInput } from '@/types/plan'
 
@@ -54,7 +54,7 @@ describe('the enricher reads the gate rather than restating it', () => {
   // predicate here and the assertions above would still pass, because they
   // drive `buildUserMessage` directly. This reads the source.
   it('does not hold its own copy of the tier rule', () => {
-    const src = readFileSync(join(process.cwd(), 'lib/plan/enrich.ts'), 'utf8')
+    const src = readFileSync(join(process.cwd(), 'lib/ai/enrich.ts'), 'utf8')
     const decl = src.split('\n').find(l => l.includes('const wantPaidFields'))
     expect(decl, 'wantPaidFields declaration not found').toBeDefined()
     expect(

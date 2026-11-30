@@ -26,7 +26,10 @@
 // plan is therefore never the enricher's doing, by construction.
 
 import type { Violation } from './invariants'
-import type { EnrichFailureReason } from './enrich'
+// ⚠️ From `@/types/plan`, NOT from the enricher: this module is pure plan manipulation and
+// stays in the engine, so importing the AI layer's module would be the engine importing the app
+// (`ENGINE-AI-LAYER-01`).
+import type { EnrichFailureReason } from '@/types/plan'
 import type { EnrichmentStatus } from '@/types/plan'
 
 /**

@@ -205,7 +205,7 @@ describe('MAINT-ENRICH-VALIDATE-01 — coach_debrief is token-checked at the bou
     // `firstPlaceholder` also catches an ORPHAN (`{{` or `}}` alone), which a hand-rolled
     // `/\{\{.*\}\}/` would miss. Bounded to the module's CODE, never grepped over comments:
     // a token check mentioned in a comment is not a token check (HOOK-RGBA-COMMENTS-01).
-    const src = readFileSync(join(process.cwd(), 'lib/plan/enrichMaintenance.ts'), 'utf8')
+    const src = readFileSync(join(process.cwd(), 'lib/ai/enrichMaintenance.ts'), 'utf8')
       .replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(src, 'the owner is CALLED, not merely named').toMatch(/\bfirstPlaceholder\(/)
     expect(src, 'no second definition of "this copy carries a token"').not.toMatch(/\{\{\[\^}\]\*\}\}/)

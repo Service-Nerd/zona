@@ -25,7 +25,7 @@
 import { loadEnvConfig } from '@next/env'
 loadEnvConfig(process.cwd())
 import { createClient } from '@supabase/supabase-js'
-import { enrich } from '../lib/plan/enrich'
+import { enrich } from '../lib/ai/enrich'
 import { judgeEnrichHealth, enrichmentStateOf, type EnrichStateRow } from '../lib/ops/enrichHealth'
 import { getUserTier } from '../lib/trial'
 import { PlanSchema } from '../lib/plan/schema'

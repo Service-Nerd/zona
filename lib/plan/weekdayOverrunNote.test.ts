@@ -7,7 +7,7 @@ import { weekdayOverrunNote, weekdayBudgetFor } from './weekdayOverrunNote'
 import { runEngine } from './engine'
 import { generateRulePlan } from './ruleEngine'
 import { validatePlan } from './invariants'
-import { mergePlan } from './enrich'
+import { mergePlan } from '@/lib/ai/enrich'
 import { slowGoalDates, slowGoalGrid } from './slowGoalGrid'
 import type { GeneratorInput, Plan } from '@/types/plan'
 

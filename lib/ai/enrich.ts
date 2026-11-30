@@ -5,23 +5,23 @@
 // Tier-divergent: trial/paid → enriched labels + voice; paid-only → confidence_score + coach_intro.
 // See ADR-006 for the hybrid generation architecture.
 
-import { quotesGoalPace as quotesGoalPaceOwner, RACE_OPENING_PREFIX } from './goalPaceReach'
+import { quotesGoalPace as quotesGoalPaceOwner, RACE_OPENING_PREFIX } from '@/lib/plan/goalPaceReach'
 import type { Plan, GeneratorInput } from '@/types/plan'
-import { isTimeTrial } from './sessionRole'
-import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from './fuellingNotes'
-import { labelImplications } from './invariants'
+import { isTimeTrial } from '@/lib/plan/sessionRole'
+import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
+import { labelImplications } from '@/lib/plan/invariants'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
-import { firstPlaceholder } from './renderGuidance'
-import { EnrichedPlanSchema } from './schema'
+import { firstPlaceholder } from '@/lib/plan/renderGuidance'
+import { EnrichedPlanSchema } from '@/lib/plan/schema'
 import { withoutEmDashesDeep } from '@/lib/coaching/runnerProse'
-import type { Tier } from './ruleEngine'
-import { isFeatureAllowed } from './canUseFeature'
+import type { Tier } from '@/lib/plan/ruleEngine'
+import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
 import { RUNNER_NAME_TOKEN, RUNNER_NAME_TOKEN_INSTRUCTION, resolveRunnerNameDeep } from '@/lib/coaching/nameToken'
-import { weekIntensityFlags } from './weekIntensityFlags'
-import { planRationaleNotes } from './planRationale'
+import { weekIntensityFlags } from '@/lib/plan/weekIntensityFlags'
+import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
 
@@ -211,21 +211,17 @@ BANNED LANGUAGE — never use these in any field:
 // here — this module must stay free of the service-role client so it can never
 // leak into a client bundle (see the hazard note in lib/plan.ts).
 
-export type EnrichFailureReason =
-  | 'no_api_key'     // ANTHROPIC_API_KEY absent from the environment
-  | 'api_error'      // Anthropic returned a non-2xx
-  | 'fetch_failed'   // network/transport threw
-  // OPS-FN-DURATION-01 (2026-11-08) — the client gave up waiting (`AI_LIMITS.CALL_TIMEOUT_MS`).
-  // ⚠️ IT IS DISTINCT HERE AND LUMPED IN `statusForReason`, which is the decision and not an
-  // omission: the LEDGER (`ai_call_failed.reason`) is where the distinction has to be precise,
-  // because that is what `aiSpend` groups by and what tells you whether to raise the timeout or
-  // shrink the prompt. `meta.enrichment` is a three-bucket TRIAGE status persisted on every
-  // plan row, and widening a persisted vocabulary reaches `enrichmentStateOf`,
-  // `judgeEnrichHealth`, `/api/ops/enrich-health` and the digest SQL mirror — a far larger
-  // change than this item, for a distinction the ledger already carries.
-  | 'timeout'
-  | 'parse_error'    // response was not JSON after fence-stripping
-  | 'schema_invalid' // JSON parsed but failed EnrichedPlanSchema
+// 🔴 `EnrichFailureReason` MOVED TO `types/plan.ts` (`ENGINE-AI-LAYER-01`, 2026-11-30).
+// It was declared here and consumed by `statusForReason` in `enrichAttribution.ts`, which is
+// PURE plan manipulation and stays in the engine — so once this module moved to `lib/ai/` that
+// one `import type` was the single engine→app edge the whole slice created. The type now sits
+// beside the `EnrichmentStatus` it maps onto, which is where the pair belonged anyway: one is
+// the enricher's outcome vocabulary, the other the persisted triage status, and
+// `statusForReason` is the function between them.
+// Imported, not re-exported: nothing reaches this type through this module any more, and a
+// re-export nobody uses is public surface for free.
+import type { EnrichFailureReason } from '@/types/plan'
+
 
 export type EnrichOutcome =
   | { status: 'applied' }
@@ -719,7 +715,7 @@ export interface WeekCopyRejection {
   token: string
 }
 
-export { quotesGoalPace } from './goalPaceReach'
+export { quotesGoalPace } from '@/lib/plan/goalPaceReach'
 
 export function mergePlan(
   original: Plan,

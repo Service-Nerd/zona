@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { generateFreeIntro } from './freeIntro'
-import { generateRulePlan } from './ruleEngine'
+import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import type { GeneratorInput } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
-import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { PINNED_PLAN_START_0921 } from '@/lib/plan/__fixtures__/pinnedPlanStart'
 
 // CA-01 had no direct test despite a production caller (`/api/generate-plan`).
 //

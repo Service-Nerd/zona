@@ -1,12 +1,12 @@
 import type { Plan, GeneratorInput } from '@/types/plan'
-import type { Tier } from './ruleEngine'
+import type { Tier } from '@/lib/plan/ruleEngine'
 import type { DistanceUnits } from '@/lib/format'
-import type { Violation } from './invariants'
-import type { ComposePlanWithFoundationResult } from './foundationCompose'
+import type { Violation } from '@/lib/plan/invariants'
+import type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { enrich, type EnrichOutcome } from './enrich'
-import { errorBaseline, statusForReason } from './enrichAttribution'
-import { repairEnrichedCopy } from './enrichRepair'
+import { errorBaseline, statusForReason } from '@/lib/plan/enrichAttribution'
+import { repairEnrichedCopy } from '@/lib/plan/enrichRepair'
 
 // ── L6, behind one door (ENGINE-ENRICH-ENTRY-01, 2026-11-30) ─────────────────
 //
@@ -283,6 +283,6 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
 // `shouldServerPersist` is the predicate for a WRITE the route owns (ARCH-ENG-016),
 // and `statusForReason` is what the route stamps in its own catch.
 export { generateFreeIntro } from './freeIntro'
-export { shouldServerPersist } from './enrichServerSave'
-export { statusForReason } from './enrichAttribution'
+export { shouldServerPersist } from '@/lib/plan/enrichServerSave'
+export { statusForReason } from '@/lib/plan/enrichAttribution'
 export type { EnrichOutcome }

@@ -6,7 +6,7 @@
 // This adds one short Haiku-generated sentence to a free user's FIRST plan: a
 // deliberately small taste of the voice, naming where the work actually is.
 //
-// Deliberately NOT the paid enricher (lib/plan/enrich.ts):
+// Deliberately NOT the paid enricher (lib/ai/enrich.ts):
 //   - paid coach_intro = 2–3 sentences + confidence assessment, full enrichment
 //   - free plan_intro  = one line, no confidence, no week labels/notes
 // Distinct field (meta.plan_intro), distinct call, distinct scope.

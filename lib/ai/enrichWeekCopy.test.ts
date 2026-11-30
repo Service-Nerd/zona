@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mergePlan, type WeekCopyRejection } from './enrich'
-import { firstPlaceholder } from './renderGuidance'
+import { firstPlaceholder } from '@/lib/plan/renderGuidance'
 import type { Plan } from '@/types/plan'
 
 /**
@@ -234,7 +234,12 @@ describe('WEEK-THEME-TOKEN-ENRICH-01 — the predicate has ONE owner, and the at
     // commit — that would change a LIVE `warn` invariant's fire rate without a
     // measurement. This arm is the bridge, so the two cannot drift apart in the
     // direction that matters.
-    const src = readFileSync(join(__dirname, 'invariants.ts'), 'utf8')
+    // ⚠️ `lib/plan/invariants.ts` EXPLICITLY, not `join(__dirname, …)`. This file moved to
+    // `lib/ai/` with its subject (`ENGINE-AI-LAYER-01`) and the invariant it bridges to did
+    // NOT — it is pure plan validation and stays in the engine. A `__dirname`-relative read
+    // silently follows the test and then throws ENOENT, which is the loud outcome; the three
+    // other reads below are at the same depth and still resolve, which is the QUIET one.
+    const src = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
     const m = src.match(/const TOKEN_RE = (\/[^\n]*\/)/)
     expect(m, "the invariant's TOKEN_RE moved — re-check this bridge").not.toBeNull()
     const invariantRe = new RegExp(m![1].slice(1, -1))

@@ -40,7 +40,7 @@ Inputs (race, fitness, schedule)
          │
          ├──── tier = 'free' ──────────────► Return rule-engine output
          │
-         └──── tier = 'trial' | 'paid' ───► Enricher (lib/plan/enrich.ts)
+         └──── tier = 'trial' | 'paid' ───► Enricher (lib/ai/enrich.ts)
                                              │
                                              ├── Claude succeeds → return enriched plan
                                              └── Claude fails → return rule-engine output

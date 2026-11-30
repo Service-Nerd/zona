@@ -171,18 +171,18 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   const directModules = (file: string): Set<string> =>
     new Set(Array.from(engineModules(file)).filter(m => !m.endsWith('(barrel)')))
 
-  it('generate-plan imports FOUR engine modules, and the contract says so', () => {
+  it('generate-plan imports THREE engine modules, and the contract says so', () => {
     const mods = directModules('app/api/generate-plan/route.ts')
     expect(
       mods.size,
-      `generate-plan imports ${mods.size} engine modules, not 4 — update the contract. ` +
+      `generate-plan imports ${mods.size} engine modules, not 3 — update the contract. ` +
       `Found: ${Array.from(mods).sort().join(', ')}`,
-    ).toBe(4)
-    expect(CONTRACT).toContain('it imports **four**')
+    ).toBe(3)
+    expect(CONTRACT).toContain('it imports **three**')
 
-    // Not just the count — the SHAPE. TWO entry points and the two the contract assigns to
-    // the caller outright. A fifth engine module sneaking back in would keep the count at 4
-    // only by displacing one of these.
+    // Not just the count — the SHAPE. The L1-L5 entry plus the two the contract assigns to the
+    // caller outright. A fourth engine module sneaking back in would keep the count at 3 only by
+    // displacing one of these.
     //
     // 🔴 THIS ARM SAID EIGHT UNTIL 2026-11-30 (`ENGINE-ENRICH-ENTRY-01`), AND IT IS THE ARM
     // THAT MEASURED THE MOVE: five of the eight (`plan/enrich`, `plan/enrichAttribution`,
@@ -190,7 +190,30 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // `plan/enrichEntry`. They are still the CALLER's by contract — § *What this contract
     // does NOT cover* is unchanged — but the route no longer sequences them.
     expect(mods, 'the L1-L5 entry point must be imported').toContain('plan/engine')
-    expect(mods, "L6's entry point must be imported").toContain('plan/enrichEntry')
+    // 🔴 L6's DOOR IS NO LONGER AN ENGINE MODULE (`ENGINE-AI-LAYER-01`, 2026-11-30): `enrichEntry`
+    // moved to `lib/ai/` with the three modules that actually call Anthropic, so the route still
+    // imports it — it just is not engine surface any more. That is the whole point of the move,
+    // and it is why this count fell 4 → 3 without the route losing a capability.
+    expect(mods, "L6's entry has LEFT the engine — it is lib/ai now, not engine surface")
+      .not.toContain('plan/enrichEntry')
+    //
+    // 🔴 AND THE POSITIVE CLAIM HAD TO COME BACK, BECAUSE INVERTING IT LOST IT (code review,
+    // 2026-11-30). This read `toContain('plan/enrichEntry')` until the AI layer moved; replacing
+    // it with the `not.toContain` above left **nothing asserting the route still goes through
+    // L6's door at all**. Falsified end-to-end: pointing the route's import at `@/lib/ai/enrich`
+    // — bypassing the door the previous brick existed to create — kept all 11 arms green.
+    //
+    // ⚠️ It is a SOURCE assertion rather than a `mods` membership check, and it has to be:
+    // `engineModules()` matches `@/lib/(plan|coaching)/…` only, so no `lib/ai/…` key can ever
+    // appear in that set. **An `ai/*` entry in a `mods` loop asserts nothing** — which is what my
+    // first cut of the forbidden list below did.
+    const routeSrc = readFileSync('app/api/generate-plan/route.ts', 'utf8')
+    expect(routeSrc, "the route must still reach enrichment through L6's door")
+      .toContain("from '@/lib/ai/enrichEntry'")
+    for (const bypass of ['@/lib/ai/enrich\'', '@/lib/ai/freeIntro', '@/lib/ai/enrichMaintenance']) {
+      expect(routeSrc, `the route must not import ${bypass} directly — that bypasses the entry`)
+        .not.toContain(`from '${bypass}`)
+    }
     // NO-RUNNER-TURNED-AWAY-01 (2026-10-24): `fetchWeeklyLoad` is the activity-log READ the base-build
     // checkpoint needs. It is IO, so it is the caller's under ADR-003; the decision it feeds (`evaluateCheckpoint`) is
     // behind the engine's door with everything else.
@@ -198,12 +221,17 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       expect(mods, `${m} is the CALLER's and must stay in the route`).toContain(m)
     }
 
-    // ⚠️ AND THE FIVE MUST NOT COME BACK. A count of 4 is also satisfied by a route that
-    // imports `plan/enrich` directly and drops `plan/canUseFeature` — the displacement the
-    // comment above warns about, asserted rather than described.
+    // ⚠️ AND THE FIVE MUST NOT COME BACK. A count of 3 is also satisfied by a route that imports
+    // `plan/enrich` directly and drops `plan/canUseFeature` — the displacement the comment above
+    // warns about, asserted rather than described.
+    //
+    // ⚠️ `plan/*` KEYS ONLY. My first cut added `'ai/enrich'` and `'ai/freeIntro'` here, and
+    // `engineModules()` cannot produce an `ai/…` key at all — so both entries were unreachable by
+    // construction while the comment claimed they were asserted. That is a gate aimed at an
+    // impossible failure mode; the `lib/ai` bypasses are checked on the route's SOURCE above.
     for (const m of ['plan/enrich', 'plan/enrichAttribution', 'plan/enrichRepair',
                      'plan/enrichServerSave', 'plan/freeIntro']) {
-      expect(mods, `${m} belongs behind plan/enrichEntry, not in the route`).not.toContain(m)
+      expect(mods, `${m} belongs behind the L6 entry, not in the route`).not.toContain(m)
     }
   })
 
