@@ -6,6 +6,62 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — B6 measured: three of its four asks were already done, and the fourth would have made the product worse
+
+B6 is "strength on the shared model". Its HLD line reads: *strength reads RunnerProfile and the week
+model — blocked days, day off, and the run load in the same week. The pairing, carry and dose
+rulings land as rules.* Four asks. I measured each before writing anything, and shipped no code.
+
+**The rulings are already rules.** All fifty strength rules are in the catalogue and all fifty are in
+the independent verifier — pairing, dose, and the whole legs-carry family. B3 step 1 did this.
+
+**"Blocked days" was already done, and the obvious implementation would have been harmful.** This is
+the one worth writing down.
+
+The run plan has a field called `days_cannot_train`. The strength engine has `unavailable_days` and a
+rule that fires if a session lands on one. Nothing connects them. So the apparent defect writes
+itself: carry the run plan's blocked days into strength.
+
+I measured the one stored strength plan and it places strength on Monday and Wednesday — both in that
+runner's `days_cannot_train`. A live instance, 1 of 1, and I was about to call it a defect.
+
+Then I read what the runner is actually asked. The question is **"Which days do you run?"** — *tap the
+days you train* — and an untapped day renders as **"Rest"**. The grid's own header says it absorbed
+the old "days you can't train" step into that one control. So `days_cannot_train` is a misnomer for
+*days you don't run*. Carrying those into strength would stop runners lifting on exactly the days
+they are free to lift.
+
+And that runner had chosen `available_days: [mon, wed]` — their non-running days — deliberately. The
+scorecard predicate for this already exists and already carries the carve-out, in as many words:
+*when the runner did not choose their own lifting days*. Population 198, zero violations.
+
+So my finding was wrong twice over: wrong about what the field means, and wrong that nothing covered
+it. The field name misled me; the question the runner answered is what settles it.
+
+**"The run load in the same week" contradicts a ratified ADR.** ADR-024 §2 makes the strength
+engine's view of running deliberately narrow — *which days are hard, never how hard; no paces, zones
+or distances* — so the run engine can change shape without the strength engine noticing. Widening
+that is a board decision, not a build task.
+
+**The one real gap is latent, and chasing it taught me something.** The bridge decides "is this
+runner masters" from `plan.meta.age` — a snapshot frozen at generation. The Coaching Board ruled on
+this exact predicate a fortnight ago and created an owner for it, whose header says an absent age
+must resolve to *masters*, deliberately: *a refusal to spend their recovery on an assumption we never
+asked them to confirm.* The ruling's own comment lists three sites that got it wrong. The strength
+bridge is a fourth it never named, wrong the same way.
+
+One of 44 live plans diverges. And the cautious fix would be wrong for that very runner: their birth
+year is on file as 1988, so they are 38, and the bridge's answer is right — **by luck, because it
+reads a frozen snapshot instead of the database.** Resolving the ignorance matters less than not
+manufacturing it in the first place. Both halves filed, one for Blagrove.
+
+**No code this time, and that is the honest outcome.** Two of the four asks were complete, one was a
+trap, and the fourth changes zero outcomes today. The deliverable is that B6 cannot now be re-opened
+from the HLD's wording by someone who hasn't measured it — which is most of what the last two bricks
+have actually bought.
+
+---
+
 ## 2026-11-30 — ADR027-B4B-SAVE-CONCURRENCY: a lost update leaves no trace, so the first job is leaving one
 
 B4b is `adapt`, and ADR-027 says its first step is B7 brought forward: one server writer with a

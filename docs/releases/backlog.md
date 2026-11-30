@@ -125,6 +125,59 @@ nobody generates is a plan no sweep can judge.
 engine reads, so adding it to `cohortGrid` moves that grid's row count and every `cohort:shape`
 baseline keyed on it.
 
+### 🔲 `STRENGTH-MASTERS-ABSENT-AGE-01` — the strength bridge resolves an unknown age the way the Coaching Board forbade *(filed 2026-11-30)* 🏃 **COACHING BOARD** (Blagrove's seat)
+
+**Found measuring ADR-027 B6.** `lib/strength-bridge/runContext.ts` sets
+`masters: typeof age === 'number' && age >= MASTERS_AGE_THRESHOLD`, so **an absent age resolves to
+`false`** — the less protective side.
+
+🔴 **THE BOARD RULED ON EXACTLY THIS PREDICATE ON 2026-11-17** (`MAXHR-AGE-ABSENT-01`), and
+`lib/plan/mastersCadence.ts` is the owner it created. Its own header: *"AN ABSENT AGE RETURNS `true`,
+DELIBERATELY. It is not a guess that the runner is older; it is a refusal to spend their recovery on
+an assumption we never asked them to confirm."* Willy, binding: *"Resolve ignorance to the cautious
+side or decline to resolve it. Do not resolve it to thirty."*
+
+⚠️ **THAT RULING'S COMMENT ENUMERATES THREE SITES — `ruleEngine.ts`, `invariants.ts`,
+`planShapeInvariants.ts` — AND THE STRENGTH BRIDGE IS A FOURTH IT DID NOT NAME.** All three it found
+were wrong in the same direction for the same reason (`undefined >= 45` is `false`); this one is
+wrong the same way.
+
+📐 **Measured: `MASTERS_AGE_THRESHOLD` is 45. 1 of 44 live plans diverges** — `meta.age` absent, so
+the bridge says non-masters where the owner says masters. **Cost: `TAPER_SESSIONS_PER_WEEK` 1 against
+`TAPER_SESSIONS_PER_WEEK_MASTERS` 2**, so a masters runner mis-classified loses a maintenance session
+in every taper week — the detraining direction, which is the whole reason the masters value is higher.
+
+🔑 **WHY THIS IS THE BOARD'S AND NOT A DEFECT FIX:** the ruling was made about §3's recovery cadence.
+Extending it to a strength taper decision is Blagrove's domain, not a restoration of documented
+intent. ⚠️ **And the obvious fix is not obviously right for the one live case:** that runner's
+`user_settings.birth_year` is 1988, so they are 38 and the cautious `true` would over-prescribe,
+while the bridge's `false` is correct **by luck, because it reads a frozen snapshot rather than the
+system of record.** See the item below — resolving the ignorance may matter less than not
+manufacturing it.
+
+### 🔲 `AGE-DERIVATION-SECOND-COPY-01` — a declared single owner of the runner's age, with a second implementation *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class)
+
+📐 **`lib/engine/contracts/profile.ts` declares it outright: *"One owner: `user_settings.birth_year`
+(age at `as_of`'s year…), else `date_of_birth`, else the posted `age`."*** That owner is `ageFact` in
+`lib/engine/profile/buildRunnerProfile.ts`, with validity bounds and a source on the fact.
+
+🔴 **`lib/strava.ts:212` holds a second implementation of the same precedence** —
+`ageFromSettings(row, planAge)`, private, one caller — *"`birth_year` first…, then `date_of_birth`,
+then the plan"*. **A single-owner claim with two implementations is the `TIER-OWNER-01` /
+`DELOAD-OWNER-01` shape**, and the two differ: L1 bounds the result by `VALIDITY.age` and records
+whether it was `confirmed` or `stated`; the copy does neither.
+
+🔻 **And the strength bridge reads neither** — it takes `plan.meta.age`, a snapshot frozen at
+generation, so a runner who crosses the threshold mid-plan keeps the old answer until the plan is
+rebuilt. 📐 Measured: 43 of 44 plans carry `meta.age`, **1 has drifted from the runner's real age**,
+3 runners have no birth source at all, and **0 currently cross the masters line** — so it is latent,
+and the mechanism (people age) is a certainty rather than a risk.
+
+**Scope:** point `lib/strava.ts` at the owner, and give the strength route the age from L1 rather
+than from the plan's meta. ⚠️ **Measure before paying for the route change:** wiring L1 into
+`/api/strength/plan` adds a facts read to a hot path and, measured today, **changes 0 outcomes** —
+the value is structural, not a live fix.
+
 ### 🔲 `BROWSER-PLAN-WRITES-01` — the browser writes `plan_json` from eight places, against ARCH-ENG-016 *(filed 2026-11-30)* ⚙️ **NO BOARD** to move them · 🧭 **DESIGN BOARD** for any new error state
 
 **ARCH-ENG-016 reads:** *"One writer, on the server. ... **The browser never writes `plan_json`**."*
