@@ -221,6 +221,30 @@ three bricks that worked did: `ENGINE-ENTRY-01` 18 → 8 for generate-plan, `ADJ
 14 → 5, `ENGINE-ENRICH-ENTRY-01` 8 → 4. **Those reduce the count because a consumer stops naming
 internals; a move only relabels which side of the line the naming happens on.**
 
+🔴 **AND THE HLD ALREADY SAID SO, WHICH MAKES THIS ITEM'S ORIGINAL FRAMING MY INVENTION RATHER THAN
+THE ARCHITECTURE'S.** `hld-coaching-engine-service-2026-11-20.html` § B7, verbatim: *"the engine is
+deployed as its own versioned service behind the contract (a package first, then a separate
+deployment), and **the app calls it through one adapter**. The 806-line route becomes a thin caller.
+Exit: app, website and scripts all call **the API**; there are no direct engine imports (gated)."*
+**One adapter IS the entry-point answer.** This item was written as *"bring the surface down, then
+move the folder"* and derived an 87-module relocation work list; the measurement on 2026-11-30 then
+showed relocation makes the number WORSE. 🔑 **The direction was in the HLD the whole time and I
+re-derived it by doing the wrong thing first** — the *check the doctrine before filing the finding*
+class, against our own architecture.
+
+⚠️ **WHAT THE HLD DOES NOT ANSWER, and is the real open question:** the SCALE. *"One adapter"*
+addresses ONE route (*"the 806-line route becomes a thin caller"* — generate-plan, now 577 lines
+after `ENGINE-ENRICH-ENTRY-01`). 📐 There are **266 consumer files and 945 deep imports**, of which
+`scripts/` is **125 files / 472 imports**. An adapter the app calls is a different and much smaller
+job than an adapter 125 measurement scripts call, and the HLD's exit (*"scripts all call the API"*)
+does not say which. **That is a decision, not a derivation**, and it belongs to the founder or a
+sitting.
+
+🔻 **Also unanswered by the HLD: the 87 app-facing modules living inside the engine directory.** They
+are a CORRECTNESS problem (they would ship inside `packages/engine` against the contract that governs
+them — `ENGINE-AI-LAYER-01` paid down the first slice on exactly that ground), and the HLD is silent
+on them. **Correctness, not surface reduction** — the two were merged in this item's first draft.
+
 ⚠️ **So the 87 is a CORRECTNESS list, not a surface-reduction list.** Each entry is code that does
 not belong in the engine and would otherwise ship inside `packages/engine` against the contract
 that governs it. That is worth doing, and it is a different claim from *"it makes the number

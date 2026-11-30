@@ -55,7 +55,118 @@ paused: only defects that harm runners are fixed, each one added to the hotfix t
 | **B8 step 1 — one writer touches a live plan** | 🟡 **DONE 2026-11-30** — `ADR027-B8-WRITER-REACH`, `lib/planWriterReach.test.ts`. ADR-027 says the retro-fix *“runs through `adapt`/`create` and the one writer, **never a script `.update`**. The operator scripts' direct writes are listed for retirement.”* **Nothing listed them.** 📐 **18 script files / 35 direct writes; only 2 scripts use `savePlanForUser`; the app side has exactly ONE non-owner writer.** 🔴 A direct `.update` skips **seven** behaviours the owner has, each there because of a measured defect (SAVE-VALIDATE-01 · SCHEMA-LIVE-01 · the archive · PLAN-WEEK-COLLISION-01's supersede · the notes invalidation · GTM-CHARITY-04 · ARCH-ENG-016's probe). ✅ Ratchet: the script list may shrink not grow, **anything new on the app side FAILS**, and the one exception (generate-plan's enrichment backstop, **38 live firings**) is declared with its reason — retirement blocked on `BROWSER-PLAN-WRITES-01`. 🔻 **B8 ITSELF IS BLOCKED, THREE WAYS:** W8's own precondition is *“After W1–W6”* and **17 of the 34 items those waves name are OPEN**, across all six; a production write is refused here as a shared-resource change; and **regenerating now would bake in a half-migrated engine** — one seam left, blocked on two coaching items, and the point of *“after W1–W6”* is that the retro-fix delivers the FIXED engine. 📐 **Population measured so it needs no re-deriving: of 44 live plans, 20 runners have no activity-log row; 15 of those also have no `session_completions`.** 🔑 *“No logged runs”* has **two readings differing by 5 — a quarter of the population** — and the safer reading is 15, because a runner who marked sessions complete has engaged with the plan. **That 5 is a founder decision.** | `ADR027-B8-WRITER-REACH` |
 | **B7 step 2 — L6's entry** | ✅ **DONE 2026-11-30** — `ADR027-ENRICH-ENTRY`, `lib/ai/enrichEntry.ts`. `lib/plan/engine.ts` gave L1–L5 one door in 2026-10; **L6 never had one**, so the route imported five enrichment modules and sequenced them itself across **169 lines inside a `ReadableStream` handler** on the path every new plan takes. 🔑 **The seam: *what to enrich is L6's; how to deliver it is HTTP's*** — `waitUntil`, the NDJSON frames and the `ENRICH-SERVER-SAVE-01` write stay in the route, each a property of the RESPONSE. 📐 **Gate-measured 8 engine modules → 4**; the body is route 433–601 dedented by six with ONE edit, verified by `diff`. 🔴 **The item's three numbers were all wrong** (7→3 from a header against the gate's 8; 72 lines against 169) **and route:453's stated constraint was false** — three files in `lib/plan/` already import `recordOpsEvent`, and `enginePurity` bans only a DIRECT `@supabase/` import. 🥇 **It is the first thing that can RUN the chain** (every prior arm greps the route's source), and that test found **`ENRICH-META-RUNWAY-LOST-01`**: `finalPlan.meta` aliased `rulePlan.meta`, so compose's two added keys — `uncovered_runway_weeks` (2,268 of 3,406 grid rows) and `uncovered_runway_note` (2,046) — **never reached the runner**. The declaration rendered off the `rule_plan` frame and vanished when `final_plan` landed; **two invariants were blind because both fields went missing together**, and it is `FOUNDATION-META-ALIAS-01`'s own fix seen from the other side. 🔻 **NOT a single-owner claim:** `scripts/reenrich-plans.ts` still writes the same chain by hand against a different baseline. 🔻 Filed: `ENRICH-REATTACH-MISATTRIB-01`. | `ADR027-ENRICH-ENTRY`, `ENRICH-META-RUNWAY-LOST-01` |
 | **B7 step 3 — the AI layer leaves the engine** | ✅ **DONE 2026-11-30** — `ENGINE-AI-LAYER-01`, `lib/ai/{enrich,freeIntro,enrichMaintenance,enrichEntry}.ts`. § *What this contract does NOT cover* has always said the AI layer is **the caller's**; **nothing enforced it**, so `packages/engine` would have carried four model-calling modules inside it against the contract that governs it. 🔑 **The criterion is “builds a prompt, calls the model, or parses its response” — not the `enrich*` filename prefix.** By that test `enrichAttribution`, `enrichRepair`, `enrichPartialRevert`, `enrichServerSave`, `enrichmentState` and `enrichSaveCoordinator` are pure plan manipulation and **stay**; selecting by prefix would have moved six modules that never touch the model and stranded `foundationResize → enrichPartialRevert`. 📐 Edges measured first: the move left **exactly one** engine→app edge and it was **type-only** (`import type { EnrichFailureReason }`), relocated to `types/plan.ts` beside the `EnrichmentStatus` it maps to. 📐 **generate-plan: 4 → 3 engine modules** (18 → 8 → 4 → 3 across three bricks). ✅ **New `enginePurity` arm: no engine module can reach the model, however many hops away** — **transitive, because `enrich.ts` never named Anthropic; it called `callAnthropic`, and a one-hop check would have PASSED on the code it was written to forbid.** Type-only edges excluded, since `import type` is erased and cannot carry a call. Falsified three ways incl. the two-hop case. 🔴 **AND THE MOVE MADE THE MEASURED SURFACE WORSE, WHICH REVERSES THE PLAN FILED THIS MORNING:** files 262 → 266, imports 945 → 967, **modules 198 → 200.** 🔑 **A module leaving the engine converts its INTERNAL imports into EXTERNAL ones** — the four import **25 engine modules** between them (`enrich` alone 14). So relocation **grows** the public API in proportion to how much engine the moved code reaches, and **the surface comes down through ENTRY POINTS, not relocation** (18→8, 14→5, 8→4, 4→3 all came from doors). ⚠️ **So the 87 app-facing modules are a CORRECTNESS list, not a surface-reduction list** — the metric and the goal diverge, and the metric is the one that misleads. 🔻 Next: a narrower engine interface for `lib/ai/enrich.ts`, whose 14 engine imports are now public API; and the 15 prompt builders. | `ENGINE-AI-LAYER-01` |
-| B4b rest, B7 package | 🔲 not started | HLD |
+| B4b rest, B7 package | 🔲 not started | **B7's route is DECIDED — see § B7: how the surface comes down, below** |
+
+---
+
+## B7 — how the surface comes down (architect's decision, 2026-11-30)
+
+**Decided by me, not deferred.** The HLD says *"the app calls it through one adapter … Exit: app,
+website and scripts all call the API; there are no direct engine imports (gated)."* That names the
+destination and not the route, and the route has four open questions. Here they are and here are the
+answers, with the measurement each rests on.
+
+### 1. The boundary mechanism is a GATE on the index, not a ratchet — and it already exists here
+
+🔴 **`lib/plan/engineConsumerSurface.test.ts`, which I built on 2026-11-30, is the wrong
+instrument.** It is a per-file ratchet: a count may fall and may not rise. That tolerates **945 deep
+imports forever** and forbids nothing, which its own header admits.
+
+✅ **The right instrument is already in this repo: `packages/strength/boundary.test.ts` arm 4** —
+*"outside the package, code imports the index, never a file inside it."* It is a boundary test rather
+than `package.json` `exports` because **`packages/strength` has no `package.json` and this repo has
+no workspaces** — the package is a directory plus the `@/` alias plus that gate.
+
+🔴 **AND MY FIRST DRAFT OF THIS SECTION SAID IT HELD "72 OF 72 CALL SITES AT ZERO DEEP IMPORTS",
+WHICH WAS FALSE.** It held 72 of 72 **alias** imports and could not see two live relative ones:
+`scripts/board-evidence-injury-hip-inert-01.ts` deep-imports `../packages/strength/catalogue` and
+`../packages/strength/config`. **Third instance of that blind spot in one day** — the same defect
+`ENGINE-SURFACE-RELATIVE-BLIND-01` found in the engine's consumer gate (108 files, 423 imports) and
+in `enginePurity`'s app patterns. ⚠️ **I quoted the number as evidence for a decision before
+checking the gate's spelling coverage**, which is precisely the mistake recorded that morning.
+✅ Fixed the same hour: both spellings, the two board-evidence imports **declared as apparatus** per
+decision 2 below, with an arm that fails if a declared exemption goes stale. Falsified twice — the
+alias-only regex, and the exemption removed.
+
+⚠️ **It cannot be switched on globally at 945.** It goes on **per consumer area**, each flip forcing
+that area onto the entry, with the compiler finding every site.
+
+### 2. Measurement harnesses are INSIDE the boundary — they are not consumers
+
+📐 **Measured: 125 script files make 471 of the 945 deep imports — 50% of the surface — and 0 of
+them write a live plan.** They are `property-validate-plans`, `cohortGrid`, `targetedGrid`,
+`measure-plan-fitness`, `invariant:liveness`, `audit-plan-quality`, the board-evidence scripts.
+
+🔑 **Their job is to probe internals at scale, so a public API destroys them.** `cohort:shape` reads
+phase composition; `measure:fitness` reads delivered peaks; `invariant:liveness` mutates plans to see
+which rules wake. **B0 made measurement the foundation of v2** — trading it for an import count would
+be buying the metric with the capability.
+
+✅ **So they ship WITH the package as its test apparatus.** This removes **half the surface by
+classifying it correctly, not by moving anything**, and it is the honest reading of the HLD's
+*"scripts all call the API"*: the operator scripts do, the harnesses are not consumers.
+⚠️ **The operator scripts are a DISJOINT set** — 18 files that write `plans`/`plan_archive` and
+import no engine module at all. They are `PLAN-WRITER-SCRIPT-RETIREMENT-01`'s population and B8's,
+not B7's.
+
+### 3. The browser is the hard half, and the read model as built does NOT cover it
+
+📐 **207 deep imports from `app/dashboard` + `components/`, reaching 86 DISTINCT engine modules** —
+the largest single block.
+
+🔴 **MY FIRST DRAFT SAID *"ADR-027 B1 already built `lib/engine/readModel.ts` as what screens will
+import — this is the brick that gives it a consumer."* I had not read it.** It is **128 lines of
+plan-METADATA accessors** (`metaNotes`, `planStamps`, `generatorInput`, `planKind`, `baseBuildFacts`,
+`restingHr`). What the browser actually imports is engine LOGIC: `sessionRole`, `resolveMainSet`,
+`weekVolume`, `weekResolution`, `sessionComposer`, `zoneRules`, `catalogueLink`,
+`coaching/constants`. **The read model covers approximately none of it.**
+
+⚠️ **So this is a design job, not a wiring job**, and it is the one part of B7 that is not yet
+specified. Two things are already true and narrow it:
+- **Part of the 207 resolves by RELOCATION, not by an adapter.** Several of the 86 are in the
+  app-facing set of step 1 — `coaching/weekVoice` (presentation), `coaching/useDisciplineLedger`
+  (a React hook, already an `enginePurity` offender). Those leave the engine and stop being surface
+  without anyone designing a door for them.
+- **`app/api`'s 161 is the tractable half** and needs no new design: three routes have already done
+  it through entries (18→8→4→3 for generate-plan, 14→5 for adjust-plan), so the remaining routes
+  follow a proven pattern.
+
+🔻 **Therefore the browser's door is its own brick with its own measurement, and it comes AFTER
+step 1 — because step 1 changes how many of the 86 remain.** Anyone sequencing B7 should do
+`app/api` and the relocation first and re-measure the browser before designing for it.
+
+### 4. `lib/plan.ts` must NOT become the package index
+
+⚠️ It owns persistence and imports `@supabase/supabase-js`; `engineContract.test.ts` already records
+that **the barrel is not pure** and counts it apart. **The index is a new file** exporting what the
+API actually is — `runEngine`, `evaluateCheckpoint`, `isBaseBuildPlan`, `runAdjustmentEngine`, the
+contracts — and `lib/plan.ts` stays in the app as the writer it is.
+
+### The ordering, which my 2026-11-30 note got wrong
+
+🔴 I wrote *"the surface comes down before the folder moves."* **Wrong, and relocation makes the
+count WORSE** (measured: `ENGINE-AI-LAYER-01` took it 198 → 200 modules). The correct order is:
+
+| | Step | Why |
+|---|---|---|
+| 1 | **The 87 app-facing modules leave `lib/plan`/`lib/coaching`** | **not for the surface** — so the two directories become *exactly* the engine and step 3 is a rename rather than a cherry-pick. `ENGINE-AI-LAYER-01` did the first slice on contract grounds |
+| 2 | **A new index** | the API, stated once, where the gate can read it |
+| 3 | **Move to `packages/engine`** | a directory rename; nothing breaks, because the `@/` alias follows |
+| 4 | **Turn the boundary arm on per area** — `app/api`, then the browser via the read model, then the remaining `lib/*` consumers | the compiler finds every site; the harnesses are inside and never flip |
+
+📐 **Revised arithmetic: 945 deep imports, minus 471 reclassified as apparatus, leaves ~474 product
+imports** — 207 browser (86 distinct modules, some of which step 1 removes), 161 `app/api`, ~106 other
+`lib/*`. ⚠️ **474 is an upper bound, not a plan**: the browser figure is not yet decomposable into
+"needs a door" versus "should not be in the engine at all" until step 1 lands. **The ratchet I
+shipped stays as a tripwire against growth in the meantime; it is not the plan.**
+
+🔻 **What this does not decide:** whether the package ever becomes a separate deployment. ADR-027's
+2026-10-14 position holds — a package first, a deploy only when a second consumer exists or the
+founder decides.
+
+---
+
+
 | **B5 step 0 — L4's note register** | ✅ **DONE 2026-11-30** — `ADR027-B5-NOTE-SOURCES`, `lib/engine/explain/noteSources.ts`. 🔴 **B5 PROPER IS BLOCKED ON B4 AND THE MEASUREMENT SAYS SO:** the HLD retires the fallback chains *“per plan kind as it cuts over”* and no kind has cut over. Measured over the scorecard's corpora, `NODE_ENV=production`, via `runEngine`: **13,709 plans, 98.0% carry ≥1 plan-level note, 15 live notes, 9 decision paths from TWO L3 modules, and 0 notes a decision could generate** — every note is computed in `ruleEngine.ts`, which is not L3. The register is the work list: each later brick moves one row from `null` to a real `decision_path`, held by a 7-arm gate whose population is the CORPUS. 🔴 **I published four findings and code review struck three, all from one cause — the gate judged coverage against three files I had chosen.** Re-measured over all 768 tracked test files: `load_residual_note` (my headline) has a seven-arm note-truth suite, and the two *“scorecard-only”* notes have dedicated suites. **ONE genuine gap: `fitness_signal_note` (17.4%)**, whose only references are a fixture value and a `metaNotes` filter → `NOTE-UNCHECKED-01`. 🔴 **And I claimed the golden corpus does not exist — it does**, at `lib/corpus/goldenCorpus.ts`, 453 lines, `ADR027-B0-GOLDEN-CORPUS`, seven importers, with `--corpus <module>#<export>` already wired; ⚠️ **and when § 1b caught the wrong path I SILENCED THE ARM instead of checking it.** Reverted, stale comments repaired at source. ✅ **So B5's exit is runnable on its named population, and it is GATED now** — founder *"Yes gate it"*, same day: the scorecard runs as its own parallel CI job, held there by a `CI_ONLY` arm. 🔑 **The red line was a SECOND COPY, not a defect:** bisected to `686c141b` (hotfix 6), which re-baselined the ENVELOPE's register with its reason and not the scorecard's copy of the same seven figures; reconciled, and the two are compared every build. 🔻 `SCORECARD-ENVELOPE-SECOND-COPY-01` · `NT-ZONE-LABEL-VACUOUS-01`. ⚠️ `terrain_effort_note` is unreachable by every CORPUS (not every harness) → `CORPUS-TERRAIN-UNSET-01`. | `ADR027-B5-NOTE-SOURCES` |
 | Hotfixes 1–7 | ✅ six shipped, #4 dropped | table below |
 
