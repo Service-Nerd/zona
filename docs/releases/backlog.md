@@ -190,27 +190,29 @@ one-directional; this item is the move, and it should not start while the number
 ⚠️ **ADR-027 is explicit that the deployment waits:** *"It gets its own deployment only once a second
 consumer exists (the 2026-10-14 position)."* A package is not a service.
 
-### 🔲 `ENGINE-ENRICH-ENTRY-01` — 5 of generate-plan's 7 engine imports are L6, inside a streaming handler *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect-free refactor on a live path)
+### 🔲 `ENRICH-REATTACH-MISATTRIB-01` — a §57 re-attach failure is recorded as a MODEL failure *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect fix; changes what one ops event means)
 
-**The named residual of `ENGINE-ENTRY-01`'s 18 → 7.** The seven are `canUseFeature`, `engine`, and
-**five enrichment modules**: `enrich`, `enrichAttribution`, `enrichRepair`, `enrichServerSave`,
-`freeIntro`. ADR-027 makes enrichment **L6**, a layer of the engine, so they belong behind one entry
-the way `runEngine` and `runAdjustmentEngine` do.
+**Found by writing `enrichEntry.test.ts`'s propagation arm during `ENGINE-ENRICH-ENTRY-01`** — the
+first test that runs the enrichment chain rather than grepping it.
 
-🔴 **WHY IT IS NOT THE CLEAN SEAM THE B4 BRICKS WERE.** Enrichment is **interleaved across 72 lines**
-of `app/api/generate-plan/route.ts`, because ADR-006's hybrid pattern makes the response **two-phase**:
-the route streams the rule plan, then enriches. Separating *"enrich this plan and tell me what
-happened"* (the engine's) from *"stream phase 1, then phase 2"* (HTTP's) is a refactor of a streaming
-handler on **the product's core live path** — every new plan goes through it.
+`lib/plan/enrichEntry.ts` re-attaches the foundation weeks the model never saw
+(`composedRule.weeks.filter(w => w.n <= 0)`, §57 / ADR-020) **inside** the `try` whose own comment
+scopes it to one thing: *"`enrich()` is written not to throw; this is the backstop."* So a defect in
+the re-attach is caught there, stamped `failed_api_error` via `statusForReason('fetch_failed')`, and
+recorded as `plan_enrich_failed { reason: 'fetch_failed' }`.
 
-⚠️ **And gates read this route's SOURCE TEXT.** `ADJUST-ENGINE-ENTRY-01` recorded that its own gate
-population took three instruments and no single one was right: grep-the-path found 5, an
-`fs.readFileSync` spy found 1, blanking the route found 5, **union 8** — and *"blanking finds PRESENCE
-gates and is structurally blind to ABSENCE gates"*. Establish the population the same three ways
-before touching it.
+🔴 **That is ENRICH-ATTRIB-01's own rule broken from the other side.** That item exists because
+pre-existing engine violations were *"attributed to the AI"*; here a pure engine-side composition
+failure is attributed to the model's transport. The runner is unaffected — they get the rule plan
+either way (ADR-006) — but the ops data would send the next person reading it at Anthropic.
 
-🔻 **Prize: route 7 → 3 engine imports**, and L6 gets the entry L3 and the adjustment path already
-have.
+📐 **Measured, not inferred:** nulling `composedRule.weeks` makes the entry RESOLVE, logging
+`[generate-plan] enrich threw unexpectedly TypeError: Cannot read properties of null`. **Latent** —
+no live firing, because the re-attach reads a field the engine always populates.
+
+⚠️ **Not fixed in the same brick deliberately.** Narrowing that `catch` to the `enrich()` call alone
+changes what a live ops event means and what reaches `waitUntil`, on the core generation path; it is
+its own change with its own falsification, not a rider on a move.
 
 ### 🔲 `STRENGTH-MASTERS-ABSENT-AGE-01` — the strength bridge resolves an unknown age the way the Coaching Board forbade *(filed 2026-11-30)* 🏃 **COACHING BOARD** (Blagrove's seat)
 

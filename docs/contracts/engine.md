@@ -187,9 +187,11 @@ Named so the work is visible rather than discovered later:
    a model dependency and a per-call cost, which is a commercial fact, not an architectural one.
 5. ~~**`ENGINE-ENTRY-01`**~~ — ✅ **DONE 2026-10-15.** `app/api/generate-plan` imported
    **eighteen** engine modules and sequenced them itself, so the **route** was the
-   orchestrator and extracting would have made all eighteen public API. It now imports
+   orchestrator and extracting would have made all eighteen public API. It imported
    **eight** engine modules — `lib/plan/engine.ts` plus the seven the caller legitimately
-   owns — and `adjust-plan` **five**, behind `lib/coaching/adjustmentEngine.ts`. The eighth
+   owns — and since `ENGINE-ENRICH-ENTRY-01` (2026-11-30) it imports **four**: the five
+   enrichment modules sit behind `lib/plan/enrichEntry.ts`, L6's door and this one's twin.
+   `adjust-plan` imports **five**, behind `lib/coaching/adjustmentEngine.ts`. The eighth
    (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) is `fetchWeeklyLoad`, the activity-log **read** the
    base-build checkpoint needs: IO, so the caller's; the decision it feeds,
    `evaluateCheckpoint(input, stored, loads, units, planStart?, choice?)`, is behind the engine's door. It returns the
@@ -197,13 +199,26 @@ Named so the work is visible rather than discovered later:
    (`extend` | `run_walk` | `half`) is honoured only when it was on offer. Which refusals are staged is one decision,
    `stagingDoorKm(err, input, planStart)` in `stagedRacePlan.ts`, shared with `measure:envelope`.
 
-   ⚠️ **IT IS 18 → 7, NOT THE 18 → 1 THE ITEM ASKED FOR, because 1 contradicts this
-   document.** Five of the eighteen (`enrich`, `enrichAttribution`, `enrichPartialRevert` (since 2026-10-28 reached through
+   ⚠️ **IT IS NOT 18 → 1, because 1 contradicts this document** — and the figure this line
+   quoted was wrong in a way worth keeping: it said **18 → 7** while `engineContract.test.ts`,
+   the gate that measures it, asserted **EIGHT**. Both counted honestly; the seven omitted
+   `coaching/weeklyActualLoad`, described two paragraphs above as the caller's. **Read the
+   count from the gate.** Five of the eighteen (`enrich`, `enrichAttribution`, `enrichPartialRevert` (since 2026-10-28 reached through
    `enrichRepair`, the one owner of the copy-repair ladder, ENRICH-RESTORE-REPAIR-01),
    `enrichServerSave`, `freeIntro`) are assigned to the caller by § *What this contract does
    NOT cover*, and `freeIntro` calls Anthropic; `canGenerateDistance` is a commercial gate at
    the auth boundary (403, not 422). Collapsing those would drag the AI layer and persistence
    inside the engine, which `ENGINE-PURITY-GATE-01` exists to forbid.
+
+   ✅ **`ENGINE-ENRICH-ENTRY-01` (2026-11-30) did NOT collapse them into the engine — it gave
+   them their own door.** Those five stay the caller's by this contract; what changed is that
+   the route no longer **sequences** them. `enrichPlanForRunner` owns the 169 lines that used
+   to run inside a `ReadableStream` handler (baseline, enrich, re-attach the foundation weeks
+   §57 keeps from the model, stamp, repair the narrowest rung that clears, record); the route
+   keeps `waitUntil`, the NDJSON frames and the `ENRICH-SERVER-SAVE-01` write, because each is
+   a property of the **response**. The seam: *what to enrich is L6's; how to deliver it is
+   HTTP's.* ⚠️ `scripts/reenrich-plans.ts` still writes the same sequence out by hand against
+   a different baseline and is **not** a caller of the entry — two chains is the honest count.
 
    🔴 **AND THIS LINE SAID "`adjust-plan` TEN" WHILE THE REAL FIGURE WAS FOURTEEN**, for as
    long as this contract has existed. `engineContract.test.ts` had an arm for the eighteen and

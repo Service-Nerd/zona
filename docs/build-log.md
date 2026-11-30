@@ -6,6 +6,73 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-ENRICH-ENTRY — the number in the comment and the number in the gate had drifted apart, and I was about to build against the comment
+
+2026-11-30.
+
+`ENGINE-ENTRY-01` took the generate-plan route from eighteen engine imports to a handful a
+month and a half ago, and left a named residual: five of what remained were **enrichment**,
+which ADR-027 calls L6. L1-L5 got a door (`runEngine`). L6 never did. So the route imported
+five modules and sequenced them itself, across 169 lines, inside a `ReadableStream` handler
+on the path every new plan takes.
+
+The item that asked for this said *"7 to 3"*. The gate that measures it said **eight**.
+
+Both were honest. The route's own header listed seven and omitted `coaching/weeklyActualLoad`;
+`engineContract.test.ts` counts it, because it is an engine module the route imports, and the
+contract says so two paragraphs above the sentence that forgot it. The item also said the
+enrichment was *"interleaved across 72 lines"* — it is 169. Three numbers in one filed item,
+all wrong, all pointing the same way: smaller than reality.
+
+I have written before that an item is a snapshot of the code on the day it was written. What
+is new here is that **the drift was between two records of the same fact in the same
+repository**, one of which is executed on every test run and one of which is prose. Nobody had
+to be careless. The prose just does not get run.
+
+So the header now says, in as many words: read the count from the gate, never from here.
+
+### The thing I would not have found by reading
+
+The event that records a rule plan violating its own constitution sat in the route rather
+than beside the decision that produces it, with a comment explaining why: `lib/plan/*` must
+stay free of the service-role client, because `DashboardClient` imports it.
+
+Three files in that very directory import `recordOpsEvent` today. And the gate that actually
+guards the boundary — `enginePurity.test.ts` — bans a **direct** `@supabase/` import, which
+`recordOpsEvent` is not. The constraint the comment described does not exist. It may never
+have. The record moved with the decision.
+
+### Writing the first test that runs the code found a real defect
+
+Every existing check on this path greps the route's source text: this call must come before
+that one, this assignment must not appear. They are good guards and they caught me three
+times today. None of them executes anything.
+
+With the chain behind a function, it is callable — and with no API key in the test
+environment (probed, not assumed) `enrich()` returns on its first line without touching the
+network. That turns out to be the path carrying the most weight, not the least: on it the
+plan coming back **is** the foundation-free one, so the §57 re-attach is the only thing
+standing between the runner and a plan missing its foundation block.
+
+I wrote an arm asserting the entry propagates rather than swallows. It failed. A null
+`weeks` **resolved** — because the re-attach sits inside the `try` whose own comment scopes
+it to `enrich()` alone. So a composition failure gets recorded as
+`plan_enrich_failed / fetch_failed`: attributed to the model. That is the exact rule
+`ENRICH-ATTRIB-01` exists to enforce, broken from the other direction. Latent, pre-existing,
+and filed rather than fixed, because narrowing that catch changes what a live ops event means.
+
+### And the mutation that printed "5 passed" on an unmutated file
+
+One of five falsifications did not apply — the anchor had shifted by six spaces of
+dedenting. The test run that followed was green on untouched code, and it looked exactly
+like a passing falsification. The only reason I know is that the script `assert`s its anchor
+before writing.
+
+That is the third time in two days. A mutation you predict is not a mutation you ran, and a
+green run proves nothing until you know the file changed.
+
+---
+
 ## 2026-11-30 — ADR027-B8-WRITER-REACH: B8 says "never a script `.update`", and the list it names did not exist
 
 B8 is the live-plan retro-fix — regenerate the plans of runners who have not logged a run. ADR-027

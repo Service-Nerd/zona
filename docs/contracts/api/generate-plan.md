@@ -357,6 +357,40 @@ A post-enrich violation no longer discards more copy than it has to:
 the same `meta.enrichment` states and `ops_events` fields as before; **no response or stored-shape change.**
 `scripts/reenrich-plans.ts` calls the same owner, which it previously did not.
 
+**Moved by `ENGINE-ENRICH-ENTRY-01` (2026-11-30): the whole chain is behind L6's door, and the
+route's shape changed — no behaviour did.** `lib/plan/enrichEntry.ts →
+`enrichPlanForRunner({ rulePlan, composedRule, composeViolations, input, tier, userId, displayUnits,
+gapClass })` owns baseline → `enrich()` → the §57 foundation re-attach → the `meta.enrichment`
+stamp → the repair ladder above → `plan_rule_invalid` / `plan_enrich_failed`. It returns the final
+plan. Every `ops_events` field, every `meta.enrichment` state and every response frame is unchanged;
+the route imports **four** engine modules where it imported eight (`engineContract.test.ts` holds
+the count).
+
+🔑 **The seam: what to enrich is L6's; how to deliver it is HTTP's.** The route keeps the three
+things that are properties of the **response**, not of the plan:
+
+| Stays in the route | Why |
+|---|---|
+| `waitUntil(enrichWork)` and the outer `try`/`catch` | the platform hold, and the never-rejects guarantee it needs. The entry MAY reject — `validatePlan` and the revert helpers are synchronous — and the fallback (`composedRule` stamped `fetch_failed`) is a decision about what to SEND |
+| the `rule_plan` / `final_plan` NDJSON frames | two-phase delivery is ADR-006's response shape |
+| the `ENRICH-SERVER-SAVE-01` backstop write | persistence is ARCH-ENG-016's, and this is the one declared non-owner writer (`planWriterReach.test.ts`) |
+
+⚠️ **`generateFreeIntro`, `shouldServerPersist` and `statusForReason` are re-exported from the
+entry, not consolidated into it** — they remain the caller's by § *What this contract does NOT
+cover*. The route has one enrichment import; three of its four symbols are pass-throughs.
+
+🔻 **`scripts/reenrich-plans.ts` is NOT a caller of the entry.** It writes the same
+enrich → baseline → repair sequence out by hand against `validateSavedPlan` rather than
+`composeViolations`, with no foundation re-attach and no ops events. **Two chains is the honest
+count**, which is why `enrichRepair.test.ts` keeps both files in one population.
+
+🔴 **A LATENT MIS-ATTRIBUTION, FOUND BY THE ENTRY'S FIRST BEHAVIOURAL TEST AND NOT FIXED HERE.** The
+§57 re-attach runs inside the `try` whose comment scopes it to `enrich()` alone, so a composition
+failure is recorded as `plan_enrich_failed { reason: 'fetch_failed' }` — attributed to the model,
+which is `ENRICH-ATTRIB-01`'s rule from the other side. No live firing (the field it reads is always
+populated). Filed as `ENRICH-REATTACH-MISATTRIB-01`; narrowing that catch changes what a live ops
+event means and is its own change.
+
 **Added by `WEEK-THEME-TOKEN-ENRICH-01` (2026-10-10): a FIELD-level refusal at the MERGE, before the ladder exists.**
 
 The ladder above reacts to a post-enrich **violation**. This is earlier and narrower: at merge time, a model-authored `week.label` or `week.theme` containing a `{{placeholder}}` is **refused outright** and that one field keeps rule-engine copy. The rest of the week — the other field, and every session — stays enriched.

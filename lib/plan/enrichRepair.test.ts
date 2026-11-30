@@ -55,26 +55,52 @@ describe('repairEnrichedCopy (ENRICH-RESTORE-REPAIR-01)', () => {
 
   // The composition the 28 Oct defect broke: every caller that ENRICHES a stored plan must
   // run the ladder. A new caller that skips it fails here.
-  it('the generator route and the restore script both run the ladder', () => {
+  //
+  // 🔴 SPLIT IN TWO BY ENGINE-ENRICH-ENTRY-01 (2026-11-30), AND NOT RELAXED. This was one
+  // arm over `['app/api/generate-plan/route.ts', 'scripts/reenrich-plans.ts']` asserting
+  // `await enrich(` → `repairEnrichedCopy(` → the first WRITE, all inside one file. The
+  // generator's half now spans two: `lib/plan/enrichEntry.ts` enriches and repairs and
+  // writes nothing, the route writes and enriches nothing. **The easy fix was to let a file
+  // with no write pass the bound, and that is precisely the Infinity hole this arm's own
+  // comment records** — so the bound moves to each file's real end instead: the entry's
+  // `return`, the script's write.
+  const LADDER_CALLERS = [
+    // The entry has no write by design; its plan escapes at the `return`, so that is the bound.
+    { file: 'lib/plan/enrichEntry.ts', ends: ['return finalPlan'] },
+    { file: 'scripts/reenrich-plans.ts', ends: ['.update(', '.upsert(', 'savePlanForUser(', 'plan_json: res.plan'] },
+  ] as const
+
+  it('every caller that enriches runs the ladder, before the plan escapes', () => {
     const root = join(__dirname, '..', '..')
-    for (const f of ['app/api/generate-plan/route.ts', 'scripts/reenrich-plans.ts']) {
-      const s = readFileSync(join(root, f), 'utf8')
+    for (const { file, ends } of LADDER_CALLERS) {
+      const s = readFileSync(join(root, file), 'utf8')
       // Bounded, not grepped (the first cut matched the script's OTHER repair call and stayed
       // green with the restore path's removed): after `await enrich(`, the ladder must run
-      // before the first write of the plan.
+      // before the plan leaves the file.
       const calls = Array.from(s.matchAll(/await enrich\(/g)).map(m => m.index!)
-      expect(calls.length, `${f}: enrich calls`).toBeGreaterThan(0)
+      expect(calls.length, `${file}: enrich calls`).toBeGreaterThan(0)
       for (const at of calls) {
-        const writes = ['.update(', '.upsert(', 'savePlanForUser(', 'plan_json: finalPlan', 'plan_json: res.plan']
-          .map(x => s.indexOf(x, at)).filter(k => k > 0)
-        // No write found after the call is itself a failure: an empty list made the bound
+        const escapes = ends.map(x => s.indexOf(x, at)).filter(k => k > 0)
+        // No escape found after the call is itself a failure: an empty list made the bound
         // Infinity, and the gate passed while checking nothing.
-        expect(writes.length, `${f}: a write after the enrich call at ${at}`).toBeGreaterThan(0)
+        expect(escapes.length, `${file}: the plan must escape after the enrich call at ${at}`).toBeGreaterThan(0)
         const repairAt = s.indexOf('repairEnrichedCopy(', at)
-        expect(repairAt, `${f}: repair after enrich`).toBeGreaterThan(at)
-        expect(repairAt, `${f}: repair before the first write`).toBeLessThan(Math.min(...writes))
+        expect(repairAt, `${file}: repair after enrich`).toBeGreaterThan(at)
+        expect(repairAt, `${file}: repair before the plan escapes`).toBeLessThan(Math.min(...escapes))
       }
     }
+  })
+
+  // The other half of the split: the route no longer enriches, so the only thing left to
+  // assert about it is the ORDER — it must not write a plan it has not had L6 repair.
+  it('the generator route writes only AFTER the L6 entry has returned', () => {
+    const s = readFileSync(join(__dirname, '..', '..', 'app/api/generate-plan/route.ts'), 'utf8')
+    const at = s.indexOf('enrichPlanForRunner(')
+    expect(at, 'the route must call the L6 entry').toBeGreaterThan(0)
+    expect(s.indexOf('plan_json: finalPlan'), 'the backstop write comes after it').toBeGreaterThan(at)
+    // And it must not have grown a second, hand-rolled chain beside the entry.
+    expect(s, 'the route must not enrich on its own again').not.toMatch(/await enrich\(/)
+    expect(s, 'nor repair on its own again').not.toContain('repairEnrichedCopy(')
   })
 })
 
@@ -128,10 +154,14 @@ describe('REENRICH-REPAIR-VALIDATOR-KIND-01 — one validator across the repair 
     expect(used('scripts/reenrich-plans.ts')).toEqual(['validateSavedPlan'])
   })
 
-  it('the route keeps `composeViolations`, and only a RACE plan can reach that branch', () => {
-    const route = code('app/api/generate-plan/route.ts')
-    expect(route, 'the live path reuses the compose verdicts rather than re-validating')
+  it('the L6 entry keeps `composeViolations`, and only a RACE plan can reach that branch', () => {
+    // ENGINE-ENRICH-ENTRY-01: this read `app/api/generate-plan/route.ts` until 2026-11-30.
+    // The reuse moved with the decision that makes it; the route now only forwards the field.
+    const entry = code('lib/plan/enrichEntry.ts')
+    expect(entry, 'the live path reuses the compose verdicts rather than re-validating')
       .toMatch(/errorBaseline\(composeViolations\)/)
+    expect(code('app/api/generate-plan/route.ts'),
+      'and the route still hands it across the seam').toContain('composeViolations,')
     // `composeViolations` is carried ONLY by the `kind: 'plan'` outcome, which is what makes
     // the raw `validatePlan` behind it correct there. If that field ever appears on another
     // variant, this arm is the place that finds out.

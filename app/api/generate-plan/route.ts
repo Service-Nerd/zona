@@ -13,22 +13,29 @@ import { getUserTier } from '@/lib/trial'
 // synchronous path now lives behind `runEngine` — see `lib/plan/engine.ts` for
 // what it takes, what it deliberately does NOT take, and why.
 //
-// ⚠️ IT IS 18 → 7, NOT 18 → 1, AND THE ITEM'S OWN CONSTRAINT IS WHY. The five
-// enrichment/AI modules below are the CALLER's by doctrine (ADR-006, and
-// `docs/contracts/engine.md` § What this contract does NOT cover); `freeIntro`
-// calls Anthropic. `canGenerateDistance` is a COMMERCIAL gate at the auth
-// boundary (ADR-003) — it answers 403, not 422, and a second consumer of a hosted
-// engine would not apply Zonna's price list. Collapsing those would drag the AI
+// ⚠️ IT WAS 18 → 8, AND IT IS 18 → 4 SINCE ENGINE-ENRICH-ENTRY-01 (2026-11-30).
+// The five enrichment/AI modules now sit behind `plan/enrichEntry` — L6's door, the
+// twin of this one. They are still the CALLER's by doctrine (ADR-006, and
+// `docs/contracts/engine.md` § What this contract does NOT cover) and `freeIntro`
+// still calls Anthropic; what changed is that the route no longer SEQUENCES them.
+//
+// 🔴 THIS LINE SAID "18 → 7" AND THE GATE THAT MEASURES IT SAID EIGHT. Both were
+// right about different populations: the seven listed here omit
+// `coaching/weeklyActualLoad`, which `engineContract.test.ts` counts because it is an
+// engine module the route imports. **Read the count from the gate, never from here.**
+//
+// The four that remain: this entry, L6's entry, `canGenerateDistance` — a COMMERCIAL
+// gate at the auth boundary (ADR-003); it answers 403, not 422, and a second consumer
+// of a hosted engine would not apply Zonna's price list — and `fetchWeeklyLoad`, the
+// activity-log read the base-build checkpoint needs. Collapsing those would drag the AI
 // layer and persistence inside the engine, which `ENGINE-PURITY-GATE-01` forbids.
 import { runEngine, evaluateCheckpoint, isBaseBuildPlan, type EngineOutcome } from '@/lib/plan/engine'
 import { fetchRunnerFacts, RUNNER_FACTS_TIMEOUT_MS } from '@/lib/supabase/fetchRunnerFacts'
 import type { RunnerFacts } from '@/lib/engine/contracts/facts'
 import { canGenerateDistance } from '@/lib/plan/canUseFeature'
-import { enrich, type EnrichOutcome } from '@/lib/plan/enrich'
-import { errorBaseline, statusForReason } from '@/lib/plan/enrichAttribution'
-import { repairEnrichedCopy } from '@/lib/plan/enrichRepair'
-import { shouldServerPersist } from '@/lib/plan/enrichServerSave'
-import { generateFreeIntro } from '@/lib/plan/freeIntro'
+import {
+  enrichPlanForRunner, generateFreeIntro, shouldServerPersist, statusForReason,
+} from '@/lib/plan/enrichEntry'
 import { waitUntil } from '@vercel/functions'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { recordPlanFindings } from '@/lib/ops/planFindings'
@@ -430,175 +437,19 @@ export async function POST(req: NextRequest) {
     // never receives a rejected promise.
     const enrichWork: Promise<Plan> = (async () => {
       try {
-
-        // ENRICH-ATTRIB-01 (2026-09-03) — baseline the rule plan's OWN violations
-        // BEFORE enrichment runs. generateRulePlan validates itself, but in
-        // production it only console.errors and returns the plan (ruleEngine.ts
-        // — never break the user). So the rule plan reaching this point may
-        // already carry error-severity violations, and the post-enrich check
-        // below must not attribute them to the AI. See the incident note there.
+        // L6, behind one door (ENGINE-ENRICH-ENTRY-01). 169 lines of enrichment
+        // policy — baseline, enrich, re-attach the foundation weeks the model never
+        // saw, stamp, repair the narrowest rung that clears, record — used to be
+        // written out here, inside a stream handler. `lib/plan/enrichEntry.ts` holds
+        // the seam's reasoning and the two things it deliberately does NOT own.
         //
-        // ADR-020 Option A — baselined on composedRule (with foundation weeks),
-        // not the foundation-free rulePlan, and reuses composeViolations rather
-        // than calling validatePlan a second time on the same plan. The
-        // post-enrich comparison below re-attaches foundation weeks onto
-        // finalPlan before diffing, so both sides of the diff are apples-to-apples.
-        const baseline = errorBaseline(composeViolations)
-
-        // A rule plan that violates its own constitution is a separate, more
-        // serious defect than a failed enrichment, and it had no durable signal
-        // at all — console.error on a Vercel function is not a record. Recorded
-        // here rather than in the engine because lib/plan/* must stay free of
-        // the service-role client (it is imported by DashboardClient).
-        if (baseline.size > 0) {
-          await recordOpsEvent(
-            'plan_rule_invalid',
-            { codes: Array.from(baseline), tier, race_distance_km: input.race_distance_km },
-            user.id,
-          )
-        }
-
-        let finalPlan: Plan = composedRule
-        let outcome: EnrichOutcome
-        try {
-          // enrich() takes the foundation-free rulePlan, never composedRule —
-          // the AI must never see or touch foundation-week copy (§57;
-          // ADR-020's own blast-radius table confirms this is correct by
-          // design, not an oversight).
-          const result = await enrich(rulePlan, input, tier, user.id, displayUnits)
-          // Re-attach foundation weeks the enricher never saw. Mirrors,
-          // almost verbatim, what GeneratePlanScreen used to do client-side
-          // at the final_plan merge point — now server-side, ahead of the
-          // post-enrich validatePlan check below so it sees the full plan.
-          const foundationWeeks = composedRule.weeks.filter(w => w.n <= 0)
-          finalPlan = foundationWeeks.length
-            ? { ...result.plan, weeks: [...foundationWeeks, ...result.plan.weeks] }
-            : result.plan
-          outcome = result.outcome
-        } catch (e) {
-          // enrich() is written not to throw; this is the backstop.
-          console.error('[generate-plan] enrich threw unexpectedly', e)
-          outcome = {
-            status: 'failed',
-            reason: 'fetch_failed',
-            detail: e instanceof Error ? e.message : String(e),
-          }
-        }
-
-        finalPlan.meta.enrichment =
-          outcome.status === 'applied' ? 'applied' : statusForReason(outcome.reason)
-
-        // PV2-A — re-validate AFTER enrichment. The copy invariants
-        // (INV-PLAN-COPY-MATCHES-SESSIONS, -THEME-MATCHES-PRESCRIPTION,
-        // -TAPER-COPY-MATCHES-DURATION, -NO-PLACEHOLDER-COPY) run inside
-        // generateRulePlan, i.e. BEFORE the AI rewrites labels/themes/notes — so
-        // an enricher that promises a session the week doesn't contain sailed
-        // through unchecked. The rule plan is already valid; enriched voice is a
-        // paid nicety, and a correct plan is not negotiable. If enrichment
-        // introduced an error-severity violation, fall back to rule copy.
-        //
-        // ENRICH-ATTRIB-01: "introduced" means NEW relative to `baseline`. The
-        // original code compared against zero, so one pre-existing engine
-        // violation discarded every enriched plan — and the enricher cannot
-        // produce most violation classes at all (EnrichedWeekSchema exposes only
-        // label, theme and coach_notes; it cannot touch a single numeric).
-        if (outcome.status === 'applied') {
-          // ENRICH-RESTORE-REPAIR-01 — one validation pass, inside the owner, rather than
-          // the route computing `introduced` and the owner computing it again.
-          const repair = repairEnrichedCopy(finalPlan, composedRule, baseline, input)
-          const introduced = repair.introduced
-          if (repair.outcome !== 'clean') {
-            // ENRICH-PARTIAL-01 (2026-09-04) — revert the OFFENDING WEEKS, not
-            // the whole plan.
-            //
-            // The old behaviour discarded every week's copy for one bad word on
-            // one week. Observed on a real trial plan: two §27 violations, on two
-            // of the five weeks that carry no intensity, cost the runner enriched
-            // copy across all fourteen. Base phase is all-easy BY DESIGN (§4/§5),
-            // so the runners with the most exposure are beginners and finish-goal
-            // plans — the ones least likely to know the app should sound
-            // different, and most likely to be on trial.
-            //
-            // A partial revert leaves the plan correct everywhere and enriched
-            // almost everywhere, which strictly dominates correct-everywhere and
-            // enriched-nowhere. The full revert remains the fallback for anything
-            // that cannot be attributed to a week (plan-level and meta checks),
-            // and for the case where reverting the named weeks does not actually
-            // clear the violations — re-validated rather than assumed.
-            // ENRICH-PARTIAL-02 (2026-10-02) — try the NARROWEST repair first.
-            //
-            // A week is still too wide. Measured on live traffic the same day: one
-            // mis-named zone in ONE coach note cost a runner week 20 entirely, and
-            // another lost weeks 10, 12-16 and 18 — five sessions each, four of
-            // which were fine. ⚠️ Neither cause is a false positive: the prompt
-            // says "NEVER NAME A ZONE OTHER THAN THE SESSION'S OWN" and "never add
-            // a stride note to a session that has NO strides field", so the model
-            // broke an instructed rule and the invariants are right. The only
-            // honest lever is how much copy one mistake destroys.
-            //
-            // Ladder: session -> week -> full, and EVERY rung is re-validated
-            // rather than assumed, which is the rule ENRICH-PARTIAL-01 already set.
-            // ENRICH-RESTORE-REPAIR-01 — the ladder lives in one owner so the voice-restore
-            // script runs the same repair. ADR-020 Option A: composedRule, not rulePlan,
-            // because rule copy for a foundation week is only on the composed plan, and a
-            // full revert to rulePlan used to drop the runner's foundation block.
-            const repaired = repair.outcome !== 'full_revert'   // 'clean' cannot reach here
-            const repairedAtSessionLevel = repair.outcome === 'partial_revert_session'
-            const { badSessions, badWeeks } = repair
-            finalPlan = repair.plan
-            finalPlan.meta.enrichment = repaired ? 'applied_partial' : 'failed_invalid_copy'
-
-            // Recorded AFTER the decision so the event says what actually
-            // happened. Reporting it before meant every partial repair still
-            // logged as a flat failure, which is how a fixed problem keeps
-            // looking broken in the data.
-            console.error(
-              `[generate-plan] enrichment introduced invariant violations (${repaired ? 'reverted ' + badWeeks.size + ' week(s)' : 'full revert'})`,
-              introduced.map(v => `${v.code}@W${v.week}`))
-            await recordOpsEvent(
-              'plan_enrich_failed',
-              {
-                reason: 'post_enrich_invalid',
-                // ENRICH-PARTIAL-02 — the RUNG matters in the data. A session
-                // revert and a week revert both used to log as 'partial_revert',
-                // so the narrowing would have been invisible in production and
-                // the next person measuring blast radius would see no change.
-                outcome: !repaired ? 'full_revert'
-                  : badSessions.size > 0 && repairedAtSessionLevel ? 'partial_revert_session'
-                  : 'partial_revert',
-                reverted_sessions: repairedAtSessionLevel ? Array.from(badSessions) : undefined,
-                reverted_weeks: !repaired ? 'all' : repairedAtSessionLevel ? undefined : Array.from(badWeeks),
-                codes: introduced.map(v => v.code),
-                // ENRICH-PARTIAL-01 — `weeks` and `messages` added 2026-09-04.
-                // The event recorded codes and nothing else, so diagnosing the
-                // real failure meant reconstructing by hand which weeks could
-                // even trip §27. One field would have made it a two-minute job.
-                weeks: introduced.map(v => v.week),
-                messages: introduced.slice(0, 3).map(v => v.message),
-                pre_existing: Array.from(baseline),
-                tier,
-                race_distance_km: input.race_distance_km,
-              },
-              user.id,
-            )
-          }
-        }
-
-        // Silent to the user (ADR-006), visible to us. Awaited so the row is
-        // durable before the stream closes — recordOpsEvent never throws.
-        if (outcome.status === 'failed') {
-          await recordOpsEvent(
-            'plan_enrich_failed',
-            { reason: outcome.reason, detail: outcome.detail, tier, race_distance_km: input.race_distance_km },
-            user.id,
-          )
-        }
-
-        // Belt-and-braces: composedRule.meta already carries this (shared meta
-        // reference with rulePlan, stamped before enrich() ran), but finalPlan
-        // may be a fresh object from enrich()'s own meta-spread — stamp
-        // explicitly rather than depend on that being complete.
-        finalPlan.meta.foundation_gap_class = gapClass
+        // It MAY reject, by design: the `waitUntil` contract below needs a promise
+        // that never rejects, and the catch that makes that true is the route's,
+        // because the fallback is a decision about the RESPONSE.
+        const finalPlan = await enrichPlanForRunner({
+          rulePlan, composedRule, composeViolations, input, tier,
+          userId: user.id, displayUnits, gapClass,
+        })
 
         // ENRICH-SERVER-SAVE-01 (2026-09-04) — persist the enriched plan
         // SERVER-SIDE before the stream closes.
