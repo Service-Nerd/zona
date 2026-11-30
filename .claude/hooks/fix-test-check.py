@@ -21,7 +21,14 @@ import subprocess
 import sys
 
 FIX_SUBJECT = re.compile(r'^(fix|bugfix|hotfix)\b|\bfix(es|ed)?\b:', re.I)
-TEST_FILE = re.compile(r'(\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?|\.test\.py|/__tests__/)')
+# 🔴 `.test.sh` WAS MISSING AND THIS HOOK FIRED ON CORRECT WORK (2026-11-30, `PUSH-GATE-RECORDS-01`).
+# `.test.py` was here and its shell sibling was not, so a fix whose regression test is a shell suite
+# read as UNTESTED — and this repo has **seven** `.test.sh` suites (the two git hooks, the colour
+# sweep, the iOS typecheck, the Capacitor config, the Vercel build gate, and `check-unused`), every
+# one of them in `test:githooks` or globbed by `test-hooks.sh`. A guard that cries wolf on ordinary
+# work gets switched off, which CLAUDE.md records as equivalent to having no guard — recorded four
+# times, and this would have been the fifth.
+TEST_FILE = re.compile(r'(\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?|\.test\.(py|sh)|/__tests__/)')
 # Source that could plausibly carry a regression test.
 TESTABLE = re.compile(r'^(lib|app|components|scripts)/.*\.[cm]?[jt]sx?$')
 # Changes that legitimately have no unit test.

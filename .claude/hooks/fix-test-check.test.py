@@ -110,6 +110,16 @@ def main():
          ["lib/plan/x.ts", "lib/__tests__/x.ts"], False)
     case("a test moved with it (.test.py)", "fix(X-01): y",
          ["scripts/a.ts", "scripts/a.test.py"], False)
+    # 🔴 `.test.sh` WAS NOT IN THE PATTERN AND `.test.py` WAS, so a fix whose regression test is a
+    # shell suite read as UNTESTED. The hook fired on `PUSH-GATE-RECORDS-01` (2026-11-30), a commit
+    # carrying 37 new assertions across two shell suites. This repo has SEVEN `.test.sh` suites.
+    case("a test moved with it (.test.sh)", "fix(X-01): y",
+         ["scripts/a.mjs", "scripts/a.test.sh"], False)
+    case("a shell test in .githooks counts too", "fix(X-01): y",
+         ["scripts/a.mjs", ".githooks/pre-push.test.sh"], False)
+    # ⚠️ AND THE NEGATIVE, or the widening is a hole: a non-test .sh is still not a test.
+    case("a plain .sh is NOT a test file", "fix(X-01): y",
+         ["scripts/a.mjs", "scripts/deploy.sh"], True)
     case("docs only", "fix(X-01): typo", ["docs/releases/backlog.md"], False)
     case("the .claude/ tree is exempt", "fix(X-01): y", [".claude/hooks/a.py"], False)
     case("a migration is exempt", "fix(X-01): y", ["supabase/migrations/20260101_a.sql"], False)
