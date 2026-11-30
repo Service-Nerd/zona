@@ -6,6 +6,65 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENGINE-SURFACE-RELATIVE-BLIND-01 — the gate I built yesterday to measure the surface could see 55% of it
+
+2026-11-30.
+
+Yesterday I built a ratchet over the engine's consumer surface, because the next step of the
+extraction is explicitly gated on that number: bring the surface down before the folder moves,
+or every module reachable from outside freezes as the package's public API. I reported 152
+consumer files, 525 deep imports, 172 distinct modules, and put those figures in the ADR, the
+contract, a registry row, both state blocks and a memory.
+
+Today I went to start reducing it, and measured the tree a second way.
+
+**262 files. 945 imports. 198 modules.**
+
+The regex matched `from '@/lib/plan/…'`. `scripts/` does not use the `@/` alias — all 108 of
+its engine consumers write `../lib/plan/…`. So 45% of the surface was invisible to the gate
+built to measure it. Two of the 31 modules reachable only by a relative import are coaching
+doctrine files.
+
+### The bit that is actually worth writing down
+
+I have a rule in this repo that a number a script checks does not drift, and I have used it to
+argue for gates over prose more than once. It is true. It is also not the whole claim.
+
+**A number the script measures wrong drifts everywhere at once, and faster** — because a gate's
+output carries authority, so it gets copied into six records inside an hour without anyone
+re-deriving it. Prose rots slowly and locally. A wrong gate rots everything downstream of it
+immediately. The lesson is not "prefer gates" but "a gate's population needs the same
+adversarial read as its logic", and I had given this one's logic that read and not its
+population.
+
+The fix for the shape, rather than the instance: **the minimums are per half now.** The gate
+had a vacuity arm — "no deep imports found at all" — and it passed, because the alias half was
+healthy. One combined minimum cannot tell a working half from a dead one. Two can.
+
+### Two claims I nearly wrote
+
+I read `enrichPartialRevert.ts` as dead code. It is live: two engine modules import it — by
+relative path. The same blind spot, one level down, in the hour I spent fixing it.
+
+And my measure of "which engine modules reach the model" counted a **type-only** import as
+reach, so it named six files where three call the model. A type import carries no runtime code.
+
+Both were caught because I ran `git grep` on the bare name before writing the sentence. That is
+the only reason.
+
+### What the brick actually bought
+
+Not the corrected number. The **work list**: of the 198 surface modules, 90 are imported by
+nothing inside the engine. Three are the entry points, which is what a door looks like. The
+other 87 are app code living in an engine directory — the AI layer the contract already assigns
+to the caller, presentation and copy helpers, persistence, and a React hook. Moving them cannot
+break the engine, because the engine does not import them.
+
+That is a sequence of mechanical slices taking 198 to 111, and the criterion is the
+engine's own import graph rather than my judgement about what looks like engine code.
+
+---
+
 ## ENRICH-META-RUNWAY-LOST-01 — the card rendered, then vanished, and two invariants watched it happen
 
 2026-11-30. Found by code review of the commit an hour before it, in code that commit had

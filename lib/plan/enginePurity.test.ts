@@ -38,9 +38,19 @@ const FORBIDDEN: ReadonlyArray<{ pattern: RegExp; what: string; why: string }> =
     why: 'a hosted engine has no Next runtime — headers(), cookies(), NextRequest all vanish' },
   { pattern: /from\s+['"]react['"]/, what: 'react',
     why: 'a hook cannot run in a service; it also drags React into every consumer' },
-  { pattern: /from\s+['"]@\/app\//, what: '@/app/',
+  // ⚠️ BOTH SPELLINGS, AND THE OTHER THREE NEED ONLY ONE. `next`, `react` and `@supabase/` are
+  // bare package specifiers — there is no relative form of them — but `@/app/` and
+  // `@/components/` can equally be written `../../app/x`, and the alias-only pattern would not
+  // see it. **0 live instances**, measured 2026-11-30; widened anyway, because the sibling gate
+  // `engineConsumerSurface.test.ts` had the identical hole WITH 108 live instances
+  // (`ENGINE-SURFACE-RELATIVE-BLIND-01`) and this repo's rule is to fix the pair, not the
+  // instance. A declared limit with no live example is the dangerous kind.
+  //
+  // The segment must be exactly `app` / `components`: `./myapp/x` is not the app, so the
+  // alternation anchors on a `/` boundary rather than matching the substring.
+  { pattern: /from\s+['"](?:@\/app\/|\.\.?(?:\/[A-Za-z0-9_.-]+)*\/app\/)/, what: '@/app/',
     why: 'the app is the CALLER. An engine importing its caller cannot be lifted at all' },
-  { pattern: /from\s+['"]@\/components\//, what: '@/components/',
+  { pattern: /from\s+['"](?:@\/components\/|\.\.?(?:\/[A-Za-z0-9_.-]+)*\/components\/)/, what: '@/components/',
     why: 'presentation. Same reason, and it would pull JSX into a server package' },
   { pattern: /from\s+['"]@supabase\//, what: '@supabase/',
     why: 'persistence. The engine takes inputs and returns a plan; who stores it is the caller’s' },
@@ -146,5 +156,50 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
     expect(Object.keys(parsed)).toContain('_why')
     expect(typeof parsed._why).toBe('string')
     expect(parsed._why as string).toMatch(/move out/i)
+  })
+
+  /**
+   * 🔴 A POSITIVE PROBE, BECAUSE THE TREE CANNOT BE ONE (code review, 2026-11-30).
+   *
+   * The `@/app/` and `@/components/` patterns were widened to catch the relative spelling
+   * (`../../app/x`) after the sibling gate `engineConsumerSurface.test.ts` was found blind to
+   * exactly that — with **108 live instances**. Here there are **0**, which is the harder case:
+   * every arm above passes whether the widening works or not, so the widening would silently
+   * revert to alias-only and nothing would say so. **A declared limit with no live example is the
+   * dangerous kind, and the answer is a probe, not a note.**
+   *
+   * ⚠️ Both directions. The relative alternation must anchor on a `/` boundary: `./myapps/x` is
+   * not the app, and a pattern that fires on it is a guard that fires on ordinary work, which
+   * this repo has recorded four times as equivalent to having no guard.
+   */
+  it('🔑 every FORBIDDEN pattern is proven against a sample, in both directions', () => {
+    const match = (what: string, line: string) =>
+      FORBIDDEN.find(f => f.what === what)!.pattern.test(line)
+
+    // Must FIRE — the alias spelling and the relative one, for both app-facing patterns.
+    expect(match('@/app/', `import { x } from '@/app/dashboard/thing'`)).toBe(true)
+    expect(match('@/app/', `import { x } from '../../app/dashboard/thing'`)).toBe(true)
+    expect(match('@/components/', `import { x } from '@/components/shared/Thing'`)).toBe(true)
+    expect(match('@/components/', `import { x } from '../components/shared/Thing'`)).toBe(true)
+
+    // Must NOT fire. 🔴 THE FIRST CUT OF THESE WAS THE WRONG SHAPE AND A LOOSENED ANCHOR PASSED
+    // THEM. I wrote `myapps/` and `componentsOfLoad`, which test the TRAILING boundary — and
+    // `app/` already cannot match `apps/`, so a pattern with no leading anchor passes too. The
+    // hazard is a segment ENDING in the word: `subapp/` and `loadComponents/` match
+    // `[^/]*app\/` but not `\/app\/`. **A mutation that stays green means suspect the check, and
+    // here the check was genuinely too weak to tell the two patterns apart.**
+    expect(match('@/app/', `import { x } from '../coaching/subapp/thing'`)).toBe(false)
+    expect(match('@/components/', `import { x } from '../plan/loadComponents/x'`)).toBe(false)
+    // And the trailing-boundary cases, which were the only ones here before.
+    expect(match('@/app/', `import { x } from '../coaching/myapps/thing'`)).toBe(false)
+    expect(match('@/components/', `import { x } from './componentsOfLoad'`)).toBe(false)
+    expect(match('@/app/', `import { x } from './sessionDistance'`)).toBe(false)
+
+    // The three bare specifiers have no relative form, so they are single-spelling by
+    // construction — asserted so that "why is this one different?" has an answer in the file.
+    expect(match('react', `import { useState } from 'react'`)).toBe(true)
+    expect(match('react', `import { x } from './reactish'`)).toBe(false)
+    expect(match('next/', `import { NextRequest } from 'next/server'`)).toBe(true)
+    expect(match('@supabase/', `import { createClient } from '@supabase/supabase-js'`)).toBe(true)
   })
 })
