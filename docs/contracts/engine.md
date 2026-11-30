@@ -1727,7 +1727,7 @@ unexported, because its only two reads are inside `buildRotationCategories` — 
 
 ⚠️ ALLOWED gains `@/lib/plan/planSignatures`, a **coaching-doctrine file** and a **VALUE** import, not
 type-only. Same class as `@/lib/plan/generationConfig` — ARCH-ENG-003's *"L2 config that a rule
-REFERENCES"* — and L5's `verifier/verifyPlan.ts` already imports the same constant. ✅ Falsified by
+REFERENCES"* — and L5's `lib/engine/verifier/verifyPlan.ts` already imports the same constant. ✅ Falsified by
 removal: the arm names `lib/engine/planner/qualityCategory.ts → @/lib/plan/planSignatures`.
 
 ### 📐 And the volume seam's own published figures were wrong in BOTH directions

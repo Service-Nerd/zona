@@ -1,5 +1,27 @@
 #!/usr/bin/env bash
-# Pre-push: TypeScript type check, then THE FULL TEST SUITE.
+# Pre-push: TypeScript type check, then `backlog:verify`, then THE FULL TEST SUITE.
+#
+# ── WHY `backlog:verify` IS HERE (2026-11-30, ADR027-B4S-FOLLOWUP) ───────────
+# 🔴 A CONTRACT CITING A FILE THAT DOES NOT EXIST SHIPPED IN SIX CONSECUTIVE
+# BRICKS — B4m fixed it, then B4n, B4o, B4p, B4q and B4s each reintroduced it,
+# because the short form (`verifier/verifyPlan.ts`) reads perfectly in prose and
+# resolves to nothing. `backlog:verify` § 1b catches it. It was only ever in
+# `verify:ci`, so CI caught it five minutes AFTER the push, three times.
+#
+# ⚠️ IT IS ~90s, AND THAT IS THE WHOLE COST ARGUMENT: the alternative is not
+# "save 90 seconds", it is "find out from a red CI run on main". The suite below
+# already costs three minutes on the same push.
+#
+# ⚠️ IT RUNS SECOND, NOT LAST. `tsc` is ~20s, this is ~90s, the suite is ~3min:
+# fail cheap before failing slow. Same reasoning as tsc's position.
+#
+# 🔴 AND IT IS HERE BECAUSE MY OWN VERIFICATION OF IT WAS BROKEN. The run that
+# should have caught B4s locally was invoked as
+#   `npm run backlog:verify > log 2>&1 & wait; echo $?`
+# which reports `wait`'s status, not the script's. It printed `0` while the real
+# exit was `1`. A gate read through a broken reader is not a gate — and this was
+# the SECOND discarded exit code in one session (the first was `>/dev/null`).
+# A hook cannot be read wrong by the person pushing.
 #
 # ── WHY THE FULL SUITE, AND NOT THE SUITES FOR THE FILES IN THE DIFF ─────────
 # Founder decision, 2026-11-07, on the GOALPACE-5K-CLOCK-01 finding. Every push
@@ -29,6 +51,7 @@ set -uo pipefail
 
 RUNNER="${ZONNA_TEST_CMD:-npx vitest run}"   # overridable so the hook's own test can inject a runner
 TSC="${ZONNA_TSC_CMD:-npx tsc --noEmit}"     # same, and for the same reason (cf. CAP_CONFIG_PATH)
+RECORDS="${ZONNA_RECORDS_CMD:-npm run --silent backlog:verify}"   # same again
 
 echo "  tsc --noEmit..."
 TSC_OUTPUT=$($TSC 2>&1 || true)
@@ -42,6 +65,42 @@ if [ -n "$APP_ERRORS" ]; then
   exit 1
 fi
 echo "  ✓ Type check passed."
+
+# ⚠️ `$RECORDS` output is CAPTURED AND PRINTED ON FAILURE ONLY — it is ~120 lines of
+# baselines on a pass, which would bury the suite's own output and train people to
+# stop reading the hook. On a failure every line goes to the terminal.
+# ⚠️ AND ITS EXIT CODE IS READ DIRECTLY, not through a pipe, a `&` or a `wait`.
+# That is the defect this arm exists because of.
+if [ "${ZONNA_SKIP_RECORDS:-}" = "1" ]; then
+  echo ""
+  echo "⚠️  RECORD CHECKS SKIPPED — ZONNA_SKIP_RECORDS=1 was set."
+  echo "    Nothing has proved the contracts, backlog and roadmap are consistent."
+  echo "    CI runs backlog:verify in verify:ci, so this will surface there instead."
+  echo ""
+else
+  echo "  record checks (backlog:verify, ~90s)..."
+  if ! RECORDS_OUTPUT=$($RECORDS 2>&1); then
+    echo ""
+    echo "✗  THE RECORD CHECKS FAILED. Push blocked."
+    echo ""
+    echo "$RECORDS_OUTPUT"
+    echo ""
+    # ⚠️ SINGLE-QUOTED, NOT BACKTICKED. The first cut wrote the example paths inside
+    # backticks in a DOUBLE-quoted echo, so the shell would have run 'planner/x.ts' as a
+    # command. That is `guard-bash.py`'s unquoted-heredoc rule from the other side, and it
+    # was in the hook written to stop a defect reaching main.
+    echo "    The commonest cause by a distance is section 1b: a CONTRACT citing a path"
+    echo "    that does not exist — 'planner/x.ts' or 'verifier/x.ts' instead of the full"
+    echo "    'lib/engine/...' path. It reads correctly in prose and resolves to nothing."
+    echo "    Six consecutive ADR-027 bricks shipped that, each caught by CI after the push."
+    echo ""
+    echo "    Deliberate override, which still runs tsc and the suite and says so:"
+    echo "      ZONNA_SKIP_RECORDS=1 git push"
+    echo ""
+    exit 1
+  fi
+  echo "  ✓ Record checks passed."
+fi
 
 if [ "${ZONNA_SKIP_SUITE:-}" = "1" ]; then
   echo ""

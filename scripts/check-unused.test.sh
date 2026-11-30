@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests: 18 cases. Falsification suite for scripts/check-unused.mjs (GUARD-UNUSED-DECL-01).
+# Tests: 19 cases. Falsification suite for scripts/check-unused.mjs (GUARD-UNUSED-DECL-01).
 #
 # ⚠️ IT RUNS THE REAL SCRIPT, not a copy of its logic — the `.githooks/pre-commit.test.sh` rule. The
 # COMPILER is injected (ZONNA_TSC_CMD) so a case can produce an exact diagnostic set in milliseconds
@@ -37,6 +37,11 @@ BL_TWO='{"files":{"lib/a.ts":1,"lib/b.ts":2}}'
 D_A1="lib/a.ts(3,7): error TS6133: 'x' is declared but its value is never read."
 D_A2="$D_A1
 lib/a.ts(4,7): error TS6133: 'y' is declared but its value is never read."
+# ⚠️ Scratch scripts, not inline commands: see the pre-push suite's own note — an injected command is
+# word-split without re-parsing quotes or operators, so anything beyond a word list goes in a file.
+printf '#!/bin/sh\nprintf "%%s\\n" "lib/a.ts(3,7): error TS6133: '"'"'x'"'"' is declared but its value is never read."\nexit 2\n' > "$TMP/exit2.sh"
+printf '#!/bin/sh\necho "error TS6053: File not found."\nexit 3\n' > "$TMP/exit3.sh"
+chmod +x "$TMP/exit2.sh" "$TMP/exit3.sh"
 ROOT_A="lib/brand.ts"
 ROOT_B="lib/trial.ts"
 D_B2="lib/b.ts(1,1): error TS6192: All imports in import declaration are unused.
@@ -72,8 +77,13 @@ check "an unparseable diagnostic line REFUSES" 2 "could not parse" "error TS6133
 # ⚠️ THE FIRST VERSION OF THIS CASE PASSED AN ARGV FLAG THE SCRIPT IGNORES, so the injected compiler
 # still exited 0 and the ZERO-DIAGNOSTIC arm caught it — right exit code, wrong arm, exactly the
 # TS6999 mistake again two cases later. The command itself has to die.
-CHECK_CMD="sh -c 'echo boom >&2; exit 2'" \
-  check "a FATAL compiler exit REFUSES"      2 'fatal rather than a diagnostic' "" "$BL_ONE"
+# 🔴 THE THRESHOLD IS 3, NOT 2, AND THE FIRST VERSION OF THIS CASE ENCODED THE WRONG PREMISE.
+# `tsc` returns BOTH 1 and 2 for an ordinary diagnostic run depending on the flags — measured on this
+# tree, same program, same day: with `--noUnusedParameters --listFiles` it is 1, with
+# `--noUnusedLocals` alone it is 2. So an exit of 2 is NOT evidence of a dead compile, and gating on
+# it refused a correct census. Only 3+ (InvalidProject, ProjectReferenceCycle) is refused on the code.
+CHECK_CMD="$TMP/exit2.sh" check "exit 2 with ordinary diagnostics is NOT a refusal" 0 'no new unused declarations' "" "$BL_ONE"
+CHECK_CMD="$TMP/exit3.sh" check "exit 3 REFUSES — there is no program to census" 2 'no program to census' "" "$BL_ONE"
 check "an ABSENT baseline REFUSES"           2 'an absent register is not an empty one' "$D_A1" ABSENT
 check "an absent baseline is CREATED by --write" 0 'baseline written' "$D_A1" ABSENT --write
 

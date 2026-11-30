@@ -6,6 +6,68 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — PUSH-GATE-RECORDS-01: CI went red on main, and the gate that would have stopped it was one I had misread
+
+B4s's CI run failed. One line: `engine.md cites verifier/verifyPlan.ts`. A contract citing a path
+that does not exist — the short form reads perfectly in prose and resolves to nothing.
+
+**That defect has now shipped in six consecutive bricks.** B4m found and fixed it. B4n, B4o, B4p,
+B4q and B4s each put it back. I wrote in B4q's record that I had fixed it "by pattern across the
+whole file", and then did it twice more.
+
+The gate for it exists and works: `backlog:verify` section 1b. It was only in `verify:ci`, so it ran
+five minutes after each push, in CI, three times.
+
+**But the immediate cause was worse than that, and it was mine.** The local run that should have
+caught this before the push was:
+
+    npm run backlog:verify > log 2>&1 & wait; echo $?
+
+`wait` returns its own status, not the script's. It printed `0`. The real exit was `1`. And then the
+commit message I wrote claimed `backlog:verify 0` — a measurement I never took.
+
+**Second discarded exit code in one session.** An hour earlier I ran the new unused-declaration gate
+as `node scripts/check-unused.mjs >/dev/null 2>&1; echo $?`, it exited 2, and I could not say why
+because I had thrown the reason away. *Do not pipe away your instrumentation* is written down in this
+repo in those exact words, by me.
+
+**And once I stopped throwing it away, the answer was that my own new arm was wrong.** It refused on
+"the compiler exited 2, which is fatal rather than a diagnostic" — a sentence I wrote from
+TypeScript's `ExitStatus` enum, reading the names as if they meant what they sound like. Measured,
+same program, same day: `tsc --noEmit --noUnusedLocals --noUnusedParameters --listFiles` returns
+**1**; `tsc --noEmit --noUnusedLocals` returns **2**. The exit code does not distinguish "there are
+diagnostics" from "I fell over". It was refusing a perfectly good census.
+
+So the threshold is 3 — an invalid project or a reference cycle, where there genuinely is no program
+— and the work is done by the content arms, which were already there. The one that actually catches a
+dead compile is the population arm: a baselined file missing from the compiler's own `--listFiles`
+output has no count, only an absence.
+
+So the fix is a hook, not a resolution: **`backlog:verify` now runs in `.githooks/pre-push`**, second
+of three — tsc at 20 seconds, records at 90, the suite at three minutes, fail cheap before failing
+slow. Its exit code is read directly: no pipe, no `&`, no `wait`. A hook cannot be misread by the
+person pushing.
+
+**And I put two defects into the hook itself, both caught before pushing it.** The failure message
+had the example paths in backticks inside a double-quoted `echo` — the shell would have executed
+`planner/x.ts` as a command. That is this repo's own unquoted-heredoc rule arriving from the other
+side, in the hook written to keep a defect off main.
+
+The second was quieter. The seven existing cases in the hook's suite do not pin the records command,
+so adding the arm made all seven invoke the real `backlog:verify` at ninety seconds each, and the
+suite timed out before it could report anything. `run()` now injects all three commands by default.
+A case that does not pin a command it does not care about runs the real thing.
+
+**And one more, which is the kind I keep finding.** My first version of the new red-path case injected
+`"echo '...'; exit 1"`. The hook expands that variable unquoted, so the shell word-splits it and never
+re-parses the `;` — `exit 1` was handed to `echo` as two more words, the command exited 0, and the case
+**reported a green push for a red arm.** Replaced with a scratch script, and the injection contract is
+now written down: a plain space-separated word list, nothing else.
+
+9 assertions to 18.
+
+---
+
 ## 2026-11-29 — ADR027-B4S-QUALITY-CATEGORY: I wrote a grep to find dead imports, and the compiler already had a flag
 
 Asked for the volume seam. Started measuring it and found the seam calls the quality-category

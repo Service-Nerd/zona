@@ -57,8 +57,24 @@ const CODES = /error TS(6133|6138|6192|6196|6198|6199|6205):/
 
 // 🔴 THE EXIT STATUS WAS DISCARDED WITH `|| true` AND CODE REVIEW FALSIFIED IT: one diagnostic fed in
 // against the real 320-entry baseline printed `✓ 131 file(s) improved` and exited 0. A compile that
-// DIED reads as a tree that got better. tsc's codes are 0 (nothing to say), 1 (diagnostics) and 2+
-// (a fatal error — a bad flag, a missing tsconfig, a crash), so only 0 and 1 are measurements.
+// DIED reads as a tree that got better.
+//
+// 🔴 BUT THE FIRST REPAIR WAS WRONG AND IT FIRED ON A GOOD RUN. I wrote "0, 1 are measurements and 2+
+// is fatal", which is TypeScript's `ExitStatus` enum read as if those names meant what they sound
+// like. MEASURED, on this tree, same program, same day:
+//     npx tsc --noEmit --noUnusedLocals --noUnusedParameters --listFiles   -> 1
+//     npx tsc --noEmit --noUnusedLocals                                    -> 2
+// `DiagnosticsPresent_OutputsSkipped` is 1 and `DiagnosticsPresent_OutputsGenerated` is 2, and WHICH
+// one an ordinary diagnostic run returns depends on the flags. **So the exit code does not
+// discriminate "diagnostics" from "died" at all**, and gating on it refused a correct census.
+// ⚠️ It also explains an exit 2 I could not account for an hour earlier and recorded as unexplained:
+// it was this arm, firing correctly on its own wrong premise.
+//
+// 🔑 THE DISCRIMINATOR IS THE CONTENT, NOT THE CODE, and the arms for it were already here: a
+// non-unused diagnostic, an unknown unused code, an unparseable line, zero diagnostics against a
+// non-empty baseline, and — the one that actually catches a DIED compile — a baselined file absent
+// from `--listFiles`. A compile that fell over early lists few files or none, and that is measurable.
+// Only 3+ (`InvalidProject`, `ProjectReferenceCycle`) is refused on the code alone.
 function run() {
   try {
     const stdout = execSync(`${TSC} 2>&1`, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
@@ -71,8 +87,8 @@ function run() {
 const { stdout: out, code: tscCode } = run()
 const lines = out.split('\n')
 
-if (tscCode > 1) {
-  console.error(`REFUSED — the compiler exited ${tscCode}, which is fatal rather than a diagnostic. This is not a census.`)
+if (tscCode > 2) {
+  console.error(`REFUSED — the compiler exited ${tscCode} (an invalid project or a reference cycle), so there is no program to census.`)
   console.error(`  command: ${TSC}`)
   for (const l of lines.filter(Boolean).slice(0, 8)) console.error('  ' + l)
   process.exit(2)
