@@ -6,6 +6,68 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## MOVE-ANY-FREE-DAY-01 — the field was called "days I cannot train" and it meant "days I don't run"
+
+2026-11-30. Founder: *"I can't move to a day I don't run on. That's stupid."*
+
+He's right, and the chain is four links long.
+
+The wizard asks one question about your week: **"Which days do you run?"** Tap the days you
+train. Every day you *don't* tap gets saved as `days_cannot_train` — a name asserting an
+impossibility you were never asked about. Two weeks ago a change started reading that field as a
+real constraint and made those days inert in move mode. One line.
+
+**Measured on live data: of 37 plans carrying the field, 35 have
+`days_cannot_train.length + days_available === 7`.** It is the exact complement of the days you
+tapped. It holds no information of its own.
+
+And whether anyone ever meant *can't* rather than *don't* is **unrecoverable** — only the count
+of running days is stored, and both producers compute the rest. The distinction the feature
+rested on was never collected.
+
+### The part I'd want a reviewer to notice
+
+The copy was already right. The sentence it printed was *"You don't run Thursdays"* — true, and
+a statement of habit. Its own comment in the source recorded why it said "run" and not "train":
+the wizard cycles each day Rest → Run → Long, so the field is *"not a run day, nothing wider."*
+
+**Somebody understood the field correctly, wrote that down, fixed the wording, and left the
+behaviour as a prohibition.** The copy and the consequence were treated as separate questions.
+They aren't.
+
+Read correctly, the original measurement says the opposite of what it was taken to say. *"7 of
+14 live overrides land on a blocked day"* is not runners breaking a constraint — it's runners
+moving a run to a free day, which is the entire purpose of the control. For the median runner
+three of seven rows were dead.
+
+### And the state was enforcing nothing
+
+`handleMove` writes `session_overrides` directly; the invariant only ever runs on generated
+plans. So nothing refused these moves before the inert state existed, and nothing refuses them
+now. The UI was performing an enforcement that did not exist.
+
+### A mutation caught my own hollow test
+
+My first regression arm read `Object.keys({ choices, occupied, rowHasSession })` — a literal I
+had written in the test file. It asserted nothing whatever about the function. I put the
+day-identity input and the blocked arm *back* into the owner and all eight arms stayed green,
+because the roles sweep never passes those keys, so the restored arm could not fire.
+
+A gate whose population is the test's own literal is measuring the test. The signature is
+pinned in source now.
+
+### Two things found in passing
+
+`indexOf('Move here')` found the comment about the line rather than the line — third time in
+one sitting that searching for a thing found the prose about the thing.
+
+And the sentence I was editing in `ui-patterns.md` claimed the shared type const is 11px/0.04em.
+The code says 12px/400. The amendment that converged them is recorded in the ruling register and
+was never carried into the pattern. **The register recorded the amendment; the pattern recorded
+the proposal.**
+
+---
+
 ## ENGINE-AI-LAYER-01 — I moved the AI layer out of the engine, and the number I was optimising got worse
 
 2026-11-30.

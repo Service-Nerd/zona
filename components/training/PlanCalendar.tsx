@@ -1,7 +1,7 @@
 'use client'
 
 import { SectionLabel } from '@/components/shared/SectionLabel'
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import type { Week, Session } from '@/types/plan'
 import type { DerivedSet } from '@/lib/plan/resolveMainSet'
 import { getSessionColor } from '@/lib/session-types'
@@ -18,9 +18,8 @@ import { planMove, type OverrideRow } from '@/lib/plan/overrideMoves'
 import EasedMark from '@/components/shared/EasedMark'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { SLOT_LABEL, moveChoices } from '@/lib/plan/doubles'
-// REORDER-BLOCKED-DAY-01 — the move-mode day verdict, and the one spelling of its sentence.
-import { moveDayRole, blockedDayLine } from './PlanCalendar.logic'
-import { normaliseDays, type Day } from '@/lib/plan/days'
+// MOVE-ANY-FREE-DAY-01 — the move-mode day verdict. Occupancy and offerability, nothing else.
+import { moveDayRole } from './PlanCalendar.logic'
 import { InlineError } from '@/components/shared/InlineError'
 import { resolveEffectiveDay } from '@/lib/plan/effectiveSessions'
 import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
@@ -111,10 +110,19 @@ const loadMoreStyle: React.CSSProperties = {
   letterSpacing: '0.06em', textTransform: 'uppercase',
 }
 
-// 🔴 ONE REGISTER FOR BOTH MOVE-MODE DAY LINES (REORDER-BLOCKED-DAY-01, 2026-11-16).
+// 🔴 ONE REGISTER FOR THE MOVE-MODE DAY LINE (REORDER-BLOCKED-DAY-01, 2026-11-16).
+//
+// ⚠️ IT HAS ONE CALLER AGAIN SINCE `MOVE-ANY-FREE-DAY-01` (2026-11-30) removed the blocked-day
+// sentence, and it is KEPT ON PURPOSE. The const is what took this line OUT of
+// `microLabel.test.ts`'s population (the scanner only sees a size written as a literal inside a
+// JSX style block), so inlining it again would put this line BACK in while the real debt is
+// unchanged — the consolidation-hides-debt trap this very comment records, run backwards.
+// ⚠️ The baseline is 16 and that register's own log records this line as 18 → 17, so "18" was the
+// wrong figure and the rise would not be SILENT either: the arms are `toBe`/`toBeLessThanOrEqual`
+// and a new non-conforming label fails them. Corrected after code review.
 //
 // "Move here" was a hand-rolled `fontSize: '11px' / letterSpacing: '0.04em'` inline on the row, and
-// the blocked-day sentence is its sibling: same place, same job, different verdict. Written out a
+// the blocked-day sentence WAS its sibling until `MOVE-ANY-FREE-DAY-01` removed it. Written out a
 // second time it would be the micro-label drift `MICRO-LABEL-DRIFT-01` collapsed — four uppercase
 // labels at three trackings on one screen. **Take the type from one place; the caller passes only
 // the colour**, which is the channel that carries the meaning (`DESIGN-DAYDOT-CHANNEL-01`).
@@ -160,22 +168,9 @@ interface Props {
   /** Per-session metric overrides from SessionScreen toggle, keyed `${weekN}_${sessionKey}`. */
   sessionMetricOverrides?: SessionMetricOverrides
   strength?: PlanStrength | null
-  /**
-   * REORDER-BLOCKED-DAY-01 — the days the runner declared they cannot train, free-form as the
-   * wizard stored them (`days_cannot_train`: 'monday' or 'mon'). Normalised here, once, through
-   * the owner. Absent means UNKNOWN, never "nothing is blocked": 7 of 43 live plans predate
-   * `meta.generator_input` and cannot answer, and a control must not claim a constraint it
-   * cannot read. Measured 2026-11-16: `meta.generator_input.days_cannot_train` is the only
-   * source worth reading — 4 plans carry the top-level `meta.days_cannot_train` as well and all
-   * 4 AGREE, and **0 plans carry it alone**, so a `??` fallback onto it would never fire.
-   */
-  blockedDays?: readonly string[]
 }
 
-export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOverrideChange, onSessionTap, overridesReady = true, units = 'km', preferredMetric = 'distance', sessionMetricOverrides = {}, strength = null, blockedDays }: Props) {
-  // Normalised once for the whole calendar rather than per week card: `normaliseDays` is the owner
-  // of both wire spellings (`days.ts`), and the free-form array never reaches a day row.
-  const blocked = useMemo(() => normaliseDays(blockedDays), [blockedDays])
+export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOverrideChange, onSessionTap, overridesReady = true, units = 'km', preferredMetric = 'distance', sessionMetricOverrides = {}, strength = null }: Props) {
   const [showPast, setShowPast] = useState(false)
   // SESSION-SLOTS-01 — a move or swap that failed to save, said once, beside the plan (InlineError).
   const [moveError, setMoveError] = useState<string | null>(null)
@@ -332,7 +327,6 @@ export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOv
         units={units}
         preferredMetric={preferredMetric}
         sessionMetricOverrides={sessionMetricOverrides}
-        blocked={blocked}
       />
     )
   }
@@ -495,9 +489,7 @@ function MaintSeam() {
 // This is a convergence the ruling asked for, not an accident.
 
 
-function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove, onSwap, units, preferredMetric, sessionMetricOverrides, strength = null, blocked }: {
-  /** REORDER-BLOCKED-DAY-01 — normalised by `PlanCalendar`; empty means "we cannot tell". */
-  blocked: ReadonlySet<Day>
+function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove, onSwap, units, preferredMetric, sessionMetricOverrides, strength = null }: {
   strength?: PlanStrength | null
   week: Week; weekNum: number; completions: Completion[]; overrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
   onSessionTap: (session: SessionTapPayload, weekN: number) => void
@@ -768,12 +760,10 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
         // REORDER-BLOCKED-DAY-01 — ONE verdict, in `PlanCalendar.logic`. A third inline boolean
         // beside these two is how a day row ends up with four states nobody can enumerate.
         const role = moveDayRole({
-          targetDay: key, blocked, choices, occupied: occupiedDay,
-          rowHasSession: !!s && s.type !== 'rest',
+          choices, occupied: occupiedDay, rowHasSession: !!s && s.type !== 'rest',
         })
         const isMoveTarget = role === 'move'
         const isSwapTarget = role === 'swap'
-        const isBlockedDay = role === 'blocked'
         const isDouble = list.length >= 2
         // Per-session metric override is keyed by originalDay (where the user
         // tapped the toggle in SessionPopupInner), not by display slot.
@@ -803,7 +793,6 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
             isMoving={isMoving}
             isMoveTarget={isMoveTarget}
             isSwapTarget={isSwapTarget}
-            blockedLine={isBlockedDay ? blockedDayLine(key) : null}
             isMoveMode={!!movingDay}
             isLast={(i === DOW_ORDER.length - 1 && idx === rows.length - 1) || idx < rows.length - 1}
             units={units}
@@ -811,13 +800,6 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
             strength={dayStrength}
             onTap={() => {
               if (isMoveTarget || isSwapTarget) { handleTargetTap(key); return }
-              // 🔴 A BLOCKED ROW IS INERT, AND THAT IS THE OTHER HALF OF THE FIX.
-              // Every non-target tap in move mode calls `abandonMove()`, which is what reads to the
-              // runner as the app refusing: the staged move simply vanishes, unexplained. This row now
-              // carries the explanation, so cancelling the move as a side effect of touching the
-              // explanation would be the same defect in a new costume. It also must return BEFORE the
-              // strength branch below, or reading it would open a strength session mid-move.
-              if (isBlockedDay) return
               if (movingDay) { abandonMove(); return }
               if (!s || s.type === 'rest') { dayStrength?.onOpen(); return }
               onSessionTap({
@@ -924,7 +906,7 @@ function rowLabelStyle({ color, struck }: { color: string; struck: boolean }): R
   }
 }
 
-function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, isMovable, isMoving, isMoveTarget, isSwapTarget, isMoveMode, isLast, onTap, onMoveIconTap, units, metric, strength = null, slot = null, continuation = false, swapHint = 'tap to swap', blockedLine = null }: {
+function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, isMovable, isMoving, isMoveTarget, isSwapTarget, isMoveMode, isLast, onTap, onMoveIconTap, units, metric, strength = null, slot = null, continuation = false, swapHint = 'tap to swap' }: {
   /** STRENGTH-APP-01 (C) — a strength session on this day, when strength is on. */
   strength?: DayStrength | null
   /** SESSION-SLOTS-01 — AM / PM on a two-session day (the label, never colour alone); null otherwise. */
@@ -933,12 +915,6 @@ function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, 
   continuation?: boolean
   /** What a tap on an occupied target does: swap, or (from a double) join it. */
   swapHint?: string
-  /**
-   * REORDER-BLOCKED-DAY-01 — the sentence for a day the runner declared they cannot train, while a
-   * move is staged; `null` otherwise. Set ⇒ this row is not a destination and is inert.
-   * The caller owns the words (`blockedDayLine`), so the row cannot spell a day two ways.
-   */
-  blockedLine?: string | null
   dayKey: string; session: EffectiveSession | undefined; date: Date; isToday: boolean; isPast: boolean; isFuture: boolean
   completion?: Completion; isMovable: boolean; isMoving: boolean
   isMoveTarget: boolean; isSwapTarget: boolean
@@ -967,22 +943,12 @@ function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, 
         // flight. Setting it up front would kill scrolling on the whole list,
         // which is the objection this prototype exists to test, not to dodge.
         display: 'flex', alignItems: 'center',
-        // A blocked row carries a sentence, so it gets the 10px a line of text needs, not a bare
-        // rest day's 6px.
-        padding: isRestType && !isTarget && !strengthRow && !blockedLine ? '6px 14px' : '10px 14px',
+        padding: isRestType && !isTarget && !strengthRow ? '6px 14px' : '10px 14px',
         borderBottom: isLast ? 'none' : '1px solid var(--line)',
         background: isMoving || isTarget ? 'var(--moss-soft)' : 'transparent',
         // Inert, and it says so with the cursor — `strengthRow` would otherwise make it a pointer.
-        cursor: blockedLine ? 'default' : (hasSession || isTarget || strengthRow) ? 'pointer' : 'default',
-        // 🔴 A BLOCKED ROW IS EXEMPT FROM THE MOVE-MODE DIM, AND THE REASON IS A CONTRAST
-        // MEASUREMENT, NOT A PREFERENCE. `opacity` is multiplicative over the subtree, so a child
-        // cannot opt out: `--mute` (#6D6963) is **5.45:1** on `--card` and composites to roughly
-        // #C5C3C1 at 0.4, which is **about 1.8:1** and fails AA outright. The dim means "nothing to
-        // read here"; this is the one non-target row whose whole job is to be read.
-        // ⚠️ This adds NO fourth meaning to the opacity channel, which `DESIGN-DAYDOT-CHANNEL-01`
-        // forbids (0.5 skipped / 0.45 past-not-complete / 0.4 move mode, three meanings inside 0.1).
-        // It declines to apply the third. The state lives in the label, per that same ruling.
-        opacity: blockedLine ? 1 : isMoving ? 0.7 : isMoveMode && !isTarget && !isMoving ? 0.4 : isSkipped ? 0.5 : isPast && !isComplete && hasSession ? 0.45 : 1,
+        cursor: (hasSession || isTarget || strengthRow) ? 'pointer' : 'default',
+        opacity: isMoving ? 0.7 : isMoveMode && !isTarget && !isMoving ? 0.4 : isSkipped ? 0.5 : isPast && !isComplete && hasSession ? 0.45 : 1,
         // dashed = move (empty slot); solid = swap (occupied slot); solid on the source while moving.
         outline: isMoveTarget
           ? '1px dashed var(--moss-mid)'
@@ -1030,15 +996,7 @@ function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, 
       )}
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        {/* REORDER-BLOCKED-DAY-01 — a blocked day leads, and it is mutually exclusive with
-            `isMoveTarget` by construction (`moveDayRole` returns exactly one role). It outranks the
-            strength block for the same reason "Move here" already does: while a move is staged the
-            row answers the move, and the strength session is one tap away once it is placed. */}
-        {blockedLine ? (
-          <div style={{ ...MOVE_MODE_LINE, color: 'var(--mute)' }}>
-            {blockedLine}
-          </div>
-        ) : isMoveTarget ? (
+        {isMoveTarget ? (
           <div style={{ ...MOVE_MODE_LINE, color: 'var(--moss-strong)' }}>
             Move here
           </div>

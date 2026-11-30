@@ -45,34 +45,36 @@ interface Props {
   // quiet "Strength" text mark, never a second row. STRENGTH-PLAN-GLYPH-01 (2026-10-17): both
   // carry the dumbbell Glyph (the row title "Full body" never says strength). Run rows carry none.
   strength?: PlanStrength | null                    // { sessionsByDate, completions, onOpen }
-  // REORDER-BLOCKED-DAY-01, 2026-11-16. The days the runner declared they cannot run, free-form as
-  // the wizard stored them ('monday' or 'mon'); normalised once inside the component through
-  // `normaliseDays`. ABSENT MEANS UNKNOWN, never "nothing is blocked" — 7 of 43 live plans predate
-  // `meta.generator_input` and cannot answer, so every day stays offerable rather than the control
-  // claiming a constraint it cannot read. Absent on the marketing phone still and on the previews,
-  // which then render exactly as before.
-  blockedDays?: readonly string[]                   // §18 days_cannot_train, run placement only
 }
 ```
 
-**A blocked day is not a destination (REORDER-BLOCKED-DAY-01, Design Board 2026-11-16).** While a
-move is staged, `moveDayRole()` in `components/training/PlanCalendar.logic.ts` is the single owner of
-what each day row is: `move` / `swap` / `blocked` / `none`. An **empty** day named in `blockedDays`
-is `blocked`: no outline, no `--moss-soft`, **exempt from move mode's 0.4 dim** (`opacity` is
-multiplicative over the subtree and `--mute` composites from 5.45:1 to roughly 1.8:1, failing AA),
-one line reading `You don't run Thursdays` at Card secondary 12/400, and **inert** — it returns
-before `abandonMove()` and before the strength-open, because every other non-target tap silently
-cancels the staged move.
+**Any free day is a move target (`MOVE-ANY-FREE-DAY-01`, Design Board 2026-11-30; supersedes
+`REORDER-BLOCKED-DAY-01`).** While a move is staged, `moveDayRole()` in
+`components/training/PlanCalendar.logic.ts` is the single owner of what each day row is, and it takes
+**only occupancy and offerability**: `move` / `swap` / `none`. There is no day-identity input, so a
+day cannot be singled out by which day of the week it is.
 
-⚠️ **The source is `meta.generator_input.days_cannot_train` and nothing else.** Measured over all 43
-live plans 2026-11-16: 36 carry it, **4 also carry the top-level `meta.days_cannot_train` and all 4
-agree, 0 carry the top-level alone** — so a `??` fallback onto it could never fire.
+🔴 **WHY THE FOURTH ROLE WAS REMOVED.** `REORDER-BLOCKED-DAY-01` made an empty day inert when it
+appeared in `days_cannot_train`, read as a constraint the runner had declared. **It is not one.**
+Both producers derive that field as the COMPLEMENT of the days they tapped as running days
+(`GeneratePlanScreen:1166` from `week.restShort`; `modifyPlan.ts:386` as
+`DAY_ORDER.filter(d => !days.includes(d))`), and the wizard asks one question — *"Which days do you
+run?"* — having replaced the old days-off step. 📐 **Measured 2026-11-30: of 37 live plans carrying
+the field, 35 have `cannot.length + days_available === 7`** — the exact complement, no independent
+information. **Whether a runner meant "can't" rather than "don't" was never collected.**
 
-⚠️ **An OCCUPIED blocked day keeps its swap.** All 9 live instances are races, which §77 exempts
-deliberately. ⚠️ **The sentence says "run", not "train":** strength carries its own
-`unavailable_days`, so a lift may legitimately sit on a run-blocked day.
+⚠️ **The component no longer receives the field at all**, and `planCalendar.logic.test.ts` asserts
+that: a control must not treat a habit as a prohibition. **The ENGINE still uses it for placement**
+(§18, `INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS`), which is correct and untouched.
 
-Gate: `components/training/planCalendar.logic.test.ts` — 16 arms, 7 mutations falsified.
+⚠️ **§77 survives structurally rather than by a guard.** An OCCUPIED day keeps its swap, so a race
+on a non-running day behaves as it always did; all 9 live occupied instances are races.
+
+⚠️ **And the removed state enforced nothing.** `handleMove` writes `session_overrides` directly and
+posts `/api/adjust-plan` as `void`; the invariant runs on generated plans and never sees an override.
+The UI was performing an enforcement that did not exist.
+
+Gate: `components/training/planCalendar.logic.test.ts` — **8 arms, 3 mutations falsified** (`MOVE-ANY-FREE-DAY-01`, 2026-11-30). ⚠️ It was 16 and 7 under `REORDER-BLOCKED-DAY-01`; the blocked-day arms went with the concept, and **one of the three mutations caught a hollow arm of mine** — a regression check whose population was a literal written in the test.
 
 **Moving a session — one gesture, and it is TAP.** Tap the `↕` handle, the week enters move
 mode, tap a day, and an inline confirmation row names source, destination and swap before

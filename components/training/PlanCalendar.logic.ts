@@ -7,6 +7,28 @@
 // `days_cannot_train`) — and a third inline boolean beside two others is how the day row ends up
 // with four states nobody can enumerate. There is one verdict now and the component renders it.
 //
+// 🔴 REVERSED 2026-11-30 (`MOVE-ANY-FREE-DAY-01`). THE 'blocked' ROLE AND ITS SENTENCE ARE GONE.
+//
+// The ruling below read `days_cannot_train` as a constraint the runner DECLARED. It is not: both
+// producers derive it as the COMPLEMENT of the days they tapped as running days
+// (`GeneratePlanScreen:1166` from `week.restShort`; `modifyPlan.ts:386` as
+// `DAY_ORDER.filter(d => !days.includes(d))`), and the wizard asks one question — "Which days do
+// you run?" — having replaced the old days-off step. 📐 Live: **35 of 37 plans carrying the field
+// have `cannot.length + days_available === 7`**, the exact complement; the other 2 are the short-key
+// wire format from the same complement logic. **Whether a runner meant "can't" rather than "don't"
+// is unrecoverable — it was never collected.**
+//
+// ⚠️ AND THE COPY BELOW ALREADY SAID SO. `blockedDayLine`'s own comment read *"the wizard's
+// `WeekGrid` cycles each day Rest → Run → Long, so `days_cannot_train` is 'not a run day', nothing
+// wider"* — and the sentence it produced, "You don't run Thursdays", is TRUE. **The copy was
+// corrected to a statement of habit and the behaviour stayed a prohibition.** A day you don't
+// usually run is a perfectly good day to move a run to, which is the whole point of the control.
+//
+// 🔑 So what the measurement below actually shows, read correctly: **7 of 14 live overrides were
+// runners moving a session onto a free day — the feature working** — and the ruling turned the
+// commonest legitimate use into an inert row. The §77 arm it protected is unaffected: an OCCUPIED
+// day was never 'blocked', so swapping with a race still behaves.
+//
 // 📐 THE MEASUREMENT THAT MADE IT A DEFECT, taken on live data 2026-11-16, not from the item:
 // across 563 live plan-weeks belonging to runners who declared blocked days, **1,688 of 3,941 day
 // rows (42.8%) are days the runner said they cannot train, and 1,679 of those (99.5%) are EMPTY —
@@ -28,7 +50,6 @@
 // Pure, so it is testable under `environment: 'node'` (there is no jsdom here). The alternative
 // was a source assertion, and **a source assertion passes on a comment** (SHEET-RAF-FALLBACK-01).
 
-import { DAY_FULL_NAME, type Day } from '@/lib/plan/days'
 
 /** What a day row is to the staged move. Exactly one of these, always. */
 export type MoveDayRole =
@@ -36,15 +57,10 @@ export type MoveDayRole =
   | 'move'
   /** An occupied day the source may swap or double with: solid outline, hint on the label. */
   | 'swap'
-  /** A day the runner declared they cannot train, and which holds nothing. Says so; inert. */
-  | 'blocked'
   /** Not a destination, and nothing to explain: the source's own day, or a day already holding two. */
   | 'none'
 
-export function moveDayRole({ targetDay, blocked, choices, occupied, rowHasSession }: {
-  targetDay: string
-  /** Normalised through `normaliseDays` by the caller — the free-form wire format never reaches here. */
-  blocked: ReadonlySet<Day>
+export function moveDayRole({ choices, occupied, rowHasSession }: {
   /** `moveChoices()`'s verdict for this day, or null when the day is not offerable at all. */
   choices: { target: boolean; swap: boolean; both: boolean } | null
   /** Does this DAY hold a non-rest session (any row of a double)? */
@@ -60,28 +76,9 @@ export function moveDayRole({ targetDay, blocked, choices, occupied, rowHasSessi
   // ⚠️ In move mode an EMPTY day always has choices (`moveChoices().target` is true when a day is
   // unoccupied), so putting this first costs the blocked arm nothing real.
   if (!choices) return 'none'
-  // An empty blocked day is never a destination, whatever `moveChoices` says.
-  if (!occupied && blocked.has(targetDay as Day)) return 'blocked'
   if (!occupied) return 'move'
   // `choicesFor` only returns non-null when `moveChoices().target` is true, and on an OCCUPIED day
   // that is true only when swap or both is allowed — so reaching here already means the day accepts
   // the source. Re-testing `choices.swap || choices.both` here would be a second copy of that rule.
   return rowHasSession ? 'swap' : 'none'
-}
-
-/**
- * The one spelling of the blocked-day sentence. Second person, present tense, the runner's own
- * setting stated as a fact: it is their rule, not the app's refusal. No link to change it — move
- * mode places a session, and `days_cannot_train` belongs to the Adjust plan door (one job).
- *
- * 🔴 IT SAYS "RUN", NOT "TRAIN", AND THE FIRST DRAFT SAID "TRAIN" AND WAS WRONG ON SCREEN.
- * Strength carries its OWN `unavailable_days` on the strength profile (`packages/strength`), which
- * is a different field from the run plan's `days_cannot_train`, so **a lift can legitimately sit on
- * a run-blocked day** — and `You don't train Thursdays` would then be printed on a row the runner
- * can see has a session on it. ⚠️ It is also what they actually answered: the wizard's `WeekGrid`
- * cycles each day **Rest → Run → Long**, so `days_cannot_train` is "not a run day", nothing wider.
- */
-export function blockedDayLine(day: string): string {
-  const name = DAY_FULL_NAME[day as Day]
-  return name ? `You don't run ${name}s` : "You don't run this day"
 }

@@ -437,6 +437,89 @@ check was per-LINE and a line can assert absence *and* do something else, and re
 green because the field's name survived inside the assertion's own failure message. **Strings blanked, not just
 comments.**
 
+## 2026-11-30 — `MOVE-ANY-FREE-DAY-01` · SHIP WITH AMENDMENT. Any free day is a move target, and the blocked state is deleted rather than restyled
+
+| Ruling | |
+|---|---|
+| **An empty day is a move target whichever day it is. The `'blocked'` role, its sentence and the `blockedDays` prop are removed, and NO new visual state replaces them** | 🟢 **SHIP WITH AMENDMENT** |
+
+🔴 **THIS REVERSES `REORDER-BLOCKED-DAY-01` (below) ON ITS PREMISE, NOT ITS REASONING.** Founder,
+2026-11-30: *"I can't move to a day I don't run on. That's stupid."* He is right, and the ruling read
+`days_cannot_train` as a constraint the runner DECLARED. **It is not.** Both producers in the
+codebase derive it as the COMPLEMENT of the days they tapped as running days:
+`GeneratePlanScreen:1166` from `week.restShort`, and `lib/plan/modifyPlan.ts:386` as
+`DAY_ORDER.filter(d => !days.includes(d))`. The wizard asks one question — **"Which days do you
+run?"** — having replaced the old days-off step (`GeneratePlanScreen:740`).
+
+📐 **MEASURED ON LIVE DATA (44 plans, service-role read):** of the **37** carrying the field,
+**35 have `days_cannot_train.length + days_available === 7`** — the exact complement, carrying no
+independent information. The other 2 are the short-key wire format from the same complement logic.
+🔑 **Whether a runner meant *"can't"* rather than *"don't"* is UNRECOVERABLE: only the COUNT of
+running days is stored, and both producers compute the rest. The distinction the ruling rests on
+was never collected.**
+
+⚠️ **AND THE COPY ALREADY SAID SO, WHICH IS THE SHARPEST PART.** The removed sentence was
+*"You don't run Thursdays"* — **true**, and a statement of HABIT. `blockedDayLine`'s own comment
+recorded that `WeekGrid` cycles Rest → Run → Long so the field is *"not a run day, nothing wider."*
+**The copy was corrected to the truth and the behaviour stayed a prohibition.**
+
+🔑 **SO THE 2026-11-16 MEASUREMENT READS THE OTHER WAY ROUND.** *"7 of 14 live non-superseded
+overrides land ON one"* is not runners breaking a constraint — **it is runners moving a session to a
+free day, which is what the control is for.** The ruling turned the commonest legitimate use into an
+inert row, and for the median runner **three of seven rows** were dead in move mode.
+
+### The board
+
+🧭 **Zhuo (chair)** — sound reasoning on a false input, and worth saying plainly. What survives is
+the hierarchy observation: do not paint the most inviting affordance on a day the plan deliberately
+left clear. What dies is **inert**.
+✋ **Silvanto — no veto, nothing regresses.** His concern was the inverse of the ruling's:
+`DESIGN-DAYDOT-CHANNEL-01` already carries three meanings on the opacity channel, and a fourth
+visual state for *"not your usual day"* would be worse than none. **Prefer removing the sentence to
+replacing it** — a day with no session and no label already reads as available.
+🎓 **Sierra** — the runner is told no by a setting they never made, and worse, taught that the app
+knows a constraint it does not have. *"Tuesday's gone, I'll run Friday"* is the judgement we want
+them developing.
+📱 **Wroblewski** — for the median runner **three of seven rows** are currently dead, one-handed,
+with only occupied days left as destinations. **The fix roughly doubles the available targets**, and
+dropping the sentence shortens the scan.
+🎪 **Collins** — *"the taxonomy was never real."* A category was invented out of a field name and
+given a visual state. **Collapse it: free and occupied.** Do not replace one invented state with a
+softer invented state.
+
+⚡ **No material disagreement.** Silvanto and Collins both argued against any replacement state;
+Zhuo was open to one and did not press it. **Would move Zhuo:** a mock showing the softer state
+earns its row. **Would move Collins:** evidence a runner mistakes a rest day for unavailable — nobody
+has it.
+
+### Amendment
+
+**Delete the concept, do not restyle it.** If the product later collects a genuine impossibility, it
+returns as its own ruling with a producer behind it.
+
+✅ **§77 IS UNAFFECTED AND ASSERTED.** `blocked` only ever applied to an EMPTY day, so swapping with
+a race on a non-running day behaved before and behaves now. With the arm gone the protection is
+structural, and the test says so rather than assuming it.
+
+🔻 **`MOVE_MODE_LINE` IS KEPT AT ONE CALLER, DELIBERATELY.** The const is what took that line out of
+`microLabel.test.ts`'s population, so inlining it again would put this line back in that register (which logs 18 → 17 for it; baseline 16) while the
+real debt is unchanged — the consolidation-hides-debt trap recorded in its own comment, run
+backwards.
+
+→ artifacts: pattern `ui-patterns.md` § move mode · constant `MoveDayRole` (three roles) · check
+`planCalendar.logic.test.ts` · **3 mutations, each firing on its own arm**
+
+🔴 **AND ONE OF THOSE MUTATIONS CAUGHT A HOLLOW ARM OF MINE.** The first regression arm read
+`Object.keys({ choices, occupied, rowHasSession })` — **a literal written in the test**, asserting
+nothing about the function. Re-adding a `targetDay` + `blocked` input and the blocked arm left all
+eight arms GREEN, because the roles sweep never passes those keys. The signature is pinned in source
+now. **A gate whose population is the test's own literal is measuring the test.**
+
+⚠️ **What this does not settle:** whether the runner should be able to declare a genuinely impossible
+day. Nothing collects that today, and this ruling does not create it.
+
+---
+
 ## 2026-11-16 — `REORDER-BLOCKED-DAY-01` · SHIP. A blocked day is not a destination, and it says why
 
 | Ruling | |
