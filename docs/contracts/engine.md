@@ -301,6 +301,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
 | `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **152 files · 525 imports · 172 modules**, against the two hand-named files `engineContract.test.ts` judged. Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
+| `lib/planWriterReach.test.ts` | **B8's mechanism, gated** — ADR-027: the retro-fix runs through the one writer, *“never a script `.update`”*. A ratchet over `lib/__fixtures__/planWriterBaseline.json`: **18 script files / 35 direct writes** listed for retirement, may shrink not grow; **the app side closed but for one declared exception** (generate-plan's enrichment backstop, 38 live firings, retirement blocked on `BROWSER-PLAN-WRITES-01`). A direct write skips seven behaviours `savePlanForUser` owns; § B8 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
 | `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
@@ -2170,6 +2171,58 @@ count of imports** — the same mistake as the morning's `expect_version` census
 only piece left"; that item **shipped on 2026-10-15** (`1c10f90d`, 18 → 7), as did
 `ADJUST-ENGINE-ENTRY-01` (14 → 5). **A memory is a snapshot too** — re-measured before planning
 against it, which is what found the real gap.
+
+### B8: one writer touches a live plan (`ADR027-B8-WRITER-REACH`)
+
+B8 is the live-plan retro-fix, and ADR-027 states its mechanism outright: it *"runs through `adapt` /
+`create` and the one writer, **never a script `.update`**. The operator scripts' direct writes are
+listed for retirement."* **Nothing listed them.** `lib/planWriterReach.test.ts` does.
+
+🔴 **WHAT A DIRECT `.update` SKIPS — seven behaviours, each there because of a measured defect**
+recorded in `savePlanForUser`'s own comments: `validateSavedPlan` (SAVE-VALIDATE-01, nine routes
+wrote unchecked) · `PlanSchema` (SCHEMA-LIVE-01, the canonical schema had never run on live engine
+output) · the race-identity-guarded archive (ADR-013's 3× handoff) · `supersedeWeekKeyedRows`
+(PLAN-WEEK-COLLISION-01) · the `plan_weekly_notes` invalidation · `reanchorCharityGrant`
+(GTM-CHARITY-04) · and ARCH-ENG-016's concurrency probe.
+
+📐 **Measured 2026-11-30:**
+
+| | |
+|---|---|
+| scripts writing `plans`/`plan_archive` directly | **18 files, 35 writes** |
+| scripts going through `savePlanForUser` | **2** |
+| app-side direct writers outside the owner | **1** |
+| the owner (`lib/plan.ts`) | 3 writes — the control |
+
+⚠️ **THE APP SIDE IS THE STRONG ARM AND IT IS CLOSED BUT FOR ONE DECLARED EXCEPTION:**
+`app/api/generate-plan/route.ts`'s enrichment backstop, **38 live firings** of
+`plan_enrich_server_saved`. ARCH-ENG-016 says the one-writer rule supersedes it, but it exists
+because the CLIENT may not persist the enriched plan — so its retirement is blocked on
+`BROWSER-PLAN-WRITES-01`, not on this gate. Declared with that reason; **anything NEW on the app side
+fails**, and an exemption whose reason is a placeholder fails too.
+
+🔻 **The script list is a ratchet:** it may shrink, not grow. **B8 cannot now be done the way ADR-027
+says not to do it.**
+
+#### 📐 And B8 itself is blocked, by the founder's own ordering
+
+| | |
+|---|---|
+| W8's stated precondition | *"After W1–W6"* |
+| items W0–W6 name that are still **OPEN** | **17 of 34**, across every one of the six waves |
+
+⚠️ **Three independent blocks, not one.** The ordering above; a production write, which this machine
+refuses as a shared-resource change; and — the one that matters most — **regenerating live plans now
+would bake in a half-migrated engine.** B4's strangler has one seam left, that seam is blocked on two
+coaching items, and the whole point of *"after W1–W6"* is that the retro-fix delivers the FIXED
+engine. A retro-fix run today would have to be run again.
+
+📐 **The population, measured so it needs no re-deriving: of 44 live plans, 20 runners have no row in
+the activity log; 15 of those also have no `session_completions`.**
+🔑 **"Runners with no logged runs" has two readings and they differ by 5 — a quarter of the
+population.** A runner who has marked sessions complete has engaged with the plan without an
+ingested activity, and regenerating theirs discards what they have been following. **The safer
+reading is 15, and the 5 are exactly where a founder decision is needed.**
 
 ### L5: the independent verifier (B3 step 2)
 

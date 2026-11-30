@@ -6,6 +6,59 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — ADR027-B8-WRITER-REACH: B8 says "never a script `.update`", and the list it names did not exist
+
+B8 is the live-plan retro-fix — regenerate the plans of runners who have not logged a run. ADR-027
+states its mechanism in one sentence: it *runs through adapt/create and the one writer, never a script
+`.update`. The operator scripts' direct writes are listed for retirement.*
+
+Nothing listed them. There are eighteen scripts making thirty-five direct writes to the plans table,
+and exactly two scripts go through the one writer.
+
+That matters because a direct `.update` skips seven things, and I checked each one rather than
+asserting it. The validator that exists because nine mutation routes wrote unchecked. The canonical
+schema that had never run against live engine output until someone wired it. The archive, with its
+race-identity guard from the triple-handoff incident. The week-keyed supersede. The weekly-note
+invalidation, whose own comment says a cached note narrating sessions that no longer exist is
+brand-destroying. The charity-grant re-anchor. And, since this morning, the concurrency probe.
+
+Seven behaviours, one `.update`.
+
+The gate I built closes the app side and ratchets the script side. The app side is the strong half:
+outside the owner, exactly one file writes plans directly — generate-plan's enrichment backstop, with
+thirty-eight live firings — and it is declared with the reason it cannot go through the owner yet.
+Anything new on the app side fails, and an exemption whose reason is a placeholder fails too.
+
+**B8 itself is blocked three ways, and only one of them is mine to say.**
+
+The founder's own ordering: W8's precondition is written down as *after W1–W6*, and seventeen of the
+thirty-four items those waves name are still open, spread across all six. A production write is
+refused on this machine as a shared-resource change. And the one I think matters most: regenerating
+live plans now would bake in a half-migrated engine. One seam left in the strangler, that seam
+blocked on two coaching items, and the whole point of *after W1–W6* is that the retro-fix delivers
+the fixed engine. Run it today and you run it again later.
+
+**The measurement worth keeping is the population, and it is not one number.** Of forty-four live
+plans, twenty runners have no row in the activity log. Fifteen of those also have no completed
+sessions. So "runners with no logged runs" resolves two ways, and they differ by five — a quarter of
+the population.
+
+The five in between have ticked sessions off by hand without an ingested activity. They have engaged
+with the plan. Regenerating theirs takes away something they are following, which is exactly what the
+August policy exists to prevent. And there is a measured reason to distrust the looser reading:
+only fifteen per cent of completion rows carry a run link at all, so an absent activity row says very
+little about whether someone has started. The safer answer is fifteen, and the five are a founder
+decision, not mine.
+
+**Three times in one day a mutation of mine failed to reach its population.** Here the two arms that
+matter most — a new app writer, a new script writer — both stayed green, because my probe files were
+untracked and the population comes from git. Staged, both fire. That is a real property of every
+git-populated gate in this repo rather than a defect: it judges tracked files, so it bites at `git
+add`, which is when the hooks run it anyway. But a mutation that never reaches the population is
+indistinguishable from a passing check, and I keep having to learn that in a new costume.
+
+---
+
 ## 2026-11-30 — ADR027-B7-CONSUMER-SURFACE: the exit said "gated", and the gate was two files
 
 B7's exit criterion is written down and unambiguous: *app, website and scripts all call the API;

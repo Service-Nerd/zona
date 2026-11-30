@@ -125,6 +125,54 @@ nobody generates is a plan no sweep can judge.
 engine reads, so adding it to `cohortGrid` moves that grid's row count and every `cohort:shape`
 baseline keyed on it.
 
+### 🔲 `PLAN-WRITER-SCRIPT-RETIREMENT-01` — 18 operator scripts write live plans directly, skipping seven behaviours *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class)
+
+**ADR-027 B8 names this list and nothing held it:** the retro-fix *"runs through `adapt` / `create`
+and the one writer, **never a script `.update`**. The operator scripts' direct writes are listed for
+retirement."*
+
+📐 **Measured 2026-11-30: 18 script files make 35 direct writes to `plans` / `plan_archive`.** Only
+**two** scripts go through `savePlanForUser` (`recal-live-repair.ts`, `repair-adjust-week-coord.ts`),
+and both of those also insert into `plan_archive` directly.
+
+🔴 **A direct `.update` skips SEVEN behaviours the owner has, and every one exists because of a
+measured defect:** `validateSavedPlan` (SAVE-VALIDATE-01 — nine routes wrote unchecked) ·
+`PlanSchema` (SCHEMA-LIVE-01 — the canonical schema had never run on live engine output) · the
+race-identity-guarded archive (ADR-013's 3× handoff) · `supersedeWeekKeyedRows`
+(PLAN-WEEK-COLLISION-01) · the `plan_weekly_notes` invalidation (*"a cached note narrating sessions
+that no longer exist is brand-destroying"*) · `reanchorCharityGrant` (GTM-CHARITY-04) · and
+ARCH-ENG-016's concurrency probe.
+
+✅ **Ratcheted by `lib/planWriterReach.test.ts`** — the list may shrink and may not grow.
+
+**Scope:** route each script through `savePlanForUser` with an explicit `SaveConcurrency`, as the two
+compliant ones do. ⚠️ **Not one change:** several are one-off remediations for incidents already
+closed, and the right move for those is **deletion**, not conversion. Read each before converting it.
+
+### 🔲 `B8-NO-LOGGED-RUN-POPULATION-01` — "runners with no logged runs" has two readings, differing by a quarter of the population *(filed 2026-11-30)* 👤 **FOUNDER**
+
+**The founder's W8 instruction (2026-11-20) is *"retro fix those that haven't logged runs"*.** That
+phrase resolves two ways and the difference is material.
+
+📐 **Measured 2026-11-30, of 44 live plans:**
+
+| reading | population |
+|---|---|
+| no row in the activity log | **20** |
+| …and no `session_completions` either | **15** |
+
+🔑 **The 5 in between have marked sessions complete without an ingested activity.** They have
+*engaged with the plan* — a runner on an iPhone with no watch, or one ticking sessions off by hand.
+**Regenerating their plan discards what they have been following**, which is the outcome the
+2026-08-20 policy exists to prevent.
+
+⚠️ **The safer reading is 15.** The looser one treats "no HealthKit/Strava row" as "has not started",
+and `ARCH-ENG-022`'s own measurement says why that is unsafe: **27 of 176 completion rows carry a run
+link — 15.3%** — so an absent activity row is weak evidence about engagement.
+
+**Needs:** one line from the founder — 20 or 15. ⚠️ **Do not pick the larger population by default:**
+it is the one that can take a plan away from someone using it.
+
 ### 🔲 `ENGINE-PACKAGE-01` — the engine is not a package, which is B7's "a package first" *(filed 2026-11-30)* ⚙️ **NO BOARD** (refactor, no behavioural delta)
 
 **ADR-027 B7:** *"The engine is deployed as its own versioned service behind the contract (**a package
