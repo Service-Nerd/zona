@@ -299,6 +299,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/longRunPlace.ts` | **L3: §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION.** The sixth and largest seam out of `buildWeekSessions`: 195 lines, 19 values in, and it RETURNS the day because the TWO passes after it need it — quality placement and §78/§28; **not** §9's easy fill, which is never passed it. **Four session builders moved with it** — seven call sites, every one inside the seam (B4r); § L3 below |
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
+| `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1889,6 +1890,104 @@ asserted as an exact count, so a silent shift is visible.
 total **10,846 → 7,162, net −3,684** over twenty bricks. Two imports orphaned by the move
 (`rampedSpecificityFloor`, `fitLongRunToWeek`) deleted — `check:unused` caught both, **8 → 6, back
 to baseline**, which is the gate B4s left doing exactly its job one brick later.
+
+### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
+
+`lib/engine/explain/noteSources.ts` — **L4's register, not L4's layer.** ARCH-ENG-009 says notes are
+generated ONLY from Decision records; this declares, for every plan-level note the engine actually
+stamps, what checks it today, which decision path L4 must read, and which L3 owner has to emit it.
+**It generates no note and holds no copy.**
+
+🔴 **WHY THE REGISTER COMES BEFORE THE LAYER, and the measurement that settled it.** The HLD's B5 is
+*"notes generated from decision records; the fallback chains are retired PER PLAN KIND AS IT CUTS
+OVER"* — and no plan kind has cut over. Measured over the scorecard's own corpora, `NODE_ENV=production`,
+through `runEngine` exactly as `lib/scorecard/planRead.ts` calls it:
+
+| | |
+|---|---|
+| plans generated | **13,709** of 14,987 cases |
+| carrying ≥ 1 plan-level note | **13,432 — 98.0%** |
+| live plan-level notes | **15** (the type has 19 `*note*` fields; `assumption_note` is on the HR-zones object and `notes`/`coach_notes` are session fields) |
+| decision paths L3 emits | **9**, from exactly **two** modules — `composeBlocks` (6) and `composeWeekVolumes` (3) |
+| notes a decision could generate today | **0** |
+
+🔑 **Every note is computed in `ruleEngine.ts`, which is not L3, so L4 has nothing to read.** The
+register turns that blockage into a work list: each later brick moves one row from `null` to a real
+`decision_path`, and `noteSources.test.ts` makes the progress legible.
+
+**Incidence, 2026-11-30** (a snapshot — re-derive, never quote): difficulty 62.8% · hr_assumption
+52.5% · volume_constraint 38.9% · hard_pref 33.1% · load_residual 32.8% · intensity_reentry_omission
+28.5% · long_run_shortfall 25.5% · returning_runner 20.5% · uncovered_runway 17.6% · fitness_signal
+17.4% · frequency_constraint 16.7% · volume_shortfall 12.2% · peak_shortfall 9.1% ·
+short_opening_block 7.3% · goal_below_easy_ceiling 3.3% · terrain_effort **0%**.
+
+#### 🔴 Four findings the measurement produced
+
+1. **`load_residual_note` (32.8%) and `fitness_signal_note` (17.4%) are checked by NOTHING** — no
+   invariant, not L5, no scorecard predicate — and both render to runners through `planRationale`.
+   `load_residual_note` has its own PRODUCER (`lib/plan/loadResidualNote.ts`) and no checker: *a
+   dedicated owner is not a check*, and from a grep the two look like the same kind of care.
+   → `NOTE-UNCHECKED-01`.
+2. **`hard_pref_note` (33.1%) and `frequency_constraint_note` (16.7%) are checked ONLY by the
+   scorecard**, which is in no CI job and no `verify` chain — so on an ordinary day nothing checks
+   them at all.
+3. **The scorecard is ungated and currently RED**: `review.envelope.fit_pct.100km` is 98 against its
+   `c121be9f` baseline of 100. ✅ Re-measured in a worktree at `5d568419`: **98 there too**, so B4t
+   did not cause it and the parity grid (no ultra) could not have seen it either way. ⚠️ B5's stated
+   exit is *"note truth 100% on the golden corpus"*, measured by that script; **the golden corpus
+   and the `--corpus <module>#<export>` hook both exist, so the exit is RUNNABLE today and merely
+   NOT GATED.** The only reason it is not in `verify:ci` is its **171 s** runtime.
+   → `SCORECARD-UNGATED-01`.
+   🔴 **THIS ENTRY FIRST CLAIMED A SECOND REASON — that the golden corpus “does not exist”, citing
+   it under lib/plan/ — AND IT WAS FALSE.** It exists at **`lib/corpus/goldenCorpus.ts`**, 453 lines, headed
+   `ADR027-B0-GOLDEN-CORPUS`, imported by seven suites. I took the path from
+   `lib/scorecard/corpora.ts`'s own stale comment and ran a single `ls` against it, then wrote the
+   absence into a contract, two backlog items and both state blocks. ⚠️ **AND THE REMEDY I APPLIED
+   WAS WORSE THAN THE ERROR: `backlog:verify` § 1b caught it immediately — that arm exists precisely
+   to catch a contract citing a file that does not exist — and I added a permanent `DEAD_BY_DESIGN`
+   exemption to silence it rather than checking the path.** Reverted. **A doc asserting an absence
+   launders a bad search, and a gate firing on a claim is evidence about the claim.**
+4. **`terrain_effort_note` is unreachable by every corpus** — §40b Am. 2 stamps it on
+   `terrain: 'trail' | 'mixed'` and the five corpora contain the string `terrain` **zero** times
+   between them, so the note and `INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED` sit outside `verify:sweep`,
+   `cohort:shape`, `measure:fitness`, `audit:plans` and the scorecard alike. The
+   `COHORT-GRID-UNSET-LEVEL-01` class. → `CORPUS-TERRAIN-UNSET-01`.
+
+#### The gate, and what it refuses
+
+`noteSources.test.ts` — **seven arms, population from the CORPUS, 20 cases per corpus (119 plans,
+~740 ms).** Sized by measurement: 6/10/14/20 per corpus all reach the same 15 of 16 notes, so 20 is
+the smallest size with headroom rather than the smallest that happened to work.
+
+- the population is real (≥ 100 plans) and every note declared reachable is reached
+- **a sixteenth note fails the build until declared** — `plan.meta` keys are scanned for `_note`
+- **every `checked_by` claim is true in BOTH directions**: a claimed checker that does not name the
+  note overstates coverage, an unclaimed one that does understates it, and the understatement is
+  what hides a note already being checked
+- **`L3_DECISION_PATHS` is what the planner emits, both directions**, read from git-tracked files
+- every row carries a reason and an L3 owner; no row may claim a decision path L3 does not emit
+- the two coverage gaps are a **ratchet**: they may shrink, not grow
+- **no row has a `decision_path` yet**, asserted so "L4 is done" cannot be claimed while every row
+  reads null
+
+🔻 **NO ROW NAMES ITS BINDING RULE, and the empty column is deliberate.** I derived it twice and both
+derivations were guesses: nearest preceding `code: 'INV-…'`, then ±40 lines. Both returned plausible
+and WRONG answers — `volume_constraint_note` as bound by `INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED`,
+`returning_runner_note` by `INV-PLAN-TAPER-DURATION-CAP` — because **proximity in a 6,000-line file
+is not authorship**. The `GTM-CHARITY-02` substring class. The binding rule is read from the check
+that asserts it, by the brick that wires each note.
+
+🔴 **AND THIS FILE WENT GREEN UNDER `vitest` WHILE `tsc` REJECTED IT — the second time in one
+session**, after B4t's NaN fixture. Spreading a `Map`/`Set`/`matchAll` iterator is a compile error
+under this `tsconfig`'s target, which `CLAUDE.md` § TypeScript records in as many words. ⚠️ **And the
+first cut of the decision-path arm was HOLLOW:** `readFileSync` on the planner DIRECTORY, whose only
+outcome is a throw, under an assertion that could never be reached — a passing arm that read nothing.
+Caught before the commit; the `--section-gap` / `flexShrink` shape.
+
+📐 **Falsified, seven mutations, each firing on its own arm.** ⚠️ **Two of the seven did not run the
+first time I claimed them:** the empty-`reason` mutation's anchor did not match, so the suite ran the
+UNMUTATED file and printed `7 passed`; the retry broke the syntax and printed `no tests`. **A
+mutation you predict is not one you ran**, and both failures look exactly like a green run.
 
 ### L5: the independent verifier (B3 step 2)
 

@@ -1,8 +1,11 @@
 /**
  * The scorecard's corpora: the EXISTING corpora, sampled by a coprime stride, in production shape.
  *
- * ⚠️ This is the interim population. ADR-027 B0 is building a production-shaped golden corpus in
- * parallel (`lib/plan/goldenCorpus.ts`, another owner). It plugs in through `CorpusProvider`
+ * ⚠️ This is the interim population. ADR-027 B0's production-shaped golden corpus is BUILT, at
+ * `lib/corpus/goldenCorpus.ts` (another owner). 🔴 These two lines said `lib/plan/goldenCorpus.ts`
+ * and said it was still being built: both wrong, and on 2026-11-30 that stale path was read as
+ * authoritative, `ls`-checked once, and written into a contract and two backlog items as *"the
+ * golden corpus does not exist"*. A path in a comment is a claim. It plugs in through `CorpusProvider`
  * (`runScorecard({ corpora })` / `scripts/scorecard.ts --corpus golden`); nothing here imports it.
  *
  * Every case pins `planStart` and `today` (ARCH-ENG-005). The one clock the scorecard cannot pin is

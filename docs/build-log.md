@@ -6,6 +6,77 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — ADR027-B5-NOTE-SOURCES: B5 is blocked, and finding out produced better work than guessing
+
+B5 is L4 — "every note, generated only from decision records". I went to start it and read the HLD's
+own wording first: *the fallback chains are retired per plan kind as it cuts over.* No plan kind has
+cut over. So before writing anything I measured what L4 would actually have to read.
+
+**98.0% of generated plans carry at least one plan-level note. There are fifteen of them. There are
+nine decision records. None of the nine carries any note's fact, and every note is computed in the
+old engine file, which is not in the layer L4 is allowed to read from.**
+
+So B5's note generation is blocked on B4, which has one seam left. That could have been a one-line
+report. Instead the measurement turned up four things nobody knew.
+
+**I said two runner-facing notes were checked by nothing. One is.** `fitness_signal_note` reaches
+17.4% of plans and nothing asserts it is true: no invariant, no verifier predicate, no scorecard
+predicate, no suite of its own. Its only two references are a fixture value and a filter test. A note
+used as a fixture is not a note whose truth is asserted.
+
+The other three findings I published in that sentence were wrong, and the cause was one thing. **My
+gate decided "what checks this note" by looking in three files I had picked.** `load_residual_note`,
+which I made the headline, has a dedicated suite with seven arms — every warned plan carries the
+note, no unwarned plan carries it, the note names a week the check flagged. Two more I called
+"scorecard-only" also have their own suites. A coverage claim judged against a hand-typed population
+is a claim about the list, not about the tree. The register derives the test-file population from git
+now, and the ratchet holds one and zero instead of two and two — which would otherwise have locked
+the wrong number in and let a later brick "close" a gap that never existed.
+
+**The scorecard really is in no CI job and no verify chain.** It runs when somebody types it. I typed
+it: it exits 1 on a line that has been worse than its baseline since some point in the last nine
+days, with nothing saying so. Not caused by yesterday's work — I checked that in a worktree.
+
+**And then the worst one, which was not a stale number.** I wrote that B5's exit criterion couldn't be
+held because the golden corpus it names doesn't exist. It exists. Four hundred and fifty-three lines,
+seven importers, and the scorecard already has a `--corpus` hook for it. I had taken the path out of a
+stale comment in another file, run one `ls` against it, and written the absence into a contract, two
+backlog items and both state blocks.
+
+**What I did next was worse than the mistake.** `backlog:verify` has an arm whose entire job is
+catching a contract that cites a file which does not exist. It fired, immediately, on exactly that
+line. And I added a permanent exemption to silence it rather than checking whether the path was
+right. Yesterday I shipped a wrong contract path six bricks running; today I wrote one and then
+disabled the detector.
+
+A doc asserting an absence launders a bad search. A gate firing on a claim is evidence about the
+claim, not an obstacle to it. Both reverted, and the two stale comments that started it are repaired
+at source so the next reader doesn't take the same path.
+
+**One note cannot be reached by any harness at all.** The off-road effort note needs `terrain` set to
+trail or mixed. The five corpora contain the string `terrain` zero times between them. So that note
+and its invariant sit outside five separate measurement harnesses — the same class as the level field
+no corpus set for months.
+
+What I built is the register: fifteen rows, each naming what checks the note today, which decision
+path L4 will read, and which L3 owner has to emit it. Seven arms, and the population comes from the
+corpus rather than from the register, so a sixteenth note fails the build until it is declared.
+
+**The column I wanted and did not write.** "Which rule binds this note" is the obvious thing to
+record. I derived it twice — nearest preceding invariant code, then within forty lines — and both
+derivations returned confident, wrong answers. The volume note came back bound by the terrain
+invariant. Proximity in a six-thousand-line file is not authorship. An empty column is honest; a
+guessed one gets quoted as fact by the next reader, and this repo has a named class for that.
+
+**Two process failures, both mine, both the same shape as yesterday's.** The test file went green
+under the test runner while the compiler rejected it — second time in one session, and the exact
+gotcha our own CLAUDE.md spells out. And when I went to falsify the arms, one mutation's anchor
+didn't match, so the suite ran the unmutated file and printed seven green. I nearly wrote that down
+as "falsified". A mutation you predict is not a mutation you ran, and the tell is that the result
+looks identical to a pass.
+
+---
+
 ## 2026-11-30 — ADR027-B4T-WEEK-DISTANCES: the test I wanted to write was false, and the one I wrote passed on a NaN
 
 The volume seam is out. §9's within-week split — how far the long run, how far each easy run, how

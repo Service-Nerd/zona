@@ -73,7 +73,7 @@ export interface CorpusCase { input: GeneratorInput; planStart: string; today: s
 export interface Corpus { name: string; cases: CorpusCase[] }
 
 /**
- * The hook for the golden corpus (ADR-027 B0, built in parallel as `lib/plan/goldenCorpus.ts`).
+ * The hook for the golden corpus (ADR-027 B0, built, at `lib/corpus/goldenCorpus.ts`).
  * The scorecard accepts any provider of this shape; it does not import the golden corpus itself,
  * so it builds and runs before that file exists.
  */
