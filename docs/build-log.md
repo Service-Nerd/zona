@@ -6,6 +6,54 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-META-RUNWAY-LOST-01 — the card rendered, then vanished, and two invariants watched it happen
+
+2026-11-30. Found by code review of the commit an hour before it, in code that commit had
+moved rather than written.
+
+A runner with more runway than their plan needs gets told so. `composePlanWithFoundation`
+puts `uncovered_runway_weeks` and `uncovered_runway_note` on the plan's meta, and a card
+renders off them.
+
+The route streams in two phases (ADR-006): the rule plan first, the enriched one when it is
+ready. `enrich()` mutates the plan's meta in place and hands the same object back, so the
+enriched plan **is** the rule plan — and a spread copies `meta` by reference. The final plan
+therefore carried the *rule* plan's meta, not the *composed* plan's. Those two fields were
+never on it.
+
+So the card appeared, and then disappeared a few seconds later when the second frame landed.
+And the saved plan had no record of a declaration the runner had already read.
+
+### The part worth keeping
+
+Two invariants guard those fields. Both were green throughout — because the fields went
+missing **together**. A check that asks "if this note exists, is it consistent?" cannot see
+the case where neither exists. I have written that sentence before about a threshold and a
+missing member; this is the same shape wearing different clothes.
+
+And the cause is the previous fix. `FOUNDATION-META-ALIAS-01` made compose return a *fresh*
+meta, precisely so a caller could not mutate the plan it passed in and read the one that came
+out. That was right. It is also exactly what stranded these two fields on an object the
+enriched path rebuilds from the other plan. The old item asked *does the caller mutate what it
+passed in?* Nobody asked *does the plan it hands out still carry what compose decided?*
+
+### Two mutations that did not do what I expected
+
+Fixing only the branch that prepends foundation weeks **passed every test I had**. That
+branch is the minority: 2,268 rows carry the runway fields, 1,515 have foundation weeks, so
+most affected runners take the other path. My fixture only ever reached the branch I had
+already fixed.
+
+Then reversing the merge direction also passed — and that one is genuinely fine. The two
+deltas are disjoint, so neither order can revert anything. I had written a comment claiming
+the order was load-bearing. It is not, today. The mutation was right and the comment was
+wrong, so I changed the comment rather than inventing an arm for a distinction that does not
+exist.
+
+One mutation staying green means suspect your check. Two means check which.
+
+---
+
 ## ADR027-ENRICH-ENTRY — the number in the comment and the number in the gate had drifted apart, and I was about to build against the comment
 
 2026-11-30.

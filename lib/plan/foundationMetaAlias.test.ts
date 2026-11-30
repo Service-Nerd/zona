@@ -161,21 +161,38 @@ describe('FOUNDATION-META-ALIAS-01 — the route stamps the plan it returns', ()
    * longer exists — and it failed loudly rather than passing on an empty slice,
    * which is the failure mode this repo has recorded three times in one file.
    *
-   * ⚠️ TWO FILES, TWO DIFFERENT BOUNDS, because the hazard is different in each:
-   * the route now holds `rulePlan` ONLY to hand to `enrich()` and
-   * `generateFreeIntro()` (§57 keeps foundation copy from the model), so it must
-   * never stamp it **at all** — a stricter rule than before. The engine composes
-   * internally, so its bound is still "after the compose call".
+   * ⚠️ THREE FILES, TWO DIFFERENT BOUNDS, because the hazard is different in each:
+   * a caller holding BOTH plans must never stamp `rulePlan` **at all** — a stricter
+   * rule than before, since §57 keeps foundation copy from the model and `rulePlan`
+   * exists only to be handed to it. The engine composes internally, so its bound is
+   * still "after the compose call".
+   *
+   * 🔴 AND THE POPULATION WAS ONE FILE UNTIL 2026-11-30 (`ENGINE-ENRICH-ENTRY-01`),
+   * AFTER THE CODE IT GUARDS HAD MOVED OUT OF IT. `lib/plan/enrichEntry.ts` is now
+   * where both plans sit in one scope — exactly this trap's shape — and code review
+   * falsified the gap: planting `rulePlan.meta.enrichment = 'pending'` in the entry
+   * left **four suites green**, while the same line in the route went red. **A move
+   * shrinks every hand-named population**, which is this session's fourth instance.
    */
-  it('the route never mutates rulePlan.meta AT ALL — it only passes it to the AI', () => {
-    const offenders = Array.from(
-      code('app/api/generate-plan/route.ts').matchAll(/rulePlan\.meta\.([A-Za-z_]+)\s*=/g),
-    ).map(m => m[1])
-    expect(
-      offenders,
-      `the route writes rulePlan.meta.${offenders.join(', rulePlan.meta.')} — that is ` +
-      'FOUNDATION-META-ALIAS-01 exactly. Stamp the plan the route RETURNS instead.',
-    ).toEqual([])
+  const BOTH_PLANS_IN_SCOPE = [
+    'app/api/generate-plan/route.ts',
+    'lib/plan/enrichEntry.ts',
+  ] as const
+
+  it('nothing holding BOTH plans mutates rulePlan.meta — it only passes it to the AI', () => {
+    for (const f of BOTH_PLANS_IN_SCOPE) {
+      const src = code(f)
+      // An empty or wrong path makes this vacuous, which is the failure mode this file
+      // has recorded three times already.
+      expect(src, `${f}: the population must name a file that holds rulePlan`)
+        .toMatch(/\brulePlan\b/)
+      const offenders = Array.from(src.matchAll(/rulePlan\.meta\.([A-Za-z_]+)\s*=/g)).map(m => m[1])
+      expect(
+        offenders,
+        `${f} writes rulePlan.meta.${offenders.join(', rulePlan.meta.')} — that is ` +
+        'FOUNDATION-META-ALIAS-01 exactly. Stamp the plan that is RETURNED instead.',
+      ).toEqual([])
+    }
   })
 
   it('the engine never mutates rulePlan.meta after composing', () => {

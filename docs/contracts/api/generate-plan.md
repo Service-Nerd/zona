@@ -358,9 +358,9 @@ the same `meta.enrichment` states and `ops_events` fields as before; **no respon
 `scripts/reenrich-plans.ts` calls the same owner, which it previously did not.
 
 **Moved by `ENGINE-ENRICH-ENTRY-01` (2026-11-30): the whole chain is behind L6's door, and the
-route's shape changed — no behaviour did.** `lib/plan/enrichEntry.ts →
-`enrichPlanForRunner({ rulePlan, composedRule, composeViolations, input, tier, userId, displayUnits,
-gapClass })` owns baseline → `enrich()` → the §57 foundation re-attach → the `meta.enrichment`
+route's shape changed — no behaviour did.** `lib/plan/enrichEntry.ts` →
+`enrichPlanForRunner({ rulePlan, composedRule, composeViolations, input, tier, userId, displayUnits, gapClass })`
+owns baseline → `enrich()` → the §57 foundation re-attach → the `meta.enrichment`
 stamp → the repair ladder above → `plan_rule_invalid` / `plan_enrich_failed`. It returns the final
 plan. Every `ops_events` field, every `meta.enrichment` state and every response frame is unchanged;
 the route imports **four** engine modules where it imported eight (`engineContract.test.ts` holds
@@ -383,6 +383,19 @@ cover*. The route has one enrichment import; three of its four symbols are pass-
 enrich → baseline → repair sequence out by hand against `validateSavedPlan` rather than
 `composeViolations`, with no foundation re-attach and no ops events. **Two chains is the honest
 count**, which is why `enrichRepair.test.ts` keeps both files in one population.
+
+🔴 **THE FINAL PLAN'S `meta` IS A MERGE, NOT AN INHERITANCE (`ENRICH-META-RUNWAY-LOST-01`,
+2026-11-30).** `enrich()` mutates `plan.meta` in place and returns the same object, so the enriched
+plan **is** `rulePlan` and a spread copies `meta` by reference. Before the fix the final plan
+carried `rulePlan.meta`, so **every field `composePlanWithFoundation` had put on its own fresh meta
+was absent from the plan the runner receives** — measured over 3,406 rows, that is
+`uncovered_runway_weeks` (2,268) and `uncovered_runway_note` (2,046), compose's only two additions
+and the only keys it touches. The runway declaration rendered off the `rule_plan` frame and
+**vanished** when `final_plan` landed, and the persisted plan lost it. The entry now returns
+`meta: { ...composedRule.meta, ...result.plan.meta }` **in both branches** — the no-foundation-weeks
+branch is the majority of affected runners. ⚠️ Order is immaterial today (the two deltas are
+disjoint, measured); it is written this way for the unmeasured case where enrich writes a key
+compose also sets.
 
 🔴 **A LATENT MIS-ATTRIBUTION, FOUND BY THE ENTRY'S FIRST BEHAVIOURAL TEST AND NOT FIXED HERE.** The
 §57 re-attach runs inside the `try` whose comment scopes it to `enrich()` alone, so a composition

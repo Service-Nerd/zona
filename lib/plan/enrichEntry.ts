@@ -116,9 +116,38 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // at the final_plan merge point — now server-side, ahead of the
     // post-enrich validatePlan check below so it sees the full plan.
     const foundationWeeks = composedRule.weeks.filter(w => w.n <= 0)
+    // 🔴 ENRICH-META-RUNWAY-LOST-01 (2026-11-30) — THE META MUST BE MERGED, NOT INHERITED.
+    //
+    // `result.plan` IS `rulePlan` (enrich mutates it in place and hands it back), and a
+    // spread copies `meta` BY REFERENCE — so before this line existed `finalPlan.meta` was
+    // `rulePlan.meta`, and every field `composePlanWithFoundation` had added to its own
+    // FRESH meta was silently absent from the plan the runner ends up with.
+    //
+    // 📐 Measured over a 3,406-row grid: compose ADDS exactly two keys
+    // (`uncovered_runway_weeks` 2,268 rows, `uncovered_runway_note` 2,046) and CHANGES or
+    // DROPS none. Both were lost. So `RunwayRevealCard` rendered off the `rule_plan` frame
+    // and then VANISHED when `final_plan` landed, and the persisted plan carried no record
+    // of a declaration the runner had already been shown.
+    //
+    // 🔑 THE ORDER IS IMMATERIAL TODAY AND THAT IS MEASURED, NOT ASSUMED — reversing it
+    // leaves every arm green. The two deltas are DISJOINT: compose adds two keys enrich
+    // never writes, enrich adds `coach_intro`/`notes`/confidence after compose has run, and
+    // compose changes no shared key in 3,406 rows. So neither order can revert anything.
+    // ⚠️ It is written this way round for the case that is NOT measured: if enrich ever
+    // writes a key compose also sets, the newer value is enrich's and should win. **A
+    // mutation staying green is a fact about the code, not a hole in the test** — but the
+    // comment claiming the order was load-bearing was overstating it, and said so until the
+    // mutation proved otherwise.
+    //
+    // ⚠️ AND IT MUST BE BOTH BRANCHES. `uncovered_runway_weeks` is set on the `skip`
+    // decision too, which has NO foundation weeks — 2,268 adds against 1,515 rows with
+    // foundation weeks, so the majority are the branch that used to return `result.plan`
+    // untouched. **This is FOUNDATION-META-ALIAS-01's fix seen from the other side:** making
+    // compose's meta fresh is what stranded these fields on it.
+    const mergedMeta = { ...composedRule.meta, ...result.plan.meta }
     finalPlan = foundationWeeks.length
-      ? { ...result.plan, weeks: [...foundationWeeks, ...result.plan.weeks] }
-      : result.plan
+      ? { ...result.plan, meta: mergedMeta, weeks: [...foundationWeeks, ...result.plan.weeks] }
+      : { ...result.plan, meta: mergedMeta }
     outcome = result.outcome
   } catch (e) {
     // enrich() is written not to throw; this is the backstop.
