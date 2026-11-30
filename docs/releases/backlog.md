@@ -125,6 +125,45 @@ nobody generates is a plan no sweep can judge.
 engine reads, so adding it to `cohortGrid` moves that grid's row count and every `cohort:shape`
 baseline keyed on it.
 
+### 🔲 `ENGINE-PACKAGE-01` — the engine is not a package, which is B7's "a package first" *(filed 2026-11-30)* ⚙️ **NO BOARD** (refactor, no behavioural delta)
+
+**ADR-027 B7:** *"The engine is deployed as its own versioned service behind the contract (**a package
+first**, then a separate deployment)."* `packages/` holds only `strength`. The engine is still
+`lib/plan` + `lib/coaching` + `lib/engine` inside the app.
+
+📐 **Measured 2026-11-30 by `engineConsumerSurface.test.ts`: 152 consumer files make 525 deep imports
+of 172 distinct engine modules.** Every one becomes public API the moment the move happens —
+`ENGINE-ENTRY-01`'s framing: *"extract today and all 18 become public API."*
+
+🔑 **So the import surface comes DOWN before the folder moves, not after.** Moving ~171 files first
+would freeze 172 modules as the package's API. The ratchet now makes that reduction visible and
+one-directional; this item is the move, and it should not start while the number is 525.
+
+⚠️ **ADR-027 is explicit that the deployment waits:** *"It gets its own deployment only once a second
+consumer exists (the 2026-10-14 position)."* A package is not a service.
+
+### 🔲 `ENGINE-ENRICH-ENTRY-01` — 5 of generate-plan's 7 engine imports are L6, inside a streaming handler *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect-free refactor on a live path)
+
+**The named residual of `ENGINE-ENTRY-01`'s 18 → 7.** The seven are `canUseFeature`, `engine`, and
+**five enrichment modules**: `enrich`, `enrichAttribution`, `enrichRepair`, `enrichServerSave`,
+`freeIntro`. ADR-027 makes enrichment **L6**, a layer of the engine, so they belong behind one entry
+the way `runEngine` and `runAdjustmentEngine` do.
+
+🔴 **WHY IT IS NOT THE CLEAN SEAM THE B4 BRICKS WERE.** Enrichment is **interleaved across 72 lines**
+of `app/api/generate-plan/route.ts`, because ADR-006's hybrid pattern makes the response **two-phase**:
+the route streams the rule plan, then enriches. Separating *"enrich this plan and tell me what
+happened"* (the engine's) from *"stream phase 1, then phase 2"* (HTTP's) is a refactor of a streaming
+handler on **the product's core live path** — every new plan goes through it.
+
+⚠️ **And gates read this route's SOURCE TEXT.** `ADJUST-ENGINE-ENTRY-01` recorded that its own gate
+population took three instruments and no single one was right: grep-the-path found 5, an
+`fs.readFileSync` spy found 1, blanking the route found 5, **union 8** — and *"blanking finds PRESENCE
+gates and is structurally blind to ABSENCE gates"*. Establish the population the same three ways
+before touching it.
+
+🔻 **Prize: route 7 → 3 engine imports**, and L6 gets the entry L3 and the adjustment path already
+have.
+
 ### 🔲 `STRENGTH-MASTERS-ABSENT-AGE-01` — the strength bridge resolves an unknown age the way the Coaching Board forbade *(filed 2026-11-30)* 🏃 **COACHING BOARD** (Blagrove's seat)
 
 **Found measuring ADR-027 B6.** `lib/strength-bridge/runContext.ts` sets

@@ -6,6 +6,55 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — ADR027-B7-CONSUMER-SURFACE: the exit said "gated", and the gate was two files
+
+B7's exit criterion is written down and unambiguous: *app, website and scripts all call the API;
+there are no direct engine imports (gated).* So I went looking for the gate.
+
+There is one. `engineContract.test.ts` pins the number of engine modules imported directly by
+`generate-plan` and `adjust-plan` — the two routes that two earlier items paid down from 18 and 14.
+And it works: generate-plan has held at exactly seven modules while the route itself grew from 605 to
+726 lines. Someone tried to sneak past it and the pin held.
+
+It judges two files. The rest of the tree is **152 consumer files making 525 deep imports of 172
+distinct engine modules.**
+
+That matters for a specific reason, and the earlier item said it best: *extract today and all 18
+become public API.* Every deep import is a module that becomes public surface the moment the engine
+becomes a package. So 525 isn't a tidiness metric — it is B7's remaining work, and it was the one
+thing nobody could see.
+
+What I built is a ratchet: per file, from git, inside the existing suite. A file's count can fall
+freely, cannot rise, and a file not in the baseline cannot appear. Per file and never a total,
+because a total lets a new import hide behind a deletion somewhere else — a lesson from yesterday's
+unused-declaration gate. It forbids nothing today: 152 files legitimately import the engine, because
+the engine is still a folder in the same repo. It just makes the number visible and one-directional.
+
+**And it reorders the remaining work.** I had assumed the package move was the next step — it is in
+the HLD, it sounds like the main event. It isn't: moving 171 files while the surface is 525 would
+freeze 172 modules as the package's public API. The surface has to come down first. The ratchet is
+what makes that reduction legible.
+
+**Two of my own numbers were wrong today and both corrections are worth more than the gate.**
+
+I reported "96 script files" import the engine. That grep matched symbol names and test files. Counted
+properly — imports, tracked, non-test — `scripts/` is sixteen files and fifty-two imports. *A count of
+occurrences is not a count of imports*, which is the same mistake I made this morning counting
+`expect_version` occurrences instead of call sites. Twice in one day, same shape.
+
+And my own note for resuming this phase said the entry-point work was "the only piece left". It
+shipped on the 15th of October. Six weeks stale, and I would have spent the brick re-doing it if I
+hadn't re-derived the numbers first. A memory is a snapshot too — I have that written down as a
+lesson, and it still cost me twenty minutes to notice.
+
+**The honest state of B7:** parts one and three were already done months ago (the purity gate, the
+contract). Both entry-point items shipped in October. What remains is the package move, which should
+wait for the surface to shrink, and the enrichment residual — five of generate-plan's seven imports
+are the AI layer, interleaved across seventy-two lines of a streaming handler on the path every new
+plan takes. Neither is one brick, and both are now filed with their measurements.
+
+---
+
 ## 2026-11-30 — B6 measured: three of its four asks were already done, and the fourth would have made the product worse
 
 B6 is "strength on the shared model". Its HLD line reads: *strength reads RunnerProfile and the week

@@ -300,6 +300,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
+| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **152 files · 525 imports · 172 modules**, against the two hand-named files `engineContract.test.ts` judged. Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
 | `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
@@ -2112,6 +2113,63 @@ swallow the save. ⚠️ **And the reach sweep's first cut had the defect it exi
 `savePlanForUser(` only, so the four proposal routes were **invisible** — they hand their decision to
 `applyAnsweredProposal`, which forwards it. I asserted those four as direct sites and the arm failed.
 **A check whose population excludes the cases at risk**, in the sweep written to measure reach.
+
+### B7: the engine's consumer surface, gated (`ADR027-B7-CONSUMER-SURFACE`)
+
+B7's exit is *"app, website and scripts all call the API; **there are no direct engine imports
+(gated)**"*. **That gate did not exist.**
+
+🔴 **WHAT WAS GATED BEFORE, measured 2026-11-30.** `engineContract.test.ts` pins the direct
+engine-module count for **two hand-named files** — `app/api/generate-plan/route.ts` and
+`app/api/adjust-plan/route.ts`, the two that `ENGINE-ENTRY-01` and `ADJUST-ENGINE-ENTRY-01` paid
+down. That pin works: generate-plan has held at **7** modules while the route itself grew
+**605 → 726** lines. The rest of the tree was ungated.
+
+📐 **The rest of the tree:**
+
+| | |
+|---|---|
+| consumer files reaching into the engine | **152** |
+| deep imports | **525** |
+| distinct engine modules reached | **172** |
+| barrel (`@/lib/plan`) imports | **32**, counted apart |
+| files the old gate judged | **2** |
+
+🔑 **WHY THE NUMBER MATTERS, in `ENGINE-ENTRY-01`'s own words: *"extract today and all 18 become
+public API."*** Every deep import is a module that becomes public surface the moment the engine
+becomes a package. **So 525 IS B7's remaining work**, and it was the one thing nobody could see.
+
+✅ **`lib/plan/engineConsumerSurface.test.ts` — a RATCHET, per file**, over
+`__fixtures__/engineConsumerBaseline.json`. A file's count may FALL freely, may not RISE, and a file
+absent from the baseline may not appear. ⚠️ **Per file, never a total** — `check:unused`'s lesson: a
+total lets a new deep import hide behind a deletion elsewhere. It runs under `npm run test`, so it is
+already inside `verify:ci`.
+
+⚠️ **IT FORBIDS NOTHING TODAY.** 152 files legitimately import the engine, because the engine is
+still a folder in the same repo. Nothing here says a deep import is wrong; it says the surface is
+now visible and one-directional.
+
+⚠️ **`ENGINE_DIRS` is REUSED from `enginePurity.test.ts`**, via the baseline, not re-declared — two
+gates guard opposite directions of one boundary (engine→app, app→engine) and a second copy of the
+boundary's definition would be `DELOAD-OWNER-01` sitting between them.
+
+🔻 **What B7 still needs, and neither is one brick.** (1) **`packages/engine`** — the HLD's "a package
+first"; `packages/` holds only `strength`, and moving ~171 files is a diff that touches every import
+in the repo. (2) **The route's enrichment residual:** 5 of generate-plan's 7 engine imports are L6
+(`enrich`, `enrichAttribution`, `enrichRepair`, `enrichServerSave`, `freeIntro`), and they are
+**interleaved across 72 lines of a STREAMING handler** — ADR-006's two-phase response returns the
+rule plan before enriching — so this is not the clean seam the B4 bricks were, and it sits on the
+product's core live path.
+
+📐 **My own first count of this was wrong and the correction is the lesson.** I reported "96 script
+files" import the engine; that grep matched symbol names and test files. Counted as IMPORTS over
+tracked non-test files, `scripts/` is **16 files / 52 imports**. **A count of occurrences is not a
+count of imports** — the same mistake as the morning's `expect_version` census.
+
+🔴 **AND MY RESUMPTION POINT FOR THIS PHASE WAS A STALE MEMORY.** It said `ENGINE-ENTRY-01` was "the
+only piece left"; that item **shipped on 2026-10-15** (`1c10f90d`, 18 → 7), as did
+`ADJUST-ENGINE-ENTRY-01` (14 → 5). **A memory is a snapshot too** — re-measured before planning
+against it, which is what found the real gap.
 
 ### L5: the independent verifier (B3 step 2)
 
