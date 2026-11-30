@@ -6,6 +6,59 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-11-30 — ADR027-B4T-WEEK-DISTANCES: the test I wanted to write was false, and the one I wrote passed on a NaN
+
+The volume seam is out. §9's within-week split — how far the long run, how far each easy run, how
+big the hard part — is now `lib/engine/planner/weekDistances.ts`. 16 values in, 6 out, writes
+nothing. `ruleEngine.ts` 7,358 → 7,162; `buildWeekSessions` 602 → 406. Parity IDENTICAL over 6,210,
+the moved body byte-for-byte what `git show` holds.
+
+That is the boring half. Two things happened while writing its test that are worth more than the
+extraction.
+
+**The arm I wanted to write was false.** This seam exists to enforce §9 — the long run is the
+longest run of the week. So `longKm >= easyKm × minRatio` is obviously the assertion. I measured it
+first, out of habit rather than suspicion: it **fails in 3,355 of the 7,680 cases where there are
+easy runs at all. 44%.** A 2-day 8 km/week base week gives long 2.00, easy 3.56, needs 4.44.
+
+Nothing is broken. `easyKm` is provisional at that point and gets re-derived after placement, and
+`longKm` goes through the floors and caps afterwards. §9 is a property of the *placed* week, which a
+plan-level invariant already owns. But if I had written the assertion first and measured second, I
+would have "discovered" a 42% violation rate in a function that is behaving exactly as designed —
+or, worse, loosened the assertion until it passed and left a sentence in the repo claiming the seam
+guarantees something it does not.
+
+**Then the arm I actually wrote passed on a NaN.** I wrote four arms, ran `vitest`, got four green,
+moved on. Then I went to falsify them: changed the VO2max ceiling from `Math.min` to `Math.max` —
+which should obviously break "the ceiling only ever lowers" — and it **stayed green**.
+
+The fixture called `buildPaceFromVDOT(40)`. It takes two required arguments. TypeScript says so, in
+those words. `vitest` does not typecheck. So the interval pace was `NaN`, `Math.min(x, NaN)` is
+`NaN`, and the primary quality distance was non-finite on 1,200 of 9,600 rows. And because
+`NaN !== NaN` is *true*, the arm that was supposed to prove the population wasn't empty counted
+those 1,200 NaNs as "the ceiling bites here" and passed, while the two arms that mattered compared
+`NaN > NaN` and passed on nothing at all.
+
+Four green arms over 1,200 NaN rows. The mutation didn't fail to break the code; the check was never
+alive to break.
+
+**A green `vitest` run on a file `tsc` rejects is not a green run.** That is the whole lesson, and I
+had run `tsc` ten minutes earlier — before the test file existed. The order mattered and I didn't
+think about the order.
+
+The fix was three things, not one: use the call shape the product actually uses
+(`buildPaceFromVDOT(anchor, raw)`, which is how `invariants.ts` does it); assert the **fixture** is
+well formed *before* asserting anything about the subject; and add a finiteness arm over every
+output. With a valid pace guide the real population is 480 capped of 9,600, 0 raised, 0 non-finite —
+asserted as an exact number so a silent shift shows up. Then all six mutations fired, each on its
+own arm.
+
+Second time in two days that the thing which failed was my reader, not the code. Yesterday it was
+`& wait` swallowing an exit code. Today it was a test runner that doesn't typecheck. Both times the
+output said green and both times I believed it.
+
+---
+
 ## 2026-11-30 — PUSH-GATE-RECORDS-01: CI went red on main, and the gate that would have stopped it was one I had misread
 
 B4s's CI run failed. One line: `engine.md cites verifier/verifyPlan.ts`. A contract citing a path

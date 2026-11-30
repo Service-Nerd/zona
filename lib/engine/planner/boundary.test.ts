@@ -48,6 +48,7 @@ const ALLOWED = [
   '@/lib/coaching/zoneRules',      // zoneStringFromZoneKeys — §14's zone-key→string owner, shared with invariants (B4r)
   '@/lib/plan/planSignatures',     // PLAN_SIGNATURES — L2 data (ARCH-ENG-003), the same class as generationConfig; L5 already reads it (B4s)
   '@/lib/plan/sessionCatalogueData', // SessionCatalogueRow — TYPE-ONLY by INTENT, see below (B4r)
+  '@/lib/plan/sessionFormat',      // durationForMainSet — SESSION_FORMAT's owner; L2 config a rule references, the generationConfig class (B4t)
 ] as const
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

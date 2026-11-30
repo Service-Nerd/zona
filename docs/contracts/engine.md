@@ -298,6 +298,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/easyFill.ts` | **L3: §9's easy-run fill** — re-derives easy volume from the slots and volume ACTUALLY left, so a quality session that failed to place returns its freed volume to the easy runs. A procedure over `sessions`/`used`: 16 values in, nothing out. ✅ It cannot see `isRaceWeek`, which makes §121's `placedKm` property stronger than it was inline (B4q); § L3 below |
 | `lib/engine/planner/longRunPlace.ts` | **L3: §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION.** The sixth and largest seam out of `buildWeekSessions`: 195 lines, 19 values in, and it RETURNS the day because the TWO passes after it need it — quality placement and §78/§28; **not** §9's easy fill, which is never passed it. **Four session builders moved with it** — seven call sites, every one inside the seam (B4r); § L3 below |
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
+| `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/planner/__enginePopulation.ts` | **test support** — the single owner of "every file the race-plan engine is spread across". Exists because a count pinned to one file went red on three separate relocations (§ L3 below) |
 | `lib/engine/planner/longRunAccess.ts` | **L3: the long-run accessor** — `longRunOf`, `longRunSessionOf`, `computeLongRunHrs`. One owner where the engine had FOUR (B4e; § L3 below) |
 | `lib/engine/planner/weekdayCap.ts` | **L3: the per-day TRIM** — `applyWeekdayMinsCap`, §81/§82's weekday minutes trim. ⚠️ Not capacity's single owner: `ruleEngine.ts` hand-rolls the budget in 2 more places (`WEEKDAY-BUDGET-BYPASSERS-01`) (B4d; § L3 below) |
@@ -1792,6 +1793,102 @@ deliberately, and `DAY_INDEX` was the sixth encoding beside them rather than one
 
 📐 **`lib/plan/ruleEngine.ts`: 7,560 → 7,358, −202.** Running total **10,846 → 7,358, net −3,488.**
 `verify:parity` **IDENTICAL over 6,210**.
+
+### L3: §9's within-week distance split (B4t, `ADR027-B4T-WEEK-DISTANCES`)
+
+`lib/engine/planner/weekDistances.ts` — `computeWeekDistances(req)`. The **seventh** seam out of
+`buildWeekSessions`, and the one B4s existed to unblock: given a week's kilometres, how far is the
+long run, how far is each easy run, and how big is the hard part.
+
+⚠️ **THREE MODULES NOW HAVE CLOSE NAMES AND THEY ANSWER DIFFERENT QUESTIONS.**
+`composeWeekVolumes` decides how many kilometres **each week** carries (the ramp, the deloads, the
+taper). `applyV1VolumeQualityStimulusSplit` is a plan-level pass **over that curve**. This decides
+how **one week's** kilometres divide between its runs. The header says so, because the next reader
+will not guess it.
+
+🔑 **A PURE TRANSFORM: 16 in, 6 out, writes neither `sessions` nor `used`** — which is why it was
+reachable at all, since every other candidate inside that function mutates the week.
+
+| | published an hour earlier | measured |
+|---|---|---|
+| lines | 212 | **215** (2096–2310) |
+| in | 16 | **16** ✅ |
+| products | 6 | **6** ✅ |
+
+📐 **The line count moved AGAIN, and this time in the other direction.** B4s's own table corrected
+215 → 212; the seam is 215. `CLAUDE.md`'s *"an item is a snapshot"* applies to a plan I wrote an
+hour before building it, not only to a backlog item filed weeks ago. **Sixth cell corrected on six
+consecutive bricks.**
+
+**What stayed at the call site, deliberately:** `minRatio`, `precision`, `minDist` — all three read
+inside the seam AND after it. The first two are direct `GENERATION_CONFIG` reads, so a second read
+is not a second answer; `minDist` calls `sessionFloorsFor`, the declared owner
+(CB-SUBFLOOR-ADMIT-01). **Calling an owner twice with the same argument is not `DELOAD-OWNER-01`'s
+shape — re-deriving its table would be.**
+
+**Why `peakWeeksTotal` is returned from a function about distances:** it is §93's peak-phase length,
+computed here because `qualKmPrimary` needs `primaryCat` which needs it, and read again by the
+second `preferredQualityCategory` call downstream. Returning it is the alternative to deriving the
+same phase span twice.
+
+✅ **BYTE-IDENTICAL, 205 lines**, against `5d568419:lib/plan/ruleEngine.ts:2101–2305`, with one
+declared relocation: the four-line *"`easyKm` here is provisional"* note sat after the last
+statement and is now the doc comment on the field it describes. `verify:parity` **IDENTICAL over
+6,210**. ⚠️ Byte-identity cannot say the 16 arguments are **bound** correctly; the request-object
+signature makes a same-typed swap a compile error, and parity is the rest of the answer.
+
+⚠️ ALLOWED gains `@/lib/plan/sessionFormat` (`durationForMainSet`) — the `generationConfig` class,
+ARCH-ENG-003's *"L2 config that a rule REFERENCES"*.
+
+🔻 `isRaceWeek` is threaded through to `fitLongRunToWeek` and is **provably false here**: §77 returns
+for race week long before this. `longRunFit.ts:96` already recorded the parameter as dead on this
+path. Passed through unchanged — dropping it is a correct simplification and **a decision of its
+own**, not a slice of a move.
+
+#### 🔴 The arm I would have written is FALSE, and the one I did write passed on a NaN
+
+`weekDistances.test.ts` — six arms, all six falsified. Two findings worth more than the brick:
+
+**(1) §9 is not a property of this function.** *"The long run is the longest run of the week"* is the
+seam's stated purpose, so `longKm >= easyKm * minRatio` reads like the arm to write. Across a
+9,600-case grid it **fails in 3,355 of the 7,680 rows where `easyKm > 0` (43.7%)** — e.g. a 2-day
+8 km/week base week: long 2.00, easy 3.56, needs 4.44. That is correct: `easyKm` is **provisional**
+and re-derived after placement, and `longKm` passes through the floors and the placement caps
+afterwards. **§9 is a property of the PLACED week, which `INV-PLAN-LONG-RUN-LONGEST` owns.** Had the
+measurement come after the assertion, this file would assert something untrue of the engine.
+⚠️ **And the first figure published for it — 2,997 of 7,120, 42.1% — came from the broken fixture
+described next, in six places, in the wave that diagnosed that fixture.** `NaN > 0` is false, so the
+NaN rows left the denominator and their violations the numerator. Code review re-derived it.
+
+**(2) 🔴 A GREEN `vitest` RUN ON A FILE `tsc` REJECTS IS NOT A GREEN RUN.** The fixture called
+`buildPaceFromVDOT(40)`; it takes **two** required arguments and TypeScript says so
+(`Expected 2 arguments, but got 1`) — but `vitest` does not typecheck, and I read its four green
+arms as a pass. `rawVdot` was `undefined`, so `minPerKmInterval` was **NaN**, so
+`Math.min(x, NaN)` is `NaN`, so `qualKmPrimary` was non-finite on **1,200 of 9,600 rows**. Because
+`NaN !== NaN` is TRUE, the population arm read those 1,200 as *"the VO2max ceiling bites here"* and
+passed, while both ceiling arms compared `NaN > NaN` and passed **vacuously**. ⚠️ **AND THAT IS WHY
+`min`→`max` STAYED GREEN AND I NEARLY RECORDED IT AS FALSIFIED** — *when a mutation stays green,
+suspect your own check*: it was the check, twice over. The product builds its pace guide as
+`buildPaceFromVDOT(meta.vdot_training_anchor, meta.vdot)`; the fixture now does the same, there is a
+**fixture-validity arm asserted before anything about the subject**, and a **finiteness arm** over
+every output.
+
+📐 With a valid pace guide the real population is **480 of 9,600 capped, 0 raised, 0 non-finite** —
+asserted as an exact count, so a silent shift is visible.
+
+| mutation | arm that fired |
+|---|---|
+| ceiling `min` → `max` | SC-10 / CD-14 |
+| ceiling's category test disabled | population |
+| finish-goal condition dropped | §80 (D3) |
+| deload condition dropped | §80 (D3), direct case |
+| non-finite `vo2maxCapKm` | finiteness |
+| drifting module-level accumulator | purity |
+
+📐 **`lib/plan/ruleEngine.ts`: 7,358 → 7,162, −196.** `buildWeekSessions` **602 → 406.** Running
+total **10,846 → 7,162, net −3,684** over twenty bricks. Two imports orphaned by the move
+(`rampedSpecificityFloor`, `fitLongRunToWeek`) deleted — `check:unused` caught both, **8 → 6, back
+to baseline**, which is the gate B4s left doing exactly its job one brick later.
 
 ### L5: the independent verifier (B3 step 2)
 
