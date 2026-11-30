@@ -66,6 +66,13 @@ now written down: a plain space-separated word list, nothing else.
 
 9 assertions to 18.
 
+**And then I did it a third time, in the same session.** The push that was supposed to demonstrate
+the new arm I ran as `git push 2>&1 | tail -12` — which cut off the four lines proving the records
+arm had executed. Had to go back and run the hook end to end with only the suite stubbed to show it
+wires to the real script. Three spellings of one mistake in one session: a `>/dev/null`, a
+`& wait`, and a `| tail`. The rule is not "don't use tail" — it is *read the exit code of the thing
+you are claiming about, from the thing itself*.
+
 ---
 
 ## 2026-11-29 — ADR027-B4S-QUALITY-CATEGORY: I wrote a grep to find dead imports, and the compiler already had a flag
