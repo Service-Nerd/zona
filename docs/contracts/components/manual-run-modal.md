@@ -71,7 +71,8 @@ interface ManualRunModalProps {
    `LOG-OFFPLAN-01`'s owner reads this shape as `offPlanKm`, so the run reaches actual load and
    shadow load and never the auto-trimming ratio.
 3. **The write goes through the single ingestion gateway.** `/api/health/ingest` with
-   `source: 'manual'` for the activity row, `upsertCompletion` for the completion. Direct
+   `source: 'manual'` for the activity row, `upsertCompletion` (`lib/supabase/completions.ts`
+   since `ADR027-B7-PURITY-PAID`, 2026-12-01) for the completion. Direct
    `.insert()` on `strava_activities` from here would be an `INV-DATA-008` violation (ADR-011).
 4. **`preferredUnits` is a prop, not a hook** — settings are fetched once at `DashboardClient`
    level (CLAUDE.md § Global State Pattern). The stored value is always km; the conversion is at

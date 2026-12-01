@@ -242,3 +242,33 @@ export function driftVerdict(
   if (isVolatile) return 'skipped'
   return ms > baselineMs * safe(load) * tolerance ? 'fails' : 'ok'
 }
+
+/**
+ * 🔴 A PLACEHOLDER IS NOT A REASON (`ADR027-B7-PURITY-PAID`, 2026-12-01).
+ *
+ * `check:slow -- --write` fills a NEW entry's `reason` with
+ * `TODO — state why this test is allowed to be slow.` and **nothing refused it**: a
+ * re-baseline absorbed seven previously-unseen slow tests, printed
+ * `✓ 43 slow test(s), all baselined`, and exited 0 with seven TODOs in the register.
+ *
+ * 🔑 That inverts the gate's whole premise. `CHECK-SLOW-STALE-01` records the cost of a stale
+ * register — *"eight slow tests entered the suite unflagged and unreasoned"* — and its remedy
+ * was *"each now carries a written reason"*. **A reason the TOOL wrote is not a reason anyone
+ * decided**: it is the register saying `TODO` while the gate says "all baselined".
+ *
+ * ⚠️ It lives HERE rather than inline in the script for the reason this module's header gives:
+ * the script calls `process.exit`, so a test cannot reach a predicate declared inside it.
+ *
+ * ⚠️ Anchored with `^TODO\b` so a REAL reason that happens to contain the word (*"…, and the
+ * TODO above explains why"*) is not read as a placeholder. A guard that fires on correct
+ * writing gets switched off, which this repo has recorded four times as equal to no guard.
+ */
+export function isPlaceholderReason(reason: string | undefined | null): boolean {
+  const r = (reason ?? '').trim()
+  // ⚠️ AN ABSENT REASON IS REFUSED TOO, AND MY FIRST CUT DID NOT. `/^TODO\b/` alone returns
+  // FALSE on `''`, `null` and `undefined` — so a hand-edited entry with the reason deleted
+  // passed the arm built to demand one. Caught by this function's own both-directions test,
+  // which asserted the right thing against the weaker implementation. **Absence must not be
+  // written as a value**, and here the value it was being read as was "explained".
+  return r === '' || /^TODO\b/.test(r)
+}

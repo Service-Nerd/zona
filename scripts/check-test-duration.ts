@@ -85,6 +85,7 @@ const REPORT_MS = (() => {
 // See `lib/ops/testDurationRules.ts`. SUITE-CONTENTION-01, 2026-10-15.
 import {
   newSlowVerdict, driftVerdict, loadForTest, baselineStaleVerdict, reportStaleVerdict,
+  isPlaceholderReason,
   NEW_FAIL_MS_MULTIPLE, DRIFT_TOLERANCE, BASELINE_STALE_GROWTH,
 } from '../lib/ops/testDurationRules'
 
@@ -270,6 +271,32 @@ const failures: string[] = []
 // ⚠️ It cannot be gated on `LOAD`, which mixes contention with growth on purpose. TEST COUNT
 // separates them: contention scales a fixed set of durations, growth adds tests. See
 // `BASELINE_STALE_GROWTH`.
+// ── 🔴 A PLACEHOLDER IS NOT A REASON ─────────────────────────────────────────
+//
+// Found 2026-12-01 while re-baselining under `ADR027-B7-PURITY-PAID`. `--write` fills a NEW
+// entry's `reason` with `TODO — state why this test is allowed to be slow.` (line ~217) and
+// **nothing refused it**: the re-baseline absorbed seven previously-unseen slow tests, printed
+// `✓ 43 slow test(s), all baselined`, and exited 0 with seven TODOs in the register.
+//
+// 🔑 THAT IS THE WHOLE PREMISE OF THIS GATE INVERTED. `CHECK-SLOW-STALE-01` already records the
+// cost of a stale register — *"eight slow tests entered the suite unflagged and unreasoned"* — and
+// its remedy was *"each now carries a written reason"*. A reason the TOOL writes for you is not a
+// reason anyone decided; it is the register saying `TODO` while the gate says `all baselined`.
+// **A declared reason that nobody wrote is the debt-register pattern with the declaration removed.**
+//
+// ⚠️ It fires on the WRITE path's own output, deliberately, which means `--write` then `check:slow`
+// is red until someone types the reasons. That is the point: the pause is where the decision goes.
+const placeholders = (baselineDoc.tests as BaselineEntry[]).filter(b => isPlaceholderReason(b.reason))
+if (placeholders.length) {
+  failures.push(
+    `PLACEHOLDER REASONS — ${placeholders.length} baseline entr${placeholders.length === 1 ? 'y' : 'ies'} ` +
+    `carr${placeholders.length === 1 ? 'ies' : 'y'} no written reason.\n` +
+    placeholders.map(b => `      ${b.file} · "${b.title}"`).join('\n') + '\n' +
+    `    \`--write\` fills a new entry's reason with a placeholder; it is not a decision until\n` +
+    `    someone writes WHY this test is allowed to be slow. Say what the cost buys, or make it faster.`,
+  )
+}
+
 const stale = baselineStaleVerdict(TEST_COUNT, baselineDoc.testCount as number | undefined)
 if (stale.verdict === 'unknown') {
   console.log(`⚠️  This baseline records no testCount, so its freshness cannot be checked.`)

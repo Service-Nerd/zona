@@ -52,6 +52,31 @@ checking with every other one. Corrected to the precise question, it found two r
 `generationConfig.ts` — 380 em dashes in the file, **zero in a string literal**, exempted for 26
 days, with its own reason saying so out loud.
 
+**The honest bit, part three, and it is the one that cost most: I routed a defect to a board that
+had already ruled on it.** Writing the pre-run band's first contract found that its `session_type`
+parameter is required, validated, and then never read — the cohort is distance-only, while the card
+says "Last 5 similar **easy** runs". I filed it for the Coaching Board with two options, one of
+which was "just change the copy". Code review pointed at §58, written 2026-08-15: *"not the owner of
+a parallel cohort model. Any new comparison surface matches here"*, the role axis resolved through
+`coachingSessionType()`, "never a raw `session.type`", and Amendment 7 — *"a cohort's label must
+match its pool."* It is a defect against settled doctrine. Board exempt. And the cheap fix I had
+offered is a doctrine breach, because §58 wants the role axis for a coaching reason, not a
+labelling one. I have a standing note to myself about reading the ruling register first. I did not.
+
+**What the review was worth, concretely.** Eight findings, all of them mine, none in the moved code.
+Two false claims in the contract I had just written. A contract paragraph I had pasted from a
+sibling, asserting an import the component does not have. A dead hook import in MeScreen that no
+gate could see. A missing cancellation guard on a fetch whose sibling hook — moved in the same
+brick — has had one since the day it shipped. And a `check:slow` figure I quoted as "43 slow, all
+baselined" that turned out to be a stale register absorbing seven unreasoned tests.
+
+That last one earned a gate. `--write` fills a new entry's reason with
+`TODO — state why this test is allowed to be slow.`, and nothing refused it: the register said TODO
+seven times while the gate printed "all baselined" and exited 0. `CHECK-SLOW-STALE-01` already
+records what that costs. A reason the tool wrote for you is the debt-register pattern with the
+declaration taken out. There is a predicate for it now — and my first version of it passed on an
+empty string, which its own both-directions test caught within the minute.
+
 **Product learning: I filed rather than fixed, and the reason is a decision I do not own.** The run
 history reader stamps `source: 'strava'` on every row and its comment promised the real column
 "until the HealthKit migration adds" it — that migration landed seven months ago. The field is read

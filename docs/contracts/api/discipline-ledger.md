@@ -50,10 +50,13 @@ Lazy compute on every request — no cron, no cached table. Pure function `lib/c
 
 - Counter, not a streak. Resets to 0 silently on a broken week. No notifications, no push, no toast — the number returning to 0 is the only feedback.
 - Reads `plans`, `session_completions`, and (paid/trial only) `run_analysis`. No writes. RLS bypassed via service-role client.
-- No cron — fire-on-view from `useDisciplineLedger()`, which is `lib/ui/useDisciplineLedger.ts`. ⚠️ **It was
-  `lib/coaching/useDisciplineLedger.ts` until `ADR027-B7-PURITY-PAID` (2026-12-01)** — a React hook inside the
-  engine directory, and the one entry in `enginePurityBaseline.json` that broke the `react` rule rather than the
-  `@supabase/` one. A hook cannot run in a service.
+- No cron — fire-on-view from `useDisciplineLedger()`, which is `lib/ui/useDisciplineLedger.ts`. ⚠️ **It sat under
+  `lib/coaching/` until `ADR027-B7-PURITY-PAID` (2026-12-01)** — a React hook inside the engine directory, and the
+  one entry in `enginePurityBaseline.json` that broke the `react` rule rather than the `@supabase/` one. A hook
+  cannot run in a service. 🔑 **The old path is named as a DIRECTORY here, not a file, on purpose:**
+  `backlog:verify` § 1b fails a contract that cites a file existing nowhere, and it caught this very line — which
+  is the arm working exactly as intended, since it cannot tell a history note from a live citation and must not
+  try.
 
 ## Consumers (LEDGER-REACH-01, 2026-09-29)
 

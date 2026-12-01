@@ -965,13 +965,21 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
       session_type: selectedSession.type,
       distance_km:  String(selectedSession.distance),
     })
+    // 🔴 CANCELLATION, because this effect re-fires on every day the runner taps and the
+    // responses can land out of order (code review of `ADR027-B7-PURITY-PAID`, 2026-12-01).
+    // Without it two quick taps render the EARLIER day's cohort under the LATER day's noun:
+    // the card asserts "Last 5 similar easy runs" about a distance the runner is not doing
+    // today. ⚠️ **`useDisciplineLedger`, which moved in the same brick, has had this guard
+    // since LEDGER-01** — this fetch is the same shape with the same hazard and never got it.
+    let cancelled = false
     authedFetch(`/api/coaching/prerun-band?${params}`)
       .then(r => r.ok ? r.json() : null)
       .then((data: { cohort: { cohortSize: number; avgHr: number | null; avgInZonePct: number | null; medianDistanceKm: number } | null } | null) => {
-        setPreRunBand(data?.cohort ?? null)
+        if (!cancelled) setPreRunBand(data?.cohort ?? null)
       })
-      .catch(() => { setPreRunBand(null) })
-      .finally(() => setPreRunBandLoading(false))
+      .catch(() => { if (!cancelled) setPreRunBand(null) })
+      .finally(() => { if (!cancelled) setPreRunBandLoading(false) })
+    return () => { cancelled = true }
   // selectedSession.displayKey changes when user picks a different day
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSession?.displayKey, hasPaidAccess])

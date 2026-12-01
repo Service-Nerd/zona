@@ -211,3 +211,20 @@ from the afternoon before it happened.** Swept tree-wide by `lib/raceCountdownOw
 ## Week ordinal — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 The "W4 of 11" label reads `getCurrentWeekOrdinal` (`lib/plan/weekResolution.ts`), the display position, named apart from the week KEY `week.n`. Same value as before; no prop change.
+
+**Module paths (`ADR027-B7-PURITY-PAID`, 2026-12-01).** `useDisciplineLedger` moved to
+`lib/ui/useDisciplineLedger.ts` — a React hook may not sit in a package that is about to be a
+service — and this file's import was repointed with no behavioural change.
+
+🔴 **AND THAT IMPORT IS DEAD, which writing this paragraph is how I found out.** MeScreen imports
+the hook and never calls it: the only `useDisciplineLedger(` in the file is inside a JSX **comment**
+at line 1258 explaining that `LedgerCard` falls back to the hook when no prop is passed — which is
+true, and is `LedgerCard`'s own call, not this one. Removed in the same brick. ⚠️ **A dead
+declaration leaves no trace here** (`GUARD-UNUSED-DECL-01`: `noUnusedLocals` is off and `tsc` is
+silent about it), so it sat inside the 352-entry `check:unused` baseline as one of MeScreen's
+declared debt rather than as a finding.
+
+⚠️ **MY FIRST VERSION OF THIS PARAGRAPH ALSO CLAIMED `upsertCompletion` MOVED FOR THIS COMPONENT. It
+does not import it** — that is `ManualRunModal` and `SessionPopupInner`. I pasted one contract's
+note into another, which is the *remedy applied to one twin* class running backwards: the same text
+applied to a file it was not true of. Caught by code review of the brick that wrote it.

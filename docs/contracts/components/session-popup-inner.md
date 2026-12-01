@@ -118,3 +118,5 @@ caption reading *"Body feeling"* where every other surface said *"Body state"*.
 ⚠️ **The caller owns the side effects, never the control.** `onChange` emits the tag (or `null` when
 the runner clears it); saving, the reflect response and the adjustment call stay here. Contract:
 `docs/contracts/components/fatigue-chips.md`.
+
+**Module paths (`ADR027-B7-PURITY-PAID`, 2026-12-01).** This component's engine-directory imports were repointed, with no behavioural change: `useDisciplineLedger` is now `lib/ui/useDisciplineLedger.ts` (a React hook may not sit in a package that will be a service) and `upsertCompletion` is now `lib/supabase/completions.ts`. `enginePurityBaseline.json` had named both files since 2026-10-14 as ones that should leave the engine.

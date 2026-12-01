@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 // instead of a failure. Found by a falsification that stayed green.
 import {
   newSlowVerdict, driftVerdict, loadForTest, baselineStaleVerdict, reportStaleVerdict,
+  isPlaceholderReason,
   DRIFT_TOLERANCE, BASELINE_STALE_GROWTH,
 } from '@/lib/ops/testDurationRules'
 
@@ -412,5 +413,40 @@ describe('SUITE-CONTENTION-01 — rule 1 measures the code, not the machine', ()
       expect(SCRIPT).toMatch(/if \(b\.volatile\) \{/)
       expect(SCRIPT).toContain('rule 3 skipped: declared process-spawn volatile')
     })
+  })
+})
+
+describe('isPlaceholderReason — a reason the TOOL wrote is not a decision', () => {
+  /**
+   * 🔴 `--write` fills a NEW entry's reason with `TODO — state why this test is allowed to be
+   * slow.`, and until 2026-12-01 nothing refused it: a re-baseline under
+   * `ADR027-B7-PURITY-PAID` absorbed SEVEN previously-unseen slow tests, printed
+   * `✓ 43 slow test(s), all baselined`, and exited 0 with seven TODOs in the register.
+   * `CHECK-SLOW-STALE-01`'s remedy was *"each now carries a written reason"* — a placeholder
+   * is that remedy with the writing removed.
+   */
+  it('the tool\'s own placeholder is refused', () => {
+    expect(isPlaceholderReason('TODO — state why this test is allowed to be slow.')).toBe(true)
+    expect(isPlaceholderReason('  TODO — state why this test is allowed to be slow.  ')).toBe(true)
+    expect(isPlaceholderReason('TODO')).toBe(true)
+  })
+
+  it('an absent reason is refused too — absence must not read as a value', () => {
+    expect(isPlaceholderReason(undefined)).toBe(true)
+    expect(isPlaceholderReason(null)).toBe(true)
+    expect(isPlaceholderReason('')).toBe(true)
+    expect(isPlaceholderReason('   ')).toBe(true)
+  })
+
+  it('a REAL reason passes, including one that mentions the word', () => {
+    // Anchored, not substring: a guard that fires on correct writing gets switched off,
+    // which this repo records four times as equal to having no guard.
+    expect(isPlaceholderReason(
+      'Walks the slow-goal grid because the POPULATION is the finding: 1,002 of 38,994 weeks.',
+    )).toBe(false)
+    expect(isPlaceholderReason(
+      'The cost IS the grid; the TODO in the header is about a different axis.',
+    )).toBe(false)
+    expect(isPlaceholderReason('TODOS are tracked in the backlog, not here; this is 720 cases.')).toBe(false)
   })
 })

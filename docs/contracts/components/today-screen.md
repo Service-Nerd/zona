@@ -292,3 +292,20 @@ relies on that call THROWING when the week is missing. ⚠️ **It used to throw
 `.split`**; when it was changed to delegate to `lib/dates.ts`'s `parseCalendarDate` the throw
 briefly became an Invalid Date, which resolves to **week 1**. It now throws an explicit
 `TypeError`, and the comment in this component names the mechanism rather than the old accident.
+
+## Pre-run band — the fetch now cancels (`ADR027-B7-PURITY-PAID`, 2026-12-01)
+
+The `/api/coaching/prerun-band` effect re-fires on every day the runner taps
+(`selectedSession.displayKey`), and its responses can land out of order. It had **no cancellation
+guard**, so two quick taps could set state from the earlier request and render the earlier day's
+cohort under the later day's noun: the card asserting *"Last 5 similar easy runs"* about a distance
+the runner is not doing today. It now sets a `cancelled` flag in the effect's teardown and checks it
+in all three handlers.
+
+⚠️ **`useDisciplineLedger`, which moved out of the engine in the same brick, has had this guard
+since LEDGER-01** — same fetch-on-change shape, same hazard, and this one never got it. Found by
+code review of that brick, not by a test.
+
+🔻 **The band's deeper defect is NOT fixed**: the cohort it renders ignores §58's role axis, so the
+noun can be wrong even when the request is the right one. See
+`docs/contracts/api/coaching-prerun-band.md` § `PRERUN-BAND-TYPE-UNUSED-01`.

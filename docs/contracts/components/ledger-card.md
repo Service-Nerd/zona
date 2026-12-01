@@ -37,7 +37,8 @@ interface LedgerCardProps {
 3. ⚠️ **It fires only on a RESOLVED snapshot.** The guard is `ledger != null`: *"rendered a
    spinner"* is not *"saw the ledger"*.
 4. **`ledger` is an optimisation, not a mode.** Supplied, it is the parent's prefetched snapshot
-   and the hook's fetch is skipped (`useDisciplineLedger(ledgerProp != null)`); absent, the card
+   and the hook's fetch is skipped (`useDisciplineLedger(ledgerProp != null)`, from
+   `lib/ui/useDisciplineLedger.ts` since `ADR027-B7-PURITY-PAID`, 2026-12-01); absent, the card
    fetches for itself. **Both paths render the same thing** — there is no prop-only or hook-only
    branch.
 5. 🔴 **The loading state is the same SHAPE as the resolved card**, so the surface does not
