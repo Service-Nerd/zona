@@ -26,7 +26,11 @@ async function main() {
   let ar = 0
   for (const p of arch ?? []) { const m = (p.plan_json as any)?.meta ?? {}; if ((m.recalibrations_applied ?? []).length) ar++ }
   console.log(`archived plans ${arch?.length}; ever recalibrated ${ar}`)
-  const { count } = await sb.from('ops_events').select('*', { count: 'exact', head: true }).ilike('event', '%recalib%')
-  console.log(`ops_events matching %recalib%: ${count ?? 'n/a'}`)
+  // `ops_events` names its event column `kind`; `event` is `analytics_events`'. This read filtered on
+  // `event` until 2026-11-30, so PostgREST refused it, `count` came back undefined, and the `?? 'n/a'`
+  // printed an ABSENCE for a query that was never valid. Board evidence that reads as "no data".
+  const { count, error: e3 } = await sb.from('ops_events').select('*', { count: 'exact', head: true }).ilike('kind', '%recalib%')
+  if (e3) { console.log('ops_events read failed:', e3.message || JSON.stringify(e3)); return }
+  console.log(`ops_events matching %recalib%: ${count}`)
 }
 main()

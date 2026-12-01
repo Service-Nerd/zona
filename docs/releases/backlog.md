@@ -318,6 +318,19 @@ while the bridge's `false` is correct **by luck, because it reads a frozen snaps
 system of record.** See the item below — resolving the ignorance may matter less than not
 manufacturing it.
 
+🔴 **FOUNDER ANSWERED 2026-11-30 — *“treat as under 40”* — AND IT CONTRADICTS A BINDING BOARD
+RULING, SO IT IS RECORDED AND NOT BUILT PENDING HIS REAFFIRMATION.** Three things he should see
+before it stands: **(a)** the line is **45**, not 40 (`MASTERS_AGE_THRESHOLD`); the option he was
+offered said 40 and that was my wording, not the code's. **(b)** `MAXHR-AGE-ABSENT-01` (2026-11-17)
+ruled the opposite for this exact predicate, and ADR-017 makes an INCORRECT ruling a **veto** —
+Willy, binding: *“Do not resolve it to thirty.”* A founder may overrule a board; a build task may
+not do it silently. **(c)** 🔑 **His answer and the board's agree on the one live case anyway**, and
+that is the useful finding: the runner's `user_settings.birth_year` is 1988, so they are 38. The
+defect is not which way ignorance resolves — it is that the bridge **manufactures** the ignorance by
+reading `plan.meta.age` instead of the system of record. 🔻 **So the cheap resolution is
+`AGE-DERIVATION-SECOND-COPY-01`, not this item**: read `birth_year`, and the population needing a
+rule at all falls to the **3 runners with no birth source**, none of them near 45.
+
 ### 🔲 `AGE-DERIVATION-SECOND-COPY-01` — a declared single owner of the runner's age, with a second implementation *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class)
 
 📐 **`lib/engine/contracts/profile.ts` declares it outright: *"One owner: `user_settings.birth_year`
@@ -359,11 +372,22 @@ it waits for that rather than being built twice.
 
 ⚠️ **Blocks the retirement of the generate-plan backstop write**, which ARCH-ENG-016 says it
 supersedes: that write exists because the client might not persist the enriched plan, and it has
-**38 live firings** (`plan_enrich_server_saved`). It cannot go until the client write does.
+**39 live firings** (`plan_enrich_server_saved`, re-counted 2026-11-30; it read 38 earlier the same day, so it is a SNAPSHOT that moves — read it from the table, not from here). It cannot go until the client write does.
 
 **Scope:** one route per flow, each returning the saved plan's new version. 🧭 A route that can
 refuse needs a runner-facing state, which is the Design Board's — but only once refusing is the
 decision, which `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make.
+
+✅ **AND THAT DECISION IS NOW MADE: IT DOES NOT REFUSE. Founder, 2026-11-30, shown the measurement
+and asked directly: *“Leave it as is.”*** So the compare-and-set stays **observe-only** on every
+path, here and in the routes this item creates: a mismatch records `plan_save_conflict` and **still
+writes**. 🔑 **The Design Board question is CLOSED, not deferred** — there is no runner-facing
+conflict state to word, so nothing routes there. 📐 The reason it is a safe answer is that it is the
+status quo on a path that **has never fired**: 0 `plan_save_conflict` events since the probe shipped.
+⚠️ **It is a decision about the BEHAVIOUR, not about the work** — the eight browser writes still move
+behind routes, and those routes still carry the version; they just never turn a conflict into an
+error the runner sees. 🔻 **Revisit only on evidence**: if `plan_save_conflict` starts firing, the
+question reopens with real numbers, which is what the probe is for.
 
 ### 🔲 `POSTRACE-PROPOSAL-VERSION-01` — a post-race reshape overwrites the plan it was not computed from *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class; schema change)
 
