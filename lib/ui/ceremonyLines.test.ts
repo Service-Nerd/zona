@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ceremonyLinesFor } from './ceremonyLines'
-import { GENERATION_CONFIG } from './generationConfig'
+import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { GeneratorInput } from '@/types/plan'
 
 // FIRSTRUN-MOMENTS-01c.

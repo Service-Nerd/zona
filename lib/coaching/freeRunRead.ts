@@ -36,7 +36,7 @@ import { runEffortKind, type RunEffortKind, type RunEffortRow } from './runEffor
 /**
  * The band whose share is quoted, and the words for it.
  *
- * ⚠️ THE SPELLINGS ARE NOT FREE CHOICES. `lib/coaching/kitReceipts.ts` already writes "Zone 3" and
+ * ⚠️ THE SPELLINGS ARE NOT FREE CHOICES. `lib/ui/kitReceipts.ts` already writes "Zone 3" and
  * "Zones 1–2" as prose on the Coach screen and the Upgrade screen, and two spellings of one band
  * inside one product is the drift class this repo keeps paying for. `freeRunRead.test.ts` asserts
  * these strings against the ones `kitReceipts` emits, so a rename there fails here.

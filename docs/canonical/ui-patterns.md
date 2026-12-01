@@ -4663,7 +4663,7 @@ planned runs, and counting split runs, each turn the count arm red.
 
 ### ✅ What Kit caught — the runner's own receipts (`COACH-KIT-CAUGHT-01`, boards 2026-10-31, built)
 
-`components/shared/KitReceipts.tsx`, fed by `lib/coaching/kitReceipts.ts` (§133). One card, two homes: **free Coach** and
+`components/shared/KitReceipts.tsx`, fed by `lib/ui/kitReceipts.ts` (§133). One card, two homes: **free Coach** and
 the **Upgrade screen** (under the headline, above the feature list; titled *"In your trial, Kit caught"* only while a trial
 runs; trial-ended and grant-ended read *"What Kit caught · last 2 weeks"*, Design Board 2026-10-31). Founder-approved mockup `docs/decisions/kit-caught-mockups.png`.
 
@@ -4684,7 +4684,7 @@ runs; trial-ended and grant-ended read *"What Kit caught · last 2 weeks"*, Desi
 | **Always** | The risk warning (rule-engine safety) shows whatever else does. No AIMark: nothing here is the model |
 | **Free Coach order** | risk warning · receipts (or fallback) · every run, by zone (free). The locked report, the two upsell buttons and the locked race list are gone |
 
-Held by `components/shared/kitReceipts.markup.test.ts` and `lib/coaching/kitReceipts.test.ts`. Falsified: the load receipt
+Held by `components/shared/kitReceipts.markup.test.ts` and `lib/ui/kitReceipts.test.ts`. Falsified: the load receipt
 read from the ratio instead of the verdict, a linked tempo counted, and the buy button shown to a paid runner each turn an
 arm red; mutation harness 9 of 9 killed.
 
@@ -5053,7 +5053,7 @@ Every screen must honour these invariants before shipping. Check against this li
 
 ### Today Screen
 
-> **Week identity (PHASE-ON-TODAY-01, 2026-10-26).** The context row names the week through `weekIdentity()` (`lib/coaching/weekVoice.ts`): race week › deload › taper › the phase via `PHASE_LABELS`. Never a local map. **Only an exceptional week is marked:** a deload's label is `--ink` and its hairline `--s-recov`; every other week keeps `--mute` and `--line`. No phase hue, no tint, no fill (colour on the mark, ink on the words). The coach note leads with the week's job in a deload week, and the strength session says why it is short. Check: `phaseOnToday.markup.test.ts`.
+> **Week identity (PHASE-ON-TODAY-01, 2026-10-26).** The context row names the week through `weekIdentity()` (`lib/ui/weekVoice.ts`): race week › deload › taper › the phase via `PHASE_LABELS`. Never a local map. **Only an exceptional week is marked:** a deload's label is `--ink` and its hairline `--s-recov`; every other week keeps `--mute` and `--line`. No phase hue, no tint, no fill (colour on the mark, ink on the words). The coach note leads with the week's job in a deload week, and the strength session says why it is short. Check: `phaseOnToday.markup.test.ts`.
 
 ```
 [ZONNA wordmark · moss dot]
@@ -6733,17 +6733,17 @@ rule; never a fill, band, wash or gradient (*Type accent, not flood*, veto susta
 
 **Built 2026-10-21 (phase 1a): the Zone Trace.** `components/shared/ZoneTrace.tsx`, drawn inside
 `SessionCompleteCard` (in place of its ZoneBar) on both logged paths and in the share image; the read and the sentence
-are `lib/coaching/zoneTrace.ts` (`buildRunTrace`, one owner). Draws only at `TRACE_MIN_SAMPLES` (100) samples; below
+are `lib/ui/zoneTrace.ts` (`buildRunTrace`, one owner). Draws only at `TRACE_MIN_SAMPLES` (100) samples; below
 that the card is unchanged. **Check:** `components/shared/sessionCompleteTrace.markup.test.ts` (replaces the bar, free
-runs reach it, unchanged without a trace, token colours) and `lib/coaching/zoneTrace.test.ts` (the sentence table).
+runs reach it, unchanged without a trace, token colours) and `lib/ui/zoneTrace.test.ts` (the sentence table).
 **Built 2026-10-22 (SESSION-LOGGED-HERO-01): one zone signal.** The completion card is the only zone signal on every
 logged surface. Post-run: How did it feel → card → Kit. A reopened logged session, every tier: the card first once RPE
 exists, else *"How did it feel?"* opening the existing *Session details* fold. `RunFeedbackCard hideZoneSignal` where the
 card sits above. Closing marks were not built. **Check:** `lib/ui/loggedHero.test.ts`.
 **Built 2026-10-22 (SESSION-PRERUN-DETAIL-01): the session silhouette.** `components/shared/SessionSilhouette.tsx` under the
-*Session structure* heading in `SessionSteps` (prop `silhouetteColour`), shape from `lib/plan/sessionSilhouette.ts`;
+*Session structure* heading in `SessionSteps` (prop `silhouetteColour`), shape from `lib/ui/sessionSilhouette.ts`;
 `SILHOUETTE_HEIGHT_PX` 40, no labels (the section cards name the parts). **Step rows stay Option E** (`SESSION-STEP-SLOTS-01`).
-**Check:** `lib/plan/sessionSilhouette.test.ts`.
+**Check:** `lib/ui/sessionSilhouette.test.ts`.
 **Built 2026-10-22 (SESSION-TODAY-CARD-01): the 6 px rail.** `SESSION_CARD_RAIL_PX` in `SessionCard`, app and website.
 The Today `ZoneBar` stays (HOLD-THE-ZONE-01). **No time range on the card** (it truncated the pace target, measured).
 **Check:** `components/shared/sessionCardRail.markup.test.ts`.

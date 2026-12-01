@@ -21,7 +21,7 @@ import { trackEvent, isUserCancelled, purchaseErrorDetail, hasActiveEntitlement,
 import { BRAND, PRICING } from '@/lib/brand'
 import KitReceipts from '@/components/shared/KitReceipts'
 import { COACH_RECEIPT_WINDOW_DAYS } from '@/lib/coaching/constants'
-import type { KitReceipt } from '@/lib/coaching/kitReceipts'
+import type { KitReceipt } from '@/lib/ui/kitReceipts'
 import { TRIAL_DAYS } from '@/lib/trial'
 import { upgradeFraming, isLossFraming } from '@/lib/subscriptions/upgradeFraming'
 import { authedFetch } from '@/lib/supabase/authedFetch'

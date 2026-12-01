@@ -14,7 +14,7 @@ import { buildRaceProgressArc } from '@/lib/coaching/raceProgressArc'
 import { RaceProgressArcRow } from '@/components/shared/RaceProgressArcRow'
 import { RACE_PROJECTIONS_COPY } from '@/components/shared/raceProjectionsCopy'
 import type { DemoPlanScreen } from '@/lib/marketing/demoPlanScreen'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 
 /**
  * DESIGN-V3 — one phone, three screens, switched by the bottom nav.
@@ -115,7 +115,7 @@ function PlanStill({ plan, block }: { plan: DemoPlanScreen; block: DemoBlockView
         />
       </div>
       {/* This week, in the product's own words. `weekVoice` is computed by
-          `lib/coaching/weekVoice.ts` — the same rule-engine functions the app
+          `lib/ui/weekVoice.ts` — the same rule-engine functions the app
           renders this card from — so the sentence cannot be marketing copy
           wearing the app's clothes. Markup mirrors PlanScreen's card: moss
           rail, "This week" eyebrow, phase chip, headline, up to two items,

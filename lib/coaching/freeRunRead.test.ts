@@ -147,7 +147,7 @@ describe('🔑 the band names cannot drift from the ones Coach already shows', (
   // `kitReceipts` writes these same bands as prose on free Coach and the Upgrade screen. Two
   // spellings of one band inside one product is the duplication class this repo keeps paying for,
   // so this reads ITS source rather than holding a second copy of the strings.
-  const receipts = readFileSync('lib/coaching/kitReceipts.ts', 'utf8')
+  const receipts = readFileSync('lib/ui/kitReceipts.ts', 'utf8')
 
   it('every band label appears verbatim in kitReceipts.ts', () => {
     const missing = Object.values(FREE_RUN_READ_BANDS).filter(b => !receipts.includes(b))

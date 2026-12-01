@@ -6,6 +6,55 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-PRESENTATION-OUT — the first time I predicted the number before moving the code
+
+2026-12-01. Six presentation and copy modules left the engine for `lib/ui/`: `weekVoice`,
+`zoneTrace`, `kitReceipts`, `trendSparkline`, `ceremonyLines`, `sessionSilhouette`.
+
+**Dev learning, and it is the point of the whole week.** The two slices before this one taught the
+surface arithmetic the expensive way. The first moved four modules and the number got *worse*
+(+2), so I wrote a rule into the ADR saying relocation grows the public API. The second moved
+fifteen and the number dropped sharply (−15), which falsified my rule within a day. The arithmetic
+had been right the whole time and only the direction was an induction from a single data point: a
+module leaving the engine stops being a *target* on the surface, and its own engine imports become
+*edges* onto it, so the sign is simply whichever is larger.
+
+This time I used it forward. Before touching anything, I measured for each of the nine modules in
+the remaining step-1 set: how many engine modules does it reach that nothing else outside the
+engine already reaches? Zero, for all nine. So the forecast was minus six distinct modules and
+zero joining. The gate came back 183 → 177, with zero appearing as new targets. Exact.
+
+That matters more than the six files. It converts the remaining work from a guess into a price: the
+three persistence modules left on the list give the same answer to the same question, so that brick
+is already costed.
+
+**The honest bit: my own reference sweep hid four populations, and I did it to myself for
+readability.** I piped the sweep through `head -14` per module so the output would fit. The four
+entries it cut were the four that mattered: §133's enforcement reference in `principleCoverage.ts`,
+pointing at a test file that had moved — a principle's only recorded enforcement, resolving to
+nothing while reading perfectly; a `readFileSync` on a moved path that would have thrown; a gate
+with four occurrences including a map key; and prose in three components naming the old location. A
+sweep truncated for legibility is a sweep with an undeclared limit, which is the same shape as last
+slice's "a path has four spellings and my grep found two."
+
+**And the strangler shrank a gate for the second time, exactly as that gate's own header said it
+would.** `hardcodedUnits.test.ts` globs five directories and not `lib/ui/`, so six runner-facing
+copy modules walked out of the units sweep. It was caught only because one of them carries a
+registered debt site — and the file's own comment, written during an earlier brick, says that arm
+"can only see the moves that happen to carry registered debt." The other five left in silence and
+nothing would have said so. Widening it cost one hit, already in the register.
+
+**The bit I nearly got wrong.** `check:slow` flagged a step change in a test this brick does not
+touch: 2571 → 3945 ms at a load the gate's own normalisation says is flat, which is exactly the
+signature of a real regression. The easy move is to call it noise and re-baseline. I ran it three
+times in isolation in a worktree at HEAD and three times on my tree: HEAD was *slower* — 3.78 /
+4.02 / 3.78 against 3.52 / 3.56 / 3.67. So it is in-suite worker scheduling, which the load
+normalisation cannot see because it divides by rest-of-suite time and knows nothing about which
+worker a file landed on. The measurement went into the register entry's reason, where someone will
+read it, rather than into a commit message where nobody will.
+
+---
+
 ## ADR027-B7-PURITY-PAID — a debt register that said "move these" for 48 days, and the arm that found a hole one layer in
 
 2026-12-01. `enginePurityBaseline.json` had five entries and its own `_why` line said every one

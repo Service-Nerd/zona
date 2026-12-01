@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import KitReceipts from './KitReceipts'
 import CoachTeaser from '@/components/dashboard/CoachTeaser'
 import { BRAND, PRICING } from '@/lib/brand'
-import type { KitReceipt } from '@/lib/coaching/kitReceipts'
+import type { KitReceipt } from '@/lib/ui/kitReceipts'
 
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, ' ').trim()
 const R: KitReceipt[] = [

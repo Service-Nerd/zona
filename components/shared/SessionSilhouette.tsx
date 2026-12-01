@@ -1,11 +1,11 @@
 // SESSION-PRERUN-DETAIL-01 — the session silhouette (Design Board 2026-10-21, re-sat 2026-10-22). Width is minutes,
-// height is the prescribed zone; the shape comes from `lib/plan/sessionSilhouette.ts`, the one owner.
+// height is the prescribed zone; the shape comes from `lib/ui/sessionSilhouette.ts`, the one owner.
 //
 // No labels and no axis: the section cards directly beneath already name the parts (Warm-up, Main set, Cool-down) and
 // their minutes, so a label here would be the same word twice (Silvanto). Work steps carry the session colour; warm-up,
 // cool-down and recovery the same colour at low opacity. Colour is data, never a fill on a card.
 
-import type { SilhouetteSegment } from '@/lib/plan/sessionSilhouette'
+import type { SilhouetteSegment } from '@/lib/ui/sessionSilhouette'
 
 const VIEW_W = 300
 /** Tall enough to read four rep heights apart at 375 px; short enough not to grow the screen. */

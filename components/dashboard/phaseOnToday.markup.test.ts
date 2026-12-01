@@ -7,7 +7,7 @@ import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.jso
 import { generateStrengthPlan } from '@/packages/strength'
 import {
   weekIdentity, DELOAD_WEEK_NOTE, DELOAD_WEEK_NOTE_WITH_STRENGTH, STRENGTH_DELOAD_LINE, PHASE_LABELS,
-} from '@/lib/coaching/weekVoice'
+} from '@/lib/ui/weekVoice'
 import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from '@/lib/ai/prompts/dailyCoachNote'
 
 /**

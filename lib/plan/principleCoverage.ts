@@ -291,7 +291,7 @@ export const PRINCIPLE_COVERAGE: readonly PrincipleCoverage[] = [
   { n: 130, by: 'test', ref: 'components/shared/easyShare.markup.test.ts' },  // The easy share describes a week; it never grades one
   { n: 131, by: 'test', ref: 'lib/coaching/moments.test.ts' },  // A moment is earned against the runner's own weeks, and said once
   { n: 132, by: 'test', ref: 'lib/coaching/runEffort.test.ts' },
-  { n: 133, by: 'test', ref: 'lib/coaching/kitReceipts.test.ts' },
+  { n: 133, by: 'test', ref: 'lib/ui/kitReceipts.test.ts' },
   // §134 governs the SCOPE of enforcement, not a property of a plan, so a
   // `Plan => Violation[]` cannot express it and a `validatePlan()` invariant would be a
   // false declaration (§34's registry is deliberately untouched). The check is on the

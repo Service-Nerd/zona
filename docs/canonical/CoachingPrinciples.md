@@ -2089,7 +2089,7 @@ everything under the ceiling is held. Only a quality session has a band.
 traces over 20% (read as easy runs), 11 started late by the rule above. Re-measure as the cohort grows.
 
 **Not mechanically checkable by `validatePlan()`** — it reads a run, not a plan. Enforced by
-`lib/coaching/zoneTrace.test.ts`: every table row reachable, the exact thresholds tested, the analysis deciding, a hill
+`lib/ui/zoneTrace.test.ts`: every table row reachable, the exact thresholds tested, the analysis deciding, a hill
 never setting the onset, the ceiling-only rule, no cause words; falsified by moving the praise threshold, by disabling
 the late rule and by giving easy runs a floor.
 
@@ -13929,7 +13929,7 @@ names the run's share, not that it was long. 📊 Seiler: wrist HR is never "all
 the good-news receipt fires for 1 of 11 free and 3 of 9 Pro runners; at least one receipt for 7 of 11 free runners.
 
 **Config.** `lib/coaching/constants.ts → COACH_RECEIPT_EASY_MIN_PCT`, `COACH_RECEIPT_WINDOW_DAYS`, `COACH_RECEIPT_MAX`;
-owner `lib/coaching/kitReceipts.ts`. **Enforced by** `lib/coaching/kitReceipts.test.ts`. Not a `validatePlan()`
+owner `lib/ui/kitReceipts.ts`. **Enforced by** `lib/ui/kitReceipts.test.ts`. Not a `validatePlan()`
 invariant: it describes runs, not a plan.
 
 

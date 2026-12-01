@@ -14,7 +14,7 @@
 // its dose; the effort is a tile; a superset's rows are linked.
 // Every string comes from `lib/strength-bridge/display.ts`.
 
-import { STRENGTH_DELOAD_LINE } from '@/lib/coaching/weekVoice'
+import { STRENGTH_DELOAD_LINE } from '@/lib/ui/weekVoice'
 import EasedMark from '@/components/shared/EasedMark'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { useRef, useState } from 'react'

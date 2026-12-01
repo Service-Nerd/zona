@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { analysisSentence, isCeilingOnly, readTrace, smoothTrace, thinTrace, traceFromSamples, traceSentence, TRACE_MIN_SAMPLES, type TracePoint } from './zoneTrace'
-import { ZONE_DRIFT_ABOVE_CEILING_PCT, ZONE_HELD_MAX_ABOVE_CEILING_PCT, TRACE_SUSTAINED_ABOVE_S } from './constants'
+import { ZONE_DRIFT_ABOVE_CEILING_PCT, ZONE_HELD_MAX_ABOVE_CEILING_PCT, TRACE_SUSTAINED_ABOVE_S } from '@/lib/coaching/constants'
 
 /**
  * 🔴 §12 Amendment 3 (Coaching Board 2026-10-21) — the Zone Trace's sentence. One selector, the board's table, the two
@@ -54,7 +54,7 @@ describe('one owner of the share', () => {
     expect(say(run([50, 138]), true, ZONE_HELD_MAX_ABOVE_CEILING_PCT)).toBe('You held the zone.')
   })
   it('🔴 the thresholds are imported, never retyped in the owner', () => {
-    const src = readFileSync('lib/coaching/zoneTrace.ts', 'utf8').replace(/\/\/.*$/gm, '')
+    const src = readFileSync('lib/ui/zoneTrace.ts', 'utf8').replace(/\/\/.*$/gm, '')
     expect(src).not.toMatch(/abovePct <= (10|20)\b/)
     expect(src).toMatch(/\bZONE_HELD_MAX_ABOVE_CEILING_PCT\b/)
     expect(src).toMatch(/\bZONE_DRIFT_ABOVE_CEILING_PCT\b/)

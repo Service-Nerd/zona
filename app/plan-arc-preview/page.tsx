@@ -20,7 +20,7 @@ import PlanArc from '@/components/shared/PlanArc'
 import { MARKETING_PLANS, planAnchor } from '@/lib/marketing/plans'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { planArcSeries } from '@/lib/plan/weekVolume'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import { formatDistance } from '@/lib/format'
 
 /** Longest and shortest we ship, plus two in between: "does it scale" is the

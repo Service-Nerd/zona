@@ -82,7 +82,7 @@ Produced by **`lib/plan/weekVolume.ts → planArcSeries(weeks)`**, the single ow
 
 ### `weekPhase` — display labels, not raw keys
 
-Pass `planArcSeries(weeks).phase.map(phaseDisplayLabel)`. `phaseDisplayLabel` (`lib/coaching/weekVoice.ts`) is the single owner of the mapping and handles ADR-013 maintenance keys; the rail renders `text-transform: uppercase`, so a raw key would read `MAINTENANCE_RESTORATION`.
+Pass `planArcSeries(weeks).phase.map(phaseDisplayLabel)`. `phaseDisplayLabel` (`lib/ui/weekVoice.ts`) is the single owner of the mapping and handles ADR-013 maintenance keys; the rail renders `text-transform: uppercase`, so a raw key would read `MAINTENANCE_RESTORATION`.
 
 Consecutive weeks sharing a label merge into one rail segment, flexed by week count. **The rail hides entirely when every entry is `null`** — an empty rail with blank labels is worse than no rail.
 

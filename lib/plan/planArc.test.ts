@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { planArcSeries, trainingKm } from '@/lib/plan/weekVolume'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import type { Plan } from '@/types/plan'
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')

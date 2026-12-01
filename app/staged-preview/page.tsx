@@ -23,7 +23,7 @@ import { evaluateCheckpoint } from '@/lib/plan/engine'
 import { CHECKPOINT_THIS_WEEK_LINE, checkpointConsent, raceBlockTitle, raceBlockLineFor } from '@/lib/plan/checkpointCopy'
 import { stagedHandoverCopy } from '@/lib/ui/handoverCopy'
 import { planArcSeries } from '@/lib/plan/weekVolume'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
 const noop = () => {}

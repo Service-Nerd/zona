@@ -1,5 +1,5 @@
 import { readPlanJson } from '@/lib/plan'
-import { buildRunTrace, thinTrace, type RunTrace } from '@/lib/coaching/zoneTrace'
+import { buildRunTrace, thinTrace, type RunTrace } from '@/lib/ui/zoneTrace'
 import { ImageResponse } from 'next/og'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'

@@ -3,7 +3,7 @@ import { DEMO_BLOCK } from '@/lib/marketing/demoSurfaces'
 import type { DemoBlockView } from '@/components/marketing/phoneBlock'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { getCurrentWeekIndex } from '@/lib/plan'
-import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS } from '@/lib/coaching/weekVoice'
+import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS } from '@/lib/ui/weekVoice'
 import { sumRoundedDistance, formatDistance } from '@/lib/format'
 import { planArcSeries } from '@/lib/plan/weekVolume'
 import type { Week } from '@/types/plan'
@@ -52,7 +52,7 @@ export type DemoPlanScreen = {
   arc: { km: number[]; phase: (string | null)[] }
   /**
    * The Plan screen's this-week card, computed by the product's OWN rule
-   * engine (`lib/coaching/weekVoice.ts`) over this plan's current week.
+   * engine (`lib/ui/weekVoice.ts`) over this plan's current week.
    *
    * ⚠️ NO KIT BYLINE, AND THAT IS THE APP'S RULE NOT A SHORTCUT. The real
    * card is tier-divergent: a paid runner sees an AI headline with

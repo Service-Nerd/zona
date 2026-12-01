@@ -20,7 +20,7 @@ import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
 import FirstRunCard from '@/components/shared/FirstRunCard'
 import PlanScaleCard from '@/components/shared/PlanScaleCard'
 import CharityCohortCard from '@/components/shared/CharityCohortCard'
-import { ceremonyLinesFor } from '@/lib/plan/ceremonyLines'
+import { ceremonyLinesFor } from '@/lib/ui/ceremonyLines'
 import type { GeneratorInput } from '@/types/plan'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 

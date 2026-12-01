@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import harnessPlan from '@/components/dashboard/__fixtures__/harnessPlan.json'
-import { composeSession } from './sessionComposer'
-import { catalogueRowFor } from './catalogueLink'
+import { composeSession } from '@/lib/plan/sessionComposer'
+import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { sessionSilhouette } from './sessionSilhouette'
-import type { DerivedSet } from './resolveMainSet'
+import type { DerivedSet } from '@/lib/plan/resolveMainSet'
 import type { Session } from '@/types/plan'
 
 /**

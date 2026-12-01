@@ -5,7 +5,7 @@
 
 import type { ReactNode } from 'react'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
-import type { KitReceipt } from '@/lib/coaching/kitReceipts'
+import type { KitReceipt } from '@/lib/ui/kitReceipts'
 import { BRAND } from '@/lib/brand'
 
 export default function KitReceipts({ receipts, title = `What ${BRAND.coachName} caught`, meta, children }: {

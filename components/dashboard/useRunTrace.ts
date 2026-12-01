@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { buildRunTrace, type RunTrace } from '@/lib/coaching/zoneTrace'
+import { buildRunTrace, type RunTrace } from '@/lib/ui/zoneTrace'
 
 export function useRunTrace(
   appleHealthUuid: string | null | undefined,

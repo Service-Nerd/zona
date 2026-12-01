@@ -201,11 +201,26 @@ function scan(): Array<{ file: string; line: number; code: string }> {
   // the tree.** Falsified: a bake planted in `lib/engine/planner/taperDepth.ts`
   // goes red, the same bake in a comment stays green, and reverting this glob
   // turns the re-pathed register entry red.
+  // 🔴 AND IT HAPPENED AGAIN, EXACTLY AS THE PARAGRAPH ABOVE PREDICTED
+  // (`ADR027-B7-PRESENTATION-OUT`, 2026-12-01). B7 step 1 moved six presentation and
+  // copy modules out of `lib/plan`/`lib/coaching` into **`lib/ui/`**, which this scan
+  // did not glob either — and one of them, `ceremonyLines.ts`, carries a REGISTERED
+  // debt site, so the "every registered site still exists" arm fired for the second
+  // time on the same cause. ⚠️ **That arm remains the only thing standing between this
+  // gate and silent shrinkage, and it still only sees the moves that happen to carry
+  // registered debt.** The five modules that moved WITHOUT a registered site left the
+  // population in silence and nothing says so.
+  //
+  // 🔑 `lib/ui/` is where runner-facing COPY lives — `handoverCopy`, `planChangeCopy`,
+  // `recoveryCardCopy`, `linkPickerCopy`, and now `weekVoice`, `ceremonyLines`,
+  // `zoneTrace`, `kitReceipts`. A units sweep that cannot see the copy directory is
+  // pointed at the wrong tree. 📐 MEASURED on widening: **1 hit, the re-pathed
+  // `ceremonyLines.ts` entry already in the register** — no new debt.
   const files = execSync(
     "git ls-files 'app/*.ts' 'app/*.tsx' 'app/**/*.ts' 'app/**/*.tsx' " +
       "'components/*.ts' 'components/*.tsx' 'components/**/*.ts' 'components/**/*.tsx' " +
       "'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts' " +
-      "'lib/engine/*.ts' 'lib/engine/**/*.ts'",
+      "'lib/engine/*.ts' 'lib/engine/**/*.ts' 'lib/ui/*.ts' 'lib/ui/**/*.ts'",
     { encoding: 'utf8', cwd: process.cwd() },
   )
     .trim()

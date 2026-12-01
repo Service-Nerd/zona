@@ -500,7 +500,7 @@ Filed as `POSTRUN-ZONE-TWICE-01` (🧭 Design Board).
 | Ceiling | `hrBandForZoneString`, the session's prescribed zone (§84, `displayZonesForSession`) | Read only |
 | Colour | `getSessionColor(session)` | Read only |
 | Trace read | The dashboard's existing direct, RLS-scoped read of `strava_activities` (the pattern at `DashboardClient.tsx:1358`), extended by **one column** (`raw_payload->hrSamples`) for **one** activity, on open | No new route; the same client that already works on native |
-| Smoothing / onset maths | New pure owner `lib/coaching/zoneTrace.ts` (the prototype's, named) beside `streamAnalysis.ts` | New |
+| Smoothing / onset maths | New pure owner `lib/ui/zoneTrace.ts` (the prototype's, named) beside `streamAnalysis.ts` | New |
 | Card and share | `SessionCompleteCard` (state A gains the trace), `/api/og/session-complete-card` (draws it; resolved hex, as that route already does for every colour) | Both callers of the card, the OG route, `SaveImageButton` unchanged |
 | No HR yet | `HrPendingStatusRow`, `PendingHrCard`, `classifyHrPending` | Unchanged |
 | Logged numbers | The execution summary (planned vs actual) | Moved (below) |

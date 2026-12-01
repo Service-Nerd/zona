@@ -86,7 +86,7 @@ Coach screen previously read `buckets[0]` and `buckets[buckets.length - 1]` and
 discarded the middle, which is why its trend card could state a change and not
 show its shape.
 
-- `lib/coaching/trendSparkline.ts → buildTrendSparkline()` is the single owner of
+- `lib/ui/trendSparkline.ts → buildTrendSparkline()` is the single owner of
   the geometry. Do not plot `buckets` directly.
 - **Buckets are sparse by construction.** `buildHrTrendSeries` skips any month
   below `TREND_SERIES.MIN_RUNS_PER_BUCKET`, so consecutive array entries are

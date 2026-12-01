@@ -14,7 +14,7 @@
 // Zonna terms: zones over pace-only targets, block totals, Warm Slate restraint.
 
 import SessionSilhouette from './SessionSilhouette'
-import { sessionSilhouette } from '@/lib/plan/sessionSilhouette'
+import { sessionSilhouette } from '@/lib/ui/sessionSilhouette'
 import React from 'react'
 import IconButton from '@/components/ui/IconButton'
 import type { SessionStructure } from '@/lib/plan/sessionComposer'

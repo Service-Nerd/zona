@@ -177,7 +177,7 @@ describe('INV-PLAN-WALKRUN-START-PROGRESSION — each arm fires on its own', () 
 
 import { evaluateCheckpoint } from './engine'
 import { planArcSeries } from './weekVolume'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import { readFileSync } from 'node:fs'
 import type { WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 

@@ -31,7 +31,7 @@ import { BRAND } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import ZoneTrace from './ZoneTrace'
-import type { TraceBand, TracePoint } from '@/lib/coaching/zoneTrace'
+import type { TraceBand, TracePoint } from '@/lib/ui/zoneTrace'
 
 export interface SessionCompleteCardProps {
   /** Session type — drives the chip label, zone bar, and completion copy. */

@@ -39,3 +39,5 @@ Risk warning (always, when the route returns it) · receipts card, or with none 
 ## Week ordinal — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 The "W4 of 11" label reads `getCurrentWeekOrdinal` (`lib/plan/weekResolution.ts`), the display position, named apart from the week KEY `week.n`. Same value as before; no prop change.
+
+**Module path (`ADR027-B7-PRESENTATION-OUT`, 2026-12-01).** The engine-directory import this component relied on was repointed, with no behavioural change: the presentation and copy set moved to `lib/ui/` (ADR-027 B7 step 1), because `packages/engine` will be a function of its inputs and a module whose only job is a display string is not part of that. Each moved file's own header already said *"Pure, no I/O"*.

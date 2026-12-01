@@ -19,7 +19,7 @@ interface ZoneTraceProps {
 
 ## Rules
 
-- **One owner of the data and the sentence:** `lib/coaching/zoneTrace.ts` (`buildRunTrace`, `traceSentence`,
+- **One owner of the data and the sentence:** `lib/ui/zoneTrace.ts` (`buildRunTrace`, `traceSentence`,
   §12 Amendment 3). This component only draws; it never decides what the run meant.
 - **Where it appears:** inside `SessionCompleteCard` (post-run, the reopened logged session, the session popup's reflect
   view), fed by `components/dashboard/useRunTrace.ts`; the OG share route draws the same shape with resolved colours

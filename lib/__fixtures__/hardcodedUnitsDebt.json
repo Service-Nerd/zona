@@ -46,7 +46,7 @@
    "code": "`and you need at least ${need} km behind you to get round a ${label}. ` +"
   },
   {
-   "file": "lib/plan/ceremonyLines.ts",
+   "file": "lib/ui/ceremonyLines.ts",
    "code": "lines.push(`Your longest run so far is ${Math.round(longest)} km. Week one starts below it.`)"
   },
   {

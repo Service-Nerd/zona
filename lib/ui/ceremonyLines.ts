@@ -18,7 +18,7 @@
 
 import type { GeneratorInput } from '@/types/plan'
 import { formatDuration } from '@/lib/format'
-import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
+import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 
 /** Weekday names, so a runner reads "Thursday", not "thu". */
 const DAY_LABEL: Record<string, string> = {

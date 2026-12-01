@@ -211,7 +211,7 @@ race is still waiting. ⚠️ The ruling said "a consent screen"; it is built on
 
 ## Week identity — PHASE-ON-TODAY-01 (2026-10-26)
 
-No prop change. The context row's label comes from `weekIdentity(currentWeek)` (`lib/coaching/weekVoice.ts`), not a
+No prop change. The context row's label comes from `weekIdentity(currentWeek)` (`lib/ui/weekVoice.ts`), not a
 local map. `data-week-identity` carries the kind (`race` | `deload` | `taper` | `phase` | `none`); a deload adds
 `data-week-mark="deload"` to the hairline (`--s-recov`) and inks the label. In a deload week the rule coach note is
 `DELOAD_WEEK_NOTE_WITH_STRENGTH` when `strength.sessionsByDate` has a date inside the current week, else

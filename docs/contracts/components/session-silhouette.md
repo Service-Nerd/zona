@@ -17,7 +17,7 @@ interface SessionSilhouetteProps {
 
 ## Rules
 
-- **One owner of the shape:** `lib/plan/sessionSilhouette.ts → sessionSilhouette()`. Width is minutes, height is the
+- **One owner of the shape:** `lib/ui/sessionSilhouette.ts → sessionSilhouette()`. Width is minutes, height is the
   prescribed zone, read from the session MODEL (`composeSession` parts plus the derived steps), never from display text.
   Null (draw nothing) with fewer than two segments.
 - **Where it appears:** under "Session structure" in `SessionSteps`, when the caller passes `silhouetteColour`

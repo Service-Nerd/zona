@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import SessionCompleteCard from './SessionCompleteCard'
-import { buildRunTrace } from '@/lib/coaching/zoneTrace'
+import { buildRunTrace } from '@/lib/ui/zoneTrace'
 
 /**
  * 🔴 SESSION-SCREENS-WOW-01 (Design Board 2026-10-21, location amended) — the Zone Trace REPLACES the card's ZoneBar

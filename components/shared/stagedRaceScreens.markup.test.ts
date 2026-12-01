@@ -8,7 +8,7 @@ import PlanArc from './PlanArc'
 import StagedRaceBlockCard from './StagedRaceBlockCard'
 import { generateStagedRacePlan, stagedDisplay, isCheckpointWeek, stagedRaceOf } from '@/lib/plan/stagedRacePlan'
 import { basePhaseLine, raceBlockTitle, raceBlockLine, checkpointPassedLine, CHECKPOINT_THIS_WEEK_LINE } from '@/lib/plan/checkpointCopy'
-import { phaseDisplayLabel } from '@/lib/coaching/weekVoice'
+import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import type { GeneratorInput } from '@/types/plan'
 
 const START = '2026-10-26'

@@ -6,9 +6,9 @@
 // or a spike and a recovery, which is the part a runner actually reads a trend
 // for. Geometry — including the two honesty rules, elapsed-time spacing and no
 // interpolation across a missing month — belongs to
-// `lib/coaching/trendSparkline.ts` and is unit-tested there.
+// `lib/ui/trendSparkline.ts` and is unit-tested there.
 
-import { sparklinePath, type TrendSparkline as Spark } from '@/lib/coaching/trendSparkline'
+import { sparklinePath, type TrendSparkline as Spark } from '@/lib/ui/trendSparkline'
 
 // Fixed viewBox, rendered at width:100%. The mockup had this inline beside the
 // numbers at ~108px wide; at 375pt that squeezed two 44px metrics and gave six

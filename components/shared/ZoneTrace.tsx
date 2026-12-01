@@ -9,7 +9,7 @@
 // Colour is data here, never a fill on a card (*Type accent, not flood*, the veto sustained on W4). Every colour is a
 // token; the OG share route draws the same shape with resolved values because next/og cannot read CSS variables.
 
-import { thinTrace, type TraceBand, type TracePoint } from '@/lib/coaching/zoneTrace'
+import { thinTrace, type TraceBand, type TracePoint } from '@/lib/ui/zoneTrace'
 
 const VIEW_W = 300
 const PAD = 4

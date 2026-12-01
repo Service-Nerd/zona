@@ -391,7 +391,7 @@ step at peak intent.
 ## T-09 · "Building your plan" narration — `IMG_7180.PNG`
 
 **Verdict:** PARTIAL — ours is better written, theirs is better drawn
-**Evidence:** `components/GeneratingCeremony.tsx` (340 lines) + `lib/plan/ceremonyLines.ts`.
+**Evidence:** `components/GeneratingCeremony.tsx` (340 lines) + `lib/ui/ceremonyLines.ts`.
 Free: 4 lines, 1,800 ms minimum. Paid: 5 lines, 3,600 ms minimum. Lines rotate every 1,800 ms.
 Skeleton card shows the plan's shape; reveal draws phase-by-phase.
 **Ours vs theirs:**

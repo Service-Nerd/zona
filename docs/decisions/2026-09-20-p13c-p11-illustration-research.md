@@ -30,7 +30,7 @@ runner's own:
 | What we have | Where |
 |---|---|
 | `Week.weekly_km` on every week | `types/plan.ts:316` |
-| SVG polyline rendering, already shipped | `components/shared/TrendSparkline.tsx` + `lib/coaching/trendSparkline.ts` |
+| SVG polyline rendering, already shipped | `components/shared/TrendSparkline.tsx` + `lib/ui/trendSparkline.ts` |
 | Deload / race-week / phase marking | `components/shared/PlanArc.tsx` |
 
 ⚠️ **`PlanArc` is NOT this.** It draws equal-height bars showing week *status* (done / current /

@@ -157,7 +157,7 @@ population estimates for your fitness level. Still works — just less personal.
 Free = 4 lines, **1,800 ms minimum**. Paid/trial = 5 lines, **3,600 ms minimum**. Line 1 rotates
 every 1,800 ms. The file's own comment sizes the paid enrichment window at **28–35 s**.
 
-Personalised lines come first (`lib/plan/ceremonyLines.ts`, FIRSTRUN-MOMENTS-01c) and are built
+Personalised lines come first (`lib/ui/ceremonyLines.ts`, FIRSTRUN-MOMENTS-01c) and are built
 from the runner's own answers, with generic copy backfilling. That module carries an explicit
 constraint: *"NO LINE MAY CLAIM ANYTHING THE PLAN DOES NOT DO."*
 

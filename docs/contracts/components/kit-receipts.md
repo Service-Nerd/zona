@@ -29,3 +29,5 @@ interface Props {
 false) · `app/dashboard/UpgradeScreen.tsx` (`receipts`, `inTrial` props, above the feature list) ·
 `app/coach-preview/page.tsx` (`data-harness="kit-caught"`). Data: `DashboardClient` computes `receipts` once for every
 tier, beside `effortRuns`.
+
+**Module path (`ADR027-B7-PRESENTATION-OUT`, 2026-12-01).** The engine-directory import this component relied on was repointed, with no behavioural change: the presentation and copy set moved to `lib/ui/` (ADR-027 B7 step 1), because `packages/engine` will be a function of its inputs and a module whose only job is a display string is not part of that. Each moved file's own header already said *"Pure, no I/O"*.

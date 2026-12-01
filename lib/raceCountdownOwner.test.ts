@@ -14,7 +14,7 @@
 //   app/api/daily-coach-note/route.ts       weeks, round   AI prompt
 //   lib/ai/prompts/sessionReframe.ts  weeks, round   AI prompt (sentence 4 states it)
 //   lib/ai/prompts/weeklyReport.ts    weeks, round   AI prompt
-//   lib/coaching/weekVoice.ts               weeks, round   rule-engine copy, APP AND WEBSITE
+//   lib/ui/weekVoice.ts               weeks, round   rule-engine copy, APP AND WEBSITE
 //   components/strava/StravaPanel.tsx       weeks, round   AI race context
 //
 //   lib/ai/prompts/sessionFeedback.ts weeks, SIGNED  AI prompt
@@ -113,7 +113,7 @@ describe('one owner for time-to-race, over the whole tree', () => {
     // (`sweep-colours.test.sh`). Refuse it here too.
     expect(files.length).toBeGreaterThan(300)
     for (const f of ['app/dashboard/DashboardClient.tsx', 'lib/widget/widgetState.ts',
-                     'lib/coaching/weekVoice.ts', 'components/strava/StravaPanel.tsx']) {
+                     'lib/ui/weekVoice.ts', 'components/strava/StravaPanel.tsx']) {
       expect(files, `${f} must be inside the population`).toContain(f)
     }
   })
@@ -145,7 +145,7 @@ describe('one owner for time-to-race, over the whole tree', () => {
        'const weeksToRace = plan.meta.race_date ? Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))) : null'],
       ['lib/ai/prompts/weeklyReport.ts',
        'const weeksToRace = plan.meta.race_date ? Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))) : null'],
-      ['lib/coaching/weekVoice.ts',
+      ['lib/ui/weekVoice.ts',
        'weeksToRace: Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))),'],
       ['components/strava/StravaPanel.tsx',
        'const weeksToRace = raceDate ? Math.max(0, Math.round((new Date(raceDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24 * 7))) : null'],
@@ -227,7 +227,7 @@ describe('one owner for time-to-race, over the whole tree', () => {
       'app/api/daily-coach-note/route.ts': 'weeksUntilRace(',
       'lib/ai/prompts/sessionReframe.ts': 'weeksUntilRace(',
       'lib/ai/prompts/weeklyReport.ts': 'weeksUntilRace(',
-      'lib/coaching/weekVoice.ts': 'weeksUntilRace(',
+      'lib/ui/weekVoice.ts': 'weeksUntilRace(',
       'components/strava/StravaPanel.tsx': 'weeksUntilRace(',
       // Found only once `scripts/` entered the population.
       'scripts/backfill-generator-input.ts': 'weeksUntilRaceSigned(',

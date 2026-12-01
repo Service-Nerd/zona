@@ -84,7 +84,38 @@ function lsFilesCommands(src: string): string[] {
 
 /** A pathspec naming `lib/plan` or `lib/coaching` — the strangler's SOURCE. */
 const SOURCE = /'lib\/(plan|coaching)\/[^']*'/
-/** A pathspec naming `lib/engine` — its DESTINATION. */
+/** A pathspec naming `lib/engine` — its DESTINATION.
+ *
+ * 🔻 **AND THAT IS ONE DESTINATION OF FOUR, WHICH IS THIS GATE'S DECLARED LIMIT**
+ * (`STRANGLER-DEST-OUT-OF-ENGINE-01`, measured 2026-12-01). ADR-027 B7 step 1 moves code
+ * **out of the engine entirely**, not within it: the AI layer to `lib/ai/`
+ * (`ENGINE-AI-LAYER-01`, `ADR027-B7-PROMPTS-OUT`), persistence to `lib/supabase/` and
+ * presentation to `lib/ui/` (`ADR027-B7-PURITY-PAID`, `ADR027-B7-PRESENTATION-OUT`). This arm
+ * cannot see any of those, so the shrinkage it exists to prevent happened again on 2026-12-01
+ * while it stayed green.
+ *
+ * 📐 **WHAT IT COST, MEASURED:** `lib/hardcodedUnits.test.ts` globs
+ * `app/ components/ lib/plan/ lib/coaching/ lib/engine/` and **not `lib/ui/`**, so six
+ * runner-facing copy modules left the units sweep. **One** was caught, because one carries a
+ * registered debt site and that file's *"every registered site still exists"* arm fired. **The
+ * other five left in silence.** That arm's own header already said it is *"the only thing
+ * standing between this gate and silent shrinkage, and it can only see the moves that happen to
+ * carry registered debt"* — written during an earlier brick, about this exact recurrence.
+ *
+ * 🔑 **WHY THE OBVIOUS WIDENING IS WRONG AND WAS MEASURED BEFORE BEING REJECTED.** Requiring
+ * `lib/ui/` of every sweep that globs the SOURCE fires on **5** files
+ * (`determinism`, `coachNotes`, `longRunAccess`, `taperDepth`, `prescribedFieldsRendered`), and
+ * **four of those are correctly engine-only**: `determinism` asks whether the ENGINE reads a
+ * clock, and `lib/ui/` is not the engine. A guard that fires on correct code gets switched off,
+ * which this repo has recorded four times as equivalent to having no guard.
+ *
+ * 📐 The other candidate population — *a sweep that globs `app/` is runner-facing, so it must see
+ * `lib/ui/`* — fires on **9** files, and each needs its own judgement about whether a non-component
+ * helper directory belongs in a markup or spacing sweep. **That is nine decisions, not a regex**,
+ * and it is filed as `STRANGLER-DEST-OUT-OF-ENGINE-01` rather than guessed at here.
+ *
+ * ⚠️ This limit is stated with **six live examples** behind it, not as a precaution: a declared
+ * limit with no live instance is the dangerous kind, and this one has already been paid twice. */
 const DEST = /'lib\/engine\/[^']*'/
 /** No pathspec at all, or a bare directory like `lib`: the whole tree, which follows the code itself.
  *  ⚠️ `lib` may be followed by a quote or a comma, not only whitespace — `git ls-files app components
