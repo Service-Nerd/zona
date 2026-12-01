@@ -6,6 +6,69 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B4U-QUALITY-PLACE — the last seam, and four gates that were wrong in four different ways
+
+2026-12-01. `buildWeekSessions` was 1,250 lines on 29 November. It is **153** now, and the body is
+ten statements: seven L3 calls in a row. This brick moved the last real seam out of it — the week's
+quality session, 271 lines of §36, §18, §21, §22 and §8.
+
+**Dev.** The seam went last for a structural reason, not because it was hardest: it **mutates**
+`sessions` and `used`, where every earlier candidate either returned a value or wrote nothing. A
+pure transform can be lifted and diffed. A mutation has to be lifted *with* the state it writes, and
+the only honest proof is that the whole plan comes out the same.
+
+So the evidence is three layers, and the middle one is the interesting failure. `verify:parity` said
+IDENTICAL over 6,210 cases. That is a real result and it is **structurally blind here**: the parity
+grid sets neither `day_budgets` nor `max_weekday_mins`, so the day-budget swap inside the moved code
+is unreachable on every single one of its rows. B4d hit the same wall a few bricks ago. I wrote a
+throwaway probe with budgets set: identical over 8,640 cases, 6,480 of them carrying budgets.
+
+**And then the thing I nearly let slide.** "6,480 cases carrying budgets" is not "the branch ran".
+I instrumented it: the gate was entered 36,288 times, the swap fired 24,192. Varying an axis is not
+reaching the interaction, and a probe that merely *could* reach a branch proves nothing about
+whether it did.
+
+**The honest bit — four gates, four different ways of being wrong, all in one brick.**
+
+The L3 boundary gate **passed and should not have**. Its population comes from `git ls-files`, which
+is deliberate (a directory listing would include scratch probes). My two new modules were
+untracked, so the gate that exists to police exactly this import was blind to both of them. I
+staged the files and it fired immediately, correctly, on a path that genuinely needed a decision.
+*Stage before you verify* — I have written that down before and paid for it again.
+
+Its allow-list carried a comment reading **"TYPE-ONLY by INTENT"** on the catalogue module. That is
+now false: the new seam imports four values from it. The right answer was not to route around the
+comment but to delete it, because choosing a session from the catalogue is precisely this layer's
+job and it must use the catalogue's own selector rather than copy the eligibility rules next to it.
+A false record is worse than no record — it reads as a considered decision.
+
+`check:unused`, the ratchet I added two days ago, caught **nine** declarations the move orphaned and
+refused the build. Deleted, not re-baselined. It also **refused to run a census at all** while a
+type error stood, rather than reporting one for a tree that does not compile. Both arms earning
+their keep one brick after shipping.
+
+And `tsc` rejected a test file that `vitest` had just run green. I imported a type from the wrong
+module; a type-only import erases at runtime, so all six arms passed on a file that does not
+compile. A green test run on a file the compiler rejects is not a green run.
+
+**AI-building.** The most useful thing I did was a mutation that *stayed green*. I had claimed six
+falsifications in the test header. Five fired. The sixth — removing a used-day check from the
+day-budget filter — changed nothing, and my first instinct was to go find a fixture that would make
+it fire. The right move was to work out **why**: when that code runs, the used-day list holds
+exactly one day, the long run's, and the spacing filter on the same line already excludes it. The
+condition is belt-and-braces today. So the header now says that, with the reason, instead of
+claiming a falsification I did not get.
+
+One earlier attempt at that arm was worse and is worth naming: I mutated a config constant that the
+*test* also reads, so the mutation moved both sides and only the vacuity guard fired. A checker
+sharing the producer's assumption, in a check I had written ten minutes earlier.
+
+**Product.** Nothing a runner sees changed, and that is the whole point of a strangler brick. What
+changed is that the week's hardest coaching decision now lives in a 421-line file with a name,
+instead of inside a 1,250-line function nobody could hold in their head.
+
+---
+
 ## MOVE-ANY-FREE-DAY-01 — the field was called "days I cannot train" and it meant "days I don't run"
 
 2026-11-30. Founder: *"I can't move to a day I don't run on. That's stupid."*

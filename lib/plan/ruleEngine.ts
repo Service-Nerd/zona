@@ -42,7 +42,7 @@ import { sessionFloorsFor } from './sessionFloors'
 // `isDayAfterLongRun`, `neuromuscularNote`, `neuromuscularLabel`) — nothing in the toolchain
 // catches an unused import here (`noUnusedLocals` is off and there is no reachable eslint
 // config), which is the trap `boundary.test.ts` records for `@/lib/format`. Code review found it.
-import { hasHillRestrictingInjury, weekHasNeuromuscular } from './neuromuscular'
+import { weekHasNeuromuscular } from './neuromuscular'
 import { type ZoneTargets } from './zones'
 import { buildHRZonesWithFallback } from './hrZones'
 import { mastersCadenceApplies } from './mastersCadence'
@@ -50,12 +50,12 @@ import { isEffortGovernedRow } from './hrBand'
 import { effectiveStartKm } from './startVolume'
 import { weeksBetweenLocal } from './length'
 import { enforcePrepTime, enforceDaysAvailable, validateInputFields, coherentGoal, type PrepTimeAwareInput, type PrepTimeResult, type DaysAvailableResult } from './inputs'
-import { normaliseDays, dayGap, canHoldSpacedQuality, firstAvailableDay, DAY_ORDER } from './days'
+import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from './days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { bandForAnchors, anchorsForQualityPrescription, type AnchorBand, type BandRunner } from './anchorBand'
 import { isLongRun, isShakeout, classifyStimulus, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from './sessionRole'
-import { isV2Structure, StructureV2Schema, goalPaceShapeWord, PACE_ANCHORS, type PaceAnchor, workAnchorOf } from './sessionStructureV2'
+import { isV2Structure, StructureV2Schema, goalPaceShapeWord, type PaceAnchor, workAnchorOf } from './sessionStructureV2'
 import { durationForMainSet, segmentPricedDistance, meetsQualityFloor } from './sessionFormat'
 import { resolveMainSet, type PaceAnchorMap } from './resolveMainSet'
 import { computeDeloadWeeks, shortOpeningBlockWeeks } from './deloadCadence'
@@ -64,9 +64,15 @@ import { catalogueRowFor } from './catalogueLink'
 import { plannedFoundationWeeks } from './foundationBlock'
 import type { GeneratorPhase } from '@/types/plan'
 import {
-  V1_SESSION_CATALOGUE, selectCatalogueSession, requiredPaceAnchors, ultraFuellingCadenceMins, rowFitsLevel, isRepStructured,
-  type SessionCatalogueRow, type CatalogueCategory,
+  V1_SESSION_CATALOGUE, requiredPaceAnchors, ultraFuellingCadenceMins,
+  type SessionCatalogueRow,
 } from './sessionCatalogueData'
+// ADR-027 B4u - the three row-anchor predicates, moved beside the quality seam that needs them.
+// Imported back rather than copied: one body each, 5 / 1 / 1 call sites left in this file
+// (comment-free; this line first said 13 / 4 / 2, which were raw grep occurrences).
+import { resolveAnchorPace, hasMixedWorkAnchors, hasCvAnchoredWork } from '@/lib/engine/planner/qualityAnchors'
+// ADR-027 B4u - the week's quality session(s). The last real seam out of `buildWeekSessions`.
+import { placeQuality } from '@/lib/engine/planner/qualityPlace'
 
 // ─── Internal types ───────────────────────────────────────────────────────────
 
@@ -123,7 +129,7 @@ import { longRunOf, longRunSessionOf, computeLongRunHrs } from '@/lib/engine/pla
 import { applyTaperLongRunCap, applyLongRunStepBacks, applyLongRunProgressionCap, applyV4LongRunRepeatCeiling, applyLongRunCap } from '@/lib/engine/planner/longRunCaps'
 // B4s — §5/§93/§97's quality-category rotation. A SHARED owner, not an export from a seam: the
 // volume seam, the quality seam and one site outside both all call into it.
-import { preferredQualityCategory, buildRotationCategories } from '@/lib/engine/planner/qualityCategory'
+import { buildRotationCategories } from '@/lib/engine/planner/qualityCategory'
 // ADR-027 B4i — §6 Am. 2's delivered-taper re-anchor. Call site unchanged.
 import { applyTaperDeliveredDepth } from '@/lib/engine/planner/taperDepth'
 // B4j — the last two post-passes with no private dependencies.
@@ -545,52 +551,6 @@ export function hmGoalAnchorWithheld(
   return resolveAnchorPace('HM', pace, goalPaceMinPerKm) == null
 }
 
-function resolveAnchorPace(
-  anchor: PaceAnchor, pace: PaceGuide, goalPaceMinPerKm: number | null,
-): number | null {
-  switch (anchor) {
-    case 'E':    return pace.minPerKmEasy
-    case 'T':    return pace.minPerKmQuality
-    case 'CV':   return pace.minPerKmCV
-    case 'I':    return pace.minPerKmInterval
-    // §120 Amendment 2 — past the reachability line the goal is not a pace this plan prescribes.
-    case 'goal': return pace.goalWithheld ? null : goalPaceMinPerKm
-    // §24b — null for a structurally-beginner runner, who is prescribed no pace
-    // segments. That is a legitimate "this runner has no such pace", not a gap:
-    // the selector's anchor gate keeps rows needing them out of their pool.
-    case 'M':    return pace.minPerKmMarathon
-    case 'HM': {
-      // Finish goal, or a plan that is not a half: unchanged — the runner's
-      // current half-marathon pace, as it has always been.
-      if (goalPaceMinPerKm == null) return pace.minPerKmHM
-      // §120 Amendment 1 — bounded. Past CV this stops being race rehearsal and
-      // becomes threshold-or-harder work at a volume authored for race pace.
-      // Withheld rather than capped: a session named "HM-pace reps" run at a
-      // pace that is NOT the runner's HM goal is the header defect this whole
-      // item exists to fix, and renaming it honestly stops it being
-      // race-specific, which is withholding with extra steps.
-      //
-      // §120 Amendment 2 (2026-10-27) — for a BENCHMARKED runner the bound is the one reachability line for every
-      // distance (`goalPaceReach`, carried as `pace.goalWithheld`): CV sits a fixed +5.1% of HM race pace, and on 2,832
-      // benchmarked HM time-target inputs the two disagreed on 0.
-      if (pace.goalWithheld) return null
-      // 🔴 THE CV COMPARISON STAYS FOR A RUNNER WITH NO BENCHMARK, and the first cut of Am. 2 removed it. §120 Am. 1 also
-      // withheld the row for unbenchmarked runners, against their fitness-level (`buildFallbackPace`) CV, and the new
-      // line deliberately does not gate an estimate (chair, binding: unbenchmarked plans unchanged). Removing this
-      // gave 125 of 5,925 sampled unbenchmarked HM plans goal-pace reps back. The gate measured before the swap
-      // counted benchmarked inputs only, which is why it did not see them.
-      if (pace.source === 'fitness_level' && pace.minPerKmCV != null) {
-        const cvFloor = pace.minPerKmCV * (1 - GENERATION_CONFIG.RACE_PACE_ANCHOR_MAX_OVER_CV_PCT / 100)
-        if (goalPaceMinPerKm < cvFloor) return null
-      }
-      // §120 — "HM pace" on a time-target plan means the pace of the race the
-      // runner is training for, as `T` has since 2026-09-03 and as the sibling
-      // `mp_blocks` / `tenk_pace_intervals` rows are already anchored `goal`.
-      return goalPaceMinPerKm
-    }
-    default:     return null   // R/race_5K/race_3K: no numeric pace resolved here today
-  }
-}
 
 // SC-08 vo2max, generalised 2026-09-03 — per-rep minutes of a v2 step,
 // resolved against this runner's pace for distance reps (via the step's own
@@ -629,76 +589,7 @@ function v2StepMinutes(
 // rather than hardcoding I-pace for every category (the bug this generalises
 // away — a threshold session's estimated distance was inflated by using
 // VO2max pace to convert its minutes).
-/**
- * §85 — does this row's rep run at MORE THAN ONE work pace?
- *
- * True only for over-unders today. Two consequences follow, and both are the
- * difference between a coherent session and a broken one:
- *
- *  1. The displayed pace band must be the rep's time-weighted MEAN, not the
- *     category's single band. A header reading plain T on a session half of
- *     whose work is above T understates it, and `INV-PLAN-OVER-UNDER-MEAN-NEAR-
- *     THRESHOLD` fails it — which is how this gap was found, after the ruling
- *     had already assumed the mean was displayed.
- *  2. It must be EXCLUDED from §22's goal-pace-week override. That override
- *     rewrites T-anchored work to goal pace; applied here it rewrites one half
- *     of an alternation and leaves the other, so the "over" can land SLOWER
- *     than the "under". The session is defined by the RELATIONSHIP between its
- *     two paces — substituting one is not a re-pacing, it is a different
- *     session wearing the name. Same reasoning that excluded effort-governed
- *     rows from `useGoalPace` (§40b veto, earlier the same day).
- */
-function hasMixedWorkAnchors(row: SessionCatalogueRow | null | undefined): boolean {
-  if (!row || !isV2Structure(row.main_set_structure)) return false
-  const parsed = StructureV2Schema.safeParse(row.main_set_structure)
-  if (!parsed.success) return false
-  const anchors = new Set(
-    parsed.data.blocks.flatMap(b => b.steps)
-      .filter(st => st.role === 'work' && st.target.kind === 'pace')
-      .map(st => (st.target as { anchor: string }).anchor)
-      // EASY-ANCHORED WORK IS A RAMP, NOT A SECOND WORK PACE. Without this,
-      // `progressive_tempo` counts as mixed — its first third is authored
-      // `work @ E` — and a first pass duly excluded it from §22's goal-pace
-      // override, breaking INV-PLAN-RACE-SPECIFIC-EXPOSURE across 74 tests.
-      // The property that matters is two distinct WORKING intensities, which
-      // is what an alternation has and a progression does not.
-      .filter(a => a !== 'E'),
-  )
-  return anchors.size > 1
-}
 
-/**
- * §85 Amendment (RACE-ANCHOR-CV-OVERRIDE-01) — IS EVERY WORKING STEP ANCHORED AT CV?
- *
- * The FIFTH exemption from §22's goal-pace override, on the identical reasoning as
- * the four that exist (VO2max, effort-governed §40b, mixed-anchor §85,
- * §5-displaced): a row authored at CV is authored at CV *because CV is the point*.
- * §22 repainting it at goal pace produces a session whose header says one pace and
- * whose work step means another, which is the §19 label-integrity defect
- * `INV-PLAN-HEADER-PACE-MATCHES-WORK` exists to catch — it fired **3,232** times,
- * every one a CV row.
- *
- * ⚠️ BOTH HALVES OR NEITHER. The previous attempt removed the override and left the
- * per-week check, which then correctly went red on 100 tests. All four ratified
- * exemptions do both, and so does this one.
- *
- * ⚠️ Mirrors `hasMixedWorkAnchors` deliberately, including its `'E'` filter: an
- * easy-anchored step is a RAMP, not a second working pace, and excluding
- * `progressive_tempo` on that basis once broke §22 across 74 tests.
- */
-function hasCvAnchoredWork(row: SessionCatalogueRow | null | undefined): boolean {
-  if (!row || !isV2Structure(row.main_set_structure)) return false
-  const parsed = StructureV2Schema.safeParse(row.main_set_structure)
-  if (!parsed.success) return false
-  const anchors = new Set(
-    parsed.data.blocks.flatMap(b => b.steps)
-      .filter(st => st.role === 'work' && st.target.kind === 'pace')
-      .map(st => (st.target as { anchor: string }).anchor)
-      .filter(a => a !== 'E'),
-  )
-  // `Array.from`, not a spread — CLAUDE.md's documented gotcha, which I hit here.
-  return anchors.size > 0 && Array.from(anchors).every(a => a === 'CV')
-}
 
 function pacedRepPlan(
   row: SessionCatalogueRow | null,
@@ -2123,276 +2014,23 @@ function buildWeekSessions(
   })
 
   // ── 2. Quality session(s) ─────────────────────────────────────────────────
-  // Catalogue-driven (spec 3.9). Selection deterministic per (weekN, slotIndex).
-  // Falls back to inline label when no catalogue row matches (e.g. 5K/10K taper).
-  // Spacing reads from MIN_HOURS_BETWEEN_QUALITY_AND_LONG (spec 3.11).
-  const minDaysBetweenQualLong = Math.ceil(GENERATION_CONFIG.MIN_HOURS_BETWEEN_QUALITY_AND_LONG / 24)
-  const minDaysBetweenQualities = Math.ceil(GENERATION_CONFIG.MIN_HOURS_BETWEEN_QUALITY / 24)
-
-  if (includeQuality && used.length < daysAvailable) {
-    const qualKm = Math.max(roundDistance(qualKmPrimary), minDist.quality)
-    // CoachingPrinciples §36 — alternate taper category by index so consecutive
-    // taper weeks vary their stimulus. Even idx → threshold (default), odd idx
-    // → race_specific (sharpener). Race week itself has no quality (§26).
-    const isTimeTarget = input.goal === 'time_target'
-    // CAT-ROW-ELIGIBILITY-01 — the pace anchors THIS runner actually has, computed
-    // once per week and handed to every row-picking path below. Built from the
-    // single owner of anchor pricing (`resolveAnchorPace`) so the gate and the
-    // sizing can never disagree about whether a pace exists — a checker that
-    // reads a different source from the producer is this repo's own recorded
-    // silent-failure class.
-    const goalPaceMins = goalPace ? paceStrToMins(goalPace) : null
-    const resolvableAnchors: ReadonlySet<string> = new Set(
-      PACE_ANCHORS.filter(a => resolveAnchorPace(a, pace, goalPaceMins) != null),
-    )
-
-    // §120 Amendment 2 — a withheld goal leaves no race_specific row to prefer; selecting as a finish-goal plan avoids
-    // a fall-through on every peak slot.
-    let preferredCategory = preferredQualityCategory(
-      phase, distKey, isTimeTarget && !pace.goalWithheld, buildRotationIndex, vo2MustOpenBuild, peakRotationIndex,
-      peakWeeksTotal, vo2BuildSlotIndex, intensityReentryActive)
-    let taperForceSharpener = false
-    // CD-2 / §36 — goal-pace sharpening in the taper is a time-target tool; a
-    // finish-goal taper stays on threshold (§80). Without the goal-gate, a
-    // finish runner's odd taper weeks were named "Goal-pace sharpener" over
-    // generic threshold pace (§19 violation).
-    // §120 Amendment 2 — past the reachability line the sharpener is goal-paced work the plan does not prescribe, so the
-    // taper is a finish-goal taper (§80: threshold, rotated). Forcing `race_specific` here with every goal row withheld
-    // fell back to the SAME threshold row each odd week: INV-PLAN-TAPER-VARIETY +348 on the cohort sample.
-    if (phase === 'taper' && isTimeTarget && !pace.goalWithheld) {
-      const taperPhase2 = phases.find(p => p.name === 'taper')!
-      const taperIdx2 = weekN - taperPhase2.start_week
-
-      // SC-04 (2026-08-20) — alternation needs at least two sessions to
-      // alternate between. A 5K/10K taper is ~10 days: two weeks, one of which
-      // is race week (no quality, §26). That leaves exactly ONE quality session,
-      // at index 0 — even — which the alternation gives to threshold. The plan
-      // then carries NO race-specific taper work at all, against §5's ladder
-      // (taper = 70% specific) and §22.
-      //
-      // It didn't show before SC-04 only because no threshold row was eligible
-      // for 5K/10K, so the selector's silent fallback handed the slot to the
-      // sharpener anyway. Making threshold reachable removed the accident and
-      // exposed the rule underneath. Restores documented intent — not a new
-      // coaching decision, and deliberately scoped so multi-week tapers keep
-      // their existing parity untouched.
-      const taperQualityWeeks = (totalWeeks - 1) - taperPhase2.start_week + 1
-      const soleTaperQualityWeek = taperQualityWeeks <= 1
-
-      if (soleTaperQualityWeek || taperIdx2 % 2 === 1) {
-        preferredCategory = 'race_specific'
-        taperForceSharpener = true
-      }
-    }
-
-    // §18 Am.2 — the preference lists assume a weekend long run, so a day too close to
-    // the long run is excluded HERE rather than chosen and then dropped by the spacing
-    // check below (which removed the week's only quality when the long run sat on a
-    // weekday: with a Thursday long run, Wednesday was picked and rejected).
-    const tooCloseToLong = DAY_ORDER.filter(d => dayGap(d, longDay) < minDaysBetweenQualLong)
-    let qualDay = firstAvailableDay(['wed', 'thu', 'tue'], blocked, [...used.filter(d => dayGap(d, 'wed') < 2), ...tooCloseToLong])
-      ?? firstAvailableDay(['wed', 'thu', 'tue', 'mon', 'fri'], blocked, [...used, ...tooCloseToLong])
-
-    // UX-WIZARD-01 Stage B — DAY-IDENTITY-AWARE PLACEMENT. With per-day budgets,
-    // the structured session belongs on the weekday with the most room, so it
-    // lands where its budget holds it instead of overrunning a tight day (the
-    // §81 exemption then rarely needs to fire). Gated on `day_budgets`, so a
-    // plan without them keeps the selection above exactly (verify:parity
-    // IDENTICAL). Only swaps to a day that is itself eligible — unblocked,
-    // unused, and correctly spaced from the long run (§6/§8/§18) — so it can
-    // never place quality adjacent to the long run or drop it.
-    if (input.day_budgets && qualDay) {
-      const wd = (d: Day) => d as 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
-      const budgetOf = (d: Day) => input.day_budgets?.[wd(d)] ?? input.max_weekday_mins ?? Infinity
-      const PREF: Day[] = ['wed', 'thu', 'tue', 'mon', 'fri']
-      const eligible = PREF.filter(d =>
-        !blocked.has(d) && !used.includes(d) && dayGap(d, longDay) >= minDaysBetweenQualLong)
-      // Most room first; ties keep the deterministic preference order.
-      eligible.sort((a, b) => (budgetOf(b) - budgetOf(a)) || (PREF.indexOf(a) - PREF.indexOf(b)))
-      if (eligible.length > 0 && budgetOf(eligible[0]) > budgetOf(qualDay)) qualDay = eligible[0]
-    }
-
-    // CoachingPrinciples §21 — knee/ITB/Achilles/shin/calf/plantar history
-    // excludes hill sessions. §21's peak reintroduction is gated on "a successful
-    // symptom-free build" that is NOT YET WIRED, so until it is, the exclusion
-    // holds in EVERY phase — not just base/build. The old phase scope left peak
-    // ungated; it stayed safe only because the stateless selector never happened
-    // to pick hill_reps in peak, which the least-used rotation (CAT-ULTRA-THIN-01)
-    // no longer guarantees. Restores documented §21 intent.
-    // §21 — one owner for this predicate (see `neuromuscular.ts`). It was
-    // written out here, again in `invariants.ts`, and a third copy was about to
-    // be added for §28 Am.1's hill strides — which is how the hill-stride
-    // defect reached production.
-    const excludeHillSessions = hasHillRestrictingInjury(input.injury_history)
-
-    // CoachingPrinciples §22 — race-specific exposure for time-targeted goals.
-    // From the half-week onwards (inclusive — R2/H-02), prescribe quality at
-    // goal pace and rename to "{distKey}-pace intervals". VO2max sessions are
-    // exempt — true I-pace physiology is preserved at the top of peak.
-    const isSecondHalf = weekN >= Math.ceil(totalWeeks / 2)
-    const goalPaceWeek = !!goalPace && !pace.goalWithheld
-      && input.goal === 'time_target'
-      && isSecondHalf
-      && (phase === 'build' || phase === 'peak')
-    // §22 Amendment 3 (GOALPACE-5K-01, Coaching Board 2026-10-23) — on a goal-paced week, 5K plans
-    // at every level and 10K BEGINNERS take rep-shaped work. The override is shape-blind: it prices
-    // whatever row was picked at goal pace, so a continuous tempo became 20-21 minutes continuous at
-    // 5K goal pace (a time trial, weekly). VO2max rows are exempt from the override and already reps.
-    const goalPaceRepsOnly = goalPaceWeek
-      && (distKey === '5K' || (distKey === '10K' && intensityFitness === 'beginner'))
-    // The rep-only pool is offered FIRST rather than swapped in afterwards: the selector records each
-    // pick in `rowUsage`, `rowLast` and §53's `poolSizes`, so a discarded first pick would skew the
-    // rotation and the pigeonhole arm. Falls back to the full pool only if no rep row is eligible.
-    // Only rep rows that CAN carry goal pace: `makeQualitySession` refuses the override on a mixed-anchor
-    // (§85) or CV-anchored row, so offering one here lost the week's race-pace work (measured: 18 sweep
-    // plans fell to 0% race-pace share). VO2max rows stay: they are exempt from §22 by design.
-    // `goal_week_only` rows (the beginner reps) are offered only on a goal-paced week or in the taper.
-    const weekCatalogue = (goalPaceWeek || phase === 'taper') ? catalogue : catalogue.filter(r => !r.goal_week_only)
-    const repCatalogue = weekCatalogue.filter(r => isRepStructured(r)
-      && (r.category === 'vo2max' || (!hasMixedWorkAnchors(r) && !hasCvAnchoredWork(r))))
-    const qualityPool = (eligibleIn: SessionCatalogueRow[]) => goalPaceRepsOnly
-      && eligibleIn.some(r => isRepStructured(r) && r.phase_eligibility.includes(phase)
-        && r.distance_eligibility.includes(distKey) && rowFitsLevel(r, intensityFitness)
-        && (tier !== 'free' || r.is_free_tier) && requiredPaceAnchors(r).every(a => resolvableAnchors.has(a)))
-      ? repCatalogue : weekCatalogue
-
-    if (qualDay && dayGap(qualDay, longDay) >= minDaysBetweenQualLong) {
-      // Taper alternation: prefer goal_pace_sharpener directly on odd taper
-      // indices so the selector's deterministic mod doesn't accidentally
-      // re-pick the threshold row (CoachingPrinciples §36).
-      let cat1: SessionCatalogueRow | null
-      if (taperForceSharpener) {
-        // SC-05 / CD-18 — MOST SPECIFIC ROW WINS. `goal_pace_sharpener` is the
-        // all-distance generic; where a distance actually has its own race-pace
-        // session eligible in taper (10K, via tenk_pace_intervals), that is the
-        // more specific prescription and should be preferred. Ranking by the
-        // size of `distance_eligibility` rather than by id keeps this true for
-        // any future distance-specific row without another special case.
-        const taperRaceRows = catalogue
-          .filter(r => r.category === 'race_specific'
-            && r.phase_eligibility.includes('taper')
-            && r.distance_eligibility.includes(distKey)
-            && (tier !== 'free' || r.is_free_tier)
-            // CAT-ROW-ELIGIBILITY-01 — this path picks a row DIRECTLY rather than
-            // through selectCatalogueSession, so it needs the anchor gate applied
-            // explicitly or it re-opens the hole one line below the fix.
-            && requiredPaceAnchors(r).every(a => resolvableAnchors.has(a)))
-          .sort((a, b) => a.distance_eligibility.length - b.distance_eligibility.length)
-        // GOALPACE-5K-01 — this path skipped the fitness test, so a 5K/10K beginner reached the
-        // intermediate-only `goal_pace_sharpener`. A row that FITS the runner wins; only where the catalogue
-        // has none at this distance (HM and above for a beginner, measured) does the old pick stand, so a
-        // beginner there keeps goal-pace work in the taper rather than repeating a tempo (§36). That gap is
-        // filed for the board (BEGINNER-TAPER-RACE-ROW-01); INV-PLAN-CATALOGUE-ELIGIBLE derives the same
-        // condition from the catalogue and allows exactly it.
-        const fittingTaperRows = taperRaceRows.filter(r => rowFitsLevel(r, intensityFitness))
-        const raceSpecificTaperRows = fittingTaperRows.length > 0 ? fittingTaperRows : taperRaceRows
-
-        // §53 reads `quality_pool_sizes` per pick; this direct pick recorded none, so a one-row
-        // taper pool looked like free choice (GOALPACE-5K-01: the beginner reps row's 4th use).
-        if (raceSpecificTaperRows.length > 0) poolSink?.push(raceSpecificTaperRows.length)
-        cat1 = raceSpecificTaperRows[0] ?? selectCatalogueSession({
-          catalogue, phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
-          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
-          resolvableAnchors,
-        })
-      } else {
-        cat1 = selectCatalogueSession({
-          catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
-          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
-          resolvableAnchors,
-        })
-      }
-      if (process.env.DEBUG_ROT) console.error(`      cat1 -> ${cat1?.id}:${cat1?.category} (pref=${preferredCategory})`)
-      sessions[qualDay] = makeQualitySession({
-        weekN, day: qualDay, distKm: qualKm, metric, zones, pace,
-        qualityFloorKm: minDist.quality,
-        catalogueRow: cat1, phase, fitness: intensityFitness, isDeload, goalPace,
-        goalPaceWeek, distLabel: distKey, cueCtx, raceDistanceKm: input.race_distance_km,
-      })
-      used.push(qualDay)
-
-      // Second quality (peak experienced or per TAPER_QUALITY_PER_WEEK if >1).
-      //
-      // §8 / CD-20 — the week must be long enough to carry it. Below
-      // MIN_TRAINING_DAYS_FOR_SECOND_QUALITY the week cannot hold two quality
-      // sessions without breaking §9's long-vs-easy ratio or losing ~8% of its
-      // own volume out of the easy run. See the config comment for the
-      // arithmetic. This is the rule the hardcoded candidate-day list below was
-      // enforcing by accident.
-      const weekCanCarrySecondQuality =
-        daysAvailable >= GENERATION_CONFIG.MIN_TRAINING_DAYS_FOR_SECOND_QUALITY
-
-      if (qualityCountInPeak > 1 && weekCanCarrySecondQuality && used.length < daysAvailable) {
-        // SC-01 — two defects fixed here; the 48-hour spacing doctrine was fine.
-        //
-        // (1) 'fri' was never a candidate, though the FIRST quality session's
-        //     fallback above considers all five weekdays. For the common shape
-        //     — long run Sunday, first quality Wednesday — Friday is the ONLY
-        //     day satisfying both gaps, so the session was dropped for a
-        //     constraint that did not exist.
-        // (2) The old code took the first FREE day and THEN tested spacing, so
-        //     a failing candidate ended the search instead of advancing. Even
-        //     within ['tue','thu','mon'] only the first free day was ever really
-        //     considered.
-        //
-        // Spacing now filters the candidates and the first survivor wins;
-        // preference order is otherwise unchanged.
-        const qual2Day = firstAvailableDay(
-          (['tue', 'thu', 'mon', 'fri', 'wed'] as Day[]).filter(d =>
-            dayGap(d, longDay) >= minDaysBetweenQualLong
-            && dayGap(d, qualDay) >= minDaysBetweenQualities
-          ),
-          blocked, used,
-        )
-        if (qual2Day) {
-          // Second slot prefers a different category for variety: vo2max if first was threshold and vice versa.
-          //
-          // §93 — the map must be EXHAUSTIVE, and it was not. The final
-          // `: preferredCategory` fallback returned the primary's own category
-          // unchanged for `race_specific` / `ultra_specific`, so a week whose
-          // primary was race-pace filled BOTH slots from the same category —
-          // and, since 10K owns exactly one `race_specific` row
-          // (`tenk_pace_intervals`), with the literally identical session twice
-          // in one week. Latent while only HM reached a race-specific primary;
-          // live the moment §93 gave 10K peak one. A race-pace primary pairs
-          // with threshold: pairing it with a second specific session is both
-          // duplicative and more goal-pace intensity than one week should carry.
-          const altCategory: CatalogueCategory = preferredCategory === 'threshold' ? 'vo2max'
-            : preferredCategory === 'vo2max' ? 'threshold'
-            : preferredCategory === 'race_specific' ? 'threshold'
-            : preferredCategory === 'ultra_specific' ? 'threshold'
-            : preferredCategory
-          // §79 (2026-09-02, Coaching Board) — select on the INTENSITY level, as
-          // the primary slot above already does. This slot read the STRUCTURAL
-          // level, and the catalogue filters rows by
-          // `FITNESS_RANK[row.fitness_level_min] <= userRank`: 0 of 14 quality
-          // rows are eligible at `beginner`, so a returning runner (structural
-          // beginner, intensity intermediate) could never fill their second
-          // quality slot — measured at 0 of 6 build/peak weeks — despite
-          // QUALITY_SESSIONS_PER_WEEK_MAX allowing 2. The allowance and the
-          // catalogue filter disagreed; the allowance is right.
-          const cat2 = selectCatalogueSession({
-            catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 1, preferredCategory: altCategory,
-            weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
-            resolvableAnchors,
-          })
-          const secondaryFraction = GENERATION_CONFIG.SECONDARY_QUALITY_PCT_OF_PRIMARY / 100
-          // SC-10 — size the second (softer) slot off the UNCAPPED base, never the
-          // vo2max-capped primary, so a capped primary doesn't shrink a threshold
-          // second session.
-          sessions[qual2Day] = makeQualitySession({
-            weekN, day: qual2Day,
-            distKm: Math.max(roundDistance(qualKmPerSession * secondaryFraction), minDist.secondary_quality),
-            qualityFloorKm: minDist.secondary_quality,
-            metric, zones, pace,
-            catalogueRow: cat2, phase, fitness: intensityFitness, isDeload, goalPace,
-            goalPaceWeek, distLabel: distKey, cueCtx, raceDistanceKm: input.race_distance_km,
-          })
-          used.push(qual2Day)
-        }
-      }
-    }
-  }
+  // §36/§80/§120, §18 Am. 2's day, §21's hill exclusion, §22's goal-paced week and §8/CD-20's
+  // second session, in `planner/qualityPlace.ts` (ADR-027 B4u). The LAST real seam out of this
+  // function. It writes `sessions` and `used`, which is why it was the last to move.
+  //
+  // `goalPaceMins` is parsed HERE rather than inside the seam: `paceStrToMins` is private to this
+  // file with seven other call sites, and `paceParse.ts` declares itself the single owner of
+  // "pace string → minutes", so giving L3 its own parser would have put a third copy in the tree.
+  placeQuality({
+    sessions, used, weekN, phase, phases, isDeload, weeklyKm, totalWeeks, input, zones, pace,
+    metric, tier, catalogue, distKey, goalPace,
+    goalPaceMins: goalPace ? paceStrToMins(goalPace) : null,
+    intensityFitness, blocked, daysAvailable, includeQuality, qualityCountInPeak,
+    qualKmPrimary, qualKmPerSession, peakWeeksTotal, minDist, longDay,
+    buildRotationIndex, peakRotationIndex, vo2BuildSlotIndex, vo2MustOpenBuild,
+    intensityReentryActive, excludeHighTissueStress, cueCtx, rowUsage, rowLast, poolSink,
+    recentThresholdEligible, makeQuality: makeQualitySession,
+  })
 
   // §9 — fill the week's remaining slots with easy runs (ADR-027 B4q).
   fillEasyRuns({ sessions, used, weekN, weeklyKm, easyKm, longKm, minDist, minRatio, precision,

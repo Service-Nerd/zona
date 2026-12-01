@@ -317,6 +317,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/easyFill.ts` | **L3: §9's easy-run fill** — re-derives easy volume from the slots and volume ACTUALLY left, so a quality session that failed to place returns its freed volume to the easy runs. A procedure over `sessions`/`used`: 16 values in, nothing out. ✅ It cannot see `isRaceWeek`, which makes §121's `placedKm` property stronger than it was inline (B4q); § L3 below |
 | `lib/engine/planner/longRunPlace.ts` | **L3: §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION.** The sixth and largest seam out of `buildWeekSessions`: 195 lines, 19 values in, and it RETURNS the day because the TWO passes after it need it — quality placement and §78/§28; **not** §9's easy fill, which is never passed it. **Four session builders moved with it** — seven call sites, every one inside the seam (B4r); § L3 below |
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
+| `lib/engine/planner/qualityPlace.ts` | **L3: the week's quality session(s)** — `placeQuality`. The **eighth and last real seam** out of `buildWeekSessions`: 271 lines, **39 in, nothing out**, and it MUTATES `sessions` and `used`, which is why it went last. §36/§80/§120's taper alternation, §18 Am. 2's day, Stage B's budget swap, §21's hill exclusion, §22 Am. 3's rep pool, §8/CD-20's second session (B4u); § L3 below |
+| `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
 | `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **262 files · 945 imports · 198 modules**, against the two hand-named files `engineContract.test.ts` judged. Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
@@ -1913,6 +1915,130 @@ asserted as an exact count, so a silent shift is visible.
 total **10,846 → 7,162, net −3,684** over twenty bricks. Two imports orphaned by the move
 (`rampedSpecificityFloor`, `fitLongRunToWeek`) deleted — `check:unused` caught both, **8 → 6, back
 to baseline**, which is the gate B4s left doing exactly its job one brick later.
+
+### L3: the week's quality session(s), and the last real seam (B4u, `ADR027-B4U-QUALITY-PLACE`)
+
+`lib/engine/planner/qualityPlace.ts` — `placeQuality(args)`. **The EIGHTH and last real seam out of
+`buildWeekSessions`**: which day the week's hard session lands on, which catalogue row it draws, and
+whether the week carries a second one. **271 lines, 39 arguments in, nothing out.**
+
+⚠️ **39, and the first cut of this section said 29** — code review counted the type. A number in
+prose drifts the moment the parameter list moves; the call-site bind is what actually holds it.
+
+🔑 **`buildWeekSessions` is now a sequence of seven L3 calls and nothing else** — 153 lines, of
+which the body is ten statements: `decideWeekSessionTypes` → `computeWeekDistances` → `placeLongRun`
+→ `placeQuality` → `fillEasyRuns` → `applyTimeTrialAndStrides` → `applyWeekdayMinsCap`. It was 1,250
+lines at the start of 2026-11-29 and 406 before this brick.
+
+**What it owns:** §36 / §80 / §120 Am. 2's taper threshold-vs-sharpener alternation, including SC-04's
+sole-taper-week case · §18 Am. 2 / §6 / §8's day, excluding days too close to the long run BEFORE
+choosing rather than choosing and rejecting · UX-WIZARD-01 Stage B's day-budget swap · §21's hill
+exclusion, through `hasHillRestrictingInjury` · CAT-ROW-ELIGIBILITY-01's resolvable-anchor gate ·
+§22 and Am. 3's goal-paced week and rep-only pool, offered FIRST rather than swapped in afterwards
+· §8 / CD-20 / SC-01 / §93 / §79 / SC-10's second quality session.
+
+**NOT a pure transform**, unlike `weekDistances.ts`. It writes `sessions` and pushes to `used`, so
+it takes both and mutates them exactly as the inline code did. That is why it was the last seam
+out: every earlier candidate either returned a value or wrote nothing.
+
+#### What stands behind it, in three layers
+
+| Layer | What it proves |
+|---|---|
+| Byte-identical body | Nothing in the 271 lines changed, bar ONE declared edit (below) |
+| `verify:parity` **IDENTICAL over 6,210** | No plan on the parity grid moved |
+| A throwaway probe, **8,640 cases identical, 6,480 with `day_budgets`** | The half parity **cannot** reach |
+
+⚠️ **THE THIRD LAYER EXISTS BECAUSE THE SECOND IS STRUCTURALLY BLIND HERE.** `verify:parity`'s grid
+sets neither `day_budgets` nor `max_weekday_mins`, so Stage B's swap is unreachable on **all 6,210**
+of its rows — the same shape as B4d, whose function returned early on every parity case.
+
+⚠️ **AND SETTING THE FIELD IS NOT REACHING THE BRANCH.** Instrumented on that probe: the day-budget
+gate was entered **36,288** times and the swap fired **24,192**. *Varying an axis is not reaching the
+interaction*, so the branch was counted, not assumed.
+
+#### The one declared edit, and why it is not a parser
+
+`const goalPaceMins = goalPace ? paceStrToMins(goalPace) : null` is gone from the body;
+`goalPaceMins` arrives as an argument. `paceStrToMins` is private to `ruleEngine.ts` with seven
+other call sites, and `lib/plan/paceParse.ts` declares itself the single owner of "pace string →
+minutes" — so importing a parser here would have put a **third** copy in the tree. 🔻 The second
+copy already existed and is filed as `PACE-PARSE-SECOND-COPY-01`; the two disagree on a BAND and no
+live input distinguishes them.
+
+#### The enabling move, declared
+
+`resolveAnchorPace`, `hasMixedWorkAnchors` and `hasCvAnchoredWork` moved from `ruleEngine.ts` to
+`lib/engine/planner/qualityAnchors.ts`, which `ruleEngine.ts` imports back for its remaining **5 / 1 / 1** call sites (comment-free; the
+first cut published 13 / 4 / 2, which were raw `grep` occurrences including the import line). One body of each; bodies byte-identical, `export` the only edit. Three callbacks
+threaded through the seam's parameter list was the alternative, and these are pure predicates over a
+row and a `PaceGuide`, with no engine state behind them.
+
+⚠️ **`invariants.ts`'s OWN copies of the latter two stay, and this module must not be wired into
+it.** Both are labelled there as duplicated on purpose: a checker sharing the producer's predicate
+cannot catch the producer being wrong.
+
+#### `makeQualitySession` arrives as a callback, and the type is mirrored on purpose
+
+ARCH-ENG-001 forbids L3 from importing `ruleEngine.ts` **at all** — the boundary arm matches the
+import PATH and cannot tell `import type` from a value import, which that arm says in as many words
+— so `typeof makeQualitySession` is unavailable and `MakeQualitySession` is declared structurally.
+
+🔑 **A mirrored type that cannot silently drift, which is the only reason it is acceptable.** The
+call site assigns the real function into that parameter, so under `strictFunctionTypes` every field
+named must still exist on the real signature. **Not theoretical:** the first cut declared
+`raceDistanceKm: number | null | undefined` and `tsc` REFUSED the assignment. ⚠️ A mirrored type
+that is WRONG fails the build; one that is INCOMPLETE does not, and that is the residual.
+
+#### What the gates said, including the two that were wrong
+
+🔴 **The L3 boundary gate PASSED VACUOUSLY until the two new files were staged.** Its population is
+`git ls-files`, deliberately, so an untracked module is invisible to it. Staged, it fired correctly
+on `@/lib/plan/sessionStructureV2`, which is now on the allow-list with its reason (ADR-019's
+structure schema plus `PACE_ANCHORS`: L2 data a rule references, the `generationConfig` class).
+**`stage before you verify`, measured again.**
+
+🔴 **The allow-list's *"TYPE-ONLY by INTENT"* note on `sessionCatalogueData` is now FALSE and is
+removed rather than left reading as a rule.** L3 imports four VALUES from it —
+`selectCatalogueSession`, `requiredPaceAnchors`, `rowFitsLevel`, `isRepStructured` — and that is
+correct, not a breach: choosing a session from the catalogue is exactly L3's job, and it must go
+through the catalogue's own selector rather than reimplement the eligibility rules beside it.
+
+🔴 **`check:unused` caught 9 orphans the move created (6 → 15); they are DELETED, not
+re-baselined**, so the file's declared debt is back at its pre-brick 6. It also **REFUSED** the
+census while a type error stood, rather than reporting one for a tree that does not compile.
+
+⚠️ **`tsc` rejected a test file `vitest` ran GREEN.** `Day` was imported from `@/types/plan`, which
+does not export it; a type-only import erases, so all six arms passed on a file that does not
+compile. `weekDistances.test.ts` records the same trap.
+
+#### 🔴 A sixth mutation stayed green, and the CHECK was wrong rather than the arm
+
+`lib/engine/planner/qualityPlace.test.ts` ships **6 property arms** — the spacing rule, the
+second-session floor, the blocked-day and collision rules, Stage B's day choice, the no-quality
+case, and a population arm so none of the others can pass vacuously. Five mutations each fire on
+their own arm and only that arm.
+
+**The sixth:** removing `!used.includes(d)` from Stage B's eligibility filter changed nothing, and
+the reason is structural, not a gap in the fixtures. When this seam runs, `used` holds **exactly one
+day**, the long run's (`longRunPlace.ts` has a single `used.push`, and `buildWeekSessions` places
+nothing before it), and `dayGap(longDay, longDay)` is 0, so the spacing filter on the same line
+already excludes it. **It is belt-and-braces today and becomes load-bearing the moment anything is
+placed before quality** — recorded, rather than asserted as a rule the test proves.
+
+⚠️ **And `MIN_TRAINING_DAYS_FOR_SECOND_QUALITY` → 2 was tried first and is NOT a valid
+falsification:** the arm reads the same constant the module does, so the mutation moves both sides
+and only the vacuity guard fires. *A checker sharing the producer's assumption*, caught by trying it.
+
+#### What this brick does NOT prove
+
+- **Nothing about whether the seam's rules are RIGHT.** Every layer above says the output did not
+  change; the six arms state properties of the result. Neither speaks to coaching correctness, and
+  no board was convened, because a move that changes no prescription is exempt.
+- **The mirrored callback type is incomplete-safe, not complete.** A field added to the real
+  `makeQualitySession` is invisible here.
+- **`ruleEngine.ts` still holds ~15 `apply*` post-passes.** `buildWeekSessions` is done; the file
+  is not.
 
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 

@@ -47,7 +47,19 @@ const ALLOWED = [
   '@/lib/plan/easyDistribution',   // waterFillEasyKm — §9's easy-volume distributor (B4q)
   '@/lib/coaching/zoneRules',      // zoneStringFromZoneKeys — §14's zone-key→string owner, shared with invariants (B4r)
   '@/lib/plan/planSignatures',     // PLAN_SIGNATURES — L2 data (ARCH-ENG-003), the same class as generationConfig; L5 already reads it (B4s)
-  '@/lib/plan/sessionCatalogueData', // SessionCatalogueRow — TYPE-ONLY by INTENT, see below (B4r)
+  // 🔴 THE "TYPE-ONLY by INTENT" NOTE THAT USED TO SIT HERE IS NOW FALSE AND IS REMOVED RATHER
+  // THAN LEFT TO READ AS A RULE. B4u's `qualityPlace.ts` imports FOUR VALUES from this module -
+  // `selectCatalogueSession`, `requiredPaceAnchors`, `rowFitsLevel`, `isRepStructured` - and that is
+  // correct, not a breach: choosing a session from the catalogue is exactly L3's job, and it must go
+  // through the catalogue's OWN selector rather than reimplement the eligibility rules beside it
+  // (DELOAD-OWNER-01). The arm below cannot tell a type import from a value one, so this comment was
+  // the only record of the intent, and a false record is worse than none.
+  '@/lib/plan/sessionCatalogueData', // L2's catalogue: the row type AND its selector (B4r, widened B4u)
+  // ADR-019's structure schema for a catalogue row's `main_set_structure`, plus `PACE_ANCHORS`.
+  // Same class as `generationConfig` and `planSignatures`: L2 data a rule references. A planner that
+  // reads a row's structure must be able to PARSE it, and a second parser beside the schema is the
+  // duplication this list exists to prevent (B4u).
+  '@/lib/plan/sessionStructureV2',
   '@/lib/plan/sessionFormat',      // durationForMainSet — SESSION_FORMAT's owner; L2 config a rule references, the generationConfig class (B4t)
 ] as const
 

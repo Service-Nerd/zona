@@ -122,7 +122,21 @@ describe('S9-SECONDARY-FLOOR-PRECEDENCE-01 — the secondary slot keeps its own 
    * because this much IS checkable.
    */
   it('each call site passes the floor its slot is entitled to', () => {
-    const src = readFileSync(new URL('./ruleEngine.ts', import.meta.url), 'utf8')
+    // 🔴 THE POPULATION IS TWO FILES NOW, AND IT WENT RED THE DAY THE SECOND ONE APPEARED
+    // (ADR-027 B4u). Both `qualityFloorKm:` call sites moved into `lib/engine/planner/
+    // qualityPlace.ts` with the quality seam; this arm read `ruleEngine.ts` alone, so it failed
+    // with "expected 3, received 1". ⚠️ **THE TEMPTING FIX IS TO SHORTEN THE EXPECTATION, AND
+    // THAT WOULD DELETE THE GATE** - the two entries it is missing ARE the S9 precedence this
+    // file exists to hold. `a move shrinks every hand-globbed population`, and the strangler
+    // creates one of these per brick. ⚠️ The ORDER below is the concatenation order, so the
+    // files are joined in a fixed sequence and a new file must be added here deliberately.
+    // ⚠️ `qualityPlace.ts` FIRST, SO THE EXPECTED SEQUENCE IS UNCHANGED. The two seam call
+    // sites (primary then secondary) used to precede the V2 resize one inside `ruleEngine.ts`;
+    // joining in the other order passed all three expressions and failed on ORDER alone, which
+    // would have tempted a switch to a set comparison and quietly dropped the positional claim
+    // that primary comes before secondary.
+    const SITES = ['../engine/planner/qualityPlace.ts', './ruleEngine.ts'] as const
+    const src = SITES.map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
     // ⚠️ COMMENT LINES AND TYPE DECLARATIONS ARE STRIPPED FIRST, and the first cut of this
     // arm did neither: it matched `qualityFloorKm: number` in the two signatures AND a
     // sentence in this item's own explanatory comment. `HOOK-RGBA-COMMENTS-01` from the
@@ -136,6 +150,10 @@ describe('S9-SECONDARY-FLOOR-PRECEDENCE-01 — the secondary slot keeps its own 
     const floors = Array.from(code.matchAll(/qualityFloorKm:\s*([^\n]+)/g))
       .map(m => m[1].trim().replace(/,$/, ''))
       .filter(v => v !== 'number')
+    // ⚠️ A VACUITY ARM, BECAUSE A MISSPELLED PATH IN `SITES` WOULD THROW, BUT A FILE THAT
+    // LOST ITS CALL SITES WOULD NOT - it would simply shorten this list, which is the failure
+    // mode above wearing a different hat.
+    expect(floors.length, 'a call site disappeared - do not shorten the expectation, find it').toBe(3)
     expect(floors).toEqual([
       'minDist.quality',
       'minDist.secondary_quality',

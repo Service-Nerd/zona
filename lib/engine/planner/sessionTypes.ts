@@ -149,8 +149,9 @@ export function decideWeekSessionTypes(a: {
   // ACHILLES REMOVED — it was a defect against §21, not a coaching choice.
   // §21 prescribes SUBSTITUTION for hill-restricting injuries ("Substitutes are
   // progression runs or flat tempo at equivalent intensity"), and that is
-  // ALREADY WIRED: `excludeHillSessions` (in `ruleEngine.ts`; the line number this comment used to
-  // carry was ~250 lines stale before it even crossed files) filters hill rows out of
+  // ALREADY WIRED: `excludeHillSessions` (in `planner/qualityPlace.ts` since ADR-027 B4u; it was
+  // in `ruleEngine.ts`, and the line number this comment once carried was ~250 lines stale before
+  // it even crossed files, so this names the MODULE and not a line) filters hill rows out of
   // `selectCatalogueSession()` using HILL_RESTRICTING_INJURIES, which contains
   // 'achilles'. This line then deleted the flat session §21 had just
   // substituted — the engine satisfied §21 and overrode itself 400 lines later,
