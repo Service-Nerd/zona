@@ -150,10 +150,26 @@ fi
 #
 # Allowed (SOR ingest + patch gateway):
 #   - app/api/health/ingest/         — primary HealthKit ingest
-#   - lib/coaching/healthkitConsolidate.ts — patch helper (only .update)
+#   - lib/supabase/healthkitConsolidate.ts — patch helper (only .update)
+#     ⚠️ It was lib/coaching/ until ADR027-B7-PERSISTENCE-OUT (2026-12-01), which took the
+#     persistence layer out of the engine directory.
+#
+#     🔻 AND THIS ARM IS INERT FOR THAT FILE, WHICH IS WORTH KNOWING BEFORE TRUSTING IT.
+#     The rule below fires only on .insert( or .upsert(, and healthkitConsolidate.ts contains
+#     FIVE .update() calls and ZERO of either — measured 2026-12-01. So the arm is a STANDING
+#     PERMISSION for a shape the file does not currently have: it grants nothing today, and it
+#     would silently admit an .insert( if one were ever added here, which is exactly the write
+#     the comment one line up says this file does not do. The load-bearing arm is
+#     app/api/health/ingest/, which really does insert.
+#
+#     🔴 I FIRST WROTE THAT A STALE PATH HERE "refuses the one legal writer and admits nothing
+#     in its place", and falsified it by planting a synthetic .insert( at each path. That proves
+#     the REGEX MATCHES PATHS; it does not prove this arm is load-bearing, because the real file
+#     never inserts. A falsification aimed at a population the subject is not in — caught by
+#     code review, 2026-12-01.
 # The two tolerated legacy writers (the Strava webhook and link-activity) were RETIRED by STRAVA-WEBHOOK-SOR-01
 # (2026-11-21): a Strava activity with no matching Apple Health run is now discarded, never stored.
-ALLOWED_WRITER_REGEX='^(app/api/health/ingest/|lib/coaching/healthkitConsolidate\.ts$)'
+ALLOWED_WRITER_REGEX='^(app/api/health/ingest/|lib/supabase/healthkitConsolidate\.ts$)'
 
 STAGED_ALL_TS=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(tsx?|jsx?)$' | grep -vE "$ALLOWED_WRITER_REGEX" || true)
 
@@ -165,7 +181,7 @@ if [ -n "$STAGED_ALL_TS" ]; then
       echo "✗  Direct write to strava_activities outside the allowed ingest gateway (INV-DATA-008)."
       echo "   ADR-011 (amended 2026-06-24): HealthKit is the SOR. Only the canonical"
       echo "   HK ingest gateway may insert into strava_activities. Strava data must enter"
-      echo "   via lib/coaching/healthkitConsolidate.ts → tryEnrichHealthKitRow, which"
+      echo "   via lib/supabase/healthkitConsolidate.ts → tryEnrichHealthKitRow, which"
       echo "   patches existing HK rows. Activities with no HK match are discarded."
       echo "   Offending file: $f"
       FAIL=1

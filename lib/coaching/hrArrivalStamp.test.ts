@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { consolidateIncomingHealthKitRow } from './healthkitConsolidate'
+import { consolidateIncomingHealthKitRow } from '../supabase/healthkitConsolidate'
 import { hrArrivalStamp } from './lateArrivalGate'
 
 /**
@@ -46,7 +46,7 @@ describe('HR-LATE-STAMP-01: every late HR arrival is stamped', () => {
     walk('app'); walk('lib')
     const writers = files.filter(f => /hr_arrived_late_at\s*[:=]/.test(readFileSync(f, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
     expect(writers).toEqual(['lib/coaching/lateArrivalGate.ts'])
-    for (const f of ['lib/coaching/healthkitConsolidate.ts', 'app/api/health/ingest/route.ts']) {
+    for (const f of ['lib/supabase/healthkitConsolidate.ts', 'app/api/health/ingest/route.ts']) {
       const src = readFileSync(f, 'utf8')
       const at = src.indexOf('hrArrivalStamp(now)')
       expect(at, f).toBeGreaterThan(0)

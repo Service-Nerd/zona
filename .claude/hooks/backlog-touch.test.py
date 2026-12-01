@@ -31,7 +31,7 @@ SAMPLE = """
 
 | # | Title | Tier | Effort | Notes |
 |---|-------|------|--------|-------|
-| **CA-08** · **[W4]** | **Garmin Connect** — reuses `lib/coaching/healthkitConsolidate.ts`. | PAID | M | note |
+| **CA-08** · **[W4]** | **Garmin Connect** — reuses `lib/supabase/healthkitConsolidate.ts`. | PAID | M | note |
 
 ### Scoped but unscheduled
 
@@ -64,7 +64,7 @@ fails += check('expands brace lists',
                    'lib/ai/prompts/sessionReframe.ts',
                    'lib/ai/prompts/weeklyReport.ts'})
 fails += check('picks paths out of table rows',
-               ITEMS.get('CA-08') == {'lib/coaching/healthkitConsolidate.ts'})
+               ITEMS.get('CA-08') == {'lib/supabase/healthkitConsolidate.ts'})
 
 # --- matching ---
 fails += check('exact path matches',

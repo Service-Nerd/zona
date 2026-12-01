@@ -6,6 +6,57 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-PERSISTENCE-OUT — the slice whose best output was not moving something
+
+2026-12-01. The last group on B7 step 1's list: `healthkitConsolidate` to `lib/supabase/`,
+`enrichSaveCoordinator` to `lib/ui/`, and `hrSaveResolution` left exactly where it was.
+
+**Dev learning: the ADR called all three "persistence" and it was wrong about two of them, because
+the label came from the filename.** `enrichSaveCoordinator` has zero imports and does no I/O — it
+is a state machine for ordering "the runner tapped save" against "the AI enrichment finished."
+`hrSaveResolution` has no Supabase client, no fetch and no I/O at all: it owns *what max the plan
+is built from*, reaches that answer through §50's single owner, and its own docblock files an open
+question to the Coaching Board. Both of them have "Save" in the filename, and that is the whole
+reason they were filed as persistence.
+
+Which is `ENGINE-AI-LAYER-01`'s criterion read backwards. That one established that the test for
+"is this the AI layer?" is *builds a prompt, calls the model, or parses its response* — never the
+filename. Same discipline, opposite direction: the test for "is this persistence?" is *does it
+touch the database*, and two of three did not.
+
+**So the slice's real output is a DON'T MOVE, and it has a price I can state.** Leaving
+`hrSaveResolution` in the engine means it stays a target on the surface: one of the 175 modules that
+become public API the moment the package extracts. That is the right trade against putting a §50
+decision in the display layer, and the reason is written into the file rather than only into this
+log, because the next person to run the step-1 list will otherwise move it.
+
+**And the derivation that built that list has a limit worth carrying forward.** The work list came
+from the import closure of `runEngine` and `runAdjustmentEngine` — but "not reachable from the two
+declared entry points" is not the same claim as "not engine." The HR-save path is a third way plan
+content gets decided. Whether it should be a declared entry point is step 2's question.
+
+**The honest bit, and it is a repeat offence in a new costume.** `healthkitConsolidate` is named by
+path in four separate authorities plus a security-shaped allowlist: the single-ingestion-gateway
+doctrine in CLAUDE.md, ADR-011 in three places, the architectural-principles skill twice, the
+pre-commit writer regex, a tree sweep's gateway list, two path-keyed test registers and two API
+contracts. Twenty-two references in thirteen files. A stale path in that regex does not merely read
+wrong — it refuses the one legal writer and admits nothing in its place. So it had to be falsified.
+
+My first two attempts at that falsification were hollow. All three cases exited 1 and I nearly read
+that as "the guard works": in fact the hook sources a shared library from its own directory, my
+scratch copy could not find it, and a guard that dies on every input blocks every case. That is the
+exact lesson already written in the hook's own test file — a crippled hook once scored five of
+eleven passing, because five cases expect a block and `exit 1` scores the same five. The fix was to
+stop copying the hook and invoke the real one in place with cwd set to a scratch repo, which is how
+its own harness has always done it. Run a check the way its owner runs it.
+
+Once it ran properly: the legal writer at the new path passes, the same writer at the old path
+blocks and names the invariant, an ordinary writer blocks. A fourth case came back inconclusive
+because my synthetic route trips an unrelated auth rule, and it is recorded as inconclusive rather
+than counted as a pass.
+
+---
+
 ## ADR027-B7-PRESENTATION-OUT — the first time I predicted the number before moving the code
 
 2026-12-01. Six presentation and copy modules left the engine for `lib/ui/`: `weekVoice`,

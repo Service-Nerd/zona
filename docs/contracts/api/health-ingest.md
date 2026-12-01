@@ -105,3 +105,31 @@ counting it would bury the four reasons that matter.
 `detail`: `{ reason, source, activity_id, activity_date, week_n?, candidates?, within_week?, message?, tier? }` — the
 **date**, never the time. Surfaced per runner by `v_activation_funnel.last_unmatched_reason`.
 Tests: `lib/coaching/runUnmatchedReason.test.ts` (behavioural, through the real matcher).
+
+## Module path (`ADR027-B7-PERSISTENCE-OUT`, 2026-12-01)
+
+The consolidation helper this route calls is **`lib/supabase/healthkitConsolidate.ts`**; it sat
+under `lib/coaching/` until this brick, which took the persistence layer out of the engine
+directory ahead of the `packages/engine` extraction (ADR-027 B7). No behavioural change: the same
+three functions, the same ±15 min / ±15% match criteria, the same `source='apple_health'`
+provenance on patch.
+
+⚠️ **The path appears in `.githooks/pre-commit`'s `ALLOWED_WRITER_REGEX`**, which names the two
+places permitted to write `strava_activities` (INV-DATA-008). It was updated in the same commit.
+
+🔻 **AND THAT ARM IS INERT FOR THIS FILE, WHICH I GOT WRONG FIRST TIME.** The rule fires only on
+`.insert(` or `.upsert(`; `healthkitConsolidate.ts` holds **five `.update()` calls and zero of
+either** (measured 2026-12-01). So the arm is a **standing permission for a shape the file does not
+have** — it grants nothing today, and it would silently admit an `.insert(` if one were ever added,
+which is the write its own comment says this file does not do. **`app/api/health/ingest/` is the
+load-bearing arm.** 🔴 I had written that a stale path here *"refuses the one legal writer and
+admits nothing in its place"* and falsified it by planting a synthetic `.insert(` at each path:
+that proves the **regex matches paths**, not that this arm is load-bearing. A falsification aimed
+at a population the subject is not in — caught by code review the same hour.
+
+The same path is stated in `CLAUDE.md` § Data Sources, `ADR-011` (three places), the
+`zona-architectural-principles` skill's INV-DATA-006 and INV-DATA-008, `lib/strava/stravaSor.ts`
+and its test's `GATEWAY` list, two path-keyed test registers and two API contracts. 📐 **34
+occurrences across 22 files**, derived from the diff — ⚠️ **I first published "22 references across
+13 files", which was one repoint pass's output read as the whole job and omitted the code files
+fixed in an earlier pass.** *Count what you built, not what one command printed.*

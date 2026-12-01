@@ -14,7 +14,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createEnrichSaveCoordinator } from './enrichSaveCoordinator'
+import { createEnrichSaveCoordinator } from '../ui/enrichSaveCoordinator'
 import type { Plan } from '@/types/plan'
 
 const RULE     = { meta: { kind: 'rule' } } as unknown as Plan

@@ -7,7 +7,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getStravaToken, fetchHRStreamSummary } from '@/lib/strava'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-import { tryEnrichHealthKitRow } from '@/lib/coaching/healthkitConsolidate'
+import { tryEnrichHealthKitRow } from '@/lib/supabase/healthkitConsolidate'
 
 // 🔴 AI-ROUTE-HTTP-HOP-CEILING-01 (2026-11-10) — THIS ROUTE AWAITS AN AI ROUTE OVER HTTP, SO IT
 // NEEDS A CEILING OF ITS OWN. `OPS-FN-DURATION-01` set `maxDuration` on every route in

@@ -61,7 +61,7 @@ This route **upserts `strava_activities`** (`route.ts:132`) on the `created_stra
 
 🔴 **CLAUDE.md says two different things about that, and this contract records the tension rather
 than resolving it.** INV-DATA-008 reads: *"writes to `strava_activities` are only allowed via
-`/api/health/ingest` (insert) or `lib/coaching/healthkitConsolidate.ts` (patch). Any new code that
+`/api/health/ingest` (insert) or `lib/supabase/healthkitConsolidate.ts` (patch). Any new code that
 calls `.insert(...)` or `.upsert(...)` on `strava_activities` outside these paths is a doctrine
 violation"* — and ADR-011's summary says *"If no matching HK row exists, the Strava activity is
 **discarded** — never stored."* But the `STRAVA-WEBHOOK-OBS-01` paragraph in the same document
@@ -72,7 +72,7 @@ row when no HK row exists** (ADR-011)"*.
 intended behaviour under the second reading and a violation under the first.
 
 ⚠️ **There is no mechanical gate for INV-DATA-008.** It is named in comments in
-`lib/coaching/weeklyActualLoad.ts`, `lib/coaching/healthkitConsolidate.test.ts` and
+`lib/coaching/weeklyActualLoad.ts`, `lib/supabase/healthkitConsolidate.test.ts` and
 `app/api/health/ingest/route.ts`,
 and nothing enumerates the writers. Measured 2026-11-10, the files that write the table at all:
 `health/ingest` (sanctioned), `healthkitConsolidate` (sanctioned), **`strava/link-activity`

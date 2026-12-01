@@ -83,7 +83,7 @@ describe('findRowByStravaId', () => {
 
 // ── INV-DATA-008 tree sweep ─────────────────────────────────────────────────────────────────────────────────────────
 const ROOT = join(__dirname, '../..')
-const GATEWAY = ['app/api/health/ingest/', 'lib/coaching/healthkitConsolidate.ts']
+const GATEWAY = ['app/api/health/ingest/', 'lib/supabase/healthkitConsolidate.ts']
 const WRITE = /\.(insert|upsert)\(/
 /** STRAVA-SOR-REVIEW-FIX-03: 400 characters missed a write further down a long chain; 2,000 is past any chain here. */
 const REACH = 2000

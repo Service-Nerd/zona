@@ -753,7 +753,7 @@ check) an inactive Strava application.
 rendered only at `screen === 'strava' && isAdmin` (defence in depth at the render boundary, plus the nav
 entry is removed).
 
-**Live consolidation logic:** `lib/coaching/healthkitConsolidate.ts` patches a Strava activity onto an
+**Live consolidation logic:** `lib/supabase/healthkitConsolidate.ts` patches a Strava activity onto an
 existing Apple Health row; if no HK row exists the Strava activity is **discarded**, never stored as
 canonical.
 

@@ -3,7 +3,7 @@ import { waitUntil } from '@vercel/functions'
 import { NextRequest, NextResponse } from 'next/server'
 import { secretMatches } from '@/lib/security/secrets'
 import { getStravaToken, fetchHRStreamSummary } from '@/lib/strava'
-import { tryEnrichHealthKitRow } from '@/lib/coaching/healthkitConsolidate'
+import { tryEnrichHealthKitRow } from '@/lib/supabase/healthkitConsolidate'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { deleteStravaActivity, findRowByStravaId } from '@/lib/strava/stravaSor'
 

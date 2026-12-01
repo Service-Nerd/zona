@@ -506,7 +506,7 @@ The rule plan is ready in ~10 ms. The enricher takes **28–35 s** (measured, Ha
 2. Runner taps **Use this plan** → the plan is saved as-is and they move on. No wait.
 3. `final_plan` arrives ~30 s later → written over the saved plan as a follow-up.
 
-Ordering is owned by `lib/plan/enrichSaveCoordinator.ts`. The case that matters is
+Ordering is owned by `lib/ui/enrichSaveCoordinator.ts`. The case that matters is
 enrichment landing **during** the first save: it must be held until that save
 completes, or the save lands second and overwrites it.
 

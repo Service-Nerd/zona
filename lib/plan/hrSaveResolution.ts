@@ -1,3 +1,28 @@
+// 🔻 THIS FILE STAYS IN THE ENGINE, AND THAT IS A DECISION, NOT AN OVERSIGHT
+// (`ADR027-B7-PERSISTENCE-OUT`, 2026-12-01).
+//
+// ADR-027 § B7 step 1 lists it under **"persistence"**, alongside
+// `healthkitConsolidate` and `enrichSaveCoordinator`, as app-facing code to be moved out of
+// `lib/plan`. Both of those moved. This one did not, because **the label is wrong and the
+// filename is why**: it contains "Save", and nothing in here saves anything. There is no
+// Supabase client, no fetch, no I/O of any kind — `resolveHrSave` is a pure function of a typed
+// max and an age.
+//
+// 🔑 WHAT IT ACTUALLY IS: **§50 doctrine applied at the save boundary.** It owns *"what max the
+// PLAN is built from"*, it reaches that answer through `resolveMaxHr` — §50's single owner — and
+// its own docblock below files an open question to the **Coaching Board**
+// (`HR-SAVE-UNEDITED-CONFIRMS-01`). Relocating it to `lib/ui/` would put a prescription decision
+// in the display layer, which is the inverse of what B7 step 1 is for.
+//
+// ⚠️ It is outside the import closure of `runEngine` and `runAdjustmentEngine`, which is how the
+// step-1 work list was derived — and **"not reachable from the two declared entry points" is not
+// the same claim as "not engine"**. The HR-save path is a third way plan content gets decided, and
+// whether it should be a declared entry point is B7 step 2's question, not a reason to move §50
+// out of the engine first.
+//
+// 🔑 The criterion `ENGINE-AI-LAYER-01` settled is *builds a prompt, calls the model, or parses
+// its response* — **never the filename**. Read the other way round, that is this.
+
 import { resolveMaxHr } from './maxHrGuard'
 
 export type MaxHrProvenance = 'observed' | 'user_confirmed' | undefined

@@ -50,7 +50,7 @@ Zonna is an iOS-first running coaching app: a Capacitor wrapper over a Next.js +
 **SECONDARY:**
 - Plan reshape engine — 9 automatic triggers
 - Push notifications (APNs iOS; VAPID web)
-- Strava OAuth + webhook + activity dedupe vs HealthKit (`lib/coaching/healthkitConsolidate.ts`)
+- Strava OAuth + webhook + activity dedupe vs HealthKit (`lib/supabase/healthkitConsolidate.ts`)
 - HealthKit ingest (`@capgo/capacitor-health`)
 - Plan archive (`plan_archive` — snapshots prior plan; no restore UI yet)
 - Notification inbox (NOTIF-01 — auto-adjustment ledger)

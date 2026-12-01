@@ -165,7 +165,7 @@ const EXPECT_FILTERS: Record<string, Expectation> = {
    */
   'app/dashboard/DashboardClient.tsx': 'mixed',
   'lib/coaching/fetchRunAnalysis.ts': true,              // POSTRUN-POLL-WEEK-BLIND-01 — see below
-  'lib/coaching/healthkitConsolidate.ts': true,
+  'lib/supabase/healthkitConsolidate.ts': true,
   'lib/coaching/weeklyActualLoad.ts': true,
 
   /**

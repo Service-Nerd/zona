@@ -314,6 +314,23 @@ afterwards, and the prediction was exact:** each module was measured for *how ma
 it reaches that nothing else outside already reaches* — **zero, for all nine** in the remaining
 step-1 set — so −6 distinct and 0 joining was forecast, and the gate returned exactly that.
 
+✅ **AND STEP 1'S WHOLE NAMED LIST IS DISCHARGED** (`ADR027-B7-PERSISTENCE-OUT`, 2026-12-01):
+`healthkitConsolidate` to `lib/supabase/` and `enrichSaveCoordinator` to `lib/ui/`.
+
+🔻 **ONE OF THE THREE DELIBERATELY STAYED, AND IT IS THE MORE USEFUL RESULT. `lib/plan/hrSaveResolution.ts`
+IS NOT PERSISTENCE** — no Supabase client, no fetch, no I/O. It is **§50 doctrine applied at the save
+boundary**, owning *"what max the PLAN is built from"* through `resolveMaxHr`, and its own docblock
+files an open question to the Coaching Board. ADR-027 § B7 listed it as persistence **because its
+filename contains "Save"**, which is `ENGINE-AI-LAYER-01`'s criterion read in reverse: *what it does,
+never the filename.*
+
+⚠️ **AND ITS DERIVATION CARRIES A LIMIT STEP 2 MUST ANSWER.** The step-1 work list was built from the
+import closure of `runEngine` and `runAdjustmentEngine`, and **"not reachable from the two declared
+entry points" is not the same claim as "not engine"**: the HR-save path is a third way plan content
+gets decided. 🔻 The DON'T MOVE has a measured price — `hrSaveResolution` stays a target, so it is 1
+of the 175 modules that become public API the moment the package extracts — and that is the right
+trade against putting §50 in the display layer.
+
 ⚠️ **THE BASELINE'S STATED REASON WAS IMPRECISE IN FOUR OF THE FIVE CASES, and the imprecision is
 worth keeping in view: they imported `@supabase/supabase-js` as `import type` only.** This same
 gate's AI arm excludes type-only edges *by name* (*"erased at compile time, creates no ability to
@@ -365,7 +382,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
-| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **266 files · 942 imports · 177 modules** (2026-12-01, after `ADR027-B7-PRESENTATION-OUT`; 268 / 955 / 183 after `ADR027-B7-PURITY-PAID`, 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`, 269 / 963 / 185 after `ADR027-B7-PROMPTS-OUT`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
+| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **265 files · 937 imports · 175 modules** (2026-12-01, after `ADR027-B7-PERSISTENCE-OUT`; 266 / 942 / 177 after `ADR027-B7-PRESENTATION-OUT`, 268 / 955 / 183 after `ADR027-B7-PURITY-PAID`, 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`, 269 / 963 / 185 after `ADR027-B7-PROMPTS-OUT`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
 | `lib/planWriterReach.test.ts` | **B8's mechanism, gated** — ADR-027: the retro-fix runs through the one writer, *“never a script `.update`”*. A ratchet over `lib/__fixtures__/planWriterBaseline.json`: **18 script files / 35 direct writes** listed for retirement, may shrink not grow; **the app side closed but for one declared exception** (generate-plan's enrichment backstop, 38 live firings, retirement blocked on `BROWSER-PLAN-WRITES-01`). A direct write skips seven behaviours `savePlanForUser` owns; § B8 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
 | `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |

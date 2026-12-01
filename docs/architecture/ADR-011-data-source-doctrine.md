@@ -118,7 +118,7 @@ The HK-SOR doctrine collapses most conflict logic. There is no peer-vs-peer arbi
 6. **HealthKit-only data types** (RHR, HRV, sleep, sleep stages, active energy): no Strava path exists; nothing to resolve.
 7. **RPE and fatigue tag**: always user input, never inferred from device data.
 
-**The canonical owner of this logic is `lib/coaching/healthkitConsolidate.ts`.** No other code path may insert or merge run data. Direct writes to `strava_activities` outside of `/api/health/ingest` and the consolidate helper are doctrine violations.
+**The canonical owner of this logic is `lib/supabase/healthkitConsolidate.ts`.** No other code path may insert or merge run data. Direct writes to `strava_activities` outside of `/api/health/ingest` and the consolidate helper are doctrine violations.
 
 ### 4b. Manual Entry Insert Path (DS-06, 2026-07-30)
 
@@ -241,7 +241,7 @@ These invariants are appended to the `zona-architectural-principles` skill as se
 | INV-DATA-005 | When a coaching metric is absent (null), the UI must render a one-line explanation of why — not a blank, muted placeholder, or silent omission. |
 | INV-DATA-006 | Conflict resolution when the same run arrives from multiple sources is defined in ADR-011 §4. Callers must not implement their own conflict logic. `healthkitConsolidate.ts` is the single owner of dedup and merge. |
 | INV-DATA-007 | The SOR for each data type is the table in ADR-011 §3. No code may treat a different source as authoritative without updating that table and this ADR. |
-| INV-DATA-008 | HealthKit is the System of Record for all run-derived data on iOS. Strava data may only enter as a supplement that patches an existing HealthKit row via `lib/coaching/healthkitConsolidate.ts → tryEnrichHealthKitRow`. If no matching HealthKit row exists, the Strava activity is discarded — never stored as a primary record. Direct writes to `strava_activities` outside of `/api/health/ingest` (insert), the consolidate helper (patch), and `/api/recalibrate-hr` (HR-zone re-bucket — patch-only `.update()` on existing rows, never inserts; registered 2026-08-06 GEN-FIX-11) are doctrine violations. |
+| INV-DATA-008 | HealthKit is the System of Record for all run-derived data on iOS. Strava data may only enter as a supplement that patches an existing HealthKit row via `lib/supabase/healthkitConsolidate.ts → tryEnrichHealthKitRow`. If no matching HealthKit row exists, the Strava activity is discarded — never stored as a primary record. Direct writes to `strava_activities` outside of `/api/health/ingest` (insert), the consolidate helper (patch), and `/api/recalibrate-hr` (HR-zone re-bucket — patch-only `.update()` on existing rows, never inserts; registered 2026-08-06 GEN-FIX-11) are doctrine violations. |
 
 ---
 
@@ -249,7 +249,7 @@ These invariants are appended to the `zona-architectural-principles` skill as se
 
 - `lib/health/clientSync.ts` — HealthKit sync, permission request
 - `lib/health/adapter.ts` — HealthKit payload → activity log row
-- `lib/coaching/healthkitConsolidate.ts` — dedup and merge logic
+- `lib/supabase/healthkitConsolidate.ts` — dedup and merge logic
 - `lib/strava.ts` — Strava API calls, HR stream bucketing
 - `app/api/health/ingest/route.ts` — HealthKit ingest endpoint
 - `app/api/health/samples/route.ts` — Recovery samples ingest

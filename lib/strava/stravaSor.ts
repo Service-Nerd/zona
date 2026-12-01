@@ -14,7 +14,7 @@
 // any write to run_analysis or session_completions, any client clean-up of a refused link, and any HR re-derivation.
 // All were tried and trimmed after review (see the build-log).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { revertHealthKitEnrichment } from '@/lib/coaching/healthkitConsolidate'
+import { revertHealthKitEnrichment } from '@/lib/supabase/healthkitConsolidate'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 
 /** The row a Strava id is already attached to, preferring the Apple Health one. `null` when none carries it;

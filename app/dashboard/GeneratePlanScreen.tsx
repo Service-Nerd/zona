@@ -25,7 +25,7 @@ import { readPlanStream } from '@/lib/planStream'
 import { createClient } from '@/lib/supabase/client'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import SignOutLink from '@/components/shared/SignOutLink'
-import { createEnrichSaveCoordinator } from '@/lib/plan/enrichSaveCoordinator'
+import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
 import { weekVolumeLabel } from '@/lib/plan/weekVolume'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { hrGuardableAge } from '@/lib/plan/hrSaveResolution'
@@ -644,7 +644,7 @@ export default function GeneratePlanScreen({
   //
   // The generation stream has no AbortController, so it survives this screen
   // unmounting on navigation and the patch still lands.
-  // Ordering logic lives in lib/plan/enrichSaveCoordinator.ts so it is unit
+  // Ordering logic lives in lib/ui/enrichSaveCoordinator.ts so it is unit
   // testable — this repo has no component test harness, and an untested save
   // race is what shipped last time (N8).
   const coordRef = useRef(createEnrichSaveCoordinator<Plan>())
