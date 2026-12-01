@@ -63,7 +63,7 @@ Only generated when `daysToRace ∈ [0, 14]`. The route enforces this — calls 
 
 ## Prompt source
 
-`lib/coaching/prompts/raceReadiness.ts → buildRaceReadinessPrompt()`
+`lib/ai/prompts/raceReadiness.ts → buildRaceReadinessPrompt()`
 
 ## Data scoping — PLAN-WEEK-COLLISION-01 (2026-09-18)
 

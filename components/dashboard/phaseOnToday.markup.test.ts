@@ -8,7 +8,7 @@ import { generateStrengthPlan } from '@/packages/strength'
 import {
   weekIdentity, DELOAD_WEEK_NOTE, DELOAD_WEEK_NOTE_WITH_STRENGTH, STRENGTH_DELOAD_LINE, PHASE_LABELS,
 } from '@/lib/coaching/weekVoice'
-import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from '@/lib/coaching/prompts/dailyCoachNote'
+import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from '@/lib/ai/prompts/dailyCoachNote'
 
 /**
  * 🔴 PHASE-ON-TODAY-01 (Design Board + Coaching Board, 2026-10-26). The founder set strength to an hour and saw 33

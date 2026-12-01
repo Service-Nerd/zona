@@ -145,7 +145,7 @@ describe('POSTRUN-JOURNEY-01 part 4 \u2014 the question comes before the answer'
     expect(code, 'the re-run after saving RPE is gone').toContain("authedFetch('/api/analyse-run'")
     expect(code, 'the re-run no longer feeds its result back into the card').toContain('setAnalysis(reData.analysis)')
     // ...and the prompt must still READ it, or the re-run changes nothing.
-    const prompt = readFileSync('lib/coaching/prompts/sessionFeedback.ts', 'utf8')
+    const prompt = readFileSync('lib/ai/prompts/sessionFeedback.ts', 'utf8')
     expect(prompt, 'the prompt no longer states the RPE').toMatch(/RPE: \$\{rpe/)
   })
 

@@ -25,7 +25,7 @@ SAMPLE = """
 - 🔲 **[W6]** **FMT-02 — StravaPanel hardcoded km** — `components/strava/StravaPanel.tsx` tiles.
 - ✅ **[W6]** **FMT-03 — dead SessionHero** — removed from `app/dashboard/DashboardClient.tsx`.
 - 🔲 **[W5]** **NO-FILES — a strategy item** with no file references at all.
-- 🔲 **[W6]** **FMT-01 — prompts** — `lib/coaching/prompts/{sessionReframe,weeklyReport}.ts`.
+- 🔲 **[W6]** **FMT-01 — prompts** — `lib/ai/prompts/{sessionReframe,weeklyReport}.ts`.
 
 ### LATER
 
@@ -61,8 +61,8 @@ fails += check('collects multiple paths per item',
                    'lib/coaching/voiceLines.ts', 'app/api/push/send-daily/route.ts'})
 fails += check('expands brace lists',
                ITEMS.get('FMT-01') == {
-                   'lib/coaching/prompts/sessionReframe.ts',
-                   'lib/coaching/prompts/weeklyReport.ts'})
+                   'lib/ai/prompts/sessionReframe.ts',
+                   'lib/ai/prompts/weeklyReport.ts'})
 fails += check('picks paths out of table rows',
                ITEMS.get('CA-08') == {'lib/coaching/healthkitConsolidate.ts'})
 

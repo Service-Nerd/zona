@@ -88,12 +88,12 @@ distance line both use `{ exact: true }` for planned AND actual), so the prompt 
 the screen still agree. Measured: every session distance the engine emits is at
 most 1dp, so this is lossless.
 
-**Owner:** `lib/coaching/prompts/promptFormat.ts → promptDistanceFormatters(units)`.
+**Owner:** `lib/ai/prompts/promptFormat.ts → promptDistanceFormatters(units)`.
 Ten builders share it; nine previously declared an identical `const fmtDist = …`
 closure, so the classification could be right in one file and wrong in the next.
 `formatDistanceForPrompt` now has exactly one caller in the prompts layer.
 
-**Enforcement:** `lib/coaching/prompts/promptDistanceParity.test.ts` — the
+**Enforcement:** `lib/ai/prompts/promptDistanceParity.test.ts` — the
 formatters must equal `formatDistance` for the surface they mirror; real builders
 are asserted end-to-end; and a source scan permits `fmtDist` only on an explicit
 measured allowlist, so a new prompt fails until someone classifies its number.

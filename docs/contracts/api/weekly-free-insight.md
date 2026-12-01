@@ -41,7 +41,7 @@ One of four discriminated shapes (the `state` field is the discriminator):
 4. Pull the last 7 days of `session_completions`. Filter to `status='complete' AND rpe IS NOT NULL`. If fewer than 2 rows → return `state='insufficient'`.
 5. Run the reframe risk gate (`lib/coaching/reframeRiskGate.ts → assessReframeRiskGate`) over the recent `coaching_flag` + `fatigue_tag` history. HR drift fields are passed as null (free tier has no HR stream). If the gate silences → return `state='risk_gated'` with the rule-engine message.
 6. Resolve each completion's planned session type + distance from the user's plan JSON. Best-effort — unresolved slots pass through with `sessionType='unknown'`.
-7. Call Anthropic Haiku (`ANTHROPIC_MODEL`) with the prompt from `lib/coaching/prompts/freeInsight.ts`. Expect JSON `{headline, body}`.
+7. Call Anthropic Haiku (`ANTHROPIC_MODEL`) with the prompt from `lib/ai/prompts/freeInsight.ts`. Expect JSON `{headline, body}`.
 8. Parse, strip code fences, reject cheerleader vocabulary, upsert into `free_insights`, return `state='insight'`.
 9. Any model failure (HTTP non-2xx, JSON parse failure, missing headline/body, banned vocabulary) → return `state='unavailable'` without caching. The next pageview will retry.
 

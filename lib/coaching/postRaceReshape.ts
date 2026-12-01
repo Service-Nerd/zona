@@ -5,7 +5,7 @@
 // Produces: structurally reshaped plan with recovery weeks applied
 //
 // Architecture: this is the deterministic step 1 of the hybrid pattern (ADR-006).
-// The AI enricher (lib/coaching/prompts/postRaceReshape.ts → Sonnet) adds
+// The AI enricher (lib/ai/prompts/postRaceReshape.ts → Sonnet) adds
 // per-session coach notes and the summary paragraph. Enricher failure is silent —
 // the rule-engine shape is always the fallback.
 //

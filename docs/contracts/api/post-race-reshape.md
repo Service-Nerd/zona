@@ -10,6 +10,8 @@ review*, and this one is recorded below.
 Tier: **PAID / trial**, via the `dynamic_reshape_r20` gate. ADR-012 (reshape authority) and
 `CoachingPrinciples §74` govern the behaviour.
 
+**Prompt source:** `lib/ai/prompts/postRaceReshape.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
+
 ## Request
 
 ```ts

@@ -143,7 +143,7 @@ const MEASURED_EXPRESSIONS: Record<string, string> = {
   'totalLoadKm':                      'total load logged across a phase',
 }
 
-const PROMPT_DIR = join(process.cwd(), 'lib/coaching/prompts')
+const PROMPT_DIR = join(process.cwd(), 'lib/ai/prompts')
 const promptFiles = readdirSync(PROMPT_DIR)
   .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'promptFormat.ts')
 

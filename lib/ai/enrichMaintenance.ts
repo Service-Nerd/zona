@@ -17,7 +17,7 @@ import { firstPlaceholder } from '@/lib/plan/renderGuidance'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
 
 // ─── Output schema — only voice fields may change ──────────────────────────────

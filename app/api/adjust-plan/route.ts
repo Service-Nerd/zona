@@ -13,8 +13,8 @@ import { runAdjustmentEngine, acceptAiSummary, changesSessions } from '@/lib/coa
 import { fetchWeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 // The AI layer stays here (ADR-006): these two assemble runner-facing voice for a
 // model the engine may not call, and their failure must be silent.
-import { buildAdjustmentExplanationPrompt } from '@/lib/coaching/prompts/planAdjustment'
-import { buildAthleteContext } from '@/lib/coaching/prompts/athleteContext'
+import { buildAdjustmentExplanationPrompt } from '@/lib/ai/prompts/planAdjustment'
+import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { getCurrentWeekN, savePlanForUser, readPlanJson } from '@/lib/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { Plan } from '@/types/plan'

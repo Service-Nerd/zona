@@ -12,12 +12,12 @@
 //   lib/widget/widgetState.ts               days,  round   the iOS home-screen widget
 //   app/api/plan-weekly-note/route.ts       weeks, round   AI prompt
 //   app/api/daily-coach-note/route.ts       weeks, round   AI prompt
-//   lib/coaching/prompts/sessionReframe.ts  weeks, round   AI prompt (sentence 4 states it)
-//   lib/coaching/prompts/weeklyReport.ts    weeks, round   AI prompt
+//   lib/ai/prompts/sessionReframe.ts  weeks, round   AI prompt (sentence 4 states it)
+//   lib/ai/prompts/weeklyReport.ts    weeks, round   AI prompt
 //   lib/coaching/weekVoice.ts               weeks, round   rule-engine copy, APP AND WEBSITE
 //   components/strava/StravaPanel.tsx       weeks, round   AI race context
 //
-//   lib/coaching/prompts/sessionFeedback.ts weeks, SIGNED  AI prompt
+//   lib/ai/prompts/sessionFeedback.ts weeks, SIGNED  AI prompt
 //   lib/plan/weekResolution.ts              weeks, round   dead: 0 consumers, deleted
 //   lib/plan/baseBuildHandover.ts           weeks, floor   handover copy, mixed frames
 //   lib/plan/engine.ts                      weeks, round   refusal telemetry (now via L1's profile)
@@ -141,16 +141,16 @@ describe('one owner for time-to-race, over the whole tree', () => {
        'weeksToRace = Math.max(0, Math.round(ms / (1000 * 60 * 60 * 24 * 7)))'],
       ['app/api/daily-coach-note/route.ts',
        'const weeksToRace = plan.meta.race_date ? Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))) : null'],
-      ['lib/coaching/prompts/sessionReframe.ts',
+      ['lib/ai/prompts/sessionReframe.ts',
        'const weeksToRace = plan.meta.race_date ? Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))) : null'],
-      ['lib/coaching/prompts/weeklyReport.ts',
+      ['lib/ai/prompts/weeklyReport.ts',
        'const weeksToRace = plan.meta.race_date ? Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))) : null'],
       ['lib/coaching/weekVoice.ts',
        'weeksToRace: Math.max(0, Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000))),'],
       ['components/strava/StravaPanel.tsx',
        'const weeksToRace = raceDate ? Math.max(0, Math.round((new Date(raceDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24 * 7))) : null'],
       // The five /code-review found after I had twice claimed the set was complete.
-      ['lib/coaching/prompts/sessionFeedback.ts',
+      ['lib/ai/prompts/sessionFeedback.ts',
        'const signedWeeksToRace = plan.meta.race_date ? Math.round((new Date(plan.meta.race_date).getTime() - Date.now()) / MS_PER_WEEK) : null'],
       ['lib/plan/weekResolution.ts',
        'const ms = new Date(raceDate).getTime() - Date.now()'],
@@ -216,7 +216,7 @@ describe('one owner for time-to-race, over the whole tree', () => {
       'components/dashboard/MeScreen.tsx': 'calendarDaysBetween(',  // signed: "race in the past"
       'lib/plan/baseBuildHandover.ts': 'calendarWeeksBetween(',
       'lib/charity/reanchor.ts': 'parseCalendarDate(',
-      'lib/coaching/prompts/sessionFeedback.ts': 'weeksUntilRaceSigned(',
+      'lib/ai/prompts/sessionFeedback.ts': 'weeksUntilRaceSigned(',
       // ADR027-B2-PROFILE: the refusal telemetry's counter moved into L1's profile, which
       // `runEngine` reads (`profile.weeks_to_race.display`). Same owner, one caller up.
       'lib/engine/profile/buildRunnerProfile.ts': 'weeksUntilRaceSigned(',
@@ -225,8 +225,8 @@ describe('one owner for time-to-race, over the whole tree', () => {
       'components/dashboard/OrientationScreen.tsx': 'daysUntilRace(',
       'app/api/plan-weekly-note/route.ts': 'weeksUntilRace(',
       'app/api/daily-coach-note/route.ts': 'weeksUntilRace(',
-      'lib/coaching/prompts/sessionReframe.ts': 'weeksUntilRace(',
-      'lib/coaching/prompts/weeklyReport.ts': 'weeksUntilRace(',
+      'lib/ai/prompts/sessionReframe.ts': 'weeksUntilRace(',
+      'lib/ai/prompts/weeklyReport.ts': 'weeksUntilRace(',
       'lib/coaching/weekVoice.ts': 'weeksUntilRace(',
       'components/strava/StravaPanel.tsx': 'weeksUntilRace(',
       // Found only once `scripts/` entered the population.

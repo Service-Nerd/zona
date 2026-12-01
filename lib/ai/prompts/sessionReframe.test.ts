@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildSessionReframePrompt, type SessionReframePromptInput } from './sessionReframe'
-import type { PaceFadeSummary } from '../paceAnalysis'
+import type { PaceFadeSummary } from '@/lib/coaching/paceAnalysis'
 
 const plan = {
   meta: { race_name: 'Ultra 100', race_distance_km: 100, race_date: '2026-07-11' },

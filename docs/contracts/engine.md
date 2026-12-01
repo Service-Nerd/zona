@@ -245,7 +245,15 @@ Named so the work is visible rather than discovered later:
    | `buildAdjustmentExplanationPrompt`, `buildAthleteContext` | **caller** | they take `units` and assemble runner-facing voice for a model the engine may not call. ADR-006 makes the pass silent, so its failure must not be an engine outcome |
    | `validateSummaryAgainstDiff` (via `acceptAiSummary`) | **engine** | it asks *"does this prose contradict what I changed?"*, and the engine is the only thing holding the diff. A hosted engine that withheld it would make every consumer re-derive it |
 
-   So: **`adjust-plan` six**, and **seven counting the `@/lib/plan` barrel**.
+   So: **`adjust-plan` four**, and **five counting the `@/lib/plan` barrel**.
+
+   ✅ **IT WAS SIX / SEVEN UNTIL 2026-12-01, AND THE TWO THAT LEFT ARE THE TWO THIS TABLE
+   HAD ALREADY ASSIGNED TO THE CALLER** (`ADR027-B7-PROMPTS-OUT`). B7 step 1 moved
+   `lib/coaching/prompts/` to `lib/ai/prompts/`, so `buildAdjustmentExplanationPrompt` and
+   `buildAthleteContext` are no longer engine modules and the counter no longer sees them.
+   🔑 **The assignment did not change; it stopped being a declaration and became
+   structural.** This is the one shape of relocation that LOWERS a route's count, because the
+   count asks which ENGINE modules a route names, and these two stopped being engine.
 
    ⚠️ **IT WAS FIVE UNTIL 2026-11-10, AND THE SIXTH IS DECLARED RATHER THAN ABSORBED**
    (`ADJUST-LEDGER-DUPLICATE-01`). `lib/coaching/adjustmentLedger.ts` → `duplicateOf` +
@@ -277,6 +285,13 @@ Named so the work is visible rather than discovered later:
 `enrich` (the AI layer, ADR-006 — silent fallback by design), persistence, and the
 `waitUntil` background chain. Those are the **caller's**, and `ENGINE-PURITY-GATE-01` exists
 to keep them there.
+
+✅ **AND THE AI LAYER NOW LIVES WHERE THIS SENTENCE PUTS IT.** For months the assignment was
+declared here while the code sat in `lib/coaching/` and `lib/plan/`: `ENGINE-AI-LAYER-01`
+(2026-11-30) moved the four model-callers to `lib/ai/`, and `ADR027-B7-PROMPTS-OUT` (2026-12-01)
+moved all 15 prompt builders to `lib/ai/prompts/`. The criterion is **builds a prompt, calls the
+model, or parses its response** — never the filename. So `packages/engine` will not carry the AI
+layer inside it, and `enginePurity`'s transitive arm is what keeps it out.
 
 ---
 
@@ -321,7 +336,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
-| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **262 files · 945 imports · 198 modules**, against the two hand-named files `engineContract.test.ts` judged. Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
+| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **269 files · 963 imports · 185 modules** (2026-12-01; 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
 | `lib/planWriterReach.test.ts` | **B8's mechanism, gated** — ADR-027: the retro-fix runs through the one writer, *“never a script `.update`”*. A ratchet over `lib/__fixtures__/planWriterBaseline.json`: **18 script files / 35 direct writes** listed for retirement, may shrink not grow; **the app side closed but for one declared exception** (generate-plan's enrichment backstop, 38 live firings, retirement blocked on `BROWSER-PLAN-WRITES-01`). A direct write skips seven behaviours `savePlanForUser` owns; § B8 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
 | `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |

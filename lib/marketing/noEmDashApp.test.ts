@@ -51,8 +51,14 @@ const EM = '—'
 // records for the 544-vs-48 count. Of those: 27 sentences (fixed), 12 labels,
 // 6 plan captions, 3 bare placeholders.
 const SURFACES = ['components', 'app/dashboard', 'lib/ui', 'lib/coaching', 'lib/plan']
-/** Model INPUT, never rendered. Its exemplars are guarded separately by `exemplarHygiene.test.ts`. */
-const SKIP_DIRS = ['lib/coaching/prompts']
+// 🔴 `SKIP_DIRS` IS GONE, AND SO ARE THREE `lib/ai/*` EXEMPTIONS
+// (`ADR027-B7-PROMPTS-OUT`, 2026-12-01). It held `lib/coaching/prompts` for a
+// good reason -- prompt text is model INPUT, never rendered, and its exemplars are
+// guarded by `exemplarHygiene.test.ts` -- and the whole AI layer has now LEFT
+// `lib/coaching`, so it is outside `SURFACES` by construction and the skip can
+// never fire. An exemption the population cannot reach reads exactly like one
+// that is doing work, which is the decorative-config class. The arm below is what
+// stops the next one.
 
 /** 🔻 `lib/plan` FILES THAT PRODUCE NO RUNNER-FACING COPY, each with its reason.
  *
@@ -88,11 +94,6 @@ const DEV_FACING: Record<string, string> = {
   'lib/plan/charityCohort.ts': 'measurement-corpus persona descriptions',
   'lib/plan/supersede.ts': 'an ops error message with a table name in it',
   'lib/plan/generationConfig.ts': 'config commentary; the runner-facing numerics carry no prose',
-  // AI prompt text — model INPUT, never rendered. Same reason as
-  // lib/coaching/prompts, which SKIP_DIRS already covers.
-  'lib/ai/enrich.ts': 'AI prompt text: model input, never rendered',
-  'lib/ai/enrichMaintenance.ts': 'AI prompt text: model input, never rendered',
-  'lib/ai/freeIntro.ts': 'AI prompt text: model input, never rendered',
   // 🔴 THE ONE THAT MUST KEEP ITS EM DASHES. Its KEYS are the superseded copy
   // verbatim — the exact strings production stamped into plan_json — and they
   // are what a stored plan is matched against. Rewriting a key would silently
@@ -193,7 +194,6 @@ function files(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     if (e === 'node_modules' || e === '.next' || e.startsWith('.')) continue
     const p = join(dir, e)
-    if (SKIP_DIRS.some(d => p === join(process.cwd(), d))) continue
     if (statSync(p).isDirectory()) files(p, out)
     else if (/\.tsx?$/.test(p) && !/\.test\.tsx?$/.test(p)) out.push(p)
   }
@@ -371,11 +371,25 @@ describe('BRAND-EMDASH-APP-01 — no em dash in a sentence the runner reads', ()
     }
   })
 
+  it('🔴 and every DEV_FACING key sits INSIDE a surface: an exemption the scan cannot reach is decorative', () => {
+    // The arm this move earned. `ENGINE-AI-LAYER-01` moved three files out of
+    // `lib/coaching` on 2026-11-30 and left their exemptions behind; both arms
+    // above stayed green, because both read the FILE and neither asks whether the
+    // scan would ever have opened it. So the list carried three entries that could
+    // not fire, and a ratchet of 15 that counted them.
+    for (const rel of Object.keys(DEV_FACING)) {
+      expect(SURFACES.some(r => rel === r || rel.startsWith(`${r}/`)),
+        `${rel} is exempted but is under no SURFACES root (${SURFACES.join(', ')}): ` +
+        'the scan never reaches it, so the entry does nothing. Remove it, or add its root to SURFACES',
+      ).toBe(true)
+    }
+  })
+
   it('the DEV_FACING list is ratcheted — a new exemption is a deliberate act', () => {
     // Raise this WITH THE REASON IN THE COMMIT. It may rise; it must not rise
     // silently, and it must not fall silently either (a removed entry means a
     // file became runner-facing or was deleted, and both want a look).
-    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(15)
+    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(12)
   })
 
   it('the JSX pass reads a real corpus, and a separator is NOT a sentence', () => {

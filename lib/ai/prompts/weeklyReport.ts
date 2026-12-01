@@ -1,9 +1,9 @@
 import type { Plan } from '@/types/plan'
-import type { InsightPriority, SpotlightSession, WeeklyReportData } from '../weeklyReport'
+import type { InsightPriority, SpotlightSession, WeeklyReportData } from '@/lib/coaching/weeklyReport'
 import { buildVoiceHeader } from './voiceRules'
 import { type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 
 // Few-shot examples — Zonna voice for each insight type
 const FEW_SHOT_EXAMPLES: Partial<Record<InsightPriority, string>> = {

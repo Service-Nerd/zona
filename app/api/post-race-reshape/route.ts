@@ -20,7 +20,7 @@ import { computePostRaceReshape } from '@/lib/coaching/postRaceReshape'
 import {
   buildPostRaceReshapePrompt,
   type PostRaceReshapeAIOutput,
-} from '@/lib/coaching/prompts/postRaceReshape'
+} from '@/lib/ai/prompts/postRaceReshape'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan, RaceResult, Session, Week } from '@/types/plan'

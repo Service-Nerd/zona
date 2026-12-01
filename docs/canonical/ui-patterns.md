@@ -1422,7 +1422,7 @@ sessionsAfter?:  ReadonlyArray<SessionLike | null>  //   omit to keep prose-only
 
 **Hidden when empty:** `<AdjustmentDiff />` returns `null` when there are no non-unchanged days. Coaching-note-only adjustments (e.g. zone reminders) render prose without the strip — appropriate; there's nothing structural to show.
 
-**AI prompt contract (linked):** the prompt builder in `lib/coaching/prompts/planAdjustment.ts` now feeds the model the explicit diff and forbids enumerating it — the model writes the WHY, never the WHAT. The runtime validator `lib/coaching/diff/validateAiSummary.ts` rejects AI output that contradicts the diff (stability claims about changed sessions, invented moves) and falls back to the rule-engine summary. Two layers of defence against the 2026-06-26 failure mode.
+**AI prompt contract (linked):** the prompt builder in `lib/ai/prompts/planAdjustment.ts` now feeds the model the explicit diff and forbids enumerating it — the model writes the WHY, never the WHAT. The runtime validator `lib/coaching/diff/validateAiSummary.ts` rejects AI output that contradicts the diff (stability claims about changed sessions, invented moves) and falls back to the rule-engine summary. Two layers of defence against the 2026-06-26 failure mode.
 
 Reference: `components/shared/PendingAdjustmentBanner.tsx`, `components/shared/AdjustmentDiff.tsx`  
 Integration: `DashboardClient.tsx` → `AdjustmentBanner` wrapper (owns API calls)  
@@ -3937,7 +3937,7 @@ SKELETON:
 
 **Empty-state rule:** pending renders the card body (educates the user); locked renders the locked shell. Neither hides the card entirely — the slot has value even before the signal arrives. The live card silently suppresses when `hrIsTrending === false` (pending instead of live) so noisy non-trends never surface.
 
-Reference: `components/shared/TrendCard.tsx`. Route: `GET /api/coaching/trend?include_gloss=true`. Prompt: `lib/coaching/prompts/aerobicTrend.ts`.
+Reference: `components/shared/TrendCard.tsx`. Route: `GET /api/coaching/trend?include_gloss=true`. Prompt: `lib/ai/prompts/aerobicTrend.ts`.
 
 ### 26. Voice Anchor Strip
 
@@ -5263,7 +5263,7 @@ TIER-DIVERGENT — FREE:  locked state — hand-authored copy, upgrade CTA, mute
 
 **Where it renders:** TodayScreen, above the PendingAdjustmentBanner, inside the content padding area. Triggered when `currentWeekIndex > raceWeekIndex && !raceWeek.result_embedded && !reshapeDismissedAt`.
 
-Reference: `components/training/PostRaceReshapeCard.tsx`, `components/training/RaceResultSheet.tsx`. Routes: `POST /api/post-race-reshape`, `POST /api/post-race-reshape/confirm`, `POST /api/post-race-reshape/revert`. Prompt: `lib/coaching/prompts/postRaceReshape.ts`. Engine: `lib/coaching/postRaceReshape.ts`.
+Reference: `components/training/PostRaceReshapeCard.tsx`, `components/training/RaceResultSheet.tsx`. Routes: `POST /api/post-race-reshape`, `POST /api/post-race-reshape/confirm`, `POST /api/post-race-reshape/revert`. Prompt: `lib/ai/prompts/postRaceReshape.ts`. Engine: `lib/coaching/postRaceReshape.ts`.
 
 ---
 

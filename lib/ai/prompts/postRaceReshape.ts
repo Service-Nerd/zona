@@ -23,7 +23,7 @@ import { isHardEffort } from '@/lib/plan/sessionRole'
 import type { Plan, RaceResult, Week } from '@/types/plan'
 import type { DistanceBucket } from '@/lib/coaching/postRaceReshape'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import { BRAND } from '@/lib/brand'
 
 export interface PostRaceReshapePromptContext {

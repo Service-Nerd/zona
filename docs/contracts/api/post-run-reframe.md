@@ -83,7 +83,7 @@ On re-mount, `ReflectionInput` hydrates from this row — re-entering the sessio
 - Model: `ANTHROPIC_MODEL_DEEP` (Sonnet). Reframe-with-cohort reasoning is closer to plan-shaped reasoning than to single-shot feedback.
 - Cheerleader-word rejection: response is nullified if it matches `/\b(amazing|crushing|smash|beast mode|you've got this|crushed|don't give up)\b/i`.
 - Risk gate decides BEFORE the LLM call — silenced responses cost no Sonnet tokens.
-- Prompt source: `lib/coaching/prompts/sessionReframe.ts`.
+- Prompt source: `lib/ai/prompts/sessionReframe.ts`.
 - Voice spec: `docs/canonical/brand.md` § Reframe Voice. Regression suite: `docs/canonical/reframe-golden-cases.md`.
 - Doctrine: `docs/canonical/CoachingPrinciples.md` §60.
 
@@ -188,7 +188,7 @@ never passed them).
 plan-adjustment path has the runner's units. Filed as `PROMPT-UNITS-ADJUST-01`. **Do not close
 it by re-defaulting the parameter.**
 
-Guarded by `lib/coaching/prompts/exemplarHygiene.test.ts`: no exemplar may contain an em dash or
+Guarded by `lib/ai/prompts/exemplarHygiene.test.ts`: no exemplar may contain an em dash or
 a unit, every call site must supply `units`, and the call-site population is **derived by walking
 `lib/`, `app/` and `components/`** rather than hand-listed — the grep that missed `freeIntro` was
 scoped to one directory.

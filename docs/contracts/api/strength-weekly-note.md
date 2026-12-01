@@ -4,6 +4,8 @@
 **Auth:** Bearer token, then `strengthGate` (404 without release access), then `guardAiRequest` (surface
 `strength-weekly-note`, default AI rate limit). **Model:** Haiku via `callAnthropic` (logged as `ai_call`).
 
+**Prompt source:** `lib/ai/prompts/strengthWeeklyNote.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
+
 ## POST
 
 ```json

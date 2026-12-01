@@ -55,7 +55,7 @@ describe('POSTRUN-JOURNEY-01 — the read budget counts words', () => {
   })
 
   it('the prompt actually uses the owner, not its own sentence', () => {
-    const src = readFileSync('lib/coaching/prompts/sessionFeedback.ts', 'utf8')
+    const src = readFileSync('lib/ai/prompts/sessionFeedback.ts', 'utf8')
     expect(src).toContain('outputConstraint: readBudgetInstruction()')
     // The old sentence-only rule must be gone, or two budgets exist at once.
     expect(src).not.toContain("'One paragraph only. TWO sentences, three at the absolute most. Never more.'")

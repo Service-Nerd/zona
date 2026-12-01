@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { raceKm, trainingKm, plannedCoveredKm, plannedCoveredKmOnDays } from '@/lib/plan/weekVolume'
-import { buildWeeklyReportPrompt } from './prompts/weeklyReport'
+import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
 import { computeWeeklyReportData } from './weeklyReport'
 import type { GeneratorInput, Plan } from '@/types/plan'
 

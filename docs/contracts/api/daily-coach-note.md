@@ -46,7 +46,7 @@ training" (§126). Gate: `lib/plan/doubleConsumers.test.ts`.
 
 - `date` should be the user's local calendar date, not UTC — pass `new Date().toLocaleDateString('en-CA')` from the client.
 - Strength sessions are excluded from coaching context (feature not fully built).
-- Prompt source: `lib/coaching/prompts/dailyCoachNote.ts`.
+- Prompt source: `lib/ai/prompts/dailyCoachNote.ts`.
 
 ## Data scoping — PLAN-WEEK-COLLISION-01 (2026-09-18)
 
@@ -118,7 +118,7 @@ never passed them).
 plan-adjustment path has the runner's units. Filed as `PROMPT-UNITS-ADJUST-01`. **Do not close
 it by re-defaulting the parameter.**
 
-Guarded by `lib/coaching/prompts/exemplarHygiene.test.ts`: no exemplar may contain an em dash or
+Guarded by `lib/ai/prompts/exemplarHygiene.test.ts`: no exemplar may contain an em dash or
 a unit, every call site must supply `units`, and the call-site population is **derived by walking
 `lib/`, `app/` and `components/`** rather than hand-listed — the grep that missed `freeIntro` was
 scoped to one directory.

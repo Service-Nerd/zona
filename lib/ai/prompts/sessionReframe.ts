@@ -23,18 +23,18 @@
  */
 
 import type { Session, Plan, RaceResult } from '@/types/plan'
-import type { CohortSummary, TrendSeries } from '../runHistory'
-import type { HrStreamSummary } from '../streamAnalysis'
-import type { PaceFadeSummary } from '../paceAnalysis'
-import type { LimiterHypothesis } from '../limiter'
-import { limiterLabel } from '../limiter'
-import { buildRaceNarrativeBlock } from '../raceNarrative'
-import { LIMITER } from '../constants'
+import type { CohortSummary, TrendSeries } from '@/lib/coaching/runHistory'
+import type { HrStreamSummary } from '@/lib/coaching/streamAnalysis'
+import type { PaceFadeSummary } from '@/lib/coaching/paceAnalysis'
+import type { LimiterHypothesis } from '@/lib/coaching/limiter'
+import { limiterLabel } from '@/lib/coaching/limiter'
+import { buildRaceNarrativeBlock } from '@/lib/coaching/raceNarrative'
+import { LIMITER } from '@/lib/coaching/constants'
 import { buildVoiceHeader } from './voiceRules'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
-import type { ReframeTier } from '../reframeTier'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import type { ReframeTier } from '@/lib/coaching/reframeTier'
 
 /** Builder version — bump when the prompt structure or instructions change.
  *  Persisted on session_reflections.reframe_prompt_version for regression tracking. */

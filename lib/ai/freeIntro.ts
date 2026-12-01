@@ -17,9 +17,9 @@
 import type { Plan, GeneratorInput } from '@/types/plan'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
-import { buildVoiceHeader } from '@/lib/coaching/prompts/voiceRules'
+import { buildVoiceHeader } from '@/lib/ai/prompts/voiceRules'
 import { BRAND } from '@/lib/brand'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
 
 // Friendly race-distance label for the prompt — keeps Kit specific without

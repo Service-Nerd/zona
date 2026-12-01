@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { pushSessionFor } from './serverDay'
 import { buildDailyPushTitle, buildDailyPushBody } from '@/lib/coaching/voiceLines'
-import { buildDailyCoachNotePrompt } from '@/lib/coaching/prompts/dailyCoachNote'
+import { buildDailyCoachNotePrompt } from '@/lib/ai/prompts/dailyCoachNote'
 import type { StrengthSession } from '@/packages/strength'
 
 /** 🔴 STRENGTH-APP-01 (A′) — the push and the daily note never call a strength day a rest day. */

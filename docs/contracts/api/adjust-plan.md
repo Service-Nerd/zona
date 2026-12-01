@@ -329,14 +329,15 @@ one is the caller's, not an oversight:
 | `lib/coaching/adjustmentEngine` | the door itself |
 | `lib/plan/canUseFeature` | the **403** paywall. A commercial gate at the auth boundary (ADR-003); a second consumer of a hosted engine would not apply Zonna's price list |
 | `lib/coaching/weeklyActualLoad` | `fetchWeeklyLoad` is **I/O**. The fetch is the caller's; `priorWeeks` and the linked/off-plan split moved inside with the triggers that read them |
-| `lib/coaching/prompts/planAdjustment` | the **AI layer** (ADR-006). It takes `units` and assembles runner-facing voice for a model the engine may not call; its failure must be silent, so it cannot be an engine outcome |
-| `lib/coaching/prompts/athleteContext` | same |
+| `lib/ai/prompts/planAdjustment` | the **AI layer** (ADR-006). It takes `units` and assembles runner-facing voice for a model the engine may not call; its failure must be silent, so it cannot be an engine outcome. ✅ **Since `ADR027-B7-PROMPTS-OUT` (2026-12-01) it is no longer an ENGINE module at all** — it lives in `lib/ai/prompts/`, so the engine-module counter stops seeing it and the assignment above is structural rather than declared |
+| `lib/ai/prompts/athleteContext` | same, and the same relocation |
 
 ⚠️ **Plus one the count's reader could not see: `from '@/lib/plan'` — the barrel.**
 `getCurrentWeekN` (was `getCurrentWeekIndex` until ADJUST-WEEK-COORD-01) is engine and is here out of **necessity** (it resolves `weekN`,
 which scopes three of this route's own queries, so it must be known before the engine is
-called); `savePlanForUser` is persistence. So **five on the contract's reader, six
-counting the barrel**, and `engineContract.test.ts` now asserts both plus the exact
+called); `savePlanForUser` is persistence. So **four on the contract's reader, five
+counting the barrel** (six and seven until 2026-12-01, when the two prompt builders left
+`lib/coaching/` and stopped being engine modules; the route still imports all six), and `engineContract.test.ts` now asserts both plus the exact
 symbol set, so a third cannot join silently.
 
 **What did NOT move, and must not:** auth, `getUserTier`, the paywall, every Supabase

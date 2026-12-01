@@ -1,6 +1,6 @@
 import { buildVoiceHeader } from './voiceRules'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 
 export interface PhaseSummaryPromptInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km' so km prompts stay

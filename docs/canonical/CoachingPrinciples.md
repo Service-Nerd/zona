@@ -5716,7 +5716,7 @@ When a runner logs a tough session and writes a reflection, the AI's job is refr
 - Numerics: `REFRAME_TIER`, `REFRAME_RISK`, `TREND_SERIES` in `lib/coaching/constants.ts`
 - Voice: `docs/canonical/brand.md` § Reframe Voice (locked register, 3 good + 4 bad examples)
 - Regression suite: `docs/canonical/reframe-golden-cases.md` (one case per tier + a Case D for risk-gate silence)
-- Prompt builder: `lib/coaching/prompts/sessionReframe.ts`
+- Prompt builder: `lib/ai/prompts/sessionReframe.ts`
 - Risk gate: `lib/coaching/reframeRiskGate.ts`
 - Route: `app/api/post-run-reframe/route.ts`
 

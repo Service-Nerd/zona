@@ -8,8 +8,8 @@ import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
 import {
   buildPlanWeeklyNotePrompt,
   parsePlanWeeklyNoteResponse,
-} from '@/lib/coaching/prompts/planWeeklyNote'
-import { buildAthleteContext } from '@/lib/coaching/prompts/athleteContext'
+} from '@/lib/ai/prompts/planWeeklyNote'
+import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan } from '@/types/plan'

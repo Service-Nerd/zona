@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { getSessionsForDate } from './weekResolution'
 import { doubleAdvice } from './doubles'
-import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from '@/lib/coaching/prompts/dailyCoachNote'
+import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from '@/lib/ai/prompts/dailyCoachNote'
 
 /**
  * 🔴 SESSION-SLOTS-01 Phase 4 — the readers that used to see one session on a day.

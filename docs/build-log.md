@@ -6,6 +6,54 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-PROMPTS-OUT — the same move, the opposite result, and a rule I had invented from one data point
+
+2026-12-01. The 15 prompt builders left the engine: `lib/coaching/prompts/` → `lib/ai/prompts/`.
+24 files, no logic touched.
+
+**Dev.** Yesterday's slice of the same step moved four model-calling modules out and the measured
+public API got **worse** — 198 → 200 distinct modules. I wrote that up as a finding and drew a rule
+from it: *relocation grows the surface; only entry points shrink it.* That went into the ADR, the
+registry and a memory.
+
+Today's slice ran the identical play and the number fell: **200 → 185**, imports 967 → 963. So the
+rule was wrong, and the arithmetic underneath it was right the whole time. A module leaving the
+engine does two things at once: it stops being a **target** on the surface, and its own engine
+imports become **edges** onto it. The sign is just whichever is bigger. The AI layer was 4 modules
+reaching 25 → +2. The prompts are 15 modules reaching 15, and every one of those 15 was already
+imported by app code, so nothing joined → −15. **One measurement, generalised into a law, and the
+next instance of the same operation falsified it.** The honest version is the arithmetic, not the
+direction.
+
+**The nicest number is the one that is not a reduction.** `adjust-plan` went from 6 engine modules
+to 4 — and it still imports all six. Two of them stopped being *engine* modules, so the counter
+stopped seeing them. The contract's own table had assigned both to the caller months ago, with a
+paragraph explaining why. That assignment went from a sentence someone had to keep honouring to a
+fact about which directory the file is in.
+
+**AI-building.** A path has four spellings and my grep found two. I swept `@/lib/coaching/prompts/`
+and the directory's internal `../x`. `tsc` then found five files importing `./prompts/x` from a
+sibling. And the fourth form — the directory name with **no trailing slash** — hid three gate
+populations, because I had grepped `prompts/` *with* the slash. Two of those three call `readdirSync`
+on the directory, so they throw the moment it moves; that is the kind of brittleness you want. The
+third was a skip list, and a skip list that silently stops matching is the dangerous shape.
+
+**The honest bit.** Checking that skip list is what found the real defect, and it was mine from
+yesterday. `noEmDashApp.test.ts` exempts files that contain an em dash for a good reason, and it has
+two arms protecting the list: every key is a live file, and every exempted file genuinely contains an
+em dash. Yesterday's move took three files out of the directories the scan walks — and left their
+exemptions behind. Both arms stayed green, because **both read the file and neither asks whether the
+scan would ever have opened it.** Three exemptions that could not fire, sitting inside a ratchet of
+15 that counted them as real. New arm: every key must sit inside a surface root. Falsified by putting
+one back.
+
+And one thing I will not claim. `verify:parity` came back IDENTICAL over 6,210 cases, which is true
+and nearly useless here: a prompt builder is called by an API route, never by `runEngine`, so the
+grid cannot reach one. It proves I did not disturb generation. The evidence that this brick works is
+`tsc` resolving every import and the nine moved test suites passing from their new home.
+
+---
+
 ## ADR027-B4U-QUALITY-PLACE — the last seam, and four gates that were wrong in four different ways
 
 2026-12-01. `buildWeekSessions` was 1,250 lines on 29 November. It is **153** now, and the body is

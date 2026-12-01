@@ -46,7 +46,7 @@ SHIPPED = re.compile(r'✅|~~')
 
 # Paths inside backticks. Extension-anchored so prose doesn't produce noise.
 PATH_RE = re.compile(r'`([A-Za-z0-9_./@{},\-]+\.(?:ts|tsx|js|mjs|sql|css|json|md))`')
-# `lib/coaching/prompts/{a,b,c}.ts` — brace lists appear in real entries.
+# `lib/ai/prompts/{a,b,c}.ts` — brace lists appear in real entries.
 BRACE_RE = re.compile(r'^(.*?)\{([^}]*)\}(.*)$')
 
 # A short label for the item: prefer an ALL-CAPS ID, else the first bold phrase.

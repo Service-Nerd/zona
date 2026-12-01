@@ -34,7 +34,7 @@ export const SUBJECTS: Record<string, string[]> = {
   'lib/coaching/dayBoundary.test.ts':               ['lib/coaching/dayBoundary.ts'],
   'lib/coaching/limiter.test.ts':                   ['lib/coaching/limiter.ts'],
   'lib/coaching/postRaceRecoveryCurve.test.ts':     ['lib/coaching/postRaceReshape.ts'],
-  'lib/coaching/prompts/sessionFeedback.test.ts':   ['lib/coaching/prompts/sessionFeedback.ts'],
+  'lib/ai/prompts/sessionFeedback.test.ts':   ['lib/ai/prompts/sessionFeedback.ts'],
   'lib/coaching/qualityDowngrade.test.ts':          ['lib/coaching/qualityDowngrade.ts'],
   'lib/coaching/readinessBaseline.test.ts':         ['lib/coaching/readinessBaseline.ts'],
   'lib/coaching/recalibrationPrompt.test.ts':       ['lib/coaching/recalibrationPrompt.ts'],

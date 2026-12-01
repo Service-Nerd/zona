@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { formatPace, formatPaceDelta, formatDistanceForPrompt, formatDistance } from '@/lib/format'
-import { buildSessionFeedbackPrompt } from '@/lib/coaching/prompts/sessionFeedback'
+import { buildSessionFeedbackPrompt } from '@/lib/ai/prompts/sessionFeedback'
 import type { Plan, Session } from '@/types/plan'
 
 /**
@@ -62,7 +62,7 @@ describe('formatDistanceForPrompt — converts units, keeps precision', () => {
     // BUG-KIT-DECIMALS-01 narrowed WHERE this applies, not whether it is true:
     // a prompt that merely REFERENCES a prescribed distance (today's session,
     // the plan's weeks) now quotes the card via formatDistance. See
-    // lib/coaching/prompts/promptFormat.ts and promptDistanceParity.test.ts.
+    // lib/ai/prompts/promptFormat.ts and promptDistanceParity.test.ts.
     expect(formatDistance(5.7, 'km')).toBe('6km')
     expect(formatDistanceForPrompt(5.7, 'km')).toBe('5.7km')
   })

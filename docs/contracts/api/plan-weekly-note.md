@@ -81,7 +81,7 @@ Null on week 1, or after cache invalidation cleared the row.
 
 ## Prompt source
 
-`lib/coaching/prompts/planWeeklyNote.ts → buildPlanWeeklyNotePrompt()`. Parsed by `parsePlanWeeklyNoteResponse()` in the same file (structured `HEADLINE: …` / `ITEM: …` text → object).
+`lib/ai/prompts/planWeeklyNote.ts → buildPlanWeeklyNotePrompt()`. Parsed by `parsePlanWeeklyNoteResponse()` in the same file (structured `HEADLINE: …` / `ITEM: …` text → object).
 
 ## The Anthropic call — OPS-AI-OWNER-01 (2026-09-20)
 

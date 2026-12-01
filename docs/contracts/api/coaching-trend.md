@@ -4,6 +4,8 @@
 **Auth:** Supabase session required. Returns 401 if unauthenticated.
 **Gate:** `activity_intelligence` (PAID_ONLY_ONGOING). Returns 403 for free users.
 
+**Prompt source:** `lib/ai/prompts/aerobicTrend.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
+
 Multi-month trend backend (AI-DEPTH-03). Returns a series of same-effort runs over time at a given anchor distance. Powers POST-RUN-REFRAME-01 Tier A reframe enrichment (inline call) and is wired as a standalone surface for future Coach-screen trend cards.
 
 ## Query parameters

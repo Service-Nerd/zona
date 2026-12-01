@@ -72,7 +72,7 @@ Keyed on `(user_id, phase_ended, transition_week_n)` via the `phase_summaries` p
 
 ## Prompt source
 
-`lib/coaching/prompts/phaseSummary.ts → buildPhaseSummaryPrompt()`
+`lib/ai/prompts/phaseSummary.ts → buildPhaseSummaryPrompt()`
 
 ## Data scoping — PLAN-WEEK-COLLISION-01 (2026-09-18)
 

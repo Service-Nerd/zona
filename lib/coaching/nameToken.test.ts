@@ -13,7 +13,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import {
   RUNNER_NAME_TOKEN, resolveRunnerName, resolveRunnerNameDeep, containsRunnerName,
 } from './nameToken'
-import { buildVoiceHeader } from './prompts/voiceRules'
+import { buildVoiceHeader } from '@/lib/ai/prompts/voiceRules'
 
 describe('the name is put back after the model replies', () => {
   it('substitutes the token', () => {
@@ -79,7 +79,7 @@ describe('🔴 THE GUARD — no prompt builder may interpolate the name', () => 
   })
 
   it('no prompt builder contains a bare ${firstName} or ${athlete_name} interpolation', () => {
-    const dir = 'lib/coaching/prompts'
+    const dir = 'lib/ai/prompts'
     const offenders: string[] = []
     for (const f of readdirSync(dir).filter(f => f.endsWith('.ts') && !f.includes('.test.'))) {
       const src = readFileSync(`${dir}/${f}`, 'utf8')

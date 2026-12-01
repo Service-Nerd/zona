@@ -17,8 +17,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import { buildAdjustmentExplanationPrompt } from './planAdjustment'
-import { summariseDiff, computeSessionDiff } from '../diff/sessionDiff'
-import type { ProposedAdjustment } from '../planAdjustment'
+import { summariseDiff, computeSessionDiff } from '@/lib/coaching/diff/sessionDiff'
+import type { ProposedAdjustment } from '@/lib/coaching/planAdjustment'
 
 const adjustment = {
   trigger: 'missed_sessions',

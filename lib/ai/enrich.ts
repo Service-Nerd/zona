@@ -22,7 +22,7 @@ import { BRAND } from '@/lib/brand'
 import { RUNNER_NAME_TOKEN, RUNNER_NAME_TOKEN_INSTRUCTION, resolveRunnerNameDeep } from '@/lib/coaching/nameToken'
 import { weekIntensityFlags } from '@/lib/plan/weekIntensityFlags'
 import { planRationaleNotes } from '@/lib/plan/planRationale'
-import { promptDistanceFormatters } from '@/lib/coaching/prompts/promptFormat'
+import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
 
 // ─── System prompt (cached via prompt-caching-2024-07-31 beta) ───────────────

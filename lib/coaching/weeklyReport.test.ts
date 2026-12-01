@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { pickSpotlightSession, type RunAnalysisRow, type WeeklyReportData } from './weeklyReport'
-import { buildWeeklyReportPrompt } from './prompts/weeklyReport'
+import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
 import type { Plan } from '@/types/plan'
 
 /**

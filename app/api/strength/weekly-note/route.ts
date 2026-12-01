@@ -6,7 +6,7 @@ import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { strengthGate } from '@/lib/strength-bridge/routeGate'
 import { weekNoteKey } from '@/lib/strength-bridge/weekNoteKey'
 import { strengthSessionTitle } from '@/lib/strength-bridge/display'
-import { buildStrengthWeeklyNotePrompt, parseStrengthNote } from '@/lib/coaching/prompts/strengthWeeklyNote'
+import { buildStrengthWeeklyNotePrompt, parseStrengthNote } from '@/lib/ai/prompts/strengthWeeklyNote'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import type { StrengthPlan } from '@/packages/strength'
 

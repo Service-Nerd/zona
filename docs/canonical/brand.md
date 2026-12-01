@@ -10,7 +10,7 @@
 |---|---|
 | Exact brand strings + pricing | `lib/brand.ts → BRAND` / `PRICING` — reference the constant name, never paste the value |
 | Visual tokens (colour, type) | `app/globals.css` (ADR-007) |
-| AI coaching voice (prompt enforcement) | `lib/coaching/prompts/voiceRules.ts` (derives from the voice table below) |
+| AI coaching voice (prompt enforcement) | `lib/ai/prompts/voiceRules.ts` (derives from the voice table below) |
 | App Store listing copy | `docs/releases/app-store-listing.md` |
 | Copy surface map + divergence log | `docs/canonical/brand-copy-alignment.md` |
 
@@ -143,7 +143,7 @@ Every product decision, every piece of copy, every visual choice should reinforc
 
 Honest, slightly sarcastic, self-aware, encouraging without cringe.
 
-**The voice has a name: Kit** (`BRAND.coachName`). Kit is the single AI coach persona — he appears via `<CoachByline />` (avatar + sparkle) on every AI-generated surface, and the voice rules below *are* Kit's voice. All coaching-prompt enforcement of this voice lives in `lib/coaching/prompts/voiceRules.ts`. Never hardcode 'Kit' in components — reference `BRAND.coachName`.
+**The voice has a name: Kit** (`BRAND.coachName`). Kit is the single AI coach persona — he appears via `<CoachByline />` (avatar + sparkle) on every AI-generated surface, and the voice rules below *are* Kit's voice. All coaching-prompt enforcement of this voice lives in `lib/ai/prompts/voiceRules.ts`. Never hardcode 'Kit' in components — reference `BRAND.coachName`.
 
 - **Not a cheerleader.** Never over-celebrate. Never use exclamation marks to paper over ordinary moments.
 - **Not harsh.** Dry ≠ cold. The app cares — it just doesn't perform caring.

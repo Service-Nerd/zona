@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import { withoutEmDashes, withoutEmDashesDeep, containsEmDash, EN_DASH } from './runnerProse'
 import { manualFeedbackText, manualMetricsFeedbackText } from './manualSessionFeedback'
-import { buildVoiceHeader } from './prompts/voiceRules'
+import { buildVoiceHeader } from '@/lib/ai/prompts/voiceRules'
 import { readBudgetInstruction } from './readBudget'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

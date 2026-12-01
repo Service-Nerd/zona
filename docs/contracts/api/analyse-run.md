@@ -4,6 +4,8 @@
 **Auth:** Bearer token (paid/trial). Internal webhook path: `x-service-key` + `x-user-id` headers bypass auth check.  
 **Gate:** `activity_intelligence` — returns 403 for free tier.
 
+**Prompt source:** `lib/ai/prompts/sessionFeedback.ts`, `lib/ai/prompts/athleteContext.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
+
 ## Request body
 
 ```json

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { buildSessionFeedbackPrompt, type SessionFeedbackPromptInput } from './sessionFeedback'
-import type { PaceFadeSummary } from '../paceAnalysis'
-import { LIMITER } from '../constants'
+import type { PaceFadeSummary } from '@/lib/coaching/paceAnalysis'
+import { LIMITER } from '@/lib/coaching/constants'
 
 const plan = {
   meta: { race_name: 'Ultra 100', race_distance_km: 100, race_date: '2026-07-11' },

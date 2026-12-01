@@ -71,6 +71,53 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `MAINT-ENRICH-EMDASH-01` — the maintenance enricher has neither the prompt ban nor the strip, and its output renders raw *(filed 2026-12-01, found by code review of `ADR027-B7-PROMPTS-OUT`)* 👤 **FOUNDER** (the em-dash rule is his), ⚙️ **NO BOARD** to apply it
+
+`BRAND-EMDASH-APP-01`, settled by the founder on 2026-09-22: *"No em dash in text or spoken word."*
+Model output a runner reads is text a runner reads, and `lib/ai/enrich.ts` carries **both**
+defences — `buildVoiceHeader`'s *"Never use an em dash"* in the prompt, and
+`withoutEmDashesDeep(parsed)` at line 438 after parsing. Its own comment says why the second one
+exists: **the prompt already forbade it and the model did it anyway.**
+
+🔴 **`lib/ai/enrichMaintenance.ts` HAS NEITHER.** Measured 2026-12-01: 0 references to
+`buildVoiceHeader`, `VOICE_RULES` or any em-dash instruction, and 0 to `withoutEmDashesDeep`. It
+writes `coach_debrief` (one sentence per maintenance week) and per-session `coach_notes`, and
+`components/dashboard/TodayScreen.tsx:786` renders `currentWeek.coach_debrief` **raw**. So a
+maintenance debrief can carry an em dash to the runner with nothing in the way.
+
+🔑 **The catalogued class, exactly: the remedy was applied to ONE TWIN.** `enrich.ts` and
+`enrichMaintenance.ts` are two enrichers of the same kind, parsing the same shape of model JSON
+into fields the runner reads; the fix went to the one in front of whoever wrote it.
+
+⚠️ **AND NO GATE COVERS THE AI LAYER AT ALL NOW, WHICH IS WHAT SURFACED THIS.**
+`noEmDashApp.test.ts`'s `SURFACES` is `components`, `app/dashboard`, `lib/ui`, `lib/coaching`,
+`lib/plan` — `lib/ai` is not in it, and after `ENGINE-AI-LAYER-01` and `ADR027-B7-PROMPTS-OUT` the
+whole AI layer lives there. The exemptions the first of those left behind were deleted rather than
+widened, deliberately: they were skips in a scan that never reached the files, so they covered
+nothing either way. **Removing a dead exemption does not create this gap; it makes it visible.**
+
+📐 **What widening costs, measured:** adding `lib/ai` to `SURFACES` fires on **8 non-prompt
+files** (`enrich` 121 em-dash lines, `enrichEntry` 26, `enrichMaintenance` 26, `freeIntro` 12,
+`limits` 18, `callAnthropic` 10, `models` 3, `rateLimit`/`guardAiRequest`/`surfaces` 1–2 each) plus
+every prompt builder, which contains them by construction as model input. So it needs `SKIP_DIRS`
+back for `lib/ai/prompts` and ~8 declared `DEV_FACING` entries, each read before it is written.
+That is this item's work, not a line.
+
+**Scope, in order:** (1) the strip — `withoutEmDashesDeep` on `enrichMaintenance`'s parsed output,
+the same line `enrich.ts:438` has, with the arm that fails if either enricher loses it; (2) the
+prompt ban, so the model is told as well as corrected; (3) the guard population, which is where the
+8 exemptions get argued. ⚠️ **Founder-owned because (2) edits prompt copy and the rule is his** —
+(1) and (3) are a defect fix restoring documented intent and need no board.
+
+📐 **MEASURED IN PRODUCTION, 2026-12-01: LATENT, 0 LIVE INSTANCES.** 44 plans; `meta.plan_kind`
+is `null` on 39 and `base_build` on 5, so **no maintenance plan exists yet** — and the stronger
+figure, which does not depend on classifying a plan at all: **`coach_debrief` appears 0 times across
+all 44.** ⚠️ **So the hazard is not a runner reading one today; it is that this is the live path
+the FIRST maintenance plan takes**, with no prompt ban and no strip, and nothing that would say so.
+
+---
+
+
 ### 🔲 `NOTE-UNCHECKED-01` — one runner-facing plan note has nothing asserting it is true *(filed 2026-11-30)* ⚙️ **NO BOARD** (checker coverage; no prescription change)
 
 **Found measuring B5's note population** (`ADR027-B5-NOTE-SOURCES`), from the coverage matrix in
@@ -247,6 +294,17 @@ measured public API in proportion to how much engine that code reaches.
 three bricks that worked did: `ENGINE-ENTRY-01` 18 → 8 for generate-plan, `ADJUST-ENGINE-ENTRY-01`
 14 → 5, `ENGINE-ENRICH-ENTRY-01` 8 → 4. **Those reduce the count because a consumer stops naming
 internals; a move only relabels which side of the line the naming happens on.**
+
+🔴 **AND THAT LAST SENTENCE IS WRONG, FALSIFIED BY THE NEXT SLICE OF THE SAME STEP ONE DAY LATER**
+(`ADR027-B7-PROMPTS-OUT`, 2026-12-01). Moving the 15 prompt builders took the surface **200 → 185
+modules, 965 → 963 imports** (files 265 → 269), measured against the gate's true reading at HEAD rather
+than its baseline file, which was stale high by 1 file and 2 imports. 🔑 **The arithmetic was right and the DIRECTION was
+an induction from a single measurement:** a moved module stops being a **target** and its own engine
+imports become **edges**, so the sign is whichever is larger. 4 modules reaching 25 gives +2; 15
+modules reaching 15 already-surface modules gives −15 and 0 joined. ⚠️ **So neither “relocation
+grows the surface” nor “it only relabels” is a rule** — the predictable part is the count of modules
+leaving against the count of engine modules they reach that nothing else already reaches. **Read the
+live figure from `npx vitest run lib/plan/engineConsumerSurface.test.ts`, never from a record.**
 
 🔴 **AND THE HLD ALREADY SAID SO, WHICH MAKES THIS ITEM'S ORIGINAL FRAMING MY INVENTION RATHER THAN
 THE ARCHITECTURE'S.** `hld-coaching-engine-service-2026-11-20.html` § B7, verbatim: *"the engine is
