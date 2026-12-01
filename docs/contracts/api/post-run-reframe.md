@@ -60,6 +60,13 @@ The AI call failed or the output was rejected (cheerleader word, empty). Client 
 
 The route detects which tier of evidence is available via `detectReframeTier()` and assembles the matching context block before calling Sonnet:
 
+**Where that detection lives (`ADR027-B7-PURITY-PAID`, 2026-12-01):** `lib/supabase/detectReframeTier.ts` counts
+the rows; `lib/coaching/reframeTier.ts → classifyReframeTier` owns the A/B/C ladder itself. They were one file until
+this brick, and the split is not cosmetic: 🔑 **the fetcher carried its own inline copy of the thresholds while the
+exported classifier eight lines below held the same rule**, so a test asserting the classifier could not catch the
+fetcher drifting. The fetcher now counts and calls the owner, and the engine no longer reaches a Supabase client
+(`enginePurityBaseline.json`, which named the file on 2026-10-14).
+
 | Tier | Trigger | Evidence injected |
 |---|---|---|
 | A | ≥`TIER_A_MIN_ACTIVITIES` runs in last `TIER_A_WINDOW_DAYS` | Cohort summary (R25), HR stream drift, multi-month trend, previous similar session |

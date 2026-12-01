@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { savePlanForUser } from './plan'
-import { WEEK_KEYED_TABLES } from './plan/supersede'
+import { WEEK_KEYED_TABLES } from './supabase/supersedeWeekKeyedRows'
 import type { Plan } from '@/types/plan'
 
 // ADR-013 follow-on: the race→maintenance handoff fired savePlanForUser 3×

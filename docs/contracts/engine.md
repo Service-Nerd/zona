@@ -293,6 +293,27 @@ moved all 15 prompt builders to `lib/ai/prompts/`. The criterion is **builds a p
 model, or parses its response** — never the filename. So `packages/engine` will not carry the AI
 layer inside it, and `enginePurity`'s transitive arm is what keeps it out.
 
+✅ **AND SO DOES PERSISTENCE, AS OF `ADR027-B7-PURITY-PAID` (2026-12-01): `enginePurityBaseline.json`
+IS EMPTY.** The register had five entries and its own `_why` said every one should move out; it had
+said so for **48 days**. 📐 Measured on the day it was paid: **127 of 248 engine-directory files are
+outside the engine's own import closure**, **5 import `@supabase/`** and **1 imports `react`** — and
+those six are the five baselined files. `lib/supabase/completions.ts` and
+`lib/ui/useDisciplineLedger.ts` moved whole; `reframeTier`, `runHistory` and `supersede` were
+**split**, because each mixed exactly one database call with pure analysis the engine still needs.
+
+🔑 **THE SPLIT LINE IS THE INTERESTING PART AND IT IS NOT A PREFERENCE.** `lib/plan/modifyPlan.ts`
+imports `isRaceIdentityChange`, so moving `supersede.ts` whole would have made an engine module
+reach persistence TRANSITIVELY — the boundary restored instead of relocated. *"Is this a new race?"*
+is plan logic; *"stamp these seven tables"* is a database write, and they are now different files.
+
+⚠️ **THE BASELINE'S STATED REASON WAS IMPRECISE IN FOUR OF THE FIVE CASES, and the imprecision is
+worth keeping in view: they imported `@supabase/supabase-js` as `import type` only.** This same
+gate's AI arm excludes type-only edges *by name* (*"erased at compile time, creates no ability to
+call anything"*). The register was right about all five anyway — each took a `SupabaseClient`
+PARAMETER and called `.from().upsert()` / `.update()` / `.select()` on it. **The type import is the
+tell, not the mechanism**, and a future reader comparing the two arms should know they ask different
+questions on purpose.
+
 ---
 
 ## v2: the engine as a service (ADR-027, B1)
@@ -336,7 +357,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
-| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **269 files · 963 imports · 185 modules** (2026-12-01; 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
+| `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **268 files · 955 imports · 183 modules** (2026-12-01, after `ADR027-B7-PURITY-PAID`; 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`, 269 / 963 / 185 after `ADR027-B7-PROMPTS-OUT`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
 | `lib/planWriterReach.test.ts` | **B8's mechanism, gated** — ADR-027: the retro-fix runs through the one writer, *“never a script `.update`”*. A ratchet over `lib/__fixtures__/planWriterBaseline.json`: **18 script files / 35 direct writes** listed for retirement, may shrink not grow; **the app side closed but for one declared exception** (generate-plan's enrichment backstop, 38 live firings, retirement blocked on `BROWSER-PLAN-WRITES-01`). A direct write skips seven behaviours `savePlanForUser` owns; § B8 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
 | `lib/planRead.ts` → `readPlanJson`, `PlanVersion` | **The ONE read of a runner's `plans` row** (PLANS-SINGLE-NOT-MAYBE-01), now returning `version` — the stored `updated_at` — beside the plan. `fetchPlanWithVersion` in `lib/plan.ts` is the migrate-on-read sibling; `fetchPlanForUser` delegates to it, so there is still one read path |

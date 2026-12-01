@@ -6,6 +6,11 @@
 
 **Prompt source:** `lib/ai/prompts/sessionFeedback.ts`, `lib/ai/prompts/athleteContext.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
 
+**History reader:** `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`; the cohort arithmetic it feeds
+(`findSimilarRuns`, `summariseCohort`, `pickWindowDays`) stays in `lib/coaching/runHistory.ts`. Split by
+`ADR027-B7-PURITY-PAID` (2026-12-01) on the same ground: the engine takes inputs and returns a plan, so the Supabase
+read is the caller's.
+
 ## Request body
 
 ```json

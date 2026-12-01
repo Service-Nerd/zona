@@ -9,7 +9,7 @@ import { join } from 'node:path'
  * 🔑 WHAT VIOLATION CLASS CAN THIS ACTUALLY FIND? Asked first, because a gate that cannot
  * name one is the `MAINT-ENRICH-VALIDATE-01` shape — built, green, and inert by construction.
  * The answer is a real and reachable class: a new feature hand-rolling its own call to the
- * `check_rate_limit` RPC. Direct `.rpc(...)` is ORDINARY in this repo — `lib/plan/completions.ts`,
+ * `check_rate_limit` RPC. Direct `.rpc(...)` is ORDINARY in this repo — `lib/supabase/completions.ts`,
  * `lib/coaching/autoAnalyse.ts` and four routes all do it for their own functions — so the next
  * person who needs a limit has every reason to write the RPC call rather than find this module.
  * That is `DELOAD-OWNER-01` / `TIER-OWNER-01` / `OPS-AI-OWNER-01` exactly: a second producer of

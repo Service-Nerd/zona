@@ -1,18 +1,3 @@
 {
-  "_why": "NOT an exception list. Every file here should MOVE OUT of the engine -- four of the five are leaves that nothing in the engine imports, so moving them is a path change rather than a refactor. The count may only fall; a new offender fails the build. ENGINE-PURITY-GATE-01, 2026-10-14.",
-  "lib/coaching/reframeTier.ts": [
-    "@supabase/"
-  ],
-  "lib/coaching/runHistory.ts": [
-    "@supabase/"
-  ],
-  "lib/coaching/useDisciplineLedger.ts": [
-    "react"
-  ],
-  "lib/plan/completions.ts": [
-    "@supabase/"
-  ],
-  "lib/plan/supersede.ts": [
-    "@supabase/"
-  ]
+  "_why": "EMPTY, and that is the point: every entry here was a file that should MOVE OUT of the engine, never one allowed to stay. Paid down in full by ADR027-B7-PURITY-PAID (2026-12-01) -- two whole-file moves and three splits, because three of the five mixed one database call with pure analysis. A new offender fails the build with nothing to add it to; moving it out is the fix. ENGINE-PURITY-GATE-01, 2026-10-14."
 }

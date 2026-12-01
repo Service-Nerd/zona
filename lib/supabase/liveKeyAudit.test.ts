@@ -16,7 +16,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { auditWeekKeyUniqueness, isLiveScoped, describeFinding, type WeekKeyRow } from './liveKeyAudit'
-import { WEEK_KEYED_TABLES } from '@/lib/plan/supersede'
+import { WEEK_KEYED_TABLES } from './supersedeWeekKeyedRows'
 
 /** Captured from production BEFORE 20261104 — two survivors. */
 const BEFORE: WeekKeyRow[] = [

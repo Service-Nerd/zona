@@ -31,7 +31,7 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
 import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prompts/sessionReframe'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
-import { detectReframeTier } from '@/lib/coaching/reframeTier'
+import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
 import { assessReframeRiskGate, type CoachingFlag, type FatigueTag } from '@/lib/coaching/reframeRiskGate'
 import { isFatigueTag } from '@/lib/coaching/completionVocab'
 import { resolveAvgHr } from '@/lib/coaching/resolveAvgHr'
@@ -108,8 +108,8 @@ import { prescribedHrBand } from '@/lib/coaching/zoneRules'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { writeLiveRow } from '@/lib/supabase/liveRowWrite'
+import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
 import {
-  fetchRunHistory,
   findSimilarRuns,
   summariseCohort,
   pickWindowDays,

@@ -1,6 +1,6 @@
 // §71 Amendment 1 — ANALYSIS-SUPERSEDE-PATTERN-01 (Coaching Board, 2026-10-06).
 //
-// `lib/plan/supersede.ts` justifies MARKING rows rather than deleting them with a
+// `lib/supabase/supersedeWeekKeyedRows.ts` justifies MARKING rows rather than deleting them with a
 // claim about the code: "the TIME-WINDOWED readers aggregate across plans — the
 // aerobic trend card, the discipline ledger, the reframe cohort,
 // v_coach_engagement". Measured 2026-10-06: **two of those four do not.** The

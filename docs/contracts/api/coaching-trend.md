@@ -76,6 +76,7 @@ caller decides. Coach renders it as the **steady** state (numbers, "steady", the
 - Buckets are calendar months keyed by `YYYY-MM`. Empty months are omitted from the series, not zero-filled.
 - Threshold constants live in `lib/coaching/constants.ts → TREND_SERIES`.
 - Build function: `lib/coaching/runHistory.ts → buildHrTrendSeries()` — pure, easily testable from already-fetched history.
+- Reader: `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`. ⚠️ **It was `lib/coaching/runHistory.ts` until `ADR027-B7-PURITY-PAID` (2026-12-01)**, which split the one Supabase call out of a module whose other fifteen exports are arithmetic on rows already in hand — `enginePurityBaseline.json` had named the file since 2026-10-14 as one that should leave the engine.
 - The POST-RUN-REFRAME-01 route calls `buildHrTrendSeries()` inline (same query path as the cohort) rather than hitting this endpoint, to avoid a second round-trip.
 
 ## Consumer rules — the sparkline (TREND-SPARKLINE-01, 2026-09-12)

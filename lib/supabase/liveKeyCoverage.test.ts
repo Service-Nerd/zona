@@ -38,7 +38,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { WEEK_KEYED_TABLES } from '@/lib/plan/supersede'
+import { WEEK_KEYED_TABLES } from './supersedeWeekKeyedRows'
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase/migrations')
 

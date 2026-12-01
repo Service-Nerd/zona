@@ -1,24 +1,28 @@
 /**
- * Reframe data-source ladder — determines which tier of evidence the post-run
- * reframe can lean on for a given user.
+ * Reframe data-source ladder — which tier of evidence the post-run reframe can
+ * lean on for a given runner.
  *
- * Tier A — full history:  ≥ TIER_A_MIN_ACTIVITIES analysed runs in the last
+ * Tier A — full history:  >= TIER_A_MIN_ACTIVITIES analysed runs in the last
  *                          TIER_A_WINDOW_DAYS. Cohort + trend + drift evidence
  *                          available.
- * Tier B — plan + RPE:    ≥ TIER_B_MIN_COMPLETIONS logged in the last
+ * Tier B — plan + RPE:    >= TIER_B_MIN_COMPLETIONS logged in the last
  *                          TIER_B_WINDOW_DAYS but insufficient activity history.
  *                          RPE pattern + completion rate available.
  * Tier C — minimum:        Anything below Tier B. Structural anchors only —
  *                          phase position, total sessions logged.
  *
- * Architectural rule: the reframe MUST work at every tier. Lower tiers don't
+ * Architectural rule: the reframe MUST work at every tier. Lower tiers do not
  * fail — they degrade gracefully. See docs/canonical/brand.md § Reframe Voice.
  *
- * This is pure tier detection — does not fetch the evidence itself. The route
- * uses the returned tier to decide which evidence fetchers to invoke.
+ * 🔴 THIS HEADER USED TO SAY *"This is pure tier detection — does not fetch the
+ * evidence itself"* WHILE THE FILE'S FIRST EXPORT FETCHED IT, from two Supabase
+ * tables, for six months. The sentence was true of `classifyReframeTier` and
+ * false of `detectReframeTier`, which sat eight lines below it. The fetcher left
+ * for `lib/supabase/detectReframeTier.ts` under `ADR027-B7-PURITY-PAID`
+ * (2026-12-01), so the claim is now true of everything in this file: it is the
+ * LADDER, and the counts arrive already fetched.
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { REFRAME_TIER } from './constants'
 
 export type ReframeTier = 'A' | 'B' | 'C'
@@ -36,57 +40,13 @@ export interface ReframeTierResult {
 }
 
 /**
- * Detects the highest data tier supported for this user's reframe.
+ * THE LADDER, and the single owner of it.
  *
- * One round-trip per check: two count queries in parallel. Cheap enough to
- * run on every reframe request; results aren't cached because the tier can
- * flip mid-week (new Strava activity links, new completion logged).
- */
-export async function detectReframeTier(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<ReframeTierResult> {
-  const now = new Date()
-  const tierAFrom = new Date(now)
-  tierAFrom.setDate(tierAFrom.getDate() - REFRAME_TIER.TIER_A_WINDOW_DAYS)
-  const tierBFrom = new Date(now)
-  tierBFrom.setDate(tierBFrom.getDate() - REFRAME_TIER.TIER_B_WINDOW_DAYS)
-
-  const [{ count: actCount }, { count: compCount }] = await Promise.all([
-    supabase
-      .from('strava_activities')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .or('activity_type.eq.Run,sport_type.eq.Run')
-      .gte('start_date', tierAFrom.toISOString()),
-    supabase
-      .from('session_completions')
-      .select('week_n', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .gte('updated_at', tierBFrom.toISOString()),
-  ])
-
-  const recentActivities = actCount ?? 0
-  const recentCompletions = compCount ?? 0
-
-  let tier: ReframeTier
-  if (recentActivities >= REFRAME_TIER.TIER_A_MIN_ACTIVITIES) {
-    tier = 'A'
-  } else if (recentCompletions >= REFRAME_TIER.TIER_B_MIN_COMPLETIONS) {
-    tier = 'B'
-  } else {
-    tier = 'C'
-  }
-
-  return {
-    tier,
-    counts: { recentActivities, recentCompletions },
-  }
-}
-
-/**
- * Pure tier detection from already-fetched counts. Used in tests and in
- * paths where the counts are computed elsewhere (e.g. a debug surface).
+ * ⚠️ IT WAS WRITTEN TWICE. `detectReframeTier` carried its own inline copy of these
+ * two thresholds while this function — exported, tested, and described as "used in
+ * tests" — held the same rule; a test asserting this one could not catch that one
+ * drifting (the D-16 class: the subscription tier ladder existed in three places,
+ * the deload cadence in five). The fetcher now counts and calls this.
  */
 export function classifyReframeTier(counts: ReframeTierCounts): ReframeTier {
   if (counts.recentActivities >= REFRAME_TIER.TIER_A_MIN_ACTIVITIES) return 'A'

@@ -23,7 +23,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeLiveRow } from './liveRowWrite'
-import { WEEK_KEYED_TABLES } from '@/lib/plan/supersede'
+import { WEEK_KEYED_TABLES } from './supersedeWeekKeyedRows'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** A Supabase stand-in that records what it was asked to do. `liveId` is what a
@@ -144,7 +144,7 @@ describe('writeLiveRow — the live row, or a new one, never a tombstone', () =>
 /**
  * Blank comment text, preserving length so offsets stay valid.
  *
- * ⚠️ WITHOUT THIS THE ARM FIRES ON ITS OWN DOCUMENTATION. `lib/plan/completions.ts`
+ * ⚠️ WITHOUT THIS THE ARM FIRES ON ITS OWN DOCUMENTATION. `lib/supabase/completions.ts`
  * quotes `onConflict: 'user_id,week_n,session_day'` in its header while explaining
  * COMPLETION-TOMBSTONE-01, and the comments added by this item quote the upserts they
  * replaced. `HOOK-RGBA-COMMENTS-01` recorded the identical hole in the pre-commit hook:

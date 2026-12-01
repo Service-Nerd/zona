@@ -50,7 +50,7 @@ import { loadEnvConfig } from '@next/env'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { RLS_POLICIES, ALL_OPS, type PolicyOp } from '../lib/supabase/rlsPolicyManifest'
-import { WEEK_KEYED_TABLES } from '../lib/plan/supersede'
+import { WEEK_KEYED_TABLES } from '../lib/supabase/supersedeWeekKeyedRows'
 import { auditWeekKeyUniqueness, type WeekKeyRow } from '../lib/supabase/liveKeyAudit'
 import { USER_DATA_SURFACES, NON_USER_TABLES, DERIVED_VIEWS } from '../lib/supabase/userDataSurfaces'
 
@@ -282,7 +282,7 @@ async function checkWeekKeyedCoverage(url: string, serviceKey: string): Promise<
     }
     console.log(`✗ ${table}: carries week_n but is NOT in WEEK_KEYED_TABLES and is not exempt`)
     console.log(`    A new race plan restarts week.n at 1, so this table will serve the`)
-    console.log(`    PREVIOUS plan's rows. Add it to lib/plan/supersede.ts (+ a migration`)
+    console.log(`    PREVIOUS plan's rows. Add it to lib/supabase/supersedeWeekKeyedRows.ts (+ a migration`)
     console.log(`    adding superseded_at), or add an argued exemption here.`)
     missing.push(table)
   }

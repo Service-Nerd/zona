@@ -6,6 +6,62 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-PURITY-PAID — a debt register that said "move these" for 48 days, and the arm that found a hole one layer in
+
+2026-12-01. `enginePurityBaseline.json` had five entries and its own `_why` line said every one
+should **move out** of the engine, not that it was allowed to stay. It had said that since
+2026-10-14. Today it is empty.
+
+**Dev learning: three of the five needed a split, not a move, and the split line was the whole
+decision.** Each mixed exactly one database call with pure analysis the engine still consumes.
+`lib/plan/modifyPlan.ts` imports `isRaceIdentityChange` from `supersede.ts`, so moving that file
+whole would have made an engine module reach persistence *transitively* — the boundary relocated
+rather than restored. "Is this a new race?" is plan logic. "Stamp these seven tables" is a write.
+They are now different files. Same shape in `runHistory` (one fetch, fifteen pure exports) and
+`reframeTier` (one fetch, one ladder).
+
+**And one split paid for itself immediately.** `detectReframeTier` held its own inline copy of the
+Tier A/B/C thresholds while `classifyReframeTier`, exported and eight lines below it, held the same
+rule — so a test asserting the classifier could never have caught the fetcher drifting. The tier
+ladder once existed in three places here and the deload cadence in five; this was a fourth, sitting
+inside one file where nobody would look for a duplicate. The fetcher now counts and calls the owner.
+
+**AI-building learning: the baseline's own stated reason was imprecise in four of the five cases,
+and I had to not take it at face value.** Those four imported `@supabase/supabase-js` as
+`import type` only — and the *same file's* AI arm excludes type-only edges by name, with the
+reasoning that an erased import creates no ability to call anything. So on its own wording the
+gate was firing on nothing. It was right anyway: each took a `SupabaseClient` **parameter** and
+wrote through it. The type import was the tell, not the mechanism. A register can be correct for a
+reason other than the one it gives.
+
+**The honest bit, part one: my first surface measurement was wrong and in my favour.** I read
+269 → 266 files and −11 imports. The three new modules I had just created were untracked, and the
+gate's population is `git ls-files` — so the files the move added were invisible to the count
+judging it. Staged, the real figures are 269 → 268 and −8. Measuring before staging credits a move
+with hiding its own cost, and "stage before you verify" was already written down here from a
+different incident.
+
+**The honest bit, part two, and it is the better one.** I strengthened an em-dash exemption arm
+because my move had made one entry decorative: the arm asked whether the file contained an em dash
+*anywhere*, and the scanners skip comments, so an exemption could be justified entirely by comment
+prose. My first cut asked the wrong stronger question — would this file offend with every exemption
+removed — and it fired on `baseBuildValidate.ts`, whose message templates genuinely do carry em
+dashes and are cleared by a different, pattern-based exemption. That is a redundancy between two
+independent layers, not a hole. A stale-exemption arm must not conflate the exemption it is
+checking with every other one. Corrected to the precise question, it found two real ones: mine, and
+`generationConfig.ts` — 380 em dashes in the file, **zero in a string literal**, exempted for 26
+days, with its own reason saying so out loud.
+
+**Product learning: I filed rather than fixed, and the reason is a decision I do not own.** The run
+history reader stamps `source: 'strava'` on every row and its comment promised the real column
+"until the HealthKit migration adds" it — that migration landed seven months ago. The field is read
+by nothing, zero references repo-wide, so nothing is wrong today. But the column has three values
+and the type has two, and whether a hand-logged run belongs in a past-self cohort comparison is a
+coaching question, not a typing one. `RUNHISTORY-SOURCE-SYNTHETIC-01`, and deleting the field is a
+live option.
+
+---
+
 ## ADR027-B7-PROMPTS-OUT — the same move, the opposite result, and a rule I had invented from one data point
 
 2026-12-01. The 15 prompt builders left the engine: `lib/coaching/prompts/` → `lib/ai/prompts/`.

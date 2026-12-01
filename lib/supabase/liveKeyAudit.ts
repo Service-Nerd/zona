@@ -1,4 +1,4 @@
-import { WEEK_KEYED_TABLES } from '@/lib/plan/supersede'
+import { WEEK_KEYED_TABLES } from './supersedeWeekKeyedRows'
 
 /**
  * CHECK-DB-LIVE-KEY-CRON-01 — the single owner of "is this week_n-keyed uniqueness scoped to

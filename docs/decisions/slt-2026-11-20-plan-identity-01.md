@@ -10,7 +10,7 @@ Command: `npx tsx scripts/board-evidence-slt-2026-11-20.ts` (read-only) + code r
 
 | Item says | Today |
 |---|---|
-| "every week-keyed table (seven)" | Confirmed: `WEEK_KEYED_TABLES` in `lib/plan/supersede.ts:75` has 7 entries. |
+| "every week-keyed table (seven)" | Confirmed: `WEEK_KEYED_TABLES` has 7 entries. ⚠️ It was `lib/plan/supersede.ts:75` when this was written and is `lib/supabase/supersedeWeekKeyedRows.ts` since `ADR027-B7-PURITY-PAID` (2026-12-01); the list is unchanged. |
 | Motivated by PLAN-REBUILD-SUPERSEDE-01 (completions colliding across plans) | That defect is **fixed** (`calendarChangedWeeks`, 2026-10-18) and the collision is handled by marking rows superseded. Superseded completion rows: **178 across 4 users, 1 of them a metric user.** |
 | "Reverses ADR-013's rejected follow-on" | Confirmed: ADR-013 line 58 — *"If true multi-plan concurrency is ever needed, revisit the plan_id-scoped-completions migration."* |
 | (founder) "so we can not over write sessions" | One `plans` row per user: **0 users** have more than one. Replaced plans go to `plan_archive`, which has no restore UI. |

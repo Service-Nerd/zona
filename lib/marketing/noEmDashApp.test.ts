@@ -92,8 +92,12 @@ const DEV_FACING: Record<string, string> = {
   'lib/plan/invariantLiveness.ts': 'the mutation battery\'s own descriptions of what it breaks',
   'lib/plan/useCaseEnvelope.ts': 'measurement-corpus case descriptions',
   'lib/plan/charityCohort.ts': 'measurement-corpus persona descriptions',
-  'lib/plan/supersede.ts': 'an ops error message with a table name in it',
-  'lib/plan/generationConfig.ts': 'config commentary; the runner-facing numerics carry no prose',
+  // 🔻 `lib/plan/generationConfig.ts` WAS HERE AND EXEMPTED NOTHING, for 26 days
+  // (added by SITE-ENGINE-EMDASH-01 2026-11-05, removed by the arm below 2026-12-01). Its reason
+  // said it out loud -- "config commentary; the runner-facing numerics carry no prose" -- and
+  // commentary is what the scanner skips anyway: 380 em dashes in the file, **0 in a string
+  // literal**. Pre-existing, not caused by that brick; found the first time an arm asked the
+  // precise question instead of `includes()` over the whole file.
   // 🔴 THE ONE THAT MUST KEEP ITS EM DASHES. Its KEYS are the superseded copy
   // verbatim — the exact strings production stamped into plan_json — and they
   // are what a stored plan is matched against. Rewriting a key would silently
@@ -168,12 +172,12 @@ const blankNonProse = (src: string) =>
  *  literals are blanked. Deliberately a generous heuristic: a TS generic like
  *  `Array<string>` yields a region too, which is harmless, because the question asked of
  *  each region is "does this contain an em dash", not "is this JSX". */
-function jsxOffenders(): string[] {
+function jsxOffenders(except: Record<string, string> = DEV_FACING): string[] {
   const bad: string[] = []
   for (const root of SURFACES) {
     for (const f of files(join(process.cwd(), root))) {
       const rel = f.slice(process.cwd().length + 1)
-      if (DEV_FACING[rel]) continue
+      if (except[rel]) continue
       const raw = readFileSync(f, 'utf8')
       if (!raw.includes(EM)) continue
       const blanked = blankNonProse(raw)
@@ -275,12 +279,12 @@ function stringLiterals(src: string): Array<{ at: number; text: string }> {
   return out
 }
 
-function offenders(): string[] {
+function offenders(except: Record<string, string> = DEV_FACING): string[] {
   const bad: string[] = []
   for (const root of SURFACES) {
     for (const f of files(join(process.cwd(), root))) {
       const rel = f.slice(process.cwd().length + 1)
-      if (DEV_FACING[rel]) continue
+      if (except[rel]) continue
       const raw = readFileSync(f, 'utf8')
       if (!raw.includes(EM)) continue
       // The scanner skips comments itself.
@@ -361,13 +365,33 @@ describe('BRAND-EMDASH-APP-01 — no em dash in a sentence the runner reads', ()
     }
   })
 
-  it('every DEV_FACING file genuinely contains an em dash — a stale exemption fails', () => {
-    // An entry whose file no longer has one is not harmless: it is an
-    // unexplained hole waiting for a shape nobody is thinking about, which is
-    // the exact reasoning that deleted the mis-pairing exemption above.
+  it('every DEV_FACING file has an em dash WHERE THE SCAN LOOKS — a comment-only exemption fails', () => {
+    // 🔴 THIS ARM USED TO ASK WHETHER THE FILE CONTAINED AN EM DASH ANYWHERE, WHICH IS A
+    // DIFFERENT QUESTION FROM THE ONE THE EXEMPTION ANSWERS (`ADR027-B7-PURITY-PAID`,
+    // 2026-12-01). The scanners skip comments; `readFileSync().includes()` does not. So an entry
+    // could be justified entirely by COMMENT PROSE while exempting nothing, and stay green.
+    // Found by doing it: `lib/plan/supersede.ts` was exempted for "an ops error message with a
+    // table name in it", `ADR027-B7-PURITY-PAID` moved that message to `lib/supabase/`, and the
+    // four em dashes left behind are all in comments. **The exemption had gone decorative and
+    // both arms said it was fine** — the shape the arm below catches, one layer in.
+    //
+    // ⚠️ AND MY FIRST CUT OF THIS ARM WAS TOO STRICT, WHICH IS WORTH MORE THAN THE FIX. It asked
+    // whether the file would OFFEND with `DEV_FACING` emptied — and fired on
+    // `lib/plan/baseBuildValidate.ts`, whose four message templates DO carry em dashes and are
+    // cleared by `EXEMPT`'s `/§/` pattern. That is a REDUNDANCY between two independent layers,
+    // not a hole: the file entry is what would save an invariant message written without a `§`.
+    // 🔑 **A stale-exemption arm must not conflate the exemption it is checking with every other
+    // one** — the question is whether the scan has anything to look at here, not whether it would
+    // conclude anything.
     for (const [rel, why] of Object.entries(DEV_FACING)) {
-      expect(readFileSync(join(process.cwd(), rel), 'utf8').includes('\u2014'),
-        `${rel} is exempted ("${why}") but has no em dash — remove the entry`).toBe(true)
+      const raw = readFileSync(join(process.cwd(), rel), 'utf8')
+      const inLiteral = stringLiterals(raw).some(l => l.text.includes(EM))
+      const inJsxText = Array.from(blankNonProse(raw).matchAll(/>([^<>]*)</g))
+        .some(m => m[1]!.includes(EM))
+      expect(inLiteral || inJsxText,
+        `${rel} is exempted ("${why}") but carries an em dash only in COMMENTS, which the scan `
+        + 'already skips — the entry exempts nothing. Remove it',
+      ).toBe(true)
     }
   })
 
@@ -389,7 +413,7 @@ describe('BRAND-EMDASH-APP-01 — no em dash in a sentence the runner reads', ()
     // Raise this WITH THE REASON IN THE COMMIT. It may rise; it must not rise
     // silently, and it must not fall silently either (a removed entry means a
     // file became runner-facing or was deleted, and both want a look).
-    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(12)
+    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(10)
   })
 
   it('the JSX pass reads a real corpus, and a separator is NOT a sentence', () => {

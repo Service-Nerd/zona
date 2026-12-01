@@ -16,10 +16,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   supersedeWeekKeyedRows,
-  isRaceIdentityChange,
   WEEK_KEYED_TABLES,
-} from './supersede'
-import { calendarChangedWeeks } from './supersede'
+} from '../supabase/supersedeWeekKeyedRows'
+import { isRaceIdentityChange, calendarChangedWeeks } from './supersede'
 
 // ── A Supabase stub that records what it was asked to do ────────────────────
 function fakeClient(opts: { failOn?: string } = {}) {

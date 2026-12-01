@@ -17,7 +17,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { WEEK_KEYED_TABLES } from './supersede'
+import { WEEK_KEYED_TABLES } from '../supabase/supersedeWeekKeyedRows'
 
 const ROOT = join(__dirname, '..', '..')
 const SCAN_DIRS = ['app', 'lib']
@@ -41,7 +41,7 @@ const ALLOWED: { file: string; table?: string; why: string }[] = [
   // here to exempt. Coverage moved to `npm run check:db`, which asks the
   // database instead of trusting a sentence in an allowlist.
   {
-    file: 'lib/coaching/reframeTier.ts',
+    file: 'lib/supabase/detectReframeTier.ts',
     why: 'Counts how much history exists on a runner to choose the reframe data tier. That is a LIFETIME measure — a previous plan\'s logs are still signal about this runner, not noise.',
   },
   // ACT-TRIAL-AT-FIRST-READ-01 (2026-11-11). Two sites, one question, and the filter would be
@@ -148,7 +148,7 @@ describe('every week-keyed read honours superseded_at', () => {
     // the one entry allowed to omit it; anything new must say which table it is arguing for.
     const unscoped = ALLOWED.filter(a => a.table == null).map(a => a.file)
     expect(unscoped, 'a new allowlist entry must name its table, or it exempts the whole file')
-      .toEqual(['lib/coaching/reframeTier.ts'])
+      .toEqual(['lib/supabase/detectReframeTier.ts'])
   })
 
   it('no unfiltered week-keyed read outside the argued allowlist', () => {

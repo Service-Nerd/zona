@@ -4,7 +4,8 @@ import { PlanSchema } from './plan/schema'
 import { recordOpsEvent } from './ops/recordOpsEvent'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { reanchorCharityGrant } from '@/lib/charity/reanchor'
-import { supersedeWeekKeyedRows, isRaceIdentityChange, calendarChangedWeeks } from './plan/supersede'
+import { supersedeWeekKeyedRows } from './supabase/supersedeWeekKeyedRows'
+import { isRaceIdentityChange, calendarChangedWeeks } from './plan/supersede'
 import type { Plan, Session, Week } from '@/types/plan'
 import {
   type DayKey,

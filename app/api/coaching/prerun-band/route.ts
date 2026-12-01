@@ -22,7 +22,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-import { fetchRunHistory, summariseCohort } from '@/lib/coaching/runHistory'
+import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
+import { summariseCohort } from '@/lib/coaching/runHistory'
 import { COHORT_SIMILARITY } from '@/lib/coaching/constants'
 
 export async function GET(req: NextRequest) {

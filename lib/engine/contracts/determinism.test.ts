@@ -29,7 +29,6 @@ const BASELINE: Record<string, { n: number; kind: string }> = {
   'lib/plan/inputs.ts':            { n: 1, kind: 'DEFAULT today (assertPlausibleBenchmark)' },
   'lib/plan/length.ts':            { n: 1, kind: 'DEFAULT nextMonday(from)' },
   'lib/plan/slowGoalGrid.ts':      { n: 1, kind: 'DEFAULT now (measurement corpus)' },
-  'lib/plan/supersede.ts':         { n: 1, kind: 'DEFAULT now' },
   'lib/coaching/adjustmentEngine.ts': { n: 2, kind: 'DEFAULT req.now (twice)' },
 }
 

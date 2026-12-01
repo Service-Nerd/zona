@@ -99,9 +99,9 @@ describe('no completion write bypasses the single owner', () => {
         const rel = file.slice(ROOT.length + 1)
         // supersede.ts STAMPS rows; it does not write completions. It is the
         // one legitimate direct writer and its job is the opposite of this one.
-        if (rel === 'lib/plan/supersede.ts') continue
+        if (rel === 'lib/supabase/supersedeWeekKeyedRows.ts') continue
         // The owner itself: its header DESCRIBES the pattern it replaced.
-        if (rel === 'lib/plan/completions.ts') continue
+        if (rel === 'lib/supabase/completions.ts') continue
         const src = readFileSync(file, 'utf8')
         WRITE.lastIndex = 0
         let m: RegExpExecArray | null

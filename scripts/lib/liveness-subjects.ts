@@ -29,6 +29,7 @@ export const SUBJECTS: Record<string, string[]> = {
   'lib/coaching/scorePrescribedReachable.test.ts': ['lib/coaching/prescribedZoneFigures.ts'],
   'lib/coaching/prescribedZoneFigures.test.ts':    ['lib/coaching/prescribedZoneFigures.ts'],
   'lib/coaching/cohortSimilarity.test.ts':          ['lib/coaching/runHistory.ts'],
+  'lib/supabase/completions.test.ts':              ['lib/supabase/completions.ts'],
   'lib/coaching/fatigueAccumulation.test.ts':       ['lib/coaching/fatigueAccumulation.ts'],
   'lib/plan/longRunReadiness.test.ts':              ['lib/plan/longRunReadiness.ts'],
   'lib/coaching/dayBoundary.test.ts':               ['lib/coaching/dayBoundary.ts'],

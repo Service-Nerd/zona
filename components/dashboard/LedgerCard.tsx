@@ -7,11 +7,11 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
-import type { LedgerSnapshot } from '@/lib/coaching/useDisciplineLedger'
+import type { LedgerSnapshot } from '@/lib/ui/useDisciplineLedger'
 import { BRAND } from '@/lib/brand'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { useDisciplineLedger } from '@/lib/coaching/useDisciplineLedger'
+import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
 import { useTrackOnce } from '@/components/shared/useTrackOnce'
 
 // LEDGER-01 — "Weeks within the lines" RestraintCard.

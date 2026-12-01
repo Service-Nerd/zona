@@ -1,14 +1,19 @@
-// Source-agnostic run history reader — the abstraction layer R25 reads through.
+// Cohort similarity and the aerobic trend — CoachingPrinciples §58, past-self comparison.
 //
-// Why this exists: R25 (and any future feature) must not query strava_activities
-// directly with Strava-shaped column names. The mapper inside fetchRunHistory()
-// is the only place that knows about source-specific columns. When the v1
-// HealthKit migration adds `source` and `apple_health_uuid` columns, this file
-// is the only thing that updates — R25 code is untouched.
+// ⚠️ THE READER LEFT, THE ANALYSIS STAYED (`ADR027-B7-PURITY-PAID`, 2026-12-01). This file was
+// one of five engine-directory modules reaching a Supabase client, and the engine is about to
+// become a package (ADR-027 B7 step 3) whose contract is "takes inputs, returns a plan". **One of
+// its sixteen exports did the fetching; the other fifteen are arithmetic on rows already in hand.**
+// `fetchRunHistory`, its row type and its column mapper moved to
+// `lib/supabase/fetchRunHistory.ts`; `RunRecord` is still declared HERE, because the shape the
+// analysis consumes is the analysis's own vocabulary and the reader is one producer of it.
 //
-// CoachingPrinciples §58 — past-self comparison via cohort similarity.
+// 🔻 `RunRecord.source` AND `ActivitySource` ARE READ BY NOTHING — measured 2026-12-01, zero
+// references repo-wide outside their own declaration. The reader stamps `'strava'` on every row
+// regardless of what the table says. Filed as `RUNHISTORY-SOURCE-SYNTHETIC-01`; carried unchanged
+// here because a field with no consumer cannot produce a wrong answer, and correcting it is a
+// typed change (`strava_activities.source` has THREE values; this union has two).
 
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { COHORT_SIMILARITY, RUN_HR_PLAUSIBLE, TREND_SERIES } from './constants'
 
 export type ActivitySource = 'apple_health' | 'strava'
@@ -31,60 +36,6 @@ export interface CohortSummary {
   avgPaceSecPerKm: number | null
   avgInZonePct: number | null
   medianDistanceKm: number
-}
-
-/**
- * Reads the user's run history. Source-agnostic interface; current
- * implementation reads strava_activities and stamps `source: 'strava'`
- * synthetically until the HealthKit migration adds the column.
- */
-export async function fetchRunHistory(
-  supabase: SupabaseClient,
-  userId: string,
-  windowDays: number,
-): Promise<RunRecord[]> {
-  const since = new Date()
-  since.setDate(since.getDate() - windowDays)
-
-  const { data, error } = await supabase
-    .from('strava_activities')
-    .select('start_date, distance_m, moving_time_s, avg_hr, avg_speed, hr_in_zone_pct, hr_above_ceiling_pct, hr_below_floor_pct, activity_type, sport_type')
-    .eq('user_id', userId)
-    .gte('start_date', since.toISOString())
-    .order('start_date', { ascending: false })
-
-  if (error || !data) return []
-
-  return (data as RawActivityRow[])
-    .filter(a => a.activity_type === 'Run' || a.sport_type === 'Run')
-    .map(mapStravaRowToRunRecord)
-}
-
-interface RawActivityRow {
-  start_date: string
-  distance_m: number | null
-  moving_time_s: number | null
-  avg_hr: number | null
-  avg_speed: number | null
-  hr_in_zone_pct: number | null
-  hr_above_ceiling_pct: number | null
-  hr_below_floor_pct: number | null
-  activity_type: string | null
-  sport_type: string | null
-}
-
-function mapStravaRowToRunRecord(row: RawActivityRow): RunRecord {
-  return {
-    source: 'strava',
-    startDate: new Date(row.start_date),
-    distanceKm: (row.distance_m ?? 0) / 1000,
-    movingTimeSec: row.moving_time_s ?? 0,
-    avgHr: row.avg_hr,
-    avgSpeedMs: row.avg_speed,
-    hrInZonePct: row.hr_in_zone_pct,
-    hrAboveCeilingPct: row.hr_above_ceiling_pct,
-    hrBelowFloorPct: row.hr_below_floor_pct,
-  }
 }
 
 export type HrBand = 'low' | 'mid' | 'high'
