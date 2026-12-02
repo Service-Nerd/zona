@@ -293,8 +293,19 @@ moved all 15 prompt builders to `lib/ai/prompts/`. The criterion is **builds a p
 model, or parses its response** — never the filename. So `packages/engine` will not carry the AI
 layer inside it, and `enginePurity`'s transitive arm is what keeps it out.
 
-✅ **AND SO DOES PERSISTENCE, AS OF `ADR027-B7-PURITY-PAID` (2026-12-01): `enginePurityBaseline.json`
-IS EMPTY.** The register had five entries and its own `_why` said every one should move out; it had
+✅ **AND SO DOES PERSISTENCE — WITH ONE CORRECTION THE SAME DAY. `ADR027-B7-PURITY-PAID` (2026-12-01)
+EMPTIED `enginePurityBaseline.json`.**
+
+🔴 **AND AN EMPTY REGISTER MEANS *"NO ENGINE FILE IMPORTS THE SUPABASE PACKAGE"*, WHICH IS NARROWER
+THAN WHAT SIX RECORDS CLAIMED OF IT** (`ENGINE-DB-REACH-STRUCTURAL-01`, found hours later while
+designing B7 step 2's index). Three engine modules read tables with no such import:
+`weeklyActualLoad.ts` (`supabase: { from: (t: string) => any }`, 3 tables), `autoAnalyse.ts`
+(`supabase: any`, 3) and `fetchRunAnalysis.ts` (`supabase: any`, 1). ⚠️ **The lesson was written in
+that brick's own record, that morning — *"the type import is the tell, not the mechanism"* — and
+used only to argue the register was RIGHT about five type-only imports, never turned round to ask
+what a module with no tell at all would look like.** ✅ `enginePurity.test.ts` now carries a
+BEHAVIOUR arm (`.from('<literal>')`, however the client is typed or untyped) with the three as
+declared may-only-fall debt; three mutations fire three different arms. The register had five entries and its own `_why` said every one should move out; it had
 said so for **48 days**. 📐 Measured on the day it was paid: **127 of 248 engine-directory files are
 outside the engine's own import closure**, **5 import `@supabase/`** and **1 imports `react`** — and
 those six are the five baselined files. `lib/supabase/completions.ts` and

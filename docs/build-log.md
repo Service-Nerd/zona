@@ -108,6 +108,15 @@ read it, rather than into a commit message where nobody will.
 
 ## ADR027-B7-PURITY-PAID — a debt register that said "move these" for 48 days, and the arm that found a hole one layer in
 
+> 🔴 **CORRECTED LATER THE SAME DAY.** This entry's framing — the engine stopped reaching a
+> database — is wrong. An empty `enginePurityBaseline.json` means *no engine file imports the
+> Supabase package*; three modules read tables through an untyped or structurally-typed client and
+> were invisible to it. There is no separate entry for it: the three are filed as the OPEN item
+> `ENGINE-DB-REACH-STRUCTURAL-01` in `docs/releases/backlog.md` (the gate arm shipped, the moves
+> did not), and the behaviour arm that now catches them is in `lib/plan/enginePurity.test.ts`.
+> I wrote the lesson in this very entry ("the type import is the tell, not the mechanism") and
+> did not apply it to the case with no tell.
+
 2026-12-01. `enginePurityBaseline.json` had five entries and its own `_why` line said every one
 should **move out** of the engine, not that it was allowed to stay. It had said that since
 2026-10-14. Today it is empty.

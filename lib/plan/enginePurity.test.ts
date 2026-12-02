@@ -306,4 +306,84 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
     expect(match('next/', `import { NextRequest } from 'next/server'`)).toBe(true)
     expect(match('@supabase/', `import { createClient } from '@supabase/supabase-js'`)).toBe(true)
   })
+
+  /**
+   * 🔴 THE IMPORT IS A PROXY FOR THE BEHAVIOUR, AND THREE MODULES HAVE THE BEHAVIOUR WITHOUT THE
+   * PROXY (`ENGINE-DB-REACH-STRUCTURAL-01`, found 2026-12-01 while designing B7 step 2's index).
+   *
+   * `ADR027-B7-PURITY-PAID` emptied `enginePurityBaseline.json` the same morning and I wrote, in
+   * six records, that **"the engine stopped reaching a database"**. 🔴 **THAT CLAIM WAS FALSE.**
+   * The `@supabase/` pattern above catches an IMPORT of the package, and a module can read tables
+   * without one:
+   *
+   *   lib/coaching/weeklyActualLoad.ts   `supabase: { from: (t: string) => any }`  — 3 tables
+   *   lib/coaching/autoAnalyse.ts        `supabase: any`                           — 3 tables
+   *   lib/coaching/fetchRunAnalysis.ts   `supabase: any`                           — 1 table
+   *
+   * ⚠️ **AND I HAD WRITTEN THE LESSON MYSELF, HOURS EARLIER, IN THE RECORD FOR THAT VERY BRICK:**
+   * *"the type import is the TELL, not the mechanism."* I applied it to argue the register was
+   * RIGHT about five files whose import was type-only — and did not turn it round to ask what a
+   * module with no tell at all would look like. **The empty register means "no engine file imports
+   * the Supabase package", which is a narrower claim than every record made of it.**
+   *
+   * 🔑 So this arm asks the BEHAVIOUR: does the file name a table through a PostgREST `.from()`?
+   * That is what "the engine takes inputs and returns a plan" actually forbids, and it does not
+   * care how the client arrived or whether it is typed at all.
+   *
+   * ⚠️ DECLARED DEBT, NOT A BUILD BREAK. The three are real and want moving to `lib/supabase/`
+   * (filed as `ENGINE-DB-REACH-STRUCTURAL-01`), and failing the build on them today would get
+   * this arm reverted inside the hour — which this repo records four times as equal to having no
+   * guard. The count may FALL and may not RISE: a NEW engine module that reads a table fails here
+   * with nothing to add it to.
+   */
+  const DB_READERS_BASELINE: Record<string, number> = {
+    // Each one is a file that should MOVE OUT, not one allowed to stay — the same reading as
+    // `enginePurityBaseline.json`'s `_why`, which these three were invisible to.
+    'lib/coaching/weeklyActualLoad.ts': 3,
+    'lib/coaching/autoAnalyse.ts': 3,
+    'lib/coaching/fetchRunAnalysis.ts': 1,
+  }
+
+  /** A PostgREST table read: `.from('session_completions')`. Not `Array.from`, not `.from(variable)`. */
+  const TABLE_READ = /\.from\(\s*['"][a-z_][a-z0-9_]*['"]\s*\)/g
+
+  it('🔴 no engine module reaches a DATABASE, however its client is typed', () => {
+    const found: Record<string, number> = {}
+    for (const f of FILES) {
+      const n = (strip(readFileSync(f, 'utf8')).match(TABLE_READ) ?? []).length
+      if (n) found[f] = n
+    }
+    const news = Object.entries(found)
+      .filter(([f, n]) => n > (DB_READERS_BASELINE[f] ?? 0))
+      .map(([f, n]) => `${f} → ${n} table read(s), baseline ${DB_READERS_BASELINE[f] ?? 0}`)
+    expect(news, news.length
+      ? `AN ENGINE MODULE READ A DATABASE.\n${news.join('\n')}\n\n`
+        + 'The engine takes inputs and returns a Plan: who reads the rows is the CALLER\'s\n'
+        + '(ADR-003, CLAUDE.md § Auth at the Route Boundary). Move the read to lib/supabase/ and\n'
+        + 'pass the result in. ⚠️ Do NOT add it to the baseline — that register is a list of files\n'
+        + 'that should leave, and it may only shrink.'
+      : 'ok').toEqual([])
+  })
+
+  it('a DB_READERS_BASELINE entry that has been PAID is removed, not left to rot', () => {
+    const stale: string[] = []
+    for (const [f, n] of Object.entries(DB_READERS_BASELINE)) {
+      const actual = (strip(readFileSync(f, 'utf8')).match(TABLE_READ) ?? []).length
+      if (actual < n) stale.push(`${f}: ${actual} table read(s) now, baseline says ${n} — lower it`)
+    }
+    expect(stale, stale.length ? `DB BASELINE IS STALE.\n${stale.join('\n')}` : 'ok').toEqual([])
+  })
+
+  it('🔑 the table-read matcher fires on every shape these three use, and not on prose or Array.from', () => {
+    const hit = (src: string) => (strip(src).match(TABLE_READ) ?? []).length
+    // The three live shapes, each with a differently-typed client — the point of the arm.
+    expect(hit(`supabase.from('strava_activities').select('x')`)).toBe(1)
+    expect(hit(`await db.from('run_analysis')\n  .select('*')`)).toBe(1)
+    expect(hit(`client\n  .from('session_completions')\n  .update({ a: 1 })`)).toBe(1)
+    // Must NOT fire: a comment ABOUT a table read is prose (HOOK-RGBA-COMMENTS-01), and
+    // `Array.from` / a variable table name are not a literal table.
+    expect(hit(`// we deliberately do not call .from('session_completions') here`)).toBe(0)
+    expect(hit(`const a = Array.from(seen)`)).toBe(0)
+    expect(hit(`supabase.from(tableName).select('x')`)).toBe(0)
+  })
 })
