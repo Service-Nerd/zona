@@ -123,7 +123,10 @@ not B7's.
 ### 3. The browser is the hard half, and the read model as built does NOT cover it
 
 📐 **207 deep imports from `app/dashboard` + `components/`, reaching 86 DISTINCT engine modules** —
-the largest single block.
+the largest single block. ⚠️ **RE-DERIVED 2026-12-02 AFTER STEP 1: 176 imports / 77 modules** (and
+`app/api` is **135**, not the 161 below) — step 1's relocations took **31 imports and 9 modules** off
+the browser without anyone designing a door, which is what the first bullet below predicted. Read
+both as snapshots: the live figures come from the gate, never from here.
 
 🔴 **MY FIRST DRAFT SAID *"ADR-027 B1 already built `lib/engine/readModel.ts` as what screens will
 import — this is the brick that gives it a consumer."* I had not read it.** It is **128 lines of
@@ -167,7 +170,7 @@ count WORSE** (measured: `ENGINE-AI-LAYER-01` took it 198 → 200 modules). The 
 | | Step | Why |
 |---|---|---|
 | 1 | **The 87 app-facing modules leave `lib/plan`/`lib/coaching`** | **not for the surface** — so the two directories become *exactly* the engine and step 3 is a rename rather than a cherry-pick. `ENGINE-AI-LAYER-01` did the first slice on contract grounds |
-| 2 | **A new index** | the API, stated once, where the gate can read it |
+| 2 | **A new index** | the API, stated once, where the gate can read it. 🔴 **PRECONDITION PAID 2026-12-02, AND IT WAS A LIVE DEFECT:** the index is a BARREL, and the gate that stops a barrel reaching a client bundle (`clientBundleBoundary.test.ts`) **could not fire** — four of five `BANNED` paths were written extensionless against a resolver that returns `.ts`, and the population was one file of 111. 📐 19 client components were reaching `ruleEngine` and `invariants`; `export … from` was not even an edge, so it would have gone blind the day the index shipped. `BUNDLE-BOUNDARY-INERT-01` |
 | 3 | **Move to `packages/engine`** | a directory rename; nothing breaks, because the `@/` alias follows |
 | 4 | **Turn the boundary arm on per area** — `app/api`, then the browser via the read model, then the remaining `lib/*` consumers | the compiler finds every site; the harnesses are inside and never flip |
 

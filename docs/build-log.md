@@ -6,6 +6,64 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## BUNDLE-BOUNDARY-INERT-01 — the gate was green because four of its five rules named files that do not exist
+
+2026-12-02. I set out to build ADR-027 B7 step 2: a new engine index, the API stated once where a
+gate can read it. I did not build it. The measurement said the ground it would stand on was rotten.
+
+**Dev learning: a path with no extension and a resolver that adds one are two derivations, and they
+drifted silently for the life of the file.** `clientBundleBoundary.test.ts` walks the import graph
+from a client component and fails if it reaches a banned server-only module. Its `BANNED` list says
+`lib/plan/ruleEngine`. Its `resolve()` probes `['', '.ts', '.tsx', '/index.ts', '/index.tsx']` and
+returns `lib/plan/ruleEngine.ts`. So `graph.has(b.path)` was false forever. Four of the five entries
+were written without the extension; the fifth, `lib/plan.ts`, happened to carry it, and was the only
+rule in the file that could fire.
+
+Against what the resolver actually returns, those rules find **19 of 111 client components reaching
+the plan engine.** As written they found zero.
+
+**And the second defect would have hidden it on its own.** `entries` was a literal list of one file.
+The header above it said the gate walks *"every `'use client'` file under `components/marketing/"`* —
+there are three — and the one in the list reaches nothing banned, so even the working rule caught
+nothing. Two independent blindnesses, each sufficient.
+
+**The honest bit, and it is the same mistake twice in one sitting.** I wrote the repair, and the code
+review found that my own population was `git ls-files app components` while my own header claimed
+*"every `'use client'` file"*. Seven of them live under `lib/`, and one of those —
+`lib/widget/useWidgetSync.ts` — reaches four banned modules. **I criticised the original header for
+describing more than its code did, in a commit whose header described more than its code did.**
+
+**The finding I would have shipped past.** The review also found `imports()` matched
+`import … from` only, so `export … from` was not an edge and neither was `await import()`. B7 step 2's
+deliverable is a barrel — a file made entirely of re-exports. The gate written to stop a barrel
+reaching the browser would have gone blind on the day the barrel arrived. Both spellings add zero
+register entries today; I measured it both ways rather than guess. Latent, and the whole point.
+
+**What a count cannot say.** My register held a number per file. Swap one banned edge for another
+inside a registered file and both arms pass — `2 > 2` is false, `2 < 2` is false — so the register
+would certify a module it had never seen. A register keyed on a number cannot name what it permits.
+It holds sets now.
+
+**And my fix for a performance finding caused a worse one.** The review found `reach()` inside a
+`.filter()`, walking the graph five times per entry. I hoisted it to the `describe` body — and
+`check:slow` went from exit 0 on clean HEAD to exit 1, naming step changes in two test files this
+brick does not touch. Those files are byte-identical at HEAD and run identically in isolation. It was
+~600 ms of collection-time work shifting work across a six-worker pool: yesterday's finding, from the
+other side. **Re-baselining would have turned it green and left the cause in place.** The walk is
+lazy now.
+
+**The thing I keep relearning: the remedy is decided by whether the defect is careless or
+structural.** The 19 reach the engine through `validateStoredPlan` → `invariants` → `ruleEngine` —
+the plan-READ path. There is no import to delete. So the gate ships with the 20 as a may-only-fall
+register, because failing the build twenty times gets a gate reverted inside the hour, and this repo
+has written that down four times.
+
+**And one line in a comment I wrote was false, which is how the next item got filed.** I labelled all
+seven preview pages in the register *"dev-only"*. Fourteen of seventeen `/*-preview` pages guard
+themselves with a production check. Three do not, `middleware.ts` does not gate `-preview`, and one
+of the three is in my register reaching all four banned modules — a public production route shipping
+the plan engine. `PREVIEW-PAGE-UNGUARDED-01`.
+
 ## ADR027-B7-PERSISTENCE-OUT — the slice whose best output was not moving something
 
 2026-12-01. The last group on B7 step 1's list: `healthkitConsolidate` to `lib/supabase/`,

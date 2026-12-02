@@ -71,6 +71,38 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `PREVIEW-PAGE-UNGUARDED-01` — three of seventeen `/*-preview` pages are publicly reachable in production, and one of them ships the plan engine *(filed 2026-12-02, found by code review of `BUNDLE-BOUNDARY-INERT-01`)* ⚙️ **NO BOARD**
+
+The `/*-preview` pages are design harnesses: a route per screen so a pattern can be looked at
+without a runner, a plan or an auth session. 📐 **14 of 17 guard themselves with a
+`NODE_ENV === 'production'` check that calls `notFound()`. Three do not:**
+
+```
+app/nav-preview/page.tsx      guards=0
+app/sheet-preview/page.tsx    guards=0
+app/zones-preview/page.tsx    guards=0
+```
+
+⚠️ **And `middleware.ts` does not gate `-preview` either** — the string does not appear in it — so
+the route is served, by the production deployment, to anyone who types it.
+
+🔑 **IT WAS FOUND THROUGH THE BUNDLE QUESTION, AND THAT IS THE SHARPER HALF.**
+`app/sheet-preview/page.tsx` is one of the 20 entries in `CLIENT_REACH_BASELINE`
+(`lib/marketing/clientBundleBoundary.test.ts`, shipped as `BUNDLE-BOUNDARY-INERT-01`), reaching all
+four banned modules — so this is not only an unlisted page, it is **a public
+production route that pulls `ruleEngine`, `invariants` and the zod schema into a client bundle**.
+I had labelled all seven preview pages in that register *"dev-only"*, which was true of six.
+
+🔻 **WHAT IT DOES NOT PROVE: no data is exposed.** A preview page renders fixtures, not a runner's
+plan — that is what makes it a harness. The cost is a public surface nobody designed for the public
+plus its bundle, not a leak. ⚠️ Unmeasured: whether any preview page reads a real session.
+
+**Remedy:** the same guard the other 14 carry, and a gate — every `app/*-preview/page.tsx` must
+have it, because a harness page is added by hand each time and 3 of 17 is the rate at which it gets
+forgotten. The gate is the deliverable; the three guards are two lines each.
+
+---
+
 ### 🔲 `ENGINE-DB-REACH-STRUCTURAL-01` — three engine modules read the database, and the purity gate could not see any of them *(filed 2026-12-01, found while designing B7 step 2's index; the gate arm shipped the same hour, the moves did not)* ⚙️ **NO BOARD**
 
 `ENGINE-PURITY-GATE-01`'s `@supabase/` rule matches an **import of the package**. 🔴 **A module can

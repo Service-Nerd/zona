@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
+import { execSync } from 'node:child_process'
 import { join } from 'node:path'
 
 /**
@@ -27,8 +28,38 @@ import { join } from 'node:path'
  * budget and Lighthouse actually matter is exactly the class this repo keeps
  * writing down: correct output, wrong cost, nothing watching.
  *
- * So this walks the import graph from every `'use client'` file under
- * `components/marketing/` and fails if it can reach a banned module.
+ * So this walks the import graph from every `'use client'` file and fails if it can reach a banned
+ * module.
+ *
+ * 🔴 AND IT COULD NOT FIRE AT ALL UNTIL 2026-12-02 (`BUNDLE-BOUNDARY-INERT-01`), FOUND WHILE
+ * DESIGNING ADR-027 B7 STEP 2's INDEX. Two independent defects, either of which alone hid it:
+ *
+ *   1. **Four of the five `BANNED` paths could never match.** They were written with no
+ *      extension — `lib/plan/ruleEngine` — while `resolve()` probes `['', '.ts', '.tsx', …]` and
+ *      returns `lib/plan/ruleEngine.ts`, so `graph.has(b.path)` was permanently false. Only
+ *      `lib/plan.ts`, the one entry written WITH its extension, could ever fire. 📐 As written the
+ *      five rules found **0** reaches; against what the resolver actually returns, **19**.
+ *   2. **The population was ONE file against 111.** `entries` was a literal
+ *      `['components/marketing/TabbedPhone.tsx']` — and the sentence above claimed *"every
+ *      `'use client'` file under `components/marketing/`"*, which was **also** untrue: there are
+ *      three. That one file reaches none of the banned modules, so the single working rule caught
+ *      nothing either.
+ *
+ * 🔑 THE FIX FOR DEFECT 1 IS ONE DERIVATION, NOT A CORRECTED SECOND COPY. A banned path is now
+ * resolved through the SAME `resolve()` the walker uses, so the two cannot disagree about what
+ * `lib/plan/ruleEngine` names — and `bannedResolved` FAILS if a banned path resolves to nothing,
+ * because a rule aimed at a file that does not exist is the inert gate this item is.
+ *
+ * 📐 THE 19 ARE A DECLARED, MAY-ONLY-FALL REGISTER AND NOT A BUILD BREAK. The chain is
+ * STRUCTURAL: reading a stored plan goes through `validateStoredPlan` -> `invariants` ->
+ * `ruleEngine`, so these are not stray imports to delete. Failing the build 19 times would get
+ * this gate reverted inside the hour, which this repo records four times as equal to having no
+ * guard. A 20th entry fails; a file not in the register may not appear.
+ *
+ * 🔻 WHAT IT DOES NOT PROVE: no bundle bytes were measured on 2026-12-02. The claim is a VALUE
+ * edge in the import graph (`import type` is dropped, deliberately) — exactly what this gate
+ * exists to forbid — and the cost is the two measurements above. Whether the bundler happens to
+ * shake any of it out today is unmeasured, and a boundary should not rest on the bundler's mood.
  */
 
 const ROOT = process.cwd()
@@ -61,9 +92,26 @@ function resolve(spec: string, fromFile: string): string | null {
  */
 function imports(src: string): string[] {
   const out: string[] = []
-  const re = /^\s*import\s+(type\s+)?([\s\S]*?)from\s+['"]([^'"]+)['"]/gm
+  /**
+   * 🔴 THREE SPELLINGS, AND THE FIRST TWO WERE ADDED BY CODE REVIEW ON 2026-12-02 — the first cut
+   * of the `BUNDLE-BOUNDARY-INERT-01` repair matched `import … from` ONLY.
+   *
+   *   - `export { x } from './y'` is a re-export: the module is loaded exactly as an import loads
+   *     it. **`lib/plan.ts:58` already has one**, and ADR-027 B7 step 2's deliverable is a
+   *     BARREL — a file made of re-exports — so the gate guarding the barrel would have gone
+   *     blind on the day the barrel shipped.
+   *   - `await import('@/lib/strava')` reaches just as deep. **Live at
+   *     `DashboardClient.tsx:2274`**, and that module reaches all four banned modules; worse, the
+   *     PAID arm below would have read the resulting absence as debt DISCHARGED.
+   *
+   * ⚠️ `engineConsumerSurface.test.ts` records the identical lesson — *"third spelling of one
+   * import in one gate"* — and this file was written without it. **Fix the pair, not the
+   * instance**, and the pair is every gate that walks an import graph.
+   */
+  const STATIC = /^\s*(?:import|export)\s+(type\s+)?([\s\S]*?)from\s+['"]([^'"]+)['"]/gm
+  const DYNAMIC = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g
   let m: RegExpExecArray | null
-  while ((m = re.exec(src))) {
+  while ((m = STATIC.exec(src))) {
     if (m[1]) continue                                   // `import type { X } from`
     const clause = m[2]
     // `import { type A, type B } from` is also fully erased.
@@ -71,6 +119,7 @@ function imports(src: string): string[] {
     if (named && !/(^|,)\s*(?!type\s)[A-Za-z_$]/.test(named[1]) && !/^\s*[A-Za-z_$][\w$]*\s*,/.test(clause)) continue
     out.push(m[3])
   }
+  while ((m = DYNAMIC.exec(src))) out.push(m[1])
   return out
 }
 
@@ -94,20 +143,185 @@ function reach(entry: string): Map<string, string[]> {
   return seen
 }
 
+/**
+ * Every banned path, resolved through the walker's OWN `resolve()`. One derivation: a list of
+ * hand-spelled paths that must match the resolver's output is two derivations, and they drifted
+ * for as long as this file existed.
+ */
+const bannedResolved: { path: string; why: string; raw: string }[] = BANNED.map(b => {
+  // Resolved as if imported from the repo root, which is how `@/`-style paths land.
+  const r = resolve(`@/${b.path.replace(/\.tsx?$/, '')}`, 'x.ts')
+  return { path: r ?? '', why: b.why, raw: b.path }
+})
+
+/**
+ * 📐 THE REGISTER, MEASURED 2026-12-02: every `'use client'` entry that reaches a banned module,
+ * and how many it reaches. Each one is a file that should STOP reaching it, not one allowed to —
+ * the same reading as `enginePurityBaseline.json`'s `_why`.
+ *
+ * ⚠️ The count may FALL and may not RISE, and a file absent from here may not appear. Nothing is
+ * exempt: `components/marketing/TabbedPhone.tsx` is deliberately NOT listed, so the zero-tolerance
+ * guarantee this gate shipped with is unchanged and now covers 110 more files.
+ *
+ * 🔑 Not a to-do list of 19 deletions: `validateStoredPlan` -> `invariants` -> `ruleEngine` is the
+ * plan-READ path, so clearing these is ADR-027 § B7 decision 3's browser door, its own brick.
+ */
+const CLIENT_REACH_BASELINE: Record<string, readonly string[]> = {
+  // Derived, never hand-typed: `ZONNA_PRINT_CLIENT_REACH=1 npx vitest run lib/marketing/clientBundleBoundary.test.ts`
+  // prints this block. Paste it with the reason in the commit, and never to turn the gate green.
+  //
+  // 📐 20 entries of 118 client files, 2026-12-02. 🔑 THE 19 -> 20 DELTA IS ATTRIBUTED: it is
+  // entirely the POPULATION widening (`lib/widget/useWidgetSync.ts`, which `app components` could
+  // not see). Measured both ways, the two new edge spellings — `export … from` and dynamic
+  // `import()` — add **zero** entries today. They are latent and they are the point: ADR-027 B7
+  // step 2's index is a barrel made of `export … from`, so without them this gate would go blind
+  // the day it is needed. *A declared limit with no live example is the dangerous kind.*
+  'app/dashboard/DashboardClient.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/dashboard/GeneratePlanScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+  'components/dashboard/HRZonesSection.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/dashboard/ManualRunModal.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/dashboard/MeScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/dashboard/OrientationScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/dashboard/SessionPopupInner.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/dashboard/TodayScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/shared/HrCalibrationSheet.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/shared/ModifyPlanSheet.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+  'components/shared/PlanHeroMetrics.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+  'components/strava/StravaPanel.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  // A `'use client'` module under `lib/`, invisible to the first cut's `app components` glob.
+  'lib/widget/useWidgetSync.ts': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  // 🔴 PREVIEW PAGES, AND "DEV-ONLY" WAS FALSE FOR ONE OF THEM (code review, 2026-12-02).
+  // 14 of 17 `/*-preview` pages guard themselves with `NODE_ENV === 'production'` -> `notFound()`.
+  // `app/sheet-preview/page.tsx` does NOT, and `middleware.ts` does not gate `-preview` either —
+  // so it is a PUBLIC PRODUCTION ROUTE shipping the engine. Filed `PREVIEW-PAGE-UNGUARDED-01`
+  // (3 of 17 unguarded). The other six here are genuinely dev-only.
+  'app/copy-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/post-run-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/preferences-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+  'app/sheet-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/staged-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/strength-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/wizard-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+}
+
+/**
+ * Every `'use client'` file, from git — an untracked scratch component is not a surface.
+ *
+ * ⚠️ `lib` AND `packages` ARE IN THE POPULATION, ADDED BY CODE REVIEW 2026-12-02. The first cut
+ * globbed `app components` while this file's own header claimed *"every `'use client'` file"* —
+ * **the doc overstating the code, which is the exact defect this repair was written to fix, made
+ * again in the repair.** 📐 Seven `'use client'` files live under `lib/`, and
+ * `lib/widget/useWidgetSync.ts` reaches four banned modules.
+ */
+function clientEntries(): string[] {
+  return execSync('git ls-files app components lib packages types', { cwd: ROOT, encoding: 'utf8' })
+    .trim().split('\n')
+    .filter(f => /\.tsx?$/.test(f) && !f.includes('.test.'))
+    .filter(f => {
+      try { return /^\s*['"]use client['"]/m.test(readFileSync(join(ROOT, f), 'utf8')) } catch { return false }
+    })
+}
+
+/** The live population size, so the floor below can sit just under it rather than at a round number. */
+const LIVE_ENTRIES = 118
+
 describe('BUNDLE-BOUNDARY-01 — the engine stays on the server', () => {
-  const entries = ['components/marketing/TabbedPhone.tsx']
+  const entries = clientEntries()
 
-  it.each(entries)('%s cannot reach the plan engine', entry => {
-    expect(readFileSync(join(ROOT, entry), 'utf8'), `${entry} should be a client component`)
-      .toContain("'use client'")
+  /**
+   * ONE graph walk per entry, shared by both arms, computed LAZILY ON FIRST USE.
+   *
+   * ⚠️ TWO COST DEFECTS, AND THE SECOND ONE IS THE INTERESTING ONE.
+   *  1. The first cut called `reach(entry)` inside a `.filter()` predicate, so the PAID arm walked
+   *     the graph once per banned module — 5 walks per register entry (code review, 2026-12-02).
+   *  2. The fix for (1) built the map in the `describe` BODY, which runs at COLLECTION time. 📐
+   *     Measured: `check:slow` went from exit 0 on clean HEAD to **exit 1 naming two STEP CHANGES
+   *     in files this brick does not touch** (`refusalCoherence` 5692 -> 6754 ms,
+   *     `anchorBandFlip` 1831 -> 2891 ms). Those two files are byte-identical at HEAD, and
+   *     isolated they run identically — so the cost was ~600 ms of synchronous collection-time
+   *     work perturbing worker scheduling across a 6-worker pool, which is precisely the cause
+   *     `ADR027-B7-PRESENTATION-OUT` measured the day before and which the load normalisation
+   *     cannot see.
+   *
+   * 🔑 So the work lives inside the arms, where the reporter attributes it to this file instead of
+   * to whoever shared a worker with it. **Re-baselining `check:slow` would have turned the gate
+   * green while leaving the cause in place**, and this repo's rule is that a ratchet never moves
+   * without a measurement.
+   */
+  let cached: Map<string, { raw: string; why: string; via: string[] }[]> | null = null
+  const reached = () => {
+    if (cached) return cached
+    cached = new Map()
+    for (const entry of entries) {
+      const graph = reach(entry)
+      const hits = bannedResolved
+        .filter(b => b.path && graph.has(b.path))
+        .map(b => ({ raw: b.raw, why: b.why, via: graph.get(b.path)! }))
+      if (hits.length) cached.set(entry, hits)
+    }
+    if (process.env.ZONNA_PRINT_CLIENT_REACH) {
+      const lines = Array.from(cached).sort(([a], [b]) => a.localeCompare(b))
+        .map(([e, h]) => `  '${e}': [${h.map(x => `'${x.raw}'`).join(', ')}],`)
+      // eslint-disable-next-line no-console
+      console.log(`\nLIVE_ENTRIES = ${entries.length}\nCLIENT_REACH_BASELINE (${cached.size} entries):\n${lines.join('\n')}\n`)
+    }
+    return cached
+  }
 
-    const graph = reach(entry)
-    const hits = BANNED
-      .filter(b => graph.has(b.path))
-      .map(b => `${b.path} — ${b.why}\n      via ${graph.get(b.path)!.join('\n       -> ')}`)
+  it('🔴 every BANNED path resolves to a real file — a rule aimed at nothing is an inert rule', () => {
+    // THE ARM THIS ITEM IS. Four of five were unresolvable for the life of the file.
+    const dead = bannedResolved.filter(b => !b.path).map(b => b.raw)
+    expect(dead, dead.length
+      ? `BANNED names ${dead.length} path(s) that resolve to no file: ${dead.join(', ')}.\n`
+        + 'A banned path the walker can never produce is a rule that cannot fire.'
+      : 'ok').toEqual([])
+  })
 
-    expect(hits, `A client component reaches server-only modules:\n\n    ${hits.join('\n\n    ')}\n`)
-      .toEqual([])
+  it('the population is every client component, not a hand-typed list', () => {
+    /**
+     * 📐 THE FLOOR SITS JUST UNDER LIVE, which is CLAUDE.md's rule and the first cut broke it:
+     * `> 100` against a live 111 let a **9% collapse** pass the arm whose only job is to catch a
+     * collapse — `feedback_a_threshold_cannot_see_a_missing_member` in the gate I was repairing.
+     */
+    expect(entries.length, `only ${entries.length} 'use client' entries found — the population broke`)
+      .toBeGreaterThan(LIVE_ENTRIES - 3)
+    expect(entries).toContain('components/marketing/TabbedPhone.tsx')
+    expect(entries).toContain('components/dashboard/TodayScreen.tsx')
+    expect(entries).toContain('lib/widget/useWidgetSync.ts')   // the half `app components` could not see
+  })
+
+  it('🔴 no client component reaches the plan engine beyond its registered debt', () => {
+    const risen: string[] = []
+    for (const [entry, hits] of Array.from(reached())) {
+      const allowed = CLIENT_REACH_BASELINE[entry] ?? []
+      /**
+       * 🔑 SETS, NOT COUNTS (code review, 2026-12-02). The first cut compared `hits.length >
+       * allowed`, so **swapping one banned edge for another inside a registered file passed both
+       * arms** — `2 > 2` is false and `2 < 2` is false, and the register would have certified a
+       * module it had never seen. A register keyed on a number cannot name what it permits.
+       */
+      const extra = hits.filter(h => !allowed.includes(h.raw))
+      if (extra.length) {
+        risen.push(`${entry} → reaches ${extra.map(h => h.raw).join(', ')}, not in its register\n`
+          + extra.map(h => `      ${h.raw} — ${h.why}\n      via ${h.via.join('\n       -> ')}`).join('\n'))
+      }
+    }
+    expect(risen, risen.length
+      ? `A CLIENT COMPONENT REACHES SERVER-ONLY MODULES.\n\n${risen.join('\n\n')}\n\n`
+        + 'Generate on the server and pass data down. ⚠️ Do NOT add it to the register — that is a\n'
+        + 'list of files that should stop reaching, and it may only shrink.'
+      : 'ok').toEqual([])
+  })
+
+  it('a register entry that has been PAID is removed, not left to rot', () => {
+    const stale: string[] = []
+    for (const [entry, allowed] of Object.entries(CLIENT_REACH_BASELINE)) {
+      if (!entries.includes(entry)) { stale.push(`${entry}: no longer a 'use client' file — drop it`); continue }
+      const hits = (reached().get(entry) ?? []).map(h => h.raw)
+      const paid = allowed.filter(a => !hits.includes(a))
+      if (paid.length) stale.push(`${entry}: no longer reaches ${paid.join(', ')} — drop it from the register`)
+    }
+    expect(stale, stale.length ? `CLIENT REACH REGISTER IS STALE.\n${stale.join('\n')}` : 'ok').toEqual([])
   })
 
   it('the walker actually resolves a deep graph, so an empty result means something', () => {
