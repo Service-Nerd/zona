@@ -17,6 +17,8 @@
 
 'use client'
 
+import { notFound } from 'next/navigation'
+
 import { useState } from 'react'
 import NavTab from '@/components/ui/NavTab'
 
@@ -62,6 +64,14 @@ function Pill({ alpha, bottom, badge }: { alpha: number; bottom: number; badge: 
 }
 
 export default function NavPreview() {
+  // LOCAL DESIGN HARNESS — 404s in production, renders in dev. Added by
+  // `PREVIEW-PAGE-UNGUARDED-01` (2026-12-03): this page carried no guard, so the production
+  // deployment served it to anyone who typed the path. ⚠️ The first draft of this comment said
+  // the branch was "dead-stripped in dev", which names the wrong mechanism: `NODE_ENV` is
+  // inlined, so in dev the condition is simply FALSE and nothing is stripped (code review).
+  if (process.env.NODE_ENV === 'production') notFound()
+
+
   const [alpha, setAlpha] = useState(0.20)
 
   return (

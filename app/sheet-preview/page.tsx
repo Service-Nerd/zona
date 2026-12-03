@@ -13,6 +13,8 @@
 
 'use client'
 
+import { notFound } from 'next/navigation'
+
 import { useEffect, useRef, useState } from 'react'
 import HrCalibrationSheet from '@/components/shared/HrCalibrationSheet'
 import Sheet, { NavHeightProvider, SheetPresentationProvider, type SheetPresentation } from '@/components/shared/Sheet'
@@ -21,6 +23,14 @@ import { Z_LAYERS } from '@/lib/ui/zLayers'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 
 export default function SheetPreview() {
+  // LOCAL DESIGN HARNESS — 404s in production, renders in dev. Added by
+  // `PREVIEW-PAGE-UNGUARDED-01` (2026-12-03): this page carried no guard, so the production
+  // deployment served it to anyone who typed the path. ⚠️ The first draft of this comment said
+  // the branch was "dead-stripped in dev", which names the wrong mechanism: `NODE_ENV` is
+  // inlined, so in dev the condition is simply FALSE and nothing is stripped (code review).
+  if (process.env.NODE_ENV === 'production') notFound()
+
+
   const [open, setOpen] = useState<string | null>(null)
   // S1 Am.1 (SHEET-ORIGIN-01) — 'pill' is the app's presentation since 2026-10-24; 'bottom' is S1, kept for comparison
   // and as the rollback.

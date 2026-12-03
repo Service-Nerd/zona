@@ -6,6 +6,63 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PREVIEW-PAGE-UNGUARDED-01 — the page whose comment said it 404s in production, and did not
+
+2026-12-03. Four of eighteen `/*-preview` design harnesses were served by the production
+deployment. `middleware.ts` does not gate `-preview` either — the string does not appear in it — so
+there was no second layer.
+
+**Dev learning: I re-measured before building and both numbers in my own filed item were wrong, in
+the direction that understated.** 18 pages, not 17: `app/coach-preview/full/page.tsx` is nested and
+my filing glob was `app/*-preview/page.tsx`. And 4 unguarded, not 3: `guide-preview`'s `notFound()`
+is `if (guides.length === 0)` — a data check my token-grep had counted as a production guard.
+
+**And one of the four must not be guarded, which turned out to be the slice's real output.**
+`guide-preview` exists so a guide can be read *before* it is published. The SLT ruling is "Claude
+drafts, the founder reads every word before it ships", and the publish gate holds the guides hub at
+404 until there are three — "both are right and together they made the draft unreadable". Guarding
+it would 404 it in the only environment where it is needed. So it is a declared exemption, and its
+arm is bound to the `robots: { index: false }` that makes production reachability safe, not to the
+sentence explaining it.
+
+**The verification I am most pleased with, because it is observation rather than inference.** I ran
+a real `next build`, started it, and requested six routes: three 404s where I had added the guard,
+200 for the exemption, 404 for one of the fourteen that already had it, 200 for `/dashboard` as a
+control. **And `guide-preview` returning 200 is the before-state evidence** — a preview page with no
+guard *is* served by a production build — so I did not need a second build to prove the defect was
+real.
+
+**What the guard does not do, which my first header implied it did.** `notFound()` closes the route.
+The page is still compiled and its chunk is still emitted. 404-ing a route does not take its code
+out of the deployment, so `sheet-preview`'s client-reach register entry stays and the bundle question
+is still the browser-door brick's.
+
+**The honest bit, and it is the same mistake three days running.** The gate grepped raw source, so a
+commented-out guard passed it. Review falsified that by replacing a guard with
+`// TODO restore: if (…) notFound()` and the suite stayed at four passed. That is
+`HOOK-RGBA-COMMENTS-01` — in `clientBundleBoundary` on Tuesday, in `engineIndex` on Wednesday, and
+here on Thursday. The repo has owned a comment stripper for this since November and I keep writing
+gates that do not use it. It uses it now.
+
+**And the more interesting failure: my fix for the second finding was circular, and its own mutation
+caught it.** The review found that keying the population on the `-preview` name missed
+`app/sticky-probe/page.tsx`, a dev-only probe carrying the identical guard. So I widened membership
+to "named `-preview` *or carrying the guard*" — and wrote, in that very comment, that a harness
+"cannot leave the population by dropping its guard". True of a `-preview` route. **False of the only
+page the clause existed for:** strip `sticky-probe`'s guard and it matches neither half, drops out of
+the population, and the gate goes green. **A population defined by the property it is checking cannot
+catch that property being removed.** That is the register-keyed-on-a-count shape from the day before,
+wearing different clothes. Non-`-preview` harnesses are declared by hand now.
+
+**Three copies of a wrong comment, inside a brick about a wrong comment.** I wrote "`NODE_ENV` is
+inlined at build time, so this is dead-stripped in dev" into all three pages. Inlining means the
+condition is simply false in dev; nothing is stripped. Corrected, and the original it was copied
+from is noted.
+
+⚠️ And `zones-preview`'s own header had said "Dev only; 404s in production" while carrying no guard
+at all. I left that sentence in place with the correction beside it rather than quietly making it
+true, because the point of the brick is that a comment is not the work.
+
 ## ADR027-B7-ENGINE-INDEX — I wrote a gate for my own API and it could be bypassed with one line
 
 2026-12-03. ADR-027 B7 step 2: state the engine's public API once, somewhere a gate can read it.

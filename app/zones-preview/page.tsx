@@ -1,7 +1,11 @@
 'use client'
 
+import { notFound } from 'next/navigation'
+
 // /zones-preview — the real `TrainingZonesScreen` across every state, with fixture props.
-// Dev only; 404s in production.
+// Dev only; 404s in production — 🔴 and this line was FALSE from the day it was written until
+// 2026-12-03 (`PREVIEW-PAGE-UNGUARDED-01`): the page carried no guard at all, so the production
+// deployment served it to anyone who typed the path. **A comment is not the work.**
 //
 // 🔴 IT EXISTS BECAUSE THIS SURFACE IS THREE TAPS BEHIND AUTH and its states depend on
 // data most accounts do not have. Measured: `meta.vdot` is present on 10 of 21 stored
@@ -42,6 +46,14 @@ const CASES = [
 ]
 
 export default function ZonesPreview() {
+  // LOCAL DESIGN HARNESS — 404s in production, renders in dev. Added by
+  // `PREVIEW-PAGE-UNGUARDED-01` (2026-12-03): this page carried no guard, so the production
+  // deployment served it to anyone who typed the path. ⚠️ The first draft of this comment said
+  // the branch was "dead-stripped in dev", which names the wrong mechanism: `NODE_ENV` is
+  // inlined, so in dev the condition is simply FALSE and nothing is stripped (code review).
+  if (process.env.NODE_ENV === 'production') notFound()
+
+
   return (
     <main style={{ minHeight: '100vh', background: 'var(--bg)', padding: '24px 16px' }}>
       <h1 style={{ fontFamily: 'var(--font-brand)', fontSize: '24px', color: 'var(--ink)', margin: '0 0 6px' }}>
