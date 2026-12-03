@@ -6,6 +6,62 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-ENGINE-INDEX — I wrote a gate for my own API and it could be bypassed with one line
+
+2026-12-03. ADR-027 B7 step 2: state the engine's public API once, somewhere a gate can read it.
+`lib/engine/index.ts`, nine value exports, derived from what consumers actually import rather than
+from what the doors happen to expose.
+
+**Dev learning: the gate I wrote to stop the API growing read the API's SOURCE TEXT, and that is
+wrong in both directions.** Code review appended `export * from '@/lib/plan/engine'` to the index.
+That publishes `validatePlan` — a symbol I had named in the file's own forbidden list, with a reason
+— as a callable through the index. **All seven arms stayed green**, because a star export names
+nothing for a regex to find. Then it added a line comment merely *mentioning* `validatePlan`, and
+the forbidden arm went **red**. A wildcard bypass and `HOOK-RGBA-COMMENTS-01` in the same file,
+written the day after I repaired that exact class in the bundle gate.
+
+The fix is one line of principle: `import * as INDEX` gives the value exports at runtime, because
+types are erased. Ask the module, not the prose. `export *` is banned outright by its own arm, since
+an allowlist cannot describe a wildcard.
+
+**The honest bit, and it is the same blind spot twice in one week.** I claimed the export list was
+"derived from demand, not chosen", and backed it with a sweep. The sweep matched
+`from '(@/)?lib/coaching/adjustmentEngine'`. `scripts/backtest-adjustment-triggers.ts` writes
+`../lib/coaching/adjustmentEngine`. So `buildAdjustmentSignals` read as demanded by nobody and was
+left out of the API. **That is `ENGINE-SURFACE-RELATIVE-BLIND-01` — the alias-only regex that hid
+45% of the engine's consumer surface when it was recorded two days earlier — repeated inside the
+measurement I was using to justify the word "derived".**
+
+**What the numbers actually say, which is less than I would like.** generate-plan went 4 → 2 deep
+imports and the surface went 937 → 935. **Distinct modules did not move: 175 before, 175 after.**
+A module leaves the surface only when *every* importer goes through the door, and `lib/plan/engine`
+is still deep-imported from `lib/other` and `scripts`. So the index's measurable payoff is step 4's
+per-area flips; today its value is structural — step 3's move becomes a rename, and step 4's arm has
+something to point at. I have written enough bricks that dressed a structural change in a number to
+say that plainly instead.
+
+**The claim I had to make precise rather than loud.** The index's import closure is 120 modules and
+exactly one reads a table: `weeklyActualLoad`, one hop from `adjustmentEngine`. My first instinct was
+"the index would publish a database read as engine API" — and that is **false**. `adjustmentEngine`
+imports only the pure half (`priorWeeks`, `EMPTY_LOAD`, `type WeeklyLoad`); nothing exports
+`fetchWeeklyLoad`; the engine never calls a database. What *is* true is that the module travels with
+the engine, so the extracted package will contain a Supabase-shaped reader. **"Publishes a database
+read" and "will carry one" are different claims, and only the second one survives measurement.** It
+is gated may-only-fall rather than left to prose.
+
+**Two false sentences in my own records, both caught by review, both fixed in the same commit.** I
+wrote that the two surviving deep imports "are the two the index deliberately does not export" —
+there were three, and the third was a type the index already exported, invisible because one gate's
+reader matches `@/lib/(plan|coaching)` only while the other counted 3. **A count two gates disagree
+about is a count to check in both.** And I wrote that the door "arrives as a BARREL", which is true
+of `engineConsumerSurface` and false of the file I wrote it in, whose pattern predates `lib/engine`.
+
+**And a number that was stale inside its own diff, twice.** The header said "937 deep imports" in
+the commit that set the baseline to 936; fixing it to 936 was then overtaken by the brick's own
+second import change, to 935. The figure is gone and the header points at the gate, which is what
+ADR-027 § B7 already instructs for its own figures. I had read that instruction and written a number
+anyway.
+
 ## CI-VERIFY-TIMEOUT-01 — the gate was killed on the last line of its own chain, and the run said "cancelled"
 
 2026-12-03. Asked where we were, I read CI first, which is the habit a nine-day red `main` bought.

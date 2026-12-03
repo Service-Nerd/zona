@@ -1,0 +1,227 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { execSync } from 'node:child_process'
+import * as INDEX from './index'
+
+/**
+ * ADR027-B7-ENGINE-INDEX — the engine's declared API, gated.
+ *
+ * 🎯 `lib/engine/index.ts` states what the engine's public API IS. This file is the thing that
+ * stops it becoming a dumping ground, and ADR-027 § B7 decision 1 named the instrument before
+ * either existed: *"the right instrument is already in this repo —
+ * `packages/strength/boundary.test.ts` arm 4"*. Same discipline, one directory up.
+ *
+ * ⚠️ WHY AN ALLOWLIST AND NOT A COUNT. A barrel grows by one line at a time, each line obviously
+ * reasonable, and a count-based arm is satisfied by a swap — which is exactly how
+ * `BUNDLE-BOUNDARY-INERT-01`'s register certified a module it had never seen (`2 > 2` false,
+ * `2 < 2` false, one day before this shipped). The API is NAMED here, so adding a symbol is a
+ * decision somebody has to write down.
+ */
+
+const ROOT = join(__dirname, '..', '..')
+const SRC = readFileSync(join(__dirname, 'index.ts'), 'utf8')
+
+/**
+ * 📐 THE DECLARED API. Value exports derived from measured consumer demand on 2026-12-03 — every
+ * symbol any consumer actually imports from the three declared doors — never from what the doors
+ * happen to export.
+ */
+const API = [
+  // L1–L5 generation (lib/plan/engine)
+  'runEngine', 'evaluateCheckpoint', 'isBaseBuildPlan', 'spacingOpts',
+  // Adjustment (lib/coaching/adjustmentEngine)
+  // 🔴 `buildAdjustmentSignals` WAS MISSING FROM THE FIRST CUT, and the reason is this repo's most
+  // recorded blind spot: my demand sweep matched `from '(@/)?lib/coaching/adjustmentEngine'`, and
+  // `scripts/backtest-adjustment-triggers.ts:158` writes `../lib/coaching/adjustmentEngine`.
+  // **`ENGINE-SURFACE-RELATIVE-BLIND-01` — the alias-only regex — two days after it was recorded,
+  // in the measurement I used to claim the export list was "derived from demand, not chosen".**
+  'runAdjustmentEngine', 'acceptAiSummary', 'changesSessions', 'buildAdjustmentSignals',
+  // ADR-020's single owner of plan.weeks mutation after generation
+  'composePlanWithFoundation',
+].sort()
+
+/**
+ * 🔴 WHAT THE INDEX MUST NEVER EXPORT, each with the authority that says so. These are not
+ * oversights to be fixed later; publishing any of them would make the index wrong.
+ */
+const FORBIDDEN: ReadonlyArray<{ name: string; why: string }> = [
+  { name: 'fetchWeeklyLoad',    why: 'a DATABASE READ. The fetch is the caller\'s (ENGINE-DB-REACH-STRUCTURAL-01); all three paid routes pass the result in' },
+  { name: 'canGenerateDistance', why: 'tier policy. ADR-003 puts the paid/free decision at the route boundary' },
+  { name: 'isFeatureAllowed',   why: 'tier policy, same reason' },
+  { name: 'validatePlan',       why: 'runEngine already runs it on its own output; publishing it invites a second opinion about the constitution' },
+  { name: 'savePlanForUser',    why: 'persistence. ADR-027 § B7 decision 4: lib/plan stays in the app as the writer it is' },
+  { name: 'getCurrentWeekN',    why: 'reaches adjust-plan through the @/lib/plan barrel and stays there, per the same decision' },
+]
+
+/**
+ * The index's value exports, FROM THE MODULE rather than from its source text.
+ *
+ * 🔴 THE FIRST CUT PARSED `SRC` WITH A REGEX AND WAS WRONG IN BOTH DIRECTIONS (code review,
+ * 2026-12-03). Falsified live: appending `export * from '@/lib/plan/engine'` publishes
+ * `validatePlan` — a symbol named in FORBIDDEN below — as a callable through the index, and **all
+ * seven arms stayed GREEN**, because a star export names nothing for a regex to find. In the other
+ * direction, a line comment merely MENTIONING `validatePlan` turned the forbidden arm RED: the
+ * `HOOK-RGBA-COMMENTS-01` shape, in a gate written the day after I repaired that class elsewhere.
+ *
+ * 🔑 `import * as INDEX` gives exactly the value exports — types are erased — so the runtime
+ * answers the question the source could only be asked about. A star export is banned outright by
+ * its own arm below, because an allowlist cannot describe a wildcard.
+ */
+const valueExports = (): string[] => Object.keys(INDEX).sort()
+
+describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot grow silently', () => {
+  it('no `export *` — an allowlist cannot describe a wildcard', () => {
+    // The bypass that kept all seven arms green while the index published `validatePlan`.
+    expect(SRC.replace(/\/\*[\s\S]*?\*\//g, ''), 'a star export makes every arm below vacuous')
+      .not.toMatch(/^export\s+\*/m)
+  })
+
+  it('the declared API is EXACTLY the allowlist — a new export is a decision, not a line', () => {
+    const declared = valueExports()
+    const added = declared.filter(s => !API.includes(s))
+    const gone  = API.filter(s => !declared.includes(s))
+    expect({ added, gone }, added.length || gone.length
+      ? `THE ENGINE'S PUBLIC API CHANGED.\n`
+        + (added.length ? `  exported but not declared: ${added.join(', ')}\n` : '')
+        + (gone.length ? `  declared but not exported: ${gone.join(', ')}\n` : '')
+        + '\nEvery name here becomes public API the moment the engine is extracted\n'
+        + '(ENGINE-ENTRY-01: "extract today and all 18 become public API"). Add it to API above\n'
+        + 'with the consumer that needs it, or do not export it.'
+      : 'ok').toEqual({ added: [], gone: [] })
+  })
+
+  it('every declared export is real and callable — a name is not an implementation', () => {
+    // A source-only arm passes on a comment. This imports the index and asks the runtime.
+    const bad = API.filter(s => typeof (INDEX as Record<string, unknown>)[s] !== 'function')
+    expect(bad, bad.length ? `not callable through the index: ${bad.join(', ')}` : 'ok').toEqual([])
+  })
+
+  it('🔴 the index exports none of the things that would make it wrong', () => {
+    // From the MODULE. Grepping the source made a comment that NAMES a forbidden symbol fail, and
+    // missed a star export that actually published one.
+    const declared = new Set(valueExports())
+    const leaked = FORBIDDEN.filter(f => declared.has(f.name))
+    expect(leaked, leaked.length
+      ? `THE INDEX PUBLISHES SOMETHING THAT IS NOT ENGINE API.\n`
+        + leaked.map(f => `  ${f.name} — ${f.why}`).join('\n')
+      : 'ok').toEqual([])
+  })
+
+  it('it is CONSUMED by real code — an index nobody imports is decorative config', () => {
+    /**
+     * 🔴 THE FAILURE CLASS THIS REPO HAS PAID FOR MOST. A value can be authored, ratified,
+     * documented, guarded by an invariant and INERT: §1's `INTENSITY_DISTRIBUTION` wrong for four
+     * months, §5's `SPECIFICITY_BY_PHASE` delivering 0% against a declared 60%,
+     * `ZONE_DISCIPLINE_BANDS` read only by a function with no call sites. `configConsumer.test.ts`
+     * exists for exactly this. An API with no caller is the same shape.
+     */
+    const files = execSync('git ls-files app components lib scripts', { cwd: ROOT, encoding: 'utf8' })
+      .trim().split('\n').filter(f => /\.tsx?$/.test(f) && !f.includes('.test.') && f !== 'lib/engine/index.ts')
+    const consumers = files.filter(f => {
+      try { return /from\s+'@\/lib\/engine'/.test(readFileSync(join(ROOT, f), 'utf8')) } catch { return false }
+    })
+    expect(consumers.length, 'nothing imports `@/lib/engine` — the index is decorative').toBeGreaterThan(0)
+    // Named, so the first consumer cannot silently become zero while the count is met by a test.
+    expect(consumers).toContain('app/api/generate-plan/route.ts')
+  })
+
+  it('🔴 it is named in BUNDLE-BOUNDARY-01, so "server only" is enforced rather than asserted', () => {
+    /**
+     * The index is a barrel over the whole engine: one `'use client'` file reaching it drags
+     * `ruleEngine`, `invariants` and the zod schema into a browser bundle, measured at
+     * 110 kB → 249 kB when `PlanCalendar` imported the `@/lib/plan` barrel.
+     *
+     * ⚠️ This arm can only mean anything because `BUNDLE-BOUNDARY-INERT-01` repaired that gate the
+     * day before: four of its five rules named paths its own resolver never returns, so they could
+     * not fire at all. A cross-gate assertion against an inert gate is theatre.
+     */
+    const bundle = readFileSync(join(ROOT, 'lib/marketing/clientBundleBoundary.test.ts'), 'utf8')
+    expect(bundle, 'the index must be in BUNDLE-BOUNDARY-01 BANNED — it is a barrel over the engine')
+      .toMatch(/path:\s*'lib\/engine\/index(\.ts)?'/)
+  })
+
+  /**
+   * 🔴 THE LIMIT, MEASURED RATHER THAN OMITTED — and stated precisely, because the loose version
+   * of this claim is false.
+   *
+   * The index exports NO database read, so the API is clean. What is not clean is the import
+   * CLOSURE: `adjustmentEngine` imports `priorWeeks`, `EMPTY_LOAD` and `type WeeklyLoad` from
+   * `lib/coaching/weeklyActualLoad`, whose other half, `fetchWeeklyLoad`, reads three tables. The
+   * engine never calls it — but the module TRAVELS with the engine into whatever step 3 extracts.
+   *
+   * ⚠️ "The index publishes a database read" would be WRONG. "The package will contain one" is
+   * right. The remedy is the SPLIT the three modules in `ADR027-B7-PURITY-PAID` got — the one
+   * fetch out to `lib/supabase/`, the nine pure exports stay — tracked as
+   * `ENGINE-DB-REACH-STRUCTURAL-01`. **May only fall.**
+   */
+  const CLOSURE_DB_READERS: Record<string, number> = {
+    'lib/coaching/weeklyActualLoad.ts': 3,
+  }
+
+  it('🔴 no NEW database reader joins the API\'s import closure', () => {
+    const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n')
+    const TABLE_READ = /\.from\(\s*['"][a-z_][a-z0-9_]*['"]\s*\)/g
+    const resolve = (spec: string, from: string): string | null => {
+      let base: string
+      if (spec.startsWith('@/')) base = join(ROOT, spec.slice(2))
+      else if (spec.startsWith('.')) base = join(ROOT, from, '..', spec)
+      else return null
+      for (const e of ['', '.ts', '.tsx', '/index.ts']) {
+        if (existsSync(base + e) && !existsSync(base + e + '/')) return (base + e).slice(ROOT.length + 1)
+      }
+      return null
+    }
+    // Both spellings plus the dynamic form, for the reason `BUNDLE-BOUNDARY-INERT-01` records:
+    // a walker that knows one spelling of "import" goes blind on a barrel.
+    const specs = (src: string) => {
+      const out: string[] = []
+      for (const m of Array.from(src.matchAll(/^\s*(?:import|export)\s+(type\s+)?([\s\S]*?)from\s+['"]([^'"]+)['"]/gm))) {
+        if (m[1]) continue
+        const named = m[2].match(/\{([\s\S]*)\}/)
+        if (named && !/(^|,)\s*(?!type\s)[A-Za-z_$]/.test(named[1]) && !/^\s*[A-Za-z_$][\w$]*\s*,/.test(m[2])) continue
+        out.push(m[3] as string)
+      }
+      for (const m of Array.from(src.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g))) out.push(m[1] as string)
+      return out
+    }
+    const seen = new Map<string, string[]>()
+    const walk = (f: string, path: string[]) => {
+      if (seen.has(f)) return
+      seen.set(f, path)
+      if (!existsSync(join(ROOT, f))) return
+      for (const s of specs(readFileSync(join(ROOT, f), 'utf8'))) {
+        const n = resolve(s, f); if (n) walk(n, [...path, n])
+      }
+    }
+    walk('lib/engine/index.ts', ['lib/engine/index.ts'])
+    expect(seen.size, 'the closure walk resolved almost nothing — an empty result means nothing')
+      .toBeGreaterThan(50)
+
+    const news: string[] = []
+    for (const f of Array.from(seen.keys())) {
+      if (!/\.tsx?$/.test(f) || !existsSync(join(ROOT, f))) continue
+      const n = (strip(readFileSync(join(ROOT, f), 'utf8')).match(TABLE_READ) ?? []).length
+      const allowed = CLOSURE_DB_READERS[f] ?? 0
+      if (n > allowed) news.push(`${f} → ${n} table read(s), declared ${allowed}\n      via ${seen.get(f)!.join('\n       -> ')}`)
+    }
+    expect(news, news.length
+      ? `A DATABASE READER JOINED THE ENGINE API'S IMPORT CLOSURE.\n${news.join('\n')}\n\n`
+        + 'The engine takes inputs and returns a Plan: who reads the rows is the CALLER\'s.\n'
+        + 'Move the read to lib/supabase/ and pass the result in. ⚠️ Do NOT add it here — this\n'
+        + 'register is what the package will carry, and it may only shrink.'
+      : 'ok').toEqual([])
+  })
+
+  it('a CLOSURE_DB_READERS entry that has been PAID is removed, not left to rot', () => {
+    const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n')
+    const TABLE_READ = /\.from\(\s*['"][a-z_][a-z0-9_]*['"]\s*\)/g
+    const stale: string[] = []
+    for (const [f, n] of Object.entries(CLOSURE_DB_READERS)) {
+      if (!existsSync(join(ROOT, f))) { stale.push(`${f}: gone — drop it from the register`); continue }
+      const actual = (strip(readFileSync(join(ROOT, f), 'utf8')).match(TABLE_READ) ?? []).length
+      if (actual < n) stale.push(`${f}: ${actual} table read(s) now, register says ${n} — lower it`)
+    }
+    expect(stale, stale.length ? `CLOSURE REGISTER IS STALE.\n${stale.join('\n')}` : 'ok').toEqual([])
+  })
+})

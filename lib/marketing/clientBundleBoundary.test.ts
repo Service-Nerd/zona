@@ -71,6 +71,13 @@ const BANNED: { path: string; why: string }[] = [
   { path: 'lib/plan/invariants', why: 'the validator runs on generated plans, never in a browser' },
   { path: 'lib/plan/schema', why: 'the zod plan schema' },
   { path: 'lib/marketing/demoPlanScreen', why: 'it calls generateRulePlan — take its OUTPUT as a prop' },
+  // ADR-027 B7 step 2's index (`ADR027-B7-ENGINE-INDEX`, 2026-12-03). A barrel over the WHOLE
+  // engine: `runEngine` reaches `ruleEngine`, `invariants` and the zod schema, so one `'use
+  // client'` file importing `@/lib/engine` is the 110 kB -> 249 kB regression at the top of this
+  // file, with a shorter path to it. 🔑 It is banned BEFORE anything client-side has ever imported
+  // it — the cheapest moment, and the opposite of how the four rules above were added, which was
+  // after the fact and then could not fire for the life of the file.
+  { path: 'lib/engine/index.ts', why: 'the engine API barrel: it reaches the whole engine. Call it from a route or a server component and pass the result down' },
 ]
 
 function resolve(spec: string, fromFile: string): string | null {

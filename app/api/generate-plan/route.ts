@@ -34,9 +34,13 @@ import { getUserTier } from '@/lib/trial'
 // not apply Zonna's price list — and `fetchWeeklyLoad`, the activity-log read the base-build
 // checkpoint needs. L6's entry is a fourth import and no longer a fourth ENGINE module. Collapsing those would drag the AI
 // layer and persistence inside the engine, which `ENGINE-PURITY-GATE-01` forbids.
-import { runEngine, evaluateCheckpoint, isBaseBuildPlan, type EngineOutcome } from '@/lib/plan/engine'
+// ADR-027 B7 step 2: the engine's declared API, not a file inside it. `@/lib/engine` is the
+// index; step 3's move to `packages/engine` is then a rename this line does not notice.
+import {
+  runEngine, evaluateCheckpoint, isBaseBuildPlan,
+  type EngineOutcome, type RunnerFacts,
+} from '@/lib/engine'
 import { fetchRunnerFacts, RUNNER_FACTS_TIMEOUT_MS } from '@/lib/supabase/fetchRunnerFacts'
-import type { RunnerFacts } from '@/lib/engine/contracts/facts'
 import { canGenerateDistance } from '@/lib/plan/canUseFeature'
 import {
   enrichPlanForRunner, generateFreeIntro, shouldServerPersist, statusForReason,

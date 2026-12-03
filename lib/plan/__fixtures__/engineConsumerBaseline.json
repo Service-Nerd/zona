@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-01",
+  "measured": "2026-12-03",
   "totals": {
     "files": 265,
-    "deep_imports": 937,
-    "alias_imports": 515,
+    "deep_imports": 935,
+    "alias_imports": 513,
     "relative_imports": 419,
     "dynamic_imports": 3,
     "distinct_modules": 175
@@ -25,7 +25,7 @@
     "app/api/daily-coach-note/route.ts": 7,
     "app/api/discipline-ledger/route.ts": 1,
     "app/api/generate-plan/foundation/route.ts": 4,
-    "app/api/generate-plan/route.ts": 4,
+    "app/api/generate-plan/route.ts": 2,
     "app/api/health/ingest/route.ts": 3,
     "app/api/health/samples/route.ts": 1,
     "app/api/maintenance-block/route.ts": 5,

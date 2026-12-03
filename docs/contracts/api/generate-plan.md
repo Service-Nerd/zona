@@ -363,8 +363,15 @@ route's shape changed — no behaviour did.** `lib/ai/enrichEntry.ts` →
 owns baseline → `enrich()` → the §57 foundation re-attach → the `meta.enrichment`
 stamp → the repair ladder above → `plan_rule_invalid` / `plan_enrich_failed`. It returns the final
 plan. Every `ops_events` field, every `meta.enrichment` state and every response frame is unchanged;
-the route imports **four** engine modules where it imported eight (`engineContract.test.ts` holds
-the count).
+the route imports **two** engine modules where it imported eight (`engineContract.test.ts` holds
+the count). ⚠️ **This line read "four" until 2026-12-03 and was stale twice over:**
+`ENGINE-AI-LAYER-01` took it 4 → 3 on 2026-11-30, and `ADR027-B7-ENGINE-INDEX` took it 3 → 2 today
+by routing the engine through `@/lib/engine`, the declared API, instead of a file inside it.
+🔑 **The two that remain are the two the index deliberately does NOT export** —
+`coaching/weeklyActualLoad` (a database read; the fetch is this route's job) and
+`plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary) — so the route's
+residual engine surface is exactly its non-engine concerns. **Found by `audit-docs.sh`'s contracts
+arm, which is the category this repo records as the one nobody checks by hand.**
 
 🔑 **The seam: what to enrich is L6's; how to deliver it is HTTP's.** The route keeps the three
 things that are properties of the **response**, not of the plan:
@@ -735,7 +742,8 @@ the 429 belongs to `lib/ai/guardAiRequest.test.ts`).
 
 | Module | Responsibility |
 |--------|---------------|
-| **`lib/plan/engine.ts`** | **`ENGINE-ENTRY-01` — the engine's single entry point.** `runEngine()` is the whole synchronous path and the only engine door this route opens for generation. Returns a discriminated union; re-exports `validatePlan` so the enrichment chain re-validates through the same door. Documents what it deliberately does NOT take, and why |
+| **`@/lib/engine`** | **`ADR027-B7-ENGINE-INDEX` (2026-12-03) — the engine's declared API, and how this route now reaches it.** `runEngine`, `evaluateCheckpoint`, `isBaseBuildPlan` and `type RunnerFacts` arrive through the index rather than from files inside the engine, so ADR-027 step 3's move to `packages/engine` is a rename this route does not notice. ⚠️ **Server only**: the index is a barrel over the whole engine and is named in `BUNDLE-BOUNDARY-01`'s `BANNED` |
+| **`lib/plan/engine.ts`** | **`ENGINE-ENTRY-01` — the engine's single entry point**, now reached THROUGH the index above rather than imported directly. `runEngine()` is the whole synchronous path and the only engine door this route opens for generation. Returns a discriminated union; re-exports `validatePlan` so the enrichment chain re-validates through the same door. Documents what it deliberately does NOT take, and why |
 | `lib/plan/ruleEngine.ts` | Deterministic plan structure — distances, HR, zones, sessions. **Called by `engine.ts`, no longer by this route** |
 | `lib/ai/enrich.ts` | AI coaching voice — labels, themes, coach notes, confidence (trial/paid) |
 | `lib/ai/freeIntro.ts` | CA-01 — one-line free first-plan `meta.plan_intro` (Haiku, silent fallback) |

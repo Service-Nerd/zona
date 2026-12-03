@@ -1,0 +1,120 @@
+/**
+ * ADR-027 B7 step 2 — THE ENGINE'S PUBLIC API, STATED ONCE, WHERE A GATE CAN READ IT.
+ *
+ * 🎯 WHY THIS FILE EXISTS. B7's exit is *"app, website and scripts all call the API; there are no
+ * direct engine imports (gated)"*. That names a destination, and the distance to it is **hundreds
+ * of deep imports across hundreds of consumer files**.
+ *
+ * ⚠️ NO FIGURE IS WRITTEN HERE ON PURPOSE. **Read it from
+ * `npx vitest run lib/plan/engineConsumerSurface.test.ts`.** The first draft of this line said
+ * "937 deep imports" in the same commit that set the baseline to 936, and then the brick moved it
+ * to 935 before the commit landed — a number stale inside its own diff, twice. ADR-027 § B7 gives
+ * the same instruction about its own figures for the same reason. `ENGINE-ENTRY-01`'s framing is
+ * the
+ * cost: *"extract today and all 18 become public API."* Every deep import is a module that becomes
+ * public API the moment the engine is extracted. **This file is the answer to "which ones are?"**
+ *
+ * ⚠️ IT IS NOT THE EXTRACTION AND IT MOVES NOTHING. It states the API so that step 3's move is a
+ * rename and step 4's boundary arm has something to point at, per area.
+ *
+ * ── WHAT IS IN IT, AND WHY IT IS NOT A JUDGEMENT CALL ──────────────────────────────────────────
+ *
+ * 📐 THE VALUE EXPORTS ARE DERIVED FROM DEMAND, MEASURED 2026-12-03, not chosen: every symbol any
+ * consumer actually imports from the three declared doors (`lib/plan/engine`,
+ * `lib/coaching/adjustmentEngine`, `lib/plan/foundationCompose`) — **9 values**, across `app/api`,
+ * `app/other`, `lib/other` and `scripts`. Nothing is here because it looked like API.
+ *
+ * 🔴 AND THAT SWEEP MISSED ONE, WHICH IS WORTH MORE THAN THE LIST. It matched
+ * `from '(@/)?lib/coaching/adjustmentEngine'` — the ALIAS form — while
+ * `scripts/backtest-adjustment-triggers.ts` writes `../lib/coaching/adjustmentEngine`, so
+ * `buildAdjustmentSignals` read as demanded by nobody and was left out. **That is
+ * `ENGINE-SURFACE-RELATIVE-BLIND-01` exactly** — an alias-only regex, which hid 45% of the
+ * engine's consumer surface when it was recorded two days earlier — repeated inside the very
+ * measurement I used to call this list *derived* rather than chosen. Caught by code review.
+ *
+ * ⚠️ THE REQUEST/OUTCOME TYPES ARE THE ONE DELIBERATE ADDITION, and it is a judgement with a
+ * reason: `EngineRequest` and `AdjustmentRequest` are imported by nobody today, because callers
+ * build the object inline. A function's own argument and return types are part of its signature,
+ * and a caller that cannot name them loses checking at exactly the boundary this file exists to
+ * define. Types are erased, so this costs nothing at runtime.
+ *
+ * ── WHAT IS DELIBERATELY NOT IN IT ────────────────────────────────────────────────────────────
+ *
+ * 🔴 `fetchWeeklyLoad` — IT IS A DATABASE READ AND THE ENGINE DOES NOT OWN ONE. All three paid
+ *    routes import it and pass the result IN; `adjust-plan`'s own comment already says *"the FETCH
+ *    is the caller's"*. `ENGINE-DB-REACH-STRUCTURAL-01` tracks it. **An index that exported this
+ *    would publish persistence as engine API** — the thing that item was filed to prevent.
+ * 🔴 `canGenerateDistance` / `isFeatureAllowed` (`lib/plan/canUseFeature`) — tier policy, which
+ *    ADR-003 puts at the route boundary: *"the API route is the auth boundary"*. The engine takes a
+ *    `tier` and does not decide what a tier buys.
+ * 🔴 `validatePlan` — `lib/plan/engine` re-exports it, and no consumer imports it from there.
+ *    `runEngine` already runs it on its own output; a caller does not need to re-validate what the
+ *    engine validated, and publishing it invites a second opinion about the constitution.
+ * 🔴 **`lib/plan` (the barrel) — ADR-027 § B7 decision 4 rules this out in as many words:** it owns
+ *    persistence and imports `@supabase/supabase-js`, so it *"stays in the app as the writer it
+ *    is"*. `getCurrentWeekN` and `savePlanForUser` reach `adjust-plan` through it and stay there.
+ *
+ * ── THE LIMIT THIS FILE CANNOT FIX, MEASURED AND GATED RATHER THAN OMITTED ────────────────────
+ *
+ * 📐 The import closure of the three doors is **120 modules, and exactly ONE of them reads a
+ * table**: `lib/coaching/weeklyActualLoad.ts` (3 tables), one hop from `adjustmentEngine`.
+ *
+ * 🔑 **AND THE EDGE IS TO ITS PURE HALF.** `adjustmentEngine` imports `priorWeeks`, `EMPTY_LOAD`
+ * and `type WeeklyLoad` — never `fetchWeeklyLoad`. So the API above is clean: the engine does not
+ * call a database, and nothing here exports one. What is NOT clean is the closure — the module
+ * TRAVELS with the engine, carrying a Supabase-shaped reader into whatever step 3 extracts.
+ *
+ * ⚠️ **Stating that precisely matters, because the loose version of this claim is wrong.** "The
+ * index publishes a database read" would be false. "The package will contain one" is true.
+ * `engineIndex.test.ts` measures it as may-only-fall debt against
+ * `ENGINE-DB-REACH-STRUCTURAL-01`, whose remedy is the same SPLIT the three modules in
+ * `ADR027-B7-PURITY-PAID` got: the one fetch out to `lib/supabase/`, the nine pure exports stay.
+ *
+ * 🔻 **A BARREL HAS A COST AND THE WORD "SERVER" DOES NOT MEAN FREE** (code review, 2026-12-03).
+ * `generate-plan` does not use the adjustment engine, but importing the index puts it in the
+ * route's module graph: **measured 107 → 121 modules.** None of the 12 has a module-scope side
+ * effect, so nothing runs at import time and nothing can fail; the cost is cold start.
+ * ⚠️ **UNMEASURED IN PRODUCTION, and stated as such rather than dismissed:** these are ESM
+ * `export … from` re-exports, which webpack can tree-shake, so 121 is an upper bound on a dev
+ * graph and not a bundle figure. If it matters it is measurable with `next build` and belongs in
+ * its own item — but **the honest version is that a door trades a little load cost for a boundary,
+ * and that trade is the whole of B7.**
+ *
+ * ⚠️ **SERVER ONLY.** This is a barrel over the whole engine, so one `'use client'` file reaching
+ * it drags `ruleEngine`, `invariants` and the zod schema into a browser bundle — measured at
+ * **110 kB → 249 kB** when `PlanCalendar` imported the `@/lib/plan` barrel. It is named in
+ * `BUNDLE-BOUNDARY-01`'s `BANNED`, which can only enforce it because `BUNDLE-BOUNDARY-INERT-01`
+ * repaired that gate the day before this shipped: four of its five rules could not fire.
+ */
+
+// ── L1–L5: generation (the door `ENGINE-ENTRY-01` paid down, 18 → 3 modules on generate-plan) ──
+export { runEngine, evaluateCheckpoint, isBaseBuildPlan, spacingOpts } from '@/lib/plan/engine'
+export type {
+  EngineRequest,
+  EngineOutcome,
+  EngineTelemetry,
+  CheckpointOutcome,
+  CheckpointChoice,
+} from '@/lib/plan/engine'
+
+// ── Adjustment (the door `ADJUST-ENGINE-ENTRY-01` paid down, 14 → 5) ──
+export { runAdjustmentEngine, acceptAiSummary, changesSessions, buildAdjustmentSignals } from '@/lib/coaching/adjustmentEngine'
+export type {
+  AdjustmentRequest,
+  AdjustmentOutcome,
+  AnalysisRow,
+  CompletionRow,
+} from '@/lib/coaching/adjustmentEngine'
+
+// ── ADR-020: the single owner of `plan.weeks` mutation after generation ──
+export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
+export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
+
+// ── The v2 contracts (ADR-027 B1). Type-only: erased at compile time, so these drag nothing. ──
+export type { RunnerFacts, ObservedAggregates, ResolvedAsOf, SettingsFacts } from './contracts/facts'
+export type { RunnerProfile, DayCapacity, WeekCapacity, DayKey, Fact, FactSource, IsoDate } from './contracts/profile'
+export type { Decision, Lever } from './contracts/decision'
+export type { Rule, RuleId } from './contracts/rule'
+export type { RunEventName } from './contracts/events'
+export type { RunUnmatchedReason } from './contracts/runOutcome'
+export type { TriggerType } from './contracts/triggers'

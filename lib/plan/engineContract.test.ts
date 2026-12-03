@@ -171,14 +171,32 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   const directModules = (file: string): Set<string> =>
     new Set(Array.from(engineModules(file)).filter(m => !m.endsWith('(barrel)')))
 
-  it('generate-plan imports THREE engine modules, and the contract says so', () => {
+  it('generate-plan imports TWO engine modules, and the contract says so', () => {
+    /**
+     * 3 → 2 on 2026-12-03 (`ADR027-B7-ENGINE-INDEX`, ADR-027 B7 step 2). The route reaches the
+     * engine through `@/lib/engine` — the declared API — instead of `@/lib/plan/engine`, a file
+     * inside it, so that module leaves the DEEP count and is counted as a barrel below.
+     *
+     * 🔑 THE TWO THAT REMAIN ARE THE TWO THE INDEX DELIBERATELY DOES NOT EXPORT, and that is the
+     * check worth keeping rather than the number: `coaching/weeklyActualLoad` is a DATABASE READ
+     * (the fetch is the caller's, `ENGINE-DB-REACH-STRUCTURAL-01`) and `plan/canUseFeature` is
+     * TIER POLICY (ADR-003 puts it at the route boundary). The route's residual engine surface is
+     * exactly its non-engine concerns — asserted by name in the arm below, which is why a count
+     * alone would be the weaker claim.
+     */
     const mods = directModules('app/api/generate-plan/route.ts')
     expect(
       mods.size,
-      `generate-plan imports ${mods.size} engine modules, not 3 — update the contract. ` +
+      `generate-plan imports ${mods.size} engine modules, not 2 — update the contract. ` +
       `Found: ${Array.from(mods).sort().join(', ')}`,
-    ).toBe(3)
-    expect(CONTRACT).toContain('it imports **three**')
+    ).toBe(2)
+    expect(CONTRACT).toContain('it imports **two**')
+    // The route must reach the engine through the INDEX, never back through a file inside it.
+    const src = readFileSync('app/api/generate-plan/route.ts', 'utf8')
+    expect(src, "generate-plan must reach the engine through `@/lib/engine`, the declared API")
+      .toContain("from '@/lib/engine'")
+    expect(src, 'a direct import of `@/lib/plan/engine` bypasses the index B7 step 2 built')
+      .not.toContain("from '@/lib/plan/engine'")
 
     // Not just the count — the SHAPE. The L1-L5 entry plus the two the contract assigns to the
     // caller outright. A fourth engine module sneaking back in would keep the count at 3 only by
@@ -189,7 +207,26 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // `plan/enrichRepair`, `plan/enrichServerSave`, `plan/freeIntro`) now sit behind
     // `plan/enrichEntry`. They are still the CALLER's by contract — § *What this contract
     // does NOT cover* is unchanged — but the route no longer sequences them.
-    expect(mods, 'the L1-L5 entry point must be imported').toContain('plan/engine')
+    // 🔴 AND IT IS NO LONGER A DEEP MODULE EITHER, FOR THE SAME REASON L6'S DOOR STOPPED BEING ONE
+    // (`ADR027-B7-ENGINE-INDEX`, 2026-12-03). The L1-L5 entry is reached through `@/lib/engine`,
+    // the declared API, so `plan/engine` leaves the deep set.
+    //
+    // ⚠️ AND IT DOES **NOT** "ARRIVE AS A BARREL" HERE, WHICH IS WHAT THIS COMMENT CLAIMED UNTIL
+    // CODE REVIEW MEASURED IT. This file's barrel pattern is `@/lib/(plan|coaching)` only (line
+    // ~164), so `@/lib/engine` matches neither half of its accounting: the route's barrel set is
+    // EMPTY, and the door leaves the ledger rather than moving within it. `engineConsumerSurface`
+    // is the gate that counts `@/lib/engine` as a barrel. **Two gates, two populations, and the
+    // convenient sentence was true of the other one.**
+    //
+    // The arm that
+    // matters is not "is this module in the deep set" but "does the route reach the entry, and
+    // through the door it is supposed to" — asserted above by specifier, and here by the symbols,
+    // because a count is satisfied by an unused import and a specifier by a type-only one.
+    for (const sym of ['runEngine', 'evaluateCheckpoint', 'isBaseBuildPlan']) {
+      expect(src, `the route must reach ${sym} through the index`).toMatch(
+        new RegExp(`import\\s*\\{[^}]*\\b${sym}\\b[^}]*\\}\\s*from\\s*'@/lib/engine'`),
+      )
+    }
     // 🔴 L6's DOOR IS NO LONGER AN ENGINE MODULE (`ENGINE-AI-LAYER-01`, 2026-11-30): `enrichEntry`
     // moved to `lib/ai/` with the three modules that actually call Anthropic, so the route still
     // imports it — it just is not engine surface any more. That is the whole point of the move,
