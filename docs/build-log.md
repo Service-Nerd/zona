@@ -6,6 +6,53 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## CI-VERIFY-TIMEOUT-01 — the gate was killed on the last line of its own chain, and the run said "cancelled"
+
+2026-12-03. Asked where we were, I read CI first, which is the habit a nine-day red `main` bought.
+The last run said `cancelled`. That is also what this workflow's `cancel-in-progress` says when two
+pushes land together, and I nearly read it that way. It was a **timeout**: 35m15s against a
+35-minute ceiling.
+
+**Dev learning: the process the runner terminated was the LAST link in a 19-script `&&` chain.**
+`npm run check:clock`. Everything before it had passed. The job did not fail a check; it ran out of
+wall clock one step from the end, and the `Build` step after it never ran at all — so the commit I
+had pushed the day before was verified by nothing, while the suite had been green on my own machine.
+
+**The measurement I got wrong first, and it changed the diagnosis.** I listed run durations
+(`createdAt` → `updatedAt`) and saw 25m → 29m → 34m → 35m: a tidy creep over the line. Then a run in
+the same list showed **48.8 minutes and `success`**, which cannot be true of a 35-minute limit. A
+*run's* duration includes queue time; the limit applies to the *job*. Measured per job, the shape is
+not a creep at all: **19m to 35m, median 25m, 3 of the last 12 at 33m+.** Sixteen minutes of spread
+against a 35-minute ceiling. The gate was not slowly growing into failure; it had been coming up
+short of headroom for a while and this push lost the toss.
+
+That difference matters, because a creep says "raise it once" and a variance says "the sum is the
+wrong architecture".
+
+**The honest bit: the comment above the number predicted this, in writing, two months ago.**
+*"A timeout that fires is indistinguishable from a real failure and trains people to ignore the
+gate, which is the thing this commit is fixing."* Written 2026-10-02 when the ceiling went 20 → 35.
+It fired, it was indistinguishable, and it did go ignored for a day. **A paragraph that names a
+failure mode is not a guard against it** — the same shape as the note-not-a-gate lesson this repo
+has already written down twice.
+
+**So the ceiling is 55 and the row says out loud that this is not the fix.** The 19 scripts are
+independent: `sweep:colours` has nothing to do with `verify:strength`. They are sequential because
+somebody wrote them as one npm script. Parallel jobs take the clock from the sum to the max, and
+they fix the worse problem too: `&&` stops at the first failure, which is precisely how CI spent
+nine days in November not checking most of what it exists to check.
+
+**And reading the run's own deprecation annotation found a second thing.** Every run warns that Node
+20 is deprecated. That warning is about the *actions*, not the project Node — but checking turned up
+`node-version: 20` in both jobs while `.nvmrc` pins **24**. So CI judges the suite on a major nobody
+develops on, and `.nvmrc` exists because this repo already lost three months to a Node divergence.
+Unmeasured whether anything differs; that is the point of filing it rather than changing it in this
+wave.
+
+**What I cannot do here, and said so instead of implying otherwise:** a ceiling is not falsifiable
+the way a test arm is. I cannot make 55 go red on demand. The only evidence that it is enough is the
+next green run.
+
 ## BUNDLE-BOUNDARY-INERT-01 — the gate was green because four of its five rules named files that do not exist
 
 2026-12-02. I set out to build ADR-027 B7 step 2: a new engine index, the API stated once where a

@@ -36,7 +36,28 @@ jobs:
     # headroom that was comfortable for 8 steps is not obviously comfortable for
     # 12. A timeout that fires is indistinguishable from a real failure and
     # trains people to ignore the gate, which is the thing this commit is fixing.
-    timeout-minutes: 35
+    #
+    # 🔴 AND IT FIRED, 2026-12-02, EXACTLY AS THE PARAGRAPH ABOVE PREDICTED
+    # (`CI-VERIFY-TIMEOUT-01`). Run 46853692092 was killed at 35m15s with "the job
+    # has exceeded the maximum execution time of 35m0s", and the process the runner
+    # terminated was `npm run check:clock` — the LAST link in verify:ci's 19-script
+    # `&&` chain. So every check before it had PASSED; the job simply ran out of wall
+    # clock at the final step, and the `Build` step after it never ran at all. The
+    # commit was verified by nothing, and the run reads `cancelled`, which is
+    # indistinguishable at a glance from this workflow's own cancel-in-progress.
+    #
+    # 📐 MEASURED over the last 12 runs, from each `verify` JOB's own start/finish
+    # (never the RUN's duration — that includes queue time, and one 48.8-minute run
+    # reports `success` because of it): **19m … 35m, median 25m, and 3 of 12 at 33m+.**
+    # So this is NOT a steady creep past the line: it is ~16 minutes of spread against
+    # a 35-minute ceiling, and this push lost the toss. At that variance the gate fails
+    # intermittently and silently leaves a commit unverified each time.
+    #
+    # 55 gives the worst observed run ~45% headroom. ⚠️ IT IS NOT THE FIX, and raising
+    # a ceiling is the move this repo is most likely to mistake for one: the real defect
+    # is that 19 independent scripts run SEQUENTIALLY on ONE runner for no reason.
+    # Filed as `CI-VERIFY-CHAIN-SPLIT-01`.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
 

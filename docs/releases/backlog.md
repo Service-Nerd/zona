@@ -71,6 +71,65 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `CI-VERIFY-CHAIN-SPLIT-01` — 19 independent scripts run sequentially on one runner, so the gate's wall clock is the sum of all of them *(filed 2026-12-03)* ⚙️ **NO BOARD**
+
+`verify:ci` is a single `&&` chain of **19 npm scripts** on one `ubuntu-latest` runner:
+
+```
+typecheck · backlog:verify · verify:hooks · test:githooks · sweep:colours · check:unused
+test:hooks · test:cap-config · typecheck:ios · test · review:cohort · verify:invariants
+verify:matrix · verify:sweep · verify:strength · verify:rules · verify:coaching
+audit:plans · check:clock
+```
+
+📐 **MEASURED, per `verify` JOB (never per run — a run's duration includes queue time, and one
+48.8-minute run reports `success` because of it): 19m … 35m, median 25m, 3 of the last 12 at 33m+.**
+🔴 **On 2026-12-02 one hit the ceiling and `CI-VERIFY-TIMEOUT-01` left HEAD verified by nothing**
+(killed inside `check:clock`, the last link; `Build` never ran). The ceiling is 55 now, which buys
+time and fixes nothing.
+
+🔑 **THE SCRIPTS ARE INDEPENDENT AND THE CHAIN IS NOT.** `sweep:colours` has no bearing on
+`verify:strength`; `typecheck:ios` has none on `audit:plans`. They are sequential because they were
+written as one npm script, not because anything orders them. Splitting into parallel jobs takes the
+gate's wall clock from the SUM to the MAX.
+
+⚠️ **AND `&&` MAKES IT WORSE THAN SLOW: IT STOPS AT THE FIRST FAILURE.** `feedback_a_gate_that_exits_on_its_first_failure` is already recorded here, and CLAUDE.md records the nine-day consequence: *"`verify:ci` is an `&&` chain that stops at its first failure, so for those nine days CI was not checking most of what it exists to check."* **Parallel jobs report every failure in one run, which is the larger win.**
+
+**Shape of the work:** group by cost and dependency — a fast static job (typecheck, lint, sweeps,
+records, hook suites), the vitest suite on its own, and the coaching/engine harnesses
+(`review:cohort`, `verify:*`, `audit:plans`) which are the long tail. Each job reinstalls, so the
+`npm ci` cost is paid per job; measure whether that eats the gain before committing to the grouping.
+
+🔻 **Not just a speed item:** while the chain is sequential, a cheap check that would have failed is
+invisible behind an expensive one that fails first.
+
+---
+
+### 🔲 `CI-NODE-VERSION-DIVERGENCE-01` — CI verifies the suite on Node 20; every local run and the push gate use Node 24 *(filed 2026-12-03)* ⚙️ **NO BOARD**
+
+📐 `.nvmrc` pins **24**. Both jobs in `.github/workflows/verify.yml` set **`node-version: 20`**
+(lines 45 and 151). So the suite CI judges is run on a different major than the one every local
+`npm run verify` and the `.githooks/pre-push` gate use.
+
+⚠️ **And GitHub is deprecating it underneath us** — every run now annotates *"Node.js 20 is
+deprecated … being forced to run on Node.js 24"*, which applies to the ACTIONS, not to the project
+Node this sets. The two are easy to conflate; the annotation does not mean the suite is on 24.
+
+🔑 **This repo has already paid for a Node-version divergence once:** `CAP-SYNC-NODE-FATAL-01` —
+`@capacitor/cli@8` needs `>= 22`, this Mac's shell Node was 20, and `npm run sync:ios` died on the
+first link of its `&&` chain for **three months** with nothing in git to compare against. `.nvmrc`
+and `scripts/preflight-node.mjs` exist because of it, and **CI never adopted the pin.**
+
+🔻 **NOT YET MEASURED: whether anything actually differs between 20 and 24 here.** It may be
+entirely benign. That is the point — nobody can say, and a green CI run on a Node nobody develops on
+is weaker evidence than it reads as.
+
+**Remedy:** read the version from `.nvmrc` (`node-version-file: .nvmrc`) so the pin has one owner,
+then run it once and compare. ⚠️ **Do it as its own change with its own verification run** — a Node
+bump can move test results, and folding it into another wave makes the cause unattributable.
+
+---
+
 ### 🔲 `PREVIEW-PAGE-UNGUARDED-01` — three of seventeen `/*-preview` pages are publicly reachable in production, and one of them ships the plan engine *(filed 2026-12-02, found by code review of `BUNDLE-BOUNDARY-INERT-01`)* ⚙️ **NO BOARD**
 
 The `/*-preview` pages are design harnesses: a route per screen so a pattern can be looked at
