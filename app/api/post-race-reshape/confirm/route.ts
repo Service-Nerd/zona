@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import { applyAnsweredProposal } from '@/lib/supabase/applyAnsweredProposal'
 import type { Plan } from '@/types/plan'
 

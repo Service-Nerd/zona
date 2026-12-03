@@ -5,7 +5,7 @@ import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 // ADJUST-ENGINE-ENTRY-01 — ONE engine door for the synchronous adjustment path.
 // `fetchWeeklyLoad` is the exception and is I/O, not engine: the FETCH is the
 // caller's, what the triggers read off the result is the engine's.

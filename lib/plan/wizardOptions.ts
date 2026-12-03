@@ -1,7 +1,6 @@
 import type { TrainingAge, GeneratorInput } from '@/types/plan'
 import type { FitnessLevel } from './fitnessAssessment'
-import { isPaidDistance } from './canUseFeature'
-
+import { isPaidDistance } from './paidDistance'
 /**
  * ADR027-B0-GOLDEN-CORPUS — THE OPTION LISTS THE PLAN WIZARD OFFERS, with one owner.
  *

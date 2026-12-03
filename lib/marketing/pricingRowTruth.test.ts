@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { FREE_FEATURES, PAID_FEATURES, type TierFeature } from './pricing'
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { AI_ROUTE_LIMITS } from '@/lib/ai/limits'
-import { FEATURE_GATES } from '@/lib/plan/featureGates'
+import { FEATURE_GATES } from '@/lib/featureGates'
 
 /**
  * PRICING-ROW-TRUTH-01 (Traynor, SLT 2026-09-20).

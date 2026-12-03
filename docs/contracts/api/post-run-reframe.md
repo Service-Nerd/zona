@@ -256,3 +256,15 @@ The reflected week and the prior-week rows resolve by `findWeekByN`, and the fou
 ## Actual average HR (SESSION-COMPLETION-AVG-HR-STALE-01, 2026-11-22)
 
 The average heart rate the reframe quotes is `resolveAvgHr(completion.avg_hr, activity.avg_hr)` (`lib/coaching/resolveAvgHr.ts`): the completion's value when it is a real heart rate, else the linked activity row's. `session_completions.avg_hr` is copied once at link time, so a run linked before its Apple Watch HR arrived held NULL there and the reframe read no HR. The activity row is the system of record for run metrics (ADR-011). The cohort match (`findSimilarRuns`) uses the same value, so it can now find similar runs for such a run.
+
+## 2026-12-03 — tier gate repointed (`ENGINE-TIER-GATE-PLACEMENT-01`)
+
+This route's paid/free check now imports `isFeatureAllowed` from **`@/lib/featureAccess`** instead
+of `@/lib/plan/canUseFeature`. 🔑 **No interface change**: same function, same arguments, same
+result, same 403 behaviour. The module moved because it was tier POLICY living inside the engine,
+and ADR-003 puts the paid/free decision at the route boundary — so it was counted as engine
+consumer surface and would have become public API when the engine extracts.
+
+⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
+that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
+"it's only an import" escape hatch is a gate that stops noticing.

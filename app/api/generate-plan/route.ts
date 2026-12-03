@@ -41,7 +41,7 @@ import {
   type EngineOutcome, type RunnerFacts,
 } from '@/lib/engine'
 import { fetchRunnerFacts, RUNNER_FACTS_TIMEOUT_MS } from '@/lib/supabase/fetchRunnerFacts'
-import { canGenerateDistance } from '@/lib/plan/canUseFeature'
+import { canGenerateDistance } from '@/lib/featureAccess'
 import {
   enrichPlanForRunner, generateFreeIntro, shouldServerPersist, statusForReason,
 } from '@/lib/ai/enrichEntry'

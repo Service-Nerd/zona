@@ -6,7 +6,7 @@ import { deriveManualVerdict, manualFeedbackText, manualMetricsFeedbackText } fr
 import { scoreSession, parseHRCeiling } from '@/lib/coaching/sessionScore'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import { COACHING_RULE_ENGINE_VERSION } from '@/lib/coaching/constants'
 import type { Plan, Session } from '@/types/plan'
 

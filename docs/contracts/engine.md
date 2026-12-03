@@ -189,7 +189,7 @@ Named so the work is visible rather than discovered later:
    **eighteen** engine modules and sequenced them itself, so the **route** was the
    orchestrator and extracting would have made all eighteen public API. It imported
    **eight** engine modules — `lib/plan/engine.ts` plus the seven the caller legitimately
-   owns — and since `ADR027-B7-ENGINE-INDEX` (2026-12-03) **it imports **two****. Two steps the same
+   owns — and since `ENGINE-TIER-GATE-PLACEMENT-01` (2026-12-03) **it imports **one****. Two steps the same
    day: `ENGINE-ENRICH-ENTRY-01` took it 8 → 4 by putting the five enrichment modules behind one
    door, and `ENGINE-AI-LAYER-01` took it 4 → 3 by moving that door — and the three modules that
    actually call Anthropic — out of the engine entirely, to `lib/ai/`. The route still imports
@@ -199,18 +199,27 @@ Named so the work is visible rather than discovered later:
    engine through `@/lib/engine`, the declared API, rather than `@/lib/plan/engine`, a file inside
    it.** 🔑 **The two that remain are the two the index deliberately does NOT export** —
    `coaching/weeklyActualLoad` (a database read; the fetch is the caller's) and
-   `plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary). So the route's
+   `plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary — and which LEFT the
+   engine later the same day, below). So the route's
    residual engine surface is now exactly its non-engine concerns, which is the result the index
    was built to produce. ⚠️ **THAT SENTENCE WAS FALSE WHEN FIRST WRITTEN, AND THE FIX IS IN THE SAME
    COMMIT:** a THIRD deep import survived — `@/lib/engine/contracts/facts` for `RunnerFacts`, a type
    **the index already exported** — and the claim could not see it because `engineContract`'s reader
    matches `@/lib/(plan|coaching)` only while `engineConsumerSurface` counted 3. The route now takes
    `RunnerFacts` from `@/lib/engine`, which makes the claim true rather than argued. 🔑 **A count
-   that two gates disagree about is a count to check in both.** ⚠️ The index is counted as a BARREL
+   that two gates disagree about is a count to check in both.**
+   ✅ **AND 2 → 1 LATER THE SAME DAY (`ENGINE-TIER-GATE-PLACEMENT-01`): `plan/canUseFeature` was TIER
+   POLICY inside the engine** — `canUseFeature`, `isFeatureAllowed` and `canGenerateDistance` each
+   take a `UserTier` and decide what it buys, which ADR-003 puts at the route boundary, and that
+   module's own header said *"call from API routes… per ADR-003"* from inside the engine. It is
+   `lib/featureAccess.ts` now. 🔑 **The route calls the same functions; it no longer reaches into the
+   engine to find them.** 📐 **The ONE that remains is `coaching/weeklyActualLoad`**, the database
+   read whose fetch is the route's own (`ENGINE-DB-REACH-STRUCTURAL-01`). `isPaidDistance` stayed as
+   `lib/plan/paidDistance.ts`: it takes no tier and reads `PLAN_SIGNATURES`, so it is engine data. ⚠️ The index is counted as a BARREL
    by `engineConsumerSurface` — apart from the deep count, for the reason that gate gives about
    `@/lib/plan`, except this barrel is pure engine API, so being imported is its purpose rather than
    a leak. **`engineContract` counts it as neither**, since its own pattern predates `lib/engine`.
-   `adjust-plan` imports **five**, behind `lib/coaching/adjustmentEngine.ts`. The eighth
+   `adjust-plan` imports **three**, behind `lib/coaching/adjustmentEngine.ts` — **four counting the `@/lib/plan` barrel** (5 → 4 on 2026-12-03, same reason). The eighth
    (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) is `fetchWeeklyLoad`, the activity-log **read** the
    base-build checkpoint needs: IO, so the caller's; the decision it feeds,
    `evaluateCheckpoint(input, stored, loads, units, planStart?, choice?)`, is behind the engine's door. It returns the
@@ -260,7 +269,11 @@ Named so the work is visible rather than discovered later:
    | `buildAdjustmentExplanationPrompt`, `buildAthleteContext` | **caller** | they take `units` and assemble runner-facing voice for a model the engine may not call. ADR-006 makes the pass silent, so its failure must not be an engine outcome |
    | `validateSummaryAgainstDiff` (via `acceptAiSummary`) | **engine** | it asks *"does this prose contradict what I changed?"*, and the engine is the only thing holding the diff. A hosted engine that withheld it would make every consumer re-derive it |
 
-   So: **`adjust-plan` four**, and **five counting the `@/lib/plan` barrel**.
+   So: **`adjust-plan` four**, and **four counting the `@/lib/plan` barrel** — ⚠️ **the second
+   figure read *five* until 2026-12-03 and the arm asserting it was satisfied by THIS SENTENCE,
+   so the doc and the pin agreed with each other while both were stale** (`plan/canUseFeature`
+   left the engine with `ENGINE-TIER-GATE-PLACEMENT-01`). 🔑 *A gate that reads a doc can be
+   satisfied by the doc being wrong in the same direction.* The deep count is **three**.
 
    ✅ **IT WAS SIX / SEVEN UNTIL 2026-12-01, AND THE TWO THAT LEFT ARE THE TWO THIS TABLE
    HAD ALREADY ASSIGNED TO THE CALLER** (`ADR027-B7-PROMPTS-OUT`). B7 step 1 moved
@@ -378,7 +391,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | File | Owns |
 |---|---|
 | `lib/engine/contracts/result.ts` | operations, the `plans.create` request, `EngineResult`, refusal codes, HTTP mapping |
-| **`lib/engine/index.ts`** | 🥇 **THE ENGINE'S PUBLIC API, STATED ONCE** (`ADR027-B7-ENGINE-INDEX`, B7 step 2). **8 value exports** — `runEngine`, `evaluateCheckpoint`, `isBaseBuildPlan`, `spacingOpts`, `runAdjustmentEngine`, `acceptAiSummary`, `changesSessions`, `composePlanWithFoundation` — plus each entry point's request/outcome types and the v2 contracts, type-only. 📐 **Derived from measured consumer demand, not chosen**: every symbol any consumer imports from the three declared doors. 🔴 **Deliberately NOT exported, each with its authority**: `fetchWeeklyLoad` (a database read — the fetch is the caller's, `ENGINE-DB-REACH-STRUCTURAL-01`), `canUseFeature`'s gates (tier policy, ADR-003's route boundary), `validatePlan` (`runEngine` already runs it), and the `@/lib/plan` barrel (persistence — § B7 decision 4 rules it out by name). ⚠️ **SERVER ONLY**: a barrel over the whole engine, so it is named in `BUNDLE-BOUNDARY-01`'s `BANNED` — enforceable only because `BUNDLE-BOUNDARY-INERT-01` repaired that gate the day before. 🔻 **Declared limit:** its import closure is 120 modules and exactly one reads a table (`weeklyActualLoad`, 3, one hop from `adjustmentEngine`, which imports only its PURE half) — so the API is clean and the PACKAGE will carry a reader until that split lands. Gated may-only-fall by `engineIndex.test.ts` |
+| **`lib/engine/index.ts`** | 🥇 **THE ENGINE'S PUBLIC API, STATED ONCE** (`ADR027-B7-ENGINE-INDEX`, B7 step 2). **8 value exports** — `runEngine`, `evaluateCheckpoint`, `isBaseBuildPlan`, `spacingOpts`, `runAdjustmentEngine`, `acceptAiSummary`, `changesSessions`, `composePlanWithFoundation` — plus each entry point's request/outcome types and the v2 contracts, type-only. 📐 **Derived from measured consumer demand, not chosen**: every symbol any consumer imports from the three declared doors. 🔴 **Deliberately NOT exported, each with its authority**: `fetchWeeklyLoad` (a database read — the fetch is the caller's, `ENGINE-DB-REACH-STRUCTURAL-01`), `canUseFeature`'s gates (tier policy, ADR-003's route boundary — **and as of `ENGINE-TIER-GATE-PLACEMENT-01` they are `lib/featureAccess.ts`, outside the engine, so there is nothing left to exclude**), `validatePlan` (`runEngine` already runs it), and the `@/lib/plan` barrel (persistence — § B7 decision 4 rules it out by name). ⚠️ **SERVER ONLY**: a barrel over the whole engine, so it is named in `BUNDLE-BOUNDARY-01`'s `BANNED` — enforceable only because `BUNDLE-BOUNDARY-INERT-01` repaired that gate the day before. 🔻 **Declared limit:** its import closure is 120 modules and exactly one reads a table (`weeklyActualLoad`, 3, one hop from `adjustmentEngine`, which imports only its PURE half) — so the API is clean and the PACKAGE will carry a reader until that split lands. Gated may-only-fall by `engineIndex.test.ts` |
 | `lib/engine/contracts/profile.ts` | `RunnerProfile` v2, `Fact`, `WeekCapacity` (built by L1 since B2; § L1 below) |
 | `lib/engine/contracts/facts.ts` | `RunnerFacts`, `ObservedAggregates`, `ResolvedAsOf`, the `AssembleRunnerFacts` type (B2) |
 | `lib/engine/profile/` | L1: `buildRunnerProfile`, `factsFromInput`, `aggregateObserved`, `resolveAsOf`, validity bounds (B2) |

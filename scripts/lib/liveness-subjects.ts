@@ -43,7 +43,7 @@ export const SUBJECTS: Record<string, string[]> = {
   'lib/coaching/sessionScore.test.ts':              ['lib/coaching/sessionScore.ts'],
   // ⚠️ BOTH, since 2026-11-09 (`TEST-LIVENESS-COVERAGE-01`). This row named only the
   // consumer, so a mutation to the GATE TABLE itself was never applied.
-  'lib/plan/featureGates.test.ts':                  ['lib/plan/canUseFeature.ts', 'lib/plan/featureGates.ts'],
+  'lib/featureGates.test.ts':                       ['lib/featureAccess.ts', 'lib/featureGates.ts'],
 
   // ── TEST-LIVENESS-COVERAGE-01 (2026-11-09) ────────────────────────────────
   // Four sources were ALREADY declared as mutation subjects by another test's row

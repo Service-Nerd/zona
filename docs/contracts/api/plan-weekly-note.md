@@ -116,3 +116,15 @@ copies of one number is how the number drifts (`OPS-FN-DURATION-01`, 2026-11-08)
 ## Week coordinate — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 `findWeekByN` (`lib/plan/weekResolution.ts`) falls back to the array position only for a legacy week with no `n`. It used to fall back for ANY miss, so a `week_n` no week carries resolved to whichever week sat at that position. That request now gets the 404 above. Measured 2026-11-21: 0 live rows in `session_completions`, `run_analysis`, `session_overrides` or `plan_adjustments` carry a `week_n` their runner's live plan lacks, so no stored key changes resolution.
+
+## 2026-12-03 — tier gate repointed (`ENGINE-TIER-GATE-PLACEMENT-01`)
+
+This route's paid/free check now imports `isFeatureAllowed` from **`@/lib/featureAccess`** instead
+of `@/lib/plan/canUseFeature`. 🔑 **No interface change**: same function, same arguments, same
+result, same 403 behaviour. The module moved because it was tier POLICY living inside the engine,
+and ADR-003 puts the paid/free decision at the route boundary — so it was counted as engine
+consumer surface and would have become public API when the engine extracts.
+
+⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
+that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
+"it's only an import" escape hatch is a gate that stops noticing.

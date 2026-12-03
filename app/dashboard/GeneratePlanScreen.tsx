@@ -100,7 +100,8 @@ const WIZARD_KEY = 'zona_wizard_draft'
 // documented source of truth would not have moved the paywall.
 //
 // TIER-ENFORCE-01 (2026-09-11): the predicate itself has now moved to
-// `lib/plan/canUseFeature.ts`, because `/api/generate-plan` enforces the same
+// `lib/featureAccess.ts` (`lib/plan/canUseFeature.ts` until 2026-12-03,
+// ENGINE-TIER-GATE-PLACEMENT-01), because `/api/generate-plan` enforces the same
 // boundary server-side and the lock a runner SEES must be the same rule the
 // server APPLIES. While it lived here, this client component was the only place
 // the paywall existed at all.

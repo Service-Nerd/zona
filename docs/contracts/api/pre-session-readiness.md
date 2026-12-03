@@ -103,3 +103,15 @@ is identical for every label this route sees (it reads a `coachingSessionType` l
 ## Week coordinate — ADJUST-WEEK-COORD-01 (2026-11-21)
 
 `totalWeeks` handed to the trigger check is the final week's `n` (`lastWeekN`), the coordinate `currentWeekN: week.n` is in. It was `plan.weeks.length`, which on a foundation plan is larger by the foundation block and made taper protection see more weeks left than there are. The owner is `lib/plan/weekResolution.ts` (`getCurrentWeekN`, `weekNAt`, `findWeekByN`, `weekIndexOfN`, `lastWeekN`; `getCurrentWeekOrdinal` for display only), and `lib/plan/weekCoordinate.test.ts` fails the build on a position written as a key (ARCH-ENG-015).
+
+## 2026-12-03 — tier gate repointed (`ENGINE-TIER-GATE-PLACEMENT-01`)
+
+This route's paid/free check now imports `isFeatureAllowed` from **`@/lib/featureAccess`** instead
+of `@/lib/plan/canUseFeature`. 🔑 **No interface change**: same function, same arguments, same
+result, same 403 behaviour. The module moved because it was tier POLICY living inside the engine,
+and ADR-003 puts the paid/free decision at the route boundary — so it was counted as engine
+consumer surface and would have become public API when the engine extracts.
+
+⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
+that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
+"it's only an import" escape hatch is a gate that stops noticing.

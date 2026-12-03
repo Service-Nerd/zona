@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import { getSessionsForDate, parseLocalDate, readPlanJson } from '@/lib/plan'
 import { lastWeekN } from '@/lib/plan/weekResolution'
 import { SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'

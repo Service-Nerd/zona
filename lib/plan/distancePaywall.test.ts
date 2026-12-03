@@ -13,7 +13,8 @@
 // pinned, so it is pinned first and hardest.
 
 import { describe, it, expect } from 'vitest'
-import { canGenerateDistance, isPaidDistance } from './canUseFeature'
+import { canGenerateDistance } from '@/lib/featureAccess'
+import { isPaidDistance } from './paidDistance'
 import { PLAN_SIGNATURES } from './planSignatures'
 import { resolveTier } from '@/lib/trial'
 import type { UserTier } from '@/lib/trial'

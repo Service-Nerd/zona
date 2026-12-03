@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { FEATURE_GATES, type GatedFeature } from './featureGates'
-import { canUseFeature, isFeatureAllowed } from './canUseFeature'
+import { canUseFeature, isFeatureAllowed } from '@/lib/featureAccess'
 import type { UserTier } from '@/lib/trial'
 
 /**

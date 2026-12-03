@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import { buildUserMessage } from './enrich'
 import type { Plan, GeneratorInput } from '@/types/plan'
 

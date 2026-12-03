@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-
+import { isFeatureAllowed } from '@/lib/featureAccess'
 // POST /api/strava/unlink-activity
 // Unlinks a Strava or Apple Health activity from a planned session.
 // Clears strava_activity_id + apple_health_uuid from session_completions and

@@ -377,7 +377,7 @@ See `docs/architecture/ADR-006-hybrid-generation-pattern.md`.
 | Plan generation numerics (intensity ratios, phase fractions, taper depths, recovery cadences, injury caps, distance/time minimums, rounding precision, all percentages governing what the engine prescribes) | `lib/plan/generationConfig.ts → GENERATION_CONFIG` |
 | Universal warm-up/main/cool-down structure | `lib/plan/sessionFormat.ts → SESSION_FORMAT` |
 | Per-distance plan shape | `lib/plan/planSignatures.ts → PLAN_SIGNATURES` |
-| Option A trial categories | `lib/plan/featureGates.ts → FEATURE_GATES` |
+| Option A trial categories | `lib/featureGates.ts → FEATURE_GATES` — ⚠️ **moved out of `lib/plan/` on 2026-12-03 (`ENGINE-TIER-GATE-PLACEMENT-01`): what a tier buys is not a coaching numeric, and ADR-003 puts the decision at the route boundary. The gate functions are `lib/featureAccess.ts`** |
 | Coaching scoring + load thresholds | `lib/coaching/constants.ts` (re-exports from `GENERATION_CONFIG` where overlapping) |
 | Brand strings + pricing | `lib/brand.ts → BRAND`, `BRAND.PRICING` |
 

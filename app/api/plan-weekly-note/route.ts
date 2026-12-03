@@ -4,7 +4,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { findWeekByN, readPlanJson } from '@/lib/plan'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import {
   buildPlanWeeklyNotePrompt,
   parsePlanWeeklyNoteResponse,

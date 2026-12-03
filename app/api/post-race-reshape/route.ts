@@ -14,7 +14,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
 import { computePostRaceReshape } from '@/lib/coaching/postRaceReshape'
 import {

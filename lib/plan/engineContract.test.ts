@@ -171,7 +171,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   const directModules = (file: string): Set<string> =>
     new Set(Array.from(engineModules(file)).filter(m => !m.endsWith('(barrel)')))
 
-  it('generate-plan imports TWO engine modules, and the contract says so', () => {
+  it('generate-plan imports ONE engine module, and the contract says so', () => {
     /**
      * 3 → 2 on 2026-12-03 (`ADR027-B7-ENGINE-INDEX`, ADR-027 B7 step 2). The route reaches the
      * engine through `@/lib/engine` — the declared API — instead of `@/lib/plan/engine`, a file
@@ -187,10 +187,18 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     const mods = directModules('app/api/generate-plan/route.ts')
     expect(
       mods.size,
-      `generate-plan imports ${mods.size} engine modules, not 2 — update the contract. ` +
+      `generate-plan imports ${mods.size} engine modules, not 1 — update the contract. ` +
       `Found: ${Array.from(mods).sort().join(', ')}`,
-    ).toBe(2)
-    expect(CONTRACT).toContain('it imports **two**')
+    /**
+     * ✅ AND IT FELL AGAIN ON 2026-12-03 (`ENGINE-TIER-GATE-PLACEMENT-01`): `plan/canUseFeature`
+     * was TIER POLICY inside the engine — `canUseFeature`, `isFeatureAllowed`,
+     * `canGenerateDistance` all take a `UserTier` and decide what it buys, which ADR-003 puts at
+     * the route boundary. It is `lib/featureAccess.ts` now, outside the engine, so it stops being
+     * engine surface without the route losing a capability. 🔑 **The routes still call the same
+     * functions; they simply no longer reach into the engine to find them.**
+     */
+    ).toBe(1)
+    expect(CONTRACT).toContain('it imports **one**')
     // The route must reach the engine through the INDEX, never back through a file inside it.
     const src = readFileSync('app/api/generate-plan/route.ts', 'utf8')
     expect(src, "generate-plan must reach the engine through `@/lib/engine`, the declared API")
@@ -254,7 +262,9 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // NO-RUNNER-TURNED-AWAY-01 (2026-10-24): `fetchWeeklyLoad` is the activity-log READ the base-build
     // checkpoint needs. It is IO, so it is the caller's under ADR-003; the decision it feeds (`evaluateCheckpoint`) is
     // behind the engine's door with everything else.
-    for (const m of ['plan/canUseFeature', 'coaching/weeklyActualLoad']) {
+    // `plan/canUseFeature` was here until 2026-12-03 and is NOT a missing assertion: it left the
+    // engine entirely (`ENGINE-TIER-GATE-PLACEMENT-01`), so there is nothing engine-side to pin.
+    for (const m of ['coaching/weeklyActualLoad']) {
       expect(mods, `${m} is the CALLER's and must stay in the route`).toContain(m)
     }
 
@@ -272,7 +282,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     }
   })
 
-  it('adjust-plan imports FOUR engine modules, and the contract says so', () => {
+  it('adjust-plan imports THREE engine modules, and the contract says so', () => {
     // 🔴 This claim said TEN, then FOURTEEN, then FIVE (ADJUST-ENGINE-ENTRY-01), then SIX
     // (ADJUST-LEDGER-DUPLICATE-01), and it is FOUR since 2026-12-01. It said ten and nothing
     // read it at all: 9 of the 14 were `@/lib/coaching/*`, invisible to the reader written to
@@ -294,16 +304,17 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     const mods = directModules('app/api/adjust-plan/route.ts')
     expect(
       mods.size,
-      `adjust-plan imports ${mods.size} engine modules, not 4 — update the contract. ` +
+      `adjust-plan imports ${mods.size} engine modules, not 3 — update the contract. ` +
       `Found: ${Array.from(mods).sort().join(', ')}`,
-    ).toBe(4)
+    ).toBe(3)
     expect(CONTRACT).toContain('`adjust-plan` four')
 
     // Not just the count — the SHAPE. One door, plus the three the contract
     // assigns to the caller. A fifth engine module creeping back would hold the
     // count at 4 only by displacing one of these.
     expect(mods, 'the entry point itself must be imported').toContain('coaching/adjustmentEngine')
-    for (const m of ['plan/canUseFeature', 'coaching/weeklyActualLoad',
+    // `plan/canUseFeature` left the engine on 2026-12-03 (`ENGINE-TIER-GATE-PLACEMENT-01`).
+    for (const m of ['coaching/weeklyActualLoad',
                      'coaching/adjustmentLedger']) {
       expect(mods, `${m} is the CALLER's and must stay in the route`).toContain(m)
     }
@@ -316,9 +327,9 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // without this going red — which is how `adjust-plan` would quietly reacquire
     // engine surface while the headline count stayed at six (five until 2026-11-10).
     const all = engineModules('app/api/adjust-plan/route.ts')
-    expect(all.size, `with the barrel: ${Array.from(all).sort().join(', ')}`).toBe(5)
+    expect(all.size, `with the barrel: ${Array.from(all).sort().join(', ')}`).toBe(4)
     expect(all).toContain('plan (barrel)')
-    expect(CONTRACT).toContain('five counting the `@/lib/plan` barrel')
+    expect(CONTRACT).toContain('four counting the `@/lib/plan` barrel')
 
     // ⚠️ AND THE SYMBOLS, NOT JUST THE MODULE — the first cut of this arm counted
     // modules and its own comment claimed it stopped a third symbol joining. It

@@ -154,7 +154,7 @@ export const PRINCIPLE_COVERAGE: readonly PrincipleCoverage[] = [
   // mismatch in the same commit as the invariant, which is exactly its job: an
   // invariant naming a principle the manifest says nothing can enforce.
   { n: 14, by: 'invariant', ref: 'INV-PLAN-ZONE-LABEL-HAS-PRESCRIPTION', why: 'Zone FORMULAS (Karvonen / %MaxHR / Tanaka) are arithmetic and exempt on their own, as §10 is. §14 Amendment is NOT: every plan kind must derive zones through §50 or carry no number, enforced by INV-PLAN-ZONE-LABEL-HAS-PRESCRIPTION (scoped to base_build; ZONE-LABEL-RACE-SCOPE-01 tracks the race-plan scope).' },  // HR zones — five zones, two formulas, one config
-  { n: 15, by: 'test', ref: 'lib/plan/featureGates.test.ts', why: 'Option A tier semantics through `canUseFeature`, the place it is actually enforced. Not an invariant: validatePlan never sees a tier.' },  // Tier semantics — Option A: granted-at-trial, retained-in-fre
+  { n: 15, by: 'test', ref: 'lib/featureGates.test.ts', why: 'Option A tier semantics through `canUseFeature`, the place it is actually enforced. Not an invariant: validatePlan never sees a tier.' },  // Tier semantics — Option A: granted-at-trial, retained-in-fre
   { n: 16, by: 'invariant', ref: 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND' },  // Universal run format — every run has a shape
   { n: 17, by: 'invariant', ref: 'INV-PLAN-PHASE-FOCUS-REACHABLE' },  // Plan signatures — distance shapes the plan
   { n: 18, by: 'invariant', ref: 'INV-INPUT-LONGEST-LE-WEEKLY' },  // Blocked-day enforcement — life-first scheduling

@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PAID_FEATURES } from '@/lib/marketing/pricing'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-
+import { isFeatureAllowed } from '@/lib/featureAccess'
 /**
  * P-06(c) — the hero metric panel on the plan preview.
  *

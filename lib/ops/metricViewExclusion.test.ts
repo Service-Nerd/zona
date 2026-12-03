@@ -136,7 +136,7 @@ describe('INTERNAL-ACCOUNTS-01 — the exclusion has one owner and every metric 
   it('the flag is never read for entitlement — resolveTier stays the single owner', () => {
     // The brief: "Do NOT change entitlements". `is_internal` must not appear in the tier
     // resolver, the feature gates, or the route gate.
-    for (const f of ['lib/trial.ts', 'lib/plan/canUseFeature.ts', 'lib/strength-bridge/routeGate.ts']) {
+    for (const f of ['lib/trial.ts', 'lib/featureAccess.ts', 'lib/strength-bridge/routeGate.ts']) {
       const src = readFileSync(f, 'utf8')
       expect(src, `${f} reads is_internal — the flag must grant and remove NOTHING`)
         .not.toMatch(/is_internal/)

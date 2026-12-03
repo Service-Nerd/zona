@@ -6,6 +6,77 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENGINE-TIER-GATE-PLACEMENT-01 — the module told you where it belonged, from the wrong side
+
+2026-12-03. `lib/plan/canUseFeature.ts` decided what a tier buys, from inside the coaching engine,
+and 27 API routes imported it from there. Its own header read: *"Server-side only — call from API
+routes, not from client components... per ADR-003."* The route boundary, stated in a module sitting
+on the wrong side of it.
+
+**Dev learning: this is the `peakKmByLevel` shape reversed, and the reversal is the interesting
+part.** That table of 18 peak-volume numerics lived in `lib/plan/length.ts` instead of
+`generationConfig.ts`, so no principle explained it, `configPrincipleSync` could not see it, and the
+coaching hook never fired — every governance layer this project has, bypassed by a file being in the
+wrong place. Here it runs the other way: code that is **not** engine sat inside the engine and was
+governed as if it were. It counted as consumer surface, it would have become public API on
+extraction, and `lib/engine/index.ts` had to exclude it *by name* with a written reason rather than
+simply not having it.
+
+**The split line, and why it is a split.** Four exports take a `UserTier` and decide what it buys;
+they left. `isPaidDistance` does not — it asks `PLAN_SIGNATURES` whether a *distance* is on the free
+tier — so it stayed, because `wizardOptions` needs it six times and that file is the golden corpus's
+single owner of the wizard option lists, placed inside the engine deliberately so the corpus and the
+shape gate read the same values instead of copying them.
+
+**And I nearly got that backwards.** A grep for the string `canUseFeature` inside the engine returned
+four files, and I read that as "the engine needs this". Three of the four only *mention the name* —
+one of them a comment I had written in `lib/engine/index.ts` that same morning. Exactly one imports
+the module. **Match the import, not the identifier.**
+
+**The measurement that changed the scope.** After the split, `featureGates.ts` — the Option A
+category table — had **zero non-test engine consumers**. Leaving it in `lib/plan/` would have been
+knowingly wrong, so it left too. ⚠️ And my filed prediction that it "may JOIN the surface as a new
+target" was simply wrong: it was *already* a surface module via `lib/marketing/pricing.ts`, which the
+filing had not checked.
+
+**The prediction came out exact, which is the second time.** 265 → 259 files, 935 → 907 imports,
+175 → 174 modules, all three forecast before moving anything. ⚠️ My first reading was off by −1 on
+each, because `lib/featureAccess.ts` was still untracked and the gate's population is `git ls-files`.
+*Stage before you verify* — recorded weeks ago, hit again today.
+
+**What it did NOT do, which matters more than what it did.** `app/api` files with engine imports went
+38 → 32 and the ruling list 57 → 56. **Routes that can now flip onto the index: still zero.**
+Removing the single biggest blocker — 27 of 38 routes — moved the flippable count not at all, because
+each remaining route wants something else the index does not export. The new top blocker is
+`coaching/constants` at eight. So B7 step 4 is a long tail of 56 small rulings, not another 27. I am
+writing that down because the flattering reading was available and wrong.
+
+**The honest bit, and it is the fourth day in a row.** The gate I wrote used the two-regex comment
+stripper, so a `//` comment containing a block opener blanks real code. Review falsified it by
+planting the forbidden import into `generationConfig.ts`, whose line 1285 holds exactly such a
+comment: the pattern matched raw source and not stripped source, and the gate missed it. After
+`clientBundleBoundary`, `engineIndex` and `previewPageGuard`, that is four consecutive gates. It
+imports the engine's ordered, string-aware `stripComments` now.
+
+⚠️ **And the docblock in which I explained that defect terminated itself** — I wrote the block-comment
+closer out literally, which ended the comment and turned the rest of the file into syntax errors. A
+comment about comment-termination, demonstrating comment-termination.
+
+**Two more from review worth keeping.** The forbidden-import patterns matched one and two relative
+hops while fifty engine files sit at depth three or more, including the directory ADR-027 is actively
+moving code into — and the arm testing those patterns used only the shallow forms, so it *certified*
+the gap. And `docs/contracts/engine.md` carried a stale "five counting the barrel" sentence that was
+the only thing satisfying a `toContain` assertion: **the doc and the pin agreed with each other while
+both were wrong.** A gate that reads a doc can be satisfied by the doc being wrong in the same
+direction.
+
+**The price of a rule with no exemption, paid rather than argued with.** Touching 27 routes made
+`audit-docs.sh` flag 20 contracts under *touch a route, touch its contract*, and one route —
+`/api/health/samples` — turned out to have no contract at all. The rule exists so legacy debt gets
+paid a route at a time, so I wrote it: uncontracted routes 7 → 6. Writing it was a review of its own,
+and it turned up that a malformed `sampleDate` is silently dropped while the response still says
+`ok`, with the count the only signal and nothing comparing it to `samples.length`.
+
 ## PREVIEW-PAGE-UNGUARDED-01 — the page whose comment said it 404s in production, and did not
 
 2026-12-03. Four of eighteen `/*-preview` design harnesses were served by the production

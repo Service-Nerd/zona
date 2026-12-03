@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PRICING } from '@/lib/brand'
-import { FEATURE_GATES } from '@/lib/plan/featureGates'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-
+import { FEATURE_GATES } from '@/lib/featureGates'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 /**
  * P-09 (a) and (b) — the per-week figure and the trial timeline.
  *

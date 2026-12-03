@@ -1,12 +1,41 @@
-// FREE — infrastructure
-// Option A reverse-trial gate helper. Server-side only — call from API routes,
-// not from client components. UI gates should mirror this logic but never
-// substitute for it (per ADR-003).
+// ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03) — WHAT A TIER BUYS, OUT OF THE ENGINE.
 //
-// See `lib/plan/featureGates.ts` for category definitions and
-// `docs/canonical/monetisation-strategy.md` for Option A semantics.
+// 🔴 WHY THIS FILE EXISTS. These four lived in `lib/plan/canUseFeature.ts`, inside the engine, and
+// that file's own header said *"Server-side only — call from API routes, not from client
+// components... per ADR-003"* — the route boundary saying so, in a module on the wrong side of it.
+// 📐 **27 `app/api` routes imported it from there**, which made tier policy count as engine
+// surface: it would have become public API the moment the engine extracted, and
+// `lib/engine/index.ts` had to exclude it BY NAME with a written reason rather than simply not
+// having it to exclude.
+//
+// 🔑 IT IS THE `peakKmByLevel` SHAPE, REVERSED. That table of 18 peak-volume numerics sat in
+// `lib/plan/length.ts` instead of `generationConfig.ts`, so no principle explained it,
+// `configPrincipleSync` could not see it and the coaching hook never fired — *every governance
+// layer this project has, bypassed by a file being in the wrong place.* Here the direction is the
+// other way round: code that is NOT engine sat inside it and was governed as if it were.
+//
+// 📐 MEASURED BEFORE MOVING: **exactly one engine module referenced `UserTier`, and it was that
+// one.** ⚠️ CLAUDE.md § *Auth at the Route Boundary* says `lib/plan/*` modules are *"pure functions
+// of inputs and a `tier` parameter"* — a permission **nothing uses**, which is why
+// `tierPolicyPlacement.test.ts` gates the POLICY TABLE and not the parameter.
+//
+// ── THE LINE THE SPLIT WAS MADE ON ────────────────────────────────────────────────────────────
+//   takes a `UserTier` and decides what it buys   -> here, the caller's side
+//   asks the signature table about a DISTANCE     -> `lib/plan/paidDistance.ts`, still engine
+//
+// ⚠️ `lib/trial.ts` WAS THE OTHER CANDIDATE AND WAS DECLINED, though 27 of the 28 importers already
+// import it (so folding these in would have been the smaller diff). It owns *"what tier is this
+// user"* and reaches Supabase to answer. Putting pure policy in a module that does I/O is the same
+// mixing this brick exists to undo, and `TIER-OWNER-01` already separated the pure `resolveTier`
+// from the fetching `getUserTier` for exactly that reason. Two owners, one question each.
+//
+// ⚠️ THE DOCBLOCKS BELOW ARE THE ORIGINAL'S, CARRIED OVER VERBATIM. My first cut of this file
+// retyped them and silently dropped the Option A semantics — the note that a gate names the FEATURE
+// requested and not the KIND of artefact, and that "regenerate" is `new_plan_generation`. A move
+// that paraphrases its own documentation is a move that changes it.
 
-import { FEATURE_GATES, type GatedFeature } from './featureGates'
+import { FEATURE_GATES, type GatedFeature } from '@/lib/featureGates'
+import { isPaidDistance } from '@/lib/plan/paidDistance'
 import type { UserTier } from '@/lib/trial'
 
 export interface CanUseResult {
@@ -83,13 +112,10 @@ export function isFeatureAllowed(feature: GatedFeature, tier: UserTier): boolean
 // `PLAN_SIGNATURES[d].free_tier_available` stays the DATA. This is the
 // predicate over it, so the per-distance answer still has exactly one source.
 
-import { PLAN_SIGNATURES } from './planSignatures'
-import { raceDistanceKey } from './generationConfig'
-
-/** Does this distance require a paid or trial tier? Data: PLAN_SIGNATURES. */
-export function isPaidDistance(raceDistanceKm: number): boolean {
-  return !PLAN_SIGNATURES[raceDistanceKey(raceDistanceKm)].free_tier_available
-}
+// ⚠️ `isPaidDistance` is NOT here: it takes no tier and reads `PLAN_SIGNATURES`, so it stayed in
+// the engine as `lib/plan/paidDistance.ts` and is imported at the top of this file. The comment
+// above is the original's, and its last line is now the reason for the SPLIT rather than for the
+// placement: the per-distance answer still has exactly one source, and that source is engine data.
 
 /**
  * May a runner on `tier` GENERATE a plan for this distance?
@@ -104,6 +130,7 @@ export function isPaidDistance(raceDistanceKm: number): boolean {
  * after downgrading; they simply cannot build a NEW one. That is the intended
  * conversion moment, per feature-registry "Distance tier gating".
  */
+
 export function canGenerateDistance(raceDistanceKm: number, tier: UserTier): boolean {
   if (!isPaidDistance(raceDistanceKm)) return true
   // ALLOWLIST, not `tier !== 'free'`. The negative form fails OPEN: any value

@@ -10,7 +10,7 @@
 // the page, this fails.
 
 import { describe, it, expect } from 'vitest'
-import { FEATURE_GATES } from '@/lib/plan/featureGates'
+import { FEATURE_GATES } from '@/lib/featureGates'
 import { FREE_FEATURES, PAID_FEATURES, OMITTED_FROM_PRICING } from './pricing'
 
 describe('pricing page vs the gates it describes', () => {

@@ -18,7 +18,7 @@ import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { computeReadiness, type DailyHealthSample } from '@/lib/coaching/readinessBaseline'
 import { READINESS } from '@/lib/coaching/constants'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
+import { isFeatureAllowed } from '@/lib/featureAccess'
 import type { Plan } from '@/types/plan'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 

@@ -41,3 +41,15 @@ reach.
 - **Every read of `run_analysis` filters `superseded_at IS NULL`** (PLAN-WEEK-COLLISION-01),
   so this write now agrees with every reader. Enforced by the delete arm of
   `lib/supabase/liveRowWrite.test.ts`, whose population is derived from `WEEK_KEYED_TABLES`.
+
+## 2026-12-03 — tier gate repointed (`ENGINE-TIER-GATE-PLACEMENT-01`)
+
+This route's paid/free check now imports `isFeatureAllowed` from **`@/lib/featureAccess`** instead
+of `@/lib/plan/canUseFeature`. 🔑 **No interface change**: same function, same arguments, same
+result, same 403 behaviour. The module moved because it was tier POLICY living inside the engine,
+and ADR-003 puts the paid/free decision at the route boundary — so it was counted as engine
+consumer surface and would have become public API when the engine extracts.
+
+⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
+that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
+"it's only an import" escape hatch is a gate that stops noticing.

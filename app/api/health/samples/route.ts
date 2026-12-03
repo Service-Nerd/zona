@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/plan/canUseFeature'
-
+import { isFeatureAllowed } from '@/lib/featureAccess'
 // POST /api/health/samples
 //
 // Accepts a batch of daily HealthKit samples (RHR / HRV / sleep / VO2 max),

@@ -327,7 +327,7 @@ one is the caller's, not an oversight:
 | import | why it stays |
 |---|---|
 | `lib/coaching/adjustmentEngine` | the door itself |
-| `lib/plan/canUseFeature` | the **403** paywall. A commercial gate at the auth boundary (ADR-003); a second consumer of a hosted engine would not apply Zonna's price list |
+| `lib/featureAccess` | the **403** paywall. ⚠️ **Was `lib/plan/canUseFeature` until 2026-12-03; ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03): tier policy left the engine, so it is `lib/featureAccess.ts`.**  A commercial gate at the auth boundary (ADR-003); a second consumer of a hosted engine would not apply Zonna's price list |
 | `lib/coaching/weeklyActualLoad` | `fetchWeeklyLoad` is **I/O**. The fetch is the caller's; `priorWeeks` and the linked/off-plan split moved inside with the triggers that read them |
 | `lib/ai/prompts/planAdjustment` | the **AI layer** (ADR-006). It takes `units` and assembles runner-facing voice for a model the engine may not call; its failure must be silent, so it cannot be an engine outcome. ✅ **Since `ADR027-B7-PROMPTS-OUT` (2026-12-01) it is no longer an ENGINE module at all** — it lives in `lib/ai/prompts/`, so the engine-module counter stops seeing it and the assignment above is structural rather than declared |
 | `lib/ai/prompts/athleteContext` | same, and the same relocation |

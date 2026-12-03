@@ -369,7 +369,7 @@ the count). ⚠️ **This line read "four" until 2026-12-03 and was stale twice 
 by routing the engine through `@/lib/engine`, the declared API, instead of a file inside it.
 🔑 **The two that remain are the two the index deliberately does NOT export** —
 `coaching/weeklyActualLoad` (a database read; the fetch is this route's job) and
-`plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary) — so the route's
+`plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary) — so the route's ⚠️ **and 2 → 1 later the same day: `canUseFeature` LEFT the engine for `lib/featureAccess.ts` (ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03): tier policy left the engine, so it is `lib/featureAccess.ts`), leaving only the database read.** So the route's
 residual engine surface is exactly its non-engine concerns. **Found by `audit-docs.sh`'s contracts
 arm, which is the category this repo records as the one nobody checks by hand.**
 

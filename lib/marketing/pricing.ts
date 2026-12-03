@@ -12,7 +12,7 @@
 //
 // Prices are NEVER written here. `BRAND.PRICING` is the source of truth.
 
-import type { GatedFeature } from '@/lib/plan/featureGates'
+import type { GatedFeature } from '@/lib/featureGates'
 
 /**
  * PRICING-ROW-TRUTH-01 (Traynor, SLT 2026-09-20) — HOW A ROW'S CLAIM IS BACKED.

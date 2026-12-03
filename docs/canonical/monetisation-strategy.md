@@ -22,7 +22,7 @@ Zonna uses a **Hybrid Reverse Trial** model with **Option A** downgrade semantic
 
 ### Option A — what stays, what gates, what is always free
 
-Three categories, formalised in `lib/plan/featureGates.ts`:
+Three categories, formalised in `lib/featureGates.ts` (moved out of `lib/plan/` on 2026-12-03, `ENGINE-TIER-GATE-PLACEMENT-01` — it is not engine config):
 
 #### Granted at trial, retained in free
 Earned during the 14-day trial; remain available after downgrade *for the plan that was generated during the trial*.

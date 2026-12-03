@@ -44,7 +44,10 @@
  *    routes import it and pass the result IN; `adjust-plan`'s own comment already says *"the FETCH
  *    is the caller's"*. `ENGINE-DB-REACH-STRUCTURAL-01` tracks it. **An index that exported this
  *    would publish persistence as engine API** — the thing that item was filed to prevent.
- * 🔴 `canGenerateDistance` / `isFeatureAllowed` (`lib/plan/canUseFeature`) — tier policy, which
+ * 🔴 `canGenerateDistance` / `isFeatureAllowed` (`lib/featureAccess`, and `lib/plan/canUseFeature`
+ *    when this was written) — ✅ **they LEFT the engine on 2026-12-03 with
+ *    `ENGINE-TIER-GATE-PLACEMENT-01`, so this exclusion is now a fact about the tree rather than
+ *    a decision this file enforces.** Kept because the reason is the same one:  tier policy, which
  *    ADR-003 puts at the route boundary: *"the API route is the auth boundary"*. The engine takes a
  *    `tier` and does not decide what a tier buys.
  * 🔴 `validatePlan` — `lib/plan/engine` re-exports it, and no consumer imports it from there.
