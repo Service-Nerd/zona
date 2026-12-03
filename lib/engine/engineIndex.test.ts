@@ -37,6 +37,12 @@ const API = [
   // **`ENGINE-SURFACE-RELATIVE-BLIND-01` — the alias-only regex — two days after it was recorded,
   // in the measurement I used to claim the export list was "derived from demand, not chosen".**
   'runAdjustmentEngine', 'acceptAiSummary', 'changesSessions', 'buildAdjustmentSignals',
+  // ADR-016's canonical plan read model (B7 step 4's first ruling, 2026-12-03). 12 of the
+  // module's 14 exports, every one demanded outside the engine and every one a pure function of
+  // `Plan['weeks']` and a date. `isDateBeforePlan`/`isDatePastWeek` are engine-internal today.
+  'parseLocalDate', 'getCurrentWeek', 'getCurrentWeekIndex', 'weekNAt', 'getCurrentWeekN',
+  'getCurrentWeekOrdinal', 'lastWeekN', 'weekIndexOfN', 'getWeekIndexForDate', 'findWeekByN',
+  'getSessionsForDate', 'dayKeyForDate',
   // ADR-020's single owner of plan.weeks mutation after generation
   'composePlanWithFoundation',
 ].sort()
@@ -51,7 +57,16 @@ const FORBIDDEN: ReadonlyArray<{ name: string; why: string }> = [
   { name: 'isFeatureAllowed',   why: 'tier policy, same reason' },
   { name: 'validatePlan',       why: 'runEngine already runs it on its own output; publishing it invites a second opinion about the constitution' },
   { name: 'savePlanForUser',    why: 'persistence. ADR-027 § B7 decision 4: lib/plan stays in the app as the writer it is' },
-  { name: 'getCurrentWeekN',    why: 'reaches adjust-plan through the @/lib/plan barrel and stays there, per the same decision' },
+  // 🔴 `getCurrentWeekN` WAS LISTED HERE ON 2026-12-03 AND THE ENTRY WAS WRONG — caught one brick
+  // later by this very arm. Its stated reason was *"reaches adjust-plan through the @/lib/plan
+  // barrel and stays there"*, which is true of the BARREL and says nothing about the SYMBOL.
+  // `getCurrentWeekN` is defined in `lib/plan/weekResolution.ts` as a pure function of
+  // `Plan['weeks']`, and it is ADR-016 read-model API by the same reading as the eleven beside it
+  // in the allowlist. 🔑 **What § B7 decision 4 keeps in the app is `lib/plan.ts`, the persistence
+  // BARREL — not every engine function that barrel happens to re-export.** Conflating the two would
+  // permanently exclude a dozen read-model functions because the writer re-exports them, and would
+  // leave `adjust-plan` reaching through a persistence module for an engine answer. The exclusion
+  // below is the barrel itself, which is the thing the decision actually names.
 ]
 
 /**

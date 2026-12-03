@@ -6,6 +6,46 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-READ-MODEL-API — I ruled on the most-wanted module and it unlocked nothing
+
+2026-12-03. B7 step 4 is supposed to be "turn the boundary arm on per area", and I had written it
+down as 56 ownership rulings. So I took the most-wanted module and ruled on it: `weekResolution`,
+twelve of fourteen exports demanded outside the engine, every one a pure function of `Plan['weeks']`
+and a date, already called *the canonical resolver* by ADR-016. Clean ruling, added to the index.
+
+**It made exactly zero routes flippable.** The ruling list went 56 → 55 and nothing else moved.
+
+**Dev learning: the unit of work is a ROUTE, not a module, and I had the wrong denominator.** A
+route can only go behind the index when its *whole* set is covered. Ruling on the module 8 routes
+want most still leaves all 8 of them holding something else. Measured per route, the shape is not a
+flat 56 at all: **10 routes need one ruling, 10 need two, 5 need three, one needs four, two need
+six, two need seven, one needs thirteen and one needs fourteen.** Ten routes are a single decision
+from the door.
+
+That reverses the order of work. Most-wanted-module-first optimises a counter; cheapest-route-first
+produces actual flips. And the best news fell straight out of it: **`generate-plan` — the engine's
+flagship caller — is one of the ten, and its single blocker is `weeklyActualLoad`**, which is
+already filed and already sized as `ENGINE-DB-REACH-STRUCTURAL-01`. One split, and the most
+important route in the app sits entirely behind the index.
+
+**The honest bit: my own gate caught a contradiction between two of my own decisions, one day
+apart.** `getCurrentWeekN` was in the index's forbidden list, with the reason *"reaches adjust-plan
+through the `@/lib/plan` barrel and stays there"*. That sentence is true of the **barrel** and says
+nothing about the **symbol**. `getCurrentWeekN` is defined in `weekResolution.ts` as a pure function
+of `Plan['weeks']` — read-model API by exactly the reading I had just applied to the eleven
+functions beside it. What § B7 decision 4 keeps in the app is `lib/plan.ts`, the persistence writer;
+it does not follow that every engine function that writer re-exports is off the API. Left unnoticed,
+that conflation would have excluded a dozen read-model functions on the grounds that the writer
+re-exports them, and left `adjust-plan` reaching through a persistence module for an engine answer.
+
+**And a cost I declined to pay twice.** I did not repoint the seven routes that import
+`weekResolution` directly. `audit-docs.sh` holds *touch a route, touch its contract* with no
+exemption — I paid twenty of those notes earlier the same day — so repointing routes that cannot yet
+flip would buy seven contract notes for no boundary gain, and seven more when they do flip. **A
+route gets touched once, when its whole set is covered.** The surface is therefore unchanged at
+259 / 907 / 174, which is the correct outcome of stating an API without migrating to it, and is
+worth saying so nobody reads the flat number as a stall.
+
 ## ENGINE-TIER-GATE-PLACEMENT-01 — the module told you where it belonged, from the wrong side
 
 2026-12-03. `lib/plan/canUseFeature.ts` decided what a tier buys, from inside the coaching engine,

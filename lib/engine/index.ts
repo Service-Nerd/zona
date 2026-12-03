@@ -109,6 +109,33 @@ export type {
   CompletionRow,
 } from '@/lib/coaching/adjustmentEngine'
 
+// ── ADR-016's canonical plan READ MODEL: which week, which session, which date ──
+//
+// 📐 Added 2026-12-03 by B7 step 4's first ruling. **12 of the module's 14 exports are demanded
+// outside the engine** (`app/api` 7 routes, the browser, `scripts`, `lib/*`), measured in both
+// import spellings. Every one is a pure function of `Plan['weeks']` and a date: no I/O, no tier,
+// no clock of its own. ADR-016 already made this module the canonical resolver — *"the canonical
+// 'real session on calendar date D?' resolver"* — so stating it as API is recording a decision
+// already taken rather than making a new one.
+//
+// 🔻 `isDateBeforePlan` and `isDatePastWeek` are NOT here: nothing outside the engine imports them
+// today, and the export list is derived from demand. ⚠️ `isDateBeforePlan` is ADR-016's
+// before-start guard (*"no scheduled send may fire without an active plan AND a real session"*),
+// so it is a likely future member — but a guess is not demand, and `engineIndex.test.ts`'s
+// allowlist would have to be edited by hand either way.
+//
+// ⚠️ **CONSUMERS ARE DELIBERATELY NOT REPOINTED IN THIS BRICK**, and the reason is a cost measured
+// the same day: `audit-docs.sh` holds *touch a route, touch its contract* with no exemption, so
+// repointing 7 routes that CANNOT yet flip would oblige 7 contract notes for no boundary gain, and
+// then another 7 when they do flip. **A route gets touched once — when its whole set is covered.**
+// 📐 Of the 32 `app/api` files with engine imports, **10 are exactly one ruling away**; this is a
+// step toward their sets, not a flip of its own.
+export {
+  parseLocalDate, getCurrentWeek, getCurrentWeekIndex, weekNAt, getCurrentWeekN,
+  getCurrentWeekOrdinal, lastWeekN, weekIndexOfN, getWeekIndexForDate, findWeekByN,
+  getSessionsForDate, dayKeyForDate,
+} from '@/lib/plan/weekResolution'
+
 // ── ADR-020: the single owner of `plan.weeks` mutation after generation ──
 export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
