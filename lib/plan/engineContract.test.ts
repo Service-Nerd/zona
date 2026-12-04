@@ -196,6 +196,24 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       .sort()
   }
 
+  /**
+   * 🥇 "Does this file import this exact module specifier?" — ONE reader, three callers.
+   *
+   * ⚠️ IT TAKES ALREADY-STRIPPED SOURCE, which is the whole point. A raw `toContain` is wrong
+   * in BOTH directions and code review found exactly that: a comment naming the old engine path
+   * fails a negative arm on correct code, and a comment naming the new owner satisfies a positive
+   * arm after the real import has been deleted (`HOOK-RGBA-COMMENTS-01`).
+   *
+   * ⚠️ AND IT IS QUOTE-AGNOSTIC, because a double-quoted specifier is the same import.
+   *
+   * 🔑 WRITTEN ONCE because the THIRD identical copy is where this repo has paid before —
+   * `DELOAD-OWNER-01` (five copies of one expression in one file), `OPS-AI-OWNER-01` (fourteen
+   * hand-written copies of one POST). `doorSymbols` above was hoisted for the same reason the day
+   * before, after its `.exec()` hole turned out to be in two arms rather than one.
+   */
+  const importsModule = (src: string, mod: string): boolean =>
+    new RegExp(`from\\s*['"]${mod.replace(/\//g, '\\/')}['"]`).test(src)
+
   it('🥇 generate-plan reaches the engine ONLY through the index — B7\'s exit, for one route', () => {
     /**
      * 🥇 **18 → 8 → 4 → 3 → 2 → 1 → ZERO, and the last step is the one that changes the KIND of
@@ -459,11 +477,11 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       ).toEqual(['applyAdjustmentDays', 'findWeekByN'])
 
       // The persistence barrel stays, and must: ADR-027 § B7 decision 4 keeps the writer in the app.
-      expect(/from\s*['"]@\/lib\/plan['"]/.test(src),
+      expect(importsModule(src, '@/lib/plan'),
         `${route} stopped reading the plan through the persistence barrel`).toBe(true)
 
       for (const bypass of ['@/lib/coaching/applyAdjustmentDays', '@/lib/plan/weekResolution']) {
-        expect(new RegExp(`from\\s*['"]${bypass.replace(/\//g, '\\/')}['"]`).test(src),
+        expect(importsModule(src, bypass),
           `a direct import of ${bypass} bypasses the index B7 step 2 built`).toBe(false)
       }
     }
@@ -508,7 +526,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       // path fails the negative arms on correct code, and a comment naming the new one
       // satisfies the positive arm after the real import is deleted.
       const src = stripTsComments(readFileSync(route, 'utf8'))
-      const imports = (m: string) => new RegExp(`from\\s*['"]${m.replace(/\//g, '\\/')}['"]`).test(src)
+      const imports = (m: string) => importsModule(src, m)
 
       expect(imports('@/lib/internalBaseUrl'),
         `${route} must take the server→server base from its owner outside the engine`).toBe(true)
@@ -517,6 +535,68 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       // And it must not reach the index either: these routes need no engine API.
       expect(imports('@/lib/engine'),
         `${route} imports the engine index, which it has no use for`).toBe(false)
+    }
+  })
+
+  it('🥇 race-readiness reaches the engine ONLY through the index — B7\'s exit, the eighth route', () => {
+    /**
+     * 🥇 **`ADR027-B7-COMPLETION-TYPE-API`, 2026-12-04 — the EIGHTH route past B7's exit, and
+     * the brick the PREVIOUS one promoted.** `completionVerification` leaving the engine took this
+     * route from two deep modules to one, which is how it entered the one-away cohort; this clears
+     * the one that was left.
+     *
+     * 🔑 **PUBLISHED, not moved, and the module's own header is the argument.**
+     * `lib/coaching/completionSessionType.ts` is 50 lines with one export and has never had a
+     * non-test importer other than this route. `AI-COMPLETION-COLUMN-01` ruled that a completion's
+     * session type *"is not a column and should not become one: it lives in the plan JSON, where the
+     * engine put it"*, and that `coachingSessionType` stays the single owner of what the type IS
+     * (INV-CLASS — never a label substring, which the enricher rewrites, D-17). So the join walks
+     * `plan.weeks[n].sessions[day]`, which is plan-schema traversal. **Moving it to the app would
+     * push plan-JSON addressing OUT of the engine — the opposite of what B7 is for.**
+     *
+     * ⚠️ WHAT THIS DOES NOT CLAIM. The defect behind that module is not re-fixed here and
+     * nothing about it changed: both `phase-summary` and `race-readiness` once selected a
+     * `session_type` column that has never existed, Supabase answered with an error both
+     * destructured away, and a `?? []` turned the failure into *"completed nothing"* — which
+     * `phase-summary` then divided to report **0%** to the model. This brick moves one import line.
+     */
+    const route = 'app/api/race-readiness/route.ts'
+
+    const mods = directModules(route)
+    expect(
+      mods.size,
+      `${route} imports ${mods.size} engine modules deeply, not 0 — B7's exit for this route is ` +
+      `ZERO. Found: ${Array.from(mods).sort().join(', ')}`,
+    ).toBe(0)
+
+    const src = stripTsComments(readFileSync(route, 'utf8'))
+    const door = doorSymbols(src)
+    expect(door, `${route} must reach the engine through the index`).not.toBeNull()
+
+    // 🥇 PINNED EXHAUSTIVELY, via the shared `matchAll` reader — `.exec()` here would read
+    // only the first import statement, which is the regression code review falsified in two arms
+    // of this file on 2026-12-04. A boundary is only as tight as what it meters.
+    expect(
+      door!,
+      `${route} takes a different set through the door. ONE symbol is the whole of its engine ` +
+      'reach; each addition is engine surface entering the route while the DEEP count stays at zero.',
+    ).toEqual(['withSessionType'])
+
+    // The persistence barrel stays, and must (§ B7 decision 4).
+    expect(importsModule(src, '@/lib/plan'),
+      `${route} stopped reading the plan through the persistence barrel`).toBe(true)
+
+    // ⚠️ AND THE PREDICATE THE LAST BRICK MOVED MUST STILL BE CALLED FROM ITS NEW OWNER.
+    // A route that stopped filtering bare stubs would pass every arm above — ADR-011 § 3 is a
+    // separate obligation from the import count, and this route is one of its four surfaces.
+    const imports = (m: string) => importsModule(src, m)
+    expect(imports('@/lib/supabase/completionVerification'),
+      `${route} must still filter bare stubs — ADR-011 § 3`).toBe(true)
+
+    for (const bypass of ['@/lib/coaching/completionSessionType', '@/lib/plan/sessionRole',
+                          '@/lib/coaching/completionVerification']) {
+      expect(imports(bypass),
+        `a direct import of ${bypass} bypasses the index B7 step 2 built, or names a path that moved`).toBe(false)
     }
   })
 
@@ -576,7 +656,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // altogether would also score zero, and that is the ADR-011 § 3 regression, not progress.
     // Stripped and quote-agnostic for the reason the arms above record.
     const src = stripTsComments(readFileSync(route, 'utf8'))
-    const imports = (m: string) => new RegExp(`from\\s*['"]${m.replace(/\//g, '\\/')}['"]`).test(src)
+    const imports = (m: string) => importsModule(src, m)
 
     expect(imports('@/lib/supabase/completionVerification'),
       `${route} must still filter bare stubs, from the owner's new home — ADR-011 § 3`).toBe(true)

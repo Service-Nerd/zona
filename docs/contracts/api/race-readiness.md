@@ -135,3 +135,35 @@ left the engine because its doctrine is ADR-011 § 3's read boundary and its sub
 column shape, not anything the engine prescribes. **This route is NOT flipped** — it still holds
 deep engine imports; see `docs/contracts/api/phase-summary.md` for the one that reached zero. The
 ADR-011 § 3 obligation to filter bare stubs out of analytics counts is unchanged.
+
+---
+
+### ADR027-B7-COMPLETION-TYPE-API (2026-12-04) — this route reaches the engine only through the index
+
+ADR-027 B7 step 4's **eighth flip**, and the brick the seventh promoted: `completionVerification`
+leaving the engine took this route from two deep engine modules to one, which is how it entered the
+one-away cohort. This clears the one that was left.
+
+`withSessionType` now comes from **`@/lib/engine`**, the declared API.
+`lib/coaching/completionSessionType.ts` was **published, not moved** — 50 lines, one export, and
+this route is the only non-test importer it has ever had. The argument is the module's own header:
+`AI-COMPLETION-COLUMN-01` ruled that a completion's session type *"is not a column and should not
+become one: it lives in the plan JSON, where the engine put it"*, and `coachingSessionType` stays
+the single owner of what the type IS (INV-CLASS — never a label substring, which the enricher
+rewrites, D-17). The join therefore walks `plan.weeks[n].sessions[day]`, which is plan-schema
+traversal; **moving it into the app would push plan-JSON addressing out of the engine, the opposite
+of what B7 is for.**
+
+⚠️ `CompletionLike` is deliberately **not** exported from the index — a generic constraint is not an
+argument or return type, so a caller passing its own row type never names it. That is the opposite
+call from `ApplyResult` the day before, and the reason is stated at the export.
+
+**What this route keeps, and must:** `readPlanJson` from the `@/lib/plan` persistence barrel
+(§ B7 decision 4). So the claim is **zero DEEP engine imports**, with one index import whose symbol
+set is pinned to exactly `['withSessionType']`.
+
+Gated by `lib/plan/engineContract.test.ts` → *"race-readiness reaches the engine ONLY through the
+index"*. **Four mutations, each red on its own assertion:** the deep path restored · a SECOND
+`@/lib/engine` statement adding `runEngine` (the `.exec()` hole that was live in two arms of that
+file earlier the same day — the shared `matchAll` reader catches it) · the ADR-011 § 3 bare-stub
+filter deleted · the persistence barrel dropped.

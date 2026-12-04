@@ -173,6 +173,26 @@ export {
 export { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
 export type { ApplyResult } from '@/lib/coaching/applyAdjustmentDays'
 
+// ── The session type of a COMPLETION: the plan-JSON join, not a column ──
+//
+// 📐 Added 2026-12-04 by `ADR027-B7-COMPLETION-TYPE-API`. One demanded symbol, one consumer
+// — `race-readiness`, which is the only non-test importer the module has ever had.
+//
+// 🔑 IT IS ENGINE, AND THE MODULE'S OWN HEADER SAYS WHY: `coachingSessionType` is the single
+// owner of what a session's type IS (INV-CLASS — never a label substring, which the enricher
+// rewrites, D-17), and this is the read-side join onto it. `AI-COMPLETION-COLUMN-01` ruled that the
+// type *"is not a column and should not become one: it lives in the plan JSON, where the engine put
+// it"*, so the join walks `plan.weeks[n].sessions[day]` — plan-schema traversal, which is engine
+// knowledge by construction. **Moving the join into the app would push plan-JSON addressing OUT of
+// the engine, which is the opposite of what B7 is for.**
+//
+// ⚠️ `CompletionLike` IS DELIBERATELY NOT EXPORTED HERE, which is the opposite call from
+// `ApplyResult` above and for a stated reason: it is a generic CONSTRAINT, not the function's
+// argument or return type, so a caller passing its own row type never needs to name it. The rule
+// the header states is that a function's own argument and return types are part of its signature;
+// a bound on a type parameter is not.
+export { withSessionType } from '@/lib/coaching/completionSessionType'
+
 // ── ADR-020: the single owner of `plan.weeks` mutation after generation ──
 export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'

@@ -71,6 +71,42 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `ENGINE-BARREL-LAMBDA-COST-01` — every route that goes behind the engine's door trades a two-module closure for a 123-module barrel, and nothing measures it *(filed 2026-12-04, found by code review of `ADR027-B7-COMPLETION-TYPE-API`)* ⚙️ **NO BOARD** (infrastructure)
+
+📐 **Measured, not estimated.** `lib/engine/index.ts`'s import closure is **123 modules**
+(the gate's own walker — alias, relative and dynamic specifiers, type-only imports excluded).
+**`package.json` has no `sideEffects` field and `next.config.js` has no `optimizePackageImports`**,
+so webpack has no licence to drop the index's unused re-exports: a route importing it for one symbol
+gets `ruleEngine`, `invariants`, the session catalogue and `zod` in its lambda.
+
+🔻 **Five routes are behind the door today** and each one made this trade:
+`generate-plan`, `adjust-plan`, `confirm-adjustment`, `revert-adjustment`, `race-readiness`. The
+first two use the engine properly and would pull most of that closure anyway. **The last three took
+one symbol each** — `applyAdjustmentDays` (30 lines), `withSessionType` (50) — so for them the
+barrel is almost entirely dead weight at build time.
+
+⚠️ **IT IS NOT A DEFECT AND THE BRICKS WERE NOT WRONG.** B7's exit condition is *"the app,
+website and scripts all call the API"*, and the index exists so the boundary can be stated once and
+gated. Functionally nothing changed in any of the five. **What is missing is a NUMBER**: nobody has
+measured a route's bundle or cold start before and after, so *"no behaviour change"* has been
+reported five times without anyone able to say what it costs.
+
+🔑 **The measurement first, and it is cheap:** `next build` and read the per-route First Load
+/ function size for the five, against a tree where each imports deeply. Then decide between
+(a) accept it — these are server lambdas, not client bundles, and cold start may be noise;
+(b) `sideEffects: false` plus `optimizePackageImports` for `@/lib/engine`, which is the standard
+Next remedy; (c) sub-barrels per concern, which costs the single-door property the gates depend on
+and should be the last resort. ⚠️ **Do not reach for (b) or (c) before (a)** — this repo has
+recorded four times that a change made on an impression is how a gate or a config comes to say one
+thing while production does another.
+
+⚠️ **What this item does NOT claim.** Nothing about the client: `BUNDLE-BOUNDARY-01` already
+forbids the index in a client component and `BUNDLE-BOUNDARY-INERT-01` repaired that gate, so the
+browser is not exposed. And nothing about correctness — the closure reads **zero** tables since
+`ENGINE-DB-REACH-WEEKLYLOAD-OUT`, which is the property that was at risk.
+
+---
+
 ### 🔲 `CHECK-SLOW-VERDICT-NOISE-01` — `check:slow` gave two STEP CHANGE verdicts in one session and neither reproduced *(filed 2026-12-04, measured while landing `ADR027-B7-COMPLETION-VERIFY-OUT`)* ⚙️ **NO BOARD** (tooling)
 
 📐 **Measured, same machine, same session, no related code change in either case:**

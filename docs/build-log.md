@@ -6,6 +6,87 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-COMPLETION-TYPE-API — a blocker's importer count predicts whether clearing it compounds
+
+**2026-12-04**
+
+### Dev
+
+Eighth route behind the engine's door, and the first one I did not have to choose: the previous
+brick promoted it. `race-readiness` had two deep engine imports, one of them left with the last
+brick, and the cohort script put it on the one-away list the same minute.
+
+So four bricks in a row now give the same shape of evidence, and it adds up to a rule I did not
+have on Monday. **A blocker's IMPORTER COUNT predicts whether clearing it compounds:**
+
+| Importers | What clearing it bought |
+|---|---|
+| 1 | one flip, cohort −1 (`adjustmentLedger`, `completionSessionType`) |
+| 2 | two flips (`autoAnalyse`, `applyAdjustmentDays`) |
+| 4 | one flip **plus three shortenings**, one of which promoted a route and held the cohort flat (`completionVerification`) |
+
+Cheapest-first is still right. What I had wrong is that *cheapest* and *most valuable* are different
+orderings, and the importer count is what separates them. A four-importer blocker costs the same as a
+one-importer blocker and does four times the work on the dependency graph.
+
+This one was PUBLISHED, not moved. The module's own header made the argument before I did:
+`AI-COMPLETION-COLUMN-01` ruled that a completion's session type *"is not a column and should not
+become one: it lives in the plan JSON, where the engine put it."* The join walks
+`plan.weeks[n].sessions[day]`, which is plan-schema traversal. Moving that into the app would push
+plan-JSON addressing **out** of the engine, which is the opposite of what B7 is for.
+
+### Product
+
+Routes 25 → 24. Rulings 52 → 51. One-away 8 → 7 — falling this time, because this blocker had
+one importer and promoted nobody, exactly as the script's own closing note predicts.
+
+Surface predicted exactly on all five axes, eighth time running. One detail is worth keeping:
+**the alias count FELL even though the route gained an `@/lib/engine` import.** `aliasImports`
+counts deep specifiers only; the barrel is counted separately. I predicted it from the measuring
+code rather than from the last brick's pattern, which is the only reason the prediction held —
+pattern-matching would have been wrong by one.
+
+### AI-building
+
+Nothing AI-facing in this one.
+
+### The honest bit
+
+**The third identical copy of a four-line helper is what made me hoist it — and I then missed the
+FOURTH.** The new arm needed *"does this file import this exact specifier?"*, and when I wrote it the
+file already had copies. I counted three, converted three, wrote "three" in the registry row, and left
+one sitting three lines below a call site I had just converted. Code review counted four. **The hoist's
+own argument arrived on the hoist**, which is funnier than it is surprising: the reason a third copy is
+a defect is that someone fixes only some of them, and the someone was me, in the commit making that
+exact point. One `importsModule`, written once beside `doorSymbols` — which was
+itself hoisted the day before, after its `.exec()` bug turned out to be in two arms rather than one.
+
+That is the whole argument for single ownership in miniature, and this repo has paid for it at
+scale: five copies of a deload expression in one file, fourteen hand-written copies of one HTTP POST.
+A second copy is a smell. **A third copy is a defect waiting for someone to fix only two of them.**
+
+And the mutation I care about most: a SECOND `@/lib/engine` import statement adding `runEngine`. That
+is the hole that was live in two arms of this file this morning, and the shared reader catches it in
+the new arm by construction rather than by my remembering to.
+
+**The review's best finding was a sentence nobody could have caught by reading.** `engine.md`'s
+"Declared limit" said the index's closure was *120 modules and exactly one reads a table.* Measured
+with the gate's own walker: **123 modules, zero table readers.** The reader left yesterday; the
+count had drifted over four bricks and this diff moved it again. The asymmetry is the lesson — the
+value-export count in the same cell cannot drift, because I wired a gate to it the day before. **The
+figures beside it are gated by nothing, so they rotted.** A number in a doc drifts; a number a script
+checks does not. I have written that sentence into this repo and then not applied it, one cell over.
+
+Filed rather than fixed: every route that goes behind the engine's door trades a two-module closure
+for a 123-module barrel, and nothing measures it. Three of the five routes behind the door took one
+symbol each, so for them the barrel is almost entirely dead weight at build time. It is not a defect
+— B7's exit requires the single door — but **"no behaviour change" has now been reported five
+times, and not one of us can say what it costs.** The item's first step is `next build` and a number,
+before any config change, because a config change made on an impression is how this codebase got an
+env var that overrode twelve committed defaults.
+
+---
+
 ## ADR027-B7-COMPLETION-VERIFY-OUT — the one-away count held at eight, and that was progress
 
 **2026-12-04**

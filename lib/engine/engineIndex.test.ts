@@ -53,6 +53,12 @@ const API = [
   // and this writes `week.sessions` of a week that already exists — its signature takes
   // `Pick<Week, 'sessions'>` and cannot reach a plan.
   'applyAdjustmentDays',
+  // The plan-JSON join that gives a COMPLETION its session type (B7 step 4,
+  // `ADR027-B7-COMPLETION-TYPE-API`, 2026-12-04). Demanded by `race-readiness`, its only
+  // non-test importer ever. ⚠️ `CompletionLike` is deliberately NOT exported — it is a
+  // generic CONSTRAINT, not an argument or return type, so a caller never names it; the opposite
+  // call from `ApplyResult` above, and the reason is written at the export.
+  'withSessionType',
 ].sort()
 
 /**

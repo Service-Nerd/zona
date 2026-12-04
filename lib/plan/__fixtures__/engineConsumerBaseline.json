@@ -7,12 +7,12 @@
   ],
   "measured": "2026-12-04",
   "totals": {
-    "files": 253,
-    "deep_imports": 893,
-    "alias_imports": 472,
+    "files": 252,
+    "deep_imports": 892,
+    "alias_imports": 471,
     "relative_imports": 418,
     "dynamic_imports": 3,
-    "distinct_modules": 171
+    "distinct_modules": 170
   },
   "files": {
     "app/api/analyse-run/manual/route.ts": 3,
@@ -32,7 +32,6 @@
     "app/api/post-run-reframe/route.ts": 14,
     "app/api/pre-session-readiness/route.ts": 7,
     "app/api/push/send-daily/route.ts": 3,
-    "app/api/race-readiness/route.ts": 1,
     "app/api/race-times/route.ts": 6,
     "app/api/recalibrate-hr/route.ts": 1,
     "app/api/recalibrate-taper/route.ts": 2,
