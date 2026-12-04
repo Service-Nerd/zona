@@ -22,12 +22,12 @@
 // inputs happen to trip a stageable door would have crashed the BUILD under the
 // old call. Through the owner it stages, exactly as it would for a real runner.
 
-import { runEngine, spacingOpts } from '@/lib/plan/engine'
+import { runEngine } from '@/lib/plan/engine'
 import { planAnchor, type MarketingPlan } from './plans'
 import type { Plan } from '@/types/plan'
 import type { GeneratorInput } from '@/types/plan'
-import { validatePlan, type Violation } from '@/lib/plan/invariants'
-import { validateBaseBuildBlock, validateStagedRace } from '@/lib/plan/baseBuildValidate'
+import type { Violation } from '@/lib/plan/invariants'
+import { gateViolations } from '@/lib/engine'
 
 export interface MarketingPlanResult {
   plan: Plan
@@ -131,22 +131,13 @@ export function stagedRaceOfPlan(plan: Plan): StagedRace | null {
  * validator, and nobody noticed because every published plan was a race plan until
  * this one.
  *
- * `runEngine` itself runs `validateBaseBuildBlock` + `validateStagedRace` on a
- * staged plan and never `validatePlan`. This does the same, so the gate asks the
- * question the producer answers rather than a different one.
+ * Since the B3 cut-over (2026-12-04) `runEngine` judges every plan it produces, race or staged, through
+ * `gateViolations`, which dispatches by plan kind. This calls the same gate, so a published page and the
+ * producer cannot ask different questions (code review: it had kept the pre-cut-over checks).
  */
 export function validateMarketingPlan(
   res: MarketingPlanResult,
   input: GeneratorInput,
 ): Violation[] {
-  if (res.kind === 'plan') return validatePlan(res.plan, input)
-
-  const startKm = Number((res.plan.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
-  // 🔴 `spacingOpts` IS THE ENGINE'S OWN, AND THIS USED TO BE A COPY OF IT. The
-  // copy read `days_cannot_run`; the field is `days_cannot_train`, a cast silenced
-  // tsc, and `blocked` was permanently empty. Call the owner.
-  return [
-    ...validateBaseBuildBlock(res.plan.weeks, startKm, spacingOpts(res.plan, input)),
-    ...validateStagedRace(res.plan),
-  ]
+  return gateViolations(res.plan, input, 'saved')
 }

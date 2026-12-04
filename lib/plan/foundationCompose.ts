@@ -179,8 +179,8 @@ export function composePlanWithFoundation(
   // deciding what to tell the runner), not the gate — so it keeps `validatePlan` until B4 moves it.
   reconcileLoadResidualNote(assembled, validatePlan(assembled, input), input)
   // ADR-027 B3 exit (founder sign-off 2026-12-04): THE GATE is the verifier plus its held checks, judged
-  // as of `today`, after the note so it sees the plan the runner receives. L6 baselines on these.
-  const violations = gateViolations(assembled, input, 'saved', { asOf: today })
+  // as of the plan's own dates, after the note so it sees the plan the runner receives. L6 baselines on these.
+  const violations = gateViolations(assembled, input, 'saved')
 
   return { plan: assembled, gapClass, violations }
 }

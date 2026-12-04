@@ -300,7 +300,7 @@ const BATCH_2: Partial<Record<RuleId, Predicate>> = {
     const blocked = normaliseDays(input.days_cannot_train)
     return plan.weeks.filter(governed).flatMap(w => daysOf(w)
       .filter(x => x.session && x.session.type !== 'rest' && x.session.type !== 'race' && blocked.has(x.day))
-      .map(x => ({ rule_id: 'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS', week: w.n, day: x.day, detail: 'session on a blocked day' })))
+      .map(x => ({ rule_id: 'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS', week: w.n, day: x.day, detail: `session on blocked ${x.day}` })))
   },
 
   // §81: an unstructured weekday run fits the time the runner gave that day, unless held at the easy floor.

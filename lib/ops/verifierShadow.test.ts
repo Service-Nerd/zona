@@ -344,7 +344,8 @@ describe('🔴 OBSERVE-ONLY — the shadow cannot reach the audit alert', () => 
     const s = src()
     // Since the B3 cut-over `all` IS the verifier gate, so the shadow compares the verifier with the
     // OLD checker run separately; comparing the gate with itself would always agree.
-    expect(s).toMatch(/shadowRows\.push\(shadowVerifyPlan\(plan, legacyValidateStoredPlan\(plan\), row\.created_at as string \| null\)\)/)
+    expect(s).toMatch(/legacy = legacyValidateStoredPlan\(plan\)/)
+    expect(s).toMatch(/shadowRows\.push\(shadowVerifyPlan\(plan, legacy, row\.created_at as string \| null\)\)/)
     expect(s).toMatch(/summariseVerifierShadow\(shadowRows\)/)
     // No OTHER call takes it: nothing may pass it on to a writer.
     const calls = s.match(/[A-Za-z_$][\w$]*\(\s*shadowRows\s*\)/g) ?? []

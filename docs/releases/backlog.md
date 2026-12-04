@@ -71,6 +71,14 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
+
+**Measured 2026-12-04, after the blocked-day finding gained its day:** 105 of `verifyPlan.ts`'s finding details are fixed strings (`grep -c "detail: '[a-z][^'$]*' }"`), where the old checker put the measured value in `actual`/`expected`. `reshapeIntroduced.ts` fingerprints on those fields, so the cut-over keeps the old checker as the judge of *"did a pre-existing breach get worse"* (`classifyReshapeAcrossCheckers`). **B8 cannot delete the old checker until this is done.** Scope: each detail names its measured value and the bound it breached, then `classifyReshapeAcrossCheckers` is retired for `classifyReshapeViolations` over gate findings alone. Fold in the review's nit: a finding that could not be evaluated (`UNVERIFIED_PREFIX`) reaches the gate's callers as an ordinary error, so a predicate crash can block an adjustment; tag it so each caller decides.
+
+### 🔲 `ENGINE-GATE-CLIENT-BUNDLE-01`: the save path pulls the whole verifier into the dashboard bundle, and nothing measured it *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (infrastructure)
+
+`savePlanForUser` (`lib/plan.ts`, imported by `DashboardClient`) → `validateSavedPlan` → `lib/engine/gate.ts` → `verifyPlan.ts` (~3,700 lines) and `buildRunnerProfile`, and every browser save now runs each ported predicate. Before, the same path already pulled `invariants.ts` and the base-build regeneration, so this is an increment, not a new class. Step one is `next build` and the `/dashboard` First Load JS before and after; only then decide between server-side validation on save and a lazy import.
+
 ### 🔲 `ENGINE-BARREL-LAMBDA-COST-01` — every route that goes behind the engine's door trades a two-module closure for a 123-module barrel, and nothing measures it *(filed 2026-12-04, found by code review of `ADR027-B7-COMPLETION-TYPE-API`)* ⚙️ **NO BOARD** (infrastructure)
 
 📐 **Measured, not estimated.** `lib/engine/index.ts`'s import closure is **123 modules**

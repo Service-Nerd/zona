@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   classifyReshapeViolations,
+  classifyReshapeAcrossCheckers,
   violationFingerprint,
   RESHAPE_BLOCKING_FINGERPRINT_FIELDS,
 } from './reshapeIntroduced'
@@ -177,5 +178,49 @@ describe('§134 — the route reacts to the split, and records what it tolerates
     // would make the tolerated set invisible on exactly the plans carrying most of it.
     expect(code.indexOf('if (toleratedErrors.length > 0)'))
       .toBeLessThan(code.indexOf('if (blockingErrors.length > 0)'))
+  })
+})
+
+describe('ADR-027 B3 cut-over: the gate decides presence, the old checker decides worsening', () => {
+  // The gate's finding for a long run carries a fixed phrase, so before and after read alike however far it moved.
+  const gateFinding = v({ code: 'INV-PLAN-LONG-SHARE', week: 5, message: 'long run over its share', actual: '', expected: '' })
+
+  it('🔴 a pre-existing breach that got WORSE blocks, though the gate alone calls it pre-existing', () => {
+    const split = classifyReshapeAcrossCheckers(
+      { before: [gateFinding], after: [gateFinding] },
+      { before: [v({ code: 'INV-PLAN-LONG-SHARE', week: 5, actual: '55%' })],
+        after: [v({ code: 'INV-PLAN-LONG-SHARE', week: 5, actual: '80%' })] },
+    )
+    expect(split.blocking).toEqual([gateFinding])
+    expect(split.preexisting).toEqual([])
+  })
+
+  it('an unchanged breach stays tolerated, so the cut-over did not re-freeze adjustment', () => {
+    const old = v({ code: 'INV-PLAN-LONG-SHARE', week: 5, actual: '55%' })
+    const split = classifyReshapeAcrossCheckers({ before: [gateFinding], after: [gateFinding] }, { before: [old], after: [old] })
+    expect(split.blocking).toEqual([])
+    expect(split.preexisting).toEqual([gateFinding])
+  })
+
+  it('worsening is matched by rule AND week: the same rule worsening elsewhere does not block this one', () => {
+    const split = classifyReshapeAcrossCheckers(
+      { before: [gateFinding], after: [gateFinding] },
+      { before: [v({ code: 'INV-PLAN-LONG-SHARE', week: 9, actual: '55%' })],
+        after: [v({ code: 'INV-PLAN-LONG-SHARE', week: 9, actual: '80%' })] },
+    )
+    expect(split.blocking).toEqual([])
+  })
+
+  it('a breach the gate itself calls introduced blocks whatever the old checker says', () => {
+    const moved = v({ code: 'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS', week: 5, message: 'session on blocked wed', actual: '', expected: '' })
+    const was = { ...moved, message: 'session on blocked mon' }
+    const split = classifyReshapeAcrossCheckers({ before: [was], after: [moved] }, { before: [], after: [] })
+    expect(split.blocking).toEqual([moved])
+  })
+
+  it('the adjust path calls it, with the gate first and the old dispatch second', () => {
+    const src = readFileSync(join(process.cwd(), 'lib/coaching/adjustmentEngine.ts'), 'utf8')
+    expect(src).toMatch(/classifyReshapeAcrossCheckers\(\s*\{ before: errs\(plan\), after: errs\(updatedPlan\) \},\s*\{ before: legacyErrs\(plan\), after: legacyErrs\(updatedPlan\) \}/)
+    expect(src).toMatch(/const legacyErrs = \(p: Plan\) => legacyValidateStoredPlan\(p, weekN\)/)
   })
 })

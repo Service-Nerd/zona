@@ -153,9 +153,7 @@ export function evaluateCheckpoint(
       telemetry.detail.choice = chosen.kind
       if (chosen.kind === 'extend') {
         // The same gate `runEngine` puts on every staged plan it produces (code review: this path returned unchecked).
-        // `asOf` is `planStart`, the one date this function is handed: at most six days after today, and a second
-        // clock read here is what ARCH-ENG-005's ratchet refuses.
-        enforceViolations(gateViolations(chosen.plan, input, 'saved', { asOf: planStart }))
+        enforceViolations(gateViolations(chosen.plan, input, 'saved'))
         return { ok: true, telemetry, plan: chosen.plan }
       }
       return { ok: true, telemetry, input: carryWalkRun(ownAck(chosen.input, input), afterWalkRunStart) }
@@ -377,7 +375,7 @@ export function runEngine(req: EngineRequest): EngineOutcome {
     // makes** — so skipping it dropped the walk-run ladder gate wired for THIS producer three days
     // earlier. Its own header says so in as many words. **Every other caller pairs the two.**
     // ADR-027 B3 exit: the gate (verifier + held checks), the same as every other plan this entry returns.
-    enforceViolations(gateViolations(plan, input, 'saved', { asOf: today }))
+    enforceViolations(gateViolations(plan, input, 'saved'))
     return { kind: 'base_build', plan }
   }
 
@@ -411,7 +409,7 @@ export function runEngine(req: EngineRequest): EngineOutcome {
     if (doorKm !== null) {
       const staged = generateStagedRacePlan(input, planStart, doorKm)
       if (staged) {
-        enforceViolations(gateViolations(staged, input, 'saved', { asOf: today }))
+        enforceViolations(gateViolations(staged, input, 'saved'))
         const s = stagedRaceOf(staged)!
         return {
           kind: 'base_build', plan: staged,

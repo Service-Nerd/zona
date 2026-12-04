@@ -59,6 +59,9 @@ const API = [
   // generic CONSTRAINT, not an argument or return type, so a caller never names it; the opposite
   // call from `ApplyResult` above, and the reason is written at the export.
   'withSessionType',
+  // THE GATE (ADR-027 B3 exit, `ADR027-B3-CUTOVER`, 2026-12-04): the verifier plus its held checks. Demanded by
+  // `validateMarketingPlan`, which must judge a published plan as its producer does. `validatePlan` stays FORBIDDEN.
+  'gateViolations',
 ].sort()
 
 /**

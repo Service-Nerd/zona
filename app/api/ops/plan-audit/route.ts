@@ -209,7 +209,11 @@ export async function POST(req: NextRequest) {
     // run it is observing is worse than no probe.
     // ⚠️ SINCE THE B3 CUT-OVER `all` IS THE GATE, which is the verifier — so the shadow compares the
     // verifier against the OLD checker explicitly, as the drift detector it now is, until B8.
-    shadowRows.push(shadowVerifyPlan(plan, legacyValidateStoredPlan(plan), row.created_at as string | null))
+    // ⚠️ The OLD checker can throw on a plan the gate survived (code review, 2026-12-04), and the argument is
+    // evaluated before `shadowVerifyPlan` can catch anything. A throw costs this plan its shadow row, never the run.
+    let legacy: Violation[] | null = null
+    try { legacy = legacyValidateStoredPlan(plan) } catch (e) { console.error('[plan-audit] legacy shadow threw', e) }
+    if (legacy) shadowRows.push(shadowVerifyPlan(plan, legacy, row.created_at as string | null))
     // PLAN-STORED-SCHEMA-DRIFT-01 — two questions this audit never asked, joined
     // to the SAME per-user code set so PLAN-AUDIT-01's alert-on-transition rule
     // covers them: a known-bad legacy plan reports once, a new break alerts the

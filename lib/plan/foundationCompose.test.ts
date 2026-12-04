@@ -111,7 +111,7 @@ describe('composePlanWithFoundation', () => {
     const { gapClass, violations } = composePlanWithFoundation(planWithBrokenWeek, blockedInput, today)
     expect(gapClass).toBe('none')
     // Since the B3 cut-over the composed plan is judged by the gate (the verifier plus the held checks).
-    expect(violations).toEqual(gateViolations(planWithBrokenWeek, blockedInput, 'saved', { asOf: today }))
+    expect(violations).toEqual(gateViolations(planWithBrokenWeek, blockedInput, 'saved'))
     expect(violations.map(v => v.code)).toContain('INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS')
   })
 

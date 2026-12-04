@@ -3,7 +3,7 @@ import { validatePlan, validateReshapedPlan, validateMaintenanceBlock, type Viol
 import { validateBaseBuildBlock, validateBaseBuildZoneLabels, validateStagedRace, volumeCappedRampOf } from './baseBuildValidate'
 import { storedPlanInput } from './storedPlanInput'
 import { withProfileHr, type ProfileHr } from './rebuildInput'
-import { gateViolations, planAsOf } from '@/lib/engine/gate'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * THE SINGLE OWNER of "validate a plan we have already stored", and the only
@@ -129,7 +129,7 @@ function maintenanceErrors(plan: Plan): Violation[] | null {
  * consumers reads like a special case rather than a policy.
  */
 export function validateStoredPlan(plan: Plan, reshapedWeekN?: number): Violation[] {
-  return gateViolations(plan, storedPlanInput(plan), 'stored', { asOf: planAsOf(plan), reshapedWeekN })
+  return gateViolations(plan, storedPlanInput(plan), 'stored', { reshapedWeekN })
 }
 
 /**
@@ -160,7 +160,7 @@ export function legacyValidateStoredPlan(plan: Plan, reshapedWeekN?: number): Vi
  * policies, one predicate: the dispatch is shared, the strictness is not.
  */
 export function validateSavedPlan(plan: Plan, input: GeneratorInput): Violation[] {
-  return gateViolations(plan, input, 'saved', { asOf: planAsOf(plan) })
+  return gateViolations(plan, input, 'saved')
 }
 
 /** The old checker's save-path dispatch: the comparator only (see `legacyValidateStoredPlan`). */
@@ -203,7 +203,7 @@ export function validateRepairedPlan(
     profile?: ProfileHr | null
   },
 ): Violation[] {
-  return gateViolations(plan, withProfileHr(storedPlanInput(plan), opts?.profile), 'repaired', { asOf: planAsOf(plan) })
+  return gateViolations(plan, withProfileHr(storedPlanInput(plan), opts?.profile), 'repaired')
 }
 
 // 🔴 THERE WAS AN `overlay?: Partial<GeneratorInput>` HERE AND IT HAD ZERO CALLERS —

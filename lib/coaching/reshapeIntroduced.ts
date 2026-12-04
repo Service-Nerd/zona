@@ -113,3 +113,27 @@ export function classifyReshapeViolations(
   }
   return { blocking, preexisting }
 }
+
+/**
+ * ADR-027 B3 cut-over: the gate decides which breaches are PRESENT; the old checker still decides whether a
+ * pre-existing one got WORSE.
+ *
+ * 🩹 Willy's first binding condition rests on the measured value being in the fingerprint, and most verifier
+ * findings carry a fixed phrase where the old checker carried the value: a long run at 55% and at 80% of the
+ * week read alike (code review, 2026-12-04). So a gate finding the gate calls pre-existing is still BLOCKING
+ * when the old checker, comparing its own fingerprints, calls that rule in that week introduced. Each split
+ * compares one checker with itself, as `classifyReshapeViolations` requires. Retire this when every verifier
+ * detail carries its value, which B8 needs before it deletes the old checker.
+ */
+export function classifyReshapeAcrossCheckers(
+  gate: { before: readonly Violation[]; after: readonly Violation[] },
+  legacy: { before: readonly Violation[]; after: readonly Violation[] },
+): ReshapeViolationSplit {
+  const split = classifyReshapeViolations(gate.before, gate.after)
+  const key = (v: Violation) => `${v.code}|${v.week}`
+  const worsened = new Set(classifyReshapeViolations(legacy.before, legacy.after).blocking.map(key))
+  return {
+    blocking: [...split.blocking, ...split.preexisting.filter(v => worsened.has(key(v)))],
+    preexisting: split.preexisting.filter(v => !worsened.has(key(v))),
+  }
+}

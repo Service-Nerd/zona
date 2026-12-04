@@ -81,8 +81,8 @@ import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { orderedWeekSessions } from '@/lib/plan/weekSessions'
 import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
 import { type Violation } from '@/lib/plan/invariants'
-import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
-import { classifyReshapeViolations } from './reshapeIntroduced'
+import { validateStoredPlan, legacyValidateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { classifyReshapeAcrossCheckers } from './reshapeIntroduced'
 import { refreshWeekCopyIfStale } from '@/lib/plan/ruleEngine'
 import type { Plan, Session } from '@/types/plan'
 
@@ -280,8 +280,11 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // `recordQualityDowngrade` and `refreshWeekCopyIfStale` author on its behalf, which is
   // correct: they are part of the reshape.
   const errs = (p: Plan) => validateStoredPlan(p, weekN).filter(v => v.severity === 'error')
-  const { blocking: blockingErrors, preexisting: toleratedErrors } =
-    classifyReshapeViolations(errs(plan), errs(updatedPlan))
+  const legacyErrs = (p: Plan) => legacyValidateStoredPlan(p, weekN).filter(v => v.severity === 'error')
+  const { blocking: blockingErrors, preexisting: toleratedErrors } = classifyReshapeAcrossCheckers(
+    { before: errs(plan), after: errs(updatedPlan) },
+    { before: legacyErrs(plan), after: legacyErrs(updatedPlan) },
+  )
 
   return {
     kind: 'adjustment',

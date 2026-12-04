@@ -195,6 +195,10 @@ export { withSessionType } from '@/lib/coaching/completionSessionType'
 
 // ── ADR-020: the single owner of `plan.weeks` mutation after generation ──
 export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
+// ADR-027 B3 exit (2026-12-04): THE GATE, the one judgement of a plan. Demanded by `validateMarketingPlan`, which judges
+// a published plan exactly as its producer did. ⚠️ Not `validatePlan`, which stays forbidden below: the old checker is
+// being retired, and publishing it would give a consumer a second answer to "is this plan right?".
+export { gateViolations } from './gate'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
 
 // ── The v2 contracts (ADR-027 B1). Type-only: erased at compile time, so these drag nothing. ──
