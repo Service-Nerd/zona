@@ -39,6 +39,8 @@ describe('ADR-027 B4c — the owner moved, and nothing that reads it moved', () 
     // there is invisible to every consumer. Comments stripped, so the note recording the move passes.
     const code = strip(src('lib/plan/ruleEngine.ts'))
     expect(code).not.toMatch(/function\s+sumWeeklyKm/)
+    // B4y: the plan body moved to `buildPlan.ts`; a second definition there is the same hazard.
+    expect(strip(src('lib/engine/planner/buildPlan.ts'))).not.toMatch(/function\s+sumWeeklyKm/)
     expect(code, 'the re-export must still be there or 39 references break').toMatch(/export \{ sumWeeklyKm \}/)
   })
 

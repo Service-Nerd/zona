@@ -311,14 +311,18 @@ function buildRulePlanOnce(
   // §95 Amendment 1 — set by the yield in generateRulePlan. Never passed by production callers.
   deloadAvoidPosition2 = true,
 ): Plan {
-  const planStartIso = planStart ?? formatDate(nextMonday())
+  // ONE read: planStart's default, `today` and the `generated_at` stamp all come from the same instant, so a generation
+  // straddling midnight cannot start the plan from one date and stamp it with another (code review, B4y).
   const now = wallClock()
+  const planStartIso = planStart ?? formatDate(nextMonday(now))
   const today = todayOverride ?? formatDate(now)
 
   // CoachingPrinciples §55 — reject nonsense / out-of-range inputs before
   // any other logic. Distinct from §44 (prep-time) and §50 (HR fallbacks):
   // L-01 rejects values that can't be reasoned about (age:0, resting_hr:0,
   // max_hr:50). Throws InputFieldError.
+  // ⚠️ Not covered by the one read above: its benchmark-plausibility check (`assertPlausibleBenchmark`) defaults `today`
+  // to its own clock, and that default is baselined in `determinism.test.ts` under `lib/plan/inputs.ts`.
   validateInputFields(input)
 
   const plan = buildPlan(input, tier, planStartIso, catalogue, today, now, now.toISOString(),

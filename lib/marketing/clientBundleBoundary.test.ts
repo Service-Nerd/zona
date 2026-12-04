@@ -67,6 +67,9 @@ const ROOT = process.cwd()
 /** Modules no marketing client component may reach, and why. */
 const BANNED: { path: string; why: string }[] = [
   { path: 'lib/plan/ruleEngine', why: 'the plan generator — generate on the server and pass data' },
+  // ADR027-B4Y-BUILD-PLAN: the generator's body now lives here, reachable WITHOUT `ruleEngine`; banning only the old
+  // path would let a client import the whole generator past this gate.
+  { path: 'lib/engine/planner/buildPlan', why: 'the plan generator body (ADR-027 L3) — generate on the server and pass data' },
   { path: 'lib/plan.ts', why: 'the plan BARREL: it re-exports fetch/save, which pull invariants + zod. Import lib/plan/weekResolution instead' },
   { path: 'lib/plan/invariants', why: 'the validator runs on generated plans, never in a browser' },
   { path: 'lib/plan/schema', why: 'the zod plan schema' },
@@ -307,7 +310,16 @@ describe('BUNDLE-BOUNDARY-01 — the engine stays on the server', () => {
        * arms** — `2 > 2` is false and `2 < 2` is false, and the register would have certified a
        * module it had never seen. A register keyed on a number cannot name what it permits.
        */
-      const extra = hits.filter(h => !allowed.includes(h.raw))
+      /**
+       * B4y moved the generator's body from `ruleEngine.ts` to `buildPlan.ts`, so every file registered as reaching
+       * `ruleEngine` now ALSO reaches `buildPlan` — through it. That is the same edge seen by a second ban, not new debt,
+       * so it is covered when the path runs through `ruleEngine.ts` and the register already names `ruleEngine`. A file
+       * importing `buildPlan` DIRECTLY takes the shorter path, which does not, and fires.
+       */
+      const sameDebtAsRuleEngine = (h: { raw: string; via: string[] }) =>
+        h.raw === 'lib/engine/planner/buildPlan' && allowed.includes('lib/plan/ruleEngine')
+        && h.via.includes('lib/plan/ruleEngine.ts')
+      const extra = hits.filter(h => !allowed.includes(h.raw) && !sameDebtAsRuleEngine(h))
       if (extra.length) {
         risen.push(`${entry} → reaches ${extra.map(h => h.raw).join(', ')}, not in its register\n`
           + extra.map(h => `      ${h.raw} — ${h.why}\n      via ${h.via.join('\n       -> ')}`).join('\n'))

@@ -81,7 +81,8 @@ describe('§47\'s gate is structural', () => {
     // `labelHasRacePace` was local to this gate and is now gone. A second copy left behind is how
     // the `deloadCadence` family starts, and this one decides a load.
     // Both the old engine and the module the gate now lives in (B4x).
-    for (const f of ['lib/plan/ruleEngine.ts', 'lib/engine/planner/longRunAlternation.ts']) {
+    // + `buildPlan.ts` (B4y): the plan body left `ruleEngine.ts`, which alone would now pass vacuously.
+    for (const f of ['lib/plan/ruleEngine.ts', 'lib/engine/planner/longRunAlternation.ts', 'lib/engine/planner/buildPlan.ts']) {
       const src = readFileSync(f, 'utf8')
       expect(src, `the label predicate is still declared in ${f}`).not.toContain('labelHasRacePace')
     }

@@ -2258,6 +2258,8 @@ What did NOT move, and why:
 
 - **The clock.** `planStart`'s default, `today`, `now` and the `generated_at` stamp are all computed by
   `buildRulePlanOnce` from its one `wallClock()` read and passed in. `buildPlan.ts` reads no clock (ARCH-ENG-005).
+  ⚠️ **Not the only read in a generation:** §55's `validateInputFields` → `assertPlausibleBenchmark` defaults `today`
+  to its own clock (`lib/plan/inputs.ts`, baselined in `determinism.test.ts`).
 - **The input check and the review.** `validateInputFields` (§55) runs before `buildPlan`, and
   `validatePlan` + `enforceViolations` after it, both in `buildRulePlanOnce`. **`buildPlan` returns an unreviewed
   plan**: an L3 module may not import the checker it is judged by (ARCH-ENG-001), and the review is the caller's.

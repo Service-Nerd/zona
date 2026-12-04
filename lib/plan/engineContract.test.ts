@@ -103,9 +103,11 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // becomes wrong in the direction that matters: a service WOULD then be cacheable.
     // The arm fails either way, which is the point — the doc and the code move together.
     // B4w/B4x: the discount itself moved to L3 and takes `now`; the wall-clock read is `ruleEngine.ts`'s
-    // `wallClock()`, the default for `vdotFor` (which generation calls with no date) and the date
-    // `applyRecalibration` passes. Both must still read it, or the contract's clock section is wrong.
+    // `wallClock()`. B4y: GENERATION reaches it through `buildRulePlanOnce`, which reads it once and hands it
+    // to `buildPlan` — not through the `vdotFor` wrapper below, which generation no longer calls (code review).
+    // The wrapper and `applyRecalibration` are still public, so they are held too.
     expect(ENGINE, 'the wall-clock source moved or went — update the contract').toMatch(/const wallClock = \(\): Date => new Date\(\)/)
+    expect(ENGINE, 'generation no longer reads the wall clock').toMatch(/function buildRulePlanOnce\([\s\S]*?const now = wallClock\(\)[\s\S]*?buildPlan\([^)]*\bnow\b/)
     expect(ENGINE, 'vdotFor no longer defaults to the wall clock').toMatch(/export function vdotFor\([^)]*now: Date = wallClock\(\)/)
     expect(ENGINE, 'applyRecalibration no longer passes the wall clock').toMatch(/applyRecalibrationAt\([^)]*wallClock\(\)\)/)
     expect(CONTRACT).toContain('NOT a pure function of its arguments')
