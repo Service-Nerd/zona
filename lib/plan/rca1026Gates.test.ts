@@ -18,9 +18,14 @@ describe('gate 2b — every quality shape builder sizes its session through the 
   const src = readFileSync(join(process.cwd(), 'lib/engine/planner/qualitySession.ts'), 'utf8')
   // The family, derived: every top-level `function xxxPlan(` in the engine except the entry point.
   const starts = Array.from(src.matchAll(/^(?:export )?function (\w+Plan)\(/gm)).filter(m => m[1] !== 'generateRulePlan')
-  const body = (i: number) => src.slice(starts[i].index!, src.indexOf('\nfunction ', starts[i].index! + 10) > 0
-    ? Math.min(...[src.indexOf('\nfunction ', starts[i].index! + 10), src.indexOf('\nexport function ', starts[i].index! + 10)].filter(n => n > 0))
-    : src.length)
+  // A body ends at the next top-level `function` OR `export function`, whichever comes first. The old guard
+  // tested only `\nfunction `, so the LAST builder in `qualitySession.ts` (followed only by `export function`)
+  // ran to the end of the file and borrowed a later helper's call (code review, B4x).
+  const body = (i: number) => {
+    const from = starts[i].index! + 10
+    const ends = [src.indexOf('\nfunction ', from), src.indexOf('\nexport function ', from)].filter(n => n > 0)
+    return src.slice(starts[i].index!, ends.length ? Math.min(...ends) : src.length)
+  }
   const builders = starts.map((m, i) => ({ name: m[1], usesOwner: /\bmeetsQualityFloor\(/.test(code(body(i))) }))
 
   /** Builders that do NOT go through `meetsQualityFloor`, each with why. Their sessions pass INV-PLAN-MIN-SESSION-SIZE

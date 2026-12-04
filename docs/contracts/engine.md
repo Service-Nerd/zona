@@ -2198,25 +2198,34 @@ Two private helpers that nothing called, `qualitySession` and `bandOrZoneTable`,
 `lib/engine/planner/paceString.ts`: `paceStrToMins(s)` → min/km or `null`. Moved so the constructors and the builder
 share one parser rather than the planner importing `ruleEngine.ts` (ARCH-ENG-001).
 
-Pure, no clock, no I/O. Callers: `buildRulePlanOnce` and `buildWeekSessions` pass `makeQualitySession` to
-`placeQuality` as a callback, unchanged.
+Pure, no clock, no I/O. Callers: `buildWeekSessions` passes `makeQualitySession` to `placeQuality` as a callback;
+`buildRulePlanOnce` calls it directly at the V2 resize seam. (Corrected after code review: this line named
+`buildRulePlanOnce` as a callback caller.)
 
 ### L3: the pace and level helpers (B4w, `ADR027-B4W-PACE-LEVEL`)
 
-`lib/engine/planner/paceLevel.ts`: the runner's VDOT and levels (`calcVDOTFromBenchmark`, `applyVdotDiscount`,
-`vdotFor`, `derivedLevelsFor`), the fallback pace guide (`buildFallbackPace`, `PACE_GUIDE`, `CV_PACE_RATIO_OF_T`),
-the injury and returning-runner reads (`applyInjuryAdjustments`, `hasVolumeCappedInjury`, `isReturningRunner`,
-`blockedDays`), the goal and race pace strings (`calcGoalPace`, `currentRacePaceStr`, `kmPaceString`) and §98's
-yield copy (`INTENSITY_YIELD_NOTE`, `INTENSITY_YIELD_WEEK_THEME`). **Moved out of `ruleEngine.ts` unchanged**;
-`verify:parity`: **6,210 cases, byte-for-byte identical.** A private `hasInjury` that nothing called was deleted.
+Two modules, because L1 reads half of them.
 
-⚠️ **`vdotFor` and `derivedLevelsFor` take `now` as a REQUIRED argument here.** `lib/engine` reads no clock
+`lib/plan/runnerPace.ts` (a shared owner, read by L1 and L3): the runner's VDOT and levels (`calcVDOTFromBenchmark`,
+`applyVdotDiscount`, `vdotFor`, `derivedLevelsFor`) and the fallback pace guide (`buildFallbackPace`, `PACE_GUIDE`,
+`CV_PACE_RATIO_OF_T`). The first cut put these in L3 and L1's `buildRunnerProfile` imported L3 directly, an UPWARD
+import (ARCH-ENG-001); code review found it, and no arm checked it. L1 already read its other inputs from `lib/plan`
+owners, so these joined them, and `buildRunnerProfile.test.ts` now forbids L1 reaching `lib/engine/planner`.
+
+`lib/engine/planner/paceLevel.ts` (L3): the injury and returning-runner reads (`applyInjuryAdjustments`,
+`hasVolumeCappedInjury`, `isReturningRunner`, `blockedDays`), the goal and race pace strings (`calcGoalPace`,
+`currentRacePaceStr`, `kmPaceString`) and §98's yield copy (`INTENSITY_YIELD_NOTE`, `INTENSITY_YIELD_WEEK_THEME`).
+
+Both **moved out of `ruleEngine.ts` unchanged**; `verify:parity`: **6,210 cases, byte-for-byte identical.** A private
+`hasInjury` that nothing called was deleted.
+
+⚠️ **`vdotFor` and `derivedLevelsFor` take `now` as a REQUIRED argument.** Neither L1 nor L3 reads the clock
 (ARCH-ENG-005), and before the move `vdotFor` defaulted `now` to the wall clock. The default now lives in
-`ruleEngine.ts`'s re-export (one `wallClock()` read, two users), so every existing caller is unchanged and the
-staleness ramp still measures real time (§10). L1's `buildRunnerProfile` imports the engine versions directly and
-always passes its own `as_of` instant.
+`ruleEngine.ts`'s wrappers (one `wallClock()` read), so every existing caller is unchanged and the staleness ramp
+still measures real time (§10). `buildRunnerProfile` always passes its own `as_of` instant.
 
-Pure, no clock, no I/O. Callers: `ruleEngine.ts` (re-exported for every existing importer) and `buildRunnerProfile`.
+Pure, no clock, no I/O. Callers: `ruleEngine.ts` (re-exported for every existing importer), `buildRunnerProfile`
+(`runnerPace` only) and `recalibration.ts`.
 
 ### L3: the week builder, week copy, §47's alternation and recalibration (B4x, `ADR027-B4X-RECAL-WEEKCOPY`)
 

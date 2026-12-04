@@ -1,0 +1,205 @@
+// THE RUNNER'S VDOT, LEVELS AND FALLBACK PACE GUIDE — a shared owner L1 and L3 both read (ADR-027 B4w,
+// `ADR027-B4W-PACE-LEVEL`, after code review).
+//
+// These moved out of `ruleEngine.ts` into L3's `paceLevel.ts`, and L1's `buildRunnerProfile` then imported L3
+// directly: an UPWARD import (ARCH-ENG-001 is "downward only"), and the first planner module to read
+// `RunnerProfile` would have closed a cycle no arm checks. L1 already reads its other inputs from `lib/plan`
+// owners (`startVolume`, `paceBands`, `length`), so these join them. Unchanged; `now` is REQUIRED because neither
+// L1 nor L3 reads the clock (ARCH-ENG-005) — the wall-clock default lives in `ruleEngine.ts`'s wrappers.
+import type { GeneratorInput, BenchmarkInput } from '@/types/plan'
+import { parseDateLocal } from '@/lib/plan/length'
+import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { resolveLevels, type FitnessLevel, type ResolvedLevels } from '@/lib/plan/fitnessAssessment'
+import { paceBandStr } from '@/lib/plan/paceBands'
+import type { PaceGuide } from '@/lib/plan/paceBands'
+import { parseBenchmarkTime, calcVDOT } from '@/lib/plan/vdot'
+
+// VDOT training pace fractions (Jack Daniels E/T/I)
+// Easy: 59–74% VO2max. Tempo: 83–88%. Interval (vVO2max): 95–100%.
+//
+// CoachingPrinciples §10 + §19 doctrine (R2/H-01, Stance B): the conservatism
+// discount applies to easy and threshold paces — the bands where "going hard
+// on easy days" risk lives. Interval (VO2max) sessions are short, structured,
+// with full recovery; they are MEANT to be hard. Discounting them produces
+// under-stimulus. So the discounted VDOT drives easy/threshold paces; the raw
+// benchmark VDOT drives interval paces.
+// EXPORTED for measurement only (HM-ANCHOR-VS-GOAL-01, 2026-09-22). No
+// behaviour delta: the `export` keyword is the whole change.
+//
+// ⚠️ IT IS EXPORTED SO THAT NOBODY RECOMPUTES IT. A board-evidence script needs
+// the runner's threshold pace, and the plan does not carry a PaceGuide — only
+// `meta.vdot` and `meta.vdot_training_anchor`, which are this function's own two
+// arguments. Reconstructing the bands from the VDOT fractions in a script is the
+// second-copy-that-drifts class this repo has recorded five times; calling the
+// producer with the producer's own recorded inputs is not.
+
+export function calcVDOTFromBenchmark(b: BenchmarkInput): number {
+  const mins = parseBenchmarkTime(b.time)
+  return calcVDOT(b.distance_km, mins)
+}
+
+// VDOT conservatism (CoachingPrinciples §10, §42) — protects users from
+// training at peak race-day output. Discount = base 3% + staleness ramp, capped at MAX. An UNDATED
+// benchmark keeps the base and is DECLARED rather than priced (§10 Am., 2026-11-16 — see below).
+// Surfaced in plan.meta.vdot_discount_applied_pct.
+export function applyVdotDiscount(rawVdot: number, b: BenchmarkInput, today: Date): { vdot: number; discountPct: number } {
+  let discountPct: number = GENERATION_CONFIG.VDOT_CONSERVATIVE_DISCOUNT_PCT
+  if (b.benchmark_date) {
+    const bDate = parseDateLocal(b.benchmark_date)
+    const weeksAgo = (today.getTime() - bDate.getTime()) / (1000 * 60 * 60 * 24 * 7)
+    const fresh = GENERATION_CONFIG.VDOT_STALENESS_FRESH_WEEKS
+    if (weeksAgo > fresh) {
+      const extraBlocks = Math.floor((weeksAgo - fresh) / 4) + 1
+      discountPct += extraBlocks * GENERATION_CONFIG.VDOT_STALENESS_PER_4WK_PCT
+    }
+    discountPct = Math.min(discountPct, GENERATION_CONFIG.VDOT_STALENESS_MAX_DISCOUNT_PCT)
+  }
+  // 🔑 §10 AMENDMENT (Coaching Board 2026-11-16, BENCHMARK-DATELESS-FRESH-01) — WHY THERE IS NO
+  // `else` HERE, WRITTEN DOWN BECAUSE ONE WAS BUILT AND REVERTED THE SAME DAY.
+  //
+  // A benchmark with no date keeps the 3% base, and that reads like a bug: the runner the engine
+  // knows least about receives its LEAST conservative figure. 📐 8 of 23 live benchmark plans carry
+  // no date, the founder's 2026 plan on a 2024 10K among them.
+  //
+  // 🔴 AND THE FIX IS NOT A NUMBER HERE. The ceiling was built, measured and reverted:
+  //   · §10's own `VDOT-STALENESS-CURVE-01` (2026-11-07) holds the ramp's SHAPE to be INSUFFICIENT
+  //     EVIDENCE (re-open trigger 20+ benchmarked runners at ≥ 8 weeks of logged runs; measured 10),
+  //     so pricing an UNKNOWN age through that curve is a new application of it, not a reading of it.
+  //   · Measured on production: all 8 dateless plans were built within 143 DAYS, six within 54. The
+  //     ceiling is the 964-day figure, so applying it would be wrong IN FACT for six of eight, not
+  //     merely unevidenced.
+  //   · ⚕️ Sims: it penalises a runner for a field the product never required.
+  //   · And the plan's own build date bounds the age only from BELOW, so it cannot price it either.
+  //
+  // 🔑 The engine has no information about this race's age. The honest act is to DECLARE the unknown
+  // (`INV-PLAN-VDOT-DISCOUNT-DATELESS`, `warn`) and to ASK — `benchmarkFromFields` does
+  // `v.date ? { benchmark_date: v.date } : {}`, so the wizard asks for the date and does not require
+  // it (`BENCHMARK-DATE-REQUIRED-01`, Design Board then founder). Not to invent a figure here.
+  return { vdot: rawVdot * (1 - discountPct / 100), discountPct }
+}
+
+/**
+ * THE SINGLE PRODUCER of "what VDOT is this runner's plan priced from".
+ *
+ * Extracted from `buildRulePlanOnce`, where it was an IIFE assigning to two
+ * closure variables. It is exported because the refusal telemetry needs the same
+ * answer without generating a plan (REFUSAL-TELEMETRY-LEVEL-01), and a second
+ * copy of a four-line derivation is how the `deloadCadence` family starts.
+ *
+ * ⚠️ `applyVdotDiscount` is handed the caller's `now`, NOT a plan's `today` override.
+ * Generation's `now` is the wall clock (`ruleEngine.ts`'s `wallClock()`), deliberately:
+ * the staleness ramp measures how long ago the runner actually ran, which is a fact
+ * about the wall clock, not about the plan's anchoring. Changing it would reprice
+ * every stale-benchmark plan.
+ *
+ * `now` (ADR027-B2-PROFILE): the instant the ramp is measured at. REQUIRED here, because
+ * neither L1 nor L3 reads the clock (ARCH-ENG-005); the wall-clock default lives in the
+ * `ruleEngine.ts` wrapper, so every existing caller is unchanged (B4w).
+ */
+export function vdotFor(input: Pick<GeneratorInput, 'benchmark'>, now: Date): {
+  vdot?: number
+  /** Undiscounted — interval paces use it (§10/§19 Stance B). */
+  vdotRaw?: number
+  discountPct: number
+} {
+  if (!input.benchmark) return { discountPct: 0 }
+  const raw = calcVDOTFromBenchmark(input.benchmark)
+  if (!Number.isFinite(raw) || raw <= 0) return { discountPct: 0 }
+  const { vdot, discountPct } = applyVdotDiscount(raw, input.benchmark, now)
+  return { vdot, vdotRaw: raw, discountPct }
+}
+
+/**
+ * THE LEVELS, for a caller that holds an input but is not generating a plan —
+ * principally the designed-refusal telemetry, which needs to know WHICH runners
+ * the engine turns away.
+ *
+ * It composes the two owners and adds nothing: `vdotFor` then `resolveLevels`.
+ */
+export function derivedLevelsFor(input: GeneratorInput, now: Date): ResolvedLevels {
+  return resolveLevels(input, vdotFor(input, now).vdot)
+}
+
+// ─── Tanaka max HR formula ────────────────────────────────────────────────────
+// tanakaMaxHR now lives in ./maxHrGuard (single owner shared with the client zone
+// display) and is imported at the top of this file.
+
+// ─── Fitness level derivation ─────────────────────────────────────────────────
+// FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, assessFitness moved to
+// ./fitnessAssessment (single owner, client-safe, shared with the wizard). §79.
+
+// ─── Zone computation ─────────────────────────────────────────────────────────
+// Dual-anchor: pace is primary; HR is the governor on hills, heat, and fatigue.
+// Karvonen when resting HR is known; %MaxHR otherwise.
+//
+// All boundary percentages live in GENERATION_CONFIG.ZONES (see ADR-009).
+// Easy ceiling = top of Z2. Quality (threshold) = Z3. Intervals (VO2max) = Z4–Z5.
+// Forward-compat: a future paid "zone method selector" feature swaps the table
+// based on user_settings.zone_method. See zone-rules.md.
+
+// ─── HR zone fallback hierarchy (CoachingPrinciples §50, L-03) ────────────────
+// MOVED to ./hrZones (BASEBUILD-ZONE-CEILING-01, 2026-10-10) so the SECOND plan
+// producer can reach it. `generateBaseBuildPlan` built its meta from scratch and
+// never computed zones, so base-build sessions carried a Zone 2 LABEL with no
+// `hr_target` behind it — §84 Am.1 inverted. Single owner, two callers.
+
+// ─── Pace guides by fitness level (fallback when no benchmark) ─────────────────
+
+// CV is deliberately absent here and derived in buildFallbackPace — see CV_PACE_RATIO_OF_T.
+// `vdot` is omitted alongside `source`: this table IS the no-VDOT path (ADR-026).
+const PACE_GUIDE: Record<FitnessLevel, Omit<PaceGuide, 'source' | 'vdot' | 'marathonPaceStr' | 'hmPaceStr' | 'cvPaceStr' | 'minPerKmCV' | 'minPerKmMarathon' | 'minPerKmHM'>> = {
+  beginner:     { easyPaceStr: '7:30–9:00 /km', qualityPaceStr: '6:30–7:30 /km', intervalPaceStr: '5:30–6:30 /km', minPerKmEasy: 8.0,  minPerKmQuality: 7.0,  minPerKmInterval: 6.0 },
+  intermediate: { easyPaceStr: '6:30–7:30 /km', qualityPaceStr: '5:30–6:00 /km', intervalPaceStr: '4:30–5:00 /km', minPerKmEasy: 7.0,  minPerKmQuality: 5.75, minPerKmInterval: 4.75 },
+  experienced:  { easyPaceStr: '5:45–6:45 /km', qualityPaceStr: '4:45–5:20 /km', intervalPaceStr: '3:50–4:20 /km', minPerKmEasy: 6.25, minPerKmQuality: 5.0,  minPerKmInterval: 4.05 },
+}
+
+/**
+ * CV pace as a ratio of T pace (§85).
+ *
+ * DERIVED, never a fourth column in PACE_GUIDE. Pace is inversely proportional
+ * to velocity, so CV pace = T pace x (T fraction / CV fraction) = 0.855/0.90.
+ * Deriving it means the fallback table can never drift into the one ordering
+ * that would be incoherent — CV slower than T, or faster than I — which a
+ * hand-maintained fourth column eventually would. Same reason the VDOT path
+ * computes all four bands from one VDOT rather than storing them.
+ */
+const CV_PACE_RATIO_OF_T = 0.855 / 0.90
+
+export function buildFallbackPace(fitness: FitnessLevel): PaceGuide {
+  const base = PACE_GUIDE[fitness]
+  const cvMins = base.minPerKmQuality * CV_PACE_RATIO_OF_T
+  // Marathon and HM segment paces derived from quality pace midpoint + offset.
+  // Beginners: null — no pace segments prescribed. (CoachingPrinciples §24b)
+  let marathonPaceStr: string | null = null
+  let hmPaceStr:       string | null = null
+  let hmMins:          number | null = null  // centre of hmPaceStr; kept so the band and its centre cannot drift
+  let mpMins:          number | null = null  // ditto for marathonPaceStr
+  if (fitness === 'intermediate') {
+    mpMins          = base.minPerKmQuality + 0.50
+    marathonPaceStr = paceBandStr(mpMins,                            3)  // +30s/km
+    hmMins          = base.minPerKmQuality + 0.25
+    hmPaceStr       = paceBandStr(hmMins,                            3)  // +15s/km
+  } else if (fitness === 'experienced') {
+    mpMins          = base.minPerKmQuality + (25 / 60)
+    marathonPaceStr = paceBandStr(mpMins,                            3)  // +25s/km
+    hmMins          = base.minPerKmQuality + (12 / 60)
+    hmPaceStr       = paceBandStr(hmMins,                            3)  // +12s/km
+  }
+  return {
+    ...base,
+    cvPaceStr:  paceBandStr(cvMins, 2),
+    minPerKmCV: cvMins,
+    marathonPaceStr, hmPaceStr,
+    minPerKmMarathon: mpMins, minPerKmHM: hmMins,
+    source: 'fitness_level',
+    // ADR-026 — no VDOT, so no anchor-derived HR band. Absence written as absence, not 0.
+    vdot: null,
+  }
+}
+
+// ─── Phase distribution ───────────────────────────────────────────────────────
+// MOVED TO L3 (ADR-027 B4a). `composeBlocks` in `lib/engine/planner/composeBlocks.ts` is the
+// single owner of how many weeks of base / build / peak / taper a race plan gets, and it also
+// owns §97's `shortOnRamp` predicate, which used to be derived at this file's one call site.
+// L3 is the PRODUCER, so a copy here would be two derivations of one number (DELOAD-OWNER-01).
+// The arithmetic is unchanged; `npm run verify:parity` is the gate for that claim.

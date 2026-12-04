@@ -18,7 +18,8 @@ import { transitionBand } from '@/lib/plan/progressionTransition'
 import { rescalePaceBand, paceBandCentreSecs } from '@/lib/plan/rescalePaceBand'
 import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
-import { applyVdotDiscount, calcVDOTFromBenchmark, currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
+import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
+import { applyVdotDiscount, calcVDOTFromBenchmark } from '@/lib/plan/runnerPace'
 
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.

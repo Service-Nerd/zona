@@ -36,12 +36,9 @@
 // second parser one import away from `paceParse.ts`, which declares itself the single owner of
 // exactly that operation. See `PACE-PARSE-SECOND-COPY-01` for the copy that already exists.
 //
-// `makeQualitySession` ARRIVES AS A CALLBACK, and the import of its type is deliberate.
-// ARCH-ENG-001 forbids L3 from importing `ruleEngine.ts` AT ALL - `boundary.test.ts` matches the
-// import PATH and says in as many words that it cannot tell `import type` from a value import -
-// so `typeof makeQualitySession` is unavailable and the shape is declared below. The first cut of
-// this paragraph claimed `import type` was the answer, which the gate refuses. Same reasoning as `vo2Onset.ts`'s
-// `resizeForPhase`: this module stays ignorant of pace and zone construction, and there is
+// `makeQualitySession` ARRIVES AS A CALLBACK. Its type is now the real builder's (`typeof`), since B4v moved
+// the builder into L3; it was a mirrored shape while the builder lived in `ruleEngine.ts`. Same reasoning as
+// `vo2Onset.ts`'s `resizeForPhase`: this module stays ignorant of pace and zone construction, and there is
 // exactly one answer to "how big is this session".
 //
 // WHAT BYTE-IDENTITY DOES NOT PROVE, because a seam gains a parameter list: that the 29
@@ -58,6 +55,7 @@ import { GENERATION_CONFIG, type RaceDistanceKey } from '@/lib/plan/generationCo
 import { DAY_ORDER, dayGap, firstAvailableDay, type Day } from '@/lib/plan/days'
 import { hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { roundDistance } from '@/lib/plan/sessionDistance'
+import type { makeQualitySession } from './qualitySession'
 import { PACE_ANCHORS } from '@/lib/plan/sessionStructureV2'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
 import type { FitnessLevel } from '@/lib/plan/fitnessAssessment'
@@ -75,34 +73,12 @@ import { preferredQualityCategory } from './qualityCategory'
 import type { Tier } from './tier'
 
 /**
- * `makeQualitySession`, structurally. ARCH-ENG-001 forbids L3 from importing `ruleEngine.ts` AT
- * ALL - the boundary arm matches the PATH and cannot tell `import type` from a value import, which
- * that arm says in as many words - so `typeof makeQualitySession` is not available here and this
- * shape is declared instead.
- *
- * ⚠️ A MIRRORED TYPE THAT CANNOT SILENTLY DRIFT, which is the only reason it is acceptable. The
- * call site assigns the real `makeQualitySession` into this parameter, so under
- * `strictFunctionTypes` every field named here must still exist on the real signature or `tsc`
- * refuses the assignment. It lists only the fields the two calls below pass; a field ADDED to the
- * real builder is invisible here, and that is the residual.
- *
- * 🔑 THE BIND-CHECK IS NOT THEORETICAL: the first cut of this type declared
- * `raceDistanceKm: number | null | undefined` and `tsc` REFUSED the assignment at the call site,
- * because the real builder takes `number | undefined` and `GeneratorInput.race_distance_km` is a
- * required `number`. A mirrored type that is WRONG fails the build; one that is INCOMPLETE does
- * not, which is why the residual above is stated rather than implied.
+ * `makeQualitySession`'s own type (B4x, after code review). B4v moved the builder into L3
+ * (`./qualitySession.ts`), so the reason for the mirrored shape that stood here, that it lived in
+ * `ruleEngine.ts` which L3 may not import, is gone, and with it the residual that shape carried: a
+ * field ADDED to the real builder is now visible here, because this IS the real builder's type.
  */
-export type MakeQualitySession = (args: {
-  weekN: number; day: Day; distKm: number; metric: 'distance' | 'duration'
-  qualityFloorKm: number
-  zones: ZoneTargets; pace: PaceGuide
-  catalogueRow: SessionCatalogueRow | null
-  phase: GeneratorPhase; fitness: FitnessLevel; isDeload: boolean
-  goalPace: string | null | undefined; goalPaceWeek: boolean
-  distLabel: RaceDistanceKey
-  cueCtx?: { thresholdCuePlaced: boolean }
-  raceDistanceKm?: number
-}) => Session
+export type MakeQualitySession = typeof makeQualitySession
 
 export type PlaceQualityArgs = {
   sessions: Partial<Record<Day, Session>>

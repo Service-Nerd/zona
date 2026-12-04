@@ -46,9 +46,8 @@ import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { ZoneTargets } from '@/lib/plan/zones'
 import type { GeneratorInput, GeneratorPhase, Phase, Session } from '@/types/plan'
 
-/** B4x: `Tier` has one owner now, `./tier`; the substitution the header describes is gone. */
-import type { Tier } from './tier'
-/** B4x: `Tier` has one owner, `./tier` (see the header). */
+import type { Tier } from './tier' // B4x: one owner (see the header)
+
 function longSession(
   weekN: number, day: Day,
   distKm: number, metric: 'distance' | 'duration',

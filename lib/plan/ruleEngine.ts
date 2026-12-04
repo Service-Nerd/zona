@@ -159,12 +159,14 @@ import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
-import { applyInjuryAdjustments, blockedDays, buildFallbackPace, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, vdotFor as vdotForAt, derivedLevelsFor as derivedLevelsForAt, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
+import { applyInjuryAdjustments, blockedDays, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
+import { buildFallbackPace, vdotFor as vdotForAt, derivedLevelsFor as derivedLevelsForAt } from './runnerPace'
 import { summariseWeek, weekLabel, weekTheme, refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 import { applyPeakLongRunAlternation } from '@/lib/engine/planner/longRunAlternation'
 import { buildWeekSessions } from '@/lib/engine/planner/weekSessions'
 export { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
-export { calcVDOTFromBenchmark, applyVdotDiscount, buildFallbackPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME, currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
+export { INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME, currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
+export { calcVDOTFromBenchmark, applyVdotDiscount, buildFallbackPace } from './runnerPace'
 
 /**
  * The wall-clock defaults for the two level helpers (B4w). `lib/engine` reads no clock

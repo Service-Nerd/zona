@@ -73,6 +73,7 @@ const ALLOWED = [
   '@/lib/plan/fitnessAnchorMap',   // the anchors that move with fitness, single owner
   // B4w's pace/level helpers.
   '@/lib/plan/vdot',               // the Daniels VDOT model: algorithm formulas, not coaching choices (CLAUDE.md § exempt)
+  '@/lib/plan/runnerPace',         // VDOT, §79's levels, the fallback pace guide: shared with L1 (B4w, after code review)
   '@/lib/plan/aerobicEstimate',    // racePaceMinPerKm — repointed off a `ruleEngine` re-export in B4w so its closure is clean
   // B4x's recalibration (§125). Each is the named owner of one step of a re-price; the transitive arm covers them.
   '@/lib/plan/derivedSetAnchors',     // recovering a stored step's anchor (RECAL-PACE-TWO-WRITER-01)
@@ -104,7 +105,9 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
     const offenders: string[] = []
     for (const m of modules) {
       const src = readFileSync(join(process.cwd(), m), 'utf8')
-      const imports = Array.from(src.matchAll(/^\s*import[^;]*?from\s+'([^']+)'/gm)).map(x => x[1])
+      // `export … from` too (code review, B4x): a re-export from the old engine is a reach, and `export *` has
+      // bypassed a gate in this repo before.
+      const imports = Array.from(src.matchAll(/^\s*(?:import|export)[^;]*?from\s+'([^']+)'/gm)).map(x => x[1])
       // A LEAF with no imports at all is legitimate, and is named here so the anti-vacuity arm still binds every
       // other module. ⚠️ Found because B4v's suite ran while `paceString.ts` was untracked, so this git-derived
       // population did not contain it; the commit that added it was red here and nothing ran it.
@@ -138,8 +141,13 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
   // 🔴 THE ARM ABOVE READS DIRECT IMPORTS ONLY, so an allowed module that itself imports the old engine passed
   // it. Not hypothetical: `aerobicEstimate.ts` took `velocityAtFraction` through `ruleEngine.ts`'s re-export
   // until B4w, so an L3 module importing it reached the old planner one hop removed, green. This walks the
-  // whole closure of every ALLOWED module (B4w).
-  it('🔴 no ALLOWED module reaches the old engine transitively', () => {
+  // whole VALUE closure of every ALLOWED module AND every L3 module (B4w; widened after code review, B4x,
+  // because the direct arm exempts `@/lib/engine/*` as own-layer and so an L3 → `lib/engine/contracts` →
+  // old-engine hop was seen by neither arm).
+  // ⚠️ TYPE-ONLY statements (`import type …`, `export type … from`) are not walked: they are erased at runtime
+  // and reach nothing. `composeBlocks`/`composeWeekVolumes` → `contracts/decision` → `invariants` is exactly that
+  // shape today. A VALUE import added on that path is what this arm catches.
+  it('🔴 no ALLOWED or L3 module reaches the old engine through its value imports', () => {
     const resolveSpec = (from: string, spec: string): string | null => {
       const base = spec.startsWith('@/') ? join(process.cwd(), spec.slice(2))
         : spec.startsWith('.') ? resolve(dirname(from), spec) : null
@@ -149,25 +157,35 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
       }
       return null
     }
+    const roots = [
+      ...ALLOWED.map(a => join(process.cwd(), a.replace('@/', '') + '.ts')),
+      ...modules.map(m => join(process.cwd(), m)),
+    ]
     const reaches: string[] = []
-    for (const a of ALLOWED) {
+    let edges = 0
+    for (const root of roots) {
       const seen = new Set<string>()
-      const stack = [join(process.cwd(), a.replace('@/', '') + '.ts')]
+      const stack = [root]
       while (stack.length) {
         const f = stack.pop()!
         if (seen.has(f)) continue
         seen.add(f)
         const src = readFileSync(f, 'utf8')
-        for (const x of Array.from(src.matchAll(/^\s*(?:import|export)[^;]*?from\s+'([^']+)'/gm))) {
-          const r = resolveSpec(f, x[1])
+        for (const x of Array.from(src.matchAll(/^\s*(import|export)(\s+type\b)?[^;]*?from\s+'([^']+)'/gm))) {
+          if (x[2]) continue // type-only: erased at runtime
+          const r = resolveSpec(f, x[3])
           if (!r) continue
-          if (/lib\/plan\/(ruleEngine|invariants)\.ts$/.test(r)) reaches.push(`${a} → … → ${f.slice(process.cwd().length + 1)} → ${x[1]}`)
+          edges++
+          if (/lib\/plan\/(ruleEngine|invariants)\.ts$/.test(r)) reaches.push(`${root.slice(process.cwd().length + 1)} → … → ${f.slice(process.cwd().length + 1)} → ${x[3]}`)
           else stack.push(r)
         }
       }
-      expect(seen.size, `${a}: closure read nothing — the walk would pass vacuously`).toBeGreaterThan(0)
     }
-    expect(reaches, 'an allowed module reaches the old engine through its own imports').toEqual([])
+    // Anti-vacuity on what was actually FOLLOWED, not on files visited: the root is always visited, so a
+    // `seen.size > 0` check could never fail (code review, B4x). If the import regex stopped matching, this
+    // count collapses to zero.
+    expect(edges, 'the walk followed no import edges — the regex no longer matches this code').toBeGreaterThan(roots.length)
+    expect(reaches, 'a module reaches the old engine through its own value imports').toEqual([])
   })
 
   it('every allowed path still exists, so the list cannot rot into permissiveness', () => {

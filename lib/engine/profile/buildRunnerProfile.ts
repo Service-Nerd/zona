@@ -17,7 +17,7 @@
 import type { GeneratorInput } from '@/types/plan'
 import type { RunnerFacts, SettingsFacts } from '@/lib/engine/contracts/facts'
 import type { DayCapacity, DayKey, Fact, FactSource, IsoDate, RunnerProfile, WeekCapacity } from '@/lib/engine/contracts/profile'
-import { derivedLevelsFor, vdotFor, buildFallbackPace } from '@/lib/engine/planner/paceLevel'
+import { derivedLevelsFor, vdotFor, buildFallbackPace } from '@/lib/plan/runnerPace'
 import { buildPaceFromVDOT } from '@/lib/plan/paceBands'
 import { effectiveStartKm } from '@/lib/plan/startVolume'
 import { coherentGoal, INPUT_ENUMS } from '@/lib/plan/inputs'
