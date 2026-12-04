@@ -107,7 +107,33 @@ browser is not exposed. And nothing about correctness — the closure reads **ze
 
 ---
 
-### 🔲 `CHECK-SLOW-VERDICT-NOISE-01` — `check:slow` gave two STEP CHANGE verdicts in one session and neither reproduced *(filed 2026-12-04, measured while landing `ADR027-B7-COMPLETION-VERIFY-OUT`)* ⚙️ **NO BOARD** (tooling)
+### 🔲 `RACE-WEEK-LONG-RUN-GAP-01` — §26 bans a race-week LONG RUN and neither checker has ever looked *(filed 2026-12-04, found while porting `INV-PLAN-RACE-WEEK-SHARPENING` under `HELD-RULE-DERIVE-01`)* 🏃 **COACHING BOARD** — it changes what the engine may prescribe
+
+§26's own text, as quoted in `lib/plan/invariants.ts`: *"race week (final 7 days) bans tempo,
+threshold, progression, hill, **and long-run** sessions. Permits short sharpening reps at race pace
+and shakeouts only."*
+
+🔴 **The implementation has never inspected a long run.** Both the old arm and the port I shipped
+filter `type === 'quality'`, and a long run carries `type: 'easy'` — the same `getSessionColor`
+coupling that made `--s-long` unreachable (`PLAN-LONGRUN-COLOUR-01`). So the long-run half of §26
+has had **no mechanical check since the principle was written**, in either checker.
+
+⚠️ **NOT ADDED IN THE PORT, DELIBERATELY.** Fixing a rule's DETECTION and WIDENING its population
+are different changes, and the second one needs the board: `isLongRun(s)` in a race week would newly
+flag plans, and whether a short race-week long run is what §26 means by "long-run session" is a
+coaching question, not a porting one. The port carries this scope note at the predicate.
+
+**What to measure before the sitting** — all three, because the rule may be inert:
+1. How many plans place a session `isLongRun()` identifies in the final week? (The `type: 'quality'`
+   population is **0 across 6,164 `targetedGrid` plans**; the long-run population is unmeasured.)
+2. Does §39/§26's race-eve rule or a taper rule already bound it, making this a duplicate?
+3. If it fires, is it a producer defect or is §26's wording broader than its intent?
+
+🔑 **The lesson worth keeping either way:** the four blind catalogue rows and this gap were both
+invisible for the same reason — **a rule's population was never checked against the principle's
+own words.** The port fixed the detection on the half that was looked at.
+
+### 🔲 `CHECK-SLOW-VERDICT-NOISE-01` — `check:slow` gave FOUR STEP CHANGE verdicts in one session and none reproduced *(filed 2026-12-04, measured while landing `ADR027-B7-COMPLETION-VERIFY-OUT`)* ⚙️ **NO BOARD** (tooling)
 
 📐 **Measured, same machine, same session, no related code change in either case:**
 
@@ -115,8 +141,27 @@ browser is not exposed. And nothing about correctness — the closure reads **ze
 |---|---|---|---|
 | 1 | `anchorBandFlip.test.ts` | 1831 → 2428 ms | **clean** — `✓ 35 slow test(s), all baselined` |
 | 2 | `emittedCopyGlyphs.test.ts`, `scorecard.test.ts` ×2 | 3363 → 5885 · 1888 → 3553 · 1535 → 2125 ms | **clean** — `✓ 29 slow test(s), all baselined` |
+| 3 | `composeBlocks.test.ts` · *"every `bound_by` is a real catalogue rule"* | 1065 → 1289 ms | **clean** — `✓ 29 slow test(s), all baselined` |
+| 4 | `composeBlocks.test.ts` · *"every phase-length decision equals the phase it describes"* | 1045 → 1239 ms | not yet re-run |
 
-**Four distinct tests flagged across two verdicts, zero reproducing.** None is touched by the
+⚠️ **Verdicts 3 and 4 both arrived while landing `HELD-RULE-DERIVE-01`, whose diff is
+`lib/engine/verifier/` and `lib/engine/contracts/` only — `composeBlocks` is an L3 PLANNER test,
+unreachable from it.** Verdict 3 is also the SMALLEST move of the six (1.21x absolute) and still
+tripped a 1.4x gate, which is the denominator half of the hypothesis below doing the work. Nothing
+was re-baselined for any of the four, per this item's own instruction.
+
+🔑 **AND VERDICT 4 SHARPENS THE HYPOTHESIS, BECAUSE IT IS A DIFFERENT TEST IN THE SAME FILE.**
+Two consecutive full-suite runs flagged two different tests of `composeBlocks.test.ts`, each by
+~+195 ms (1065→1289, then 1045→1239), on diffs touching neither — and **both run the same
+~720-case / ~11k-row `computePhases` grid**, per their own baseline reasons. So the varying quantity
+is plausibly the FILE's grid work rather than any one test, which the gate cannot express: its unit
+is a test and the baseline holds three separate `composeBlocks` entries (1072 · 1065 · 1045).
+⚠️ **That is a hypothesis about the SOURCE of the variance and it does not change the remedy** —
+the five-run noise-floor measurement below is still the thing to do, and it should now report the
+spread **per file as well as per test**.
+
+**SIX distinct tests flagged across four verdicts, zero reproducing** (verdict 4 is the one not yet
+re-run). None is touched by the
 bricks that were in flight, and `emittedCopyGlyphs` nearly DOUBLED in absolute ms, so this is not
 only a denominator artefact — **the absolute per-test time is varying run to run by more than the
 gate's 1.4x tolerance.**
@@ -3467,8 +3512,12 @@ Step 1 shipped as `ADR027-B3-CATALOGUE` (221 rules). Remaining, in order:
   `WEEKLY-KM-MATCHES-SESSIONS` (`vdotFor`, `buildPaceFromVDOT`), `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` (the
   planner's delivered-volume and trimmable-room helpers), ~~`5K10K-LR-PACE-CAP` (`paceFromVdot`)~~ 🔴 **wrong reason, corrected 2026-11-21: `paceFromVdot` is the OLD CHECKER's own local formula in `invariants.ts`, not planner code, so it can be copied; unheld, with `LABEL-MATCHES-PACE` and `OVER-UNDER-MEAN-NEAR-THRESHOLD`,**
   `STRIDES-NO-CARRIER` (`strideCarrierDay`, a placement helper), `RUNWALK-SHORTDIST-SCOPE`
-  (`runWalkOutOfScopeUnready`); label matching the hook forbids — `RACE-WEEK-SHARPENING`, `INJURY-NO-HILLS`,
-  `RACE-SPECIFIC-LONG-RUN`; ~~a literal not in config — `RACE-WEEK-SHAKEOUT-CAP`, `VO2MAX-FLOAT-IS-A-CEILING`~~ ported in batch 31: holding them was inconsistent with copying literals elsewhere, so their literals are copied by name and raised. Batch 14 adds `COPY-MATCHES-SESSIONS` (the copy
+  (`runWalkOutOfScopeUnready`); ~~label matching the hook forbids — `RACE-WEEK-SHARPENING`, `INJURY-NO-HILLS`,
+  `RACE-SPECIFIC-LONG-RUN`~~ ✅ **all three ported 2026-12-04 (`HELD-RULE-DERIVE-01`, batch 41), with
+  `BUILD-ONE-VO2MAX`.** 🔑 **Label matching was the wrong reason for all three and in two different ways:**
+  `RACE-SPECIFIC-LONG-RUN` and `INJURY-NO-HILLS` read STRUCTURE first and fall back to a label only for legacy
+  plans, which is a copy of the old checker and not a new hardcode; `RACE-WEEK-SHARPENING`'s label arm was both
+  the defect AND inert, so it was rewritten to name the permitted set rather than ported. Held 10 → 6; ~~a literal not in config — `RACE-WEEK-SHAKEOUT-CAP`, `VO2MAX-FLOAT-IS-A-CEILING`~~ ported in batch 31: holding them was inconsistent with copying literals elsewhere, so their literals are copied by name and raised. Batch 14 adds `COPY-MATCHES-SESSIONS` (the copy
   writer's own `weekIntensityFlags`/`isOverloadWeek`) and `SURPLUS-IN-PLAN` (`planWeekCap`, and warn+error under one code). **Also raised:** `INJURY-CAP-DELIVERED`'s
   10% rounding tolerance is a literal in `invariants.ts` (copied into the verifier so they agree).
   **Batch 12 raised:** `LARGEST-SESSIONS-SPACED` ranks sessions by `distance_km ?? duration_mins`, comparing km with
@@ -3477,7 +3526,9 @@ Step 1 shipped as `ADR027-B3-CATALOGUE` (221 rules). Remaining, in order:
   a week's FIRST long run and counts an unpriceable one as 0 km.
   **Held:** `5K10K-LR-PACE-CAP` needs `paceFromVdot`, the producer's own pace derivation; sharing it would hide a defect in both. **Held:**
   `RACE-SPECIFIC-LONG-RUN` falls back to label matching for legacy plans, which the pre-commit hook forbids; it waits
-  for a ruling on whether the legacy arm is still needed.
+  for a ruling on whether the legacy arm is still needed. ✅ **Resolved 2026-12-04 without a ruling:** the hook
+  forbids a hardcoded COACH NAME and a hardcoded COLOUR, not a label comparison — re-reading it is what unblocked
+  the rule. The legacy arm is kept, after the structural one, so the verifier matches the old checker.
   **Batch 7 raised:** `NO-INVENTED-AGE` runs inside `validatePlan`'s per-week loop, so one finding is reported once per
   week (ported faithfully). `RACE-WEEK-SHAKEOUT-CAP` is held: its RPE cap (3) is a literal in `invariants.ts`, not in
   `GENERATION_CONFIG`, so porting it would copy a coaching number; moving it is a doctrine-file edit for the board batch.

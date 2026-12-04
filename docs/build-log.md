@@ -6,6 +6,73 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `HELD-RULE-DERIVE-01`: the list of things blocking the cut-over was 40% shorter than the document said
+
+**Dev.** The founder asked a simple question — *what is outstanding on coaching engine v2?* — and
+the honest answer needed a number I did not have. ADR-027 says the cut-over gate is the new verifier
+**plus N old checks the founder must name in a sign-off**. N was 10. **Five of the ten carried no
+recorded reason at all**, and the paragraph classifying them was written when the list was 12.
+
+So I measured it instead of reading it: for each held rule, pull its real dependency set out of
+`lib/plan/invariants.ts`, and compare against what `verifyPlan.ts` already imports. **Three needed
+nothing whatsoever.** A fourth needed one function the founder had **already granted by name on
+2026-11-25** — and ADR-027 records that grant going unused, in a sentence I had read before:
+*"an allowed name with no call site is a permission nobody checked."* The permission was never the
+blocker. Believing it was, was.
+
+ADR-027 said **six** were "genuinely structural". The answer is **one**. Held: 10 → 6.
+
+**The honest bit.** Three things went wrong in the hour, and each was caught by something other
+than me:
+
+1. **My own measuring script was wrong first.** It compared written import paths, so
+   `./neuromuscular` and `@/lib/plan/neuromuscular` — the same file — read as different modules.
+   Pre-fix, it reported `INJURY-NO-HILLS` as blocked. *Match the import, not the name.*
+2. **I added an exemption from a principle's words and it let real defects through.** §26 names
+   shakeouts in its permitted set, so exempting them felt faithful. Disagreements with the old
+   checker went **44 → 66**, and the new ones were **losses** — the battery plants tempo work on a
+   donor easy session, and a shakeout-shaped donor swallowed it. The permission was already
+   satisfied by the predicate's POPULATION: a real shakeout is `type: 'easy'` and never reaches a
+   `type: 'quality'` test. Reasoning from the words gave the wrong code.
+3. **Three of my four falsifications were compile errors wearing a red tick.** I neutered each
+   predicate with `plan => [] as never[] || {…}`, which is a syntax error, so *every* suite failed
+   and I counted that as proof. Only the one predicate with an expression body was genuinely
+   falsified. Redone with an early return and `tsc` proven clean at 0 for each — then exactly one
+   arm goes red, naming its rule. **A mutation that does not compile tests nothing.**
+
+**AI-building.** The thing that made this cheap was that every number in the chain is read by a
+gate. `heldRules.test.ts` compares the ADR's prose list against the derived set in both directions
+and failed the moment the code disagreed. `engineContractV2.test.ts` caught the contract's `163`
+within minutes. Compare that with the same contract's import-closure figures — *gated by nothing* —
+which had drifted by three over four bricks and were found by a human reading, the day before. Same
+file, same paragraph, opposite outcomes. **A gated number beside an ungated one vouches for nothing
+but itself.** Two literal `10`s in the contract gate are now derived too.
+
+**Product.** `RACE-WEEK-SHARPENING` didn't just need porting, it needed rewriting: it matches a
+session's **label** against seven words, and **12 of 31 catalogue rows are banned by the new arm and
+permitted by the old, 0 the reverse — six of the 12 being `threshold`/`vo2max` work**: "Over-unders",
+"1600m repeats", "Pyramid", "CV intervals", "Thirty-thirty" and "Rolling reps". It is the
+exact defect the rule *thirty lines below it in the same file* documents and fixed. It is also
+**inert**: 0 quality sessions in any race week across 6,164 plans. So a faithful port would have
+shipped a dead check with its bug intact. Rewritten to name the **permitted** set instead, so a new
+catalogue row is banned by default rather than permitted by a word nobody thought to add.
+
+And §26's text also bans a race-week **long run** — which neither checker has ever looked at, because
+both filter `type === 'quality'` and a long run is `type: 'easy'`. Filed for the board rather than
+added, because fixing a rule's detection and widening its population are different changes.
+
+**The honest bit.** I published that count as **four**, in six places, and code review re-derived it as
+six. My filter ran over the names I EXPECTED to find — the seven banned words and their obvious
+relatives — so `intervals_30_30` ("Thirty-thirty") and `intervals_rolling` ("Rolling reps") were
+invisible to it. **I measured a name-matching defect with a name-matching filter and reproduced the
+defect inside the measurement of it.** Re-measured per row rather than through a regex, which is
+also how the 12-of-31 whole-catalogue figure appeared; my first attempt at that read `row.label`,
+which does not exist on a catalogue row — every row came back `undefined`, every row scored as a
+gain, and the answer was 22. **Three numbers for one quantity in one session: 4, 22, 6.** The one
+that survived is the one measured off a field I had checked existed.
+
+---
+
 ## ADR027-B7-COMPLETION-TYPE-API — a blocker's importer count predicts whether clearing it compounds
 
 **2026-12-04**

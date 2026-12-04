@@ -30,7 +30,10 @@ import { PORTED_RULES, UNVERIFIED_PREFIX } from '@/lib/engine/verifier/verifyPla
  *  2. `§ v2` asserted *"`Rule` and `Decision` have no producer"*. `Rule` gained one at B3 step 1 — 221 rows,
  *     read by L5. **A contract asserting a filled absence is exactly what a records audit cannot see.**
  *  3. ADR-027's *"207 of 221 ported"* is a **sum over two modules** (157 `INV-` + 50 `S-`), and
- *     `PORTED_RULES` is 162 (2026-11-27). Reasoning from that constant against the 221 denominator gives 59 held, not 9.
+ *     `PORTED_RULES` is 162. Reasoning from that constant against the 221 denominator gives 59 held, not 9.
+ *     ⚠ **Every figure in finding 3 is as at 2026-11-27 and all four have since moved** (217/223,
+ *     167 `INV-` + 50 `S-`, `PORTED_RULES` 167, 56). The FINDING is the lasting part; the arms below
+ *     derive the live numbers from `RULES` and `PORTED_RULES`, which is why they did not go stale with it.
  *
  * 🔻 WHAT IT DOES NOT CHECK, stated rather than discovered later. It proves the contract MENTIONS each
  * module and that the NUMBERS it publishes are the live ones. **It cannot prove a section is correct** —
@@ -107,7 +110,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
   const inv = RULES.filter(r => r.id.startsWith('INV-'))
   const strength = RULES.filter(r => r.id.startsWith('S-'))
 
-  it('🔴 223 = 173 INV + 50 S, and PORTED_RULES is 163 of the INV family', () => {
+  it('🔴 223 = 173 INV + 50 S, and PORTED_RULES is 167 of the INV family', () => {
     // ⚠️ 221 → 222 on 2026-11-28: `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
     // Amendment 1 (BLOCK-TAPER-SQUEEZE-01, Coaching Board 2026-11-28) gave the taper cap a floor,
     // and the invariant is that ruling's third artifact. It shipped ported, so the held list is
@@ -126,10 +129,17 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // once their stated reason was re-derived (both "planner" helpers are `invariants.ts`'s own).
     // This number is PINNED on purpose — every port must come past this arm and the contract
     // together, so the published figure cannot drift from the code.
-    expect(PORTED_RULES.length).toBe(163)
+    // ✅ 163 → 167 and HELD 10 → 6 on 2026-12-04 (`HELD-RULE-DERIVE-01`). Four ports, no new
+    // permission: `BUILD-ONE-VO2MAX`, `RACE-SPECIFIC-LONG-RUN` and `RACE-WEEK-SHARPENING` needed
+    // nothing `verifyPlan.ts` did not already import, and `INJURY-NO-HILLS` needed only
+    // `hasHillRestrictingInjury` — granted by the founder on 2026-11-25 and unused until now.
+    // 🔑 THIS ARM IS WHY THE FIGURE COULD NOT ROT: it caught the contract's 163 within minutes of
+    // the port, where the SAME contract's import-closure figures — gated by nothing — had gone
+    // stale by three over four bricks the day before.
+    expect(PORTED_RULES.length).toBe(167)
     expect(PORTED_RULES.filter(r => r.startsWith('S-')), 'no strength rule is in PORTED_RULES').toEqual([])
     // The held count the cut-over sign-off names, derived rather than typed.
-    expect(inv.length - PORTED_RULES.length).toBe(10)
+    expect(inv.length - PORTED_RULES.length).toBe(6)
     // ⚠️ IN CONTEXT, not as bare digits. Code review mutation-verified that 2 of 5 were vacuous: `'50'`
     // matched the pre-existing `engine fault | 500` row and `'14'` matched `ARCH-ENG-013/014/019` and a
     // `**144**` cell — so **the 14-held figure the cut-over sign-off names was bound to nothing.**
@@ -139,9 +149,14 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
       new RegExp(`${RULES.length} = ${inv.length} \`INV-\` \\+ ${strength.length} \`S-\``))
     expect(V2, 'the ported count with its family').toMatch(
       new RegExp(`\`PORTED_RULES\` is ${PORTED_RULES.length}, all \`INV-\``))
-    expect(V2, 'the 10 held rules, as a derivation not a bare number').toMatch(/10 are HELD/)
-    expect(V2, 'and where the 10 comes from').toMatch(
-      new RegExp(`${inv.length} . ${PORTED_RULES.length}`))
+    // ✅ DERIVED, NOT TYPED — these two were the last literal `10`s in this arm, and the port that
+    // took the held set to 6 is what exposed them. The comment four lines up already demanded it.
+    // ⚠ **\b ON BOTH: at 6 held, `/6 are HELD/` is satisfied by "16 are HELD"** — the vacuous-match
+    // defect the comment four lines up records, re-introduced by the fix that derived the number.
+    expect(V2, 'the held count, as a derivation not a bare number').toMatch(
+      new RegExp(`\\b${inv.length - PORTED_RULES.length} are HELD`))
+    expect(V2, 'and where the held count comes from').toMatch(
+      new RegExp(`\\b${inv.length} . ${PORTED_RULES.length}\\b`))
   })
 
   it('🔴 the contract names the family with the number, so 207/221 cannot be misread', () => {

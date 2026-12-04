@@ -17,7 +17,7 @@ import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { isLongRun, isShakeout, isSecondaryQuality, isQualitySession, isStructuredSession, isTimeTrial, isVo2maxSession, classifyStimulus, isHardEffort, workClassFor } from '@/lib/plan/sessionRole'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { checkParam } from '@/lib/engine/catalogue/checkParams'
-import { strideCarrierDay, isDayAfterLongRun } from '@/lib/plan/neuromuscular'
+import { strideCarrierDay, isDayAfterLongRun, hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { normaliseDays } from '@/lib/plan/days'
@@ -3330,6 +3330,180 @@ const BATCH_40: Partial<Record<RuleId, Predicate>> = {
   },
 }
 Object.assign(PREDICATES, BATCH_40)
+
+/**
+ * ── BATCH 41 — FOUR OF THE TEN HELD RULES, AND NONE OF THEM NEEDED A PERMISSION ──────────────────
+ *
+ * `HELD-RULE-DERIVE-01` (2026-12-04). B3's exit is *"the verifier PLUS these N old checks, named in
+ * the founder's sign-off"*, and the list stood at 10 with five entries carrying **no recorded
+ * reason at all**. Re-derived mechanically — each rule's real dependency set out of
+ * `lib/plan/invariants.ts`, compared against what this file already imports:
+ *
+ *   · `BUILD-ONE-VO2MAX`, `RACE-SPECIFIC-LONG-RUN`, `RACE-WEEK-SHARPENING` — needed **NOTHING**
+ *     this module does not already import.
+ *   · `INJURY-NO-HILLS` — needed `hasHillRestrictingInjury`, from a module two of whose names are
+ *     already imported, and **which the founder granted BY NAME on 2026-11-25.** ADR-027 records
+ *     that grant going unused: *"an allowed name with no call site is a permission nobody checked"*.
+ *
+ * 🔴 **ADR-027 SAID "6 ARE GENUINELY STRUCTURAL"; THE MEASUREMENT SAYS ONE** (`STAGED-DOOR-RATIO`,
+ * which calls `raceBlockVerdict` to regenerate the block — the producer checking itself, as its own
+ * docblock admits). That sentence was written when the list was 12, so it was stale by construction.
+ * ⚠️ **This is the FIFTH time re-deriving has shrunk the list**, which is the point ADR-027 already
+ * makes in terms: *"a held rule's stated reason is a judgement."*
+ *
+ * ── WHAT THIS DOES NOT PROVE, stated here rather than discovered later ───────────────────────────
+ * ⚠️ All four fire **0 times across 6,164 `targetedGrid` plans** (`RUNWALK-SHORTDIST-SCOPE`, still
+ * held, is the only one of the ten that fires at all: once). **That is what a healthy engine looks
+ * like and it is NOT evidence these ports are correct** — an invariant is meant to be silent, so
+ * silence cannot tell a working rule from a dead one. Agreement with the old checker is proven by
+ * `verifierAgreement.test.ts`; wakeability by `invariantLiveness`, which already proves all four.
+ */
+const BATCH_41: Partial<Record<RuleId, Predicate>> = {
+  // §5 Am. 3: build carries at most ONE VO2max exposure.
+  //
+  // COUNTED AS EXPOSURES, NOT WEEKS — §5's own reasoning: the hazard is how many times the runner
+  // meets the stimulus, so two VO2max sessions inside one build week are two exposures. Deloads and
+  // race weeks are excluded the same way the engine excludes them when placing quality, so a deload
+  // carrying no quality can neither mask nor inflate a count.
+  //
+  // ⚠️ Derived through `classifyStimulus` — INV-CLASS's single owner, and the same derivation
+  // `INV-PLAN-VO2MAX-ONSET` uses, so §5's two arms cannot disagree about what a VO2max session is.
+  'INV-PLAN-BUILD-ONE-VO2MAX': plan => {
+    const exposures = plan.weeks
+      .filter(w => w.phase === 'build' && w.type !== 'race' && w.type !== 'deload')
+      .flatMap(w => Object.values(w.sessions ?? {})
+        .filter((sn): sn is Session => !!sn && sn.type === 'quality' && classifyStimulus(sn) === 'vo2max')
+        .map(() => w.n))
+    return exposures.length > 1
+      ? [{ rule_id: 'INV-PLAN-BUILD-ONE-VO2MAX', week: exposures[1]!, day: null,
+           detail: `${exposures.length} VO2max exposures in build (weeks ${exposures.join(', ')})` }]
+      : []
+  },
+
+  // §25: a time-targeted HM or marathon carries at least one peak long run with a race-pace finish.
+  //
+  // ⚠️ `lr_segment_pace` IS THE SIGNAL, and the label arm is a FALLBACK FOR LEGACY PLANS ONLY. The
+  // ruling that added that field put the reason plainly: *"nothing machine-readable held it, so no
+  // invariant could check it."* The old checker was left on the label and it cost a real trial
+  // user — on 2026-09-26 the enricher renamed a peak long run, this fired with a plan-level week,
+  // `ENRICH-PARTIAL-01` could not attribute it, and **the runner lost AI coaching on all 16
+  // weeks**: once in 33 enrichment failures, and the only full revert. Dropping the label arm would
+  // fire on every plan generated before the stamp existed, which is the same reason
+  // `classifyStimulus` keeps a heuristic of its own.
+  //
+  // ⚠️ IT READS `goal_pace_withheld`, NOT merely `time_target`. Past the goal-pace reachability
+  // line the principle EXPECTS no goal-pace work, so a withheld goal is not a breach — the idiom
+  // `INV-PLAN-PEAK-RACE-SPECIFIC-REACHED` already uses.
+  //
+  // ⚠️ THE SECTION NUMBERS FOR THE TWO RULINGS ABOVE ARE DELIBERATELY NOT WRITTEN HERE.
+  // `verifierComments.test.ts` allows a predicate's comment to cite only this rule's own
+  // `principle_ref` and `related_refs`, and the catalogue gives this rule one §. Naming the field
+  // and the ruling instead keeps the catalogue the single owner of the § mapping; whether those two
+  // belong in `related_refs` is a doctrine call, not a convenience for this comment.
+  'INV-PLAN-RACE-SPECIFIC-LONG-RUN': (plan, { input, profile }) => {
+    const key = raceDistanceKey(input.race_distance_km)
+    if (profile.race.goal !== 'time_target' || plan.meta.goal_pace_withheld != null) return []
+    if (key !== 'HM' && key !== 'MARATHON') return []
+    const peakWeeks = plan.weeks.filter(w => w.phase === 'peak' && w.type !== 'deload')
+    const peakLongRuns = peakWeeks.flatMap(w =>
+      Object.values(w.sessions ?? {}).filter((s): s is Session => !!s && isLongRun(s)))
+    if (!peakLongRuns.length) return []
+    const raceSpecific = peakLongRuns.some(s => {
+      if (s.lr_segment_pace) return true
+      const l = (s.label ?? '').toLowerCase()
+      return l.includes('pace') || l.includes(' mp') || l.startsWith('mp')
+    })
+    // ⚠️ A REAL WEEK, NEVER 0. Weeks are 1-indexed, so a plan-level week on this code escalates to a
+    // FULL enrichment revert — which is exactly how one finding took down fifteen innocent weeks'
+    // copy. The first peak week is where the missing session belongs and it is knowable here.
+    return raceSpecific ? [] : [{ rule_id: 'INV-PLAN-RACE-SPECIFIC-LONG-RUN',
+      week: peakWeeks[0]!.n, day: null,
+      detail: `0 of ${peakLongRuns.length} peak long runs race-specific` }]
+  },
+
+  // §21: a runner with hill-restricting injury history gets no hill session in ANY phase.
+  //
+  // ⚠️ PEAK IS NOT EXEMPT. §21's peak reintroduction is gated on a symptom-free build that is not
+  // wired, so the gate does not exist and the exemption cannot apply yet.
+  //
+  // 🔑 C1: injuries come from the RUNNER. `profile.injuries` is `stated(input.injury_history)` —
+  // verified identical at `buildRunnerProfile.ts:194`, so this cannot disagree with the old arm.
+  //
+  // ⚠️ `hasHillRestrictingInjury` is the SHARED OWNER of §21's predicate, not a fourth copy of it —
+  // and the reason is recorded: a checker that re-derives the producer's predicate cannot catch the
+  // producer being wrong, and here it could not catch the producer being SILENT, because the
+  // beginner hill-stride pass never consulted the list at all.
+  //
+  // ⚠️ Structural first via `catalogueRowFor` (ADR-018's join owner, where the old arm hand-rolled a
+  // `V1_SESSION_CATALOGUE.find`), label second — SC-09/D-17: the enricher rewrites labels, so a
+  // renamed hill session would slip past a label-only test.
+  'INV-PLAN-INJURY-NO-HILLS': (plan, ctx) => {
+    if (!hasHillRestrictingInjury(injuriesOf(ctx))) return []
+    return plan.weeks.filter(governed).flatMap(w => running(w).flatMap(({ day, session: s }) => {
+      const m = catalogueRowFor(s, V1_SESSION_CATALOGUE)?.main_set_structure as {
+        terrain?: string; blocks?: Array<{ steps?: Array<{ terrain?: string }> }>
+      } | undefined
+      const structural = !!m && (m.terrain === 'hills'
+        || (m.blocks ?? []).some(b => (b.steps ?? []).some(st => st.terrain === 'uphill' || st.terrain === 'downhill')))
+      return structural || (s.label ?? '').toLowerCase().includes('hill')
+        ? [{ rule_id: 'INV-PLAN-INJURY-NO-HILLS' as RuleId, week: w.n, day,
+             detail: `hill session in ${w.phase} phase on hill-restricting injury history` }]
+        : []
+    }))
+  },
+
+  // §26: race week permits sharpening reps at race pace and shakeouts. Tempo, threshold,
+  // progression, hill and VO2max work are banned.
+  //
+  // 🔴 REWRITTEN STRUCTURALLY, AND THE OLD ARM'S DEFECT IS THE REASON (`HELD-RULE-DERIVE-01`).
+  // `lib/plan/invariants.ts` matches `session.label` against a seven-word list
+  // (`tempo|threshold|cruise|progression|hill|vo2max|vo2 max`). 📐 **Measured per row: 12 of 31
+  // catalogue rows are banned by the new arm and permitted by the old, 0 the reverse; SIX are
+  // `threshold`/`vo2max` work** — `tempo_over_under`, `threshold_mile_repeats`, `threshold_pyramid`,
+  // `cv_intervals`, `intervals_30_30` ("Thirty-thirty") and `intervals_rolling` ("Rolling reps").
+  // ⚠ **This said FOUR until code review re-counted it**: my filter ran over the names I EXPECTED,
+  // so the two rows named neither "VO2max" nor "interval" escaped a name-matching measurement of a
+  // name-matching defect. This is the SC-09/D-17 defect the rule thirty lines below it in
+  // that same file documents and fixed: *"the label test held while every VO2max session was called
+  // '… VO2max'; `hill_reps` is vo2max work labelled 'Hill reps — 45s'."*
+  //
+  // ⚠️ **IT IS INERT TODAY AND THAT IS WHY THIS IS A REWRITE RATHER THAN AN INCIDENT.** 📐 **0
+  // `type: 'quality'` sessions in any race week across 6,164 `targetedGrid` plans** — re-measured
+  // here rather than inherited from B10, which found the same on a different corpus. So porting the
+  // label arm faithfully would have ported a dead check WITH its defect.
+  //
+  // 🔑 THE PERMITTED SET IS NAMED, NOT THE BANNED ONE. §26 permits two things, so the test is
+  // membership of the permitted set — which makes a NEW catalogue row banned by default instead of
+  // permitted by a word nobody thought to add. That asymmetry is the whole lesson of the six rows.
+  // `strides` is permitted because §26's "short sharpening reps" is what a stride IS; `race_pace`
+  // because the principle names it. ⚠️ An UNCLASSIFIABLE session (`classifyStimulus` → null) is
+  // NOT treated as permitted: unknown is not a pass, and a quality session in race week that no
+  // classifier recognises is precisely the case worth seeing.
+  //
+  // 🔴 NO `isShakeout` EXEMPTION, AND I ADDED ONE AND THE HARNESS TOOK IT BACK OFF ME. §26 names
+  // shakeouts in its permitted set, so exempting them read as faithful to the principle. Measured:
+  // disagreements went **44 → 66**, and the new ones were LOSSES — the agreement battery's 'tempo
+  // work in race week' mutation plants `label: 'Threshold tempo'` on a donor easy session, and when
+  // that donor was shakeout-shaped the exemption swallowed planted prohibited work the old label arm
+  // caught. 🔑 **The permission is already satisfied by the POPULATION, not by an exemption**: a real
+  // shakeout is `type: 'easy'` and this predicate only inspects `type: 'quality'`, so no shakeout can
+  // reach the test and the only thing an exemption could ever match is a session mislabelled as both.
+  // Reasoning from the principle's words gave the wrong code; the measurement gave the right one.
+  //
+  // ⚠️ SCOPE: `type: 'quality'` only, as the old arm had it. §26's text also bans a race-week LONG
+  // RUN and that arm has never existed in either checker — filed as `RACE-WEEK-LONG-RUN-GAP-01`
+  // rather than added here, because widening a rule is a different change from fixing its detection.
+  'INV-PLAN-RACE-WEEK-SHARPENING': plan =>
+    plan.weeks.filter(w => w.type === 'race').flatMap(w =>
+      running(w).filter(({ session: s }) => s.type === 'quality').flatMap(({ day, session: s }) => {
+        const stim = classifyStimulus(s)
+        return stim === 'race_pace' || stim === 'strides' ? [] : [{
+          rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING' as RuleId, week: w.n, day,
+          detail: `race week prescribes '${stim ?? 'unclassifiable'}' work`,
+        }]
+      })),
+}
+Object.assign(PREDICATES, BATCH_41)
 /** Maintenance plans are their own population: compared in `verifierMaintenance.test.ts`. */
 export const MAINTENANCE_RULES = Object.keys(BATCH_37) as RuleId[]
 

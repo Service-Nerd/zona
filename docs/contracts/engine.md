@@ -732,20 +732,25 @@ unchanged at 9 and only the denominator moved.
 🔴 **222 → 223 on 2026-11-29, AND THIS ONE MOVED THE HELD LIST TOO, 9 → 10 — the first time it has
 GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 (`V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01`); §5's one-VO2max-per-build cap had been doctrine since
-2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so the
-verifier has no predicate for it and the cut-over gate widens by one.
-Measured 2026-11-29. **`PORTED_RULES` is 163, all `INV-`** — the 50 strength rules are named in
+2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
+verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
+(`HELD-RULE-DERIVE-01`), with no new permission.
+Measured 2026-12-04. **`PORTED_RULES` is 167, all `INV-`** — the 50 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"213 of 223 ported"* is a SUM OVER BOTH MODULES** (163 + 50), and the 10 held rules are
-`173 − 163`, not `223 − 213` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 223
-denominator gives **60 held**, which is wrong, and `heldRules.test.ts` derives the real list as
+*"217 of 223 ported"* is a SUM OVER BOTH MODULES** (167 + 50), and the 6 held rules are
+`173 − 167`, not `223 − 217` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 223
+denominator gives **56 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
 the held list once their stated reason was re-derived — both "planner" helpers are `invariants.ts`'s
 own locals. Batch 40: §28's `STRIDES-PRESENT`, `STRIDES-NO-CARRIER` and `BEGINNER-NEUROMUSCULAR`,
 unblocked by a founder decision allowing two CLASSIFIERS from `neuromuscular.ts` by name — the same
-class as `hasInjuryKeyword`, already allowed. **Keep this ledger current with the paragraph above:
-code review found it stopped at 159 while the text published 162.** ⚠️ **This section published 157 and 14 while ADR-027 said 159 and 12 for part of that
+class as `hasInjuryKeyword`, already allowed. ⏱ **162 → 167 on 2026-12-04** (`HELD-RULE-DERIVE-01`, batch 41):
+`BUILD-ONE-VO2MAX`, `RACE-SPECIFIC-LONG-RUN`, `RACE-WEEK-SHARPENING` and `INJURY-NO-HILLS`, the last on a name
+granted 2026-11-25 and never used. 🔴 **AND THAT IS TWICE THIS LEDGER HAS LAGGED THE PARAGRAPH ABOVE IT:**
+code review found it at 159 against a published 162, then at 162 against a published 167. **Nothing pins the two
+to each other** — `engineContractV2.test.ts` pins the paragraph's figure to `PORTED_RULES`, and this line is
+prose beside it. Keep it current by hand or gate it. ⚠️ **This section published 157 and 14 while ADR-027 said 159 and 12 for part of that
 commit**, which is the two-registers-with-a-human-between shape; `engineContractV2.test.ts` pins
 these figures so the two cannot drift again.
 
@@ -2567,8 +2572,23 @@ place of `validatePlan`.
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **163 of 173 `INV-` rules have a predicate; 10 are HELD** and the old checker keeps judging them, so **the
-cut-over gate is the verifier PLUS those 10** until B4 gives each an independent derivation. The 10 are named
+📐 **167 of 173 `INV-` rules have a predicate; 6 are HELD** and the old checker keeps judging them, so **the
+cut-over gate is the verifier PLUS those 6** until B4 gives each an independent derivation.
+
+✅ **10 → 6 ON 2026-12-04 (`HELD-RULE-DERIVE-01`), AND NOT ONE OF THE FOUR NEEDED A PERMISSION.** Five of the
+ten carried **no recorded reason at all**, so the list was re-derived mechanically: each rule's real dependency
+set out of `lib/plan/invariants.ts`, against what `verifyPlan.ts` already imports. Three needed **nothing** new;
+`INJURY-NO-HILLS` needed only the name the founder granted on 2026-11-25 and which ADR-027 itself recorded as
+unused. 🔴 **ADR-027 said six of them were "genuinely structural"; the answer is one** — `STAGED-DOOR-RATIO`,
+which regenerates the block via `raceBlockVerdict` and is therefore the producer checking itself. That sentence
+was written when the list stood at 12. ⚠️ **Fifth time re-deriving has shrunk this list.** `RACE-WEEK-SHARPENING`
+was additionally **rewritten structurally** and carries a declared `stricter` divergence: its old arm matches
+`session.label` against seven words, and measured per row, 12 of 31 catalogue rows are banned by the new arm and
+permitted by the old, 0 the reverse — six of the 12 being `threshold`/`vo2max` category work. ⚠ **That said
+FOUR until code review re-counted it**: the filter was over the names expected, so two VO2max rows called
+"Thirty-thirty" and "Rolling reps" escaped the measurement of the defect they are.
+
+The 6 are named
 in ADR-027 § Build status and that paragraph is held to the derived list by `heldRules.test.ts` — it is the
 one document a founder decision is read from, and it was hand-written beside a derivable set.
 ⚠️ **On 2026-11-29 it GREW for the first time** — §5 Am. 3's `BUILD-ONE-VO2MAX` shipped unported, and

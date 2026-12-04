@@ -45,13 +45,20 @@ const ALLOWED_NAMES: Record<string, string[]> = {
   // where a second copy is an opportunity to disagree about a fact rather than a check on a
   // decision. ⚠️ The module's PLACEMENT and PRESCRIPTION functions stay out of reach, which is why
   // this is a named allowance and not the module.
-  // ⚠️ THE GRANT AS USED IS NOT THE GRANT AS ASKED FOR, and that is recorded rather than quietly
+  // ⚠️ THE GRANT AS USED WAS NOT THE GRANT AS ASKED FOR, and it was recorded rather than quietly
   // matched: the founder allowed `strideCarrierDay` and `hasHillRestrictingInjury`, and §28 turned
-  // out to need `strideCarrierDay` and `isDayAfterLongRun` instead. `hasHillRestrictingInjury` is
-  // NOT listed, because its only consumer (`INJURY-NO-HILLS`) is still held — an allowed name with
-  // no call site is a permission nobody checked. `isDayAfterLongRun` is the same class (arithmetic
-  // over the day order) and its own docstring forbids re-deriving it.
-  '@/lib/plan/neuromuscular': ['strideCarrierDay', 'isDayAfterLongRun'],
+  // out to need `strideCarrierDay` and `isDayAfterLongRun` instead. `isDayAfterLongRun` is the same
+  // class (arithmetic over the day order) and its own docstring forbids re-deriving it.
+  //
+  // ✅ `hasHillRestrictingInjury` IS LISTED NOW, AND THE ENTRY IT REPLACES IS WHY THIS ARM EARNED
+  // ITS KEEP (`HELD-RULE-DERIVE-01`, 2026-12-04). This line read *"NOT listed, because its only
+  // consumer (`INJURY-NO-HILLS`) is still held — an allowed name with no call site is a permission
+  // nobody checked."* **That consumer now exists**: the held-rule list was re-derived, `INJURY-NO-
+  // HILLS` turned out to need nothing but this one already-granted name, and it is ported. So the
+  // grant is finally exercised, thirty-seven days after it was given. 🔑 **The permission was never
+  // the blocker; believing it was, was** — ADR-027 had the rule down as needing *"B18's structural
+  // rewrite"*, which the measurement contradicted.
+  '@/lib/plan/neuromuscular': ['strideCarrierDay', 'isDayAfterLongRun', 'hasHillRestrictingInjury'],
   '@/lib/coaching/zoneRules': ['zoneStringFromZoneKeys'], // the zone-string format owner (keys to "Zone 3–4")
   '@/lib/plan/goalPaceReach': ['quotesGoalPace', 'hasGoalGapSentence'], // match the plan's OWN copy (the gap sentence), not maths
   // The strength package's index, named exports only: the catalogue and config (rule data) and types, never its
