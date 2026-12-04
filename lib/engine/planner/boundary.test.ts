@@ -61,7 +61,25 @@ const ALLOWED = [
   // duplication this list exists to prevent (B4u).
   '@/lib/plan/sessionStructureV2',
   '@/lib/plan/sessionFormat',      // durationForMainSet — SESSION_FORMAT's owner; L2 config a rule references, the generationConfig class (B4t)
+  // B4v's quality-session constructors. Each is the named single owner of one question the constructor asks;
+  // a second copy beside it is the duplication this list exists to prevent. Every one's FULL import closure is
+  // clean of the old engine (the transitive arm below). ⚠️ B4v was committed red here: its suite ran while
+  // `paceString.ts` was untracked, and git-derived populations do not see untracked files.
+  '@/lib/format',                  // ADR-015's display-format owner (formatDuration / formatPaceRange)
+  '@/lib/plan/hrBand',             // which HR band a session is in, single owner
+  '@/lib/plan/anchorBand',         // ADR-026's pace-anchor → HR band, single owner
+  '@/lib/plan/resolveMainSet',     // ADR-019's shape + runner → concrete set, single owner (SC-08b)
+  '@/lib/plan/qualityHeaderPace',  // §120/§85/§19's header pace, single owner
+  '@/lib/plan/fitnessAnchorMap',   // the anchors that move with fitness, single owner
+  // B4w's pace/level helpers.
+  '@/lib/plan/vdot',               // the Daniels VDOT model: algorithm formulas, not coaching choices (CLAUDE.md § exempt)
+  '@/lib/plan/aerobicEstimate',    // racePaceMinPerKm — repointed off a `ruleEngine` re-export in B4w so its closure is clean
 ] as const
+
+/** L3 modules with no imports at all, each a pure leaf. */
+const IMPORT_FREE_LEAVES = new Set([
+  'lib/engine/planner/paceString.ts', // `paceStrToMins`: a regex and two parseInts (B4v)
+])
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {
   // ⚠️ FROM GIT, NOT `readdirSync`. A directory listing includes untracked scratch files: code
@@ -81,6 +99,10 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
     for (const m of modules) {
       const src = readFileSync(join(process.cwd(), m), 'utf8')
       const imports = Array.from(src.matchAll(/^\s*import[^;]*?from\s+'([^']+)'/gm)).map(x => x[1])
+      // A LEAF with no imports at all is legitimate, and is named here so the anti-vacuity arm still binds every
+      // other module. ⚠️ Found because B4v's suite ran while `paceString.ts` was untracked, so this git-derived
+      // population did not contain it; the commit that added it was red here and nothing ran it.
+      if (IMPORT_FREE_LEAVES.has(m)) { expect(imports, `${m} is declared import-free and now imports`).toEqual([]); continue }
       expect(imports.length, `${m}: no imports read — this file would pass vacuously`).toBeGreaterThan(0)
       for (const raw of imports) {
         // 🔴 A RELATIVE IMPORT USED TO EVADE THIS ARM ENTIRELY (code review, B4i). The test matched
@@ -105,6 +127,41 @@ describe('ARCH-ENG-001 — L3 depends downward only', () => {
       }
     }
     expect(offenders, 'an L3 module reached back into the old engine').toEqual([])
+  })
+
+  // 🔴 THE ARM ABOVE READS DIRECT IMPORTS ONLY, so an allowed module that itself imports the old engine passed
+  // it. Not hypothetical: `aerobicEstimate.ts` took `velocityAtFraction` through `ruleEngine.ts`'s re-export
+  // until B4w, so an L3 module importing it reached the old planner one hop removed, green. This walks the
+  // whole closure of every ALLOWED module (B4w).
+  it('🔴 no ALLOWED module reaches the old engine transitively', () => {
+    const resolveSpec = (from: string, spec: string): string | null => {
+      const base = spec.startsWith('@/') ? join(process.cwd(), spec.slice(2))
+        : spec.startsWith('.') ? resolve(dirname(from), spec) : null
+      if (!base) return null
+      for (const c of [base + '.ts', base + '.tsx', join(base, 'index.ts')]) {
+        try { readFileSync(c); return c } catch { /* next */ }
+      }
+      return null
+    }
+    const reaches: string[] = []
+    for (const a of ALLOWED) {
+      const seen = new Set<string>()
+      const stack = [join(process.cwd(), a.replace('@/', '') + '.ts')]
+      while (stack.length) {
+        const f = stack.pop()!
+        if (seen.has(f)) continue
+        seen.add(f)
+        const src = readFileSync(f, 'utf8')
+        for (const x of Array.from(src.matchAll(/^\s*(?:import|export)[^;]*?from\s+'([^']+)'/gm))) {
+          const r = resolveSpec(f, x[1])
+          if (!r) continue
+          if (/lib\/plan\/(ruleEngine|invariants)\.ts$/.test(r)) reaches.push(`${a} → … → ${f.slice(process.cwd().length + 1)} → ${x[1]}`)
+          else stack.push(r)
+        }
+      }
+      expect(seen.size, `${a}: closure read nothing — the walk would pass vacuously`).toBeGreaterThan(0)
+    }
+    expect(reaches, 'an allowed module reaches the old engine through its own imports').toEqual([])
   })
 
   it('every allowed path still exists, so the list cannot rot into permissiveness', () => {

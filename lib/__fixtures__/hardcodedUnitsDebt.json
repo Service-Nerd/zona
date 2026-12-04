@@ -154,7 +154,7 @@
    "code": "resolution:     `Incremented long run by ${incrementKm} km on weeks ${incrementedWeeks.join(', ')} (capped at race × ${raceDistanceKm <= 21 ? GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_SHORT : GENERATION_CONFIG.LR_RACE_DISTANCE_MULT_LONG}).`,"
   },
   {
-   "file": "lib/plan/ruleEngine.ts",
+   "file": "lib/engine/planner/paceLevel.ts",
    "code": "return `${formatPace(paceMinPerKm)} /km`"
   },
   {

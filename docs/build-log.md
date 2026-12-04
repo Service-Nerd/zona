@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `ADR027-B4W-PACE-LEVEL`: a move that exposed a hole in the gate guarding moves
+
+**Dev.** The pace and level helpers (VDOT, levels, fallback paces, injury reads) moved out of `ruleEngine.ts` into the
+planner, and 6,210 test plans came out identical. One helper had a hidden `new Date()` default, which the engine is
+not allowed to read, so the default stayed behind in the old file and the engine version takes the date as an argument.
+
+**Product.** Nothing a runner sees. The old file is 5,094 lines.
+
+**The honest bit.** The previous brick went in red: its boundary test reads the file list from git, and the new file
+was not tracked yet when I ran it. Fixing that showed the test only looked one import deep. A helper it allowed was
+quietly importing the old engine through a re-export, and had been since an earlier brick, while the test stayed green.
+It now walks every allowed module's whole import tree, and I proved it goes red by putting the old import back.
+
 ## 2026-12-04 — `ADR027-B4V-QUALITY-SESSION`: the biggest straight move left, and the plans did not change by a byte
 
 **Dev.** The quality-session builders were 1,350 lines of `ruleEngine.ts` that were already separate functions, so

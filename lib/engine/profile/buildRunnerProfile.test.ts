@@ -298,9 +298,13 @@ describe('ADR027-B2-PROFILE (d) — L1 is pure', () => {
 
   it('the closure is real (it reaches the owners it delegates to)', () => {
     expect(closure).toEqual(expect.arrayContaining([
-      'lib/plan/ruleEngine.ts', 'lib/plan/startVolume.ts', 'lib/plan/fitnessAssessment.ts', 'lib/format.ts', 'lib/engine/profile/validity.ts',
+      'lib/engine/planner/paceLevel.ts', 'lib/plan/startVolume.ts', 'lib/plan/fitnessAssessment.ts', 'lib/format.ts', 'lib/engine/profile/validity.ts',
     ]))
-    expect(closure.length).toBeGreaterThan(30)
+    expect(closure.length, "anti-vacuity: 27 measured at B4w, when L1 stopped pulling in the whole of ruleEngine.ts").toBeGreaterThan(20)
+  })
+
+  it('L1 no longer reaches the old planner (B4w: vdotFor / derivedLevelsFor / buildFallbackPace come from L3)', () => {
+    expect(closure.filter(f => /lib\/plan\/(ruleEngine|invariants)\.ts$/.test(f))).toEqual([])
   })
 
   it('the matcher fires on a real import and ignores prose', () => {

@@ -11,7 +11,7 @@
 // GENERATION_CONFIG like the other VDOT coefficients (CLAUDE.md § Configuration
 // Singularity → Exempt).
 
-import { velocityAtFraction } from './ruleEngine'
+import { velocityAtFraction } from './paceBands'
 
 // Jack Daniels race VDOT utilisation fractions (mirrors /api/race-times).
 const RACE_FRACTIONS: { label: string; distanceKm: number; fraction: number }[] = [

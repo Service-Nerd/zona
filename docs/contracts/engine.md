@@ -2201,6 +2201,23 @@ share one parser rather than the planner importing `ruleEngine.ts` (ARCH-ENG-001
 Pure, no clock, no I/O. Callers: `buildRulePlanOnce` and `buildWeekSessions` pass `makeQualitySession` to
 `placeQuality` as a callback, unchanged.
 
+### L3: the pace and level helpers (B4w, `ADR027-B4W-PACE-LEVEL`)
+
+`lib/engine/planner/paceLevel.ts`: the runner's VDOT and levels (`calcVDOTFromBenchmark`, `applyVdotDiscount`,
+`vdotFor`, `derivedLevelsFor`), the fallback pace guide (`buildFallbackPace`, `PACE_GUIDE`, `CV_PACE_RATIO_OF_T`),
+the injury and returning-runner reads (`applyInjuryAdjustments`, `hasVolumeCappedInjury`, `isReturningRunner`,
+`blockedDays`), the goal and race pace strings (`calcGoalPace`, `currentRacePaceStr`, `kmPaceString`) and §98's
+yield copy (`INTENSITY_YIELD_NOTE`, `INTENSITY_YIELD_WEEK_THEME`). **Moved out of `ruleEngine.ts` unchanged**;
+`verify:parity`: **6,210 cases, byte-for-byte identical.** A private `hasInjury` that nothing called was deleted.
+
+⚠️ **`vdotFor` and `derivedLevelsFor` take `now` as a REQUIRED argument here.** `lib/engine` reads no clock
+(ARCH-ENG-005), and before the move `vdotFor` defaulted `now` to the wall clock. The default now lives in
+`ruleEngine.ts`'s re-export (one `wallClock()` read, two users), so every existing caller is unchanged and the
+staleness ramp still measures real time (§10). L1's `buildRunnerProfile` imports the engine versions directly and
+always passes its own `as_of` instant.
+
+Pure, no clock, no I/O. Callers: `ruleEngine.ts` (re-exported for every existing importer) and `buildRunnerProfile`.
+
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 
 `lib/engine/explain/noteSources.ts` — **L4's register, not L4's layer.** ARCH-ENG-009 says notes are
