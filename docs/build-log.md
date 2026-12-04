@@ -6,6 +6,81 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-BASEURL-OUT — the cheapest flip in the cohort looked like the most expensive one
+
+**2026-12-04**
+
+### Dev
+
+The cohort script told me the next brick was `lib/coaching/autoAnalyse` — the only one-ruling-away
+blocker shared by two routes. The module is 498 lines and reads three tables, so I went in expecting
+to split it the way `weeklyActualLoad` was split that morning.
+
+Both routes import **one symbol** from it. `getInternalBaseUrl` — fourteen lines reading
+`process.env` and returning the app's own hostname. Not coaching, not a table, not a decision the
+engine makes. It was inside the engine boundary because `ENGINE_DIRS` is three directory names and
+that is the file it happened to live in.
+
+So the planning rule I had written the day before needs one more clause. *Cheapest-route-first*
+is right, and **cheapest is measured in symbols, not in module size**. A per-module blocker count
+cannot tell a one-symbol dependency from a whole-module one, which means the cohort list is ordered
+by a number that does not predict the work at all. I will read the symbols next time before I size
+anything.
+
+### Product
+
+Two routes stopped being engine consumers, and neither of them changed. `push/send-weekly-report`
+and `strava/link-activity` now import **no engine module at all** — not even the index, which is a
+third shape of progress worth keeping apart from the first two. `generate-plan` and `adjust-plan`
+reached zero deep imports while still going through the door, because they use the engine. These
+two reached zero because they never needed it.
+
+The engine did not get smaller. The rulings count did not move — `autoAnalyse` is still
+`health/ingest`'s blocker, and its three table reads are exactly where they were.
+
+### AI-building
+
+Nothing AI-facing in this one.
+
+### The honest bit
+
+**The reuse check found a false sentence in the module I was composing.** `siteMeta.ts` opens with
+*"one owner for the site's own URL"* and closes its argument with *"now stated once."* The
+expression it consolidated was hand-written in **twenty more files, nineteen after this brick** — and `app/pricing/page.tsx`
+imports `pageMetadata` from that owner at line 32 and declares its own `APP_URL` at line 38.
+`SITE-META-01` consolidated the metadata **object** and left the URL **expression** copied in the
+very files it converted. Both halves read as finished.
+
+What makes it the familiar shape rather than a one-off: `metadataIntegrity.test.ts` has an arm
+called *"builds every public page through the single owner"*, it is green, and its population is the
+metadata object. **No arm reads the URL expression at all.** The docblock's strongest sentence was
+the one nothing checked. Filed `SITE-URL-COPIES-01`, corrected the claim in place, and fixed the one
+copy this brick touched by composing the owner instead of repeating it — which closed an
+empty-string hole (`??` cannot see `''`, so the old body returned an empty base and the hop fetched
+a relative URL server-side) and a trailing-slash hole. Both latent: the variable is deliberately
+unset, so `??` fired correctly in production. The exposure is the day CLAUDE.md's own *"if you ever
+re-add it"* arrives.
+
+**The review then found three more false sentences of mine and one hollow gate.** The worst of the
+sentences was in the correction itself: the docblock said *twenty* non-owner copies while its own
+enumeration, in the same sentence, summed to *nineteen* — and nineteen is right, because twenty was
+true until this brick removed one. ⚠️ **And the count needs comments stripped or it reads twenty
+again**, since the replacement module quotes the variable in prose while reading it nowhere. That is
+`HOOK-RGBA-COMMENTS-01` inside the measurement of its own replacement, which is a sharper version of
+the thing I came here to fix.
+
+The hollow gate is the one to keep: my new boundary arm read **raw** source for its three string
+assertions, twenty lines below the reader in the same file that strips comments for exactly this
+reason. Wrong both ways — a comment naming the old engine path would fail it on correct code, and a
+comment naming the new owner would satisfy it after the real import was deleted. Fixed with the
+shared stripper and a quote-agnostic regex, and falsified three ways rather than one.
+
+**And I read an exit code wrong again.** `npm run backlog:verify` piped through `grep` reported 0
+while the script exited 1 — second discarded exit code in two sessions. The arm was right: the new
+item names `lib/internalBaseUrl.ts`, the gate's population is `git ls-files`, and the file was
+unstaged. *Stage before you verify*, third instance, and this time the gate caught it rather than a
+reviewer.
+
 ## ADR027-B7-LEDGER-OUT — the second route behind the door, and a published number that did not survive being re-derived
 
 2026-12-04. `lib/coaching/adjustmentLedger.ts` → `lib/supabase/`. `adjust-plan` now reaches the

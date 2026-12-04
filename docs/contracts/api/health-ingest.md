@@ -145,3 +145,24 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+### ADR027-B7-BASEURL-OUT (2026-12-04) — the server→server base left the engine
+
+`getInternalBaseUrl()` moved from `lib/coaching/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
+No behavioural change to the value, and two repairs it inherits by composing
+`lib/marketing/siteMeta.ts` instead of repeating its env read: an **empty**
+`NEXT_PUBLIC_APP_URL` is now treated as absent (a bare `??` returned `''`, and the hop then fetched
+a relative URL server-side) and a **trailing slash** is stripped. Both were latent — the variable
+is deliberately unset (GTM-SITE-01) — and both are pinned in `lib/internalBaseUrl.test.ts`,
+falsified against the previous body.
+
+🔑 **Why it moved:** `ENGINE_DIRS` is `lib/plan`, `lib/coaching`, `lib/engine`, so a
+fourteen-line read of `process.env` counted as engine consumer surface and would have become public
+API when the engine extracts. An app's own hostname is not the engine's business — the same
+judgement as `fetchWeeklyLoad` (the read is the caller's), the tier gates (ADR-003 puts the decision
+at the route boundary) and the ledger adapter (a schema concern).
+
+⚠️ **This route is NOT clear of the engine.** It still imports `autoMatchAndAnalyse` and
+`noteRunUnmatched` from `lib/coaching/autoAnalyse.ts`, plus `lib/coaching/lateArrivalGate`, so it
+keeps 2 deep engine modules. Only the base URL left. The three table reads inside `autoAnalyse`
+remain and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks them.

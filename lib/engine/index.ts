@@ -128,7 +128,7 @@ export type {
 // the same day: `audit-docs.sh` holds *touch a route, touch its contract* with no exemption, so
 // repointing 7 routes that CANNOT yet flip would oblige 7 contract notes for no boundary gain, and
 // then another 7 when they do flip. **A route gets touched once — when its whole set is covered.**
-// 📐 **30 `app/api` files import the engine deeply and 12 are exactly one ruling away** — read it
+// 📐 **28 `app/api` files import the engine deeply and 10 are exactly one ruling away** — read it
 // from `npm run engine:step4`, never from here. ⚠️ This line published **10** on 2026-12-03 and
 // again on 2026-12-04 and that figure does not reproduce (13 at both those states, by two agreeing
 // derivations), which is why the measurement is a committed script now. This export was a step

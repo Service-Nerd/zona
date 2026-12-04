@@ -26,6 +26,16 @@ There are **three** paths to a no-app / on-open link, and they must be separated
    non-canonical host. **Fixed here** (`?? (VERCEL ? 'https://www.zonna.run' : localhost)`),
    guarded by `autoAnalyseBaseUrl.test.ts`. NB this breaks *analysis*, not the *link* —
    the link is a direct DB write in `claimAutoLink`, independent of this URL.
+   ⚠️ **Both paths above are where they were on 2026-09-13 and are no longer current.**
+   `ADR027-B7-BASEURL-OUT` (2026-12-04) moved the helper to **`lib/internalBaseUrl.ts`**
+   and its suite to **`lib/internalBaseUrl.test.ts`** — a server→server base is
+   infrastructure, and `lib/coaching/` is inside ADR-027's engine boundary. The body also
+   stopped repeating `lib/marketing/siteMeta.ts`'s env read and now composes it, so an
+   EMPTY `NEXT_PUBLIC_APP_URL` is treated as absent rather than returned (`??` cannot see
+   `''`) and a trailing slash is stripped. The dated account above stands as written;
+   this note exists because a citation to a path nothing resolves is a dead end, and
+   `backlog:verify` § 1b scans `docs/contracts` only — `docs/incidents` is outside every
+   gate, which is how this was found by review rather than by a script.
 
 2. **Strava webhook delivery** (external state, not in the repo). The link not happening
    at all points here: if the webhook POST reached us, the upsert + `claimAutoLink` would

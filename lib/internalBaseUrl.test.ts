@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { getInternalBaseUrl } from './autoAnalyse'
+import { getInternalBaseUrl } from './internalBaseUrl'
 
 // STRAVA-WEBHOOK-ANALYSE-01 — getInternalBaseUrl is the server→server base for
 // the Strava-webhook and HealthKit-ingest calls to /api/analyse-run. GTM-SITE-01
@@ -41,5 +41,34 @@ describe('getInternalBaseUrl', () => {
   it('falls back to localhost only in local dev (no Vercel env)', () => {
     clear()
     expect(getInternalBaseUrl()).toBe('http://localhost:3000')
+  })
+  // ── ADR027-B7-BASEURL-OUT: the two holes composing `siteMeta` closes ──────────────
+  //
+  // Both were latent rather than live, because `NEXT_PUBLIC_APP_URL` is deliberately
+  // unset (GTM-SITE-01) so the old bare `??` fired correctly in production. They are
+  // pinned because CLAUDE.md contemplates re-adding the variable in as many words, and
+  // on that day the twelve metadata surfaces would have been right and this one wrong.
+
+  it('🔴 treats an EMPTY site URL as absent — `??` cannot see one, and `new URL(\'\')` throws', () => {
+    clear()
+    process.env.VERCEL = '1'
+    process.env.NEXT_PUBLIC_APP_URL = ''
+    // The old body returned '' here, so the hop fetched a relative URL server-side.
+    expect(getInternalBaseUrl()).toBe('https://www.zonna.run')
+  })
+
+  it('🔴 strips a trailing slash, so the hop cannot build a double-slashed path', () => {
+    clear()
+    process.env.NEXT_PUBLIC_APP_URL = 'https://staging.example.com/'
+    expect(getInternalBaseUrl()).toBe('https://staging.example.com')
+    expect(`${getInternalBaseUrl()}/api/analyse-run`).toBe('https://staging.example.com/api/analyse-run')
+  })
+
+  it('🥇 trims, which only the SITE-META-01 owner does — so this composes it rather than copying it', () => {
+    // A behavioural proof of composition, not a source grep: a source assertion passes
+    // on a comment, and this file's docblock quotes the old body verbatim.
+    clear()
+    process.env.NEXT_PUBLIC_APP_URL = '  https://staging.example.com  '
+    expect(getInternalBaseUrl()).toBe('https://staging.example.com')
   })
 })

@@ -1,5 +1,5 @@
 import { AI_LIMITS } from '@/lib/ai/limits'
-import { getInternalBaseUrl } from '@/lib/coaching/autoAnalyse'
+import { getInternalBaseUrl } from '@/lib/internalBaseUrl'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'

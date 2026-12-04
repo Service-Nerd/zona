@@ -19,8 +19,10 @@ vi.mock('@/lib/supabase/getUserFromRequest', () => ({ getUserFromRequest: async 
 vi.mock('@/lib/trial', () => ({ getUserTier: async () => 'paid' }))
 vi.mock('@/lib/ops/recordOpsEvent', () => ({ recordOpsEvent: async (kind: string, detail: Record<string, unknown>) => { S.ops.push({ kind, detail }) } }))
 vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => { S.waits.push(p) } }))
+// ADR027-B7-BASEURL-OUT moved the server→server base out of the engine, so the base and
+// the analysis are two mocks now. Both routes under test here import only the base.
+vi.mock('@/lib/internalBaseUrl', () => ({ getInternalBaseUrl: () => 'https://internal.test' }))
 vi.mock('@/lib/coaching/autoAnalyse', () => ({
-  getInternalBaseUrl: () => 'https://internal.test',
   autoMatchAndAnalyse: async () => undefined,
   noteRunUnmatched: async () => undefined,
 }))

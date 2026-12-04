@@ -63,3 +63,25 @@ damage from one bad hop; it does not fix the shape.** The total is `subscription
 a typical 5 s that is already ~155 s of a 300 s ceiling, and **at roughly 60 subscribers the cron
 exceeds its ceiling on typical latencies alone.** Batching or a fan-out is a separate decision,
 with that number attached rather than arriving as a surprise at 60 installs.
+
+### ADR027-B7-BASEURL-OUT (2026-12-04) — the server→server base left the engine
+
+`getInternalBaseUrl()` moved from `lib/coaching/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
+No behavioural change to the value, and two repairs it inherits by composing
+`lib/marketing/siteMeta.ts` instead of repeating its env read: an **empty**
+`NEXT_PUBLIC_APP_URL` is now treated as absent (a bare `??` returned `''`, and the hop then fetched
+a relative URL server-side) and a **trailing slash** is stripped. Both were latent — the variable
+is deliberately unset (GTM-SITE-01) — and both are pinned in `lib/internalBaseUrl.test.ts`,
+falsified against the previous body.
+
+🔑 **Why it moved:** `ENGINE_DIRS` is `lib/plan`, `lib/coaching`, `lib/engine`, so a
+fourteen-line read of `process.env` counted as engine consumer surface and would have become public
+API when the engine extracts. An app's own hostname is not the engine's business — the same
+judgement as `fetchWeeklyLoad` (the read is the caller's), the tier gates (ADR-003 puts the decision
+at the route boundary) and the ledger adapter (a schema concern).
+
+📐 **This route now imports NO engine module at all — not even the index.** It was counted as
+an engine consumer for one symbol it took from a coaching file. Gated by
+`lib/plan/engineContract.test.ts` · *“two routes left the engine's surface WITHOUT a door”*, which
+also asserts the positive form, because a route that simply stopped calling the base would score
+zero too.

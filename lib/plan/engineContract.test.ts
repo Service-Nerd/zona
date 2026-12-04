@@ -4,6 +4,7 @@ import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal, DESIGNED_REFUSAL_ERROR_NAMES } from './designedRefusal'
 import { runEngine } from './engine'
 import { runAdjustmentEngine } from '@/lib/coaching/adjustmentEngine'
+import { stripTsComments } from '@/lib/ops/stripTsComments'
 
 /**
  * ENGINE-CONTRACT-01 — `docs/contracts/engine.md` must still describe the engine.
@@ -384,6 +385,57 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
                           '@/lib/plan/weekResolution']) {
       expect(adjustSrc, `a direct import of ${bypass} bypasses the index B7 step 2 built`)
         .not.toContain(`from '${bypass}'`)
+    }
+  })
+
+  it('🥇 two routes left the engine\'s surface WITHOUT a door — they never needed one', () => {
+    /**
+     * 🥇 **ADR027-B7-BASEURL-OUT, and this is a THIRD shape of progress, not a third flip.**
+     * `generate-plan` and `adjust-plan` reached zero DEEP imports while still importing the index,
+     * because they genuinely use the engine. These two reached zero by importing **nothing at
+     * all**: each took exactly one symbol, `getInternalBaseUrl`, from `lib/coaching/autoAnalyse.ts`
+     * — a fourteen-line read of `process.env` returning the app's own hostname, which is
+     * infrastructure and was inside `ENGINE_DIRS` purely because of the file it sat in.
+     *
+     * 🔑 **SO THE COHORT SCRIPT WAS RIGHT ABOUT THE BLOCKER AND WRONG ABOUT THE WORK.**
+     * `npm run engine:step4` named `lib/coaching/autoAnalyse` as the only one-away blocker shared
+     * by two routes, and the module is 498 lines reading three tables. The brick that cleared it
+     * moved fourteen of those lines. **Measure the SYMBOLS a route takes, not the size of the
+     * module it takes them from** — a one-symbol dependency on a large module is the cheapest
+     * flip there is, and the per-module count cannot see the difference.
+     *
+     * ⚠️ WHAT THIS DOES NOT CLAIM. The three table reads inside `autoAnalyse` are
+     * untouched and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks them; `health/ingest` still
+     * imports the module for `autoMatchAndAnalyse` and `noteRunUnmatched`. Nothing here says the
+     * engine got smaller — it says two routes stopped being counted as its consumers, correctly.
+     */
+    for (const route of ['app/api/push/send-weekly-report/route.ts',
+                         'app/api/strava/link-activity/route.ts']) {
+      const mods = engineModules(route)
+      expect(
+        mods.size,
+        `${route} imports ${mods.size} engine module(s), barrel included, and should import NONE. ` +
+        `Found: ${Array.from(mods).sort().join(', ')}`,
+      ).toBe(0)
+
+      // ⚠️ A ZERO ON ITS OWN IS NOT A CHECK — a route that stopped calling the base at all
+      // would also score zero. The positive form names where the symbol must now come from, so
+      // deleting the call, or moving the owner back inside the engine, both go red.
+      // ⚠️ STRIPPED, AND QUOTE-AGNOSTIC, BECAUSE A RAW `toContain` IS WRONG IN BOTH
+      // DIRECTIONS — `HOOK-RGBA-COMMENTS-01`, found by code review in the arm below the
+      // reader that already strips for this exact reason. A comment naming the old engine
+      // path fails the negative arms on correct code, and a comment naming the new one
+      // satisfies the positive arm after the real import is deleted.
+      const src = stripTsComments(readFileSync(route, 'utf8'))
+      const imports = (m: string) => new RegExp(`from\\s*['"]${m.replace(/\//g, '\\/')}['"]`).test(src)
+
+      expect(imports('@/lib/internalBaseUrl'),
+        `${route} must take the server→server base from its owner outside the engine`).toBe(true)
+      expect(imports('@/lib/coaching/autoAnalyse'),
+        `${route} still names the engine path the base moved OUT of`).toBe(false)
+      // And it must not reach the index either: these routes need no engine API.
+      expect(imports('@/lib/engine'),
+        `${route} imports the engine index, which it has no use for`).toBe(false)
     }
   })
 

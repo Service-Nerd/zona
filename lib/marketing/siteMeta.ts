@@ -18,9 +18,50 @@ import { BRAND } from '@/lib/brand'
  * ⚠️ `??` DOES NOT CATCH AN EMPTY STRING, and `new URL('')` throws at build
  * time. An env var set to '' is worse than absent, so it is treated as absent
  * here rather than trusted through a `??` that cannot see it.
+ *
+ * 🔴 AND THE CLAIM ABOVE IS NOT TRUE OF THE WHOLE TREE, measured 2026-12-04:
+ * the expression is still written out by hand in NINETEEN non-owner files — nine
+ * marketing pages, four marketing components, three email modules, two
+ * marketing libs and `api/checkout`. (It was twenty; `ADR027-B7-BASEURL-OUT` paid
+ * the engine's copy.) ⚠️ COUNT IT WITH COMMENTS STRIPPED: `lib/internalBaseUrl.ts`
+ * quotes the variable in prose, so a raw grep answers 20 and the code answers 19
+ * — `HOOK-RGBA-COMMENTS-01`, in the measurement of its own replacement.
+ * `app/pricing/page.tsx` imports
+ * `pageMetadata` from here and declares its own `APP_URL` six lines later.
+ * `metadataIntegrity.test.ts` gates the metadata OBJECT through this owner and
+ * has no arm on the URL expression, so the claim was never checked.
+ * `SITE-URL-COPIES-01` tracks it. What this file owns today is the metadata
+ * object and the two resolvers below; it does not yet own every read.
  */
-const raw = process.env.NEXT_PUBLIC_APP_URL?.trim()
-export const SITE_URL = raw && raw.length > 0 ? raw.replace(/\/+$/, '') : 'https://www.zonna.run'
+/**
+ * The site's own URL, resolved at CALL time.
+ *
+ * `SITE_URL` below is the const every metadata surface reads, and it is what
+ * this returns at module load. The function exists because one caller needs
+ * the answer AFTER the environment is known: `getInternalBaseUrl` in
+ * `lib/internalBaseUrl.ts` is exercised against a varied `process.env`, and a
+ * module-scope const is frozen at import. Same rule, two evaluation times.
+ */
+export function resolveSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  return raw && raw.length > 0 ? raw.replace(/\/+$/, '') : 'https://www.zonna.run'
+}
+
+/**
+ * Was the site's URL set explicitly, or is it the committed default?
+ *
+ * `resolveSiteUrl()` collapses both to one string, deliberately, and one
+ * caller has to tell them apart: the server-to-server base falls back to
+ * localhost in local dev, where an absolute `www` URL would wrongly hit
+ * production. This keeps that question here, with the env read, rather than
+ * handing the variable's name back out to a second module.
+ */
+export function hasExplicitSiteUrl(): boolean {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  return !!raw && raw.length > 0
+}
+
+export const SITE_URL = resolveSiteUrl()
 
 /** Absolute URL for a site-relative path. */
 export function absolute(path: string): string {

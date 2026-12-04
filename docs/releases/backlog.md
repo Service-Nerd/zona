@@ -71,6 +71,52 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `SITE-URL-COPIES-01` — the site-URL owner's docblock says the expression is *"stated once"*; it is hand-written in twenty more files *(filed 2026-12-04, found by `ADR027-B7-BASEURL-OUT`'s reuse check)* ⚙️ **NO BOARD** (defect fix restoring documented intent + refactor; no visible delta)
+
+🔴 **`lib/marketing/siteMeta.ts` opens with *"one owner for the site's own URL"* and closes the
+argument with *"The default is still committed, still reviewable, and now stated once."* Measured
+2026-12-04, with comments stripped: `process.env.NEXT_PUBLIC_APP_URL` is read in code in **20
+non-test files**, of which **19 are not the owner** — twenty before `ADR027-B7-BASEURL-OUT` paid the
+engine's copy. ⚠️ **Strip comments or the count is 20:** `lib/internalBaseUrl.ts` quotes the
+variable in prose while reading it nowhere, which is `HOOK-RGBA-COMMENTS-01` inside the measurement
+of its own replacement. Any gate written for this item must use `scripts/lib/strip-comments.py`.
+
+| Where | Files | Shape |
+|---|---|---|
+| Marketing pages | 9 | `app/{page,about,pricing,plans,plans/[slug],charity-runners}`, `app/{layout,robots,sitemap}` — `const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.zonna.run'` |
+| Marketing components | 4 | `ArticleHub`, `ArticlePage`, `PlanPage`, `StagedPlanPage` — same line |
+| Marketing libs | 2 | `articles.ts`, `articleJsonLd.ts` — same line |
+| Email | 3 | `ctaTargets.ts`, `guideLink.ts`, `trialEmailTemplates.ts` — `const BASE_URL = …` |
+| Checkout | 1 | `app/api/checkout/route.ts` — passes the raw value |
+| ✅ Engine | ~~1~~ | `lib/coaching/autoAnalyse.ts` — **PAID by `ADR027-B7-BASEURL-OUT`**, now `lib/internalBaseUrl.ts` composing the owner |
+
+⚠️ **THE TELL IS IN ONE FILE: `app/pricing/page.tsx:32` imports `pageMetadata` from the owner and
+declares its own `APP_URL` at line 38.** `SITE-META-01` consolidated the metadata **object** and
+left the URL **expression** copied in the same files it converted. Both halves read as done.
+
+🔴 **AND THE CLAIM WAS NEVER GATED.** `lib/marketing/metadataIntegrity.test.ts` has an arm called
+*"builds every public page through the single owner"* — its population is the metadata object, and
+**no arm reads the URL expression at all.** So the docblock's strongest sentence is the one nothing
+checks. Same class as `AUDIT-CONTRACT-MENTION-01`: the gate was right about what it measured.
+
+🔻 **THE HAZARD IS LATENT, AND NAMING IT DECIDES THE PRIORITY.** Every copy currently produces the
+**same string**, because `NEXT_PUBLIC_APP_URL` is deliberately unset (GTM-SITE-01) so all 21 fall
+back to the committed default. The risk is the one CLAUDE.md already contemplates in as many words
+(*"If you ever re-add it, it must be `https://www.zonna.run`"*): on that day the owner trims, strips
+a trailing slash and treats `''` as absent, and **twenty files do none of those three**. `??` cannot
+see an empty string and `new URL('')` throws at build time — which is `GTM-SITE-01`'s own recorded
+lesson, applied to twelve surfaces and not to these.
+
+**Scope:** repoint all 19 to `SITE_URL` / `absolute()`; delete the local consts; add the arm that
+was missing — **no file outside the owner may name `NEXT_PUBLIC_APP_URL`** — and falsify it by
+re-adding one copy. Correct the docblock's claim in the same commit, or the gate and the sentence
+disagree again. ⚠️ `app/api/checkout/route.ts` passes the raw value into a provider call: read what
+it does with it before converting, rather than assuming it wants the normalised form.
+
+**Not in scope:** moving the owner out of `lib/marketing/`. The module answers a site-wide question
+from a marketing folder, which reads wrong for the email and checkout callers, but renaming it
+touches 13 importers and is a separate decision.
+
 ### 🔲 `CI-VERIFY-CHAIN-SPLIT-01` — 19 independent scripts run sequentially on one runner, so the gate's wall clock is the sum of all of them *(filed 2026-12-03)* ⚙️ **NO BOARD**
 
 `verify:ci` is a single `&&` chain of **19 npm scripts** on one `ubuntu-latest` runner:

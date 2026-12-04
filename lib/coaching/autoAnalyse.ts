@@ -474,21 +474,6 @@ export async function claimAutoLink(
   }
 }
 
-export function getInternalBaseUrl(): string {
-  // GTM-SITE-01 removed NEXT_PUBLIC_APP_URL and made the COMMITTED default
-  // `https://www.zonna.run` the single source of truth for the site's own URL
-  // across every metadata surface. This helper — the server→server base for the
-  // Strava-webhook and HealthKit-ingest calls to /api/analyse-run — was missed,
-  // and fell back to the per-deployment VERCEL_URL (which carries Vercel
-  // Deployment Protection and is not the canonical host) or localhost. That
-  // silently degraded the no-app run-analysis on both ingest paths after
-  // 2026-09-10. Aligned here with the same committed default: www in any Vercel
-  // environment, localhost only for local dev (where an absolute www URL would
-  // wrongly hit production).
-  return process.env.NEXT_PUBLIC_APP_URL
-    ?? (process.env.VERCEL ? 'https://www.zonna.run' : 'http://localhost:3000')
-}
-
 /**
  * SESSION-SLOTS-01 — the sessions an incoming run may link to, in match order: every session of every
  * day, AM before PM. On a double day a session already completed is left out, so the day's second run
