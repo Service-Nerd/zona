@@ -156,7 +156,7 @@ unchanged.**
 ## Weekly load — LOG-OFFPLAN-01 (Coaching Board 2026-09-27)
 
 The week's load figure no longer comes from a hand-rolled sum over
-`run_analysis`. `lib/coaching/weeklyActualLoad.ts → fetchWeeklyLoad()` is the
+`run_analysis`. `lib/supabase/fetchWeeklyLoad.ts → fetchWeeklyLoad()` is the
 **single owner**, and it reads the **activity log** (`strava_activities`), which
 holds every ingested run whether or not it matched a prescribed session.
 
@@ -189,6 +189,12 @@ was ruled CORRECT and is blocked on sample size. The cap still reads `linkedKm`.
 
 Enforced by `lib/coaching/offPlanLoad.test.ts` and
 `lib/coaching/weeklyActualLoad.test.ts`.
+
+⚠️ **The owner moved out of `lib/coaching/` on 2026-12-04**
+(`ENGINE-DB-REACH-WEEKLYLOAD-OUT`): the fetch is I/O, so it lives in
+`lib/supabase/`, while the pure bucketing and dedupe it feeds stay in
+`lib/coaching/weeklyActualLoad.ts` with their tests. **No behaviour changed and
+this route's import list is one path different.**
 
 ## Supabase client (2026-10-13)
 

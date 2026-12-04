@@ -10,7 +10,7 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 // `fetchWeeklyLoad` is the exception and is I/O, not engine: the FETCH is the
 // caller's, what the triggers read off the result is the engine's.
 import { runAdjustmentEngine, acceptAiSummary, changesSessions } from '@/lib/coaching/adjustmentEngine'
-import { fetchWeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
+import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 // The AI layer stays here (ADR-006): these two assemble runner-facing voice for a
 // model the engine may not call, and their failure must be silent.
 import { buildAdjustmentExplanationPrompt } from '@/lib/ai/prompts/planAdjustment'

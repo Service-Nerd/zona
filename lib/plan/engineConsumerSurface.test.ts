@@ -305,9 +305,27 @@ describe("ADR-027 B7 — the engine's consumer surface (ratchet)", () => {
     // two routes; this counts IMPORTS for the tree. Different measures of one boundary, so the two
     // must at least agree that those routes are consumers — a gap would mean one of us is wrong
     // about what the engine is.
+    /**
+     * 🔴 AND THIS ARM BROKE ON 2026-12-04 WHEN THE THING IT RECONCILES SUCCEEDED. It asserted both
+     * pinned routes have `> 0` deep imports — reasonable while B7 was in progress, and FALSE the
+     * moment a route reaches B7's exit. `ENGINE-DB-REACH-STRUCTURAL-01` took `generate-plan` to
+     * ZERO, so `deepByFile[f]` and `BASELINE.files[f]` were both `undefined` and the arm threw a
+     * TypeError rather than failing a claim.
+     *
+     * 🔑 **A reconciliation must survive the success of what it reconciles.** The real claim is
+     * that the two gates AGREE about each route, including agreeing it has none: so compare the
+     * two readings to each other, and let zero be a legitimate value on both sides.
+     */
     for (const f of ['app/api/generate-plan/route.ts', 'app/api/adjust-plan/route.ts']) {
-      expect(SURVEY.deepByFile[f], `${f} is pinned by engineContract.test.ts but absent here`).toBeGreaterThan(0)
-      expect((BASELINE.files as Record<string, number>)[f], `${f} is missing from the baseline`).toBeGreaterThan(0)
+      const live = SURVEY.deepByFile[f] ?? 0
+      const based = (BASELINE.files as Record<string, number>)[f] ?? 0
+      expect(live, `${f}: the live survey (${live}) and the baseline (${based}) disagree`).toBe(based)
+      // A route at zero must be absent from the baseline, not present with a 0 — the baseline is a
+      // register of consumers, and a 0 entry would be a consumer that is not one.
+      if (live === 0) {
+        expect(Object.prototype.hasOwnProperty.call(BASELINE.files, f),
+          `${f} has no deep imports, so it must be ABSENT from the baseline, not listed at 0`).toBe(false)
+      }
     }
   })
 

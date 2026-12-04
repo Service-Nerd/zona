@@ -6,6 +6,60 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENGINE-DB-REACH-WEEKLYLOAD-OUT — the first route behind the door, and it took no change to that route
+
+2026-12-04. `fetchWeeklyLoad` — one async Supabase read — moved out of
+`lib/coaching/weeklyActualLoad.ts` to `lib/supabase/`. The module's nine pure exports stayed, because
+`adjustmentEngine` consumes them.
+
+**The split line came from the numbers, not the name.** The fetch had four consumers; the pure half
+had twelve. `adjust-plan`'s own comment had said the boundary out loud for months — *"`fetchWeeklyLoad`
+is the exception and is I/O, not engine: the FETCH is the caller's"* — so the boundary was documented
+and the file layout disagreed with it.
+
+**Dev learning: it was `generate-plan`'s last deep engine import, so ADR-027 B7's exit condition is
+now true for the engine's flagship caller** — *"there are no direct engine imports (gated)"*. The arm
+that used to count that route's modules is the boundary gate instead.
+
+**And the shape of the ladder is the thing worth keeping.** 18 → 8 → 4 → 3 → 2 → 1 → 0, across six
+bricks. **The last three steps changed nothing in that route.** Each time, a module that was never
+engine stopped living inside the engine: L6's door to `lib/ai/`, tier policy to `lib/featureAccess.ts`,
+the activity-log read to `lib/supabase/`. The route did not get cleaner. The engine did.
+
+**It also paid a limit I had written down twenty-four hours earlier.** `ADR027-B7-ENGINE-INDEX`
+declared that the engine's API was clean while the extracted *package* would carry a Supabase reader,
+named the remedy, and pointed at an id. That register is empty now. A declared limit with a named
+remedy and an id gets paid; the dangerous kind is the one with no live example.
+
+**The prediction came out exact for the third time running** — files 259, imports 907 → 905, modules
+unchanged at 174. `weeklyActualLoad` stays a surface module because three other files still import its
+pure half, which is why the module count did not move.
+
+**The honest wrinkle, and I would have missed it without re-measuring.** Step 4's one-ruling-away
+cohort is **still ten**. `generate-plan` left it by flipping, and `adjust-plan` fell from two to one
+and took its place. So clearing a blocker both flips a route *and* promotes another into the cheapest
+group — the first evidence that cheapest-route-first compounds rather than just counts down.
+`adjust-plan` is one ruling from the door now.
+
+**Two gates broke in ways worth keeping.** The §71 register flagged the moved file as a new
+`run_analysis` reader needing a ruling; it is still plan-scoped, so the entry moved with the code.
+And **`engineConsumerSurface`'s reconcile arm threw when the thing it reconciles succeeded**: it
+asserted both pinned routes have more than zero deep imports, which was reasonable while B7 was in
+progress and false the moment a route reached B7's exit. It raised a TypeError rather than failing a
+claim. A reconciliation has to survive the success of what it reconciles.
+
+**The honest bit: the doc-and-pin-agree-while-both-stale shape, for the second time in two days, in
+the same sentence.** `docs/contracts/engine.md` said "`adjust-plan` four" and `engineContract`'s
+`toContain` pin read its number *from that sentence* — so the doc and the gate agreed with each other
+while both were wrong. The paragraph immediately below it already documents that exact lesson from
+yesterday. Reading a number out of prose means the prose is the test.
+
+**And an emptied loop, replaced rather than left.** Both routes' "must stay in the route" lists lost
+their last entries as tier policy and the activity-log read left the engine. An empty `for` over an
+empty list asserts nothing and passes. Both now assert the positive form — the route must still
+*reach* `@/lib/featureAccess` and `@/lib/supabase/fetchWeeklyLoad` — so a departure cannot quietly
+become an absence.
+
 ## ADR027-B7-READ-MODEL-API — I ruled on the most-wanted module and it unlocked nothing
 
 2026-12-03. B7 step 4 is supposed to be "turn the boundary arm on per area", and I had written it

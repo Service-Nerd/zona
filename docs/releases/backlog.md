@@ -130,48 +130,36 @@ bump can move test results, and folding it into another wave makes the cause una
 
 ---
 
-### 🔲 `ENGINE-DB-REACH-STRUCTURAL-01` — three engine modules read the database, and the purity gate could not see any of them *(filed 2026-12-01, found while designing B7 step 2's index; the gate arm shipped the same hour, the moves did not)* ⚙️ **NO BOARD**
+### 🔲 `ENGINE-DB-REACH-STRUCTURAL-01` — two engine modules still read the database *(filed 2026-12-01; **1 of 3 PAID 2026-12-04**)* ⚙️ **NO BOARD**
 
-`ENGINE-PURITY-GATE-01`'s `@supabase/` rule matches an **import of the package**. 🔴 **A module can
-read tables without one, and three do:**
+`ENGINE-PURITY-GATE-01`'s `@supabase/` rule matches an **import of the package**, and a module can
+read tables without one — the client arrives as a parameter typed `any` or structurally. Three did.
+`enginePurity.test.ts`'s behaviour arm (`.from('<literal>')`, however the client is typed) holds them
+as may-only-fall debt.
 
-| Module | How it gets a client | Tables read |
+✅ **PAID 2026-12-04 — `lib/coaching/weeklyActualLoad.ts` (3 tables)**, by the split
+`ADR027-B7-PURITY-PAID` applied to three modules: `fetchWeeklyLoad` moved to
+`lib/supabase/fetchWeeklyLoad.ts`, the **nine pure exports stayed** because `adjustmentEngine`
+consumes them. 🥇 **And it was the last deep engine import in `app/api/generate-plan`, so that route
+now reaches the engine only through `@/lib/engine` — ADR-027 B7's exit condition met for the first
+route.** It also cleared `ADR027-B7-ENGINE-INDEX`'s one declared closure limit: the engine API's
+import closure now reads **no tables at all**.
+
+🔻 **TWO REMAIN**, and they are not the same shape as the one that is paid:
+
+| Module | Tables | Shape |
 |---|---|---|
-| `lib/coaching/weeklyActualLoad.ts` | `supabase: { from: (t: string) => any }` | 3 |
-| `lib/coaching/autoAnalyse.ts` | `supabase: any` | 3 |
-| `lib/coaching/fetchRunAnalysis.ts` | `supabase: any` | 1 |
+| `lib/coaching/fetchRunAnalysis.ts` | 1 | **The clean one.** Named for the fetch; likely a whole move to `lib/supabase/`, no split needed. Check its consumers first. |
+| `lib/coaching/autoAnalyse.ts` | 3 | **514 lines.** Needs the same read-before-planning the paid one got: how much is the read and how much is analysis the engine consumes. |
 
-🔴 **SO `ADR027-B7-PURITY-PAID` EMPTIED THAT REGISTER AND I PUBLISHED *"the engine stopped reaching a
-database"* IN SIX RECORDS, AND IT WAS FALSE.** The true claim is *"no engine file imports the
-Supabase package"*. ⚠️ **And the lesson was in that brick's own record, written that morning:
-*"the type import is the TELL, not the mechanism."*** I used it to argue the register was RIGHT
-about five files whose import was type-only, and never turned it round to ask what a module with
-**no tell at all** would look like. All six records are corrected.
+⚠️ **Re-measure before picking either up.** The paid one was filed as *"a split"* and that turned out
+right, but only because the pure half had **twelve** consumers and the fetch had four — the numbers
+decided the shape, not the name. `autoAnalyse` at 514 lines may be a split, a move, or two modules.
 
-✅ **THE GATE ARM SHIPPED IMMEDIATELY, because the alternative is a note.** `enginePurity.test.ts`
-now asks the BEHAVIOUR — does the file name a table through `.from('<literal>')`, however its
-client is typed or untyped — with the three as a declared may-only-fall register, and a stale-entry
-arm beside it. **Falsified three ways, each on its own arm:** a new engine module reading a table
-with `db: any` (the real evasion) fires the offender arm naming it; a baselined count raised fires
-the stale arm; broadening the matcher to bare `.from(` fires the matcher arm. ⚠️ It strips comments,
-because a comment ABOUT a table read is prose (`HOOK-RGBA-COMMENTS-01`), and it ignores
-`Array.from` and `.from(variable)`.
-
-🔻 **WHAT IS NOT DONE: the three moves.** Each wants the read in `lib/supabase/` and the result
-passed in, which is the shape the three splits in `ADR027-B7-PURITY-PAID` already took:
-
-- **`fetchRunAnalysis`** (65 lines, one read) — a clean whole-file move.
-- **`weeklyActualLoad`** (269 lines) — a SPLIT: one `fetchWeeklyLoad` out, the load arithmetic
-  (`dedupeRuns`, `isRun`, the week mapping) stays. ⚠️ **It is also the module B7 step 2 tripped
-  over:** `fetchWeeklyLoad` is imported by BOTH converted routes, so an index that re-exported it
-  would have published a database read as engine API.
-- **`autoAnalyse`** (514 lines) — the auto-link pipeline: reads a plan, claims a link, triggers
-  analysis. Caller-side orchestration, and the largest of the three.
-
-⚠️ **AND THE REASON THEY ARE FILED RATHER THAN DONE IS SEQUENCING, STATED PLAINLY:** this was found
-mid-design of step 2, the correction and the gate are what stop the record staying false, and a
-514-line pipeline move is its own brick with its own blast radius. **The gate means the debt cannot
-grow while it waits.**
+🔑 **Why it matters beyond purity:** every one of these is a module the extracted `packages/engine`
+would carry a Supabase reader inside. `autoAnalyse` is also a single blocker for **two** `app/api`
+routes (`push/send-weekly-report`, `strava/link-activity`), so clearing it is worth two flips in
+B7 step 4's cheapest-route-first order.
 
 ### 🔲 `STRANGLER-DEST-OUT-OF-ENGINE-01` — the gate built to stop the strangler shrinking sweeps only knows ONE of its four destinations *(filed 2026-12-01, found by code review of `ADR027-B7-PRESENTATION-OUT`)* ⚙️ **NO BOARD** (tooling)
 

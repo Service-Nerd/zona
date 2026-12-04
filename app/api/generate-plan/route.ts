@@ -25,15 +25,20 @@ import { getUserTier } from '@/lib/trial'
 // still calls Anthropic; what changed is that the route no longer SEQUENCES them.
 //
 // 🔴 THIS LINE SAID "18 → 7" AND THE GATE THAT MEASURES IT SAID EIGHT. Both were
-// right about different populations: the seven listed here omit
-// `coaching/weeklyActualLoad`, which `engineContract.test.ts` counts because it is an
+// right about different populations: the seven listed here omitted
+// `coaching/weeklyActualLoad`, which `engineContract.test.ts` counted because it was then an
 // engine module the route imports. **Read the count from the gate, never from here.**
 //
-// The three that remain: this entry, `canGenerateDistance` — a COMMERCIAL gate at the auth
-// boundary (ADR-003); it answers 403, not 422, and a second consumer of a hosted engine would
-// not apply Zonna's price list — and `fetchWeeklyLoad`, the activity-log read the base-build
-// checkpoint needs. L6's entry is a fourth import and no longer a fourth ENGINE module. Collapsing those would drag the AI
-// layer and persistence inside the engine, which `ENGINE-PURITY-GATE-01` forbids.
+// ✅ AND IT IS **ZERO** SINCE 2026-12-04: this route reaches the engine ONLY through
+// `@/lib/engine`, the declared API, which is ADR-027 B7's exit condition met for one route.
+// 🔑 **The last three of the four it used to hold were never engine, and none of them moved
+// because of anything in THIS file:** L6's door went to `lib/ai/` (`ENGINE-AI-LAYER-01`),
+// `canGenerateDistance` to `lib/featureAccess.ts` (tier policy at the auth boundary, ADR-003 —
+// it answers 403, not 422, and a second consumer of a hosted engine would not apply Zonna's
+// price list), and `fetchWeeklyLoad` to `lib/supabase/` (the activity-log read the base-build
+// checkpoint needs: I/O, so the caller's). **The route still does all three things; it no longer
+// reaches into the engine to find them.** Collapsing any of them INTO the engine would drag the
+// AI layer, tier policy or persistence inside it, which `ENGINE-PURITY-GATE-01` forbids.
 // ADR-027 B7 step 2: the engine's declared API, not a file inside it. `@/lib/engine` is the
 // index; step 3's move to `packages/engine` is then a rename this line does not notice.
 import {
@@ -48,7 +53,7 @@ import {
 import { waitUntil } from '@vercel/functions'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { recordPlanFindings } from '@/lib/ops/planFindings'
-import { fetchWeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
+import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 
 // OPS-FN-DURATION-01 (2026-11-08) — this route can reach the model, so it states its own

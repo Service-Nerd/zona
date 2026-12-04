@@ -171,7 +171,14 @@ describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot g
    * `ENGINE-DB-REACH-STRUCTURAL-01`. **May only fall.**
    */
   const CLOSURE_DB_READERS: Record<string, number> = {
-    'lib/coaching/weeklyActualLoad.ts': 3,
+    // ✅ EMPTY SINCE 2026-12-04, AND THAT IS THE POINT OF HAVING WRITTEN IT DOWN.
+    // `lib/coaching/weeklyActualLoad.ts` sat here with 3 for exactly one day: this file declared
+    // that the engine's API was clean while the PACKAGE would carry a Supabase reader, named the
+    // remedy (the split `ADR027-B7-PURITY-PAID` applied to three modules) and pointed at
+    // `ENGINE-DB-REACH-STRUCTURAL-01`. `fetchWeeklyLoad` is `lib/supabase/fetchWeeklyLoad.ts` now
+    // and the nine pure exports stayed, so **the closure of the engine's declared API reads no
+    // tables at all.** 🔑 A declared limit with a named remedy and an id is the kind that gets
+    // paid; the dangerous kind is the one with no live example.
   }
 
   it('🔴 no NEW database reader joins the API\'s import closure', () => {

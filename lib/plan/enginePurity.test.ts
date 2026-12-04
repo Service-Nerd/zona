@@ -339,7 +339,10 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
   const DB_READERS_BASELINE: Record<string, number> = {
     // Each one is a file that should MOVE OUT, not one allowed to stay — the same reading as
     // `enginePurityBaseline.json`'s `_why`, which these three were invisible to.
-    'lib/coaching/weeklyActualLoad.ts': 3,
+    // ✅ `lib/coaching/weeklyActualLoad.ts` WAS HERE WITH 3 AND IS PAID (2026-12-04,
+    //    `ENGINE-DB-REACH-STRUCTURAL-01`): `fetchWeeklyLoad` moved to
+    //    `lib/supabase/fetchWeeklyLoad.ts` and the nine pure exports stayed. First of the three
+    //    cleared. The register may only fall, and this is what falling looks like.
     'lib/coaching/autoAnalyse.ts': 3,
     'lib/coaching/fetchRunAnalysis.ts': 1,
   }

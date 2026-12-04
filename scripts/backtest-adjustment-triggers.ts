@@ -153,7 +153,7 @@ import {
   checkAdjustmentTriggers, TRIGGER_TYPES, DETECTED_TRIGGER_TYPES, guardCheck,
   type AdjustmentCheckInput, type TriggerType,
 } from '../lib/coaching/planAdjustment'
-import { fetchWeeklyLoad } from '../lib/coaching/weeklyActualLoad'
+import { fetchWeeklyLoad } from '../lib/supabase/fetchWeeklyLoad'
 import {
   buildAdjustmentSignals, type AnalysisRow, type CompletionRow,
 } from '../lib/coaching/adjustmentEngine'

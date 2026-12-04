@@ -166,7 +166,11 @@ const EXPECT_FILTERS: Record<string, Expectation> = {
   'app/dashboard/DashboardClient.tsx': 'mixed',
   'lib/coaching/fetchRunAnalysis.ts': true,              // POSTRUN-POLL-WEEK-BLIND-01 — see below
   'lib/supabase/healthkitConsolidate.ts': true,
-  'lib/coaching/weeklyActualLoad.ts': true,
+  // Moved 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`): the `run_analysis` read was
+  // `fetchWeeklyLoad`, which left `lib/coaching/weeklyActualLoad.ts` for `lib/supabase/`.
+  // Still PLAN-SCOPED — it filters `superseded_at is null` on both link tables, because a
+  // linked run from a superseded plan must not count toward this plan's weekly load.
+  'lib/supabase/fetchWeeklyLoad.ts': true,
 
   /**
    * ACT-READ-COUNT-01 — the owner of "run read", FILTERED, and the reasoning is §71 Am. 1's.

@@ -189,7 +189,7 @@ Named so the work is visible rather than discovered later:
    **eighteen** engine modules and sequenced them itself, so the **route** was the
    orchestrator and extracting would have made all eighteen public API. It imported
    **eight** engine modules — `lib/plan/engine.ts` plus the seven the caller legitimately
-   owns — and since `ENGINE-TIER-GATE-PLACEMENT-01` (2026-12-03) **it imports **one****. Two steps the same
+   owns — and since `ENGINE-DB-REACH-STRUCTURAL-01` (2026-12-04) **it imports **none****. Two steps the same
    day: `ENGINE-ENRICH-ENTRY-01` took it 8 → 4 by putting the five enrichment modules behind one
    door, and `ENGINE-AI-LAYER-01` took it 4 → 3 by moving that door — and the three modules that
    actually call Anthropic — out of the engine entirely, to `lib/ai/`. The route still imports
@@ -215,13 +215,27 @@ Named so the work is visible rather than discovered later:
    `lib/featureAccess.ts` now. 🔑 **The route calls the same functions; it no longer reaches into the
    engine to find them.** 📐 **The ONE that remains is `coaching/weeklyActualLoad`**, the database
    read whose fetch is the route's own (`ENGINE-DB-REACH-STRUCTURAL-01`). `isPaidDistance` stayed as
-   `lib/plan/paidDistance.ts`: it takes no tier and reads `PLAN_SIGNATURES`, so it is engine data. ⚠️ The index is counted as a BARREL
+   `lib/plan/paidDistance.ts`: it takes no tier and reads `PLAN_SIGNATURES`, so it is engine data.
+   🥇 **AND 1 → ZERO ON 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`), WHICH IS B7's EXIT CONDITION
+   MET FOR THIS ROUTE:** *"there are no direct engine imports (gated)"*. The last one was
+   `coaching/weeklyActualLoad`, and only its `fetchWeeklyLoad` — the activity-log READ the
+   base-build checkpoint needs — which is I/O and therefore the caller's under ADR-003. It is
+   `lib/supabase/fetchWeeklyLoad.ts` now; the module's nine pure exports stayed in the engine,
+   because `adjustmentEngine` consumes them. 🔑 **The ladder was 18 → 8 → 4 → 3 → 2 → 1 → 0, and
+   the last two steps are the same shape: neither moved the ROUTE, both moved a module that was
+   never engine.** The residual was always the route's own non-engine concerns — tier policy and a
+   database read — inside `lib/plan/` and `lib/coaching/` because of where their files sat rather
+   than what they did. **The route did not get cleaner; the engine did.** ⚠️ One route of 32 with
+   engine imports, and the index is still a BARREL import here: zero means zero DEEP imports, which
+   is what becomes public API on extraction. ⚠️ The index is counted as a BARREL
    by `engineConsumerSurface` — apart from the deep count, for the reason that gate gives about
    `@/lib/plan`, except this barrel is pure engine API, so being imported is its purpose rather than
    a leak. **`engineContract` counts it as neither**, since its own pattern predates `lib/engine`.
-   `adjust-plan` imports **three**, behind `lib/coaching/adjustmentEngine.ts` — **four counting the `@/lib/plan` barrel** (5 → 4 on 2026-12-03, same reason). The eighth
-   (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) is `fetchWeeklyLoad`, the activity-log **read** the
-   base-build checkpoint needs: IO, so the caller's; the decision it feeds,
+   `adjust-plan` imports **two**, behind `lib/coaching/adjustmentEngine.ts` — **three counting the `@/lib/plan` barrel** (5 → 4 → 3 across 2026-12-03/04, same reasons: tier policy then the activity-log read left the engine). The eighth
+   (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) was `fetchWeeklyLoad`, the activity-log **read** the
+   base-build checkpoint needs: IO, so the caller's — ⚠️ **and "the eighth" named a member of a
+   list that is now TWO: it LEFT the engine on 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`) for
+   `lib/supabase/fetchWeeklyLoad.ts`, so it is no longer one of these at all.** The decision it feeds,
    `evaluateCheckpoint(input, stored, loads, units, planStart?, choice?)`, is behind the engine's door. It returns the
    race-block input, an `extend` plan, or a 422 consent body with engine-verified `options`; `choice`
    (`extend` | `run_walk` | `half`) is honoured only when it was on offer. Which refusals are staged is one decision,
@@ -269,7 +283,11 @@ Named so the work is visible rather than discovered later:
    | `buildAdjustmentExplanationPrompt`, `buildAthleteContext` | **caller** | they take `units` and assemble runner-facing voice for a model the engine may not call. ADR-006 makes the pass silent, so its failure must not be an engine outcome |
    | `validateSummaryAgainstDiff` (via `acceptAiSummary`) | **engine** | it asks *"does this prose contradict what I changed?"*, and the engine is the only thing holding the diff. A hosted engine that withheld it would make every consumer re-derive it |
 
-   So: **`adjust-plan` four**, and **four counting the `@/lib/plan` barrel** — ⚠️ **the second
+   So: **`adjust-plan` two**, and **three counting the `@/lib/plan` barrel** — ⚠️ **the FIRST
+   figure read *four* until 2026-12-04 and `engineContract`'s `toContain` pin read it from this
+   sentence, so the doc and the pin agreed with each other while both were stale — THE SECOND
+   TIME IN TWO DAYS, in the same sentence, and the paragraph below had already written the
+   lesson down.** ⚠️ **the second
    figure read *five* until 2026-12-03 and the arm asserting it was satisfied by THIS SENTENCE,
    so the doc and the pin agreed with each other while both were stale** (`plan/canUseFeature`
    left the engine with `ENGINE-TIER-GATE-PLACEMENT-01`). 🔑 *A gate that reads a doc can be

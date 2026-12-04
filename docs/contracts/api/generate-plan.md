@@ -362,16 +362,26 @@ route's shape changed — no behaviour did.** `lib/ai/enrichEntry.ts` →
 `enrichPlanForRunner({ rulePlan, composedRule, composeViolations, input, tier, userId, displayUnits, gapClass })`
 owns baseline → `enrich()` → the §57 foundation re-attach → the `meta.enrichment`
 stamp → the repair ladder above → `plan_rule_invalid` / `plan_enrich_failed`. It returns the final
-plan. Every `ops_events` field, every `meta.enrichment` state and every response frame is unchanged;
-the route imports **two** engine modules where it imported eight (`engineContract.test.ts` holds
-the count). ⚠️ **This line read "four" until 2026-12-03 and was stale twice over:**
-`ENGINE-AI-LAYER-01` took it 4 → 3 on 2026-11-30, and `ADR027-B7-ENGINE-INDEX` took it 3 → 2 today
-by routing the engine through `@/lib/engine`, the declared API, instead of a file inside it.
-🔑 **The two that remain are the two the index deliberately does NOT export** —
-`coaching/weeklyActualLoad` (a database read; the fetch is this route's job) and
-`plan/canUseFeature` (tier policy, which ADR-003 puts at the route boundary) — so the route's ⚠️ **and 2 → 1 later the same day: `canUseFeature` LEFT the engine for `lib/featureAccess.ts` (ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03): tier policy left the engine, so it is `lib/featureAccess.ts`), leaving only the database read.** So the route's
-residual engine surface is exactly its non-engine concerns. **Found by `audit-docs.sh`'s contracts
-arm, which is the category this repo records as the one nobody checks by hand.**
+plan. Every `ops_events` field, every `meta.enrichment` state and every response frame is unchanged.
+
+✅ **THIS ROUTE NOW IMPORTS NO ENGINE MODULE DIRECTLY — it reaches the engine only through
+`@/lib/engine`, the declared API** (`ENGINE-DB-REACH-WEEKLYLOAD-OUT`, 2026-12-04). That is
+ADR-027 B7's stated exit condition, met for the engine's flagship caller, and
+`engineContract.test.ts` holds it as a **boundary arm** rather than a count: a deep engine
+import returning to this file fails the build.
+
+📐 **The ladder was 18 → 8 → 4 → 3 → 2 → 1 → 0**, across `ENGINE-ENTRY-01`,
+`ENGINE-ENRICH-ENTRY-01`, `ENGINE-AI-LAYER-01`, `ADR027-B7-ENGINE-INDEX`,
+`ENGINE-TIER-GATE-PLACEMENT-01` and this one. 🔑 **The last three steps changed nothing in
+this route.** Each time, a module that was never engine stopped living inside the engine: L6's
+door to `lib/ai/`, tier policy to `lib/featureAccess.ts`, the activity-log read to
+`lib/supabase/fetchWeeklyLoad.ts`. **The route did not get cleaner; the engine did** — it still
+needs the paywall and it still needs the week's load, and both are asserted in the POSITIVE form
+so a departure cannot quietly become an absence. ⚠️ **This paragraph has been stale three
+times** (it read "four", then "two", then "one", each true when written and each outlived by the
+next brick the same week), which is why the gate now reads a boundary rather than a number.
+**Found each time by `audit-docs.sh`'s contracts arm, the category this repo records as the one
+nobody checks by hand.**
 
 🔑 **The seam: what to enrich is L6's; how to deliver it is HTTP's.** The route keeps the three
 things that are properties of the **response**, not of the plan:

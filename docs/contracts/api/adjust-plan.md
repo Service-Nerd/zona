@@ -174,9 +174,17 @@ Enforced by `lib/plan/supersedeCoverage.test.ts`.
 ## Weekly load — LOG-OFFPLAN-01 (Coaching Board 2026-09-27)
 
 The week's load figure no longer comes from a hand-rolled sum over
-`run_analysis`. `lib/coaching/weeklyActualLoad.ts → fetchWeeklyLoad()` is the
-**single owner**, and it reads the **activity log** (`strava_activities`), which
-holds every ingested run whether or not it matched a prescribed session.
+`run_analysis`. `fetchWeeklyLoad()` is the **single owner**, and it reads the
+**activity log** (`strava_activities`), which holds every ingested run whether or
+not it matched a prescribed session.
+
+⚠️ **It lives in `lib/supabase/fetchWeeklyLoad.ts`, not in `lib/coaching/`**
+(`ENGINE-DB-REACH-WEEKLYLOAD-OUT`, 2026-12-04). The fetch is I/O and the caller's,
+which this contract already said one section down; the nine pure exports it feeds
+(`dedupeRuns`, `isRun`, `bucketLoadByPlanWeek`, `priorWeeks`, `isInsidePlanWeek`,
+…) stay in `lib/coaching/weeklyActualLoad.ts`, because `adjustmentEngine`
+consumes them. **The split line came from the consumer counts — four for the
+fetch, twelve for the pure half — not from the filename.**
 
 It returns two figures per plan week, and **which trigger reads which is the
 board's ruling, not an implementation detail**:
@@ -328,17 +336,21 @@ one is the caller's, not an oversight:
 |---|---|
 | `lib/coaching/adjustmentEngine` | the door itself |
 | `lib/featureAccess` | the **403** paywall. ⚠️ **Was `lib/plan/canUseFeature` until 2026-12-03; ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03): tier policy left the engine, so it is `lib/featureAccess.ts`.**  A commercial gate at the auth boundary (ADR-003); a second consumer of a hosted engine would not apply Zonna's price list |
-| `lib/coaching/weeklyActualLoad` | `fetchWeeklyLoad` is **I/O**. The fetch is the caller's; `priorWeeks` and the linked/off-plan split moved inside with the triggers that read them |
+| ~~`lib/coaching/weeklyActualLoad`~~ | `fetchWeeklyLoad` is **I/O**. The fetch is the caller's; `priorWeeks` and the linked/off-plan split moved inside with the triggers that read them. ✅ **And since `ENGINE-DB-REACH-WEEKLYLOAD-OUT` (2026-12-04) it is no longer an ENGINE module either** — the fetch lives in `lib/supabase/fetchWeeklyLoad.ts`, so this row is structural rather than declared, exactly as the two prompt builders' rows below became |
 | `lib/ai/prompts/planAdjustment` | the **AI layer** (ADR-006). It takes `units` and assembles runner-facing voice for a model the engine may not call; its failure must be silent, so it cannot be an engine outcome. ✅ **Since `ADR027-B7-PROMPTS-OUT` (2026-12-01) it is no longer an ENGINE module at all** — it lives in `lib/ai/prompts/`, so the engine-module counter stops seeing it and the assignment above is structural rather than declared |
 | `lib/ai/prompts/athleteContext` | same, and the same relocation |
 
 ⚠️ **Plus one the count's reader could not see: `from '@/lib/plan'` — the barrel.**
 `getCurrentWeekN` (was `getCurrentWeekIndex` until ADJUST-WEEK-COORD-01) is engine and is here out of **necessity** (it resolves `weekN`,
 which scopes three of this route's own queries, so it must be known before the engine is
-called); `savePlanForUser` is persistence. So **four on the contract's reader, five
-counting the barrel** (six and seven until 2026-12-01, when the two prompt builders left
-`lib/coaching/` and stopped being engine modules; the route still imports all six), and `engineContract.test.ts` now asserts both plus the exact
-symbol set, so a third cannot join silently.
+called); `savePlanForUser` is persistence. So **`adjust-plan` two on the contract's reader,
+three counting the `@/lib/plan` barrel** (six and seven until 2026-12-01, when the two prompt
+builders left `lib/coaching/`; four and five until 2026-12-03, when tier policy did; and the
+route still imports every one of them — what changed is where they live, never what the route
+needs), and `engineContract.test.ts` now asserts both plus the exact symbol set, so a third
+cannot join silently. ⚠️ **The two that remain are `adjustmentEngine`, the door, and
+`adjustmentLedger` — which is `adjust-plan`'s one ruling away from B7's exit**, the position
+`generate-plan` was in this morning.
 
 **What did NOT move, and must not:** auth, `getUserTier`, the paywall, every Supabase
 read and write, `recordAdjustmentCheck`, `recordOpsEvent`, the notification sends, and
