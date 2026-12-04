@@ -92,7 +92,8 @@ describe('SESSION-SIZING-ANCHOR-01 — sized at the pace it runs', () => {
     // property worth protecting is that the pricing call reads the work pace.
     // Swap `workPaceMinPerKm` for `minPerKm` there and this goes red, which the
     // behavioural version could not do.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/ruleEngine.ts'), 'utf8')
+    // ADR-027 B4v moved `makeQualitySession` to the planner unchanged.
+    const src = readFileSync(join(process.cwd(), 'lib/engine/planner/qualitySession.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '')
     // ⚠️ BOUNDING THIS TOOK THREE ATTEMPTS AND THAT IS THE WHOLE LESSON.

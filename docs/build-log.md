@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `ADR027-B4V-QUALITY-SESSION`: the biggest straight move left, and the plans did not change by a byte
+
+**Dev.** The quality-session builders were 1,350 lines of `ruleEngine.ts` that were already separate functions, so
+they could move as a block into the planner. A script carried the block and pruned the imports, and 6,210 generated
+test plans came out byte-for-byte the same.
+
+**Product.** Nothing a runner sees. The old file is now 5,423 lines, down from 6,800.
+
+**The honest bit.** My clean-up deleted one function too many. I was removing a helper nothing called and took the
+one above it with it. The compiler caught it straight away. I then diffed the moved block against git rather than
+trusting the move, and that diff found the second dead helper, which only the first one had used.
+
 ## 2026-12-04 — `ADR027-B3-CUTOVER`: the new checker is the gate now, and on live plans nothing moved
 
 **Dev.** Five places decide whether a plan is good enough to hand over: generation, save, the nightly audit, an

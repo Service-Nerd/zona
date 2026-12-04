@@ -33,7 +33,7 @@
 // producer's assumption`, caught here by trying it.
 import { describe, it, expect } from 'vitest'
 import { placeQuality, type PlaceQualityArgs } from './qualityPlace'
-import { makeQualitySession } from '@/lib/plan/ruleEngine'
+import { makeQualitySession } from '@/lib/engine/planner/qualitySession'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { sessionFloorsFor } from '@/lib/plan/sessionFloors'

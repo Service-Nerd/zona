@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { makeQualitySession, buildPaceFromVDOT } from './ruleEngine'
+import { buildPaceFromVDOT } from './ruleEngine'
+import { makeQualitySession } from '@/lib/engine/planner/qualitySession'
 import { computeZones } from './zones'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { GENERATION_CONFIG } from './generationConfig'

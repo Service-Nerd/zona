@@ -232,7 +232,8 @@ describe('ADR-027 D3 — the row lists became row attributes', () => {
   it('🔴 and each of the three attributes is READ, in every module that used to hold its list', () => {
     // A row attribute nobody reads is the same inert thing as a decorative config key, and the move
     // would look applied while the stale copy went on governing.
-    const producer = SRC('lib/plan/ruleEngine.ts')
+    // ADR-027 B4v moved the quality-session constructors, and this read, to the planner.
+    const producer = SRC('lib/engine/planner/qualitySession.ts')
     expect(code(producer)).toMatch(/sized_from_steps/)
     expect(code(SRC('lib/plan/invariants.ts'))).toMatch(/sized_from_steps/)
     expect(code(SRC('lib/engine/verifier/verifyPlan.ts'))).toMatch(/sized_from_steps/)

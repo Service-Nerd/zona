@@ -1,8 +1,8 @@
 {
   "item": "GUARD-UNUSED-DECL-01",
   "reason": "Declared debt: unused locals/imports/params per file. `noUnusedLocals` is off in tsconfig.json, so these are invisible to `tsc --noEmit`. Debt may FALL freely and may NOT RISE. Re-baseline with `npm run check:unused -- --write` and say in the commit which file moved and why — never to go green.",
-  "measured": "2026-12-01",
-  "total": 351,
+  "measured": "2026-12-04",
+  "total": 350,
   "files": {
     "app/api/analyse-run/route.ts": 1,
     "app/api/checkout/route.ts": 1,
@@ -99,7 +99,7 @@
     "lib/plan/marketingPlanShape.test.ts": 3,
     "lib/plan/prosePreference.test.ts": 1,
     "lib/plan/qualityPoolAlignment.test.ts": 1,
-    "lib/plan/ruleEngine.ts": 6,
+    "lib/plan/ruleEngine.ts": 5,
     "lib/plan/sessionComposer.ts": 1,
     "lib/plan/sessionSteps.test.ts": 1,
     "lib/plan/sessionSteps.ts": 1,

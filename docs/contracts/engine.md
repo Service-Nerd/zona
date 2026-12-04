@@ -2187,6 +2187,20 @@ and only the vacuity guard fires. *A checker sharing the producer's assumption*,
 - **`ruleEngine.ts` still holds ~15 `apply*` post-passes.** `buildWeekSessions` is done; the file
   is not.
 
+### L3: the quality-session constructors (B4v, `ADR027-B4V-QUALITY-SESSION`)
+
+`lib/engine/planner/qualitySession.ts`: `makeQualitySession(args)` → `Session`, and `hmGoalAnchorWithheld`. It turns
+a catalogue row, a week and the runner's paces into the session the runner reads: the rep plan, the effort-governed
+and progressive tempo shapes, the fixed shapes, continuous threshold, and the anchor HR band. **Moved out of
+`ruleEngine.ts` unchanged** (that file 6,800 → 5,423 lines; the new module is 1,351). `verify:parity`: **6,210 cases, byte-for-byte identical.**
+Two private helpers that nothing called, `qualitySession` and `bandOrZoneTable`, were deleted rather than moved.
+
+`lib/engine/planner/paceString.ts`: `paceStrToMins(s)` → min/km or `null`. Moved so the constructors and the builder
+share one parser rather than the planner importing `ruleEngine.ts` (ARCH-ENG-001).
+
+Pure, no clock, no I/O. Callers: `buildRulePlanOnce` and `buildWeekSessions` pass `makeQualitySession` to
+`placeQuality` as a callback, unchanged.
+
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 
 `lib/engine/explain/noteSources.ts` — **L4's register, not L4's layer.** ARCH-ENG-009 says notes are

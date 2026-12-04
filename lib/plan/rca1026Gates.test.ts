@@ -14,7 +14,8 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
 describe('gate 2b — every quality shape builder sizes its session through the §9 floor owner', () => {
-  const src = readFileSync(join(__dirname, 'ruleEngine.ts'), 'utf8')
+  // ADR-027 B4v moved the builders out of `ruleEngine.ts` unchanged; the family lives where they do.
+  const src = readFileSync(join(process.cwd(), 'lib/engine/planner/qualitySession.ts'), 'utf8')
   // The family, derived: every top-level `function xxxPlan(` in the engine except the entry point.
   const starts = Array.from(src.matchAll(/^(?:export )?function (\w+Plan)\(/gm)).filter(m => m[1] !== 'generateRulePlan')
   const body = (i: number) => src.slice(starts[i].index!, src.indexOf('\nfunction ', starts[i].index! + 10) > 0
