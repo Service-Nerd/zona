@@ -190,7 +190,10 @@ describe('SESSION-KM-02 — the sites that were fixed stay fixed', () => {
     // point of the measurement.
     const ALLOWED = {
       'lib/plan/invariants.ts': 5,        // 4 quality (unreachable) + race_distance_km (a PLAN field)
-      'lib/plan/ruleEngine.ts': 3,        // §47 + §52 (board-gated) + the duration-from-distance inverse
+      // ↪ The three producer sites moved to `buildPlan.ts` with ADR027-B4Y-BUILD-PLAN (2 measured there on the move);
+      // `ruleEngine.ts` held 2 and now holds 0, so its cap is 0: a cap left at 3 on an emptied file is a ratchet that cannot fire.
+      'lib/engine/planner/buildPlan.ts': 3, // §47 + §52 (board-gated) + the duration-from-distance inverse
+      'lib/plan/ruleEngine.ts': 0,
     } as Record<string, number>
     const stripComments = (src: string) =>
       src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')

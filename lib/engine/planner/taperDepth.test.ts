@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execSync } from 'node:child_process'
 import { engineSources, engineCode, stripComments } from './__enginePopulation'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 describe('ADR-027 B4i — one owner for each pass', () => {
   const root = process.cwd()
@@ -29,7 +31,7 @@ describe('ADR-027 B4i — one owner for each pass', () => {
       // B4h shipped and review caught, written again hours later. `engineCode` contains the owner,
       // whose own `export function <fn>(` line matches `<fn>\(`, so the assertion passed with BOTH
       // call sites deleted. Read `ruleEngine.ts` alone: it is the only caller either pass has.
-      const callers = stripComments(readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8'))
+      const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
       // Exactly ONE call each, and the import line cannot inflate it: an import names the symbol
       // without a following `(`. 📐 Verified by making the expected value wrong first — it read 1.
       const calls = (callers.match(new RegExp(`${fn}\\(`, 'g')) ?? []).length

@@ -2248,6 +2248,26 @@ and `Tier` for their existing importers.
 Pure, no clock, no I/O. Callers: `buildRulePlanOnce` (the builder, the copy and the alternation) and the
 `ruleEngine.ts` re-exports.
 
+### L3: the plan builder (B4y, `ADR027-B4Y-BUILD-PLAN`)
+
+`lib/engine/planner/buildPlan.ts` — `buildPlan(input, tier, planStartIso, catalogue, today, now, generatedAt,
+onsetRelax?, suppressEarlyOnset?, deloadAvoidPosition2?)`. **The body of `buildRulePlanOnce`, moved unchanged**:
+`verify:parity` **6,210 cases, byte-for-byte identical.** `ruleEngine.ts` goes from **4,258 lines to 333**.
+
+What did NOT move, and why:
+
+- **The clock.** `planStart`'s default, `today`, `now` and the `generated_at` stamp are all computed by
+  `buildRulePlanOnce` from its one `wallClock()` read and passed in. `buildPlan.ts` reads no clock (ARCH-ENG-005).
+- **The input check and the review.** `validateInputFields` (§55) runs before `buildPlan`, and
+  `validatePlan` + `enforceViolations` after it, both in `buildRulePlanOnce`. **`buildPlan` returns an unreviewed
+  plan**: an L3 module may not import the checker it is judged by (ARCH-ENG-001), and the review is the caller's.
+
+`isRunningSession` and `planQualityCounts` moved from `invariants.ts` to **`lib/plan/qualityCounts.ts`**, which both the
+builder and the checker import. `invariants.ts` re-exports them, so its importers are unchanged. The builder had been
+importing them from the checker, which is the reach ARCH-ENG-001 forbids.
+
+Pure, no clock, no I/O. Caller: `buildRulePlanOnce` in `ruleEngine.ts`, only.
+
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 
 `lib/engine/explain/noteSources.ts` — **L4's register, not L4's layer.** ARCH-ENG-009 says notes are

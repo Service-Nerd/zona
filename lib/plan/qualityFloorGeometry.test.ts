@@ -222,12 +222,12 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     const strip = (f: string) => readFileSync(f, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
       .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
-    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts']) {
+    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts']) {
       const src = strip(f)
       expect(src, f).not.toMatch(/role === 'long_run'\)\?\.\[0\]/)
     }
     expect(strip('lib/plan/invariants.ts')).toMatch(/isLongRun\(sn as Session\)\)\?\.\[0\]/)
-    expect(strip('lib/plan/ruleEngine.ts')).toMatch(/isLongRun\(sn as Session\)\)\?\.\[0\]/)
+    expect(strip('lib/engine/planner/buildPlan.ts')).toMatch(/isLongRun\(sn as Session\)\)\?\.\[0\]/)
   })
 
   it('judges the geometry on RACE weeks only, never a prepended foundation week', () => {
@@ -235,7 +235,7 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     // race plan's geometry is ADR-020's construction boundary leaking into a checker.
     const strip = (f: string) => readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '')
     expect(strip('lib/plan/invariants.ts')).toMatch(/\.filter\(w => w\.n >= 1\)\s*\n\s*\.flatMap\(w => Object\.entries/)
-    expect(strip('lib/plan/ruleEngine.ts')).toMatch(/\.filter\(w => w\.n >= 1\)\s*\n\s*\.flatMap\(w => Object\.entries/)
+    expect(strip('lib/engine/planner/buildPlan.ts')).toMatch(/\.filter\(w => w\.n >= 1\)\s*\n\s*\.flatMap\(w => Object\.entries/)
   })
 })
 
@@ -246,22 +246,23 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
 // remains correct"*), so the note blamed the day geometry for an absence it did not cause
 // and promised that opening a day would restore work that was never going to be scheduled.
 // Found by code review.
+// The engine side of these arms reads `buildPlan.ts`: the plan body moved there from `ruleEngine.ts` (ADR027-B4Y-BUILD-PLAN).
 describe('§110 Am. 3 — the note is not written where the absence has another cause', () => {
   const strip = (f: string) => readFileSync(f, 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
     .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
 
   it('guards the note on beginner, build/peak and carryable volume', () => {
-    const at = strip('lib/plan/ruleEngine.ts').indexOf('noteIsBeginner')
+    const at = strip('lib/engine/planner/buildPlan.ts').indexOf('noteIsBeginner')
     expect(at, 'the §110 Am. 3 note guards are gone — this check has stopped looking').toBeGreaterThan(-1)
-    const region = strip('lib/plan/ruleEngine.ts').slice(at, at + 1400)
+    const region = strip('lib/engine/planner/buildPlan.ts').slice(at, at + 1400)
     expect(region).toMatch(/!noteIsBeginner && noteHasBuildOrPeak && noteCanCarry/)
   })
 
   it('uses the SAME threshold the invariant floor uses, not a second number', () => {
     // `INV-PLAN-TIME-TARGET-QUALITY-FLOOR` reads `BEGINNER_QUALITY_MIN_WEEKLY_KM`; a
     // separate literal here would be two answers to one question.
-    expect(strip('lib/plan/ruleEngine.ts'))
+    expect(strip('lib/engine/planner/buildPlan.ts'))
       .toMatch(/noteCanCarry = weeks\.some\(w => \(w\.weekly_km \?\? 0\) >= GENERATION_CONFIG\.BEGINNER_QUALITY_MIN_WEEKLY_KM\)/)
   })
 })

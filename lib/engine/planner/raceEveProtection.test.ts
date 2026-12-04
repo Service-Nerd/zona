@@ -13,6 +13,8 @@ import { join } from 'node:path'
 import { engineSources, engineCode, stripComments } from './__enginePopulation'
 import * as passMod from './raceEveProtection'
 import * as buildMod from './easySessionBuild'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 const HOMES = {
   protectCrossWeekRaceEve: 'lib/engine/planner/raceEveProtection.ts',
@@ -23,7 +25,7 @@ const HOMES = {
 
 describe('ADR-027 B4l — one owner each, and no import-back from a pass', () => {
   const root = process.cwd()
-  const ruleEngine = () => stripComments(readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8'))
+  const ruleEngine = () => stripComments(['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
 
   it('🔴 each function is declared in exactly one engine file, counted BY FILE', () => {
     // `engineCode` CONTAINS the owners, so a negative match over it would pass with a rival
@@ -48,7 +50,7 @@ describe('ADR-027 B4l — one owner each, and no import-back from a pass', () =>
       .toEqual(['protectCrossWeekRaceEve'])
     expect(Object.keys(buildMod).sort()).toEqual(['easySession', 'easyZonePair', 'shakeoutSession'])
 
-    const src = readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8')
+    const src = ['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n')
     expect(/from\s+'@\/lib\/engine\/planner\/raceEveProtection'/.test(src),
       'ruleEngine.ts must import the pass').toBe(true)
     for (const fn of ['easySession', 'shakeoutSession', 'easyZonePair']) {
@@ -75,7 +77,7 @@ describe('ADR-027 B4l — one owner each, and no import-back from a pass', () =>
     // deliberately, and `DAY_INDEX` was the SIXTH encoding beside them, not one of the five.
     // ⚠️ The pattern allows `export`, `let` and leading whitespace, because the first cut anchored
     // `^const` and a re-declaration spelled any of those three ways would have passed in silence.
-    const re = readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8')
+    const re = ['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n')
     expect(/^\s*(?:export\s+)?(?:const|let|var)\s+DAY_INDEX\b/m.test(stripComments(re)),
       'ruleEngine.ts has re-declared DAY_INDEX: `days.ts` owns the ordering and a second encoding of it is what B4m\'s substitution exists to avoid').toBe(false)
     // days.ts must still declare the owner the substitution reads.

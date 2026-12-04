@@ -21,6 +21,8 @@ import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { engineSources, engineCode, stripComments } from './__enginePopulation'
 import { vo2MaxOnsetDeadlineWeekN } from './vo2Onset'
 import type { Phase } from '@/types/plan'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 const phases = (taperStart: number | null): Phase[] => ([
   { name: 'base',  start_week: 1, end_week: 4 },
@@ -50,7 +52,7 @@ describe('ADR-027 B4j — one owner for each pass', () => {
   it('🔴 each moved pass is still CALLED, read from ruleEngine.ts alone', () => {
     // Deliberately NOT read from `engineCode`: that includes the owner, so a deleted call site
     // still matched and the arm could not fail. 📐 Falsified by deleting each call — 1 → 0.
-    const callers = stripComments(readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8'))
+    const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
     for (const fn of ['applyRacePaceSegmentDuration', 'applyV2Vo2MaxOnsetTiming'] as const) {
       // An import names the symbol with no following `(`, so it cannot inflate the count.
       expect((callers.match(new RegExp(`${fn}\\(`, 'g')) ?? []).length,

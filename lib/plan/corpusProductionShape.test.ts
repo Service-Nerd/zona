@@ -109,7 +109,8 @@ describe('COHORT-GRID-UNSET-LEVEL-01 — corpora carry the production level shap
     'lib/plan/invariants.ts':
       'validateReshapedPlan delegates the reconstruction to storedPlanInput.ts; any remaining '
       + 'mention here is the call or its explanatory comment',
-    'lib/plan/ruleEngine.ts':
+    // ↪ was `lib/plan/ruleEngine.ts` until ADR027-B4Y-BUILD-PLAN moved the plan body (2026-12-04): same stamp.
+    'lib/engine/planner/buildPlan.ts':
       'the engine STAMPING meta.fitness_level on its own output — the write this whole item '
       + 'relies on, since every checker reads meta first',
     // ── The two corpora that SET it on purpose, measured 2026-11-03 ──────────────

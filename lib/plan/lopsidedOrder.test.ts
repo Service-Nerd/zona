@@ -40,7 +40,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SRC = readFileSync(join(process.cwd(), 'lib/plan/ruleEngine.ts'), 'utf8')
+// The plan body moved from `ruleEngine.ts` to the L3 builder in ADR027-B4Y-BUILD-PLAN; the ordering lives there now.
+const SRC = readFileSync(join(process.cwd(), 'lib/engine/planner/buildPlan.ts'), 'utf8')
 
 // The single site that re-states a week's volume after the yield trim.
 const YIELD_RECOMPUTE = 'if (yieldedWeeks.includes(w.n)) w.weekly_km = sumWeeklyKm(w.sessions, pace)'

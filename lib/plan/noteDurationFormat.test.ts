@@ -25,7 +25,8 @@ const RAW_MINUTES = /\$\{[^}]*\}\s*-?\s*minutes?\b/
 
 describe('plan notes never print raw minutes (ADR-015)', () => {
   it('no template literal in the engine puts an interpolation next to "minutes"', () => {
-    const src = readFileSync(join(process.cwd(), 'lib/plan/ruleEngine.ts'), 'utf8')
+    // Both halves of the engine: `ruleEngine.ts` alone went vacuous when the plan body moved (ADR027-B4Y-BUILD-PLAN).
+    const src = ['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(process.cwd(), f), 'utf8')).join('\n')
     const offenders: string[] = []
     // Template literals only; a comment mentioning "${x} minutes" is not copy.
     for (const m of Array.from(src.matchAll(/`(?:[^`\\]|\\.)*`/g))) {

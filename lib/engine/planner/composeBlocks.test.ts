@@ -15,6 +15,8 @@ import { composeBlocks, type BlockRequest } from './composeBlocks'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { RULES } from '@/lib/engine/catalogue/rules'
 import type { Phase } from '@/types/plan'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 const RULE_IDS = new Set(RULES.map(r => r.id))
 
@@ -368,7 +370,7 @@ describe('ADR-027 B4a — the strangler boundary', () => {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
 
   it('🔴 `computePhases` is GONE from the old engine — this is a move, not a delegation', () => {
-    const engine = src('lib/plan/ruleEngine.ts')
+    const engine = (src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts'))
     // The name survives only in the comment that records where it went; a `function computePhases`
     // would mean two derivations of one number, which is the defect this slice removes.
     expect(engine).not.toMatch(/function\s+computePhases/)
@@ -382,10 +384,10 @@ describe('ADR-027 B4a — the strangler boundary', () => {
     // ⚠️ COMMENTS ARE STRIPPED FIRST, and that is HOOK-RGBA-COMMENTS-01's lesson applied: a sweep
     // that fires on prose about the rule fires on correct work, and a guard that fires on correct
     // work gets switched off. `ruleEngine.ts` is free to say WHERE the predicate went.
-    expect(strip(src('lib/plan/ruleEngine.ts'))).not.toMatch(/ONSET_SHORT_ONRAMP_DISTANCES/)
+    expect(strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))).not.toMatch(/ONSET_SHORT_ONRAMP_DISTANCES/)
     expect(strip(src('lib/engine/planner/composeBlocks.ts'))).toMatch(/ONSET_SHORT_ONRAMP_DISTANCES/)
     // The population must be non-empty: a `strip` that blanked the file would pass arm 1 silently.
-    expect(strip(src('lib/plan/ruleEngine.ts'))).toMatch(/composeBlocks\(\{/)
+    expect(strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))).toMatch(/composeBlocks\(\{/)
   })
 
 })

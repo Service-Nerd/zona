@@ -66,8 +66,9 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
   //    ⚠️ The replacement is baselined rather than re-registered, because the guard's own
   //    message says this register is closed to new entries — *"a debt that can grow is not a
   //    debt, it is a habit."*
+  // ↪ RE-PATHED, not fixed (ADR027-B4Y-BUILD-PLAN, 2026-12-04): moved with `buildRulePlanOnce`'s body.
   {
-    file: 'lib/plan/ruleEngine.ts',
+    file: 'lib/engine/planner/buildPlan.ts',
     snippet: 'km rather than the ${input.current_weekly_km} km you are running now',
     reason:
       'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS. `returning_runner_note` has exactly ' +

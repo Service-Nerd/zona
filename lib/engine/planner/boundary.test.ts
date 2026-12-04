@@ -80,6 +80,20 @@ const ALLOWED = [
   '@/lib/plan/recalibrationScope',    // §125's declared write scope, enforced at the write
   '@/lib/plan/progressionTransition', // §8 Am.: a progression's ramp as a string, single owner
   '@/lib/plan/rescalePaceBand',       // rescale a pace band preserving its form
+  // B4y — `buildRulePlanOnce`'s body moved to `buildPlan.ts`; each of these is a leaf it called in place. Every one was
+  // walked to the bottom of its import tree before it was added, and none reaches `ruleEngine.ts` or `invariants.ts`.
+  '@/lib/plan/fuellingNotes',         // §24e / §115 fuelling cue strings
+  '@/lib/plan/runWalkPlan',           // the beginner run-walk progression
+  '@/lib/plan/baseVolume',            // §111 base-build ceiling
+  '@/lib/plan/longRunReadiness',      // §113 long-run readiness floor
+  '@/lib/plan/hrZones',               // §50 runner inputs → HR zones + provenance
+  '@/lib/plan/mastersCadence',        // does §3's masters recovery cadence apply
+  '@/lib/plan/startVolume',           // §111 Am. 1 weekly volume the engine starts at
+  '@/lib/plan/inputs',                // input-side validation before generation
+  '@/lib/plan/intensityReentry',      // is VO2max/hill work withheld in week N
+  '@/lib/plan/foundationBlock',       // §57 foundation block generator
+  '@/lib/plan/copyClaims',            // does a copy line claim intensity
+  '@/lib/plan/qualityCounts',         // quality counts, moved out of invariants.ts so the builder need not import the checker
 ] as const
 
 /** L3 modules with no imports at all, each a pure leaf. */

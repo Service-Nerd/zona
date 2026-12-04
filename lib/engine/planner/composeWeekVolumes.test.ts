@@ -21,6 +21,8 @@ import { composeBlocks, getPhaseForWeek } from './composeBlocks'
 import { computeDeloadWeeks } from '@/lib/plan/deloadCadence'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { RULES } from '@/lib/engine/catalogue/rules'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 const RULE_IDS = new Set(RULES.map(r => r.id))
 const INJ = GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT
@@ -340,7 +342,7 @@ describe('ADR-027 B4b — the strangler boundary', () => {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
 
   it('🔴 `buildVolumeSequence` and `getPhaseForWeek` are GONE from the old engine', () => {
-    const engine = strip(src('lib/plan/ruleEngine.ts'))
+    const engine = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
     expect(engine).not.toMatch(/function\s+buildVolumeSequence/)
     expect(engine).not.toMatch(/function\s+getPhaseForWeek/)
     expect(engine, 'the engine must still call the new owner').toMatch(/composeWeekVolumes\(\{/)

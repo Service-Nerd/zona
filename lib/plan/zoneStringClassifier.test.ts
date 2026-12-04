@@ -239,11 +239,11 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
     // correct read from an incorrect one, only that the producer has stopped making them. The
     // producer is the one place where a wrong answer is written into the plan rather than
     // merely reported about it.
-    const src = readFileSync(join(process.cwd(), 'lib', 'plan', 'ruleEngine.ts'), 'utf8')
-    const lines = src.split('\n')
-      .map((l, i) => ({ n: i + 1, l }))
+    // The generator is `ruleEngine.ts` AND, since ADR027-B4Y-BUILD-PLAN, the L3 builder that holds its body.
+    const lines = ['ruleEngine.ts', '../engine/planner/buildPlan.ts']
+      .flatMap(f => readFileSync(join(process.cwd(), 'lib', 'plan', f), 'utf8').split('\n').map((l, i) => ({ f, n: i + 1, l })))
       .filter(({ l }) => !l.trimStart().startsWith('//'))
       .filter(({ l }) => /zone\s*\.includes\(\s*['"]zone [1-5]/i.test(l) || /\.zone\s*\?\?\s*''\)\s*\.toLowerCase/.test(l))
-    expect(lines.map(x => `ruleEngine.ts:${x.n}`), 'the generator must not classify by the zone string it writes').toEqual([])
+    expect(lines.map(x => `${x.f}:${x.n}`), 'the generator must not classify by the zone string it writes').toEqual([])
   })
 })

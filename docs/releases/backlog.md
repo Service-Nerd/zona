@@ -2954,6 +2954,12 @@ needed the owner for anyway), and `invariants.ts`'s third copy — ⚠️ **in a
 owner as `DAY_ORDER_OWNED`**, so one file held both and the local shadowed the import. That is the
 shadowed-identifier class `zona-debug` catalogues. Three uses routed; no behaviour delta, so no board.
 
+✅ **The `Day` TYPE sliver closed in B4y (2026-12-04).** `ruleEngine.ts` still held a private `type Day` union beside
+the owner's, pinned equal by an arm in `volumeQualitySplit.test.ts` that said to drop itself when the copy went. It went
+with `buildRulePlanOnce`'s body: `buildPlan.ts` imports `Day` from `days.ts`. The arm now asserts that neither file
+grows one back. 📐 Private `type Day =` declarations still standing outside `days.ts`, measured by grep the same day:
+**three**, in `invariants.ts:340`, `coaching/diff/sessionDiff.ts:34` and `scorecard/metrics.ts:19`.
+
 🔻 **Two left standing deliberately.** `lib/plan/firstRun.ts` and `lib/coaching/diff/sessionDiff.ts`
 declare `as const` **tuples**, not `Day[]`, and `sessionDiff` derives its own `Day` type from its
 tuple (`typeof DAY_ORDER[number]`) and re-exports the tuple as `DIFF_DAY_ORDER`. Routing those changes

@@ -136,7 +136,8 @@ describe('S9-SECONDARY-FLOOR-PRECEDENCE-01 — the secondary slot keeps its own 
     // joining in the other order passed all three expressions and failed on ORDER alone, which
     // would have tempted a switch to a set comparison and quietly dropped the positional claim
     // that primary comes before secondary.
-    const SITES = ['../engine/planner/qualityPlace.ts', './ruleEngine.ts'] as const
+    // ↪ `./ruleEngine.ts` → `buildPlan.ts` (ADR027-B4Y-BUILD-PLAN): the V2 resize site moved with the plan body; order kept.
+    const SITES = ['../engine/planner/qualityPlace.ts', '../engine/planner/buildPlan.ts'] as const
     const src = SITES.map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
     // ⚠️ COMMENT LINES AND TYPE DECLARATIONS ARE STRIPPED FIRST, and the first cut of this
     // arm did neither: it matched `qualityFloorKm: number` in the two signatures AND a

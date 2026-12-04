@@ -907,22 +907,9 @@ export function labelImplications(label?: string | null): LabelImplications {
   }
 }
 
-/** §1 — the plan-wide quality count, the ONE definition: read by INV-PLAN-INTENSITY-DISTRIBUTION and by
- *  ruleEngine's §1 yield. Until INTENSITY-RUNWAY-01 the yield carried its own copy that counted time trials as quality
- *  and left race sessions out of the denominator, so it saw a higher share than the check and converted sessions the
- *  check never asked for (5 in one 36-week 100 km plan that did not breach at all). */
-export function isRunningSession(sn: { type?: string } | null | undefined): boolean {
-  return !!sn && sn.type !== 'rest' && sn.type !== 'strength' && sn.type !== 'cross-train'
-}
-export function planQualityCounts(weeks: readonly { sessions: Record<string, unknown> }[]): { running: number; hard: number } {
-  let running = 0, hard = 0
-  for (const w of weeks) for (const sn of Object.values(w.sessions) as ({ type?: string } | null | undefined)[]) {
-    if (!isRunningSession(sn)) continue
-    running++
-    if (isQualitySession(sn)) hard++
-  }
-  return { running, hard }
-}
+// §1's quality count lives in `./qualityCounts` (ADR-027 B4y): the planner's yield reads the same definition.
+import { isRunningSession, planQualityCounts } from './qualityCounts'
+export { isRunningSession, planQualityCounts }
 
 
 /**

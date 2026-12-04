@@ -110,7 +110,8 @@ describe('day normalisation has ONE owner', () => {
   it('no engine file casts days_cannot_train instead of converting it', () => {
     const CAST = /days_cannot_train[^\n]*\bas\s+Day\[\]/
     const offenders: string[] = []
-    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/plan/foundationBlock.ts']) {
+    // `buildPlan.ts` added with ADR027-B4Y-BUILD-PLAN: the plan body left `ruleEngine.ts`, which alone would now pass vacuously.
+    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts', 'lib/plan/foundationBlock.ts']) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (CAST.test(line)) offenders.push(`${f}:${i + 1}  ${line.trim()}`)
       })

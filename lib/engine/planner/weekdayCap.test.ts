@@ -15,6 +15,8 @@ import { join } from 'node:path'
 import { applyWeekdayMinsCap } from './weekdayCap'
 import type { GeneratorInput, Session } from '@/types/plan'
 import type { Day } from '@/lib/plan/days'
+// ADR-027 B4y moved `buildRulePlanOnce`'s body to `lib/engine/planner/buildPlan.ts`, so "the old engine" these arms read is
+// that file AND `ruleEngine.ts`: every call site that was here is there, and "gone" must hold for both.
 
 const input = (over: Partial<GeneratorInput> = {}): GeneratorInput => ({
   race_distance_km: 10, race_date: '2027-03-28', goal: 'finish',
@@ -104,7 +106,7 @@ describe('ADR-027 B4d — the strangler boundary', () => {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
 
   it('🔴 `applyWeekdayMinsCap` is GONE from the old engine, and still called from it 4 times', () => {
-    const code = strip(src('lib/plan/ruleEngine.ts'))
+    const code = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
     expect(code).not.toMatch(/function\s+applyWeekdayMinsCap/)
     // The call-site count is pinned because the ORDERING is a known defect (`S28-CAP-ORDER-01`):
     // this runs after §28's stride note and can convert a quality session to easy. A fifth site is
@@ -114,7 +116,7 @@ describe('ADR-027 B4d — the strangler boundary', () => {
     // guards is unchanged, and a fifth site anywhere is still a deliberate act.
     // ⚠️ 3 → 2 ON 2026-12-04: ADR-027 B4x moved `buildWeekSessions` to `planner/weekSessions.ts` and its
     // call went with it. The TOTAL across the three files is still 4.
-    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(2)
+    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(2) // now both in buildPlan.ts (B4y)
     const inWeekSessions = (strip(src('lib/engine/planner/weekSessions.ts')).match(/applyWeekdayMinsCap\(/g) ?? []).length
     expect(inWeekSessions, 'the week builder must still cap its sessions').toBe(1)
     const inRaceWeek = (strip(src('lib/engine/planner/raceWeek.ts')).match(/applyWeekdayMinsCap\(/g) ?? []).length

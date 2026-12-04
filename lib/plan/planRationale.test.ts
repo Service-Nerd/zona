@@ -502,7 +502,7 @@ describe('NOTE-SURFACE — every declared plan note has a reader', () => {
   })
 
   it('⚠️ and the PRODUCER emits no ratio either — the repair is not load-bearing for new plans', () => {
-    const src = readFileSync(join(root, 'lib/plan/ruleEngine.ts'), 'utf8')
+    const src = readFileSync(join(root, 'lib/engine/planner/buildPlan.ts'), 'utf8') // the producer since ADR027-B4Y-BUILD-PLAN
     const i = src.indexOf('returning_runner_note: isFreshReturn')
     expect(i, 'the stamp has moved — re-point this arm').toBeGreaterThan(-1)
     const stamp = src.slice(i, src.indexOf('} : {}),', i))

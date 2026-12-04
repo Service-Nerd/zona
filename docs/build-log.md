@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `ADR027-B4Y-BUILD-PLAN`: the old engine file is 333 lines
+
+**Dev.** The one big function that builds a plan moved into the planner: 3,800 lines, as a block. `ruleEngine.ts` went
+from 4,258 lines to 333, and 6,210 test plans came out identical. The clock read, the input check and the rule review
+stayed behind in a short wrapper, because the planner may not read the clock or import the rules that judge it.
+
+**Product.** Nothing a runner sees.
+
+**The honest bit.** The suite went green after re-pointing the tests it flagged, and that was not the end of it. Five
+other tests checked that something bad was ABSENT from `ruleEngine.ts`. Once the code left, they passed against an
+almost empty file and would have kept passing whatever the new file did. Nothing failed to tell me; I found them by
+listing every test that reads that file and asking what each one could still see.
+
 ## 2026-12-04 — `ADR027-B4X-RECAL-WEEKCOPY`: everything above the main function is out
 
 **Dev.** Four more blocks left `ruleEngine.ts`: the week builder, the week labels and themes, the peak long-run
