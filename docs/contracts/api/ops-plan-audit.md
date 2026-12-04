@@ -175,6 +175,12 @@ The route also runs `lib/engine/verifier/verifyPlan.ts` beside `validateStoredPl
 what would change if the verifier replaced the old checker. **Observe-only, and structurally so.** Owner:
 `lib/ops/verifierShadow.ts`; gate `lib/ops/verifierShadow.test.ts` (35 cases).
 
+⚠️ **Since the B3 cut-over (`ADR027-B3-CUTOVER`, 2026-12-04) `validateStoredPlan` IS the verifier gate**, so the shadow
+compares the verifier against the OLD dispatch, `legacyValidateStoredPlan`, called separately. That call has its own
+`try`: an old-checker throw costs the plan its shadow row, never the run. The per-user code set and the transition
+alert read the gate's output. 📐 On the 45 live plans the two give an identical rule and severity set, so the switch
+raises no transition alert.
+
 ```ts
 verifier_shadow: {
   assessed: number,                      // plans the verifier could judge
