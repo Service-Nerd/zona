@@ -6,6 +6,27 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `CI-VERIFY-CHAIN-SPLIT-01`: CI was half an hour because nineteen independent checks waited in one queue
+
+**Dev.** The founder asked why builds take so long. The answer was in the log: one CI run, 32.6
+minutes, every minute of it a single `&&` chain on one rented machine. The test suite alone was
+17.3 of those minutes — the same suite that takes 3 on the Mac, because the runner has 2–4 cores
+to the Mac's 10. None of the nineteen steps depends on another. They queued because someone once
+wrote them as one npm script.
+
+So CI now runs seven slices side by side, with the suite split four ways. The trap was the obvious
+implementation: list the steps in the workflow file. That is exactly what this repo did until
+2026-10-02, and the hand-written list drifted four times — two checks had *never* run in CI. So the
+list stays where it is, in `package.json`, and a small runner reads it and only decides *where*
+each step runs. A new check lands in a default slice without anyone touching CI.
+
+**Product.** Nothing a runner sees. What changes is that a red CI run now names every failure at
+once, instead of stopping at the first.
+
+**The honest bit.** My analysis said the old gate would pass the split trivially. It would have
+failed it — the opposite. And the speed-up is an estimate until the first run reports: vitest
+splits by file count, not by time, so one shard may carry the slow files.
+
 ## 2026-12-04 — `HELD-RULE-DERIVE-01`: the list of things blocking the cut-over was 40% shorter than the document said
 
 **Dev.** The founder asked a simple question — *what is outstanding on coaching engine v2?* — and

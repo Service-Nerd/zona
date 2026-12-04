@@ -28,36 +28,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ── CI-VERIFY-CHAIN-SPLIT-01 (2026-12-04): THE CHAIN RUNS AS PARALLEL SLICES ──
+  #
+  # 📐 WHY. Run 97e8bc73 took 32.6 min, all of it one `&&` chain on one runner: the vitest suite
+  # 17.3 min, then verify:sweep 3.9, check:clock 3.7, verify:strength 1.7, build 1.4 and ~15
+  # small steps. Median over the 12 runs before that was 25 min, with 3 of 12 at 33m+ and one
+  # killed at the old 35-minute ceiling (`CI-VERIFY-TIMEOUT-01`). The steps do not depend on
+  # each other; they were sequential only because they were written as one npm script. And `&&`
+  # stopped at the first failure, which is how CI spent nine days in November checking almost
+  # nothing (CLAUDE.md § Workflow Rules).
+  #
+  # 🔑 `package.json → verify:ci` IS STILL THE SINGLE OWNER OF WHAT MUST PASS (CI-CHAIN-OWNER-01:
+  # a hand-listed copy here drifted four times). `scripts/ci-group.mjs` reads that chain and
+  # assigns each step to a slice; an unnamed step falls into `static` by default, so a new step
+  # runs in CI with no edit to this file. `lib/ops/verifyChainInCi.test.ts` fails the build if
+  # a step lands in no slice, or a slice exists that this matrix does not run, or the test
+  # shards do not cover 1..N of N.
+  #
+  # ⚠️ fail-fast is OFF on purpose: every slice reports, so one red step cannot hide another.
+  # Each slice re-runs `npm ci` (~58s measured) — the price of parallelism, paid per job.
   verify:
+    name: verify (${{ matrix.group }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     runs-on: ubuntu-latest
-    # Raised from 20 on 2026-10-02 with CI-CHAIN-OWNER-01, because the job now
-    # runs four steps it did not before. CI-TIMEOUT-01 measured a ~3.5x runner
-    # ratio in isolation, and `npm run test` alone is ~120s locally — so the
-    # headroom that was comfortable for 8 steps is not obviously comfortable for
-    # 12. A timeout that fires is indistinguishable from a real failure and
-    # trains people to ignore the gate, which is the thing this commit is fixing.
-    #
-    # 🔴 AND IT FIRED, 2026-12-02, EXACTLY AS THE PARAGRAPH ABOVE PREDICTED
-    # (`CI-VERIFY-TIMEOUT-01`). Run 46853692092 was killed at 35m15s with "the job
-    # has exceeded the maximum execution time of 35m0s", and the process the runner
-    # terminated was `npm run check:clock` — the LAST link in verify:ci's 19-script
-    # `&&` chain. So every check before it had PASSED; the job simply ran out of wall
-    # clock at the final step, and the `Build` step after it never ran at all. The
-    # commit was verified by nothing, and the run reads `cancelled`, which is
-    # indistinguishable at a glance from this workflow's own cancel-in-progress.
-    #
-    # 📐 MEASURED over the last 12 runs, from each `verify` JOB's own start/finish
-    # (never the RUN's duration — that includes queue time, and one 48.8-minute run
-    # reports `success` because of it): **19m … 35m, median 25m, and 3 of 12 at 33m+.**
-    # So this is NOT a steady creep past the line: it is ~16 minutes of spread against
-    # a 35-minute ceiling, and this push lost the toss. At that variance the gate fails
-    # intermittently and silently leaves a commit unverified each time.
-    #
-    # 55 gives the worst observed run ~45% headroom. ⚠️ IT IS NOT THE FIX, and raising
-    # a ceiling is the move this repo is most likely to mistake for one: the real defect
-    # is that 19 independent scripts run SEQUENTIALLY on ONE runner for no reason.
-    # Filed as `CI-VERIFY-CHAIN-SPLIT-01`.
-    timeout-minutes: 55
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: static
+          - group: engine-a
+          - group: engine-b
+          - { group: test, shard: 1/4 }
+          - { group: test, shard: 2/4 }
+          - { group: test, shard: 3/4 }
+          - { group: test, shard: 4/4 }
     steps:
       - uses: actions/checkout@v4
 
@@ -67,58 +71,34 @@ jobs:
           cache: npm
 
       # `npm ci` not `npm install` — installs exactly the lockfile, so a run can
-      # never pass against dependency versions that differ from the ones
-      # committed. tsx is a pinned devDependency for the same reason: the verify
-      # scripts must not depend on npx resolving an arbitrary version at runtime.
+      # never pass against dependency versions that differ from the ones committed.
       - name: Install
         run: npm ci
 
-      # ── 2026-10-02: ONE STEP, AND IT CALLS THE CHAIN (CI-CHAIN-OWNER-01) ──
-      #
-      # 🔴 THIS FILE USED TO ENUMERATE THE CHAIN'S STEPS BY HAND, AND IT
-      # DIAGNOSED ITS OWN FAILURE MODE IN A COMMENT WHILE REPEATING IT. The
-      # comment added on 2026-09-15 said, in these words: "this file was never
-      # updated, because it enumerates steps individually rather than calling the
-      # chain". The remedy chosen then was to add three more individual steps.
-      # Four had gone missing again by 2026-10-02: `test:githooks`,
-      # `check:slow`, `review:cohort` and `audit:plans` — and `review:cohort`
-      # and `audit:plans` had NEVER run in CI, not once, since either existed.
-      #
-      # What that cost: `review:cohort` is the coaching cohort ratchet, and it
-      # had been red on main for over nine days against a baseline that was
-      # HAND-EDITED rather than regenerated (one cell written as 16.9 where the
-      # engine said 16.7, carrying forward a drift that was already there). It
-      # was found by a human typing the full command, which is the one thing this
-      # workflow exists so that nobody has to do.
-      #
-      # So the step list is no longer here. `package.json → verify:ci` is the
-      # single owner of what must pass, and a step added there lands in CI with
-      # no edit to this file. `lib/ops/verifyChainInCi.test.ts` fails the build if
-      # a step in `verify` is neither in `verify:ci` nor on a named exemption
-      # list — so the only thing that can be left out is something with its
-      # reason written down.
-      #
-      # `verify` = `verify:ci && check:slow`. `check:slow` is the one exemption:
-      # it compares wall-clock test durations against a locally-recorded
-      # baseline, so it is machine-dependent by construction and a loaded runner
-      # would trip it for reasons that have nothing to do with the code.
-      - name: Verify (the whole chain — see package.json → verify:ci)
-        run: npm run verify:ci
+      # `verify` = `verify:ci && check:slow` locally. `check:slow` is the one exemption: it
+      # compares wall-clock durations against a locally-recorded baseline, so a loaded runner
+      # would trip it for reasons unrelated to the code.
+      - name: Verify slice (see package.json → verify:ci and scripts/ci-group.mjs)
+        env:
+          CI_SHARD: ${{ matrix.shard }}
+        run: node scripts/ci-group.mjs run ${{ matrix.group }}
 
-      # The build PRERENDERS /dashboard, /auth/login and /auth/reset, each of
-      # which constructs a Supabase client at module scope. Without the two
-      # NEXT_PUBLIC_ vars it throws "Your project's URL and Key are required to
-      # create a Supabase client!" and the step fails — which is exactly what
-      # happened on all 14 runs after CI-VERIFY-01 shipped: every correctness
-      # check passed and only Build was red.
-      #
-      # PLACEHOLDERS, not secrets, and deliberately so. Nothing is fetched at
-      # build time — the client only has to be CONSTRUCTIBLE. Real values would
-      # add a secrets dependency to a job that has no use for them, and a CI
-      # failure caused by a rotated key is a worse outcome than no CI.
-      #
-      # If a future build step genuinely needs to reach Supabase, it needs real
-      # secrets and this comment stops being true.
+  # The build PRERENDERS /dashboard, /auth/login and /auth/reset, each of which constructs a
+  # Supabase client at module scope, so it needs the two NEXT_PUBLIC_ vars. PLACEHOLDERS, not
+  # secrets: nothing is fetched at build time, the client only has to be CONSTRUCTIBLE. Its
+  # own job since CI-VERIFY-CHAIN-SPLIT-01; it used to run only after the whole chain passed,
+  # so a build break was invisible behind any earlier red step.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install
+        run: npm ci
       - name: Build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { groupSteps, chainSteps as runnerChainSteps, GROUP_OF, DEFAULT_GROUP } from '../../scripts/ci-group.mjs'
 
 // CI-CHAIN-OWNER-01 — EVERY STEP IN `verify` RUNS IN CI, OR SAYS WHY NOT.
 //
@@ -56,6 +59,21 @@ function ciInvokes(): Set<string> {
 }
 
 /**
+ * The `verify` job's matrix, read from a BOUNDED region (its `include:` list up to its `steps:`),
+ * never the whole file — the scorecard and build jobs must not be able to satisfy it.
+ */
+function matrixSlices(): { groups: string[]; shards: string[]; runner: boolean } {
+  const yml = readFileSync(WORKFLOW, 'utf8')
+  const job = /\n  verify:\n([\s\S]*?)\n  [\w-]+:\n/.exec(yml)?.[1] ?? ''
+  const include = /include:\n([\s\S]*?)\n    steps:/.exec(job)?.[1] ?? ''
+  return {
+    groups: Array.from(include.matchAll(/group: *([\w-]+)/g), m => m[1]!),
+    shards: Array.from(include.matchAll(/shard: *(\d+\/\d+)/g), m => m[1]!),
+    runner: /run: node scripts\/ci-group\.mjs run \$\{\{ matrix\.group \}\}/.test(job),
+  }
+}
+
+/**
  * The ONLY steps allowed out of `verify:ci`, each with the reason, because an
  * exemption without a reason is just a shorter list — which is the defect.
  */
@@ -106,15 +124,65 @@ describe('CI runs the whole verify chain (CI-CHAIN-OWNER-01)', () => {
     }
   })
 
-  // 🔴 THE ARM THAT WOULD HAVE CAUGHT THE NINE DAYS. Covered either by CI
-  // calling `verify:ci` itself (the intended shape) or by CI naming the step —
-  // the second is allowed so splitting CI into parallel jobs stays possible, and
-  // it still fails when a step is simply absent.
+  // 🔴 THE ARM THAT WOULD HAVE CAUGHT THE NINE DAYS. Covered either by CI calling `verify:ci`
+  // itself, or (since CI-VERIFY-CHAIN-SPLIT-01) by the slice runner covering every step.
   it('actually runs every step of `verify:ci`', () => {
-    const invoked = ciInvokes()
-    if (invoked.has('verify:ci')) return
-    const steps = chainSteps(scripts()['verify:ci'] ?? '')
-    expect(steps.filter(step => !invoked.has(step))).toEqual([])
+    if (ciInvokes().has('verify:ci')) return
+    const chain = chainSteps(scripts()['verify:ci'] ?? '')
+    const groups = groupSteps(chain)
+    const placed = Object.values(groups).flat()
+    expect(placed.slice().sort(), 'every chain step in some slice').toEqual(chain.slice().sort())
+    expect(placed.length, 'and in exactly one').toBe(new Set(placed).size)
+    const slices = matrixSlices()
+    expect(slices.runner, 'the matrix job must invoke the slice runner').toBe(true)
+    expect(Array.from(new Set(slices.groups)).sort(), 'the matrix runs every slice the runner defines, and no other')
+      .toEqual(Object.keys(groups).sort())
+  })
+
+  // CI-VERIFY-CHAIN-SPLIT-01 — the parts of the split that `groupSteps` cannot see.
+  describe('the parallel split (CI-VERIFY-CHAIN-SPLIT-01)', () => {
+    it('the runner and this test read the chain identically', () => {
+      const raw = scripts()['verify:ci'] ?? ''
+      expect(runnerChainSteps(raw)).toEqual(chainSteps(raw))
+    })
+
+    it('the test shards cover 1..N of N, each once', () => {
+      const shards = matrixSlices().shards
+      expect(shards.length, 'the suite is sharded').toBeGreaterThan(0)
+      const n = Number(shards[0]!.split('/')[1])
+      expect(shards.slice().sort()).toEqual(Array.from({ length: n }, (_, i) => `${i + 1}/${n}`))
+    })
+
+    it('refuses a stale GROUP_OF name, and puts an unnamed step in the default slice', () => {
+      const chain = chainSteps(scripts()['verify:ci'] ?? '')
+      expect(() => groupSteps(chain, { ...GROUP_OF, 'no-such-step': 'engine-a' })).toThrow(/not on verify:ci/)
+      expect(groupSteps([...chain, 'brand-new-step'])[DEFAULT_GROUP]).toContain('brand-new-step')
+      expect(() => groupSteps([])).toThrow(/empty/)
+    })
+
+    it('the build still runs, in its own job', () => {
+      expect(ciInvokes().has('build')).toBe(true)
+    })
+
+    // A slice runs EVERY step and fails if any did — the property `&&` lacked. Behavioural, not
+    // a source read: a scratch package.json whose chain is pass · fail · pass.
+    it('a slice reports every failure instead of stopping at the first', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ci-group-'))
+      const pkg = join(dir, 'package.json')
+      writeFileSync(pkg, JSON.stringify({ scripts: {
+        a: 'node -e "console.log(\'RAN-A\')"',
+        b: 'node -e "process.exit(3)"',
+        c: 'node -e "console.log(\'RAN-C\')"',
+        'verify:ci': 'npm run a && npm run b && npm run c',
+      } }))
+      const r = spawnSync('node', [join(ROOT, 'scripts', 'ci-group.mjs'), 'run', DEFAULT_GROUP],
+        { cwd: dir, env: { ...process.env, CI_GROUP_PACKAGE: pkg, CI_GROUP_OF: '{}' }, encoding: 'utf8' })
+      const out = `${r.stdout}${r.stderr}`
+      expect(out).toContain('RAN-A')
+      expect(out, 'c must run after b fails').toContain('RAN-C')
+      expect(out).toMatch(/failed: b\b/)
+      expect(r.status).toBe(1)
+    })
   })
 
   // 🔴 SCORECARD-UNGATED-01 (2026-11-30) — THE SCRIPTS CI MUST RUN THAT ARE NOT ON THE CHAIN.
