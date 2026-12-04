@@ -64,7 +64,15 @@ const ALLOWED_NAMES: Record<string, string[]> = {
   // The strength package's index, named exports only: the catalogue and config (rule data) and types, never its
   // generator, placement or session code.
   '@/packages/strength': ['CATALOGUE_BY_ID', 'PATTERN_REGION', 'STRENGTH_CONFIG', 'InjuryTag', 'Prescription', 'RunContext', 'StrengthPlan', 'StrengthSession'],
-  '@/lib/dates': ['calendarDaysBetween'],              // the calendar-day owner (dates are input format)
+  '@/lib/dates': ['calendarDaysBetween', 'calendarWeeksBetween'], // the calendar owner (dates are input format)
+  // ✅ HELD-RULE-DERIVE-02 (2026-12-04), architect's calls under the founder's "finish engine v2":
+  // the copy-claim reader and the week flags CLASSIFY the plan's own copy and session types (the
+  // `quotesGoalPace` class); `planWeekCap` is §17's declared bound, rule data. `assessBaseBuild` and
+  // `runWalkPlan` were refused: they are the refusal's and the prescription's own decisions, so those
+  // two rules derive them in the verifier instead.
+  '@/lib/plan/copyClaims': ['COPY_CLAIMS_INTENSITY_NAMED', 'COPY_CLAIMS_INTENSITY_IMPLIED', 'COPY_CLAIMS_HARD', 'withoutNonClaimClauses'],
+  '@/lib/plan/weekIntensityFlags': ['weekIntensityFlags', 'isOverloadWeek'],
+  '@/lib/plan/length': ['planWeekCap'],
 }
 
 /** Every non-test source file under the verifier, recursively. */

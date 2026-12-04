@@ -735,10 +735,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-04. **`PORTED_RULES` is 167, all `INV-`** — the 50 strength rules are named in
+Measured 2026-12-04, after `HELD-RULE-DERIVE-02`. **`PORTED_RULES` is 172, all `INV-`** — the 50 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"217 of 223 ported"* is a SUM OVER BOTH MODULES** (167 + 50), and the 6 held rules are
-`173 − 167`, not `223 − 217` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 223
+*"222 of 223 ported"* is a SUM OVER BOTH MODULES** (172 + 50), and the 1 held rule is
+`173 − 172`, not `223 − 222` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 223
 denominator gives **56 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2572,8 +2572,13 @@ place of `validatePlan`.
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **167 of 173 `INV-` rules have a predicate; 6 are HELD** and the old checker keeps judging them, so **the
-cut-over gate is the verifier PLUS those 6** until B4 gives each an independent derivation.
+📐 **172 of 173 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
+
+✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim
+reader (now `lib/plan/copyClaims.ts`), `weekIntensityFlags`/`isOverloadWeek`, `planWeekCap` and
+`calendarWeeksBetween` are allowed by name as classifiers or rule data; `assessBaseBuild` and `runWalkPlan` are the
+producer's own decisions, so §111 and §117's readiness bar are derived in the verifier.
 
 ✅ **10 → 6 ON 2026-12-04 (`HELD-RULE-DERIVE-01`), AND NOT ONE OF THE FOUR NEEDED A PERMISSION.** Five of the
 ten carried **no recorded reason at all**, so the list was re-derived mechanically: each rule's real dependency

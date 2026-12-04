@@ -31,6 +31,10 @@ import { workAnchorsOf, goalPaceShapeWord, isV2Structure, StructureV2Schema } fr
 import { isEffortGovernedRow } from '@/lib/plan/hrBand'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { quotesGoalPace, hasGoalGapSentence } from '@/lib/plan/goalPaceReach'
+import { COPY_CLAIMS_INTENSITY_NAMED, COPY_CLAIMS_INTENSITY_IMPLIED, COPY_CLAIMS_HARD, withoutNonClaimClauses } from '@/lib/plan/copyClaims'
+import { weekIntensityFlags, isOverloadWeek } from '@/lib/plan/weekIntensityFlags'
+import { planWeekCap } from '@/lib/plan/length'
+import { calendarWeeksBetween } from '@/lib/dates'
 import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandForPaceAnchors, anchorBands, bandAround, fastEnd, FALLBACK_EASY_MIN_PER_KM, startVolume } from './formulas'
 
 export type VerifierDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -3504,6 +3508,108 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
       })),
 }
 Object.assign(PREDICATES, BATCH_41)
+
+/**
+ * ── BATCH 42 — THE LAST FIVE ONE-DEPENDENCY HELD RULES (`HELD-RULE-DERIVE-02`, 2026-12-04) ────────
+ *
+ * Each needed ONE call: is the named helper a classifier/rule-data reader (allowed by name, like
+ * `hasInjuryKeyword`) or a producer decision (derived here)? Architect's calls, recorded in ADR-027:
+ *
+ *   · `COPY-MATCHES-SESSIONS` — the copy-claim reader (`lib/plan/copyClaims.ts`, extracted for this)
+ *     and `weekIntensityFlags`/`isOverloadWeek` are CLASSIFIERS over the plan's own copy and session
+ *     types: allowed by name.
+ *   · `SURPLUS-IN-PLAN` — `planWeekCap` is §17's declared bound (rule data) and `calendarWeeksBetween`
+ *     is the date owner beside the already-allowed `calendarDaysBetween`: allowed by name.
+ *   · `BASE-BUILD-RATIO` — `assessBaseBuild` is the REFUSAL's own computation, a producer decision:
+ *     derived here from `startVolume` (this module's own) and `GENERATION_CONFIG`.
+ *   · `RUNWALK-PRESCRIBED-WHEN-UNREADY`, `RUNWALK-SHORTDIST-SCOPE` — `runWalkPlan` owns the
+ *     PRESCRIPTION, a producer decision: derived here from the config and L1's structural level.
+ */
+const BATCH_42: Partial<Record<RuleId, Predicate>> = {
+  // §27/§41: copy that names a session type or claims an overload must be true of THIS week.
+  'INV-PLAN-COPY-MATCHES-SESSIONS': plan => plan.weeks.filter(w => governed(w) && w.phase !== 'foundation').flatMap(w => {
+    const out: Raw[] = []
+    const copy = withoutNonClaimClauses(`${(w.label ?? '').toLowerCase()} | ${(w.theme ?? '').toLowerCase()}`)
+    const { hasQuality, hasBenchmark } = weekIntensityFlags({
+      sessions: Object.fromEntries(running(w).map(({ day, session }) => [day, session])), weekly_km: w.weekly_km,
+    } as Pick<Week, 'sessions' | 'weekly_km'>)
+    const claims: Array<[RegExp, boolean, string]> = [
+      [COPY_CLAIMS_INTENSITY_NAMED, hasQuality || hasBenchmark, 'an intensity session'],
+      [COPY_CLAIMS_INTENSITY_IMPLIED, hasQuality, 'an intensity session'],
+      [COPY_CLAIMS_HARD, hasQuality || hasBenchmark, 'a hard session'],
+      [/benchmark|time trial/, hasBenchmark, 'a benchmark session'],
+    ]
+    const broken = claims.find(([re, ok]) => re.test(copy) && !ok)
+    if (broken) out.push({ rule_id: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: w.n, day: null, detail: `copy needs ${broken[2]}` })
+    const prior = plan.weeks.slice(0, plan.weeks.indexOf(w)).reverse().find(p => p.type !== 'deload')
+    if (/highest volume|fitness is built/.test(copy) && prior && !isOverloadWeek(w, plan.weeks)) {
+      out.push({ rule_id: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: w.n, day: null,
+        detail: `overload claimed at ${w.weekly_km}km against ${prior.weekly_km}km` })
+    }
+    return out
+  }),
+
+  // §111: for marathon and ultra, delivered peak / the volume the engine STARTS from is capped.
+  'INV-PLAN-BASE-BUILD-RATIO': (plan, { input }) => {
+    if (input.race_distance_km < GENERATION_CONFIG.BASE_BUILD_RATIO_MIN_DISTANCE_KM) return []
+    // The race week is not a training peak; foundation weeks are pre-plan.
+    const main = plan.weeks.filter(w => w.phase !== 'foundation' && w.n > 0 && w.type !== 'race')
+    const peak = (main.length ? main : plan.weeks).reduce((mx, w) => Math.max(mx, w.weekly_km ?? 0), 0)
+    if (peak <= 0) return []
+    const start = startVolume(input)
+    const ratio = start > 0 ? peak / start : Infinity
+    return ratio > GENERATION_CONFIG.MAX_BASE_BUILD_RATIO
+      ? [{ rule_id: 'INV-PLAN-BASE-BUILD-RATIO', week: PLAN, day: null,
+           detail: `peak ${peak}km is ${ratio === Infinity ? '∞' : ratio.toFixed(1)}x a ${start}km start` }]
+      : []
+  },
+
+  // §97 + Am.: surplus weeks belong INSIDE the plan, which may not run past §17's bound.
+  'INV-PLAN-SURPLUS-IN-PLAN': (plan, { input }) => {
+    const out: Raw[] = []
+    const cap = planWeekCap(input.race_distance_km)
+    const mainWeeks = plan.weeks.filter(w => w.n >= 1).length
+    const foundation = plan.weeks.filter(w => w.n <= 0).length
+    const start = plan.meta.plan_start, race = input.race_date
+    const calendarBound = !!start && !!race && mainWeeks >= calendarWeeksBetween(start, race) + 1
+    if (foundation > 0 && input.foundation_decision !== 'add' && !(mainWeeks >= cap || calendarBound)) {
+      out.push({ rule_id: 'INV-PLAN-SURPLUS-IN-PLAN', severity: 'warn', week: PLAN, day: null,
+        detail: `${foundation} foundation week(s) with the plan at ${mainWeeks} of ${cap}` })
+    }
+    if (mainWeeks > cap) {
+      out.push({ rule_id: 'INV-PLAN-SURPLUS-IN-PLAN', severity: 'error', week: PLAN, day: null,
+        detail: `${mainWeeks} weeks against a bound of ${cap}` })
+    }
+    return out
+  },
+
+  // §117 Am. 5/8: a beginner finish-goal runner whose longest run is under the bar is told to run-walk.
+  'INV-PLAN-RUNWALK-PRESCRIBED-WHEN-UNREADY': (plan, ctx) => {
+    if (plan.meta.run_walk_prescribed) return []
+    const { input } = ctx
+    const inScope = GENERATION_CONFIG.RUNWALK_INSTRUCTION_RACE_KEYS.includes(raceDistanceKey(input.race_distance_km))
+    const unready = input.after_walk_run_start === true || (inScope && runWalkUnderBar(ctx))
+    return unready ? [{ rule_id: 'INV-PLAN-RUNWALK-PRESCRIBED-WHEN-UNREADY', week: PLAN, day: null,
+      detail: `longest run ${String(input.longest_recent_run_km)}km, no run-walk prescription` }] : []
+  },
+
+  // §117 Am. 8's own residual: the half is in nobody's scope, so the same runner there is COUNTED.
+  'INV-PLAN-RUNWALK-SHORTDIST-SCOPE': (plan, ctx) =>
+    !plan.meta.run_walk_prescribed && raceDistanceKey(ctx.input.race_distance_km) === 'HM' && runWalkUnderBar(ctx)
+      ? [{ rule_id: 'INV-PLAN-RUNWALK-SHORTDIST-SCOPE', week: PLAN, day: null,
+           detail: `half-marathon finish-goal beginner, longest run ${String(ctx.input.longest_recent_run_km)}km` }]
+      : [],
+}
+Object.assign(PREDICATES, BATCH_42)
+
+/** §117's readiness bar: finish goal, structurally a beginner, a DECLARED longest run (0 counts) under
+ *  the race's share. Absence prescribes nothing. */
+function runWalkUnderBar({ input, profile }: VerifyContext): boolean {
+  if (profile.race.goal !== 'finish' || profile.levels.structural.value !== 'beginner') return false
+  const longest = input.longest_recent_run_km
+  if (typeof longest !== 'number' || longest < 0) return false
+  return longest < input.race_distance_km * (GENERATION_CONFIG.RUNWALK_PRESCRIBE_LONGEST_RUN_PCT_OF_RACE / 100)
+}
 /** Maintenance plans are their own population: compared in `verifierMaintenance.test.ts`. */
 export const MAINTENANCE_RULES = Object.keys(BATCH_37) as RuleId[]
 

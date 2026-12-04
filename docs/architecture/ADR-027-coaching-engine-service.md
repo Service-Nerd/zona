@@ -40,7 +40,7 @@ paused: only defects that harm runners are fixed, each one added to the hotfix t
 | B1 contracts + canonical types | ✅ done | `ADR027-B1-CONTRACTS` (v1↔v2 adapter, 123 of 123 stored plans round-trip) |
 | B2 L1 runner facts + profile | ✅ done; part 1 of the route adoption done | `ADR027-B2-PROFILE`, `ADR027-B2B-PROFILE`. Parts 2–4 of `ADR027-B2B-PROFILE-ADOPTION` land in B4 (founder) |
 | B3 step 1: rule catalogue (L2) | ✅ done | `ADR027-B3-CATALOGUE`, `lib/engine/catalogue/rules.ts`, **223 rules** = 173 INV + 50 S (221 at B3; §49 Am. 1 added one on 2026-11-28, §5 Am. 3's `BUILD-ONE-VO2MAX` on 2026-11-29) |
-| B3 step 2: independent verifier (L5) | 🟡 **217 of 223 rules ported** (163 → **167** of 173 INV, plus the 50 `S-` rules in `verifyStrength.ts`; `HELD-RULE-DERIVE-01` ported four on 2026-12-04), each agreeing finding for finding with the old checker or carrying a declared divergence | `ADR027-B3-VERIFIER`, `lib/engine/verifier/` |
+| B3 step 2: independent verifier (L5) | 🟡 **222 of 223 rules ported** (163 → 167 → **172** of 173 INV, plus the 50 `S-` rules in `verifyStrength.ts`; `HELD-RULE-DERIVE-01` ported four and `-02` five on 2026-12-04; only `STAGED-DOOR-RATIO` is held), each agreeing finding for finding with the old checker or carrying a declared divergence | `ADR027-B3-VERIFIER`, `lib/engine/verifier/` |
 | B3 step 2b: the board's strict readings | ✅ **ALL 14 B rows + C1 + D2/D3 + B14 + B10 shipped or closed**; two of C1's seven named fields reclassified (below). ✅ `VERIFIER-UNVERIFIED-KEY-COLLISION-01` shipped 2026-11-27, so the sign-off's fleet numbers are re-measured and a decline can no longer read as a verdict | `ADR027-B3-STRICT-01`, `lib/engine/verifier/verifierStrict.test.ts`, `lib/engine/catalogue/checkParams.test.ts` |
 | B3 step 3: nightly check of every live plan, observe-only | ✅ done 2026-11-25 | `ADR027-B3-SHADOW-01`, `lib/ops/verifierShadow.ts`, inside `/api/ops/plan-audit` |
 | B3 step 4: trigger catalogue (ARCH-ENG-018) + the event vocabulary (ARCH-ENG-022) | ✅ **4a + 4b DONE 2026-11-26**, which is the whole of step 4 as scoped — **4c parked by founder decision** as `TRIGGERS-ON-DATA-ARRIVAL-01`. ⚠️ Nothing emits an event or evaluates a trigger yet, deliberately: 4a+4b define the vocabulary and the catalogue, 4c wires evaluation and needs three boards | `ADR027-B3-STEP4A` (`lib/engine/contracts/events.ts`, `runOutcome.ts`, **`docs/canonical/engine-truths.md` created**), `ADR027-B3-STEP4B` (`lib/engine/catalogue/triggers.ts`, `lib/engine/contracts/triggers.ts`) |
@@ -193,11 +193,22 @@ founder decides.
 | **B5 step 0 — L4's note register** | ✅ **DONE 2026-11-30** — `ADR027-B5-NOTE-SOURCES`, `lib/engine/explain/noteSources.ts`. 🔴 **B5 PROPER IS BLOCKED ON B4 AND THE MEASUREMENT SAYS SO:** the HLD retires the fallback chains *“per plan kind as it cuts over”* and no kind has cut over. Measured over the scorecard's corpora, `NODE_ENV=production`, via `runEngine`: **13,709 plans, 98.0% carry ≥1 plan-level note, 15 live notes, 9 decision paths from TWO L3 modules, and 0 notes a decision could generate** — every note is computed in `ruleEngine.ts`, which is not L3. The register is the work list: each later brick moves one row from `null` to a real `decision_path`, held by a 7-arm gate whose population is the CORPUS. 🔴 **I published four findings and code review struck three, all from one cause — the gate judged coverage against three files I had chosen.** Re-measured over all 768 tracked test files: `load_residual_note` (my headline) has a seven-arm note-truth suite, and the two *“scorecard-only”* notes have dedicated suites. **ONE genuine gap: `fitness_signal_note` (17.4%)**, whose only references are a fixture value and a `metaNotes` filter → `NOTE-UNCHECKED-01`. 🔴 **And I claimed the golden corpus does not exist — it does**, at `lib/corpus/goldenCorpus.ts`, 453 lines, `ADR027-B0-GOLDEN-CORPUS`, seven importers, with `--corpus <module>#<export>` already wired; ⚠️ **and when § 1b caught the wrong path I SILENCED THE ARM instead of checking it.** Reverted, stale comments repaired at source. ✅ **So B5's exit is runnable on its named population, and it is GATED now** — founder *"Yes gate it"*, same day: the scorecard runs as its own parallel CI job, held there by a `CI_ONLY` arm. 🔑 **The red line was a SECOND COPY, not a defect:** bisected to `686c141b` (hotfix 6), which re-baselined the ENVELOPE's register with its reason and not the scorecard's copy of the same seven figures; reconciled, and the two are compared every build. 🔻 `SCORECARD-ENVELOPE-SECOND-COPY-01` · `NT-ZONE-LABEL-VACUOUS-01`. ⚠️ `terrain_effort_note` is unreachable by every CORPUS (not every harness) → `CORPUS-TERRAIN-UNSET-01`. | `ADR027-B5-NOTE-SOURCES` |
 | Hotfixes 1–7 | ✅ six shipped, #4 dropped | table below |
 
-**The 6 rules the verifier does not yet check itself.** The old checker keeps judging them, and the cut-over gate
-is the verifier plus these 6 until B4 gives each an independent derivation (Coaching Board `ADR027-B3-RAISED-LIST-01`,
-E3–E4): `COPY-MATCHES-SESSIONS`, `BASE-BUILD-RATIO`,
-`SURPLUS-IN-PLAN`, `RUNWALK-PRESCRIBED-WHEN-UNREADY`, `RUNWALK-SHORTDIST-SCOPE` and `STAGED-DOOR-RATIO` (all
+**The 1 rules the verifier does not yet check itself.** The old checker keeps judging it, and the cut-over gate
+is the verifier plus this 1 until B4 gives it an independent derivation (Coaching Board `ADR027-B3-RAISED-LIST-01`,
+E3–E4): `STAGED-DOOR-RATIO` (all
 `INV-PLAN-*`).
+
+✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`), on the founder's *"do whatever we need to do to complete the
+build"*.** The five one-dependency rules each needed one architect's call, and the call was made per helper:
+**allowed by name** where the helper classifies the plan's own copy or reads rule data — the copy-claim reader
+(extracted to `lib/plan/copyClaims.ts` so the verifier need not import `validatePlan`), `weekIntensityFlags`,
+`isOverloadWeek`, `planWeekCap`, `calendarWeeksBetween` — and **refused, then derived in the verifier**, where the
+helper is the producer's own decision: `assessBaseBuild` (the §111 refusal's computation) and `runWalkPlan`'s two
+(the §117 prescription). All five agree with the old checker finding for finding and severity for severity on the
+full battery (`verifierAgreement.test.ts`, 184 of 184), with one new battery case so `RUNWALK-SHORTDIST-SCOPE` could
+be woken at all. ⚠️ `SURPLUS-IN-PLAN` turned out to be conditional-severity (warn on its foundation arm, error past
+§17's bound), which its catalogue row did not say; it now carries a `severity_note`. `STAGED-DOOR-RATIO` stays held:
+it regenerates the race block to judge the door, so a port would be the producer checking itself.
 
 ✅ **10 → 6 ON 2026-12-04 (`HELD-RULE-DERIVE-01`), AND NOT ONE OF THE FOUR NEEDED A PERMISSION.** The founder
 asked what was outstanding; the list had **five entries with no recorded reason at all**, so it was re-derived

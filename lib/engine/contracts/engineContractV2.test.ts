@@ -110,7 +110,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
   const inv = RULES.filter(r => r.id.startsWith('INV-'))
   const strength = RULES.filter(r => r.id.startsWith('S-'))
 
-  it('🔴 223 = 173 INV + 50 S, and PORTED_RULES is 167 of the INV family', () => {
+  it('🔴 223 = 173 INV + 50 S, and PORTED_RULES is 172 of the INV family', () => {
     // ⚠️ 221 → 222 on 2026-11-28: `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
     // Amendment 1 (BLOCK-TAPER-SQUEEZE-01, Coaching Board 2026-11-28) gave the taper cap a floor,
     // and the invariant is that ruling's third artifact. It shipped ported, so the held list is
@@ -136,10 +136,12 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // 🔑 THIS ARM IS WHY THE FIGURE COULD NOT ROT: it caught the contract's 163 within minutes of
     // the port, where the SAME contract's import-closure figures — gated by nothing — had gone
     // stale by three over four bricks the day before.
-    expect(PORTED_RULES.length).toBe(167)
+    // ✅ 167 → 172 and HELD 6 → 1 the same day (`HELD-RULE-DERIVE-02`): the five one-dependency rules,
+    // three helpers allowed by name as classifiers or rule data, two producer decisions derived.
+    expect(PORTED_RULES.length).toBe(172)
     expect(PORTED_RULES.filter(r => r.startsWith('S-')), 'no strength rule is in PORTED_RULES').toEqual([])
     // The held count the cut-over sign-off names, derived rather than typed.
-    expect(inv.length - PORTED_RULES.length).toBe(6)
+    expect(inv.length - PORTED_RULES.length).toBe(1)
     // ⚠️ IN CONTEXT, not as bare digits. Code review mutation-verified that 2 of 5 were vacuous: `'50'`
     // matched the pre-existing `engine fault | 500` row and `'14'` matched `ARCH-ENG-013/014/019` and a
     // `**144**` cell — so **the 14-held figure the cut-over sign-off names was bound to nothing.**

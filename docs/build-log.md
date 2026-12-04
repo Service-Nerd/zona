@@ -6,6 +6,24 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `HELD-RULE-DERIVE-02`: five decisions, each about one function, and the gate is down to one rule
+
+**Dev.** The founder said finish engine v2. The first thing between here and the cut-over was five old checks the new
+verifier still could not run itself, each blocked on exactly one helper function. The question for each was the
+same: is this helper a *classifier* (one right answer, safe to share) or the *producer's own decision* (sharing it
+means the checker can never catch the producer being wrong)? Three were classifiers or rule data and are now allowed
+by name. Two, the §111 base-build refusal and the §117 run-walk prescription, were decisions, so the verifier now
+derives them itself.
+
+**Product.** Nothing a runner sees changes. What changes is that the new checker covers 172 of 173 rules on its own.
+The last one, `STAGED-DOOR-RATIO`, judges a door by rebuilding the block behind it, so it can never be independent.
+
+**The honest bit.** The agreement harness caught two things I had not thought about. One rule had two severities
+nobody had written down, which showed up as 23 disagreements, every one error-versus-warn. Another could not fire on
+any test case at all, so "agrees with the old checker" would have been true and meaningless. The first case I wrote
+for it moved the race distance, which quietly changed what two unrelated rules thought, so it now only touches rows
+that were already half-marathons.
+
 ## 2026-12-04 — `CI-VERIFY-CHAIN-SPLIT-01`: CI was half an hour because nineteen independent checks waited in one queue
 
 **Dev.** The founder asked why builds take so long. The answer was in the log: one CI run, 32.6

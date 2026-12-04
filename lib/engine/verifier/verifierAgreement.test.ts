@@ -536,6 +536,15 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       delete (i as { user_declared_level?: string }).user_declared_level
       p.meta.early_quality_onset = true; return true
     }],
+    // HELD-RULE-DERIVE-02: §117 Am. 8's residual — a half-marathon finish-goal beginner under the longest-run bar.
+    ['an unready half-marathon finish-goal beginner', (p: Plan, i: GeneratorInput) => {
+      // Only rows ALREADY a half and finish-goal: moving the distance or goal re-scopes a dozen other rules.
+      if (p.meta.fitness_level !== 'beginner' || i.race_distance_km !== 21.1 || i.goal !== 'finish') return false
+      i.longest_recent_run_km = 1
+      delete (i as { after_walk_run_start?: boolean }).after_walk_run_start
+      if (buildRunnerProfile(factsFromInput(i), { asOf: GOLDEN_AS_OF, timezone: null }).levels.structural.value !== 'beginner') return false
+      delete (p.meta as { run_walk_prescribed?: unknown }).run_walk_prescribed; return true
+    }],
     // The case the review named: DECLARED experienced, assessed beginner, otherwise ready. Both checkers read the
     // declaration and stay silent (the raised safety hole); a verifier reading the profile level would fire.
     ['early onset for a beginner who declared experienced', (p: Plan, i: GeneratorInput) => {
@@ -989,6 +998,7 @@ const TARGETS: Record<string, string[]> = {
   'a volume-blaming shortfall note on an injury-capped plan': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a volume-blaming shortfall note with the long run at its minute cap': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a race-pace long run one point past the segment band': ['INV-PLAN-LR-RACE-SEGMENT-PCT'],
+  'an unready half-marathon finish-goal beginner': ['INV-PLAN-RUNWALK-SHORTDIST-SCOPE'],
 }
 /** Rules that read only module data (the catalogue, the signatures), never the plan. */
 const STATIC_RULES = new Set<string>(['INV-PLAN-PHASE-FOCUS-REACHABLE'])
@@ -996,6 +1006,7 @@ const STATIC_RULES = new Set<string>(['INV-PLAN-PHASE-FOCUS-REACHABLE'])
  *  condition), so a CONDITIONAL_PORTED line cannot stand in for logic the predicate does not have. */
 const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'error')[] }> = {
   'INV-PLAN-NOT-DETRAINING': { why: 'not conditional: always warn; the note is a planned promotion', branches: ['warn'] },
+  'INV-PLAN-SURPLUS-IN-PLAN': { why: 'two arms, two severities: §97 headroom left unspent before a foundation block is warn (an ADR-020 boundary gap, GATED-SURPLUS-COMPOSE-01); a plan past §17\'s bound is error', branches: ['warn', 'error'] },
   // §28's two halves carry different severities for a documented reason: the CARRIER arm warns
   // because §28 places its note before `applyWeekdayMinsCap` can convert a quality session to easy
   // (S28-CAP-ORDER-01, a pre-existing ordering gap at every level), while a stride note landing ON a

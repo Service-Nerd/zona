@@ -133,7 +133,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', principle_ref: '§30', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VDOT-STALENESS-LADDER', principle_ref: '§42', related_refs: ['§10'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VO2MAX-FLOAT-IS-A-CEILING', principle_ref: '§88', scope: 'session', kind: 'hard', config_key: null, explain: null },
-  { id: 'INV-PLAN-SURPLUS-IN-PLAN', principle_ref: '§97', related_refs: ['§17'], scope: 'week', kind: 'soft', config_key: null, explain: null },
+  { id: 'INV-PLAN-SURPLUS-IN-PLAN', principle_ref: '§97', related_refs: ['§17'], scope: 'week', kind: 'soft', config_key: null, explain: null, severity_note: 'warn on the foundation arm, error when the plan runs past §17\'s bound' },
   { id: 'INV-PLAN-SECOND-QUALITY-MIN-DAYS', principle_ref: '§8', related_refs: ['§9'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-INTENSITY-DISTRIBUTION', principle_ref: '§1', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-LR-PROGRESSION-CAP', principle_ref: '§45', scope: 'week', kind: 'hard', config_key: null, explain: null },
