@@ -74,11 +74,17 @@ const ALLOWED = [
   // B4w's pace/level helpers.
   '@/lib/plan/vdot',               // the Daniels VDOT model: algorithm formulas, not coaching choices (CLAUDE.md § exempt)
   '@/lib/plan/aerobicEstimate',    // racePaceMinPerKm — repointed off a `ruleEngine` re-export in B4w so its closure is clean
+  // B4x's recalibration (§125). Each is the named owner of one step of a re-price; the transitive arm covers them.
+  '@/lib/plan/derivedSetAnchors',     // recovering a stored step's anchor (RECAL-PACE-TWO-WRITER-01)
+  '@/lib/plan/recalibrationScope',    // §125's declared write scope, enforced at the write
+  '@/lib/plan/progressionTransition', // §8 Am.: a progression's ramp as a string, single owner
+  '@/lib/plan/rescalePaceBand',       // rescale a pace band preserving its form
 ] as const
 
 /** L3 modules with no imports at all, each a pure leaf. */
 const IMPORT_FREE_LEAVES = new Set([
   'lib/engine/planner/paceString.ts', // `paceStrToMins`: a regex and two parseInts (B4v)
+  'lib/engine/planner/tier.ts',       // the `Tier` union, one declaration (B4x)
 ])
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {

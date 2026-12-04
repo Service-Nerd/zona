@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `ADR027-B4X-RECAL-WEEKCOPY`: everything above the main function is out
+
+**Dev.** Four more blocks left `ruleEngine.ts`: the week builder, the week labels and themes, the peak long-run
+step-backs and the recalibration re-pricer. The old file is 4,256 lines, and almost all of it is now the one big
+function that builds a plan. 6,210 test plans came out identical.
+
+**Product.** Nothing a runner sees.
+
+**The honest bit.** Two planner modules each had their own copy of the tier type, with a comment admitting a new tier
+would silently go missing from them. Moving a third function that needed it was the moment to give it one owner
+rather than write a third copy. Parity does not exercise recalibration, so for that block the evidence is the diff
+against git and its existing tests, not the 6,210 plans.
+
 ## 2026-12-04 — `ADR027-B4W-PACE-LEVEL`: a move that exposed a hole in the gate guarding moves
 
 **Dev.** The pace and level helpers (VDOT, levels, fallback paces, injury reads) moved out of `ruleEngine.ts` into the

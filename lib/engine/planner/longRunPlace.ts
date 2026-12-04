@@ -15,11 +15,9 @@
 // this seam. Nothing is left behind and nothing is imported back.
 //
 // ⚠️ TWO DECLARED SUBSTITUTIONS, both forced by ARCH-ENG-001.
-//   · `Tier` is declared in `ruleEngine.ts` itself, which L3 may not import, so the union is
-//     written out here. It is the same three members (`engineContract.test.ts` pins that line), and
-//     a fourth tier added there without touching this file would be a silent widening — which is
-//     the cost of the substitution, stated rather than hidden. B4m's `DAY_INDEX` → `DAY_ORDER.indexOf`
-//     is the precedent.
+//   · `Tier` was declared in `ruleEngine.ts`, which L3 may not import, so the union was written out
+//     here. B4x gave it one owner, `./tier.ts`, and this file imports it; the silent-widening cost
+//     the substitution carried is gone. B4m's `DAY_INDEX` → `DAY_ORDER.indexOf` is the precedent.
 //   · `SessionCatalogueRow` is named from `sessionCatalogueData.ts`, a COACHING-DOCTRINE file. The
 //     TYPE only: the catalogue DATA arrives as a parameter, as it always did. Same shape as the
 //     `@/lib/plan/zones` entry (B4l) — the type crosses, the owner stays L2.
@@ -48,9 +46,9 @@ import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { ZoneTargets } from '@/lib/plan/zones'
 import type { GeneratorInput, GeneratorPhase, Phase, Session } from '@/types/plan'
 
-/** See the header: `Tier` lives in `ruleEngine.ts`, which ARCH-ENG-001 forbids L3 from importing. */
-type Tier = 'free' | 'trial' | 'paid'
-
+/** B4x: `Tier` has one owner now, `./tier`; the substitution the header describes is gone. */
+import type { Tier } from './tier'
+/** B4x: `Tier` has one owner, `./tier` (see the header). */
 function longSession(
   weekN: number, day: Day,
   distKm: number, metric: 'distance' | 'duration',

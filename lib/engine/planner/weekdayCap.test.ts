@@ -112,7 +112,11 @@ describe('ADR-027 B4d — the strangler boundary', () => {
     // ⚠️ 4 → 3 ON 2026-11-29: ADR-027 B4m moved the race-week branch to `planner/raceWeek.ts` and its
     // call went with it. The TOTAL across both files is still 4 — the ordering defect this pin
     // guards is unchanged, and a fifth site anywhere is still a deliberate act.
-    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(3)
+    // ⚠️ 3 → 2 ON 2026-12-04: ADR-027 B4x moved `buildWeekSessions` to `planner/weekSessions.ts` and its
+    // call went with it. The TOTAL across the three files is still 4.
+    expect((code.match(/applyWeekdayMinsCap\(/g) ?? []).length, 'the call-site count moved').toBe(2)
+    const inWeekSessions = (strip(src('lib/engine/planner/weekSessions.ts')).match(/applyWeekdayMinsCap\(/g) ?? []).length
+    expect(inWeekSessions, 'the week builder must still cap its sessions').toBe(1)
     const inRaceWeek = (strip(src('lib/engine/planner/raceWeek.ts')).match(/applyWeekdayMinsCap\(/g) ?? []).length
     expect(inRaceWeek, 'race week must still cap its own sessions').toBe(1)
   })

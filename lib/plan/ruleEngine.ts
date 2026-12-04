@@ -9,7 +9,6 @@
 
 import { reconcileWeekdayOverrunNotes, weekdayBudgetFor, whenSetPhrase, worstWeekdayOverrun } from './weekdayOverrunNote'
 import type { GeneratorInput, Plan, Week, Session, BenchmarkInput } from '@/types/plan'
-import type { Phase } from '@/types/plan'
 import {
   getDistanceConfig, calcPlanLength, nextMonday,
   formatDate, addDays, parseDateLocal,
@@ -42,7 +41,6 @@ import { sessionFloorsFor } from './sessionFloors'
 // catches an unused import here (`noUnusedLocals` is off and there is no reachable eslint
 // config), which is the trap `boundary.test.ts` records for `@/lib/format`. Code review found it.
 import { weekHasNeuromuscular } from './neuromuscular'
-import { type ZoneTargets } from './zones'
 import { buildHRZonesWithFallback } from './hrZones'
 import { mastersCadenceApplies } from './mastersCadence'
 import { effectiveStartKm } from './startVolume'
@@ -51,7 +49,6 @@ import { enforcePrepTime, enforceDaysAvailable, validateInputFields, coherentGoa
 import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from './days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { isLongRun, isShakeout, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from './sessionRole'
-import { type PaceAnchorMap } from './resolveMainSet'
 import { computeDeloadWeeks, shortOpeningBlockWeeks } from './deloadCadence'
 import { computeIntensityReentry } from './intensityReentry'
 import { catalogueRowFor } from './catalogueLink'
@@ -65,7 +62,6 @@ import {
 // Imported back rather than copied: one body each, 5 / 1 / 1 call sites left in this file
 // (comment-free; this line first said 13 / 4 / 2, which were raw grep occurrences).
 // ADR-027 B4u - the week's quality session(s). The last real seam out of `buildWeekSessions`.
-import { placeQuality } from '@/lib/engine/planner/qualityPlace'
 
 // ─── Internal types ───────────────────────────────────────────────────────────
 
@@ -93,14 +89,8 @@ import {
   buildPaceFromVDOT, bandCeiling,
 } from './paceBands'
 import type { PaceGuide } from './paceBands'
-import { racePaceMinPerKm } from './aerobicEstimate'
-import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence, RACE_OPENING_PREFIX } from './goalPaceReach'
-import { fitnessAnchorMap } from './fitnessAnchorMap'
-import { alignDerivedToStructure } from './derivedSetAnchors'
+import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence } from './goalPaceReach'
 import { dur } from './sessionDistance'
-import { writeScoped } from './recalibrationScope'
-import { transitionBand } from './progressionTransition'
-import { rescalePaceBand, paceBandCentreSecs } from './rescalePaceBand'
 
 // ─── VDOT model (Jack Daniels) ────────────────────────────────────────────────
 
@@ -114,7 +104,7 @@ import { composeBlocks, getPhaseForWeek } from '@/lib/engine/planner/composeBloc
 import { applyWeekdayMinsCap } from '@/lib/engine/planner/weekdayCap'
 // ADR-027 B4e — "which session is the long run of this week?" had FOUR implementations in this file
 // (two shapes; three of them local closures). One owner now; that module's header holds the count.
-import { longRunOf, longRunSessionOf, computeLongRunHrs } from '@/lib/engine/planner/longRunAccess'
+import { longRunSessionOf, computeLongRunHrs } from '@/lib/engine/planner/longRunAccess'
 // ADR-027 B4f — §45 / §52 / §6 Am. 1 / §47's long-run cap passes. The ORDER they are called in below
 // is unchanged and one of them runs TWICE on purpose; see that module's header.
 import { applyTaperLongRunCap, applyLongRunStepBacks, applyLongRunProgressionCap, applyV4LongRunRepeatCeiling, applyLongRunCap } from '@/lib/engine/planner/longRunCaps'
@@ -136,20 +126,13 @@ import { applyV1VolumeQualityStimulusSplit } from '@/lib/engine/planner/volumeQu
 import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
 // B4m — §77's race week, the first seam out of buildWeekSessions. `raceSession`/`raceOpeningNote`
 // got a shared owner rather than an export from the builder; `firstAvailableDay` moved to days.ts.
-import { buildRaceWeekSessions } from '@/lib/engine/planner/raceWeek'
 // B4n — §114's long-run fit. `applyLongRunCap` moved to planner/longRunCaps.ts, its family's owner.
-import { computeWeekDistances } from '@/lib/engine/planner/weekDistances'
 // B4o — §78's recalibration time trial + §28's strides; `applyRecalibrationTimeTrial` moved with it
 // (one caller, inside the seam).
-import { applyTimeTrialAndStrides } from '@/lib/engine/planner/timeTrialStrides'
 // B4p — the week's session-type DECISION: how many days, how many quality sessions.
-import { decideWeekSessionTypes } from '@/lib/engine/planner/sessionTypes'
 // B4q — §9's easy-run fill. A procedure over `sessions`/`used`: 16 values in, nothing out.
-import { fillEasyRuns } from '@/lib/engine/planner/easyFill'
 // B4r — §18 Am. 2's long-run DAY and §25/§24b/§24c/§24d/§80's long-run SESSION. The four long-run
 // builders moved with it: seven call sites, every one inside the seam.
-import { placeLongRun } from '@/lib/engine/planner/longRunPlace'
-import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 // ⚠️ `easyZonePair` AND `shakeoutSession` ARE NO LONGER IMPORTED HERE, and the second is the check
 // finding a PRE-EXISTING dead import. B4r took `easyZonePair`'s last engine-side call site (two of
 // the four long-run builders used it); `shakeoutSession` lost its callers earlier, when B4m moved
@@ -176,7 +159,11 @@ import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
-import { applyInjuryAdjustments, applyVdotDiscount, blockedDays, buildFallbackPace, calcVDOTFromBenchmark, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, vdotFor as vdotForAt, derivedLevelsFor as derivedLevelsForAt, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
+import { applyInjuryAdjustments, blockedDays, buildFallbackPace, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, vdotFor as vdotForAt, derivedLevelsFor as derivedLevelsForAt, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
+import { summariseWeek, weekLabel, weekTheme, refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
+import { applyPeakLongRunAlternation } from '@/lib/engine/planner/longRunAlternation'
+import { buildWeekSessions } from '@/lib/engine/planner/weekSessions'
+export { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 export { calcVDOTFromBenchmark, applyVdotDiscount, buildFallbackPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME, currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
 
 /**
@@ -194,161 +181,6 @@ export function derivedLevelsFor(input: GeneratorInput, now: Date = wallClock())
 
 
 
-// ─── Week session layout ──────────────────────────────────────────────────────
-
-function buildWeekSessions(
-  weekN: number,
-  phase: PhaseType,
-  isDeload: boolean,
-  deloadWeeksSet: ReadonlySet<number>,
-  isRaceWeek: boolean,
-  weeklyKm: number,
-  input: GeneratorInput,
-  zones: ZoneTargets,
-  pace: PaceGuide,
-  metric: 'distance' | 'duration',
-  phases: Phase[],
-  tier: Tier,
-  catalogue: SessionCatalogueRow[],
-  fitness: FitnessLevel,
-  goalPace: string | null | undefined,
-  totalWeeks: number,
-  // SC-07 / CD-16 — index of this week among the build phase's NON-DELOAD
-  // weeks, used to rotate the build quality category. Computed by the caller,
-  // which owns the deload cadence; deriving it here would duplicate that rule
-  // and let the two drift. Deload weeks carry no quality, so counting them
-  // would let the rotation skip a beat and drop vo2max out of a build phase.
-  buildRotationIndex: number,
-  // §93 (CB-SPEC-01) — the peak twin of the above, counted over the peak
-  // phase's NON-DELOAD weeks. Same reasoning: the caller owns the deload
-  // cadence, so deriving it here would duplicate that rule and let the two
-  // drift (DELOAD-OWNER-01).
-  peakRotationIndex: number,
-  // §97 — see preferredQualityCategory. The rotation index at which VO2max
-  // first becomes eligible, given the intensity re-entry window.
-  vo2BuildSlotIndex: number | undefined,
-  // SC-07 / CD-16 — the adaptation deadline lands on the first build quality
-  // week, so the rotation must open on vo2max. Computed once by the caller.
-  vo2MustOpenBuild: boolean,
-  // §79 vs §5 precedence — is an intensity re-entry window OPEN on this plan?
-  // Plan-level, not per-week: `excludeHighTissueStress` says "this week is
-  // inside the window", which is false on most weeks of a plan that HAS one.
-  intensityReentryActive: boolean,
-  // D2 — the level that governs INTENSITY. Equals `fitness` unless the VDOT and
-  // volume signals disagreed, in which case `fitness` is the lower (structure:
-  // volume, caps) and this is the higher (intensity allowance). See
-  // assessFitness().
-  intensityFitness: FitnessLevel = fitness,
-  // Plan-level flag for the first-threshold cue (§1/Q2). Threaded from
-  // generateRulePlan so "first in the plan" persists across weeks. Optional so
-  // legacy/test callers keep working (cue simply never places).
-  cueCtx?: { thresholdCuePlaced: boolean },
-  // §53 (CAT-ULTRA-THIN-01) — plan-level per-row selection tally for least-used
-  // rotation. Threaded from generateRulePlan so pool exhaustion persists across
-  // weeks; optional so legacy/test callers keep the stateless index.
-  rowUsage?: Map<string, number>,
-  // §36/§53 anti-repeat tie-break state, threaded with rowUsage.
-  rowLast?: Map<string, string>,
-  // §79 (2026-08-31) — returning-runner intensity re-entry. When true, the highest
-  // tissue-stress quality (VO2max intervals + hill reps, both category 'vo2max')
-  // is withheld this week; tempo/threshold carry the load. Set by the caller for a
-  // returning/elevated runner's opening weeks. Default false = no restriction.
-  excludeHighTissueStress = false,
-  // CoachingPrinciples §53 (2026-09-02) — one entry per quality pick: how many
-  // rows were eligible for it. `INV-PLAN-QUALITY-VARIETY-FULL-PLAN` needs it to
-  // know whether its cap is satisfiable at all (D-21). Per-pick because the pool
-  // varies by phase and a plan-level union hides the binding constraint.
-  poolSink?: number[],
-  // §53 (Coaching Board 2026-09-03) — second eligibility path for
-  // min_weekly_km-gated rows. Computed by the caller from ALREADY-BUILT
-  // prior weeks (never same-week circular) — see generateRulePlan's main
-  // loop. Default false so legacy/test callers keep the flat-floor-only
-  // behaviour.
-  recentThresholdEligible = false,
-): Partial<Record<Day, Session>> {
-  const blocked = blockedDays(input)
-  const distKey = raceDistanceKey(input.race_distance_km)
-  // DELOAD-INVERSION-01 (§2 injury cap, Coaching Board 2026-09-06) — the same knee/shin
-  // predicate that sets the injury VOLUME cap in buildVolumeSequence. When set,
-  // the injury cap is a DELIVERED ceiling, not just a curve one: the peak quality
-  // count drops to one (part 2a) and the easy-run COUNT is trimmed to fit the
-  // ceiling (part 2b), never the race-anchored long run (§52).
-  const injuryVolumeCapped = hasVolumeCappedInjury(input)
-
-  // §77 — race week is its own builder and returns early (ADR-027 B4m).
-  if (isRaceWeek) return buildRaceWeekSessions(weekN, input, zones, pace, goalPace)
-
-  // The week's session-type decision — how many days, how many quality (ADR-027 B4p).
-  const { daysAvailable, includeQualityCount } = decideWeekSessionTypes({
-    weekN, phase, phases, isDeload, weeklyKm, input, fitness, intensityFitness,
-    blocked, distKey, injuryVolumeCapped,
-  })
-  const includeQuality = includeQualityCount > 0
-  const qualityCountInPeak = includeQualityCount  // legacy variable name for downstream
-  const sessions: Partial<Record<Day, Session>> = {}
-  const used: Day[] = []
-
-  // ── 0. Volume distribution ────────────────────────────────────────────────
-  // §9's within-week split — how far the long run, each easy run and the hard part are — in
-  // `planner/weekDistances.ts` (ADR-027 B4t). Computed FIRST so §9's invariant (the long run is
-  // the longest run of the week) is enforced before anything is placed.
-  const {
-    longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal,
-  } = computeWeekDistances({
-    weekN, phase, phases, weeklyKm, isDeload, isRaceWeek, input, distKey, pace,
-    daysAvailable, includeQualityCount, buildRotationIndex, vo2MustOpenBuild,
-    peakRotationIndex, vo2BuildSlotIndex, intensityReentryActive,
-  })
-  // ⚠️ THESE THREE ARE READ BOTH INSIDE THAT SEAM AND AFTER IT, and they stay here rather than
-  // joining the result. `minRatio` and `precision` are direct `GENERATION_CONFIG` reads — config
-  // IS the owner, so a second read is not a second answer. `minDist` calls `sessionFloorsFor`,
-  // the declared owner (CB-SUBFLOOR-ADMIT-01): calling an owner twice with the same argument is
-  // not `DELOAD-OWNER-01`'s shape — re-deriving its table would be.
-  const minRatio  = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
-  const precision = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
-  const minDist   = sessionFloorsFor(input.longest_recent_run_km)
-  // ── 1. Long run ───────────────────────────────────────────────────────────
-  // §18 Am. 2's day and §25/§24b/§24c/§24d/§80's session, in `planner/longRunPlace.ts` (ADR-027 B4r).
-  // It RETURNS the day: the TWO passes after it need it — quality placement (5 reads) and §78/§28's
-  // `applyTimeTrialAndStrides`. §9's easy fill does NOT: `fillEasyRuns` is never passed `longDay`.
-  const longDay = placeLongRun({
-    sessions, used, weekN, phase, phases, isDeload, deloadWeeksSet, longKm, input, blocked,
-    distKey, goalPace, isFinishGoalPeakLongRun, intensityFitness, catalogue, tier, metric,
-    zones, pace,
-  })
-
-  // ── 2. Quality session(s) ─────────────────────────────────────────────────
-  // §36/§80/§120, §18 Am. 2's day, §21's hill exclusion, §22's goal-paced week and §8/CD-20's
-  // second session, in `planner/qualityPlace.ts` (ADR-027 B4u). The LAST real seam out of this
-  // function. It writes `sessions` and `used`, which is why it was the last to move.
-  //
-  // `goalPaceMins` is parsed HERE rather than inside the seam: `paceStrToMins` is private to this
-  // file with seven other call sites, and `paceParse.ts` declares itself the single owner of
-  // "pace string → minutes", so giving L3 its own parser would have put a third copy in the tree.
-  placeQuality({
-    sessions, used, weekN, phase, phases, isDeload, weeklyKm, totalWeeks, input, zones, pace,
-    metric, tier, catalogue, distKey, goalPace,
-    goalPaceMins: goalPace ? paceStrToMins(goalPace) : null,
-    intensityFitness, blocked, daysAvailable, includeQuality, qualityCountInPeak,
-    qualKmPrimary, qualKmPerSession, peakWeeksTotal, minDist, longDay,
-    buildRotationIndex, peakRotationIndex, vo2BuildSlotIndex, vo2MustOpenBuild,
-    intensityReentryActive, excludeHighTissueStress, cueCtx, rowUsage, rowLast, poolSink,
-    recentThresholdEligible, makeQuality: makeQualitySession,
-  })
-
-  // §9 — fill the week's remaining slots with easy runs (ADR-027 B4q).
-  fillEasyRuns({ sessions, used, weekN, weeklyKm, easyKm, longKm, minDist, minRatio, precision,
-    blocked, injuryVolumeCapped, input, metric, zones, pace, daysAvailable })
-
-  // §78's recalibration time trial and §28's strides (ADR-027 B4o).
-  applyTimeTrialAndStrides({ sessions, weekN, phase, isDeload, isRaceWeek, blocked, longDay, input,
-    zones, pace, fitness, excludeHighTissueStress })
-
-  // ── 5. Honour max_weekday_mins constraint ────────────────────────────────
-  applyWeekdayMinsCap(sessions, input)
-
-  return sessions
-}
 
 /**
  * CoachingPrinciples — "Life-first, plan-second". The user's stated weekday time
@@ -387,431 +219,8 @@ function buildWeekSessions(
 // while only the long run was exempt, and became load-bearing the moment §81
 // was extended to structured sessions.
 
-// ─── Week metadata ────────────────────────────────────────────────────────────
-
-/**
- * What a week actually contains. CoachingPrinciples §27 — copy is chosen from
- * this, never from the phase name alone.
- *
- * The 2026-08-06 incident (analysis F4): `weekLabel` and `weekTheme` were pure
- * functions of `(phase, index)` and never saw `sessions`, so a beginner — for
- * whom QUALITY_SESSIONS_PER_WEEK_MAX is 0 by design — was told "Build — first
- * quality session" over three easy runs, for fourteen weeks. The §27 guards
- * bolted onto the call site patched the peak and taper symptoms and left the
- * build case, because they were written as string exceptions rather than as a
- * rule about where copy comes from.
- */
-interface WeekContent {
-  phase:        PhaseType
-  phaseWeekN:   number   // 1-indexed within the phase
-  isDeload:     boolean
-  isRaceWeek:   boolean
-  hasQuality:   boolean  // a prescribed quality/intervals session
-  hasBenchmark: boolean  // §78 recalibration time trial
-  isVolumePeak: boolean  // highest weekly_km of any non-deload week so far
-}
-
-function summariseWeek(
-  sessions: Partial<Record<Day, Session>>,
-  phase: PhaseType,
-  phaseWeekN: number,
-  isDeload: boolean,
-  isRaceWeek: boolean,
-  isVolumePeak: boolean,
-): WeekContent {
-  const values = Object.values(sessions)
-  return {
-    phase, phaseWeekN, isDeload, isRaceWeek, isVolumePeak,
-    hasQuality:   values.some(s => isQualitySession(s)),
-    hasBenchmark: values.some(s => s?.type === 'hard'),
-  }
-}
-
-// Copy is paired with the content that makes it true. Every string promising
-// intensity lives only in a `withQuality` list; every list is safe for any week
-// that satisfies its key. Adding copy here means answering "what must be in the
-// week for this to be honest?" — which is the whole point.
-const WEEK_LABELS: Record<PhaseType, { withQuality: string[]; easyOnly: string[] }> = {
-  base: {
-    withQuality: ['Base — first quality session', 'Base — adding a little sharpness'],
-    easyOnly:    ['Base — easy start', 'Base — building consistency', 'Base — aerobic development', 'Base — aerobic discipline'],
-  },
-  build: {
-    withQuality: ['Build — first quality session', 'Build — extending the work', 'Build — raising the ceiling', 'Build — holding the work'],
-    easyOnly:    ['Build — building the engine', 'Build — extending the long run', 'Build — aerobic volume', 'Build — consistency'],
-  },
-  peak: {
-    withQuality: ['Peak — highest volume', 'Peak — second peak week', 'Peak — sharpening'],
-    easyOnly:    ['Peak — consistency', 'Peak — holding the volume', 'Peak — steady'],
-  },
-  taper: {
-    withQuality: ['Taper — trust the work', 'Taper — sharpening', 'Taper — final cut'],
-    easyOnly:    ['Taper — trust the work', 'Taper — winding down', 'Taper — final cut'],
-  },
-}
-
-function weekLabel(c: WeekContent): string {
-  if (c.isRaceWeek) return 'Race week'
-  if (c.isDeload) {
-    return c.hasBenchmark ? `${capitalise(c.phase)} — recovery + benchmark` : `${capitalise(c.phase)} — recovery week`
-  }
-  // "highest volume" is a claim about the plan, not just the week.
-  if (c.phase === 'peak' && !c.isVolumePeak) {
-    const opts = WEEK_LABELS.peak.easyOnly
-    return opts[Math.min(c.phaseWeekN - 1, opts.length - 1)]
-  }
-  const opts = c.hasQuality ? WEEK_LABELS[c.phase].withQuality : WEEK_LABELS[c.phase].easyOnly
-  return opts[Math.min(c.phaseWeekN - 1, opts.length - 1)]
-}
-
-function weekTheme(c: WeekContent): string {
-  if (c.isRaceWeek) return 'The work is done. Arrive rested.'
-  if (c.isDeload) {
-    return c.hasBenchmark
-      ? 'Deload week. One hard effort in the middle: log the result and your zones refresh for the next block.'
-      : 'Adaptation happens in recovery. This week counts.'
-  }
-  switch (c.phase) {
-    case 'base':
-      return 'HR discipline. Slower than feels right. That is correct.'
-    case 'build':
-      return c.hasQuality
-        ? 'One quality session. Everything else stays easy.'
-        : 'Aerobic volume. The work is showing up, not going hard.'
-    case 'peak':
-      if (c.hasQuality && c.isVolumePeak) return 'This is where the fitness is built. It will feel hard. That is correct.'
-      return 'Consistency. The work is the volume.'
-    case 'taper':
-      return c.hasQuality
-        ? 'Volume drops. Intensity stays. Trust the work you have done.'
-        : 'Volume drops. Trust the work you have done.'
-  }
-}
-
-/**
- * CoachingPrinciples §27 — re-derive a week's copy when the sessions beneath it
- * have changed and the existing copy has become false.
- *
- * The reshaper (R20) downgrades quality sessions to easy — "aerobic efficiency
- * trending down" — and never touched `label` / `theme`, so a week could keep
- * "Build — first quality session" over four easy runs. That is F4 recurring
- * through the reshape path rather than at generation (analysis open-Q4).
- *
- * Deliberately surgical: it rewrites ONLY when the current copy claims something
- * the week no longer contains. Enriched copy is Kit's voice and a paid
- * deliverable — blanket-refreshing every reshaped week would silently revert
- * trial/paid users to rule-engine strings. A lie gets replaced; a voice does not.
- *
- * Returns true when the copy was rewritten.
- */
-export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
-  const idx = plan.weeks.findIndex(w => w.n === weekN)
-  if (idx < 0) return false
-  const w = plan.weeks[idx]
-  const phase = w.phase
-  // Foundation and maintenance weeks are generated elsewhere with their own copy.
-  if (!phase || phase === 'foundation' || phase === 'maintenance_restoration' || phase === 'maintenance_base') {
-    return false
-  }
-
-  const hasIntensity = Object.values(w.sessions).some(
-    x => isQualitySession(x))
-  const hasBenchmark = Object.values(w.sessions).some(x => x?.type === 'hard')
-  const copy = `${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase()
-
-  const claimsIntensity = /quality|threshold|tempo|interval|vo2|sharpen|raising the ceiling|intensity stays|feels? hard/.test(copy)
-  const claimsBenchmark = /benchmark|time trial/.test(copy)
-
-  const copyIsStale = (claimsIntensity && !hasIntensity && !hasBenchmark)
-    || (claimsBenchmark && !hasBenchmark)
-  if (!copyIsStale) return false
-
-  let phaseWeekN = 0
-  for (let i = 0; i <= idx; i++) if (plan.weeks[i].phase === phase) phaseWeekN++
-
-  let prevNonDeloadKm = 0
-  for (let j = idx - 1; j >= 0; j--) {
-    if (plan.weeks[j].type !== 'deload') { prevNonDeloadKm = plan.weeks[j].weekly_km; break }
-  }
-  const isVolumePeak = plan.meta.volume_profile !== 'maintenance' && w.weekly_km > prevNonDeloadKm
-
-  const content = summariseWeek(
-    w.sessions, phase as PhaseType, phaseWeekN,
-    w.type === 'deload', w.type === 'race', isVolumePeak,
-  )
-  w.label = weekLabel(content)
-  w.theme = weekTheme(content)
-  return true
-}
-
-function capitalise(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
 
 
-// CoachingPrinciples §47 — peak long-run alternation. Applied as a post-pass so
-// the per-week loop stays simple. Walks peak-phase weeks from last to first and
-// marks every other one as a step-back: drop race-pace catalogue specificity,
-// reduce LR distance to ≤ PEAK_LR_STEPBACK_MAX_PCT of the peak-level distance,
-// and rewrite the label / coach notes to a generic long run.
-/**
- * Returns the week numbers it actually STEPPED BACK.
- *
- * STEPBACK-STALE-PEAK-01 — §47 sizes the step-back as a ratio of the peak long
- * run IT CAN SEE, and `applyLongRunProgressionCap` runs afterwards and can trim
- * that peak, so the ratio ends up measured against a number that no longer
- * exists (measured: a 166-minute step-back against a final peak of 206, 80.6%
- * against §47's 80% bound).
- *
- * ⚠️ THE SET IS RETURNED RATHER THAN RE-DERIVED, because a naive re-clamp was
- * tried and reverted: treating every SUB-PEAK week as a step-back breaks §35
- * and §24. Only the weeks this function chose are step-backs, and only this
- * function knows which those are — the §47 exception, the deload interaction
- * and the alternation parity all feed that choice.
- */
-function applyPeakLongRunAlternation(
-  weeks: Week[],
-  pace: PaceGuide,
-  input: GeneratorInput,
-): Set<number> {
-  const steppedBack = new Set<number>()
-  const peakWeekIdxs: number[] = []
-  for (let i = 0; i < weeks.length; i++) {
-    if (weeks[i].phase === 'peak' && weeks[i].type !== 'deload') peakWeekIdxs.push(i)
-  }
-  if (peakWeekIdxs.length < 2) return steppedBack  // single peak week — nothing to alternate
-
-  // Find max peak-level LR distance to anchor the step-back fraction.
-  // §47 + §80 (PEAK-LR-STEPBACK-MINUTES-01, Coaching Board 2026-09-13) — the peak
-  // anchor is computed on BOTH axes, because a plan is anchored on one of them
-  // and a beginner's is minutes.
-  //
-  // `peakMaxLrKm` alone used to decide this, via `distance_km ?? 0`. On a
-  // duration-anchored plan every peak long run reads 0, so `peakMaxLrKm <= 0`
-  // was unconditionally true and the function returned before doing anything:
-  // **a beginner never received a peak long-run step-back week at all.** Willy:
-  // denying the pre-taper recovery value purely because a runner's plan speaks
-  // in minutes is the SESSION-KM silent-pass class, not a coaching choice.
-  //
-  // `duration_mins` is set by every long-run builder, so the minutes axis is
-  // always complete; `distance_km` is present only when the plan is
-  // distance-anchored. Both are computed and each step-back uses the axis its
-  // own session is anchored on — never a conversion, which is what would put
-  // one week reading "14 km" into a plan that otherwise speaks in minutes
-  // (McMillan/Hutchinson: that breaks the runner's model of their own plan).
-  const peakLrs = peakWeekIdxs
-    .map(i => longRunOf(weeks[i]))
-    .filter((l): l is { day: Day; session: Session } => l != null)
-  const peakMaxLrKm   = Math.max(...peakLrs.map(l => l.session.distance_km  ?? 0), 0)
-  const peakMaxLrMins = Math.max(...peakLrs.map(l => l.session.duration_mins ?? 0), 0)
-  if (peakMaxLrKm <= 0 && peakMaxLrMins <= 0) return steppedBack
-
-  // §47 only applies to plans whose peak long runs carry race-pace specificity (an MP or HM
-  // finish). A plan whose peak long runs are flat Zone 2 does not have the back-to-back
-  // overload risk this rule exists for, so alternation is skipped entirely.
-  //
-  // 🔴 THIS READ THE SESSION **LABEL** UNTIL 2026-11-16 — `label.includes('pace')` — WHICH IS
-  // THE PATTERN ADR-018, INV-CLASS AND D-17 EXIST TO KILL, IN A **LOAD** RULE.
-  //
-  // `lr_segment_pace` is the producer's own stamp for "this long run finishes at a race pace"
-  // (`lrSegPace`, in `planner/longRunPlace.ts` since ADR-027 B4r — it said "a few hundred lines up",
-  // which was true inline and is now wrong twice). Reading it instead is the same move §47
-  // Amendment 3 already made for the step-back week — *"identifies a step-back week by the
-  // structural `week.peak_stepback` stamp rather than by the coach-note string"*.
-  //
-  // ⚠️ WHY IT MATTERED, and it is not tidiness: ANY change to a long run's label silently
-  // switched this rule off. `GOALPACE-UNBENCHMARKED-MARATHON-01` found it by withholding goal
-  // pace, which changes the label on **10,704 peak long runs** — among them **2,304 belonging to
-  // unbenchmarked beginners**, who are the exact cohort §47 Amendment 1 was built for (Willy,
-  // 2026-09-13: *"a beginner never received a peak long-run step-back week"*).
-  //
-  // 📐 MEASURED ZERO-DELTA BEFORE SHIPPING: across all **39,744** generated cohort-grid plans the
-  // stamp and the label decide this gate **identically — 0 disagreements in either direction** —
-  // and across all **92,384** peak long runs the two agree session by session.
-  //
-  // 🔻 WHAT THIS DOES NOT FIX, stated so it is not mistaken for closed: the stamp goes null under
-  // a withholding too, so §120 Am. 4 is still blocked. That is a SCOPE question — should §47
-  // require specificity at all? — and it is the chair's: `STEPBACK-SPECIFICITY-SCOPE-01`, with
-  // option (b) measured at +3,456 plans. ⚠️ Also note the comment above said §47 skips 5K and 10K;
-  // it does not, and never did (§25 prices their finish at goal pace), which is why that sentence
-  // is gone rather than preserved.
-  const anyPeakIsRacePace = peakWeekIdxs.some(i => {
-    const lr = longRunOf(weeks[i])
-    return lr ? lr.session.lr_segment_pace != null : false
-  })
-  if (!anyPeakIsRacePace) return steppedBack
-
-  const stepBackMaxKm = peakMaxLrKm * (GENERATION_CONFIG.PEAK_LR_STEPBACK_MAX_PCT / 100)
-  const exceptionEligible = input.hard_session_relationship === 'love'
-    && (input.injury_history ?? []).length === 0
-    && input.training_age === '5yr+'
-  let exceptionUsed = false
-  // Whether the week AFTER this one was left peak-level. We walk backwards, so
-  // it has already been decided. ADJACENCY, not parity — see below.
-  let laterWeekIsPeakLevel = false
-
-  // Walk from the end (last peak = peak-level) backwards, stepping back any week
-  // that would otherwise sit next to a peak-level one.
-  //
-  // ⚠️ THIS USED TO BE `offset % 2` — EVEN peak-level, ODD step-back — and the
-  // parity was wrong the moment the exception fired (fixed 2026-09-16,
-  // LONG-RUNWAY-EARNS-PLAN-01).
-  //
-  // The exception lets an eligible runner carry ONE back-to-back peak set. On a
-  // two-week peak phase, consuming it at the single odd offset produced exactly
-  // one adjacent pair and matched the invariant. On a THREE-week peak phase it
-  // skipped the only step-back the parity scheduled, leaving all three weeks
-  // peak-level and therefore TWO adjacent pairs — one more than §47 permits. The
-  // checker counts pairs; the producer counted positions, and the two only agreed
-  // while the phase was two weeks long.
-  //
-  // Found by the sweep when §97's amendment made three-week peak phases reachable
-  // at HM (9 plans in 15,973, all `hard_session_relationship: 'love'` +
-  // `training_age: '5yr+'` + no injury — the exception's own preconditions). The
-  // defect is older than that change; the change is what made it reachable.
-  //
-  // Stated the way the invariant states it: a week is stepped back when the week
-  // after it is peak-level. That is the same question `isPeakLevel(prev) &&
-  // isPeakLevel(curr)` asks, so producer and checker can no longer disagree about
-  // parity — there is no parity left to disagree about (§97's own lesson: a
-  // scarce resource should be PLACED, not discovered by arithmetic).
-  for (let offset = 0; offset < peakWeekIdxs.length; offset++) {
-    const idx = peakWeekIdxs[peakWeekIdxs.length - 1 - offset]
-    const w = weeks[idx]
-
-    // No peak-level week directly after this one — nothing to alternate against.
-    if (!laterWeekIsPeakLevel) {
-      laterWeekIsPeakLevel = true
-      continue
-    }
-
-    // Adjacent to a peak-level week. The eligible runner may carry ONE such pair.
-    if (exceptionEligible && !exceptionUsed) {
-      exceptionUsed = true
-      laterWeekIsPeakLevel = true   // still peak-level: a later week must yield
-      continue
-    }
-
-    const lr = longRunOf(w)
-    if (!lr) continue
-
-    // Which axis is THIS session anchored on? §80 — a duration-anchored session's
-    // prescription IS its time on feet, so the step-back is expressed in minutes
-    // and `distance_km` stays absent. Anything else writes a kilometre figure
-    // into a plan that never speaks in kilometres.
-    const durationAnchored = lr.session.distance_km == null
-    const precision = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
-  // CB-SUBFLOOR-ADMIT-01 — resolved FOR THIS RUNNER. Was the flat
-  // GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.long, which re-floored the long
-  // run straight back up to 5 km after the cap above had just bounded it.
-    const minLong = sessionFloorsFor(input.longest_recent_run_km).long
-
-    let flooredKm: number | null = null
-    let flooredMins: number | null = null
-    if (durationAnchored) {
-      if (lr.session.duration_mins == null || peakMaxLrMins <= 0) continue
-      // The same PEAK_LR_STEPBACK_MAX_PCT, applied to the axis the plan uses.
-      // No new numeric: the minutes floor is the km floor converted through the
-      // runner's own easy pace, so the two axes carry one policy.
-      const stepBackMaxMins = peakMaxLrMins * (GENERATION_CONFIG.PEAK_LR_STEPBACK_MAX_PCT / 100)
-      const minLongMins = dur(minLong, pace.minPerKmEasy)
-      flooredMins = Math.max(Math.round(Math.min(lr.session.duration_mins, stepBackMaxMins)), minLongMins)
-    } else {
-      if (peakMaxLrKm <= 0) continue
-      const newKm = Math.min(lr.session.distance_km!, stepBackMaxKm)
-      flooredKm = Math.max(Math.floor(newKm / precision) * precision, minLong)
-    }
-
-    // This week is now a step-back, so the week BEFORE it has nothing to
-    // alternate against and may stay peak-level. Set here rather than at the top
-    // of the branch deliberately: every `continue` above leaves the week
-    // peak-level, and the flag must still say so when the trim could not happen.
-    laterWeekIsPeakLevel = false
-    // STEPBACK-STALE-PEAK-01 — record the week so the post-cap re-clamp knows
-    // which weeks §47 actually stepped back. Only these are step-backs; a week
-    // merely below peak is not (§35, §24).
-    steppedBack.add(w.n)
-    // §47 Am.3 — the STRUCTURAL signal. `INV-PLAN-PEAK-STEPBACK-VOLUME` matched
-    // the coach-note string below until 2026-10-13, which is D-17 label-based
-    // classification: the note is display copy and the enricher is allowed to
-    // rewrite it. Stamped at the one place that decides a week is a step-back.
-    w.peak_stepback = true
-
-    // Rewrite the session: strip race-specific label, coach notes, and pace
-    // segment fields; restore the standard "Long run — Zone 2" prescription.
-    lr.session.label = 'Long run — Zone 2'
-    lr.session.zone = 'Zone 2'
-    if (durationAnchored) {
-      lr.session.duration_mins = flooredMins!
-    } else {
-      lr.session.distance_km = flooredKm!
-      lr.session.duration_mins = dur(flooredKm!, pace.minPerKmEasy)
-    }
-    lr.session.rpe_target = 4
-    // GOALPACE-5K-01 (D5) — the note names "last week's peak", which is false when the week before was
-    // BUILD: the first peak week can be the step-back, ahead of the peak (a permitted §47 pattern).
-    const prevWeek = weeks[weeks.indexOf(w) - 1]
-    lr.session.coach_notes = prevWeek?.phase === 'peak'
-      ? ['Step-back week. Easy aerobic: let the legs absorb last week\'s peak before the next push.']
-      : ['Step-back week. Easy aerobic, so the legs arrive fresh for next week\'s peak.']
-    delete (lr.session as any).lr_segment_pace
-    // §47's own contract, one field late: "drop race-pace catalogue
-    // specificity". It dropped the label, the zone, the notes and the segment
-    // pace — and left `catalogue_id` pointing at `mp_long_run` /
-    // `hm_pace_long_run` on a session it had just rewritten into a plain Zone 2
-    // long run. ADR-018 makes that id the session→row join, so the plan was
-    // carrying a row identity its prescription no longer matched.
-    //
-    // Latent rather than live TODAY, and the reason is worth recording: the one
-    // surface that would render the MP segment (`composeSession`) derives
-    // `isMpLong` from the LABEL, which §47 does rewrite. So the join is wrong and
-    // nothing currently reads it wrongly — which is exactly how this bites later,
-    // because ADR-018's whole direction of travel is re-keying label heuristics
-    // onto `catalogue_id`. Found while broadening INV-PLAN-LR-SEGMENT-RECORDED.
-    delete (lr.session as any).catalogue_id
-
-    // CoachingPrinciples §9 — long must remain ≥ minRatio × any easy. After
-    // reducing the LR, clamp easy runs in this week so the ratio survives.
-    const minRatio = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
-    const minEasy = sessionFloorsFor(input.longest_recent_run_km).easy
-    // The fourth `distance_km` gate on this path, and the one that would have
-    // made the fix above cosmetic: it `continue`d past every duration-anchored
-    // easy run, so §9's ratio would have been restored for distance-anchored
-    // plans only — exactly the cohort that never needed it. Clamped on the same
-    // axis the session is anchored on, from the same ratio.
-    const easyCeilingFloored = flooredKm != null
-      ? Math.floor((flooredKm / minRatio) / precision) * precision
-      : null
-    const easyCeilingMins = flooredMins != null
-      ? Math.round(flooredMins / minRatio)
-      : null
-    const minEasyMins = dur(minEasy, pace.minPerKmEasy)
-    for (const [d, s] of Object.entries(w.sessions) as [Day, Session | undefined][]) {
-      if (!s) continue
-      if (d === lr.day) continue
-      if (s.type !== 'easy') continue
-      if (s.distance_km != null) {
-        if (easyCeilingFloored == null) continue
-        if (s.distance_km > easyCeilingFloored) {
-          const newEasy = Math.max(easyCeilingFloored, minEasy)
-          s.distance_km = newEasy
-          s.duration_mins = dur(newEasy, pace.minPerKmEasy)
-        }
-      } else if (s.duration_mins != null && easyCeilingMins != null) {
-        if (s.duration_mins > easyCeilingMins) {
-          s.duration_mins = Math.max(easyCeilingMins, minEasyMins)
-        }
-      }
-    }
-  }
-
-  // Recompute weekly_km and long_run_hrs on touched weeks.
-  for (const idx of peakWeekIdxs) {
-    weeks[idx].weekly_km = sumWeeklyKm(weeks[idx].sessions, pace)
-    weeks[idx].long_run_hrs = computeLongRunHrs(weeks[idx].sessions, pace)
-  }
-  return steppedBack
-}
 
 // ─── V6 post-pass rule ──────────────────
 // V6 builds the pre-plan guidance block alongside meta and mutates no week.
@@ -828,6 +237,17 @@ function applyPeakLongRunAlternation(
 // has a running cost.
 
 import type { RuleAdjustment } from '@/types/plan'
+import { applyRecalibration as applyRecalibrationAt } from '@/lib/engine/planner/recalibration'
+export { repriceWeeksFrom } from '@/lib/engine/planner/recalibration'
+
+/**
+ * Apply a new benchmark to every session from `fromWeekN` (the recalibrate-zones route). The work is
+ * L3's (B4x); the wall-clock read stays here, as `vdotFor`'s does, because `lib/engine` reads no clock
+ * and §10's staleness ramp measures how long ago the runner actually ran.
+ */
+export function applyRecalibration(plan: Plan, benchmark: BenchmarkInput, fromWeekN: number): Plan {
+  return applyRecalibrationAt(plan, benchmark, fromWeekN, wallClock())
+}
 
 // V6 — emit pre-plan buffer guidance when prep_time_weeks_available exceeds
 // prep_time_weeks_required by more than the threshold. Returns the guidance
@@ -851,270 +271,12 @@ function buildV6PrePlanGuidance(
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export type Tier = 'free' | 'trial' | 'paid'
+import type { Tier } from '@/lib/engine/planner/tier'
+export type { Tier } from '@/lib/engine/planner/tier'
 
 // ─── Goal pace from target time ───────────────────────────────────────────────
 
 
-// ─── Apply new benchmark to all sessions from a given week ───────────────────
-// Used by the recalibrate-zones API to update future weeks after a re-test.
-
-export function applyRecalibration(
-  plan: Plan,
-  benchmark: BenchmarkInput,
-  fromWeekN: number,
-): Plan {
-  const rawVdot = calcVDOTFromBenchmark(benchmark)
-  if (!Number.isFinite(rawVdot) || rawVdot <= 0) return plan
-
-  // Apply the same conservative discount as initial generation (CoachingPrinciples §10).
-  const { vdot, discountPct } = applyVdotDiscount(rawVdot, benchmark, new Date())
-
-  // ⚠️ PRICE FROM THE VALUES THAT GET STAMPED, NOT THE ONES COMPUTED. `meta`
-  // stores both VDOTs rounded to 1dp, so pricing from the unrounded figures
-  // leaves a plan whose own bands cannot be reproduced from its own metadata —
-  // measured as a ONE SECOND drift, which is enough to make
-  // `INV-PLAN-STEP-PACE-FROM-GUIDE` call a correctly re-priced CV step
-  // off-guide. Rounding first costs nothing a runner can perceive and makes the
-  // plan self-describing (§125).
-  const storedRawVdot = Math.round(rawVdot * 10) / 10
-  const storedVdot    = Math.round(vdot * 10) / 10
-
-  // 🔴 HR IS NOT WRITTEN BY A RECALIBRATION, AND IT USED TO BE — A SECOND LIVE
-  // DEFECT, FOUND BY THE COMPOSITION GATE RATHER THAN BY THIS FIX.
-  //
-  // The old code set `hr_target = zones.qualityHR` on EVERY quality, tempo and
-  // intervals session. Generation pairs a session's `zone` with the matching HR
-  // band, so a VO2max row carries `zone: "Zone 4-5"` and `intervalsHR`; the flat
-  // write replaced that with THRESHOLD HR and left the zone string alone.
-  // Measured: **45 sessions across 36 plans state a zone their own HR target
-  // contradicts**, at every recalibration magnitude INCLUDING a no-op, i.e. it
-  // fired on runners whose fitness had not moved at all. §84's
-  // `INV-PLAN-DISPLAY-ZONE-MATCHES-WORK` had caught this class once before, on
-  // the generation side; nothing validated a recalibrated plan, so this copy
-  // survived.
-  //
-  // The correct write is NO WRITE. HR zones derive from max and resting HR
-  // (§14), neither of which a BENCHMARK changes, so the values `computeZones`
-  // would return here are the ones generation already stored. Writing them can
-  // only ever be a no-op or a corruption, and it was a corruption.
-  // `applyHrToPlan` remains the owner of applying HR to a plan.
-  const pace  = buildPaceFromVDOT(storedVdot, storedRawVdot)
-
-  const updated: Plan = JSON.parse(JSON.stringify(plan))
-  // §125 — every write below goes through the declared scope, so an undeclared
-  // one fails the build rather than reaching a plan.
-  writeScoped(updated.meta, 'meta', 'vdot', storedRawVdot)
-  writeScoped(updated.meta, 'meta', 'vdot_training_anchor', storedVdot)
-  writeScoped(updated.meta, 'meta', 'benchmark', benchmark)
-  if (discountPct > 0) writeScoped(updated.meta, 'meta', 'vdot_discount_applied_pct', discountPct)
-
-  // §125 — EVERY QUANTITY THAT DESCENDS FROM PACE IS RE-DERIVED WITH IT.
-  //
-  // The old pace guide, rebuilt from the plan's own stamped VDOTs, is what makes
-  // the re-pricing accountable rather than a guess: a step is re-priced only
-  // when its stored band is the band its anchor meant at the OLD fitness. A step
-  // that reads anything else was overridden by something this function does not
-  // own — §22's goal substitution is the live example — and is left exactly
-  // alone. Re-pricing it would silently re-aim a goal-paced rep at the runner's
-  // new threshold, which is §22's override undone.
-  const oldPace = plan.meta.vdot != null && plan.meta.vdot_training_anchor != null
-    ? buildPaceFromVDOT(plan.meta.vdot_training_anchor, plan.meta.vdot)
-    : null
-
-  repriceWeeksFrom(updated, oldPace, pace, fromWeekN)
-
-  // §80 Amendment 2 (McMillan, binding) — a race opening that quotes CURRENT race fitness follows the time trial. Only
-  // a session that already carries `race_opening_pace` is rewritten: whether goal pace is withheld at all is a
-  // separate, open question (RECAL-GOAL-REACH-01), so this never switches a plan between the two openings.
-  //
-  // ⚠️ Priced from `storedVdot`, the value stamped on the plan, so the checker can reproduce it from the plan's own meta
-  // (the one-second drift class this function's header records). ⚠️ NEVER FASTER THAN THE GOAL: a time trial that puts
-  // current fitness past the goal leaves the opening as it was, because "open at X, then go after your goal" with X
-  // quicker than the goal is incoherent. Whether that runner should now be given goal-pace work is RECAL-GOAL-REACH-01.
-  const goalMins = plan.meta.goal_pace_per_km ? paceStrToMins(plan.meta.goal_pace_per_km) : null
-  for (const week of updated.weeks) {
-    if (week.n < fromWeekN) continue
-    for (const session of Object.values(week.sessions)) {
-      if (!session || session.type !== 'race' || !session.race_opening_pace || session.distance_km == null) continue
-      const freshMins = racePaceMinPerKm(storedVdot, session.distance_km)
-      if (goalMins != null && freshMins <= goalMins) continue
-      const fresh = currentRacePaceStr(storedVdot, session.distance_km)
-      const notes = session.coach_notes ?? []
-      const at = notes.findIndex(n => !!n && n.startsWith(RACE_OPENING_PREFIX))
-      const opening = raceOpeningNote(session.distance_km, 'time_target', null, fresh)
-      writeScoped(session, 'race_opening', 'race_opening_pace', fresh)
-      writeScoped(session, 'race_opening', 'coach_notes', at >= 0 ? notes.map((n, k) => k === at ? opening : n) : [opening, ...notes.slice(0, 2)])
-    }
-  }
-
-  return updated
-}
-
-/**
- * THE SINGLE OWNER OF RE-PRICING A PLAN'S WEEKS (§125), mutating `plan` in place
- * from `fromWeekN` onwards.
- *
- * ⚠️ `oldPace` IS A PARAMETER AND THAT IS THE WHOLE POINT. `applyRecalibration`
- * derives it from the plan's own stamped VDOTs, which is right for a live
- * recalibration. A REPAIR cannot: `RECAL-PACE-TWO-WRITER-01`'s own writer moved
- * `meta.vdot` forward while leaving the steps behind, so on a damaged plan the
- * metadata no longer describes what the steps read, and the caller is the only
- * thing that knows. Exported so `scripts/recal-live-repair.ts` can say so
- * explicitly — including the case where the steps were never priced from a VDOT
- * at all, but from `buildFallbackPace`'s level table (a runner who generated a
- * plan with no benchmark). Two entry points, ONE implementation: the repair must
- * not be a second copy of this walk.
- */
-export function repriceWeeksFrom(
-  plan: Plan,
-  oldPace: PaceGuide | null,
-  pace: PaceGuide,
-  fromWeekN: number,
-): void {
-  const oldAnchors = oldPace ? fitnessAnchorMap(oldPace) : null
-  const newAnchors = fitnessAnchorMap(pace)
-
-  for (const week of plan.weeks) {
-    if (week.n < fromWeekN) continue
-    for (const session of Object.values(week.sessions)) {
-      if (!session || session.type === 'strength' || session.type === 'rest') continue
-      if (session.type === 'easy' || isLongRun(session) || session.type === 'recovery') {
-        writeScoped(session, 'session', 'pace_target', pace.easyPaceStr)
-        // ⚠️ `duration_mins` IS DELIBERATELY NOT RE-DERIVED HERE, AND IT IS A
-        // DECLARED RESIDUAL, NOT AN OVERSIGHT. An easy run is distance-anchored
-        // from the week's volume budget and its duration is `dur(km, easyPace)`,
-        // so it IS pace-derived and §125 reads as covering it. But growing a
-        // beginner's prescribed minutes is a load change on the cohort whose
-        // sessions are 95.8% duration-anchored, and that cohort was not in the
-        // submission the board measured (quality-session sizing). Extending a
-        // ruling to a population it never saw is how this repo has shipped
-        // defects before. Filed as RECAL-EASY-DURATION-01.
-      } else if (isQualitySession(session)) {
-        repriceStructuredSession(session, { oldAnchors, newAnchors, pace })
-      }
-    }
-  }
-}
-
-/**
- * §125 — re-price ONE structured session's steps, header and distance.
- *
- * ⚠️ RE-DERIVATION ONLY, NEVER RE-SELECTION (Coaching Board
- * RECAL-SIZING-PROPERTY-01 amendment 2). No variant changes, no session is
- * substituted, and the WORK-MINUTE DOSE is untouched — Willy's binding
- * amendment, and the reason `duration_mins` is never written here. Distance
- * follows the dose; the dose never follows the distance.
- *
- * ⚠️ THE FALLBACK IS THE CATEGORY BAND AND THAT IS NOT A SHRUG. Where the
- * session's anchors cannot be recovered, the header is the runner's threshold
- * band at the NEW fitness — re-priced, never stale — which is exactly what
- * generation itself emits for a row it cannot dose. The alternative, leaving the
- * old band in place, is the defect this whole item exists to fix.
- */
-function repriceStructuredSession(
-  session: Session,
-  ctx: {
-    oldAnchors: PaceAnchorMap | null
-    newAnchors: PaceAnchorMap
-    pace: PaceGuide
-  },
-): void {
-  const { oldAnchors, newAnchors, pace } = ctx
-  const aligned = oldAnchors ? alignDerivedToStructure(session) : null
-  if (!aligned) return
-
-  // The factor the runner's fitness moved by, taken from the FIRST work step
-  // whose anchor is accountable. One factor per session, so the header, the
-  // ramp and the distance all move together rather than being recomputed
-  // independently and disagreeing.
-  let factor: number | null = null
-
-  for (const { derived, structural, } of aligned) {
-    if (structural.target.kind !== 'pace') continue        // effort / zone — §24b
-    const anchor = structural.target.anchor
-    const was = oldAnchors![anchor]
-    const now = newAnchors[anchor]
-    // Both halves required: an anchor with no band at the new fitness (§24b — a
-    // beginner is prescribed no M/HM segment) and a step that does not read what
-    // its anchor used to mean are both left alone, on purpose. The second is how
-    // §22's goal substitution survives: a goal-paced step reads the goal band,
-    // not the old T band, so it never matches and is never re-aimed.
-    if (was == null || now == null || derived.pace !== was) continue
-    if (factor == null && structural.role === 'work') {
-      const a = paceBandCentreSecs(was), b = paceBandCentreSecs(now)
-      if (a != null && b != null && a > 0) factor = b / a
-    }
-    writeScoped(derived, 'derived_step', 'pace', now)
-  }
-
-  // ⚠️ THE PROGRESSION RAMP IS A WORK STEP AND THE LOOP ABOVE CANNOT SEE IT.
-  // `resolveTransition` prices a ramp from TWO anchors and renders it as
-  // "5:58 → 5:12 /km", so its stored pace matches no single anchor band and it
-  // was silently left stale — found by `INV-PLAN-STEP-PACE-FROM-GUIDE` firing on
-  // this function's own output, which is the only reason it is handled at all.
-  const { from, to } = GENERATION_CONFIG.PROGRESSION_TRANSITION_ANCHORS
-  const wasRamp = transitionBand(oldAnchors![from], oldAnchors![to])
-  const nowRamp = transitionBand(newAnchors[from], newAnchors[to])
-  if (wasRamp && nowRamp) {
-    for (const { derived } of aligned) {
-      if (derived.pace === wasRamp) writeScoped(derived, 'derived_step', 'pace', nowRamp)
-    }
-  }
-
-  // Nothing was accountably re-priced, so nothing downstream may move either.
-  // ⚠️ `factor === 1` IS THE NO-OP CASE AND IT MUST RETURN HERE. Recalibrating
-  // to the benchmark the runner already had changed 7 plans' delivered volume,
-  // because re-deriving the distance round-trips through the rounded duration
-  // and lands a rounding step away from the stored value. A recalibration that
-  // changes nothing must change nothing.
-  if (factor == null || factor === 1) return
-
-  // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
-  // THIS FUNCTION'S FIRST VERSION. Recomputing it through `qualityHeaderPace`
-  // without a rep plan is a legitimate branch and the wrong one here: it emits a
-  // different FORM from the one generation wrote, so recalibrating a runner to
-  // the benchmark they already had introduced 72 new violations across 36 plans.
-  // Scaling preserves width and shape and is a no-op at factor 1.
-  if (session.pace_target != null) {
-    writeScoped(session, 'structured', 'pace_target',
-      rescalePaceBand(session.pace_target, factor))
-  }
-
-  // 🔴 CLAUSE 3 — RE-DERIVING THE DISTANCE — IS DEFERRED, AND THE DEFERRAL IS
-  // MEASURED RATHER THAN CAUTIOUS. §125 clause 3 says everything descending
-  // from pace is re-derived, distance included, and the board ruled that having
-  // measured the session-level error (mean 7%, worst 11.9%) and the weekly
-  // effect (0.5–0.8%). It did NOT have these numbers, which the composition gate
-  // produced afterwards — new invariant violations introduced per 36 plans:
-  //
-  //   clause 3 OFF : same benchmark 0 (byte-identical) · ±4–8% 0 · ±12.5% 9 · +20.8% 24
-  //   clause 3 ON  : same benchmark 0 (byte-identical) · ±4–8% 10–13 · ±12.5% 21 · +20.8% 59
-  //
-  // Re-deriving the distance moves the week's delivered volume, so §2's
-  // `INV-PLAN-DELIVERED-RAMP` and the minimum session size start breaching at
-  // magnitudes where nothing breaches today — INCLUDING the ±4–8% band that is
-  // the common case. **A fix that introduces a load-rule breach at the common
-  // magnitude is not a fix**, and whether the remedy is to let the week absorb
-  // it (ADR-022's mirror) or to re-size the plan is a Coaching Board question,
-  // not a judgement to make inside a defect fix.
-  //
-  // So the distance is left as generation priced it, which is the status quo and
-  // the declared residual §125 already carries. Filed as RECAL-DISTANCE-CLAUSE3-01
-  // with these figures. The remaining 9/24 at large magnitudes are §8's
-  // coherence check on DISTANCE-ANCHORED REP ROWS, where clauses 1 and 2
-  // genuinely contradict each other — 6 × 1600 m run slower takes longer, so a
-  // fixed dose and a re-derived pace cannot both hold. Leaving those rows stale
-  // was measured too and is WORSE (it trips §125's own step-provenance check at
-  // every magnitude, 24–51 per 36 plans), so they are re-priced and the breach
-  // is declared. Filed as RECAL-DISTANCE-REPS-01.
-  // The implementation is deliberately NOT left behind an `if (false)`. Dead code
-  // behind a flag is how a deferral stops being read; the one line it needs is
-  //   distance_km = roundDistance(segmentPricedDistance(
-  //     mainSetMinutes(duration_mins), bandCentre(pace_target), pace.minPerKmEasy))
-  // and `scripts/recalibration-sizing-residual.ts` regenerates the numbers above
-  // on demand.
-}
 
 // ─── §98 — the §1 yield ladder (Coaching Board CB-ONSET-YIELD-01, 2026-09-10) ──
 //

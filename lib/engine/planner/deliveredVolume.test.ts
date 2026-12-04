@@ -150,7 +150,8 @@ describe('ADR-027 B4c — the eight look-alikes, counted', () => {
     // `if (isRaceWeek) {` 897 lines away — it is a one-line early return to the new builder. The
     // PROPERTY is unchanged and still the thing worth asserting: the race-week path must return
     // before `placedKm` is ever reached. This arm is why the move could not quietly drop it.
-    const code = strip(src('lib/plan/ruleEngine.ts'))
+    // ⚠️ B4x moved `buildWeekSessions` itself to `planner/weekSessions.ts`; the arm follows it.
+    const code = strip(src('lib/engine/planner/weekSessions.ts'))
     const lines = code.split('\n')
     const guard = lines.findIndex(l => /if \(isRaceWeek\)\s+return buildRaceWeekSessions\(/.test(l))
     expect(guard, 'the race-week early return is gone').toBeGreaterThan(-1)

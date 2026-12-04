@@ -102,13 +102,19 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // If someone "fixes" this to use todayOverride, the contract's whole clock section
     // becomes wrong in the direction that matters: a service WOULD then be cacheable.
     // The arm fails either way, which is the point — the doc and the code move together.
-    expect(ENGINE, 'applyVdotDiscount no longer reads the wall clock — update the contract')
-      .toMatch(/applyVdotDiscount\([^)]*new Date\(\)/)
+    // B4w/B4x: the discount itself moved to L3 and takes `now`; the wall-clock read is `ruleEngine.ts`'s
+    // `wallClock()`, the default for `vdotFor` (which generation calls with no date) and the date
+    // `applyRecalibration` passes. Both must still read it, or the contract's clock section is wrong.
+    expect(ENGINE, 'the wall-clock source moved or went — update the contract').toMatch(/const wallClock = \(\): Date => new Date\(\)/)
+    expect(ENGINE, 'vdotFor no longer defaults to the wall clock').toMatch(/export function vdotFor\([^)]*now: Date = wallClock\(\)/)
+    expect(ENGINE, 'applyRecalibration no longer passes the wall clock').toMatch(/applyRecalibrationAt\([^)]*wallClock\(\)\)/)
     expect(CONTRACT).toContain('NOT a pure function of its arguments')
   })
 
   it('the tier values in the contract are the tier values in the code', () => {
-    const m = /export type Tier = ([^\n]+)/.exec(ENGINE)
+    // B4x: one owner in L3; `ruleEngine.ts` re-exports it.
+    expect(ENGINE).toMatch(/export type \{ Tier \} from '@\/lib\/engine\/planner\/tier'/)
+    const m = /export type Tier = ([^\n]+)/.exec(readFileSync('lib/engine/planner/tier.ts', 'utf8'))
     expect(m, 'the Tier type moved').not.toBeNull()
     for (const t of ['free', 'trial', 'paid']) {
       expect(m![1], `Tier no longer includes '${t}'`).toContain(t)

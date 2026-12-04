@@ -2218,6 +2218,27 @@ always passes its own `as_of` instant.
 
 Pure, no clock, no I/O. Callers: `ruleEngine.ts` (re-exported for every existing importer) and `buildRunnerProfile`.
 
+### L3: the week builder, week copy, §47's alternation and recalibration (B4x, `ADR027-B4X-RECAL-WEEKCOPY`)
+
+Every helper `ruleEngine.ts` still held above `generateRulePlan`, moved unchanged. `verify:parity`: **6,210 cases,
+byte-for-byte identical.**
+
+| Module | Exports | Job |
+|---|---|---|
+| `lib/engine/planner/weekSessions.ts` | `buildWeekSessions` | One week's day-by-day layout: the race-week early return, then session types, quality, long run, easy fill, the time trial and strides, and the weekday cap |
+| `lib/engine/planner/weekCopy.ts` | `WeekContent`, `summariseWeek`, `weekLabel`, `weekTheme`, `refreshWeekCopyIfStale` | §27: a week's label and theme are chosen from what it contains, never from the phase name alone |
+| `lib/engine/planner/longRunAlternation.ts` | `applyPeakLongRunAlternation` | §47's peak long-run step-backs, a post-pass; returns the weeks it stepped back |
+| `lib/engine/planner/recalibration.ts` | `applyRecalibration`, `repriceWeeksFrom` | §125: re-price a plan's forward weeks from a new benchmark. Re-derivation only, never re-selection |
+| `lib/engine/planner/tier.ts` | `Tier` | The one declaration of the tier union. `longRunPlace` and `qualityPlace` had each written it out again |
+
+⚠️ **`applyRecalibration` takes `now` as a REQUIRED argument here**, for the reason `vdotFor` does (B4w): `lib/engine`
+reads no clock (ARCH-ENG-005). `ruleEngine.ts`'s `applyRecalibration` passes `wallClock()`, so the recalibrate-zones
+route and every other caller are unchanged. `ruleEngine.ts` re-exports `repriceWeeksFrom`, `refreshWeekCopyIfStale`
+and `Tier` for their existing importers.
+
+Pure, no clock, no I/O. Callers: `buildRulePlanOnce` (the builder, the copy and the alternation) and the
+`ruleEngine.ts` re-exports.
+
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 
 `lib/engine/explain/noteSources.ts` — **L4's register, not L4's layer.** ARCH-ENG-009 says notes are

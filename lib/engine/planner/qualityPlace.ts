@@ -71,8 +71,8 @@ import {
 import { resolveAnchorPace, hasMixedWorkAnchors, hasCvAnchoredWork } from './qualityAnchors'
 import { preferredQualityCategory } from './qualityCategory'
 
-/** See the header: `Tier` lives in `ruleEngine.ts`, which ARCH-ENG-001 forbids L3 from importing. */
-type Tier = 'free' | 'trial' | 'paid'
+/** B4x: `Tier` has one owner, `./tier` (it was a local copy, because `ruleEngine.ts` held it and L3 may not import that). */
+import type { Tier } from './tier'
 
 /**
  * `makeQualitySession`, structurally. ARCH-ENG-001 forbids L3 from importing `ruleEngine.ts` AT

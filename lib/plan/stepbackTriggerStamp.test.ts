@@ -68,7 +68,8 @@ describe('§47\'s gate is structural', () => {
     // A source arm, and it is the one that catches a revert: the behavioural arms above stay green
     // if the gate goes back to the label, because label and stamp agree on every plan today. That
     // agreement is exactly why only a source assertion can see the difference.
-    const src = readFileSync('lib/plan/ruleEngine.ts', 'utf8')
+    // ADR-027 B4x moved §47's pass to `lib/engine/planner/longRunAlternation.ts`; the arm follows it.
+    const src = readFileSync('lib/engine/planner/longRunAlternation.ts', 'utf8')
     const i = src.indexOf('const anyPeakIsRacePace')
     expect(i, 'the gate was renamed or removed').toBeGreaterThan(-1)
     const gate = src.slice(i, src.indexOf('if (!anyPeakIsRacePace)', i))
@@ -79,7 +80,10 @@ describe('§47\'s gate is structural', () => {
   it('🔴 and no OTHER copy of the label predicate survives in the engine', () => {
     // `labelHasRacePace` was local to this gate and is now gone. A second copy left behind is how
     // the `deloadCadence` family starts, and this one decides a load.
-    const src = readFileSync('lib/plan/ruleEngine.ts', 'utf8')
-    expect(src, 'the label predicate is still declared somewhere').not.toContain('labelHasRacePace')
+    // Both the old engine and the module the gate now lives in (B4x).
+    for (const f of ['lib/plan/ruleEngine.ts', 'lib/engine/planner/longRunAlternation.ts']) {
+      const src = readFileSync(f, 'utf8')
+      expect(src, `the label predicate is still declared in ${f}`).not.toContain('labelHasRacePace')
+    }
   })
 })

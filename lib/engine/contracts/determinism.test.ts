@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs'
  */
 
 const BASELINE: Record<string, { n: number; kind: string }> = {
-  'lib/plan/ruleEngine.ts':        { n: 4, kind: 'HARD vdotFor + applyRecalibration (applyVdotDiscount) · DEFAULT todayOverride · STAMP generated_at' },
+  'lib/plan/ruleEngine.ts':        { n: 3, kind: 'HARD wallClock() — vdotFor/derivedLevelsFor default + applyRecalibration (B4w/B4x: L3 takes now) · DEFAULT todayOverride · STAMP generated_at' },
   'lib/plan/engine.ts':            { n: 1, kind: 'DEFAULT req.today' },
   'lib/plan/baseBuildOnRamp.ts':   { n: 1, kind: 'STAMP last_updated' },
   'lib/plan/taperRecalibration.ts':{ n: 1, kind: 'STAMP taper_recalibrated_at' },
