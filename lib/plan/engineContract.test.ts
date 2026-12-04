@@ -296,56 +296,94 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     }
   })
 
-  it('adjust-plan imports TWO engine modules, and the contract says so', () => {
-    // 🔴 This claim said TEN, then FOURTEEN, then FIVE (ADJUST-ENGINE-ENTRY-01), then SIX
-    // (ADJUST-LEDGER-DUPLICATE-01), then FOUR on 2026-12-01, then THREE on 2026-12-03 when tier
-    // policy left the engine, and it is **TWO** since 2026-12-04 — `coaching/weeklyActualLoad`
-    // left for `lib/supabase/` (`ENGINE-DB-REACH-STRUCTURAL-01`). ⚠️ **The last three steps moved
-    // no code in this route: each time a module that was never engine stopped living inside it.**
-    // It said ten and nothing
-    // read it at all: 9 of the 14 were `@/lib/coaching/*`, invisible to the reader written to
-    // protect the claim beside it.
-    //
-    // ✅ SIX → FOUR BY RELOCATION, WHICH IS THE ONE WAY A MOVE LOWERS THIS NUMBER
-    // (`ADR027-B7-PROMPTS-OUT`). `coaching/prompts/planAdjustment` and
-    // `coaching/prompts/athleteContext` moved to `lib/ai/prompts/`, and this counter reads
-    // ENGINE directories, so it no longer sees them. They were already assigned to the CALLER
-    // by the contract's own table; the assignment stopped being a declaration and became
-    // structural. ⚠️ The route still imports both — nothing about the HTTP path changed.
-    //
-    // ⚠️ `coaching/adjustmentLedger` IS DECLARED, NOT ABSORBED (ADJUST-LEDGER-DUPLICATE-01).
-    // `duplicateOf` decides whether the route WRITES a ledger row — persistence, which the
-    // engine holds no opinion about — so it is the CALLER's by the same rule the two prompt
-    // builders were held to. The alternative was to put it in a module this counter does not
-    // read (`lib/ops/*`, `lib/supabase/*`), keeping the headline lower; that is precisely the
-    // behaviour the count exists to prevent, and this arm going red is it working.
+  it('🥇 adjust-plan reaches the engine ONLY through the index — B7\'s exit, for the second route', () => {
+    /**
+     * 📐 **THE LADDER: 10 → 14 → 5 → 6 → 4 → 3 → 2 → ZERO**, and the first two steps are
+     * the claim being CORRECTED rather than the route changing: it said ten and nothing read it at
+     * all — 9 of the 14 were `@/lib/coaching/*`, invisible to the reader written to protect the
+     * number beside it. Then `ADJUST-ENGINE-ENTRY-01` 14 → 5 · `ADJUST-LEDGER-DUPLICATE-01` 5 → 6
+     * (a module DECLARED rather than absorbed) · `ADR027-B7-PROMPTS-OUT` 6 → 4 ·
+     * `ENGINE-TIER-GATE-PLACEMENT-01` 4 → 3 · `ENGINE-DB-REACH-WEEKLYLOAD-OUT` 3 → 2 ·
+     * `ADR027-B7-LEDGER-OUT` 2 → 0 (the ledger adapter left, and the door became the index).
+     *
+     * 🔑 **FOUR OF THOSE STEPS MOVED NO CODE IN THIS ROUTE.** Each time a module that was never
+     * engine stopped living inside the engine: two prompt builders, tier policy, the activity-log
+     * read, and now the ledger adapter. **The route did not get cleaner; the engine did.**
+     *
+     * 🔴 **AND THIS ARM USED TO BE A COUNT, WHICH IS WHY THE LAST STEP HAD TO ARGUE WITH IT.**
+     * `docs/contracts/engine.md` assigned `adjustmentLedger` to the CALLER the day it was written,
+     * and warned in the same breath that moving it to *"a module this counter does not read
+     * (`lib/ops/*`, `lib/supabase/*`)"* would keep the headline lower and is *"precisely the
+     * behaviour the count exists to prevent"*. **That objection is about a COUNT.** A count of two
+     * can be flattered by relocation; `toBe(0)` plus the positive-form arm below — which names
+     * `@/lib/supabase/adjustmentLedger` and fails if the route stops reaching it — cannot. The
+     * relocation is visible rather than hidden, which is what the warning actually asked for.
+     *
+     * ⚠️ WHAT THIS DOES NOT CLAIM. Two routes of 31 with engine imports. The index is imported
+     * as a BARREL here and `engineConsumerSurface` counts it as one; zero means zero DEEP imports,
+     * which is the thing that becomes public API on extraction. The `@/lib/plan` barrel is still
+     * imported too — for persistence only now, pinned by the next arm.
+     */
     const mods = directModules('app/api/adjust-plan/route.ts')
     expect(
       mods.size,
-      `adjust-plan imports ${mods.size} engine modules, not 2 — update the contract. ` +
+      `adjust-plan imports ${mods.size} engine modules, not 0 — B7's exit for this route is ZERO. ` +
       `Found: ${Array.from(mods).sort().join(', ')}`,
-    ).toBe(2)
-    // ⚠️ `two`, not `four`: this pin read the stale sentence and passed, which is the shape the
-    //    contract paragraph itself documents. Changed in the same commit as the doc.
-    expect(CONTRACT).toContain('`adjust-plan` two')
+    ).toBe(0)
+    expect(CONTRACT).toContain('`adjust-plan` imports **none**')
 
-    // Not just the count — the SHAPE. One door, plus the three the contract
-    // assigns to the caller. A fifth engine module creeping back would hold the
-    // count at 4 only by displacing one of these.
-    expect(mods, 'the entry point itself must be imported').toContain('coaching/adjustmentEngine')
-    // `plan/canUseFeature` left the engine on 2026-12-03 (`ENGINE-TIER-GATE-PLACEMENT-01`) and
-    // `coaching/weeklyActualLoad` on 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`) — in both cases
-    // the CONCERN stayed the caller's and the MODULE stopped being engine, so neither is a missing
-    // assertion here. What is left engine-side is the ledger.
-    for (const m of ['coaching/adjustmentLedger']) {
-      expect(mods, `${m} is the CALLER's and must stay in the route`).toContain(m)
-    }
-    // And the positive form for the two that left, so their departure cannot quietly become their
-    // absence: the route must still DO both things, through modules outside the engine.
+    // The route must reach the engine through the INDEX, never back through a file inside it.
     const adjustSrc = readFileSync('app/api/adjust-plan/route.ts', 'utf8')
-    for (const m of ['@/lib/featureAccess', '@/lib/supabase/fetchWeeklyLoad']) {
+    expect(adjustSrc, 'adjust-plan must import the engine from `@/lib/engine`, the declared API')
+      .toContain("from '@/lib/engine'")
+
+    /**
+     * 🥇 THE POSITIVE FORM, FOR EVERY CONCERN THAT LEFT THE ENGINE RATHER THAN THE ROUTE.
+     * An arm that only asserts ABSENCE cannot tell a module that moved from a capability that was
+     * dropped — and the `for` loop this replaced had run out of entries entirely, which asserts
+     * nothing and passes (`ENGINE-DB-REACH-WEEKLYLOAD-OUT`, code review). Each path below is a
+     * thing the route must still DO, from outside the engine.
+     */
+    for (const m of ['@/lib/featureAccess', '@/lib/supabase/fetchWeeklyLoad',
+                     '@/lib/supabase/adjustmentLedger']) {
       expect(adjustSrc, `adjust-plan must still reach ${m} — it kept the concern, not the location`)
         .toContain(`from '${m}'`)
+    }
+
+    /**
+     * 🔴 AND THE SYMBOLS THROUGH THE DOOR, EXHAUSTIVELY — BECAUSE THE FIRST CUT OF THIS ARM
+     * DROPPED EVERY SYMBOL PIN THIS ROUTE HAD (code review, 2026-12-04).
+     *
+     * The arm this replaced pinned the BARREL's symbol set with `toEqual`, so engine surface could
+     * not re-enter the route unseen. Turning the count into a boundary moved the route's engine
+     * reach to `@/lib/engine` and left that import pinned by **nothing**: falsified by adding
+     * `generateRulePlan, validatePlan` to it — both suites stayed green. **`toBe(0)` counts DEEP
+     * imports, and the door is not one**, so without this the door is an unmetered opening.
+     *
+     * ⚠️ EXHAUSTIVE (`toEqual`), not "must contain", and the asymmetry with `generate-plan`'s arm
+     * above is deliberate rather than an oversight: that one asserts the three entry points are
+     * PRESENT, which cannot see a fourth symbol joining. Stated here because a declared asymmetry
+     * is a decision and an undeclared one is a hole. `validatePlan` is the live example — the index
+     * forbids exporting it, so a route importing it from the door would fail `engineIndex`'s own
+     * arm; `generateRulePlan` is not exported either. The risk this pins is a symbol the index DOES
+     * export being taken by a route that has no business with it.
+     */
+    const door = /import\s*\{([^}]*)\}\s*from\s*'@\/lib\/engine'/.exec(adjustSrc)
+    expect(door, 'no `from \'@/lib/engine\'` import found — an arm that matches nothing passes ' +
+      'vacuously, which is the hole this replaced').not.toBeNull()
+    expect(
+      door![1].split(',').map(x => x.trim().replace(/^type\s+/, '')).filter(Boolean).sort(),
+      'adjust-plan takes a new symbol from the engine\'s door. Three are the adjustment entry ' +
+      '(`ADJUST-ENGINE-ENTRY-01`); `getCurrentWeekN` is ADR-016 read-model API and scopes three ' +
+      'of this route\'s own queries. Anything else is engine surface entering the route through ' +
+      'the door while the DEEP count stays at zero.',
+    ).toEqual(['acceptAiSummary', 'changesSessions', 'getCurrentWeekN', 'runAdjustmentEngine'])
+
+    // And never back through a file inside the engine.
+    for (const bypass of ['@/lib/coaching/adjustmentEngine', '@/lib/plan/engine',
+                          '@/lib/plan/weekResolution']) {
+      expect(adjustSrc, `a direct import of ${bypass} bypasses the index B7 step 2 built`)
+        .not.toContain(`from '${bypass}'`)
     }
   })
 
@@ -356,9 +394,13 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // without this going red — which is how `adjust-plan` would quietly reacquire
     // engine surface while the headline count stayed at six (five until 2026-11-10).
     const all = engineModules('app/api/adjust-plan/route.ts')
-    expect(all.size, `with the barrel: ${Array.from(all).sort().join(', ')}`).toBe(3)
+    // ✅ THREE UNTIL 2026-12-04, AND ONE NOW — the two deep imports left the engine
+    // (`ADR027-B7-LEDGER-OUT`) and the barrel is all that remains. 🔑 **Which makes this arm
+    // STRONGER, not redundant:** the symbol set below is persistence-only, so ANY engine symbol
+    // appearing in it is a violation by definition rather than a judgement call.
+    expect(all.size, `with the barrel: ${Array.from(all).sort().join(', ')}`).toBe(1)
     expect(all).toContain('plan (barrel)')
-    expect(CONTRACT).toContain('three counting the `@/lib/plan` barrel')
+    expect(CONTRACT).toContain('one counting the `@/lib/plan` barrel')
 
     // ⚠️ AND THE SYMBOLS, NOT JUST THE MODULE — the first cut of this arm counted
     // modules and its own comment claimed it stopped a third symbol joining. It
@@ -372,16 +414,19 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     const symbols = barrel![1].split(',').map(x => x.trim()).filter(Boolean).sort()
     expect(
       symbols,
-      'adjust-plan reaches a new symbol through the `@/lib/plan` barrel. Decide which ' +
-      'it is: `getCurrentWeekN` is engine and is here out of NECESSITY (it scopes ' +
-      'the route\'s own queries); `savePlanForUser` is persistence and belongs to the ' +
-      'caller. Anything else is engine surface re-entering the route while the headline ' +
-      'count stays at five.',
+      'adjust-plan reaches a new symbol through the `@/lib/plan` barrel. This list is ' +
+      'PERSISTENCE ONLY since 2026-12-04, so anything joining it is engine surface ' +
+      're-entering the route past the index — take it from `@/lib/engine` instead, or ' +
+      'rule that it belongs to the caller and move the module out of the engine.',
       // PLANS-SINGLE-NOT-MAYBE-01 (2026-10-16): `readPlanJson` joins as the READ twin of
       // `savePlanForUser` — persistence, the caller's, not engine surface.
-      // ADJUST-WEEK-COORD-01 (2026-11-21): `getCurrentWeekN` REPLACES `getCurrentWeekIndex`, same
-      // necessity: the position + 1 it was used for keyed the adjustment on the wrong week.
-    ).toEqual(['getCurrentWeekN', 'readPlanJson', 'savePlanForUser'])
+      // ✅ `getCurrentWeekN` LEFT THIS LIST on 2026-12-04 (`ADR027-B7-LEDGER-OUT`) and nothing
+      //    about the route's behaviour changed: it is ADR-016 read-model API, an index export since
+      //    `ADR027-B7-READ-MODEL-API` the day before, and it came through the barrel only because
+      //    `lib/plan.ts` re-exports the leaf. ⚠️ The barrel kept the necessity argument alive one
+      //    day too long — the symbol was engine, so the honest home was the door, not a NECESSITY
+      //    note beside a persistence import.
+    ).toEqual(['readPlanJson', 'savePlanForUser'])
 
     // generate-plan has none, and that is a FACT about it rather than an
     // accident: it reaches the engine through `lib/plan/engine.ts` only.

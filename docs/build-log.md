@@ -6,6 +6,67 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-LEDGER-OUT — the second route behind the door, and a published number that did not survive being re-derived
+
+2026-12-04. `lib/coaching/adjustmentLedger.ts` → `lib/supabase/`. `adjust-plan` now reaches the
+engine only through `@/lib/engine`. Eighty-one lines moved, body unchanged, three import lines in
+the route.
+
+**Dev learning: the module was never engine, and the measurement said so before the plan did.** One
+non-test importer — the route itself — and nothing inside the engine importing it. The item read as
+"rule on a module"; the code read as "a route's own adapter, filed in the wrong drawer".
+
+**The honest bit, and it is the whole brick: this move had to argue with its own contract.**
+`docs/contracts/engine.md` assigned the module to the caller the day it was written, and warned in
+the same breath that relocating it to *"a module the counter does not read (`lib/ops/*`,
+`lib/supabase/*`)"* would keep a headline count low and was *"precisely the behaviour this count
+exists to prevent"*. That warning was right. It was also about a **count** — and B7 has replaced
+the count with a boundary. A count of two can be flattered by relocation; `toBe(0)` plus a
+positive-form arm that names the new path and fails if the route stops reaching it cannot. The
+relocation is visible instead of hidden, which is what the warning actually wanted. **Reading the
+adjacent ruling is how you find out whether your change is the thing it forbade or the thing it
+asked for.**
+
+**And the figure I published twice does not reproduce.** I wrote that step 4's one-ruling-away
+cohort was ten, on 12-03 and again on 12-04. Re-derived with one script across three commits it is
+**13 → 13 → 12**; a second, symbol-level derivation agrees, so it is not a granularity difference.
+The rulings count (56 → 55 → 54) reproduces and so does the mechanism. Only the size was wrong, and
+it was wrong in five records. **A number nobody re-derives is a number that keeps getting quoted** —
+and the reason to quote the command rather than the number is that the command can be run again.
+
+**The sharper claim the correction bought.** This morning I wrote that clearing a blocker "promotes
+another route into the cheapest group", so cheapest-first compounds. Today nothing was promoted:
+`adjustmentLedger` had one importer, so clearing it flips its route and no other. `fetchWeeklyLoad`
+had four, which is why that brick promoted `adjust-plan`. **Cheapest-first compounds only through
+blockers with several importers** — which is a rule you can plan with, where the first version was
+a coincidence dressed as one.
+
+**Also: `getCurrentWeekN` left the `@/lib/plan` barrel**, so that barrel is persistence only and any
+symbol joining it is a violation by definition rather than a judgement call. The NECESSITY argument
+that had kept it there was simply the wrong argument — it does scope three of the route's own
+queries, and it is still an engine function; the barrel only looked like a home because
+`lib/plan.ts` re-exports the leaf.
+
+**Surface predicted exactly on all four axes, fourth time running** — 258 / 903 / 482 / 173.
+
+**And the measurement is a committed script now**, `npm run engine:step4`. It paid for itself the
+first time it ran: **two of the twelve one-away rulings are shared** — `applyAdjustmentDays` flips
+two routes, `autoAnalyse` flips two more and is already filed — so the next brick is chosen by the
+data rather than by whatever is nearest. Its own first output printed `og/weekly-zone-cardx`,
+because the OG routes are `.tsx` and it stripped a literal `/route.ts`: a display bug three minutes
+from becoming a record.
+
+**Review found seven, and the first was a gate regression I had written that morning.** Turning the
+count into a boundary moved the route's engine reach to `@/lib/engine` and left that import pinned
+by nothing — the arm it replaced pinned the barrel's symbols exhaustively, and `toBe(0)` counts
+*deep* imports, which the door is not. Adding `generateRulePlan, validatePlan` to the route's index
+import kept both suites green. **A boundary is only as tight as what it meters, and replacing a
+count with a boundary can quietly delete a pin that was doing real work.** The rest were records and
+rendering: a four-line table cell that terminated a GFM table so the remaining rows rendered as raw
+pipes, nested `**` in four places, a lead-in promising *"the five the route keeps"* above a section
+that concludes none — and, for the second day running, **a sentence claiming the correction had been
+made "in every record" while five more stale phrases sat in the same cell.**
+
 ## ENGINE-DB-REACH-WEEKLYLOAD-OUT — the first route behind the door, and it took no change to that route
 
 2026-12-04. `fetchWeeklyLoad` — one async Supabase read — moved out of
@@ -36,7 +97,10 @@ unchanged at 174. `weeklyActualLoad` stays a surface module because three other 
 pure half, which is why the module count did not move.
 
 **The honest wrinkle, and I would have missed it without re-measuring.** Step 4's one-ruling-away
-cohort is **still ten**. `generate-plan` left it by flipping, and `adjust-plan` fell from two to one
+cohort is **unchanged** — and ⚠️ **the figure I published for it, ten, does not reproduce: it is
+thirteen on both sides of this brick** (re-derived two ways on three commits by
+`ADR027-B7-LEDGER-OUT`; the rulings count 56 → 55 → 54 does reproduce, and so does the mechanism
+below). `generate-plan` left it by flipping, and `adjust-plan` fell from two to one
 and took its place. So clearing a blocker both flips a route *and* promotes another into the cheapest
 group — the first evidence that cheapest-route-first compounds rather than just counts down.
 `adjust-plan` is one ruling from the door now.

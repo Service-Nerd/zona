@@ -231,11 +231,17 @@ Named so the work is visible rather than discovered later:
    by `engineConsumerSurface` — apart from the deep count, for the reason that gate gives about
    `@/lib/plan`, except this barrel is pure engine API, so being imported is its purpose rather than
    a leak. **`engineContract` counts it as neither**, since its own pattern predates `lib/engine`.
-   `adjust-plan` imports **two**, behind `lib/coaching/adjustmentEngine.ts` — **three counting the `@/lib/plan` barrel** (5 → 4 → 3 across 2026-12-03/04, same reasons: tier policy then the activity-log read left the engine). The eighth
-   (2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) was `fetchWeeklyLoad`, the activity-log **read** the
-   base-build checkpoint needs: IO, so the caller's — ⚠️ **and "the eighth" named a member of a
-   list that is now TWO: it LEFT the engine on 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`) for
-   `lib/supabase/fetchWeeklyLoad.ts`, so it is no longer one of these at all.** The decision it feeds,
+   ✅ **`adjust-plan` imports **none**** either, since 2026-12-04 (`ADR027-B7-LEDGER-OUT`) —
+   **one counting the `@/lib/plan` barrel**, which now holds `savePlanForUser` and `readPlanJson`
+   and nothing else. 📐 Its ladder ran **14 → 5 → 6 → 4 → 3 → 2 → 0**, and the 5 → 6 is a module
+   DECLARED rather than absorbed (`ADJUST-LEDGER-DUPLICATE-01`), which is the count working.
+   🔑 **Four of the seven steps moved no code in that route**: two prompt builders, tier policy,
+   the activity-log read and the ledger adapter each stopped living inside the engine.
+   ⚠️ **`getCurrentWeekN` left the barrel in the same brick** — ADR-016 read-model API taken from
+   the index instead, so the barrel is persistence only and any symbol joining it is a violation by
+   definition. The activity-log **read** the base-build checkpoint needs (`fetchWeeklyLoad`,
+   2026-10-24, `NO-RUNNER-TURNED-AWAY-01`) is IO and so the caller's; it left for
+   `lib/supabase/fetchWeeklyLoad.ts` on 2026-12-04. The decision it feeds,
    `evaluateCheckpoint(input, stored, loads, units, planStart?, choice?)`, is behind the engine's door. It returns the
    race-block input, an `extend` plan, or a 422 consent body with engine-verified `options`; `choice`
    (`extend` | `run_walk` | `half`) is honoured only when it was on offer. Which refusals are staged is one decision,
@@ -283,15 +289,19 @@ Named so the work is visible rather than discovered later:
    | `buildAdjustmentExplanationPrompt`, `buildAthleteContext` | **caller** | they take `units` and assemble runner-facing voice for a model the engine may not call. ADR-006 makes the pass silent, so its failure must not be an engine outcome |
    | `validateSummaryAgainstDiff` (via `acceptAiSummary`) | **engine** | it asks *"does this prose contradict what I changed?"*, and the engine is the only thing holding the diff. A hosted engine that withheld it would make every consumer re-derive it |
 
-   So: **`adjust-plan` two**, and **three counting the `@/lib/plan` barrel** — ⚠️ **the FIRST
-   figure read *four* until 2026-12-04 and `engineContract`'s `toContain` pin read it from this
-   sentence, so the doc and the pin agreed with each other while both were stale — THE SECOND
-   TIME IN TWO DAYS, in the same sentence, and the paragraph below had already written the
-   lesson down.** ⚠️ **the second
-   figure read *five* until 2026-12-03 and the arm asserting it was satisfied by THIS SENTENCE,
-   so the doc and the pin agreed with each other while both were stale** (`plan/canUseFeature`
-   left the engine with `ENGINE-TIER-GATE-PLACEMENT-01`). 🔑 *A gate that reads a doc can be
-   satisfied by the doc being wrong in the same direction.* The deep count is **three**.
+   So: **`adjust-plan` imports **none**** — **one counting the `@/lib/plan` barrel**.
+
+   🔴 **THIS SENTENCE WENT STALE UNDER A GREEN GATE THREE TIMES IN THREE DAYS, AND THE GATE WAS
+   READING IT.** `engineContract`'s `toContain` pin took its number from this prose, so the doc and
+   the pin agreed with each other while both were wrong — *five* on 2026-12-03
+   (`ENGINE-TIER-GATE-PLACEMENT-01`), *four* on 2026-12-04 (`ENGINE-DB-REACH-WEEKLYLOAD-OUT`), and
+   each time the correction was written beside the lesson rather than instead of it.
+   🔑 *A gate that reads a doc can be satisfied by the doc being wrong in the same direction.*
+   ✅ **Which is why it is a BOUNDARY now and not a count:** *none* is a terminal state, so the
+   pinned words stop moving every time a module is reassigned. The three dated notes above are
+   collapsed into this one deliberately — restating the same lesson per brick is how the paragraph
+   got long enough to hide its own contradiction (it still read *"the deep count is three"* two
+   lines below a headline of *two*).
 
    ✅ **IT WAS SIX / SEVEN UNTIL 2026-12-01, AND THE TWO THAT LEFT ARE THE TWO THIS TABLE
    HAD ALREADY ASSIGNED TO THE CALLER** (`ADR027-B7-PROMPTS-OUT`). B7 step 1 moved
@@ -302,13 +312,26 @@ Named so the work is visible rather than discovered later:
    count asks which ENGINE modules a route names, and these two stopped being engine.
 
    ⚠️ **IT WAS FIVE UNTIL 2026-11-10, AND THE SIXTH IS DECLARED RATHER THAN ABSORBED**
-   (`ADJUST-LEDGER-DUPLICATE-01`). `lib/coaching/adjustmentLedger.ts` → `duplicateOf` +
+   (`ADJUST-LEDGER-DUPLICATE-01`). `lib/supabase/adjustmentLedger.ts` — then in `lib/coaching/`, see
+   below — → `duplicateOf` +
    `CAPPED_STATUSES` is assigned to the **caller** by the same rule as the two prompt builders:
    it decides whether the route WRITES a ledger row, which is persistence, and the engine holds
    no opinion about the ledger at all. ⚠️ The honest alternative was to hide it in a module the
    counter does not read (`lib/ops/*`, `lib/supabase/*`), which would have kept the headline at
    five and is exactly the behaviour this count exists to prevent. **The gate made the growth
    state itself, which is what it is for.**
+
+   ✅ **AND IT IS `lib/supabase/adjustmentLedger.ts` SINCE 2026-12-04 (`ADR027-B7-LEDGER-OUT`),
+   WHICH IS THE MOVE THIS NOTE REFUSED — because the thing it was protecting has changed.**
+   🔑 The objection was about a COUNT: a count of two can be flattered by relocation. The arm is
+   `directModules(route) === 0` plus a **positive-form** arm naming `@/lib/supabase/adjustmentLedger`
+   and failing if the route stops reaching it — so the relocation is visible rather than hidden,
+   which is what the warning actually asked for. The assignment never changed; it stopped being a
+   declaration and became structural, exactly as the two prompt builders did.
+   ⚠️ **What stayed coaching stayed:** `MAX_ADJUSTMENTS_PER_WEEK` is still
+   `lib/coaching/constants.ts` and the engine still reads it. What moved is the mapping from ledger
+   STATUSES to the `adjustmentsThisWeek` integer the engine is handed — a schema adapter, in a
+   vocabulary (`'auto_applied'`) the engine does not have.
 
    🔴 **THE COUNT'S READER HAD A FOURTH HOLE AND THIS FOUND IT.** `from '@/lib/plan'` — the
    barrel, `lib/plan.ts` — needs no trailing slash, so `getCurrentWeekIndex` and

@@ -2,6 +2,26 @@
  * ADJUST-LEDGER-DUPLICATE-01 (2026-11-10) — is this adjustment a re-write of one already in the
  * ledger, or a second thing the runner actually did?
  *
+ * 📍 IT LIVES IN `lib/supabase/` SINCE 2026-12-04 (`ADR027-B7-LEDGER-OUT`, ADR-027 B7 step 4),
+ * AND THE MOVE HAD TO ARGUE WITH ITS OWN CONTRACT TO GET HERE. `docs/contracts/engine.md` assigned
+ * this module to the CALLER by name when it was written — *"it decides whether the route WRITES a
+ * ledger row, which is persistence, and the engine holds no opinion about the ledger at all"* — and
+ * in the same breath warned that putting it *"in a module the counter does not read (`lib/ops/*`,
+ * `lib/supabase/*`)"* would keep a headline count low and is *"exactly the behaviour this count
+ * exists to prevent"*.
+ *
+ * 🔑 THAT OBJECTION IS ABOUT A COUNT, AND B7 REPLACES THE COUNT WITH A BOUNDARY. A count of two
+ * can be flattered by relocation; `directModules(route) === 0` plus a positive-form arm naming this
+ * file's new path cannot — the move becomes visible instead of hidden. So the assignment did not
+ * change here either: it stopped being a declaration and became structural, the same shape
+ * `ADR027-B7-PROMPTS-OUT` was held to.
+ *
+ * ⚠️ WHAT IS AND IS NOT COACHING. `MAX_ADJUSTMENTS_PER_WEEK` stays in
+ * `lib/coaching/constants.ts` — the NUMBER is doctrine and the engine reads it. What lives here is
+ * the mapping from Zonna's ledger STATUSES to the `adjustmentsThisWeek` integer the engine is
+ * handed, which is a schema adapter: the engine has no vocabulary for `'auto_applied'`, and a
+ * second consumer of a hosted engine would have its own ledger and its own mapping.
+ *
  * 🔴 THE DEFECT. `app/api/adjust-plan/route.ts` already carried a duplicate guard — *"return any
  * existing pending adjustment rather than creating a duplicate"* — scoped to `status: 'pending'`.
  * **An auto-applied adjustment never passes through `pending`**, so the only status the guard

@@ -1,21 +1,24 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
-import { duplicateOf, countsTowardCap, type LedgerRowLike } from '@/lib/coaching/adjustmentLedger'
+import { duplicateOf, countsTowardCap, type LedgerRowLike } from '@/lib/supabase/adjustmentLedger'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-// ADJUST-ENGINE-ENTRY-01 — ONE engine door for the synchronous adjustment path.
-// `fetchWeeklyLoad` is the exception and is I/O, not engine: the FETCH is the
-// caller's, what the triggers read off the result is the engine's.
-import { runAdjustmentEngine, acceptAiSummary, changesSessions } from '@/lib/coaching/adjustmentEngine'
+// ADJUST-ENGINE-ENTRY-01 — ONE engine door for the synchronous adjustment path, and since
+// `ADR027-B7-LEDGER-OUT` (2026-12-04) it is the DECLARED API rather than a file inside the engine.
+// `getCurrentWeekN` comes through the same door: it is ADR-016 read-model API, and it was reaching
+// this route through the `@/lib/plan` barrel, which leaves that barrel holding persistence only.
+// `fetchWeeklyLoad` is I/O, not engine: the FETCH is the caller's, what the triggers read off the
+// result is the engine's.
+import { runAdjustmentEngine, acceptAiSummary, changesSessions, getCurrentWeekN } from '@/lib/engine'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 // The AI layer stays here (ADR-006): these two assemble runner-facing voice for a
 // model the engine may not call, and their failure must be silent.
 import { buildAdjustmentExplanationPrompt } from '@/lib/ai/prompts/planAdjustment'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
-import { getCurrentWeekN, savePlanForUser, readPlanJson } from '@/lib/plan'
+import { savePlanForUser, readPlanJson } from '@/lib/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { Plan } from '@/types/plan'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'

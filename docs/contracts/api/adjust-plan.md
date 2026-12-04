@@ -53,7 +53,8 @@ itself, while every status that actually duplicated in production (`auto_applied
 was unguarded.
 
 The match is on **`trigger_type` + `trigger_detail`** among the week's live rows
-(`lib/coaching/adjustmentLedger.ts → duplicateOf`), and the payload is the measured
+(`lib/supabase/adjustmentLedger.ts → duplicateOf`; it was `lib/coaching/` until 2026-12-04,
+`ADR027-B7-LEDGER-OUT`), and the payload is the measured
 discriminator rather than a design preference: of the five sub-ten-second pairs in production,
 **four are distinct moves** (week 21 `wed → thu` then `tue → wed` two seconds later — a runner
 shuffling two sessions in one interaction) and **one is a true duplicate** (week 6 `zone_drift`,
@@ -329,28 +330,39 @@ type AdjustmentOutcome =
       status: 'pending' | 'auto_applied'; updatedPlan; reshapeErrors; ruleEngineVersion }
 ```
 
-**Engine imports: 14 → 5** (601 → 438 lines). The five the route keeps, and why each
-one is the caller's, not an oversight:
+**Engine imports: 14 → 5 → ZERO** (601 → 438 lines at the 14 → 5 step). The table below is the
+history of that fall: every row is a concern the route KEEPS and the engine no longer holds, and
+four of the five have since left `lib/plan/` / `lib/coaching/` altogether. Why each is the
+caller's, not an oversight:
 
 | import | why it stays |
 |---|---|
-| `lib/coaching/adjustmentEngine` | the door itself |
+| ~~`lib/coaching/adjustmentEngine`~~ → **`@/lib/engine`** | the door itself — and since `ADR027-B7-LEDGER-OUT` (2026-12-04) the route takes it from the **declared API**, not from a file inside the engine. `getCurrentWeekN` comes through the same import (ADR-016 read-model API, an index export since `ADR027-B7-READ-MODEL-API`), which is what emptied the barrel of engine symbols. The four symbols are pinned exhaustively by `engineContract.test.ts` |
 | `lib/featureAccess` | the **403** paywall. ⚠️ **Was `lib/plan/canUseFeature` until 2026-12-03; ENGINE-TIER-GATE-PLACEMENT-01 (2026-12-03): tier policy left the engine, so it is `lib/featureAccess.ts`.**  A commercial gate at the auth boundary (ADR-003); a second consumer of a hosted engine would not apply Zonna's price list |
 | ~~`lib/coaching/weeklyActualLoad`~~ | `fetchWeeklyLoad` is **I/O**. The fetch is the caller's; `priorWeeks` and the linked/off-plan split moved inside with the triggers that read them. ✅ **And since `ENGINE-DB-REACH-WEEKLYLOAD-OUT` (2026-12-04) it is no longer an ENGINE module either** — the fetch lives in `lib/supabase/fetchWeeklyLoad.ts`, so this row is structural rather than declared, exactly as the two prompt builders' rows below became |
 | `lib/ai/prompts/planAdjustment` | the **AI layer** (ADR-006). It takes `units` and assembles runner-facing voice for a model the engine may not call; its failure must be silent, so it cannot be an engine outcome. ✅ **Since `ADR027-B7-PROMPTS-OUT` (2026-12-01) it is no longer an ENGINE module at all** — it lives in `lib/ai/prompts/`, so the engine-module counter stops seeing it and the assignment above is structural rather than declared |
 | `lib/ai/prompts/athleteContext` | same, and the same relocation |
 
-⚠️ **Plus one the count's reader could not see: `from '@/lib/plan'` — the barrel.**
-`getCurrentWeekN` (was `getCurrentWeekIndex` until ADJUST-WEEK-COORD-01) is engine and is here out of **necessity** (it resolves `weekN`,
-which scopes three of this route's own queries, so it must be known before the engine is
-called); `savePlanForUser` is persistence. So **`adjust-plan` two on the contract's reader,
-three counting the `@/lib/plan` barrel** (six and seven until 2026-12-01, when the two prompt
-builders left `lib/coaching/`; four and five until 2026-12-03, when tier policy did; and the
-route still imports every one of them — what changed is where they live, never what the route
-needs), and `engineContract.test.ts` now asserts both plus the exact symbol set, so a third
-cannot join silently. ⚠️ **The two that remain are `adjustmentEngine`, the door, and
-`adjustmentLedger` — which is `adjust-plan`'s one ruling away from B7's exit**, the position
-`generate-plan` was in this morning.
+✅ **SO `adjust-plan` imports **none**** — **one counting the `@/lib/plan` barrel**, which now
+holds `savePlanForUser` and `readPlanJson` and nothing else. This route reaches the engine
+only through `@/lib/engine`, which is ADR-027 B7's stated exit, met for the **second** route
+(`ADR027-B7-LEDGER-OUT`, 2026-12-04).
+
+📐 **The ladder: 14 → 5 → 6 → 4 → 3 → 2 → 0.** The 5 → 6 is a module *declared* rather than
+absorbed (`ADJUST-LEDGER-DUPLICATE-01`) — the count going UP is it working. 🔑 **Four of the
+seven steps moved no code in this route**: the two prompt builders, tier policy, the activity-log
+read and the ledger adapter each stopped living inside the engine. **The route did not get cleaner;
+the engine did** — it still does every one of those things, from outside, and
+`engineContract.test.ts` asserts each one in the **positive** form, so a departure cannot quietly
+become an absence.
+
+⚠️ **`getCurrentWeekN` left the barrel in the same brick, and the NECESSITY argument this
+paragraph used to make for it was the wrong one.** It resolves `weekN`, which scopes three of this
+route's own queries, so it must be known before the engine is called — all true, and it is still
+**engine**: ADR-016 read-model API, taken from the index now. The barrel was never the right home
+for an engine symbol; it only looked like one because `lib/plan.ts` re-exports the leaf. The
+symbol set `engineContract` pins is therefore **persistence only**, which makes any addition a
+violation by definition rather than a judgement call.
 
 **What did NOT move, and must not:** auth, `getUserTier`, the paywall, every Supabase
 read and write, `recordAdjustmentCheck`, `recordOpsEvent`, the notification sends, and

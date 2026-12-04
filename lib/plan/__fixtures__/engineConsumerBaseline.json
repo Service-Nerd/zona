@@ -7,15 +7,14 @@
   ],
   "measured": "2026-12-04",
   "totals": {
-    "files": 259,
-    "deep_imports": 905,
-    "alias_imports": 484,
+    "files": 258,
+    "deep_imports": 903,
+    "alias_imports": 482,
     "relative_imports": 418,
     "dynamic_imports": 3,
-    "distinct_modules": 174
+    "distinct_modules": 173
   },
   "files": {
-    "app/api/adjust-plan/route.ts": 2,
     "app/api/analyse-run/manual/route.ts": 3,
     "app/api/analyse-run/route.ts": 15,
     "app/api/coaching/prerun-band/route.ts": 2,
