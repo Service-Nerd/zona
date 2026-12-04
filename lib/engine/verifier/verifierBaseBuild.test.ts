@@ -15,7 +15,7 @@ import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRu
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { verifyPlan, BASE_BUILD_RULES } from './verifyPlan'
-import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { legacyValidateStoredPlan as validateStoredPlan } from '@/lib/plan/validateStoredPlan' // the OLD checker (comparator since the B3 cut-over)
 
 /** The 24-per-group rows that yield a walk-run start or a staged plan (none of the 8-per-group rows do). */
 const EXTRA_ROWS = new Set([

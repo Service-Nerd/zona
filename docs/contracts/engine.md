@@ -2525,6 +2525,7 @@ place of `validatePlan`.
 | Piece | Where | Pure? |
 |---|---|---|
 | `verifyPlan(plan, ctx, policy)` → `VerifierFinding[]` | `lib/engine/verifier/verifyPlan.ts` | yes: no clock, no I/O, never throws |
+| `gateViolations(plan, input, policy, { asOf, reshapedWeekN? })` → `Violation[]`: **the cut-over gate** (`ADR027-B3-CUTOVER`, 2026-12-04). It is the verifier, plus `HELD_CHECKS`, which holds each rule the verifier does not yet check itself. That is one rule today, `STAGED-DOOR-RATIO`, run by the old `validateStagedRace` on a base-build plan only. Its keys must equal the derived held set, and `gate.test.ts` enforces that. Callers: `composePlanWithFoundation` (generation), `runEngine`'s three enforcement sites, `validateSavedPlan` / `validateStoredPlan` / `validateRepairedPlan` (save, audit, adjust, repair). ⚠️ **A `Violation` built from a finding carries `actual: ''` and `expected: ''`**, because the finding's `detail` is the whole message. Compare by code, severity and week, never by text. `reshapedWeekN` scopes only the two week-local rules the old reshape check scoped | `lib/engine/gate.ts` | yes: the caller passes `asOf`; no I/O |
 | `rulesFor(plan, policy)` → `RuleId[]` — which rules judge THIS plan | `lib/engine/verifier/verifyPlan.ts` | yes |
 | `PREDICATES` (the ported rules) and `PORTED_RULES` (their ids) | `lib/engine/verifier/verifyPlan.ts` | yes |
 | `UNVERIFIED_PREFIX` / `isUnverified(f)` — the unverified contract | `lib/engine/verifier/verifyPlan.ts` | yes |

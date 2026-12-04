@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   shadowAsOf, verifierContextFor, shadowVerifyPlan, summariseVerifierShadow, type ShadowRow,
 } from './verifierShadow'
-import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { legacyValidateStoredPlan as validateStoredPlan } from '@/lib/plan/validateStoredPlan' // the OLD checker (comparator since the B3 cut-over)
 import { rulesFor, verifyPlan, PREDICATES } from '@/lib/engine/verifier/verifyPlan'
 import type { Plan, Session } from '@/types/plan'
 import type { RuleId } from '@/lib/engine/contracts/rule'
@@ -342,7 +342,9 @@ describe('🔴 OBSERVE-ONLY — the shadow cannot reach the audit alert', () => 
     // `HOOK-RGBA-COMMENTS-01` and is how a guard that fires on correct writing gets deleted.
     // These are the two statements that matter: the only write, and the only read.
     const s = src()
-    expect(s).toMatch(/shadowRows\.push\(shadowVerifyPlan\(plan, all, row\.created_at as string \| null\)\)/)
+    // Since the B3 cut-over `all` IS the verifier gate, so the shadow compares the verifier with the
+    // OLD checker run separately; comparing the gate with itself would always agree.
+    expect(s).toMatch(/shadowRows\.push\(shadowVerifyPlan\(plan, legacyValidateStoredPlan\(plan\), row\.created_at as string \| null\)\)/)
     expect(s).toMatch(/summariseVerifierShadow\(shadowRows\)/)
     // No OTHER call takes it: nothing may pass it on to a writer.
     const calls = s.match(/[A-Za-z_$][\w$]*\(\s*shadowRows\s*\)/g) ?? []

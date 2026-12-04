@@ -7,7 +7,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import type { Plan, Session } from '@/types/plan'
 import { generateMaintenanceBlock } from '@/lib/plan/maintenance'
 import { validateMaintenanceBlock } from '@/lib/plan/invariants'
-import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { legacyValidateStoredPlan as validateStoredPlan } from '@/lib/plan/validateStoredPlan' // the OLD checker (comparator since the B3 cut-over)
 import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
 import { runEngine } from '@/lib/plan/engine'
 import { vi, afterAll } from 'vitest'

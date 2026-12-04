@@ -3,6 +3,7 @@ import { validatePlan, validateReshapedPlan, validateMaintenanceBlock, type Viol
 import { validateBaseBuildBlock, validateBaseBuildZoneLabels, validateStagedRace, volumeCappedRampOf } from './baseBuildValidate'
 import { storedPlanInput } from './storedPlanInput'
 import { withProfileHr, type ProfileHr } from './rebuildInput'
+import { gateViolations, planAsOf } from '@/lib/engine/gate'
 
 /**
  * THE SINGLE OWNER of "validate a plan we have already stored", and the only
@@ -128,6 +129,15 @@ function maintenanceErrors(plan: Plan): Violation[] | null {
  * consumers reads like a special case rather than a policy.
  */
 export function validateStoredPlan(plan: Plan, reshapedWeekN?: number): Violation[] {
+  return gateViolations(plan, storedPlanInput(plan), 'stored', { asOf: planAsOf(plan), reshapedWeekN })
+}
+
+/**
+ * ⚠️ THE OLD CHECKER'S DISPATCH, KEPT ONLY AS THE COMPARATOR. Since the B3 cut-over (founder sign-off
+ * 2026-12-04) the three validators above and below judge through `gateViolations`. These two are what
+ * the nightly shadow and the agreement tests compare the gate AGAINST, until B8 deletes the old engine.
+ */
+export function legacyValidateStoredPlan(plan: Plan, reshapedWeekN?: number): Violation[] {
   if (isBaseBuildPlan(plan)) return baseBuildErrors(plan)
   if (isMaintenancePlan(plan)) {
     const v = maintenanceErrors(plan)
@@ -150,6 +160,11 @@ export function validateStoredPlan(plan: Plan, reshapedWeekN?: number): Violatio
  * policies, one predicate: the dispatch is shared, the strictness is not.
  */
 export function validateSavedPlan(plan: Plan, input: GeneratorInput): Violation[] {
+  return gateViolations(plan, input, 'saved', { asOf: planAsOf(plan) })
+}
+
+/** The old checker's save-path dispatch: the comparator only (see `legacyValidateStoredPlan`). */
+export function legacyValidateSavedPlan(plan: Plan, input: GeneratorInput): Violation[] {
   if (isBaseBuildPlan(plan)) return baseBuildErrors(plan)
   if (isMaintenancePlan(plan)) {
     const v = maintenanceErrors(plan)
@@ -188,7 +203,7 @@ export function validateRepairedPlan(
     profile?: ProfileHr | null
   },
 ): Violation[] {
-  return validateSavedPlan(plan, withProfileHr(storedPlanInput(plan), opts?.profile))
+  return gateViolations(plan, withProfileHr(storedPlanInput(plan), opts?.profile), 'repaired', { asOf: planAsOf(plan) })
 }
 
 // 🔴 THERE WAS AN `overlay?: Partial<GeneratorInput>` HERE AND IT HAD ZERO CALLERS —

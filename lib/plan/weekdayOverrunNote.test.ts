@@ -189,7 +189,8 @@ describe('a note is written from the FINAL minutes', () => {
     const src = readFileSync('lib/plan/foundationCompose.ts', 'utf8')
     const at = src.indexOf('reconcileWeekdayOverrunNotes(assembled.weeks.filter(w => w.n <= 0), input)')
     expect(at).toBeGreaterThan(-1)
-    expect(at).toBeLessThan(src.indexOf('const violations = validatePlan(assembled, input)'))
+    expect(at).toBeLessThan(src.indexOf('reconcileLoadResidualNote(assembled, validatePlan(assembled, input), input)'))
+    expect(at).toBeLessThan(src.indexOf("const violations = gateViolations(assembled, input, 'saved'"))
   })
 })
 

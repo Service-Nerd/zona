@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
+import { gateViolations } from '@/lib/engine/gate'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
 /**
@@ -97,7 +97,7 @@ describe('composePlanWithFoundation', () => {
   // validate what it's given, unfiltered. Manually confirmed to fail (red)
   // against a `.filter(v => v.code === 'INV-PLAN-FOUNDATION-BLOCK')`
   // reintroduced at the call site — see the ADR-020 commit for the check.
-  it('violations are the FULL, unfiltered validatePlan output — nothing discarded', () => {
+  it('violations are the FULL, unfiltered gate output — nothing discarded', () => {
     const blockedInput: GeneratorInput = { ...INPUT, days_cannot_train: ['monday'] }
     const main = generateRulePlan(blockedInput, 'trial', PLAN_START)
     const brokenFoundationWeek: Plan['weeks'][number] = {
@@ -110,7 +110,8 @@ describe('composePlanWithFoundation', () => {
     const today = daysBefore(planWithBrokenWeek.meta.plan_start, 3)   // 'none' band
     const { gapClass, violations } = composePlanWithFoundation(planWithBrokenWeek, blockedInput, today)
     expect(gapClass).toBe('none')
-    expect(violations).toEqual(validatePlan(planWithBrokenWeek, blockedInput))
+    // Since the B3 cut-over the composed plan is judged by the gate (the verifier plus the held checks).
+    expect(violations).toEqual(gateViolations(planWithBrokenWeek, blockedInput, 'saved', { asOf: today }))
     expect(violations.map(v => v.code)).toContain('INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS')
   })
 

@@ -20,6 +20,7 @@ import {
 import { easyPaceFromPlan, easyTargetsFromPlan } from './easyPace'
 import { applyRunWalk } from './runWalkPlan'
 import { validatePlan, type Violation } from './invariants'
+import { gateViolations } from '@/lib/engine/gate'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { Plan, GeneratorInput } from '@/types/plan'
 
@@ -172,10 +173,14 @@ export function composePlanWithFoundation(
   // the race weeks were reconciled at generateRulePlan's tail, and re-wording them here would mutate the caller's plan
   // against whatever input this call was handed (the deferred route's comes from the request body).
   reconcileWeekdayOverrunNotes(assembled.weeks.filter(w => w.n <= 0), input)
-  const violations = validatePlan(assembled, input)
   // INJURY-PEAK-JUMP-01 — the plan the runner receives was just re-validated; its ramp note follows
   // THIS verdict, not the one taken before the foundation weeks existed. `meta` was copied above.
-  reconcileLoadResidualNote(assembled, violations, input)
+  // ⚠️ The NOTE reads the old checker's structured `ramp` verdict, which is construction (the planner
+  // deciding what to tell the runner), not the gate — so it keeps `validatePlan` until B4 moves it.
+  reconcileLoadResidualNote(assembled, validatePlan(assembled, input), input)
+  // ADR-027 B3 exit (founder sign-off 2026-12-04): THE GATE is the verifier plus its held checks, judged
+  // as of `today`, after the note so it sees the plan the runner receives. L6 baselines on these.
+  const violations = gateViolations(assembled, input, 'saved', { asOf: today })
 
   return { plan: assembled, gapClass, violations }
 }

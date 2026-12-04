@@ -70,8 +70,11 @@ describe('AUDIT-PLAN-KIND-01 — the audit judges a base-build plan by §116', (
     const i = mk({ race_distance_km: 21.1, race_date: '2027-03-21', current_weekly_km: 40,
       longest_recent_run_km: 14, training_age: '2-5yr', days_available: 5 })
     const plan = generateRulePlan(i, 'paid', PINNED)
-    expect(validateStoredPlan(plan)).toEqual(validateReshapedPlan(plan))
-    expect(validateSavedPlan(plan, i)).toEqual(validatePlan(plan, i))
+    // Since the B3 cut-over both owners are the verifier gate, whose messages are its own: compared
+    // by finding (rule, severity, week) against the old race checks they replaced.
+    const key = (vs: Violation[]) => vs.map(v => `${v.code}|${v.severity}|${v.week}`).sort()
+    expect(key(validateStoredPlan(plan))).toEqual(key(validateReshapedPlan(plan)))
+    expect(key(validateSavedPlan(plan, i))).toEqual(key(validatePlan(plan, i)))
   })
 
   // ⚠️ THE TWO POLICIES ARE NOT INTERCHANGEABLE, and this arm is why they are two

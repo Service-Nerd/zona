@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { secretMatches } from '@/lib/security/secrets'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { findWeekCollisions, type LiveWeekRow } from '@/lib/ops/planWeekCollision'
-import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { validateStoredPlan, legacyValidateStoredPlan } from '@/lib/plan/validateStoredPlan'
 import { storedPlanCodes } from '@/lib/ops/storedPlanProbes'
 import { summariseRepairable } from '@/lib/ops/repairableDamage'
 import {
@@ -207,7 +207,9 @@ export async function POST(req: NextRequest) {
     // Never throws — `shadowVerifyPlan` returns an UNASSESSED row with a named reason instead,
     // including when the plan cannot say when it was generated. An ops probe that can fail the
     // run it is observing is worse than no probe.
-    shadowRows.push(shadowVerifyPlan(plan, all, row.created_at as string | null))
+    // ⚠️ SINCE THE B3 CUT-OVER `all` IS THE GATE, which is the verifier — so the shadow compares the
+    // verifier against the OLD checker explicitly, as the drift detector it now is, until B8.
+    shadowRows.push(shadowVerifyPlan(plan, legacyValidateStoredPlan(plan), row.created_at as string | null))
     // PLAN-STORED-SCHEMA-DRIFT-01 — two questions this audit never asked, joined
     // to the SAME per-user code set so PLAN-AUDIT-01's alert-on-transition rule
     // covers them: a known-bad legacy plan reports once, a new break alerts the

@@ -3048,8 +3048,16 @@ const BATCH_37: Partial<Record<RuleId, Predicate>> = {
   }).map(({ day }) => ({ rule_id: 'INV-MAINT-NO-RACE-SPECIFIC' as RuleId, week: w.n, day, detail: 'a race-specific session' })))),
   // §75: no unresolved template token in a week's debrief, label or theme, or a session label.
   'INV-MAINT-NO-PLACEHOLDER-COPY': maint(plan => plan.weeks.flatMap(w => {
-    const texts = [(w as unknown as { coach_debrief?: string }).coach_debrief, w.label, w.theme, ...placedOf(w).map(x => x.session.label)]
-    return texts.filter((t): t is string => !!t && /\{\{[^}]*\}\}/.test(t)).map(() => ({ rule_id: 'INV-MAINT-NO-PLACEHOLDER-COPY' as RuleId, week: w.n, day: null, detail: 'an unresolved token' }))
+    // The finding names the FIELD and the TOKEN: the audit and the save refusal read this detail, and
+    // "an unresolved token" told neither where to look (the old checker named both).
+    const texts: [string, string | undefined][] = [
+      ['coach_debrief', (w as unknown as { coach_debrief?: string }).coach_debrief], ['label', w.label], ['theme', w.theme],
+      ...placedOf(w).map(x => [`sessions.${x.day}.label`, x.session.label] as [string, string | undefined]),
+    ]
+    return texts.flatMap(([field, t]) => {
+      const token = t ? /\{\{[^}]*\}\}/.exec(t)?.[0] : undefined
+      return token ? [{ rule_id: 'INV-MAINT-NO-PLACEHOLDER-COPY' as RuleId, week: w.n, day: null, detail: `week ${w.n}.${field} carries ${token}` }] : []
+    })
   })),
   // §75 (Phase 3), §67: exactly the last PHASE3_LAST_WEEKS phase 2 weeks are marked for re-engagement, and no
   // restoration week is.

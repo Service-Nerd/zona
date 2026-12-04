@@ -72,6 +72,9 @@ function baseBuildPlan(): Plan {
   return {
     meta: {
       plan_kind: 'base_build',
+      // Required by the type and present on all 45 stored plans (measured 2026-12-04): the gate judges a plan
+      // as of its own dates, and a plan with none is refused rather than judged against today.
+      plan_start: '2027-01-04',
       base_build_start_km: 20,
       race_distance_km: 10,
       race_date: '2027-06-01',
@@ -114,8 +117,17 @@ describe('RESHAPE-VALIDATOR-KIND-01 — the adjust path dispatches by plan kind'
     const asRace = JSON.parse(JSON.stringify(plan)) as Plan
     ;(asRace.meta as unknown as Record<string, unknown>).plan_kind = 'race'
     for (const w of asRace.weeks) (w as unknown as Record<string, unknown>).phase = 'base'
+    // The fixture's labels grow 2 km a week over identical sessions. The old race check never priced
+    // them (it skips a plan with no stamped `fitness_level`); the verifier prices at the runner's
+    // structural level and reports the mismatch, correctly. Make the labels honest, so this arm
+    // asks only what it is about: did the kind dispatch change what a RACE plan is judged on.
+    for (const w of asRace.weeks) (w as unknown as Record<string, unknown>).weekly_km = 20
 
-    expect(validateStoredPlan(asRace, 3)).toEqual(validateReshapedPlan(asRace, 3))
+    // Since the B3 cut-over `validateStoredPlan` is the verifier gate, whose messages are its own,
+    // so the comparison is by finding (rule, severity, week), not by message text.
+    const key = (vs: { code: string; severity: string; week: number | null }[]) =>
+      vs.map(v => `${v.code}|${v.severity}|${v.week}`).sort()
+    expect(key(validateStoredPlan(asRace, 3))).toEqual(key(validateReshapedPlan(asRace, 3)))
   })
 
   // ── SOURCE: the producer actually calls the owner ──

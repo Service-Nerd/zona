@@ -49,6 +49,7 @@ import type { RunnerFacts } from '@/lib/engine/contracts/facts'
 import { generateRulePlan, type Tier } from './ruleEngine'
 import { composePlanWithFoundation, type ComposePlanWithFoundationResult } from './foundationCompose'
 import { enforceViolations, type Violation } from './invariants'
+import { gateViolations } from '@/lib/engine/gate'
 import { nextMonday, formatDate } from './length'
 import { PrepTimeError, DaysAvailableError, InputFieldError } from './inputs'
 import { isDesignedRefusal } from './designedRefusal'
@@ -58,7 +59,7 @@ import { generateStagedRacePlan, stagedRaceOf, observedCheckpointKm, observedLon
 import { notPassedHeading, notPassedWhy, NO_RUNS_HEADING, CHOOSE_HEADING } from './checkpointCopy'
 import { isBaseBuildPlan } from './validateStoredPlan'
 import type { WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
-import { validateBaseBuildBlock, validateStagedRace, volumeCappedRampOf } from './baseBuildValidate'
+import { volumeCappedRampOf } from './baseBuildValidate'
 import { generateGetRunningPlan, getRunningApplies } from './getRunningPlan'
 import { baseBuildOfferLine, baseBuildOfferTitle, baseBuildOfferWhy } from './baseBuildCopy'
 import { LongRunReadinessError } from './longRunReadiness'
@@ -152,8 +153,9 @@ export function evaluateCheckpoint(
       telemetry.detail.choice = chosen.kind
       if (chosen.kind === 'extend') {
         // The same gate `runEngine` puts on every staged plan it produces (code review: this path returned unchecked).
-        const startKm = Number((chosen.plan.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
-        enforceViolations([...validateBaseBuildBlock(chosen.plan.weeks, startKm, spacingOpts(chosen.plan, input)), ...validateStagedRace(chosen.plan)])
+        // `asOf` is `planStart`, the one date this function is handed: at most six days after today, and a second
+        // clock read here is what ARCH-ENG-005's ratchet refuses.
+        enforceViolations(gateViolations(chosen.plan, input, 'saved', { asOf: planStart }))
         return { ok: true, telemetry, plan: chosen.plan }
       }
       return { ok: true, telemetry, input: carryWalkRun(ownAck(chosen.input, input), afterWalkRunStart) }
@@ -374,12 +376,8 @@ export function runEngine(req: EngineRequest): EngineOutcome {
     // when there is no `staged_race`, and **a plan with no `staged_race` is every plan this producer
     // makes** — so skipping it dropped the walk-run ladder gate wired for THIS producer three days
     // earlier. Its own header says so in as many words. **Every other caller pairs the two.**
-    enforceViolations([
-      ...validateBaseBuildBlock(plan.weeks, Number(
-        (plan.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0,
-      ), spacingOpts(plan, input)),
-      ...validateStagedRace(plan),
-    ])
+    // ADR-027 B3 exit: the gate (verifier + held checks), the same as every other plan this entry returns.
+    enforceViolations(gateViolations(plan, input, 'saved', { asOf: today }))
     return { kind: 'base_build', plan }
   }
 
@@ -413,8 +411,7 @@ export function runEngine(req: EngineRequest): EngineOutcome {
     if (doorKm !== null) {
       const staged = generateStagedRacePlan(input, planStart, doorKm)
       if (staged) {
-        const startKm = Number((staged.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
-        enforceViolations([...validateBaseBuildBlock(staged.weeks, startKm, spacingOpts(staged, input)), ...validateStagedRace(staged)])
+        enforceViolations(gateViolations(staged, input, 'saved', { asOf: today }))
         const s = stagedRaceOf(staged)!
         return {
           kind: 'base_build', plan: staged,

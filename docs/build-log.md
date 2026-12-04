@@ -6,6 +6,21 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-04 — `ADR027-B3-CUTOVER`: the new checker is the gate now, and on live plans nothing moved
+
+**Dev.** Five places decide whether a plan is good enough to hand over: generation, save, the nightly audit, an
+adjustment and a repair. All five now ask one function, `gateViolations`, which runs the new verifier plus the one
+old rule it cannot check independently. The audit keeps the old dispatch as a comparator for its shadow run, because
+comparing the gate with itself would always agree.
+
+**Product.** Nothing a runner sees changes, and that was measured rather than hoped: on all 45 live plans the gate
+returns the same rules at the same severities as the old checker.
+
+**The honest bit.** Two things I wrote on the first pass were wrong. I gave the gate today's date in two places, which
+is exactly what the engine's no-clock rule forbids, and the ratchet caught it. The fix is better than the original:
+a plan is judged as of the day it was built, so the audit and an adjustment cannot disagree about a runner's age. And
+the adapter threw away the old checker's "which field, which token" detail on one rule, so the new message now says it.
+
 ## 2026-12-04 — `HELD-RULE-DERIVE-02`: five decisions, each about one function, and the gate is down to one rule
 
 **Dev.** The founder said finish engine v2. The first thing between here and the cut-over was five old checks the new

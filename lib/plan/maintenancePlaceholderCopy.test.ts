@@ -68,7 +68,7 @@ describe('INV-MAINT-NO-PLACEHOLDER-COPY — the population, which is the whole f
 
     const viaDispatch = validateSavedPlan(p, {} as GeneratorInput)
     expect(placeholderCodes(viaDispatch)).toEqual(['INV-MAINT-NO-PLACEHOLDER-COPY'])
-    expect(viaDispatch.find(v => v.code === 'INV-MAINT-NO-PLACEHOLDER-COPY')!.actual).toBe('{{zone2_ceiling}}')
+    expect(viaDispatch.find(v => v.code === 'INV-MAINT-NO-PLACEHOLDER-COPY')!.message).toContain('{{zone2_ceiling}}')
 
     // ⚠️ THE OTHER HALF, and the reason this invariant had to exist rather than the race one
     // being widened: `validatePlan` does not scan `coach_debrief` at all, so even reaching
