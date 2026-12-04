@@ -6,6 +6,78 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-COMPLETION-VERIFY-OUT — the one-away count held at eight, and that was progress
+
+**2026-12-04**
+
+### Dev
+
+Four importers, all of them `app/api` routes, every one taking the same single symbol. That is the
+cheapest blocker shape there is, and the symbols rule from two bricks ago is what found it: 77 lines
+is not why it was cheap — one symbol × four routes is.
+
+Whether it was engine took a checklist rather than a judgement, and the checklist is reusable. No
+principle § in `CoachingPrinciples.md`. No `GENERATION_CONFIG` constant. No `validatePlan()`
+invariant. Its doctrine is **ADR-011 § 3** — the data-source ADR's read boundary. Its input type
+mirrors `session_completions` columns. And nothing inside the engine imported it. Five answers, all
+pointing the same way: it was engine surface because of the directory it sat in.
+
+The one thing that made it more than a `git mv`: **ADR-011 § 3 names the file by path** as the single
+source of truth for the check. Live doctrine had to move with the file, or the ADR would point at
+nothing. The two dated registry rows kept their text and took a pointer instead.
+
+### Product
+
+Seventh route past B7's exit — and a fourth *shape* of it, which I pinned as its own arm rather
+than folding into the third. `phase-summary` takes no index import and never will; it asks the engine
+for nothing. But it keeps the `@/lib/plan` persistence barrel for `readPlanJson`, which § B7
+decision 4 rules correct. So the honest assertion is `engineModules` **exactly equals**
+`['plan (barrel)']`. `toBe(0)` would have been wrong, and one of the five mutations is dropping that
+barrel precisely because an exact-equal arm catches it and a zero cannot.
+
+**The number worth keeping: one-away held at 8.** The previous entry said the compounding was over,
+because both blockers shared by two routes were spent. That was wrong in a way the arithmetic
+explains. This blocker had FOUR importers: it flipped the one route that was one away, and it
+SHORTENED the other three — `daily-coach-note` 6→5 deep, `weekly-report` 7→6 — and one of
+those shortenings promoted `race-readiness` into the one-away cohort as `phase-summary` left it. So
+the cohort size held while a route moved through it. **A static count can be a conveyor belt.**
+
+### AI-building
+
+Nothing AI-facing in this one.
+
+### The honest bit
+
+The positive-form arm is the only part of this worth copying. A route that reaches zero engine
+modules by **deleting the thing it was importing** scores exactly the same as one that reaches zero
+by moving the owner — and here that deletion would be an ADR-011 § 3 regression, the bare-stub
+filter silently removed from a coaching analytics surface. So the arm asserts the import is still
+there, from the new owner. Falsified by deleting the filter entirely: red on the right assertion.
+
+I keep relearning the same thing in different costumes. A boundary check counts what crosses it, and
+the failure that matters is often something that **stopped happening** on the inside.
+
+**Review: two findings, both mine, both false sentences in comments, both contradicting an artefact
+shipped in the same change.** The docblock gave the post-move figures as 6 and 7 when they are 5 and
+6 — the baseline JSON and the paragraph above both say 6→5 and 7→6, so the change carried
+the right number twice and the wrong number once. And the comment on the exact-equal assertion
+claimed it catches the engine index appearing. It cannot: the reader's barrel pattern is
+`@/lib/(plan|coaching)`, so `@/lib/engine` matches neither half and the set is unchanged with the
+index imported. **That correction is already written three hundred lines up in the same file, put
+there by an earlier review of the same reader.**
+
+Five rounds now: zero runtime defects, a false claim every time. The code is not where I am
+unreliable. **A comment cannot be compared to a fixture by any gate I have**, which is why the only
+defence is to measure the number again at the moment of writing the sentence rather than carrying it
+from the paragraph before.
+
+Also filed rather than fixed: `check:slow` gave two STEP CHANGE verdicts today naming four different
+tests and **none of them reproduced**. The right response to a gate that may be firing on noise is a
+measurement — five identical runs, then the per-test spread — not a wider tolerance, because
+widening it on an impression is exactly how that gate came to be reading 3.5 while claiming 1.4.
+
+---
+
 ## ADR027-B7-ADJUST-DAYS-API — the first blocker that was actually engine
 
 **2026-12-04**

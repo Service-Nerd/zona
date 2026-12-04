@@ -520,6 +520,72 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     }
   })
 
+  it('🥇 phase-summary reaches no engine module — a FOURTH shape, not a repeat of the third', () => {
+    /**
+     * 🥇 **`ADR027-B7-COMPLETION-VERIFY-OUT`, 2026-12-04 — the seventh route to reach B7's exit,
+     * and the shape is different again, which is worth pinning rather than filing under the last one.**
+     *
+     * The three shapes so far: `generate-plan` and `adjust-plan` reached zero DEEP imports while
+     * still importing the index, because they use the engine. `push/send-weekly-report` and
+     * `strava/link-activity` reached zero engine modules of ANY kind, barrel included, because they
+     * never needed one. **This route is neither.** It takes no index import and never will — it
+     * asks the engine for nothing — but it keeps the `@/lib/plan` persistence barrel for
+     * `readPlanJson`, which § B7 decision 4 rules correct. So the honest claim is ZERO DEEP and NO
+     * DOOR, with the barrel named, and `engineModules` is asserted EXACTLY rather than at zero.
+     *
+     * 🔑 **The blocker was engine surface by DIRECTORY and by nothing else.**
+     * `completionVerification` is 77 lines of predicate over one table's column shape; its doctrine
+     * is ADR-011 § 3's read boundary, not `CoachingPrinciples.md`; it has no principle, no config
+     * constant and no invariant, because it prescribes nothing; and nothing inside the engine ever
+     * imported it. All four consumers were `app/api` routes taking the same single symbol.
+     *
+     * ⚠️ WHAT THIS DOES NOT CLAIM. The other three consumers are NOT flipped — measured
+     * AFTER the move: `daily-coach-note` keeps 5 deep modules, `weekly-report` 6,
+     * `race-readiness` 1. ⚠️ **The first draft of this comment gave 6 and 7, which are the
+     * PRE-move figures**, while the baseline JSON and the build-log beside it both said 6→5 and
+     * 7→6 — code review measured it. No gate can compare a comment with a fixture. This brick
+     * flipped one route and shortened three lists, which is what a blocker with four importers and
+     * one one-away route is worth.
+     */
+    const route = 'app/api/phase-summary/route.ts'
+
+    const deep = directModules(route)
+    expect(
+      deep.size,
+      `${route} imports ${deep.size} engine modules deeply, not 0. Found: ${Array.from(deep).sort().join(', ')}`,
+    ).toBe(0)
+
+    // Exactly the barrel, nothing else. `toBe(0)` would be the WRONG assertion: this route
+    // legitimately keeps one, and an exact-equal is what catches the barrel being DROPPED — one
+    // of this arm's five mutations, and a zero could not have caught it.
+    //
+    // ⚠️ IT DOES **NOT** CATCH THE INDEX APPEARING, WHICH IS WHAT THIS COMMENT CLAIMED UNTIL
+    // CODE REVIEW FALSIFIED IT — and the correction is already written ~300 lines above, by an
+    // earlier review of the same file. `engineModules`' barrel pattern is `@/lib/(plan|coaching)`
+    // only, so `@/lib/engine` matches neither half of its accounting and the set stays exactly
+    // `['plan (barrel)']` with the index imported. **The load-bearing arm for that case is the
+    // `imports('@/lib/engine')` one below**, which the old comment gave no credit to — so a tidy-up
+    // reading this would have deleted the only arm that works.
+    const all = engineModules(route)
+    expect(
+      Array.from(all).sort(),
+      `${route}'s engine reach, barrel included`,
+    ).toEqual(['plan (barrel)'])
+
+    // ⚠️ A ZERO ON ITS OWN IS NOT A CHECK — a route that stopped filtering completions
+    // altogether would also score zero, and that is the ADR-011 § 3 regression, not progress.
+    // Stripped and quote-agnostic for the reason the arms above record.
+    const src = stripTsComments(readFileSync(route, 'utf8'))
+    const imports = (m: string) => new RegExp(`from\\s*['"]${m.replace(/\//g, '\\/')}['"]`).test(src)
+
+    expect(imports('@/lib/supabase/completionVerification'),
+      `${route} must still filter bare stubs, from the owner's new home — ADR-011 § 3`).toBe(true)
+    expect(imports('@/lib/coaching/completionVerification'),
+      `${route} still names the engine path the predicate moved OUT of`).toBe(false)
+    expect(imports('@/lib/engine'),
+      `${route} imports the engine index, which it has no use for`).toBe(false)
+  })
+
   it('🔴 and the BARREL is counted too, so it cannot grow back invisibly', () => {
     // The hole this reader had until 2026-10-15. `getCurrentWeekIndex` is engine
     // and `savePlanForUser` is persistence, and both arrive through one import

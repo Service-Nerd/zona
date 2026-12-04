@@ -125,3 +125,13 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+---
+
+### ADR027-B7-COMPLETION-VERIFY-OUT (2026-12-04) — one import path changed, nothing else
+
+`isVerifiedCompletion` now comes from **`@/lib/supabase/completionVerification`**: the predicate
+left the engine because its doctrine is ADR-011 § 3's read boundary and its subject is one table's
+column shape, not anything the engine prescribes. **This route is NOT flipped** — it still holds
+deep engine imports; see `docs/contracts/api/phase-summary.md` for the one that reached zero. The
+ADR-011 § 3 obligation to filter bare stubs out of analytics counts is unchanged.

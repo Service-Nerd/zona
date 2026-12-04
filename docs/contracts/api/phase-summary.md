@@ -134,3 +134,33 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+---
+
+### ADR027-B7-COMPLETION-VERIFY-OUT (2026-12-04) — this route reaches no engine module
+
+ADR-027 B7 step 4's **seventh flip**, and a **fourth shape** of it. The route's only deep engine
+import was `isVerifiedCompletion`, and the predicate it came from moved out of the `lib/coaching/`
+engine directory to **`lib/supabase/completionVerification.ts`**.
+
+⚠️ *This paragraph names the destination only, deliberately: `backlog:verify` § 1b fails a
+contract that cites a file path which does not exist, and its first draft cited the old one. The
+gate was right — six consecutive ADR-027 bricks shipped that same defect before it was wired into
+the push hook.*
+
+The ruling is that it was never engine. Its doctrine is **ADR-011 § 3's read boundary**, not
+`CoachingPrinciples.md`; it has no principle, no `GENERATION_CONFIG` constant and no
+`validatePlan()` invariant, because it prescribes nothing; its subject is one table's column shape
+(`CompletionVerificationInput` mirrors `session_completions`); and nothing inside the engine ever
+imported it. All four consumers were `app/api` routes taking the same single symbol.
+
+**What this route keeps, and must:** `readPlanJson` from the `@/lib/plan` persistence barrel, which
+§ B7 decision 4 rules correct. So the claim is **zero DEEP engine imports and no index import**, with
+the barrel named — which is neither `generate-plan`'s shape (zero deep, index retained, because it
+uses the engine) nor `push/send-weekly-report`'s (zero engine modules of any kind).
+
+Gated by `lib/plan/engineContract.test.ts` → *"phase-summary reaches no engine module"*. The arm
+asserts `engineModules` **exactly equals** `['plan (barrel)']` rather than zero, and carries the
+positive form: the route must still import the predicate from its new owner, so **deleting the
+bare-stub filter goes red as well as reacquiring engine surface** — ADR-011 § 3 is the thing being
+protected, not the import count.

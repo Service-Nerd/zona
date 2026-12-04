@@ -71,6 +71,43 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `CHECK-SLOW-VERDICT-NOISE-01` — `check:slow` gave two STEP CHANGE verdicts in one session and neither reproduced *(filed 2026-12-04, measured while landing `ADR027-B7-COMPLETION-VERIFY-OUT`)* ⚙️ **NO BOARD** (tooling)
+
+📐 **Measured, same machine, same session, no related code change in either case:**
+
+| Verdict | Tests it named | Absolute move | Re-run on the next full suite |
+|---|---|---|---|
+| 1 | `anchorBandFlip.test.ts` | 1831 → 2428 ms | **clean** — `✓ 35 slow test(s), all baselined` |
+| 2 | `emittedCopyGlyphs.test.ts`, `scorecard.test.ts` ×2 | 3363 → 5885 · 1888 → 3553 · 1535 → 2125 ms | **clean** — `✓ 29 slow test(s), all baselined` |
+
+**Four distinct tests flagged across two verdicts, zero reproducing.** None is touched by the
+bricks that were in flight, and `emittedCopyGlyphs` nearly DOUBLED in absolute ms, so this is not
+only a denominator artefact — **the absolute per-test time is varying run to run by more than the
+gate's 1.4x tolerance.**
+
+⚠️ **A HYPOTHESIS, NOT A DIAGNOSIS, and it must be measured before anything is changed.**
+`DRIFT_TOLERANCE` was set to **1.4** by `CHECK-SLOW-NOISE-01` after that item found the effective
+figure was 3.5 from two compounding denominators. That fix was right. What nobody measured then is
+**the floor**: how much a single test's duration varies between two identical runs at
+`maxWorkers: 6` on this machine. If that floor is above 1.4x for the tests near the 1s reporting
+line, the gate fires on correct work — and this repo has recorded **four** times that a guard
+firing on ordinary work gets switched off, which it also records as equivalent to having no guard.
+
+🔑 **The measurement that would settle it:** five consecutive full-suite runs with nothing
+changed, then the per-test spread across the five for every entry in the duration register. That is
+~16 minutes of wall clock and it produces a NUMBER — either the tolerance is above the noise floor
+and these two verdicts were real transients worth leaving alone, or it is below it and the threshold
+is wrong. **Do not widen the tolerance without that number**: `CHECK-SLOW-NOISE-01`'s own lesson is
+that a threshold moved on an impression is how the gate came to be reading 3.5 while claiming 1.4.
+
+⚠️ **What this item does NOT claim.** Nothing about CI, where the pool is 2–4 cores and the
+variance is a different distribution. Nothing about the `--write` path, which is correct. And the
+two verdicts were handled correctly in the moment — re-run, did not reproduce, **nothing
+re-baselined** — so no debt was absorbed. The cost so far is two × 3.5 minutes of re-running,
+which is exactly the cost that teaches someone to skip the gate.
+
+---
+
 ### 🔲 `SITE-URL-COPIES-01` — the site-URL owner's docblock says the expression is *"stated once"*; it is hand-written in twenty more files *(filed 2026-12-04, found by `ADR027-B7-BASEURL-OUT`'s reuse check)* ⚙️ **NO BOARD** (defect fix restoring documented intent + refactor; no visible delta)
 
 🔴 **`lib/marketing/siteMeta.ts` opens with *"one owner for the site's own URL"* and closes the
