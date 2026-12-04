@@ -128,7 +128,7 @@ export type {
 // the same day: `audit-docs.sh` holds *touch a route, touch its contract* with no exemption, so
 // repointing 7 routes that CANNOT yet flip would oblige 7 contract notes for no boundary gain, and
 // then another 7 when they do flip. **A route gets touched once — when its whole set is covered.**
-// 📐 **28 `app/api` files import the engine deeply and 10 are exactly one ruling away** — read it
+// 📐 **26 `app/api` files import the engine deeply and 8 are exactly one ruling away** — read it
 // from `npm run engine:step4`, never from here. ⚠️ This line published **10** on 2026-12-03 and
 // again on 2026-12-04 and that figure does not reproduce (13 at both those states, by two agreeing
 // derivations), which is why the measurement is a committed script now. This export was a step
@@ -139,6 +139,39 @@ export {
   getCurrentWeekOrdinal, lastWeekN, weekIndexOfN, getWeekIndexForDate, findWeekByN,
   getSessionsForDate, dayKeyForDate,
 } from '@/lib/plan/weekResolution'
+
+// ── ADR-012's write-back: an accepted or reverted adjustment, applied to a plan week ──
+//
+// 📐 Added 2026-12-04 by `ADR027-B7-ADJUST-DAYS-API`. **The FUNCTION is demanded outside the
+// engine and by nobody inside it** — `confirm-adjustment` and `revert-adjustment`, one symbol
+// each.
+//
+// ⚠️ `ApplyResult` IS NOT DEMANDED BY ANYONE, and saying otherwise was a false claim code
+// review caught in this comment's first draft. It is here on the ground the header already
+// states for `EngineRequest` and `AdjustmentRequest`: *a function's own argument and return
+// types are part of its signature, and a caller that cannot name them loses checking at exactly
+// the boundary this file exists to define.* Types are erased, so it costs nothing at runtime.
+// ⚠️ A type export is invisible to `engineIndex`'s allowlist arm (`import * as INDEX` sees
+// value exports only) and to `check:unused` (module-scoped), so nothing will tell you if it goes
+// unread — which is the reason to be exact about why it is here rather than to call it demand.
+//
+// 🔑 IT IS ENGINE, WHICH THE LAST THREE RULINGS WERE NOT. `fetchWeeklyLoad` was a database
+// read, the tier gates were route policy and `getInternalBaseUrl` was the app's own hostname;
+// each left. This one owns *"write an adjustment's sessions back into the plan week"*, refuses a
+// malformed row rather than guessing at it, and exists because of a coaching-correctness defect:
+// `READINESS-WRONG-DAY-01` found both routes doing a positional seven-day write, so accepting a
+// one-session recovery ease wrote it onto MONDAY and left today hard. **So it is published, not
+// moved.**
+//
+// ⚠️ AND IT IS NOT THE ADR-020 MUTATOR, which is the confusion worth heading off here.
+// `INV-PLAN-SINGLE-CONSTRUCTION` forbids any surface to *"append, prepend, or mutate
+// `plan.weeks`"* post-generation and names `composePlanWithFoundation` below as the sole
+// exception. This writes into `week.sessions` of a week that already exists — a different object
+// and a different operation — and its signature says so: it takes `Pick<Week, 'sessions'>` and
+// **cannot reach a plan at all.** Publishing a mutator is itself settled ground, by the export
+// directly below: the index already exports ADR-020's own owner.
+export { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
+export type { ApplyResult } from '@/lib/coaching/applyAdjustmentDays'
 
 // ── ADR-020: the single owner of `plan.weeks` mutation after generation ──
 export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'

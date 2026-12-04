@@ -45,6 +45,14 @@ const API = [
   'getSessionsForDate', 'dayKeyForDate',
   // ADR-020's single owner of plan.weeks mutation after generation
   'composePlanWithFoundation',
+  // ADR-012's write-back (B7 step 4, `ADR027-B7-ADJUST-DAYS-API`, 2026-12-04). The FUNCTION is
+  // demanded by `confirm-adjustment` and `revert-adjustment` and by nothing inside the engine;
+  // the `ApplyResult` type beside it is demanded by nobody and is exported as part of the
+  // signature, which this list cannot see either way — `import * as INDEX` is value exports only.
+  // ⚠️ NOT the ADR-020 mutator above: `INV-PLAN-SINGLE-CONSTRUCTION` governs `plan.weeks`,
+  // and this writes `week.sessions` of a week that already exists — its signature takes
+  // `Pick<Week, 'sessions'>` and cannot reach a plan.
+  'applyAdjustmentDays',
 ].sort()
 
 /**
@@ -90,6 +98,23 @@ describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot g
     // The bypass that kept all seven arms green while the index published `validatePlan`.
     expect(SRC.replace(/\/\*[\s\S]*?\*\//g, ''), 'a star export makes every arm below vacuous')
       .not.toMatch(/^export\s+\*/m)
+  })
+
+  it('🔴 the CONTRACT states the live export count — the one register nothing cross-read', () => {
+    // Code review, 2026-12-04: `docs/contracts/engine.md` said **21 value exports** while the
+    // index had 22, and no check compared them. CLAUDE.md's rule is *a number in a doc drifts; a
+    // number a script checks does not* — and this was the contract FOR the gate built on it.
+    // ⚠️ Bound to the phrase, not to a line number, so an edit elsewhere in the cell cannot
+    // silence it; an absent phrase FAILS rather than passing.
+    const contract = readFileSync('docs/contracts/engine.md', 'utf8')
+    // 🥇 COUNTED FROM THE MODULE, not from `API` above: `valueExports()` reads
+    // `import * as INDEX`, so this cannot agree with a stale allowlist — *ask the module, not
+    // its source*, the lesson the `export *` bypass taught this same file on 2026-12-03.
+    const live = valueExports().length
+    const m = /\*\*(\d+) value exports\*\*/.exec(contract)
+    expect(m, 'the contract no longer states a value-export count in the pinned form').not.toBeNull()
+    expect(Number(m![1]), `the contract says ${m![1]} value exports; the index exports ${live}`)
+      .toBe(live)
   })
 
   it('the declared API is EXACTLY the allowlist — a new export is a decision, not a line', () => {

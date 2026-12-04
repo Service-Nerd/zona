@@ -6,6 +6,61 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADR027-B7-ADJUST-DAYS-API — the first blocker that was actually engine
+
+**2026-12-04**
+
+### Dev
+
+Four bricks into step 4, every ruling had gone the same way: a database read belonged to its caller,
+tier policy belonged at the route boundary, a hostname was infrastructure. Three modules out of the
+engine, three routes behind the door or past it.
+
+This one went the other way. `applyAdjustmentDays` is 30 lines with one export, and what it owns is
+*“write an adjustment's sessions back into the plan week”* — including refusing a malformed
+seven-day row instead of guessing, which is why it exists at all: `READINESS-WRONG-DAY-01` was a
+positional write that put an accepted recovery ease on Monday and left today hard. That is a
+coaching-correctness rule. It stays, and the index publishes it.
+
+Worth stating because the pattern of the previous three could become a habit. *“One symbol, small
+module, one caller”* is not a test for whether something is engine — it describes this module
+exactly, and this module is engine.
+
+### Product
+
+Fifth and sixth routes behind the door, and the distinct-module count on the engine's surface moved
+for the first time in this sequence: 173 → 172. That is the arithmetic that matters. A module only
+leaves the surface when **every** importer goes through the index, and this one had exactly two.
+
+Also the end of the compounding. Both blockers that two routes shared are now spent, and all eight
+remaining one-away blockers have a single waiting route each. Every brick from here buys one route.
+
+### AI-building
+
+Nothing AI-facing in this one.
+
+### The honest bit
+
+**The review found a real hole in the gate that defines B7's exit, and it was mine, in two arms.**
+The arm that pins which symbols a route takes through the door used `.exec()` — first match only.
+So a route could add a second `import { ... } from '@/lib/engine'` line taking anything at all, and
+the arm would never see it. The reviewer proved it by importing `runEngine` and
+`composePlanWithFoundation` in a second statement: both suites green.
+
+The same hole was in the arm I wrote the day before for `adjust-plan`. Two days, two arms, one
+reader, and the thing it fails to read is the thing the gate exists to constrain. `matchAll` instead
+of `.exec()`, both arms calling one shared reader, falsified in both — plus a case proving a
+legitimate two-statement split still passes, because the fix must not make honest code fail.
+
+The other five findings were all sentences I wrote. The contract said 21 value exports against 22
+(now pinned to the module's own count, so it cannot drift again). The index claimed both its new
+exports were *“demanded”* when the type has zero consumers anywhere. The ADR cell still
+listed this brick's own blocker as pending. A docstring was off by one on two counts. **Four
+consecutive review rounds now have found zero runtime defects in my code and a false claim every
+time.** The code holds; the prose is where I am unreliable.
+
+---
+
 ## ADR027-B7-BASEURL-OUT — the cheapest flip in the cohort looked like the most expensive one
 
 **2026-12-04**

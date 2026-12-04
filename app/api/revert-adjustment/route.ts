@@ -1,12 +1,11 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { NextRequest, NextResponse } from 'next/server'
-import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
+import { applyAdjustmentDays, findWeekByN } from '@/lib/engine'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { readPlanJson } from '@/lib/plan'
 import { applyAnsweredProposal } from '@/lib/supabase/applyAnsweredProposal'
-import { findWeekByN } from '@/lib/plan/weekResolution'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { Plan } from '@/types/plan'
 

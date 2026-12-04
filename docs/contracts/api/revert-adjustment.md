@@ -111,3 +111,28 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+### ADR027-B7-ADJUST-DAYS-API (2026-12-04) — this route is entirely behind the engine's door
+
+It imports **no engine module directly.** `applyAdjustmentDays` and `findWeekByN` both arrive
+through **`@/lib/engine`**, the declared API (ADR-027 B7 step 2), and `readPlanJson` still comes
+from the `@/lib/plan` persistence barrel, which § B7 decision 4 rules correct. No behavioural
+change: same functions, same call order, one import specifier.
+
+🔑 **`applyAdjustmentDays` was PUBLISHED, not moved — the first ruling in four bricks where the
+module was genuinely engine.** `fetchWeeklyLoad` left because a database read is the caller's, the
+tier gates left because ADR-003 puts that decision at the route boundary, `getInternalBaseUrl` left
+because the app's own hostname is not the engine's business. This one owns *"write an adjustment's
+sessions back into the plan week"*, refuses a malformed seven-day row rather than guessing at it,
+and exists because of `READINESS-WRONG-DAY-01` — a coaching-correctness defect where a positional
+write put an accepted recovery ease on **Monday** and left today hard.
+
+⚠️ **It is NOT ADR-020's mutator, and the distinction is load-bearing.**
+`INV-PLAN-SINGLE-CONSTRUCTION` forbids any surface to *"append, prepend, or mutate `plan.weeks`"*
+after generation and names `composePlanWithFoundation` as the sole exception. This writes
+`week.sessions` of a week that already exists; its signature takes `Pick<Week, 'sessions'>` and
+cannot reach a plan.
+
+Gated by `lib/plan/engineContract.test.ts` · *“confirm- and revert-adjustment reach the engine ONLY
+through the index”*, which pins the door's symbol set exhaustively (a boundary is only as tight as
+what it meters), requires the persistence barrel to stay, and forbids both pre-ruling deep paths.

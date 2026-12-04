@@ -172,6 +172,30 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   const directModules = (file: string): Set<string> =>
     new Set(Array.from(engineModules(file)).filter(m => !m.endsWith('(barrel)')))
 
+  /**
+   * 🔴 EVERY symbol a file takes through the door, from EVERY import statement naming it.
+   *
+   * ⚠️ IT WAS `.exec()` IN BOTH ARMS BELOW AND THAT PINNED THE FIRST STATEMENT ONLY — found by
+   * code review, falsified live: a SECOND `import { runEngine, composePlanWithFoundation } from
+   * '@/lib/engine'` added to `confirm-adjustment` left both suites green. **Second instance of
+   * *a boundary is only as tight as what it meters*, one layer in from the first:** yesterday the
+   * door had no pin at all, and the pin I wrote to close that read one line of it. ESM permits
+   * any number of import statements from one specifier and `tsc` does not mind, so the exhaustive
+   * `toEqual` was exhaustive about a statement rather than about the route.
+   *
+   * Returns null when the file names the door nowhere, so the callers can keep failing loudly
+   * rather than vacuously — an arm that matches nothing passes.
+   */
+  const doorSymbols = (src: string): string[] | null => {
+    const stmts = Array.from(src.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]@\/lib\/engine['"]/g))
+    if (stmts.length === 0) return null
+    return stmts
+      .flatMap(m => m[1].split(','))
+      .map(x => x.trim().replace(/^type\s+/, ''))
+      .filter(Boolean)
+      .sort()
+  }
+
   it('🥇 generate-plan reaches the engine ONLY through the index — B7\'s exit, for one route', () => {
     /**
      * 🥇 **18 → 8 → 4 → 3 → 2 → 1 → ZERO, and the last step is the one that changes the KIND of
@@ -369,11 +393,11 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
      * arm; `generateRulePlan` is not exported either. The risk this pins is a symbol the index DOES
      * export being taken by a route that has no business with it.
      */
-    const door = /import\s*\{([^}]*)\}\s*from\s*'@\/lib\/engine'/.exec(adjustSrc)
+    const door = doorSymbols(adjustSrc)
     expect(door, 'no `from \'@/lib/engine\'` import found — an arm that matches nothing passes ' +
       'vacuously, which is the hole this replaced').not.toBeNull()
     expect(
-      door![1].split(',').map(x => x.trim().replace(/^type\s+/, '')).filter(Boolean).sort(),
+      door!,
       'adjust-plan takes a new symbol from the engine\'s door. Three are the adjustment entry ' +
       '(`ADJUST-ENGINE-ENTRY-01`); `getCurrentWeekN` is ADR-016 read-model API and scopes three ' +
       'of this route\'s own queries. Anything else is engine surface entering the route through ' +
@@ -385,6 +409,63 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
                           '@/lib/plan/weekResolution']) {
       expect(adjustSrc, `a direct import of ${bypass} bypasses the index B7 step 2 built`)
         .not.toContain(`from '${bypass}'`)
+    }
+  })
+
+  it('🥇 confirm- and revert-adjustment reach the engine ONLY through the index — B7\'s exit, for two more', () => {
+    /**
+     * 🥇 **`ADR027-B7-ADJUST-DAYS-API`, 2026-12-04 — the FIFTH and SIXTH routes to reach B7's exit,
+     * and the first ruling in four where the module was GENUINELY ENGINE and therefore stayed put.**
+     * ⚠️ Both ordinals were wrong in this docstring's first draft and disagreed with the ADR and
+     * the contracts; code review counted them. The six, in order: `generate-plan`, `adjust-plan`,
+     * `push/send-weekly-report`, `strava/link-activity`, and these two.
+     * `fetchWeeklyLoad` was a database read, the tier gates were route policy and
+     * `getInternalBaseUrl` was the app's own hostname; each LEFT. `applyAdjustmentDays` owns
+     * *"write an adjustment's sessions back into the plan week"*, refuses a malformed row rather
+     * than guessing, and was filed from a coaching-correctness defect — so it was PUBLISHED.
+     *
+     * 📐 **AND THE COHORT SCRIPT'S "ONE RULING AWAY" IS ONE RULING, TWO IMPORTS.** Both routes also
+     * deep-imported `findWeekByN`, which had been an index export since the day before and simply
+     * had not been repointed — `npm run engine:step4` counts outstanding RULINGS, not imports, and
+     * a repoint needs no ruling. Worth stating because the two numbers read alike in that report.
+     *
+     * ⚠️ WHAT THIS DOES NOT CLAIM. `@/lib/plan` — the persistence barrel — is still imported by
+     * both for `readPlanJson`, which § B7 decision 4 rules correct in as many words. Zero means
+     * zero DEEP imports, which is what becomes public API on extraction.
+     */
+    for (const route of ['app/api/confirm-adjustment/route.ts',
+                         'app/api/revert-adjustment/route.ts']) {
+      const mods = directModules(route)
+      expect(
+        mods.size,
+        `${route} imports ${mods.size} engine modules, not 0 — B7's exit for this route is ZERO. ` +
+        `Found: ${Array.from(mods).sort().join(', ')}`,
+      ).toBe(0)
+
+      // ⚠️ STRIPPED AND QUOTE-AGNOSTIC, for the reason the arm below records: a raw `toContain`
+      // is wrong in both directions, and code review found exactly that in its first cut.
+      const src = stripTsComments(readFileSync(route, 'utf8'))
+      const door = doorSymbols(src)
+      expect(door, `${route} must reach the engine through the index`).not.toBeNull()
+
+      // 🥇 THE DOOR IS PINNED EXHAUSTIVELY, because a boundary is only as tight as what it
+      // meters. `toBe(0)` counts DEEP imports and the index is not one, so without this the
+      // route's whole engine reach would be metered by nothing — the regression code review
+      // found in `ADR027-B7-LEDGER-OUT` the hour after I wrote it.
+      expect(
+        door!,
+        `${route} takes a different set through the door. Each addition is engine surface ` +
+        'entering the route while the DEEP count stays at zero.',
+      ).toEqual(['applyAdjustmentDays', 'findWeekByN'])
+
+      // The persistence barrel stays, and must: ADR-027 § B7 decision 4 keeps the writer in the app.
+      expect(/from\s*['"]@\/lib\/plan['"]/.test(src),
+        `${route} stopped reading the plan through the persistence barrel`).toBe(true)
+
+      for (const bypass of ['@/lib/coaching/applyAdjustmentDays', '@/lib/plan/weekResolution']) {
+        expect(new RegExp(`from\\s*['"]${bypass.replace(/\//g, '\\/')}['"]`).test(src),
+          `a direct import of ${bypass} bypasses the index B7 step 2 built`).toBe(false)
+      }
     }
   })
 
