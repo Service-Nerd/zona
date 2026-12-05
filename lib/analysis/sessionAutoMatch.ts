@@ -72,7 +72,7 @@ export function resolveAutoMatch(
     ? new Date(fromRaw.getFullYear(), fromRaw.getMonth(), fromRaw.getDate())
     : sessionDateFor(weekStartDate, dayKey)
   if (!when) return null
-  // 🔴 THIS WAS A LAZY `require('@/lib/analysis/sessionMatch')` INSIDE A try/catch, AND
+  // 🔴 THIS WAS A LAZY `require('@/lib/coaching/sessionMatch')` INSIDE A try/catch, AND
   // IT MADE THIS OWNER UNPROVABLE (found 2026-10-08 while gating
   // LOG-UPDATE-SILENT-RELINK-01).
   //

@@ -1,6 +1,6 @@
 // FREE — infrastructure. ADR-027 B3 step 4a (ADR027-B3-REMAINING).
 //
-// Why a run produced no read. **The vocabulary moved here from `lib/analysis/autoAnalyse.ts`, and
+// Why a run produced no read. **The vocabulary moved here from `lib/coaching/autoAnalyse.ts` (now `lib/analysis/`), and
 // the move is the point:** `run_arrived` carries this reason (ARCH-ENG-022), so the engine's event
 // contract needs it — and importing `autoAnalyse` to get it dragged `readPlanJson`, `AI_LIMITS` and
 // the activity-title helper into L2, which inverts ARCH-ENG-001 ("layers depend downward only").

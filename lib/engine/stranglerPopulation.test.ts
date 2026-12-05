@@ -155,4 +155,39 @@ describe('STRANGLER-SWEEP-POPULATION-01', () => {
       'If the sweep genuinely must NOT see L3, say why in a comment beside its glob and add it here.',
     ).toEqual([])
   })
+
+  /**
+   * 🔴 THE SAME SHRINKAGE, FROM A FIFTH DESTINATION (`ADR027-B7-ANALYSIS-OUT`, 2026-12-05). That
+   * brick moved 46 post-run analysis modules from `lib/coaching/` to `lib/analysis/` and widened five
+   * sweeps by hand; code review then found a sixth it had missed, the pre-commit label-classifier
+   * guard, which had stopped seeing every session matcher. A sweep that globs `lib/coaching/` was
+   * written when that directory held the analysis family, so it must see `lib/analysis/` too, or say
+   * here why it is engine-only.
+   *
+   * ⚠️ Its population is the TypeScript sweeps above. The shell hooks (`.githooks/`) are outside it,
+   * which is exactly where the missed one was; that one is fixed by hand and is not held here.
+   */
+  const ANALYSIS_EXEMPT: Record<string, string> = {
+    // Engine-only by subject: these ask a question of the ENGINE, and `lib/analysis/` is not it.
+    'lib/engine/contracts/determinism.test.ts':
+      'ARCH-ENG-005 asks whether the ENGINE reads a clock; post-run analysis is caller-side and may read one',
+  }
+  const COACHING = /'lib\/coaching\/[^']*'/
+
+  it('🔴 no sweep globs lib/coaching without lib/analysis, unless it argues it is engine-only', () => {
+    const offenders: string[] = []
+    for (const f of files) {
+      if (f in ANALYSIS_EXEMPT) continue
+      const src = stripComments(readFileSync(join(process.cwd(), f), 'utf8'))
+      if (lsFilesCommands(src).some(cmd => !WHOLE_TREE(cmd) && COACHING.test(cmd) && !/lib\/analysis/.test(cmd))) offenders.push(f)
+    }
+    expect(offenders, 'This sweep globs `lib/coaching/` and cannot see `lib/analysis/`, where the run-analysis '
+      + 'family moved. Add the pathspec, or add the file to ANALYSIS_EXEMPT with the reason it is engine-only.').toEqual([])
+  })
+
+  it('an ANALYSIS_EXEMPT entry names a file that still exists and still globs lib/coaching', () => {
+    const stale = Object.keys(ANALYSIS_EXEMPT).filter(f => !files.includes(f)
+      || !lsFilesCommands(stripComments(readFileSync(join(process.cwd(), f), 'utf8'))).some(c => COACHING.test(c)))
+    expect(stale).toEqual([])
+  })
 })

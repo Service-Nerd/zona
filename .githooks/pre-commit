@@ -272,7 +272,7 @@ fi
 # is lib/plan/sessionRole.ts (isLongRun / isShakeout / coachingSessionType); it is
 # the only file allowed to fall back to a label heuristic. Logic layers only —
 # display maps in components legitimately read labels.
-CLASS_TS=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.tsx?$' | grep -E '^(lib/plan/|lib/coaching/|app/api/)' | grep -v 'lib/plan/sessionRole\.ts$' || true)
+CLASS_TS=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.tsx?$' | grep -E '^(lib/plan/|lib/coaching/|lib/analysis/|app/api/)' | grep -v 'lib/plan/sessionRole\.ts$' || true)
 if [ -n "$CLASS_TS" ]; then
   for f in $CLASS_TS; do
     [ -f "$f" ] || continue

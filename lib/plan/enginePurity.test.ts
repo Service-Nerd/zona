@@ -52,6 +52,12 @@ const FORBIDDEN: ReadonlyArray<{ pattern: RegExp; what: string; why: string }> =
     why: 'the app is the CALLER. An engine importing its caller cannot be lifted at all' },
   { pattern: /from\s+['"](?:@\/components\/|\.\.?(?:\/[A-Za-z0-9_.-]+)*\/components\/)/, what: '@/components/',
     why: 'presentation. Same reason, and it would pull JSX into a server package' },
+  // `lib/analysis/` (ADR027-B7-ANALYSIS-OUT, 2026-12-05): the post-run analysis family left the
+  // engine because no engine entry reaches it, and it imports the engine (constants, load maths).
+  // An engine module importing it back is a cycle AND re-admits a module that reads tables. Both
+  // spellings, for the reason given above for `@/app/`.
+  { pattern: /from\s+['"](?:@\/lib\/analysis\/|\.\.?(?:\/[A-Za-z0-9_.-]+)*\/analysis\/)/, what: '@/lib/analysis/',
+    why: 'post-run analysis is the CALLER. It depends on the engine, so the engine may not depend on it' },
   { pattern: /from\s+['"]@supabase\//, what: '@supabase/',
     why: 'persistence. The engine takes inputs and returns a plan; who stores it is the caller’s' },
 ]
@@ -305,6 +311,9 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
     expect(match('react', `import { x } from './reactish'`)).toBe(false)
     expect(match('next/', `import { NextRequest } from 'next/server'`)).toBe(true)
     expect(match('@supabase/', `import { createClient } from '@supabase/supabase-js'`)).toBe(true)
+    expect(match('@/lib/analysis/', `import { inferLimiter } from '@/lib/analysis/limiter'`)).toBe(true)
+    expect(match('@/lib/analysis/', `import { inferLimiter } from '../analysis/limiter'`)).toBe(true)
+    expect(match('@/lib/analysis/', `import { x } from './analysisSource'`)).toBe(false)
   })
 
   /**
@@ -317,8 +326,8 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
    * without one:
    *
    *   lib/coaching/weeklyActualLoad.ts   `supabase: { from: (t: string) => any }`  — 3 tables
-   *   lib/analysis/autoAnalyse.ts        `supabase: any`                           — 3 tables
-   *   lib/analysis/fetchRunAnalysis.ts   `supabase: any`                           — 1 table
+   *   lib/coaching/autoAnalyse.ts        `supabase: any`                           — 3 tables
+   *   lib/coaching/fetchRunAnalysis.ts   `supabase: any`                           — 1 table
    *
    * ⚠️ **AND I HAD WRITTEN THE LESSON MYSELF, HOURS EARLIER, IN THE RECORD FOR THAT VERY BRICK:**
    * *"the type import is the TELL, not the mechanism."* I applied it to argue the register was
@@ -343,8 +352,12 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
     //    `ENGINE-DB-REACH-STRUCTURAL-01`): `fetchWeeklyLoad` moved to
     //    `lib/supabase/fetchWeeklyLoad.ts` and the nine pure exports stayed. First of the three
     //    cleared. The register may only fall, and this is what falling looks like.
-    'lib/analysis/autoAnalyse.ts': 3,
-    'lib/analysis/fetchRunAnalysis.ts': 1,
+    // ✅ THE OTHER TWO LEFT WITH THE RUN-ANALYSIS FAMILY (2026-12-05, `ADR027-B7-ANALYSIS-OUT`):
+    //    `autoAnalyse` (3) and `fetchRunAnalysis` (1) moved to `lib/analysis/`, which is not an
+    //    engine directory, because no engine entry reaches them. ⚠️ THEIR READS DID NOT MOVE TO
+    //    `lib/supabase/`: they are post-run analysis, caller-side by the B7 ruling, and a caller
+    //    reading tables is the contract working. Paid by RELOCATION, said here so it does not
+    //    read as a refactor. The register is empty and may not grow.
   }
 
   /** A PostgREST table read: `.from('session_completions')`. Not `Array.from`, not `.from(variable)`. */

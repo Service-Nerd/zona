@@ -165,7 +165,7 @@ describe('resolveAutoMatch — the owner', () => {
   // Every assertion above returns NULL, so all four passed against a function that
   // could not match anything at all — they would pass against `() => null`. And it was
   // not hypothetical: `resolveAutoMatch` lazily did
-  // `require('@/lib/analysis/sessionMatch')` inside a try/catch, the aliased require
+  // `require('@/lib/coaching/sessionMatch')` inside a try/catch, the aliased require
   // threw under `environment: 'node'`, the catch swallowed it, and **this owner
   // returned null for every input in this harness** while `findMatchCandidates`
   // reported `confidence: 'high'` on the same data. Found 2026-10-08 while gating

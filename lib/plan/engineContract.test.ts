@@ -525,7 +525,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
      * infrastructure and was inside `ENGINE_DIRS` purely because of the file it sat in.
      *
      * 🔑 **SO THE COHORT SCRIPT WAS RIGHT ABOUT THE BLOCKER AND WRONG ABOUT THE WORK.**
-     * `npm run engine:step4` named `lib/analysis/autoAnalyse` as the only one-away blocker shared
+     * `npm run engine:step4` named `lib/coaching/autoAnalyse` (now `lib/analysis/`) as the only one-away blocker shared
      * by two routes, and the module is 498 lines reading three tables. The brick that cleared it
      * moved fourteen of those lines. **Measure the SYMBOLS a route takes, not the size of the
      * module it takes them from** — a one-symbol dependency on a large module is the cheapest

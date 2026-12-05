@@ -270,37 +270,6 @@ bump can move test results, and folding it into another wave makes the cause una
 
 ---
 
-### 🔲 `ENGINE-DB-REACH-STRUCTURAL-01` — two engine modules still read the database *(filed 2026-12-01; **1 of 3 PAID 2026-12-04**)* ⚙️ **NO BOARD**
-
-`ENGINE-PURITY-GATE-01`'s `@supabase/` rule matches an **import of the package**, and a module can
-read tables without one — the client arrives as a parameter typed `any` or structurally. Three did.
-`enginePurity.test.ts`'s behaviour arm (`.from('<literal>')`, however the client is typed) holds them
-as may-only-fall debt.
-
-✅ **PAID 2026-12-04 — `lib/coaching/weeklyActualLoad.ts` (3 tables)**, by the split
-`ADR027-B7-PURITY-PAID` applied to three modules: `fetchWeeklyLoad` moved to
-`lib/supabase/fetchWeeklyLoad.ts`, the **nine pure exports stayed** because `adjustmentEngine`
-consumes them. 🥇 **And it was the last deep engine import in `app/api/generate-plan`, so that route
-now reaches the engine only through `@/lib/engine` — ADR-027 B7's exit condition met for the first
-route.** It also cleared `ADR027-B7-ENGINE-INDEX`'s one declared closure limit: the engine API's
-import closure now reads **no tables at all**.
-
-🔻 **TWO REMAIN**, and they are not the same shape as the one that is paid:
-
-| Module | Tables | Shape |
-|---|---|---|
-| `lib/analysis/fetchRunAnalysis.ts` | 1 | **The clean one.** Named for the fetch; likely a whole move to `lib/supabase/`, no split needed. Check its consumers first. |
-| `lib/analysis/autoAnalyse.ts` | 3 | **514 lines.** Needs the same read-before-planning the paid one got: how much is the read and how much is analysis the engine consumes. |
-
-⚠️ **Re-measure before picking either up.** The paid one was filed as *"a split"* and that turned out
-right, but only because the pure half had **twelve** consumers and the fetch had four — the numbers
-decided the shape, not the name. `autoAnalyse` at 514 lines may be a split, a move, or two modules.
-
-🔑 **Why it matters beyond purity:** every one of these is a module the extracted `packages/engine`
-would carry a Supabase reader inside. `autoAnalyse` is also a single blocker for **two** `app/api`
-routes (`push/send-weekly-report`, `strava/link-activity`), so clearing it is worth two flips in
-B7 step 4's cheapest-route-first order.
-
 ### 🔲 `STRANGLER-DEST-OUT-OF-ENGINE-01` — the gate built to stop the strangler shrinking sweeps only knows ONE of its four destinations *(filed 2026-12-01, found by code review of `ADR027-B7-PRESENTATION-OUT`)* ⚙️ **NO BOARD** (tooling)
 
 `lib/engine/stranglerPopulation.test.ts` exists for exactly one purpose: *"no sweep globs the

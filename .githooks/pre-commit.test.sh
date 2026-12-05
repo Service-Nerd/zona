@@ -235,5 +235,18 @@ run_msg "a stub block SAYS which file and how to remove it" "REVIEW PENDING" "co
   '**REVIEW PENDING** — stub
 '
 
+# ── session classification by display label (D-16/D-17) ──
+# lib/analysis/ joined the population on 2026-12-05 (ADR027-B7-ANALYSIS-OUT): the session matchers
+# moved there from lib/coaching/, and code review found this guard had stopped seeing them.
+run_msg "a label classifier in lib/analysis/ BLOCKS and names the rule" "Session classification by display label" "lib/analysis/sessionMatch.ts" \
+  'export const isLong = (s: any) => s.label.toLowerCase().includes("long")
+'
+run_msg "a label classifier in lib/coaching/ still BLOCKS" "Session classification by display label" "lib/coaching/x.ts" \
+  'export const isLong = (s: any) => s.label.toLowerCase().includes("long")
+'
+run_case "a component reading a label is display, not classification" pass "components/x.tsx" \
+  'export const isLong = (s: any) => s.label.toLowerCase().includes("long")
+'
+
 echo "  $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

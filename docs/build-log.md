@@ -19,6 +19,13 @@ searching for text, and the engine's surface dropped from 169 modules to 121 wit
 stop looking at them, including the one that stops em dashes in runner copy. Each now names the new folder, and I
 planted an em dash in a moved file to watch it fail.
 
+**Code review.** It found the sixth check I had missed: the commit hook that stops a session being classified by its
+display label, which had stopped seeing every session matcher. It also found that the codemod had rewritten old paths
+inside historical comments, so seven records claimed things that were never true; those carry the original path now.
+Two gates came out of it: an engine module may not import `lib/analysis/`, and a sweep that globs `lib/coaching/` must
+glob `lib/analysis/` or say why it is engine-only. The last two database readers left the engine in this move, so
+`ENGINE-DB-REACH-STRUCTURAL-01` is closed. They left by relocation, not by refactor, and the record says so.
+
 ## 2026-12-05 — `ADR027-B4B-MAINTENANCE`: the last plan-change path behind the engine
 
 **Dev.** After a race, the app builds a maintenance block. The route that did it worked out the runner's base volume,
