@@ -14,6 +14,8 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** An approved sentence is not a true one. Had I shipped it on the strength of the yes, 378 plans would have carried a cause their week did not have.
 
+**Code review, six rounds.** The worst finding was mine from the round before. To keep zones on old race plans whose meta predates `hr_derived_max`, I counted a `zone: 'Zone 2'` field and a `— Zone 2` label as proof the runner had zones. Those are the exact fields the strip removes, and every no-max plan stored before today carries them, so the fix would have kept "Zone 2" in the maintenance and foundation weeks of the runners it was for. The evidence is now a positive derived or stored max, or any HR target, and the corpus predicates read the max the same way. One round also had me writing "then drops" for a race week with no km, a claim nothing measured; it was reverted, and the shape is 0 of 649 golden race weeks. Left, filed as `ZONE-MAX-DEFINITION-01`: the verifier still reads `hr_derived_max != null`.
+
 ## 2026-12-05 — `B5-NOTE-TRUTH-BOARD-01`: five classes closed, six new taper cards found, and one check was wrong rather than the plans
 
 **Dev.** Five classes, five different answers. The tune-up callout was stamped inside the week loop before the time trials were placed, so it could not see them; moving it after the loop was the whole fix, plus a placement arm the invariant never had. The zone label was a leftover of an earlier fix that removed the field and kept the words.
