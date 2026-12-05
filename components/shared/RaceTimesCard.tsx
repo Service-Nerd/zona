@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { formatClockTime } from '@/lib/format'
-import { buildRaceProgressArc } from '@/lib/coaching/raceProgressArc'
+import { buildRaceProgressArc } from '@/lib/analysis/raceProgressArc'
 import { RaceProgressArcRow } from './RaceProgressArcRow'
 import { RACE_PROJECTIONS_COPY, type RaceProjectionsVariant } from './raceProjectionsCopy'
 import Button from '@/components/ui/Button'
@@ -199,7 +199,7 @@ export function RaceTimesCard({
 
               §109 bounds it: remember and compare, never predict. Every point
               is a fact the runner already owns. Shape decisions live in
-              `lib/coaching/raceProgressArc.ts` and are unit-tested there. ── */}
+              `lib/analysis/raceProgressArc.ts` and are unit-tested there. ── */}
           {data.target && (() => {
             // UX-COACH-01 polish (2026-09-13): an ultra's arc has dropped to the
             // nearest projectable distance (marathon), so the hero is NOT the

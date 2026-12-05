@@ -40,11 +40,11 @@ Multi-month trend backend (AI-DEPTH-03). Returns a series of same-effort runs ov
 
 `easyCostMoment` (COACH-SEEN-MOMENTS-01, §131, 2026-10-30) is always present: `true` only when the series shows the
 heart rate fallen past `MIN_HR_DELTA_BPM` with pace confirming (`paceContext === 'confirms'`) AND the same series built
-without the last 7 days of runs did not (`easyCostFellThisWeek`, `lib/coaching/moments.ts`). No stored state, so it is
+without the last 7 days of runs did not (`easyCostFellThisWeek`, `lib/analysis/moments.ts`). No stored state, so it is
 true for the week the drop first crosses the floor and can return if the trend falls back and crosses again.
 
 `readiness` (COACH-TREND-PENDING-01, 2026-10-30) is always present: how close the runner is to a series, counted by
-`trendReadiness` from the SAME cohort as the series (`trendCohort` in `lib/coaching/runHistory.ts`), so a card's "4 of 6"
+`trendReadiness` from the SAME cohort as the series (`trendCohort` in `lib/analysis/runHistory.ts`), so a card's "4 of 6"
 can never count different runs from the series it waits for.
 
 ## Response — 200 (no trend)
@@ -75,8 +75,8 @@ caller decides. Coach renders it as the **steady** state (numbers, "steady", the
 - Data source: `strava_activities` via `fetchRunHistory()` — source-mixed (HealthKit + Strava).
 - Buckets are calendar months keyed by `YYYY-MM`. Empty months are omitted from the series, not zero-filled.
 - Threshold constants live in `lib/coaching/constants.ts → TREND_SERIES`.
-- Build function: `lib/coaching/runHistory.ts → buildHrTrendSeries()` — pure, easily testable from already-fetched history.
-- Reader: `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`. ⚠️ **It was `lib/coaching/runHistory.ts` until `ADR027-B7-PURITY-PAID` (2026-12-01)**, which split the one Supabase call out of a module whose other fifteen exports are arithmetic on rows already in hand — `enginePurityBaseline.json` had named the file since 2026-10-14 as one that should leave the engine.
+- Build function: `lib/analysis/runHistory.ts → buildHrTrendSeries()` — pure, easily testable from already-fetched history.
+- Reader: `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`. ⚠️ **It was `lib/analysis/runHistory.ts` until `ADR027-B7-PURITY-PAID` (2026-12-01)**, which split the one Supabase call out of a module whose other fifteen exports are arithmetic on rows already in hand — `enginePurityBaseline.json` had named the file since 2026-10-14 as one that should leave the engine.
 - The POST-RUN-REFRAME-01 route calls `buildHrTrendSeries()` inline (same query path as the cohort) rather than hitting this endpoint, to avoid a second round-trip.
 
 ## Consumer rules — the sparkline (TREND-SPARKLINE-01, 2026-09-12)

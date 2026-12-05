@@ -151,7 +151,7 @@ Each frame below specifies the device screen to capture, the setup needed before
 
 **Setup before capture (critical — most fragile frame):**
 1. Sign into a test account with a populated mid-block week (Weeks 3–8 of a half marathon or marathon plan).
-2. **Verify the risk gate is OPEN** — check `lib/coaching/reframeRiskGate.ts` logic:
+2. **Verify the risk gate is OPEN** — check `lib/analysis/reframeRiskGate.ts` logic:
    - `coaching_flag` is null / clear on the most recent session
    - No 2+ `flag` entries in the last 5 sessions
    - No 3+ consecutive Heavy or Wrecked RPE in recent sessions

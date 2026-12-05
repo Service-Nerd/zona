@@ -7,7 +7,7 @@
 **Prompt source:** `lib/ai/prompts/sessionFeedback.ts`, `lib/ai/prompts/athleteContext.ts` — the AI layer, which lives in `lib/ai/` and not in the engine (`docs/contracts/engine.md` § *What this contract does NOT cover*; moved by `ADR027-B7-PROMPTS-OUT`, 2026-12-01).
 
 **History reader:** `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`; the cohort arithmetic it feeds
-(`findSimilarRuns`, `summariseCohort`, `pickWindowDays`) stays in `lib/coaching/runHistory.ts`. Split by
+(`findSimilarRuns`, `summariseCohort`, `pickWindowDays`) stays in `lib/analysis/runHistory.ts`. Split by
 `ADR027-B7-PURITY-PAID` (2026-12-01) on the same ground: the engine takes inputs and returns a plan, so the Supabase
 read is the caller's.
 
@@ -66,7 +66,7 @@ All three fields required. Returns 422 if any are missing.
 ## `feedback_text` is SANITISED at this boundary (READ-EM-DASH-01, 2026-10-08)
 
 The model's read is not persisted as returned. It passes through
-`withoutEmDashes` (`lib/coaching/runnerProse.ts`) before it is written to
+`withoutEmDashes` (`lib/analysis/runnerProse.ts`) before it is written to
 `run_analysis.feedback_text`, so **no consumer of this field ever sees an em dash**.
 
 **Consumers may rely on that.** It is a boundary guarantee, not a best effort:
@@ -98,7 +98,7 @@ of live reads; it was told *"two sentences"* and returned 76 words.
 
 ### `run_analysis.source` (RUN-ANALYSIS-SOURCE-LABEL-01, 2026-11-22)
 
-A device-activity analysis stores the **activity row's own provenance**: `'apple_health'` for a HealthKit run, `'strava'` otherwise (`lib/coaching/analysisSource.ts`). Before this the column default (`'strava'`) was stored for every run, so HealthKit analyses were mislabelled. Derived from the activity, **not** from which id keys the upsert: a HealthKit row later patched with a Strava id is still an Apple Health run (ADR-011). The manual route writes `'manual'` itself. Rows written before 2026-11-22 keep `'strava'` until the next re-score; a backfill is a SQL step and was not run.
+A device-activity analysis stores the **activity row's own provenance**: `'apple_health'` for a HealthKit run, `'strava'` otherwise (`lib/analysis/analysisSource.ts`). Before this the column default (`'strava'`) was stored for every run, so HealthKit analyses were mislabelled. Derived from the activity, **not** from which id keys the upsert: a HealthKit row later patched with a Strava id is still an Apple Health run (ADR-011). The manual route writes `'manual'` itself. Rows written before 2026-11-22 keep `'strava'` until the next re-score; a backfill is a SQL step and was not run.
 
 ## Sibling route — POST `/api/analyse-run/manual`
 

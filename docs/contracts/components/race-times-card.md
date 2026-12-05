@@ -70,3 +70,5 @@ runner is already recalibrating from is the kind of thing that reads as a bug.
 
 `ui-patterns.md` § metric pair + arc. Rulings: R31 (target race with delta vs plan-creation
 baseline), R32 (recalibration nudge).
+
+> 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.

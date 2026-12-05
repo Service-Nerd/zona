@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { consolidateIncomingHealthKitRow } from '../supabase/healthkitConsolidate'
-import { hrArrivalStamp } from './lateArrivalGate'
+import { hrArrivalStamp } from '@/lib/analysis/lateArrivalGate'
 
 /**
  * 🔴 HR-LATE-STAMP-01 — `hr_arrived_late_at` marks EVERY patch that fills HR onto a row ingested without it, as its
@@ -45,7 +45,7 @@ describe('HR-LATE-STAMP-01: every late HR arrival is stamped', () => {
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) files.push(p) } }
     walk('app'); walk('lib')
     const writers = files.filter(f => /hr_arrived_late_at\s*[:=]/.test(readFileSync(f, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
-    expect(writers).toEqual(['lib/coaching/lateArrivalGate.ts'])
+    expect(writers).toEqual(['lib/analysis/lateArrivalGate.ts'])
     for (const f of ['lib/supabase/healthkitConsolidate.ts', 'app/api/health/ingest/route.ts']) {
       const src = readFileSync(f, 'utf8')
       const at = src.indexOf('hrArrivalStamp(now)')

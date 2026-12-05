@@ -98,7 +98,7 @@ is unchanged by the extraction.
 ## "What we watch for" — rendered, not disclosed (RESHAPE-MOMENT-01, 2026-10-08)
 
 The eight watched signals render **unconditionally**, as eight rows, from
-`lib/coaching/watchedSignals.ts → watchedSignals()`. There is **no disclosure toggle and no
+`lib/analysis/watchedSignals.ts → watchedSignals()`. There is **no disclosure toggle and no
 `aria-expanded`** on this block, and the component holds **no copy of its own** for it.
 
 🔴 **It used to be a collapsed `Button` holding one 12px run-on sentence**, and the component

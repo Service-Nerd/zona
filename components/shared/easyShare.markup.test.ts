@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { EasyShareHeader, EasyShareBars, EASY_SHARE_BARS } from './EasyShare'
 import ZoneRings from './ZoneRings'
-import { weeklyEasyShares, weekZoneSplitRows, zoneTimeSplit, easyShare } from '@/lib/coaching/weeklyZoneAggregate'
+import { weeklyEasyShares, weekZoneSplitRows, zoneTimeSplit, easyShare } from '@/lib/analysis/weeklyZoneAggregate'
 import { COACH_EASY_SHARE_MIN_RUNS } from '@/lib/coaching/constants'
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el)

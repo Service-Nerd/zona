@@ -37,7 +37,7 @@ The reframe was suppressed because a risk signal fired (overload, fatigue accumu
 }
 ```
 
-**`silencedReason` values:** `'session_flagged' | 'repeated_overload' | 'fatigue_accumulation' | 'severe_hr_drift'`. Logic in `lib/coaching/reframeRiskGate.ts`.
+**`silencedReason` values:** `'session_flagged' | 'repeated_overload' | 'fatigue_accumulation' | 'severe_hr_drift'`. Logic in `lib/analysis/reframeRiskGate.ts`.
 
 ## Response — 200 (silent AI fallback)
 
@@ -61,7 +61,7 @@ The AI call failed or the output was rejected (cheerleader word, empty). Client 
 The route detects which tier of evidence is available via `detectReframeTier()` and assembles the matching context block before calling Sonnet:
 
 **Where that detection lives (`ADR027-B7-PURITY-PAID`, 2026-12-01):** `lib/supabase/detectReframeTier.ts` counts
-the rows; `lib/coaching/reframeTier.ts → classifyReframeTier` owns the A/B/C ladder itself. They were one file until
+the rows; `lib/analysis/reframeTier.ts → classifyReframeTier` owns the A/B/C ladder itself. They were one file until
 this brick, and the split is not cosmetic: 🔑 **the fetcher carried its own inline copy of the thresholds while the
 exported classifier eight lines below held the same rule**, so a test asserting the classifier could not catch the
 fetcher drifting. The fetcher now counts and calls the owner, and the engine no longer reaches a Supabase client
@@ -120,7 +120,7 @@ Enforced by `lib/plan/supersedeCoverage.test.ts`.
 **Request and response shapes are unchanged.** What changed is what leaves our servers.
 
 The prompt no longer interpolates the runner's first name. `buildVoiceHeader` emits the literal
-token `{{RUNNER}}` (`lib/coaching/nameToken.ts`, the single owner) and the route substitutes the
+token `{{RUNNER}}` (`lib/analysis/nameToken.ts`, the single owner) and the route substitutes the
 real name with `resolveRunnerName` **immediately after the model replies and before anything is
 persisted or returned**.
 
@@ -130,7 +130,7 @@ precisely so no downstream surface can miss it and render a literal `{{RUNNER}}`
 ⚠️ **No name means the token is removed with its surrounding punctuation**, never replaced with
 `"Athlete"` — that is the `PROFILE-NAME-01` defect.
 
-Guarded by `lib/coaching/nameToken.test.ts`, which reads every prompt builder and fails if any
+Guarded by `lib/analysis/nameToken.test.ts`, which reads every prompt builder and fails if any
 interpolates `${firstName}` or `${athlete_name}` into a template.
 
 ## 2026-09-20 — REFRAME-NOTE-LOSS-01: the reflection is persisted on EVERY path
@@ -255,7 +255,7 @@ The reflected week and the prior-week rows resolve by `findWeekByN`, and the fou
 
 ## Actual average HR (SESSION-COMPLETION-AVG-HR-STALE-01, 2026-11-22)
 
-The average heart rate the reframe quotes is `resolveAvgHr(completion.avg_hr, activity.avg_hr)` (`lib/coaching/resolveAvgHr.ts`): the completion's value when it is a real heart rate, else the linked activity row's. `session_completions.avg_hr` is copied once at link time, so a run linked before its Apple Watch HR arrived held NULL there and the reframe read no HR. The activity row is the system of record for run metrics (ADR-011). The cohort match (`findSimilarRuns`) uses the same value, so it can now find similar runs for such a run.
+The average heart rate the reframe quotes is `resolveAvgHr(completion.avg_hr, activity.avg_hr)` (`lib/analysis/resolveAvgHr.ts`): the completion's value when it is a real heart rate, else the linked activity row's. `session_completions.avg_hr` is copied once at link time, so a run linked before its Apple Watch HR arrived held NULL there and the reframe read no HR. The activity row is the system of record for run metrics (ADR-011). The cohort match (`findSimilarRuns`) uses the same value, so it can now find similar runs for such a run.
 
 ## 2026-12-03 — tier gate repointed (`ENGINE-TIER-GATE-PLACEMENT-01`)
 

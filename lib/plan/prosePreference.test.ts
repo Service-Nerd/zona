@@ -28,7 +28,7 @@ import { convertDistanceString, convertPaceString, formatDistance, formatDuratio
 import { composeSession } from './sessionComposer'
 import { catalogueRowFor } from './catalogueLink'
 import { buildStepGroups, resolveDisplayFigures } from './sessionSteps'
-import { inferLimiter } from '@/lib/coaching/limiter'
+import { inferLimiter } from '@/lib/analysis/limiter'
 
 const STRIDE = 149 // prime, avoids aligning with any grid axis
 

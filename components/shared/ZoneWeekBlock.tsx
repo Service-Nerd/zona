@@ -1,6 +1,6 @@
 'use client'
 
-import { zoneWeekStatement, type RunZoneOutcome } from '@/lib/coaching/zoneWeekStatement'
+import { zoneWeekStatement, type RunZoneOutcome } from '@/lib/analysis/zoneWeekStatement'
 import { MICRO_LABELS } from './microLabels'
 
 /**
@@ -13,7 +13,7 @@ import { MICRO_LABELS } from './microLabels'
  * question this whole product is built on, *"am I actually holding the zone?"*,
  * was answerable only on Coach.
  *
- * ⚠️ THE DERIVATION IS NOT HERE. `lib/coaching/zoneWeekStatement.ts` owns every
+ * ⚠️ THE DERIVATION IS NOT HERE. `lib/analysis/zoneWeekStatement.ts` owns every
  * sentence and the counting rules the Coaching Board set. This renders. The
  * statement is reused everywhere the zone is scored, and a component that
  * assembled its own copy would become a second owner of the brand's central

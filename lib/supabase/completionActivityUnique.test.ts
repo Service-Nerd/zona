@@ -86,7 +86,7 @@ function stripSql(src: string): string {
  * which was created precisely because the prior implementation logged on every routine link.
  */
 describe('COMPLETION-ACTIVITY-DUPE-01 — the auto-link path treats it as benign, not an outage', () => {
-  const src = stripTs(fs.readFileSync(path.join(process.cwd(), 'lib/coaching/autoAnalyse.ts'), 'utf8'))
+  const src = stripTs(fs.readFileSync(path.join(process.cwd(), 'lib/analysis/autoAnalyse.ts'), 'utf8'))
 
   it('both the claim and the attach branch consult the predicate', () => {
     // Claim: the benign return must come BEFORE the warn + ops event.

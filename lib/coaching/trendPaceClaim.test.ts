@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { paceContext, trendSentence } from './trendSentence'
+import { paceContext, trendSentence } from '@/lib/analysis/trendSentence'
 import { TREND_PACE_CONFOUND_SEC_PER_KM } from './constants'
 
 // TREND-PACE-CLAIM-01. The cohort matches on DISTANCE only, so a runner who

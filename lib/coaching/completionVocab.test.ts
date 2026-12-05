@@ -110,7 +110,7 @@ describe('FATIGUE-ARRAY-DRY-01 — one fatigue vocabulary, one type', () => {
     'app/dashboard/DashboardClient.tsx',
     'app/api/post-run-reframe/route.ts',
     'app/api/coaching/weekly-free-insight/route.ts',
-    'lib/coaching/reframeRiskGate.ts',
+    'lib/analysis/reframeRiskGate.ts',
     'components/shared/SessionCompleteCard.tsx',
   ]
 

@@ -20,7 +20,7 @@ import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.jso
 import SessionCompleteCard from '@/components/shared/SessionCompleteCard'
 import { buildRunTrace } from '@/lib/ui/zoneTrace'
 import FreeRunReadCard from '@/components/shared/FreeRunRead'
-import { freeRunRead } from '@/lib/coaching/freeRunRead'
+import { freeRunRead } from '@/lib/analysis/freeRunRead'
 import { DEMO_FIRST_READ } from '@/lib/marketing/demoSurfaces'
 
 // SESSION-SCREENS-WOW-01 — the completion card with a Zone Trace, on SYNTHETIC traces (no runner's data is committed).

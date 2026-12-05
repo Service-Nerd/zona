@@ -1,13 +1,13 @@
 import type { Session, Plan, RaceResult } from '@/types/plan'
-import type { Verdict } from '@/lib/coaching/sessionScore'
-import type { CohortSummary } from '@/lib/coaching/runHistory'
-import type { HrStreamSummary } from '@/lib/coaching/streamAnalysis'
-import type { PaceFadeSummary } from '@/lib/coaching/paceAnalysis'
-import type { LimiterHypothesis } from '@/lib/coaching/limiter'
-import { limiterLabel } from '@/lib/coaching/limiter'
-import { buildRaceNarrativeBlock } from '@/lib/coaching/raceNarrative'
+import type { Verdict } from '@/lib/analysis/sessionScore'
+import type { CohortSummary } from '@/lib/analysis/runHistory'
+import type { HrStreamSummary } from '@/lib/analysis/streamAnalysis'
+import type { PaceFadeSummary } from '@/lib/analysis/paceAnalysis'
+import type { LimiterHypothesis } from '@/lib/analysis/limiter'
+import { limiterLabel } from '@/lib/analysis/limiter'
+import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
 import { LIMITER } from '@/lib/coaching/constants'
-import { readBudgetInstruction } from '@/lib/coaching/readBudget'
+import { readBudgetInstruction } from '@/lib/analysis/readBudget'
 import { buildVoiceHeader } from './voiceRules'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRaceSigned } from '@/lib/format'
@@ -74,7 +74,7 @@ export interface SessionFeedbackPromptInput {
    */
   tempC?: number | null
   /**
-   * Deterministic limiter hypothesis from lib/coaching/limiter.ts. When
+   * Deterministic limiter hypothesis from lib/analysis/limiter.ts. When
    * present and confidence is medium/high, the prompt instructs Kit to
    * name the limiter as part of the read. Null when no signal crosses
    * a defensible threshold (manual loggers with no fatigue tag, etc.).
@@ -303,7 +303,7 @@ Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is 
 `
     : ''
 
-  // Limiter hypothesis (deterministic — from lib/coaching/limiter.ts). Only
+  // Limiter hypothesis (deterministic — from lib/analysis/limiter.ts). Only
   // surfaced when confidence is medium/high. Low-confidence hypotheses are
   // genuine guesses and Kit lecturing about a guess is worse than silence.
   const limiterBlock = (limiter && (limiter.confidence === 'high' || limiter.confidence === 'medium'))

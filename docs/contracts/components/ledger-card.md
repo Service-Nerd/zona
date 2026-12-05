@@ -84,5 +84,5 @@ seven props, none of which existed).
 ## Gates
 
 `components/shared/ledgerReach.test.ts` · `components/shared/momentWeight.test.ts` ·
-`lib/coaching/disciplineLedger.test.ts` (the counter itself) ·
+`lib/analysis/disciplineLedger.test.ts` (the counter itself) ·
 `lib/contracts/componentContracts.test.ts` (this contract vs the component's props).

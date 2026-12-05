@@ -49,7 +49,7 @@ export async function initHealthObserver(): Promise<void> {
     //   - syncRecoverySamples    (RHR / HRV / sleep — 14-day window)
     //   - retryPendingHrRows     (HR-null apple_health rows → re-post with fresh HR)
     // Duplicate concurrent runs of this pipeline are safe: the server-side push
-    // is deduped atomically (claimAutoLink in lib/coaching/autoAnalyse).
+    // is deduped atomically (claimAutoLink in lib/analysis/autoAnalyse).
     const { syncOnAppOpen } = await import('@/lib/health/clientSync')
 
     const onData = (trigger: 'observer_workout' | 'observer_hr' | 'observer_recovery') => () => {

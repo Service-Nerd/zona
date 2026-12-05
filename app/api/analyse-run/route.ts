@@ -1,5 +1,5 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
-import { analysisSourceFor } from '@/lib/coaching/analysisSource'
+import { analysisSourceFor } from '@/lib/analysis/analysisSource'
 import { readPlanJson } from '@/lib/plan'
 import { enforceAiRateLimit } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
@@ -8,23 +8,23 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { secretMatches } from '@/lib/security/secrets'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { scoreSession } from '@/lib/coaching/sessionScore'
-import { computeEF, computeEFBaseline } from '@/lib/coaching/efTrend'
+import { scoreSession } from '@/lib/analysis/sessionScore'
+import { computeEF, computeEFBaseline } from '@/lib/analysis/efTrend'
 import { COACHING_RULE_ENGINE_VERSION, COHORT_SIMILARITY } from '@/lib/coaching/constants'
 import { buildSessionFeedbackPrompt } from '@/lib/ai/prompts/sessionFeedback'
-import { isWithinReadBudget, countWords, POST_RUN_READ_MAX_WORDS } from '@/lib/coaching/readBudget'
-import { withoutEmDashes, containsEmDash } from '@/lib/coaching/runnerProse'
+import { isWithinReadBudget, countWords, POST_RUN_READ_MAX_WORDS } from '@/lib/analysis/readBudget'
+import { withoutEmDashes, containsEmDash } from '@/lib/analysis/runnerProse'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
-import { computeHrStreamSummary } from '@/lib/coaching/streamAnalysis'
-import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/coaching/paceAnalysis'
+import { computeHrStreamSummary } from '@/lib/analysis/streamAnalysis'
+import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/analysis/paceAnalysis'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
-import { findSimilarRuns, summariseCohort, pickWindowDays } from '@/lib/coaching/runHistory'
+import { findSimilarRuns, summariseCohort, pickWindowDays } from '@/lib/analysis/runHistory'
 import { prescribedHrBand } from '@/lib/coaching/zoneRules'
-import { prescribedZoneFigures } from '@/lib/coaching/prescribedZoneFigures'
-import { inferLimiter } from '@/lib/coaching/limiter'
+import { prescribedZoneFigures } from '@/lib/analysis/prescribedZoneFigures'
+import { inferLimiter } from '@/lib/analysis/limiter'
 import { coachingSessionType } from '@/lib/plan/sessionRole'
-import { raceInjuryFlagged } from '@/lib/coaching/raceNarrative'
+import { raceInjuryFlagged } from '@/lib/analysis/raceNarrative'
 import { FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
@@ -625,7 +625,7 @@ const { units: displayUnits } = await getUserDisplayPrefs(serviceSupabase, userI
 }
 
 // 🔴 `derivePrescribedZoneHrFigures` AND ITS `PrescribedHrFigures` TYPE MOVED OUT, to
-// `lib/coaching/prescribedZoneFigures.ts` (§123, 2026-10-08).
+// `lib/analysis/prescribedZoneFigures.ts` (§123, 2026-10-08).
 //
 // It was private here while `app/api/recalibrate-hr/route.ts` carried a
 // RE-IMPLEMENTATION that said so in its own comment. Two producers of one

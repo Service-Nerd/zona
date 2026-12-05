@@ -9,7 +9,7 @@
 // engine-directory modules that reach a Supabase client out of the engine, because
 // `packages/engine` (ADR-027 B7 step 3) is a function of its inputs and who reads the rows is the
 // caller's (ADR-003, CLAUDE.md § *Auth at the Route Boundary*). The fifteen pure functions it
-// shared a file with stayed in `lib/coaching/runHistory.ts`.
+// shared a file with stayed in `lib/analysis/runHistory.ts`.
 //
 // 🔴 THE COMMENT HERE USED TO PROMISE A MIGRATION THAT HAD ALREADY HAPPENED: *"stamps
 // `source: 'strava'` synthetically until the HealthKit migration adds the column."*
@@ -20,7 +20,7 @@
 // (the column carries `'apple_health' | 'strava' | 'manual'`; `ActivitySource` has two of the three).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RunRecord } from '@/lib/coaching/runHistory'
+import type { RunRecord } from '@/lib/analysis/runHistory'
 
 /**
  * Reads the runner's run history. Source-agnostic interface; the current

@@ -2114,7 +2114,7 @@ makes no claim. McMillan: RPE is real evidence and the runner gave it; the neutr
 **Numeric.** None new: `ZONE_HELD_MAX_ABOVE_CEILING_PCT` (10) and the prescribed `rpe_target`. The neutral words (*"Easy run done."*, *"Next one when you're ready."*) were approved by the founder the same day.
 
 **Not mechanically checkable by `validatePlan()`**: it reads a run, not a plan. Enforced by
-`lib/coaching/completionCopy.test.ts`, falsified by dropping the heart-rate condition, the RPE condition, the
+`lib/ui/completionCopy.test.ts`, falsified by dropping the heart-rate condition, the RPE condition, the
 no-evidence rule, the long-run role, and by reverting one caller to the bare type.
 
 ### Amendment 5 — the PRESCRIBED DAY makes a run drift-eligible, not a matched row — added 2026-11-11 (Coaching Board, ANALYSIS-HR-CEILING-ABSENT-01)
@@ -2213,7 +2213,7 @@ is the standing lesson: a falsification proves an arm bites and says nothing abo
 
 **Not mechanically checkable by `validatePlan()`** — it reads a plan; this rule reads a RUN against a
 plan, so there is no plan-only predicate to assert. Same reasoning Amendments 3 and 4 recorded for
-`zoneTrace` and `completionCopy`. Enforced by `lib/coaching/zoneDrift.test.ts` (12 arms) plus
+`zoneTrace` and `completionCopy`. Enforced by `lib/analysis/zoneDrift.test.ts` (12 arms) plus
 `lib/coaching/driftSourcingCallSite.test.ts` (5 arms on the CALL SITE, which the owner's own tests cannot
 reach — comment-stripped, because every helper name they look for is also named in the comment explaining why
 it is there, which is `HOOK-RGBA-COMMENTS-01`): the refused run
@@ -5674,7 +5674,7 @@ LONG_RUN_SOFTEN_PCT   → 0.85   (long-run distance × this on a fired day; 15% 
 
 1. Loads today's planned session. Returns null if it isn't quality / intervals / tempo / long.
 2. Loads the last 14 days of samples plus today's sample.
-3. Calls `computeReadiness()` (`lib/coaching/readinessBaseline.ts`) — pure mean + standard-deviation kernel.
+3. Calls `computeReadiness()` (`lib/analysis/readinessBaseline.ts`) — pure mean + standard-deviation kernel.
 4. Returns `hasBaseline: false` and exits silently when fewer than 14 days of RHR + HRV samples exist (no false-positive pollution while the baseline accrues — new users see nothing).
 5. When `softeningWarranted` is true (HRV / short sleep / poor sleep quality fire alone; RHR only when persistent or corroborated — see RHR noise-hardening above), runs the proposal through `checkAdjustmentTriggers` with only `readinessSignal` populated. The trigger sits **above zone_drift** in the priority order because it pre-empts the day.
 6. Soften, never auto-skip:
@@ -5717,7 +5717,7 @@ When a runner logs a tough session and writes a reflection, the AI's job is refr
 - Voice: `docs/canonical/brand.md` § Reframe Voice (locked register, 3 good + 4 bad examples)
 - Regression suite: `docs/canonical/reframe-golden-cases.md` (one case per tier + a Case D for risk-gate silence)
 - Prompt builder: `lib/ai/prompts/sessionReframe.ts`
-- Risk gate: `lib/coaching/reframeRiskGate.ts`
+- Risk gate: `lib/analysis/reframeRiskGate.ts`
 - Route: `app/api/post-run-reframe/route.ts`
 
 ---
@@ -5853,7 +5853,7 @@ Three reasons, each independently sufficient:
 
 **When there is no maintenance block** (generation failed, or a plan shape producing none) the ladder keeps its original post-result behaviour rather than disappearing.
 
-Config: `GENERATION_CONFIG.GOAL_SEQUENCING`, `PREP_TIME_THRESHOLDS`, `POST_RACE_MAINTENANCE_BLOCK.PHASE3_LAST_WEEKS`. Engine: `lib/coaching/goalSequencing.ts → nextGoalOptions` / `achievementLine`; window reader `lib/plan/maintenance.ts → isReengagementWeek`. Card: `components/training/NextGoalCard.tsx`. Gate: `DashboardClient → nextGoalGateOpen`.
+Config: `GENERATION_CONFIG.GOAL_SEQUENCING`, `PREP_TIME_THRESHOLDS`, `POST_RACE_MAINTENANCE_BLOCK.PHASE3_LAST_WEEKS`. Engine: `lib/analysis/goalSequencing.ts → nextGoalOptions` / `achievementLine`; window reader `lib/plan/maintenance.ts → isReengagementWeek`. Card: `components/training/NextGoalCard.tsx`. Gate: `DashboardClient → nextGoalGateOpen`.
 
 ---
 
@@ -5863,7 +5863,7 @@ Config: `GENERATION_CONFIG.GOAL_SEQUENCING`, `PREP_TIME_THRESHOLDS`, `POST_RACE_
 
 **Why.** Zonna is for runners who already feel behind. The product can't earn its anti-overtraining promise if its own surfaces accuse the runner of falling behind before lunch. We shipped this bug twice on the same day (weekly report at noon; Coach "X of Y" mid-week). Both times the symptom was the same — the runner reads as "behind" while their day is still in front of them. Both times the brand contradicted itself.
 
-**Implementation rule.** Use `lib/coaching/dayBoundary.ts → daysDueByEndOfYesterday(weekStart, now)`. It returns the strictly-past day-keys for the current week — today is excluded. Single source of truth.
+**Implementation rule.** Use `lib/analysis/dayBoundary.ts → daysDueByEndOfYesterday(weekStart, now)`. It returns the strictly-past day-keys for the current week — today is excluded. Single source of truth.
 
 **Surfaces that must call it:**
 - Any weekly summary that says "X of Y this week"
@@ -5878,7 +5878,7 @@ Config: `GENERATION_CONFIG.GOAL_SEQUENCING`, `PREP_TIME_THRESHOLDS`, `POST_RACE_
 
 **Audit on 2026-06-19 (this commit):** `/api/push/send-daily`, `acuteChronicRatio`, `disciplineLedger`, all clean. Coach `liveSessionsPlanned` was broken — fixed by adding `liveSessionsDueToDate` and using it for the "behind / on track" judgement.
 
-**Test enforcement.** `lib/coaching/dayBoundary.test.ts` locks the exact behaviour — noon Wednesday with a Monday week start returns `['mon', 'tue']` and never `['mon', 'tue', 'wed']`. If a future contributor "fixes" the off-by-one by adding +1, the test will scream.
+**Test enforcement.** `lib/analysis/dayBoundary.test.ts` locks the exact behaviour — noon Wednesday with a Monday week start returns `['mon', 'tue']` and never `['mon', 'tue', 'wed']`. If a future contributor "fixes" the off-by-one by adding +1, the test will scream.
 
 ### §65 Amendment 1 — the VERDICT, not only the window (Coaching Board, 2026-09-22)
 
@@ -5944,8 +5944,8 @@ rule is inert — which is how a fix ships and does nothing.
 **Principle.** §70 stopped the *weekly report* scoring a race by zone discipline. This principle carries the same doctrine to **every** post-race and difficult-session surface — the daily coach note, the post-run reframe, and the limiter — and adds three rules that §70 did not state:
 
 1. **The plan-scoring `verdict` never reaches a race debrief.** A race session is stamped `off_target` / `concerning` by the ordinary session scorer because HR sat below zone and pace was off prescription — both of which are *correct* race execution (§70.2). That verdict must be suppressed on any surface that speaks after a race. Surfacing it — directly, or by the model editorialising it into "the race didn't land where you wanted" — is scoring the race. The daily-note plan-complete branch and the reframe must switch into debrief framing for a `type === 'race'` last session, exactly as the weekly report does.
-2. **Lead with the achievement.** The debrief opens by acknowledging what was accomplished — for an endurance goal race, *finishing is the achievement*; the time is secondary. Use the deterministic `achievementLine` (`lib/coaching/goalSequencing.ts`, CA-03) — no AIMark (rule-engine output). Acknowledgement is the opener, never the closer, and never manufactured reassurance ("not a referendum" installs the doubt it denies).
-3. **The athlete's account outranks the device signal for a race.** The runner's own race narrative (`Week.result_embedded` — `notes`, `what_broke`, heat, injury) is authoritative over any classifier. If the runner says "injured at 60k" or "too hot, backed off", that is the cause of the shape of the run — not the pace-fade limiter. A confident wrong diagnosis ("running out of gas" for an injury-driven fade) destroys coaching credibility with an experienced runner; **when the limiter cannot be confident, it stays silent.** The limiter (`lib/coaching/limiter.ts`) returns `null` for a race session, an ultra-distance session, or when an acute-injury signal is present.
+2. **Lead with the achievement.** The debrief opens by acknowledging what was accomplished — for an endurance goal race, *finishing is the achievement*; the time is secondary. Use the deterministic `achievementLine` (`lib/analysis/goalSequencing.ts`, CA-03) — no AIMark (rule-engine output). Acknowledgement is the opener, never the closer, and never manufactured reassurance ("not a referendum" installs the doubt it denies).
+3. **The athlete's account outranks the device signal for a race.** The runner's own race narrative (`Week.result_embedded` — `notes`, `what_broke`, heat, injury) is authoritative over any classifier. If the runner says "injured at 60k" or "too hot, backed off", that is the cause of the shape of the run — not the pace-fade limiter. A confident wrong diagnosis ("running out of gas" for an injury-driven fade) destroys coaching credibility with an experienced runner; **when the limiter cannot be confident, it stays silent.** The limiter (`lib/analysis/limiter.ts`) returns `null` for a race session, an ultra-distance session, or when an acute-injury signal is present.
 
 **Why.** The goal race is the emotional peak of the whole training cycle and the natural churn cliff (race done → why keep paying?). A deflating debrief at that moment torches renewal at the highest-LTV point in the paid lifecycle, and getting an ultra debrief visibly wrong signals the product is for beginners only. The brand promise is "training plans that stop you overtraining" — the post-race job is to *witness* the effort the runner already lived, not to re-diagnose it from telemetry the runner knows better than we do.
 
@@ -6074,7 +6074,7 @@ it.**
 **Numerics:** `ZONE_DRIFT_MIN_ROWS = 4`, `ZONE_DRIFT_WINDOW = 8`, `ZONE_DRIFT_ABOVE_CEILING_PCT = 20`
 in `lib/coaching/constants.ts`.
 
-**Enforcement:** `lib/coaching/zoneDrift.test.ts` (13 arms, four falsified: drop the boundary clause ·
+**Enforcement:** `lib/analysis/zoneDrift.test.ts` (13 arms, four falsified: drop the boundary clause ·
 treat an unknown type as easy · let a filtered-out row set the clause · count below-floor as drift)
 and `lib/coaching/analysisSupersedeReaders.test.ts`, which now **enforces Seiler's split
 mechanically**: an unfiltered `run_analysis` read may select discipline fields only. ⚠️ That guard
@@ -6089,7 +6089,7 @@ it. The two test files above are the enforcement, and both were falsified before
 
 **Principle.** Over ultra distance, back-half pace fade and late cardiac drift are **expected physiology** — glycogen depletion and accumulated fatigue, not a pacing error or a fitness gap. The coaching surfaces (`sessionFeedback`, `sessionReframe`, and the limiter) must not cite that fade as a fault or tell the runner to "start slower". This applies to any effort at/above the ultra threshold — a race *or* a 50km+ long run — not only to sessions tagged `type === 'race'`.
 
-- The limiter (`lib/coaching/limiter.ts`) returns `null` at/above the threshold — a "muscular" or "aerobic" limiter call is invalid when the distance itself explains the fade.
+- The limiter (`lib/analysis/limiter.ts`) returns `null` at/above the threshold — a "muscular" or "aerobic" limiter call is invalid when the distance itself explains the fade.
 - `sessionFeedback` and `sessionReframe` drop the pace-fade / HR-drift *citation* blocks for an ultra effort and frame the run as fatigue-resistance work. A non-race ultra keeps its ordinary training-session read (verdict, cohort, EF); only the fade-as-fault framing is suppressed.
 - This is the debrief-surface complement to the plan-generation ultra doctrine already in force: ultra long runs are protected aerobic time-on-feet (§24e), ultra plans carry their own intensity distribution (§1), peak-volume floors (§46), taper rhythm, and post-race recovery curves (§62).
 
@@ -11215,7 +11215,7 @@ the duplicate-owner class regardless; it now reads the owner.
 
 ⚠️ **NOT MECHANICALLY CHECKABLE IN `validatePlan()`** — the ledger is computed lazily on view and
 never enters a `Plan`, so no `Plan => Violation[]` can reach it (the §25 Amendment 2 precedent).
-Checked by `lib/coaching/disciplineLedger.test.ts`, **falsified three ways**: revert to any-day →
+Checked by `lib/analysis/disciplineLedger.test.ts`, **falsified three ways**: revert to any-day →
 the quality-day arm reddens; invert to quality-only → the easy-day arm reddens; re-hardcode the
 pair → the `Cooked` arm reddens. **No numeric changed, and `measure:fitness` was not run because
 nothing here changes what the engine prescribes.**
@@ -13489,7 +13489,7 @@ of the 93.5% fallback and **false of the histogram path and of the founder's own
 conclusion survived the correction; the cause did not. `coaching-rulings.md` Amendment 1
 records it.
 
-**Config.** `lib/coaching/prescribedZoneFigures.ts` — `prescribedZonesFor` (the band set)
+**Config.** `lib/analysis/prescribedZoneFigures.ts` — `prescribedZonesFor` (the band set)
 and `prescribedZoneFigures` (the split). **Single owner**: this logic was private to
 `analyse-run` while `recalibrate-hr` carried a re-implementation that said so in its own
 comment, and that route **writes these columns back**, so the copy would have silently
@@ -13509,7 +13509,7 @@ out of the drift detector; this takes it out of the score.
 or more on **107 of 309** measured runs: docking runners for running easier than asked. 🎯 McMillan dissents (an all-Z1
 long run is usually a walk); answered by §108's distance axis, which carries dose. 🩹 Willy (binding): above-ceiling
 figures are unchanged. New runs only; stored analyses are not rescored.
-**Enforced by** `lib/coaching/prescribedZoneFigures.test.ts` and `scorePrescribedReachable.test.ts` (falsified).
+**Enforced by** `lib/analysis/prescribedZoneFigures.test.ts` and `scorePrescribedReachable.test.ts` (falsified).
 
 ## 124. A reshape must be rare, and driven by a signal that is not noise
 
@@ -13859,7 +13859,7 @@ because two weeks can both be a holiday. Settled by measuring how often weeks 2 
 across logged runners.
 
 **Config.** `lib/coaching/constants.ts → LOAD_PICTURE_MIN_PRIOR_WEEKS`, `LOAD_PICTURE_LOW_WEEKS_TO_NAME`, `LOAD_RATIO`.
-**Enforced by** `lib/coaching/loadPicture.test.ts` (source, minimum history, every source counts, planned weeks, the
+**Enforced by** `lib/analysis/loadPicture.test.ts` (source, minimum history, every source counts, planned weeks, the
 streak, and the sheet's copy carrying no injury or safe-zone claim) and `lib/ui/loadRatioContext.test.ts` (under-normal
 is not amber unless named). Not a `validatePlan()` invariant: it governs what the runner is told about their runs, not a
 plan. **The trim trigger is unchanged.**
@@ -13897,7 +13897,7 @@ eligible runner-weeks (4 runners), identical whether the window is the drawn rec
 points; Hutchinson and Seiler hold 10 so the line survives a noisy week (recorded).
 
 **Config.** `lib/coaching/constants.ts → COACH_MOMENT_EASIEST_MARGIN_PTS`, `COACH_MOMENT_MIN_PRIOR_WEEKS`; rules in
-`lib/coaching/moments.ts`. **Enforced by** `lib/coaching/moments.test.ts` and `components/shared/earnedLine.markup.test.ts`.
+`lib/analysis/moments.ts`. **Enforced by** `lib/analysis/moments.test.ts` and `components/shared/earnedLine.markup.test.ts`.
 Not a `validatePlan()` invariant: it governs what the runner is told about their runs, not a plan.
 
 ## 132. A run is placed by where its time went, and never accused of an intent we cannot see *(Coaching Board 2026-10-31, COACH-EFFORT-PICTURE-01)*
@@ -13913,7 +13913,7 @@ HR 105 of 256 runs read grey, 21 of them interval-shaped; by time in zone, 69. T
 (`zoneForSessionType`), and only 1 of the 69 was linked to a session, so intent is unknown for the rest (McMillan).
 
 **Config.** `lib/coaching/constants.ts → COACH_EFFORT_SPLIT_MIN_PCT` (`COACH_EFFORT_MIN_RUNS` lands with the card); owner
-`lib/coaching/runEffort.ts`. **Enforced by** `lib/coaching/runEffort.test.ts`. Not a `validatePlan()` invariant: it
+`lib/analysis/runEffort.ts`. **Enforced by** `lib/analysis/runEffort.test.ts`. Not a `validatePlan()` invariant: it
 describes runs, not a plan.
 
 ## 133. A receipt states what the runner's own run measured, and good news is a share, never a record *(Coaching Board 2026-10-31, COACH-KIT-CAUGHT-01)*

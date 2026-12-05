@@ -4,7 +4,7 @@
 // sequenced next-goal options (chase a time / step up / hold base). Tapping an
 // option seeds the plan wizard and navigates to it.
 //
-// NOT an AI surface — the options are deterministic (lib/coaching/goalSequencing.ts),
+// NOT an AI surface — the options are deterministic (lib/analysis/goalSequencing.ts),
 // so this card carries NO AIMark and NO CoachByline (provenance honesty,
 // ui-patterns.md § AIMark). The accent rail is --s-race (the race session
 // colour), deliberately distinct from the moss AI rail.
@@ -18,7 +18,7 @@
 
 'use client'
 
-import type { NextGoalOption } from '@/lib/coaching/goalSequencing'
+import type { NextGoalOption } from '@/lib/analysis/goalSequencing'
 import Button from '@/components/ui/Button'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 

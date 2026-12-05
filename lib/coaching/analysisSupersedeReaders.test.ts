@@ -102,7 +102,7 @@ const allReaders: Reader[] = walk(join(ROOT, 'app'))
  * recorded in §71 Am. 1 instead.
  */
 /**
- * ⚠️ `lib/coaching/fetchRunAnalysis.ts` (added 2026-10-07, POSTRUN-POLL-WEEK-BLIND-01)
+ * ⚠️ `lib/analysis/fetchRunAnalysis.ts` (added 2026-10-07, POSTRUN-POLL-WEEK-BLIND-01)
  * is PLAN-SCOPED and the decision is deliberate, not inherited.
  *
  * It answers "what is the analysis for THIS session of THIS plan?" for the post-run
@@ -164,7 +164,7 @@ const EXPECT_FILTERS: Record<string, Expectation> = {
    * ⚠️ Still the home of §71 Am. 1's second gap, the aerobic trend card.
    */
   'app/dashboard/DashboardClient.tsx': 'mixed',
-  'lib/coaching/fetchRunAnalysis.ts': true,              // POSTRUN-POLL-WEEK-BLIND-01 — see below
+  'lib/analysis/fetchRunAnalysis.ts': true,              // POSTRUN-POLL-WEEK-BLIND-01 — see below
   'lib/supabase/healthkitConsolidate.ts': true,
   // Moved 2026-12-04 (`ENGINE-DB-REACH-STRUCTURAL-01`): the `run_analysis` read was
   // `fetchWeeklyLoad`, which left `lib/coaching/weeklyActualLoad.ts` for `lib/supabase/`.

@@ -23,7 +23,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
-import { summariseCohort } from '@/lib/coaching/runHistory'
+import { summariseCohort } from '@/lib/analysis/runHistory'
 import { COHORT_SIMILARITY } from '@/lib/coaching/constants'
 
 export async function GET(req: NextRequest) {

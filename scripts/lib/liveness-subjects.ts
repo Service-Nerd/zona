@@ -26,21 +26,21 @@
 export const SUBJECTS: Record<string, string[]> = {
   // §123 — the scorer must agree with the catalogue. Both arms point at the OWNER, so a
   // mutation to the band logic has to be caught by one of them.
-  'lib/coaching/scorePrescribedReachable.test.ts': ['lib/coaching/prescribedZoneFigures.ts'],
-  'lib/coaching/prescribedZoneFigures.test.ts':    ['lib/coaching/prescribedZoneFigures.ts'],
-  'lib/coaching/cohortSimilarity.test.ts':          ['lib/coaching/runHistory.ts'],
+  'lib/coaching/scorePrescribedReachable.test.ts': ['lib/analysis/prescribedZoneFigures.ts'],
+  'lib/analysis/prescribedZoneFigures.test.ts':    ['lib/analysis/prescribedZoneFigures.ts'],
+  'lib/coaching/cohortSimilarity.test.ts':          ['lib/analysis/runHistory.ts'],
   'lib/supabase/completions.test.ts':              ['lib/supabase/completions.ts'],
   'lib/coaching/fatigueAccumulation.test.ts':       ['lib/coaching/fatigueAccumulation.ts'],
   'lib/plan/longRunReadiness.test.ts':              ['lib/plan/longRunReadiness.ts'],
-  'lib/coaching/dayBoundary.test.ts':               ['lib/coaching/dayBoundary.ts'],
-  'lib/coaching/limiter.test.ts':                   ['lib/coaching/limiter.ts'],
+  'lib/analysis/dayBoundary.test.ts':               ['lib/analysis/dayBoundary.ts'],
+  'lib/analysis/limiter.test.ts':                   ['lib/analysis/limiter.ts'],
   'lib/coaching/postRaceRecoveryCurve.test.ts':     ['lib/coaching/postRaceReshape.ts'],
   'lib/ai/prompts/sessionFeedback.test.ts':   ['lib/ai/prompts/sessionFeedback.ts'],
   'lib/coaching/qualityDowngrade.test.ts':          ['lib/coaching/qualityDowngrade.ts'],
-  'lib/coaching/readinessBaseline.test.ts':         ['lib/coaching/readinessBaseline.ts'],
-  'lib/coaching/recalibrationPrompt.test.ts':       ['lib/coaching/recalibrationPrompt.ts'],
+  'lib/analysis/readinessBaseline.test.ts':         ['lib/analysis/readinessBaseline.ts'],
+  'lib/analysis/recalibrationPrompt.test.ts':       ['lib/analysis/recalibrationPrompt.ts'],
   'lib/coaching/reshapeMagnitude.test.ts':          ['lib/coaching/reshapeMagnitude.ts'],
-  'lib/coaching/sessionScore.test.ts':              ['lib/coaching/sessionScore.ts'],
+  'lib/analysis/sessionScore.test.ts':              ['lib/analysis/sessionScore.ts'],
   // ⚠️ BOTH, since 2026-11-09 (`TEST-LIVENESS-COVERAGE-01`). This row named only the
   // consumer, so a mutation to the GATE TABLE itself was never applied.
   'lib/featureGates.test.ts':                       ['lib/featureAccess.ts', 'lib/featureGates.ts'],
@@ -53,7 +53,7 @@ export const SUBJECTS: Record<string, string[]> = {
   // baseline for any that survived, with its reason.
   'lib/plan/effectiveSessions.test.ts':             ['lib/plan/effectiveSessions.ts'],
   'lib/ui/loadRatioContext.test.ts':                ['lib/ui/loadRatioContext.ts'],
-  'lib/coaching/weeklyZoneAggregate.test.ts':       ['lib/coaching/weeklyZoneAggregate.ts'],
+  'lib/analysis/weeklyZoneAggregate.test.ts':       ['lib/analysis/weeklyZoneAggregate.ts'],
   // ⚠️ MAPPED AND *UNPROVEN*, DELIBERATELY. `lib/plan.ts` is 362 lines with many exports
   // and both of its tests (`plan.test.ts` and `planDateWindow.test.ts`, mapped since
   // before this) report UNPROVEN: scoping mutations to the symbols either one imports
@@ -70,10 +70,10 @@ export const SUBJECTS: Record<string, string[]> = {
   // §126 — the doubles rule and its independent check, plus the owner that applies it.
   'lib/plan/doubles.test.ts':                       ['lib/plan/doubles.ts', 'lib/plan/effectiveSessions.ts'],
   // §129 — the load picture and the verdict it feeds (LOAD-SOURCE-TOTAL-01).
-  'lib/coaching/loadPicture.test.ts':               ['lib/coaching/loadPicture.ts', 'lib/ui/loadRatioContext.ts'],
-  'lib/coaching/moments.test.ts':                  ['lib/coaching/moments.ts'],
+  'lib/analysis/loadPicture.test.ts':               ['lib/analysis/loadPicture.ts', 'lib/ui/loadRatioContext.ts'],
+  'lib/analysis/moments.test.ts':                  ['lib/analysis/moments.ts'],
   // §132 — what kind of run was this (time in zone; split and planned are never grey).
-  'lib/coaching/runEffort.test.ts':                ['lib/coaching/runEffort.ts'],
+  'lib/analysis/runEffort.test.ts':                ['lib/analysis/runEffort.ts'],
   // §133 — what Kit caught (each receipt from the owner that already says it).
   'lib/ui/kitReceipts.test.ts':                    ['lib/ui/kitReceipts.ts'],
   // §134 — did this reshape INTRODUCE the violation, or was it already there? The harness
@@ -84,7 +84,7 @@ export const SUBJECTS: Record<string, string[]> = {
   // axis that took the actionable set from 15 plans to 6.
   'lib/plan/storedPlanDebt.test.ts':               ['lib/plan/storedPlanDebt.ts'],
   // §130 — the easy share's weekly record (the headline's colour rule is a markup assertion, falsified by hand).
-  'components/shared/easyShare.markup.test.ts':     ['lib/coaching/weeklyZoneAggregate.ts'],
+  'components/shared/easyShare.markup.test.ts':     ['lib/analysis/weeklyZoneAggregate.ts'],
 }
 
 // Tests with NO mutable subject, recorded rather than silently absent.

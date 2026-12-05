@@ -241,7 +241,7 @@ describe('ADR-027 B4h — one owner, counted by shape', () => {
     //     move, and not this brick's job.
     // ⚠️ The population is WIDER than `engineSources` on purpose: two of the five sat in files it
     // excludes, so an L3-scoped arm would have called this closed while three copies stood.
-    const files = execSync("git ls-files 'lib/plan/*.ts' 'lib/engine/**/*.ts' 'lib/coaching/**/*.ts'",
+    const files = execSync("git ls-files 'lib/plan/*.ts' 'lib/engine/**/*.ts' 'lib/coaching/**/*.ts' 'lib/analysis/**/*.ts'",
       { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(f => f && !f.includes('.test.'))
     expect(files.length, 'the population is empty').toBeGreaterThan(50)
     const declarers = files.filter(f =>

@@ -1,7 +1,7 @@
 // COACH-RINGS-SOURCE-01 — the Coach zone rings read every run this plan week (Coaching Board, Coach review 2026-10-30).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { weekZoneSplitRows, zoneTimeSplit } from './weeklyZoneAggregate'
+import { weekZoneSplitRows, zoneTimeSplit } from '@/lib/analysis/weeklyZoneAggregate'
 
 const WEEK = { date: '2026-10-26' }   // Monday
 let n = 0

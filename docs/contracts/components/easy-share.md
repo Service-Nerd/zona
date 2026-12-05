@@ -36,6 +36,6 @@ export const EASY_SHARE_BARS = 8
 | **Heading** | The header owns "This week in zones" and "across N runs"; the rings beneath render `headless` so it is said once |
 | **Bars** | Always `EASY_SHARE_BARS` slots, filled from the right. `null` is an empty slot, never a zero-height value. This week solid `--moss`, past weeks at 0.35 opacity. No line, no number per bar, no peak emphasis. Fewer than two weeks renders nothing |
 | **Accessibility** | The bar row is `role="img"` with every week read out, including "not enough runs" |
-| **Data** | Same rows, dedupe and weighting as the rings (`weekZoneSplitRows` / `weeklyEasyShares` in `lib/coaching/weeklyZoneAggregate.ts`) |
+| **Data** | Same rows, dedupe and weighting as the rings (`weekZoneSplitRows` / `weeklyEasyShares` in `lib/analysis/weeklyZoneAggregate.ts`) |
 
 **Held by:** `components/shared/easyShare.markup.test.ts`.

@@ -1,4 +1,4 @@
-# `lib/coaching/sessionAutoMatch.ts`
+# `lib/analysis/sessionAutoMatch.ts`
 
 **Written 2026-09-27 (`LOG-ONE-INTENTION-01`).** The single owner of *"which run is this
 session?"* asked **client-side**, before the runner is made to choose.
@@ -108,7 +108,7 @@ the UI can never find — a silent phantom completion, worse than the defect.**
 
 **A double day (SESSION-SLOTS-01) offers both sessions, AM first** (`plannedSessionsForMatch`), and a session already
 completed on a double day is left out, so the day's second run links to the second session instead of meeting the
-first one's claim. Single days are unchanged. Gate: `lib/coaching/autoAnalyse.test.ts § plannedSessionsForMatch`.
+first one's claim. Single days are unchanged. Gate: `lib/analysis/autoAnalyse.test.ts § plannedSessionsForMatch`.
 
 Overrides are filtered to the matched week and to `superseded_at is null`
 (`PLAN-WEEK-COLLISION-01`), the same filter `daily-coach-note` uses. The 70-point threshold

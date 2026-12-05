@@ -23,7 +23,7 @@ import { useTrackOnce } from '@/components/shared/useTrackOnce'
 // ⚠️ This said "Counter, not a streak" until 2026-10-02. `weeksWithinLines` is a
 // CONSECUTIVE count that resets on break, which is a streak by mechanism; what is
 // deliberately absent is the packaging. Corrected in both records (SLT), no behaviour
-// changed — see `lib/coaching/disciplineLedger.ts` for the full note. Voice anchor stamp at the bottom — same anatomy as Pattern 11
+// changed — see `lib/analysis/disciplineLedger.ts` for the full note. Voice anchor stamp at the bottom — same anatomy as Pattern 11
 // (RestraintCard) in ui-patterns.md.
 export default function LedgerCard({ ledger: ledgerProp, surface }: { ledger?: LedgerSnapshot | null; surface: 'me' | 'coach' }) {
   // Prefer the prefetched snapshot from the parent's orchestrated load so the

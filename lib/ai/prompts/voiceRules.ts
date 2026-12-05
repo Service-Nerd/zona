@@ -10,7 +10,7 @@
 
 import type { DistanceUnits } from '@/lib/format'
 import { BRAND } from '@/lib/brand'
-import { RUNNER_NAME_TOKEN, RUNNER_NAME_TOKEN_INSTRUCTION } from '@/lib/coaching/nameToken'
+import { RUNNER_NAME_TOKEN, RUNNER_NAME_TOKEN_INSTRUCTION } from '@/lib/analysis/nameToken'
 
 // ---------------------------------------------------------------------------
 // Voice constants — positive/negative models and banned phrases

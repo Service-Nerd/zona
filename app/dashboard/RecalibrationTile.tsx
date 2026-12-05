@@ -8,7 +8,7 @@ import { DurationPicker } from '@/components/shared/DurationPicker'
 import BackButton from '@/components/shared/BackButton'
 import {
   recalSecondsFromParts, isRecalTimeInRange, formatRecalTime, defaultRecalMins,
-} from '@/lib/coaching/recalTime'
+} from '@/lib/analysis/recalTime'
 
 interface RecalibrationReadyTileProps {
   weekN: number

@@ -50,7 +50,9 @@ const EM = '—'
 // strings across the nine published plans** — the same discipline CLAUDE.md
 // records for the 544-vs-48 count. Of those: 27 sentences (fixed), 12 labels,
 // 6 plan captions, 3 bare placeholders.
-const SURFACES = ['components', 'app/dashboard', 'lib/ui', 'lib/coaching', 'lib/plan']
+// `lib/analysis` ADDED 2026-12-05 (ADR027-B7-ANALYSIS-OUT): the run-analysis and post-run read modules left
+// `lib/coaching` for it, and they write runner-facing sentences, so the population follows them.
+const SURFACES = ['components', 'app/dashboard', 'lib/ui', 'lib/coaching', 'lib/plan', 'lib/analysis']
 // 🔴 `SKIP_DIRS` IS GONE, AND SO ARE THREE `lib/ai/*` EXEMPTIONS
 // (`ADR027-B7-PROMPTS-OUT`, 2026-12-01). It held `lib/coaching/prompts` for a
 // good reason -- prompt text is model INPUT, never rendered, and its exemplars are

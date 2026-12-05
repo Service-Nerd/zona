@@ -30,7 +30,7 @@
 // `freeRunRead.markup.test.ts` asserts neither P-01 colour appears and no rail is drawn, since a
 // later "make it consistent with P-01" tidy-up is exactly how this would come back.
 
-import type { FreeRunRead } from '@/lib/coaching/freeRunRead'
+import type { FreeRunRead } from '@/lib/analysis/freeRunRead'
 import { MICRO_LABELS } from './microLabels'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 

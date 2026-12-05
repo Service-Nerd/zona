@@ -26,7 +26,7 @@
 // See docs/canonical/ui-patterns.md § ZoneRings (Pattern 22).
 
 // Shape owned by the aggregate that produces it, not by this renderer.
-import type { ZoneSlice } from '@/lib/coaching/weeklyZoneAggregate'
+import type { ZoneSlice } from '@/lib/analysis/weeklyZoneAggregate'
 import Button from '@/components/ui/Button'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { BRAND } from '@/lib/brand'

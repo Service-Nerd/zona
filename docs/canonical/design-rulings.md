@@ -3723,7 +3723,7 @@ because the founder had asked about **ordering**; he is now asking about the **f
 | **The run row is not a button** | `<div onClick>` — no role, no `tabIndex`, no focus ring |
 | **Its fill separates from its ground by ZERO levels** | `--bg` painted on `--bg`, marked only by an 8% hairline |
 | **🔴 The hierarchy is inverted** | Tap green **MATCH A RUN** → land where the loudest control is **LOG WITHOUT ACTIVITY** |
-| ⚠️ Not asked, found anyway | The candidate list was **mis-ranked**, and the original wording here — *"no date filter"* — was **WRONG, corrected 2026-10-05 (`MATCH-LIST-WINDOW-01`)**. There WAS a filter: a hand-rolled **−5/+0-day** window inside `SessionPopupInner` with **no distance component**, running parallel to `findMatchCandidates`'s ±2 days + 0.75–1.40 ratio. **A SECOND ANSWER, which is harder to see than a missing one and worse** (`TIER-OWNER-01`'s class). The founder's capture is explained by it exactly: 25 Sep − 5 = **20 Sep, the boundary**, and 14/8 = 1.75. ⚠️ And the parent **already** passed the matcher's ranked top candidate in as `autoMatch`, so the screen showed the right answer as a CTA above a recency-sorted list that contradicted it. Fixed by **ranking, not narrowing** — `isInLinkPool` + `rankLinkCandidates` in `lib/coaching/sessionMatch.ts`. Narrowing the pool to ±2 days would stop a runner linking a session they ran four days late, **which is a capability question for this board and was not taken as one** |
+| ⚠️ Not asked, found anyway | The candidate list was **mis-ranked**, and the original wording here — *"no date filter"* — was **WRONG, corrected 2026-10-05 (`MATCH-LIST-WINDOW-01`)**. There WAS a filter: a hand-rolled **−5/+0-day** window inside `SessionPopupInner` with **no distance component**, running parallel to `findMatchCandidates`'s ±2 days + 0.75–1.40 ratio. **A SECOND ANSWER, which is harder to see than a missing one and worse** (`TIER-OWNER-01`'s class). The founder's capture is explained by it exactly: 25 Sep − 5 = **20 Sep, the boundary**, and 14/8 = 1.75. ⚠️ And the parent **already** passed the matcher's ranked top candidate in as `autoMatch`, so the screen showed the right answer as a CTA above a recency-sorted list that contradicted it. Fixed by **ranking, not narrowing** — `isInLinkPool` + `rankLinkCandidates` in `lib/analysis/sessionMatch.ts`. Narrowing the pool to ±2 days would stop a runner linking a session they ran four days late, **which is a capability question for this board and was not taken as one** |
 
 **The preference is doctrinal, not taste.** ADR-011: HealthKit is the SOR and carries the HR
 stream; a manual log carries none, and CLAUDE.md states the consequence — those runners *"get no
@@ -5636,8 +5636,8 @@ identical error**, writing "68% above" by assuming everything outside the band w
 **Two independent readers made the same unsigned assumption, which is the argument for the
 signed bar in one line.** Filed as `READ-DIRECTION-OVERCLAIM-01` → 🏃 Coaching Board.
 
-**Artifacts:** `lib/coaching/readBudget.ts` (the owner, prompt and check share one number) ·
-`lib/ui/postRunOrder.test.ts` 6 arms + `lib/coaching/readBudget.test.ts` 8 arms, **falsified
+**Artifacts:** `lib/analysis/readBudget.ts` (the owner, prompt and check share one number) ·
+`lib/ui/postRunOrder.test.ts` 6 arms + `lib/analysis/readBudget.test.ts` 8 arms, **falsified
 three ways** (put Kit back on top · restore the four columns · raise the budget so the
 76-word read passes). ⚠️ The order arm went red on **my own comment** quoting the founder
 saying "efficiency" — the third time in one day a check matched its own prose. It strips
@@ -5997,8 +5997,8 @@ narrowed** — she would still prefer the budget went entirely to the moment.
    Repunctuated here; the general case is `BRAND-EMDASH-LIB-01`.
 
 **📦 Artifacts.** Pattern: `ui-patterns.md` § *Disclosure vs density* · Constant:
-`lib/coaching/watchedSignals.ts` (keyed by the engine's own `DetectedTrigger`, count derived)
-· Check: `lib/coaching/watchedSignals.test.ts` — 14 arms, **falsified 5 ways, one per seat's
+`lib/analysis/watchedSignals.ts` (keyed by the engine's own `DetectedTrigger`, count derived)
+· Check: `lib/analysis/watchedSignals.test.ts` — 14 arms, **falsified 5 ways, one per seat's
 clause** (em dash · Sims' cause clause · Sierra's promise clause · Silvanto's horizon order ·
 the disclosure returning).
 
@@ -6416,7 +6416,7 @@ per non-admin runner per week, before and after items 1–3.
 
 | Change | Ruling | Detail |
 |---|---|---|
-| **Refresh / Generate report on the read card** | 🔴 **REMOVED** (founder, Option A from the mockup; completes `COACH-READ-AUTO-01`'s overturn) | The read writes itself when the week has none and updates itself once a run starts after it was written (`lib/coaching/coachRead.ts`, route caps a rewrite at once a day). Option B (a quiet "Add Wednesday's run" line) was not chosen. A failed update keeps the read shown; only a missing read shows an error, and the next open retries. Mechanical check: `lib/coaching/coachReadAuto.test.ts` (falsified) |
+| **Refresh / Generate report on the read card** | 🔴 **REMOVED** (founder, Option A from the mockup; completes `COACH-READ-AUTO-01`'s overturn) | The read writes itself when the week has none and updates itself once a run starts after it was written (`lib/analysis/coachRead.ts`, route caps a rewrite at once a day). Option B (a quiet "Add Wednesday's run" line) was not chosen. A failed update keeps the read shown; only a missing read shows an error, and the next open retries. Mechanical check: `lib/analysis/coachReadAuto.test.ts` (falsified) |
 
 ## 2026-10-30 — RUNKED-LOAD-VIEW-01 built · bars, not a line
 

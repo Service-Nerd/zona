@@ -216,7 +216,7 @@ of its own replacement. Any gate written for this item must use `scripts/lib/str
 | Marketing libs | 2 | `articles.ts`, `articleJsonLd.ts` — same line |
 | Email | 3 | `ctaTargets.ts`, `guideLink.ts`, `trialEmailTemplates.ts` — `const BASE_URL = …` |
 | Checkout | 1 | `app/api/checkout/route.ts` — passes the raw value |
-| ✅ Engine | ~~1~~ | `lib/coaching/autoAnalyse.ts` — **PAID by `ADR027-B7-BASEURL-OUT`**, now `lib/internalBaseUrl.ts` composing the owner |
+| ✅ Engine | ~~1~~ | `lib/analysis/autoAnalyse.ts` — **PAID by `ADR027-B7-BASEURL-OUT`**, now `lib/internalBaseUrl.ts` composing the owner |
 
 ⚠️ **THE TELL IS IN ONE FILE: `app/pricing/page.tsx:32` imports `pageMetadata` from the owner and
 declares its own `APP_URL` at line 38.** `SITE-META-01` consolidated the metadata **object** and
@@ -289,8 +289,8 @@ import closure now reads **no tables at all**.
 
 | Module | Tables | Shape |
 |---|---|---|
-| `lib/coaching/fetchRunAnalysis.ts` | 1 | **The clean one.** Named for the fetch; likely a whole move to `lib/supabase/`, no split needed. Check its consumers first. |
-| `lib/coaching/autoAnalyse.ts` | 3 | **514 lines.** Needs the same read-before-planning the paid one got: how much is the read and how much is analysis the engine consumes. |
+| `lib/analysis/fetchRunAnalysis.ts` | 1 | **The clean one.** Named for the fetch; likely a whole move to `lib/supabase/`, no split needed. Check its consumers first. |
+| `lib/analysis/autoAnalyse.ts` | 3 | **514 lines.** Needs the same read-before-planning the paid one got: how much is the read and how much is analysis the engine consumes. |
 
 ⚠️ **Re-measure before picking either up.** The paid one was filed as *"a split"* and that turned out
 right, but only because the pure half had **twelve** consumers and the fetch had four — the numbers
@@ -383,7 +383,7 @@ averages away."* The label is downstream of the pool, not a substitute for fixin
 🔑 **WHY IT CANNOT JUST CALL `findSimilarRuns`, AND THIS IS THE ACTUAL WORK.** That function is
 §58's **two**-axis matcher: distance band **and** HR band. Pre-run there is no HR — the run has not
 happened — and the route's header is right to say so. So the fix needs a §58-compliant matcher with
-the **role and distance axes and no HR axis**, owned in `lib/coaching/runHistory.ts` beside
+the **role and distance axes and no HR axis**, owned in `lib/analysis/runHistory.ts` beside
 `findSimilarRuns` rather than inlined at a third call site. One owner, two entry points.
 
 🔻 **AND A FOURTH DEFECT RIDES ALONG, which the remedy above does NOT fix.** `sessionNoun`'s
@@ -3562,7 +3562,7 @@ Step 1 shipped as `ADR027-B3-CATALOGUE` (221 rules). Remaining, in order:
     *"`sameWeekday` 40 · distance band 30 · duration band 30; high ≥ 70"*. `scoreMatch` also has a **fourth component,
     effort alignment +10** (easy/recovery with average HR under 155) and a **`medium ≥ 40` band**, neither mentioned.
     The registry row carries the code's scorer, not the ADR's summary of it.
-    🔑 **One move the contract forced:** importing `RUN_UNMATCHED_REASONS` from `lib/coaching/autoAnalyse.ts` dragged
+    🔑 **One move the contract forced:** importing `RUN_UNMATCHED_REASONS` from `lib/analysis/autoAnalyse.ts` dragged
     `readPlanJson` and `AI_LIMITS` into L2, inverting ARCH-ENG-001. The vocabulary moved to
     `lib/engine/contracts/runOutcome.ts` and `autoAnalyse` **re-exports** it — one definition, no consumer churn, and
     the gate asserts **object identity** rather than deep equality, because two separate objects can be equal.
@@ -4473,7 +4473,7 @@ is an assumption until measured. Not rulable until the plan stores the max's sou
 📐 One run's HR arrived in two batches (46 then 52 samples) and was scored on the first; later batches never re-scored. ARCH-ENG-018 evaluates triggers when data arrives, and the adapt events (`run_logged`, `run_analysed`) have no state for "HR has settled", so a trigger reading HR fires on partial data. **Proposal:** the data dictionary and ADR-027 name HR as provisional until a settle rule says otherwise (no new batch for N minutes, or a run-age cap, both config); a trigger either waits for settled or re-evaluates under an idempotent key. Needs: Coaching Board on the settle threshold, SLT and Design Board on how often the runner is prompted. Lands in B3 step 4 (trigger catalogue) and B4b. Until then `ANALYSIS-LATE-HR-REFRESH-01` stays deferred.
 
 ### 🔲 `EF-BASELINE-OBSERVED-FACT-01` — the EF baseline is looser than its comment, and the new profile reads it as a fact *(filed 2026-11-22, same investigation)* 🏃 **COACHING BOARD**
-`computeEFBaseline` (`lib/coaching/efTrend.ts`) says "runs of the same session type" but splits easy from non-easy by an absolute 160 bpm average-HR cut, takes the 6 newest of the last 20 activities, and includes 2 to 3 km runs. `lib/engine/profile/observed.ts` reads the stored `ef_trend_pct` into `analyses.ef_trend_pct_latest`. Decide before B4 reads it: is that a valid observed fact, and what should the baseline be (same session type, minimum distance, personal HR bands). No change to the stored value until ruled.
+`computeEFBaseline` (`lib/analysis/efTrend.ts`) says "runs of the same session type" but splits easy from non-easy by an absolute 160 bpm average-HR cut, takes the 6 newest of the last 20 activities, and includes 2 to 3 km runs. `lib/engine/profile/observed.ts` reads the stored `ef_trend_pct` into `analyses.ef_trend_pct_latest`. Decide before B4 reads it: is that a valid observed fact, and what should the baseline be (same session type, minimum distance, personal HR bands). No change to the stored value until ruled.
 
 ### 🔲 `ANALYSIS-LATE-HR-REFRESH-01` — later HR batches do not re-score the analysis *(filed 2026-11-22; DEFERRED into `ENGINE-HR-SETTLED-STATE-01`)* ⚙️ **NO BOARD** (a band-aid now would be replaced by the settle rule)
 The late-HR re-score fires only while `strava_activities.avg_hr` is null (`/api/health/ingest`, `wasHrAbsent`). A second batch changes the zone split slightly (84.78 vs 84.62 above-ceiling in the measured case) and the analysis stays on the first.
@@ -6334,7 +6334,7 @@ logs (Hobby retention); verify on the next Sunday run.
 
 **Ruled 2026-10-31, CORRECT WITH AMENDMENT:** place runs by time in zone, never by average heart rate (21 of 105 "grey" by
 average were interval sessions); interval-shaped runs are `split`, a linked hard-effort session is `planned`, neither is
-grey; an unlinked run carries no intent claim. Owner `lib/coaching/runEffort.ts` and §132 **shipped first** (non-visual).
+grey; an unlinked run carries no intent claim. Owner `lib/analysis/runEffort.ts` and §132 **shipped first** (non-visual).
 **Shipped 2026-10-31:** founder picked A (date order); `components/shared/EffortRecord.tsx` on paid Coach after "This week". The free half lands with `COACH-KIT-CAUGHT-01`.
 Shows at ≥`COACH_EFFORT_MIN_RUNS` (6) runs with a split in 8 weeks: 17 of 21 runners today. Sittings:
 `docs/decisions/coach-ideas-2026-10-31.md`, `coaching-rulings.md` 2026-10-31.
@@ -6441,7 +6441,7 @@ no projection). Needs the three design artifacts at build.
 
 ### ✅ `COACH-SEEN-MOMENTS-01` (shipped 2026-10-30, `e0dbb71a`) — one earned sentence when the runner's own evidence crosses a line 🏃 **COACHING BOARD** (thresholds) → 🧭 **DESIGN BOARD** (placement) · P2
 
-**Shipped 2026-10-30 (`e0dbb71a`):** founder approved the mockup; Design Board SHIP WITH AMENDMENT (window = the drawn record, re-measured: 4 of 59 weeks either way). `EarnedLine` under the easy-share headline and as the live trend card's last line; rules in `lib/coaching/moments.ts`; §131.
+**Shipped 2026-10-30 (`e0dbb71a`):** founder approved the mockup; Design Board SHIP WITH AMENDMENT (window = the drawn record, re-measured: 4 of 59 weeks either way). `EarnedLine` under the easy-share headline and as the live trend card's last line; rules in `lib/analysis/moments.ts`; §131.
 
 **Coaching Board 2026-10-30: thresholds ruled** (`coaching-rulings.md`). Measured: median weekly easy share is **32%**, so an
 absolute bar fires for ~nobody. Two moments, against the runner's own weeks: (1) *"Your easiest week in eight weeks"*,
@@ -7945,7 +7945,7 @@ What actually arrives is a different shape: one headline zone %, a score, and th
 > 🏃 **OPEN TO THE COACHING BOARD, and it is the only thing left here: WHICH AXIS OWNS
 > "Short."** when the runner has chosen the other one.
 >
-> Owner `lib/coaching/loadComparison.ts` · gate `loadComparison.test.ts` 12 behavioural arms,
+> Owner `lib/analysis/loadComparison.ts` · gate `loadComparison.test.ts` 12 behavioural arms,
 > falsified twice · **verified rendered** on `/post-run-preview` (`"Planned 48 min, ran 1h
 > 01."`, and the disagreement case carries no "Short.").
 
@@ -7957,7 +7957,7 @@ What actually arrives is a different shape: one headline zone %, a score, and th
 ### ✅ `READ-WORD-BUDGET-01` — **SHIPPED 2026-10-07 as `POSTRUN-JOURNEY-01` part 3** 🏃 **COACHING BOARD** *(claim)* · 👤 **FOUNDER** *(voice)*
 
 > 🔴 **ALSO A STALE HEADING — *"Build outstanding"* was true when written and false by
-> the end of that day.** `lib/coaching/readBudget.ts` owns `POST_RUN_READ_MAX_WORDS = 40`,
+> the end of that day.** `lib/analysis/readBudget.ts` owns `POST_RUN_READ_MAX_WORDS = 40`,
 > the instruction builder and `isWithinReadBudget`; the boundary check and its
 > `read_over_budget` ops event are live in `app/api/analyse-run/route.ts`; 3 test arms.
 >
@@ -8003,7 +8003,7 @@ What actually arrives is a different shape: one headline zone %, a score, and th
 > LIVE** rows (18.1%) is what a runner can see; **70 of all 148** (47.3%) is what the model
 > actually produces.
 >
-> Three-sided fix · owner `lib/coaching/runnerProse.ts` · `read_em_dash_repaired` ops event
+> Three-sided fix · owner `lib/analysis/runnerProse.ts` · `read_em_dash_repaired` ops event
 > so a silent repair is not a silent failure · **8 literals repunctuated with no words
 > changed** · 5 prompt em dashes removed · gate `runnerProse.test.ts` **15 behavioural arms,
 > falsified 4 ways**. ⚠️ **En dashes untouched and falsified** — `6:30–7:30 /km` and
@@ -8439,7 +8439,7 @@ hit is unknown.**
 >
 > **Four layers, one predicate.** `lib/health/activityTitle.ts → runnerAuthoredTitle` —
 > deliberately NOT in `lib/ui/linkPickerCopy.ts` where it started, because
-> `lib/coaching/autoAnalyse.ts` needs it and `lib/coaching/` importing `lib/ui/` is the
+> `lib/analysis/autoAnalyse.ts` needs it and `lib/coaching/` importing `lib/ui/` is the
 > wrong direction. Fixed: the adapter stops fabricating (`name: 'Run'`), **both** copy
 > writers store a runner-authored title or NULL, the picker row renders a title only when
 > one exists and otherwise promotes the facts, and `PlanCalendar`'s confirmation line is
@@ -8787,7 +8787,7 @@ server and needs a TestFlight build.
 
 🔑 **THE GAP IS SILENCE, NOT THE THRESHOLD, AND THAT IS THE WHOLE POINT OF THIS ITEM.** Verified in the
 code 2026-11-25: when the server cannot match a run, `autoMatchAndAnalyse` records `run_unmatched` and
-**`return`s before the push block** (`lib/coaching/autoAnalyse.ts`) — so no push, no inbox row, nothing.
+**`return`s before the push block** (`lib/analysis/autoAnalyse.ts`) — so no push, no inbox row, nothing.
 Meanwhile **the app already accepts a MEDIUM-confidence match as a one-tap log** (`resolveAutoMatch`:
 *"tapping is consent"*, AUTO-MATCH-02). So the match the server refused is one the runner could clear in a
 single tap — they are simply never told there is anything to clear.
@@ -8845,7 +8845,7 @@ not substitute a command.
 
 ### 🔲 `PUSH-SEND-OWNER-01` — `notifyUser` is not the owner of sending, so push telemetry covers two surfaces of five *(filed 2026-11-25, found by code review of `STEP4-RUNS-NO-COMPLETIONS-01`'s telemetry)* ⚙️ **NO BOARD** (refactor, no behavioural delta)
 
-🔴 **The comment said "single owner" and it was FALSE when written.** `notifyUser` has exactly **two** callers — `lib/coaching/autoAnalyse.ts:325` (the run-link push, the one `STEP4` is about) and `app/api/adjust-plan/route.ts:540`. **`push/send-daily`, `push/send-weekly-report` and `push/send-trial-insight` import `sendApnsPush` / `sendWebPush` directly** and bypass it entirely, so the new `push_attempted` event is emitted on two of five sending surfaces.
+🔴 **The comment said "single owner" and it was FALSE when written.** `notifyUser` has exactly **two** callers — `lib/analysis/autoAnalyse.ts:325` (the run-link push, the one `STEP4` is about) and `app/api/adjust-plan/route.ts:540`. **`push/send-daily`, `push/send-weekly-report` and `push/send-trial-insight` import `sendApnsPush` / `sendWebPush` directly** and bypass it entirely, so the new `push_attempted` event is emitted on two of five sending surfaces.
 
 ⚠️ **The claim is corrected in place** (`lib/webpush.ts`, `recordOpsEvent.ts`), so nobody reads those rows as "every push". What is left is the refactor: route the three direct callers through `notifyUser` so one owner sends and one event covers all of them. ⚠️ **They do not merely send** — each loops users and has its own per-user bookkeeping, so this is not a one-line move; check what each does between the lookup and the send before collapsing them.
 
@@ -9787,7 +9787,7 @@ by LOOKING: the card has no rail.** A moss-or-amber rail IS the verdict in colou
 rail renders invisible at 375px — a device carrying nothing. **The absence is what reads as "no
 verdict".**
 
-**Gate.** `lib/coaching/freeRunRead.test.ts` (13 arms, including a mechanical word list for the SLT
+**Gate.** `lib/analysis/freeRunRead.test.ts` (13 arms, including a mechanical word list for the SLT
 condition and an arm reading `kitReceipts.ts` so the band spellings cannot drift) +
 `components/shared/freeRunRead.markup.test.ts` (23). Falsified eight ways. ⚠️ **One arm caught
 itself**: asserting the loading markup held no `%` went red on `width:32%`, a skeleton bar's CSS.
@@ -9904,7 +9904,7 @@ ever been typed in** — unchanged. ⚠️ **And 0 of the 88 has ever been LINKE
 is why the door has never opened in practice: not because the link is prevented, but because
 nobody has made it.
 
-✅ **A GATE, NOT A NOTE** — `lib/coaching/sessionMatch.test.ts`, 4 arms, pinning the capability the
+✅ **A GATE, NOT A NOTE** — `lib/analysis/sessionMatch.test.ts`, 4 arms, pinning the capability the
 item assumed was absent. 📐 **Falsified against the three ways the trap could actually open:**
 raise the medium threshold (→ 2 red), add a distance precondition to the weekday points (→ 2 red),
 make the picker filter on distance (→ 1 red). The fourth arm is the HIGH control and fires on
@@ -10456,7 +10456,7 @@ model and wrong for the routes that WAIT on one**, and the two sets do not overl
 | caller | awaits | its own `maxDuration` | its own fetch timeout |
 |---|---|---|---|
 | `app/api/push/send-weekly-report/route.ts:58` | `GET /api/weekly-report?force=true` | 🔴 none | 🔴 none |
-| `lib/coaching/autoAnalyse.ts:216` | `POST /api/analyse-run` | n/a (a lib) | 🔴 none |
+| `lib/analysis/autoAnalyse.ts:216` | `POST /api/analyse-run` | n/a (a lib) | 🔴 none |
 | `app/api/health/ingest/route.ts` | the same, via `autoMatchAndAnalyse` | 🔴 none | 🔴 none |
 
 ⚠️ **AND THE EXPOSURE IS NEW, caused by the fix.** The downstream route may now hold for up to
@@ -11816,7 +11816,7 @@ was too strong: it is starved *now*, and it has a start date.
 🔑 **AND THE START DATE HAS A MECHANISM.** `app/api/analyse-run/route.ts:192` does
 `session_day.replace(\`week_${week_n}_\`, '')` — **the prefix WAS the format**, and that strip
 is a silent no-op once callers stop sending it. Every current producer sends a bare day:
-`lib/coaching/autoAnalyse.ts:156` (`session_day: bestDay`) and
+`lib/analysis/autoAnalyse.ts:156` (`session_day: bestDay`) and
 `app/dashboard/DashboardClient.tsx:2707` (`Object.keys(days)`). So the writer's format changed,
 the reader's filter did not, and **nothing failed** — `.replace()` no-ops, `.startsWith()`
 returns false, and a trigger quietly stops having inputs.
@@ -12208,7 +12208,7 @@ readiness defect was not real:** that route reads a `coachingSessionType` label,
 | `lib/plan/invariants.ts:5741` | `quality · intervals · tempo` |
 | `lib/plan/sessionComposer.ts:114` | `quality · tempo · intervals · hard` |
 | `lib/coaching/planAdjustment.ts:195` | `quality · intervals · tempo · long · hard` |
-| `lib/coaching/planAdjustment.ts:949`, `lib/coaching/coachingFlag.ts:19`, `lib/coaching/manualSessionFeedback.ts:42` and `:93`, `lib/coaching/prompts/postRaceReshape.ts:108` | `quality · intervals · tempo · hard` |
+| `lib/coaching/planAdjustment.ts:949`, `lib/analysis/coachingFlag.ts:19`, `lib/analysis/manualSessionFeedback.ts:42` and `:93`, `lib/coaching/prompts/postRaceReshape.ts:108` | `quality · intervals · tempo · hard` |
 | `lib/coaching/postRaceReshape.ts:53` | `quality · intervals · tempo · hard · long` |
 | `lib/plan/invariants.ts:2827` | `session.type === 'quality'` **alone** |
 
@@ -12536,7 +12536,7 @@ the time-trial title and copy. **A pre-existing arm caught it** (`'gives the lon
 which is the argument for running the whole file rather than only the new arms. Each case has its own return now, and the
 reps line — correct for intervals all along — is intact.
 
-**Gate:** 4 arms in `lib/coaching/voiceLines.test.ts` (23 total in the file), including one asserting intervals keeps its
+**Gate:** 4 arms in `lib/ui/voiceLines.test.ts` (23 total in the file), including one asserting intervals keeps its
 own words. Falsified twice: reverting the noun and reverting the body copy each fail a named arm.
 
 ⚠️ **Swept and deliberately left: `SESSION_LABELS.hard = 'Hard session'`** — generic, but a time trial *is* a hard session,
@@ -14838,12 +14838,12 @@ reopens every measurement taken at 375.
 > 🔴 **And the worse half: the parent ALREADY ran the matcher** and passed its ranked top candidate
 > in as the `autoMatch` prop — so the screen showed the right answer as a CTA **above a
 > recency-sorted list that contradicted it.**
-> **Fixed by RANKING, not NARROWING.** New owners in `lib/coaching/sessionMatch.ts`:
+> **Fixed by RANKING, not NARROWING.** New owners in `lib/analysis/sessionMatch.ts`:
 > `LINK_POOL_LOOKBACK_DAYS` + `isInLinkPool` (the browse pool — deliberately wide) and
 > `rankLinkCandidates` (order — the matcher's job). ⚠️ **Narrowing the pool to ±2 days would stop a
 > runner linking a session they ran four days late. That is a capability question for the 🧭 Design
 > Board and was deliberately NOT taken as a defect fix** — filed below if it is ever wanted.
-> **Gate:** 6 arms in `lib/coaching/sessionMatch.test.ts`, keyed to the founder's own capture
+> **Gate:** 6 arms in `lib/analysis/sessionMatch.test.ts`, keyed to the founder's own capture
 > rather than an invented case. **Falsified twice:** reverting to recency order reds the
 > founder's-case arm; widening the window to 6 days reds the boundary arm.
 > ⚠️ **`design-rulings.md`'s `LINK-HIERARCHY-01` row said "no date filter" too — corrected in the
@@ -14853,7 +14853,7 @@ reopens every measurement taken at 375.
 > 🔴 **COACHING BOARD 2026-10-05 — NOT THIS BOARD'S. EXEMPT as a defect fix restoring documented
 > intent (ADR-017 never-convene). RE-TAGGED 🏃 -> ⚙️ NO BOARD.** Record: `docs/decisions/2026-10-05-coaching-board-backlog-clearance.md`.
 > **This item asks the board to pick a window - *"+/-1 day? +/-3? distance-aware?"* - and THE WINDOW
-> IS ALREADY RATIFIED, IN CODE, TODAY.** `lib/coaching/sessionMatch.ts -> findMatchCandidates`
+> IS ALREADY RATIFIED, IN CODE, TODAY.** `lib/analysis/sessionMatch.ts -> findMatchCandidates`
 > filters to **+/-2 days** (`windowMs = 2 * 24 * 60 * 60 * 1000`) and scores **distance-aware** at a
 > **0.75-1.40** ratio (0.85-1.15 on duration), feeding high/medium/low behind
 > `MIN_AUTO_LINK_CONFIDENCE = 'high'`.
@@ -15310,7 +15310,7 @@ changes retroactively, in the direction of **more** weeks surviving.
 Out of `LEDGER-RESET-01` at the SLT, 2026-10-02. **Routed down by Hutchinson**: this is not a
 commercial question and the SLT declined to settle it.
 
-🔴 **MEASURED in `lib/coaching/disciplineLedger.ts`.** A "week within the lines" requires, among
+🔴 **MEASURED in `lib/analysis/disciplineLedger.ts`.** A "week within the lines" requires, among
 other things: *"No `fatigue_tag` in ('Heavy','Wrecked') across that week's completions."*
 
 **So a runner who finishes a hard week and honestly tags it `Wrecked` loses their number — and a
@@ -18231,7 +18231,7 @@ that reason in `lib/marketing/typeScale.test.ts`.
 > **Gates in `ledgerReach.test.ts`:** the two-site arm became *"exactly ONE render site, and it is
 > Me"* — **exact in both directions**, so a third site fails and so does going back to two — plus a
 > new arm asserting **no dead plumbing survived**. ⚠️ That arm's first version grepped the bare name
-> and fired on `LedgerCard`'s own comment pointing at `lib/coaching/disciplineLedger.ts`, **the
+> and fired on `LedgerCard`'s own comment pointing at `lib/analysis/disciplineLedger.ts`, **the
 > module, which is alive**; it now matches the syntactic forms. **A name is not a usage.**
 > ✅ **Falsified both ways:** re-adding the prop pass reds the plumbing arm; re-adding a second
 > `<LedgerCard surface="coach" />` reds the one-site arm.
@@ -19000,7 +19000,7 @@ guard which cries wolf gets disabled, which is the same as having no guard.
 
 **Prior — State at END of 2026-12-04 (sixth) — ✅ TWO MORE ROUTES BEHIND THE DOOR, AND 🥇 THE FIRST STEP-4 BLOCKER THAT WAS ACTUALLY ENGINE** (last ship `d88680d1`). **889 files / 9,323 tests**, 0 errors; `tsc` 0; `check:unused` 0; `check:slow` 0; `backlog:verify` 0; `audit-docs.sh` ALL CLEAN. ✅ **`ADR027-B7-ADJUST-DAYS-API`: `confirm-adjustment` and `revert-adjustment` reach the engine only through the index.** 🥇 **THE RULING WENT THE OTHER WAY FOR THE FIRST TIME IN THIS SEQUENCE, and that is the substance of the brick.** The three before it moved a database read, tier policy and a hostname OUT, because none of them was engine. `lib/coaching/applyAdjustmentDays.ts` — 30 lines, one export, two importers, both of them these routes — owns *“write an adjustment's sessions back into the plan week”*, refuses a malformed seven-day row rather than guessing, and exists because of a coaching-correctness defect (`READINESS-WRONG-DAY-01`: a positional write put an accepted recovery ease on **Monday** and left today hard). **So it was PUBLISHED, not moved**; no engine behaviour changed. ⚠️ **It is not ADR-020's mutator** — `INV-PLAN-SINGLE-CONSTRUCTION` governs `plan.weeks`, this writes `week.sessions` of a week that already exists, and its signature cannot reach a plan. 📐 **THE SCRIPT'S “ONE RULING AWAY” IS ONE RULING, TWO IMPORTS:** both routes also deep-imported `findWeekByN`, an index export since 12-03 that had never been repointed — `engine:step4` counts outstanding RULINGS and a repoint needs none. 📐 **Surface predicted EXACTLY on all four axes, SIXTH time running: 256→254 · 901→897 · 480→476 · modules 173→172** — 🥇 **the module figure moved for the first time in this sequence: a module leaves the surface only when EVERY importer goes through the door, and this one had exactly two.** 📐 **Step 4 after: routes 28→26, one-away 10→8, rulings 54→53.** 🔻 **And the compounding is OVER:** both blockers shared by two routes are spent, so each of the remaining 8 one-away blockers has a single waiting route — every brick from here buys one route, unless a ruling is taken on a widely-shared blocker that promotes nobody today (`lib/coaching/constants` at 8). 🔴 **CODE REVIEW: 6 findings, all mine, and ONE WAS A REAL GATE HOLE IN TWO ARMS.** The “PINNED EXHAUSTIVELY” door arm used `.exec()`, so it read only the FIRST `@/lib/engine` import statement — the reviewer falsified it live by adding a second statement importing `runEngine` and `composePlanWithFoundation`, and **both suites stayed green**. **The identical hole was in the `adjust-plan` arm I wrote the day before**, so the gate that defines B7's exit could be widened silently by anyone splitting imports across two lines. One shared `doorSymbols()` `matchAll` reader now, both arms calling it, falsified in both, plus a no-false-positive case (a legitimate two-statement split still passes). The other five were false statements of mine: `engine.md` said **21** value exports against 22 with nothing cross-checking it (corrected and now PINNED to `valueExports()`, not to the allowlist); *“both exports are demanded”* when `ApplyResult` has **zero** consumers tree-wide and is exported as part of the signature — ⚠️ invisible to the allowlist arm AND to `check:unused`, so the stated reason is the only record; the ADR cell kept two stale one-away figures and still listed this brick's own blocker as pending; and a new docstring was off by one on two counts. 🥇 **Four consecutive review rounds have now found ZERO runtime defects in my code and a false claim every time.** ⚠️ `check:slow` reported a 1831→2428 ms step change on `anchorBandFlip.test.ts`; it **did not reproduce** on a second full run and that file imports no engine module — variance, so **nothing was re-baselined**. 🔻 **Next: `fetchRunAnalysis` (1 table, likely a whole move) and `autoAnalyse`'s three reads — the two that remain of `ENGINE-DB-REACH-STRUCTURAL-01`.**
 
-**Prior — State at END of 2026-12-04 (fifth) — ✅ TWO MORE ROUTES LEFT THE ENGINE'S SURFACE, AND 🥇 THE BLOCKER THAT LOOKED DEAREST WAS THE CHEAPEST** (last ship `5f644852`). **889 files / 9,321 tests**, 0 errors; `tsc` 0; `check:unused` 0; `check:slow` 0; `backlog:verify` 0; `audit-docs.sh` ALL CLEAN. ✅ **`ADR027-B7-BASEURL-OUT`: `push/send-weekly-report` and `strava/link-activity` now import NO engine module at all — not even the index.** 🥇 **THE COHORT SCRIPT WAS RIGHT ABOUT THE BLOCKER AND WRONG ABOUT THE WORK, and that changes how to pick the next brick.** `npm run engine:step4` named `lib/coaching/autoAnalyse` as the only one-away blocker shared by two routes; it is **498 lines reading three tables**, so I measured it expecting a three-way split. **Each route takes exactly ONE symbol from it** — `getInternalBaseUrl`, fourteen lines reading `process.env` for the app's own hostname — and the brick moved fourteen lines. 🔑 **Measure the SYMBOLS a route takes, not the size of the module it takes them from:** a per-module blocker count cannot tell a one-symbol dependency from a whole-module one, so the cheapest flip in the cohort read as the dearest. ⚠️ **Three of the seven apparent importers were COMMENT MENTIONS** — *match the import, not the identifier*, third instance this week. 🔻 **A third shape of progress, named apart so it does not overstate:** `generate-plan` and `adjust-plan` reached zero DEEP imports while still importing the index, because they use the engine; **these two reached zero because they never needed it.** ⚠️ **So the engine did not get smaller and the rulings count did NOT move** — `autoAnalyse`'s three table reads are untouched, `health/ingest` still imports it, and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks all three. 📐 **SURFACE PREDICTED EXACTLY ON ALL FOUR AXES, FIFTH TIME RUNNING: 258→256 · 903→901 · 482→480 · modules UNCHANGED at 173.** 📐 **Step 4 after: routes 30→28, one-away 12→10, rulings 54→54.** 🔴 **AND THE REUSE CHECK FOUND A FALSE RECORD IN THE MODULE I COMPOSED:** `lib/marketing/siteMeta.ts` claims the site-URL expression is *“stated once”* and it was hand-written in **twenty** non-owner files, nineteen after this brick — `app/pricing/page.tsx` imports `pageMetadata` from that owner six lines above declaring its own `APP_URL`. `SITE-META-01` consolidated the metadata OBJECT and left the URL EXPRESSION copied in the very files it converted, and **`metadataIntegrity.test.ts` has no arm on the URL at all**, so the docblock's strongest sentence is the one nothing checked. Filed `SITE-URL-COPIES-01`. ✅ **The copy touched here is fixed by COMPOSITION, closing two holes:** an EMPTY `NEXT_PUBLIC_APP_URL` used to be returned as `''` (a bare `??` cannot see it, and the hop then fetches a relative URL server-side) and a trailing slash produced a double-slashed path — 🔻 both **latent**, because the variable is deliberately unset, so the exposure is the day CLAUDE.md's own *“if you ever re-add it”* arrives. 🔴 **CODE REVIEW: 4 findings, ALL MINE, no runtime defect — three false claims and one hollow gate.** (1) **My own table contradicted my own headline** (TWENTY against an enumeration summing to nineteen), ⚠️ **and the count needs comments stripped or it reads twenty again, because the replacement module quotes the variable in prose while reading it nowhere** — `HOOK-RGBA-COMMENTS-01` inside the measurement of its own replacement. Corrected in six records. (2) **My new boundary arm read RAW source for its three string assertions, twenty lines below the reader in the same file that strips comments for exactly that reason** — wrong both ways: a comment naming the old path fails it on correct code, a comment naming the new owner satisfies it after the real import is deleted; also single-quote-bound. Now `stripTsComments` plus a quote-agnostic regex, **falsified three ways.** (3) The 2026-09-13 incident still cited the renamed suite and the old path — a dated account gained a dated pointer, ⚠️ and `backlog:verify` § 1b scans `docs/contracts` ONLY, so `docs/incidents` is outside every gate. (4) The new module overclaimed its gate: that arm forbids ONE literal shape, not every bypass. **FALSIFIED, 6 MUTATIONS** — the three new base-URL arms were run against the **real previous body**, verbatim, and went red on the right assertion while the three pre-existing arms stayed green, which is what proves the pinned behaviour unchanged. 🔴 **And `backlog:verify` exit 1 read as 0, because a `grep` in the pipeline reported its own status** — second discarded exit code in two sessions, on an arm that was right: the new item names a file `git ls-files` could not see. *Stage before you verify.* 🔻 **Next: `fetchRunAnalysis` (1 table, likely a whole move) and `autoAnalyse`'s three reads — the two that remain of `ENGINE-DB-REACH-STRUCTURAL-01`.**
+**Prior — State at END of 2026-12-04 (fifth) — ✅ TWO MORE ROUTES LEFT THE ENGINE'S SURFACE, AND 🥇 THE BLOCKER THAT LOOKED DEAREST WAS THE CHEAPEST** (last ship `5f644852`). **889 files / 9,321 tests**, 0 errors; `tsc` 0; `check:unused` 0; `check:slow` 0; `backlog:verify` 0; `audit-docs.sh` ALL CLEAN. ✅ **`ADR027-B7-BASEURL-OUT`: `push/send-weekly-report` and `strava/link-activity` now import NO engine module at all — not even the index.** 🥇 **THE COHORT SCRIPT WAS RIGHT ABOUT THE BLOCKER AND WRONG ABOUT THE WORK, and that changes how to pick the next brick.** `npm run engine:step4` named `lib/analysis/autoAnalyse` as the only one-away blocker shared by two routes; it is **498 lines reading three tables**, so I measured it expecting a three-way split. **Each route takes exactly ONE symbol from it** — `getInternalBaseUrl`, fourteen lines reading `process.env` for the app's own hostname — and the brick moved fourteen lines. 🔑 **Measure the SYMBOLS a route takes, not the size of the module it takes them from:** a per-module blocker count cannot tell a one-symbol dependency from a whole-module one, so the cheapest flip in the cohort read as the dearest. ⚠️ **Three of the seven apparent importers were COMMENT MENTIONS** — *match the import, not the identifier*, third instance this week. 🔻 **A third shape of progress, named apart so it does not overstate:** `generate-plan` and `adjust-plan` reached zero DEEP imports while still importing the index, because they use the engine; **these two reached zero because they never needed it.** ⚠️ **So the engine did not get smaller and the rulings count did NOT move** — `autoAnalyse`'s three table reads are untouched, `health/ingest` still imports it, and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks all three. 📐 **SURFACE PREDICTED EXACTLY ON ALL FOUR AXES, FIFTH TIME RUNNING: 258→256 · 903→901 · 482→480 · modules UNCHANGED at 173.** 📐 **Step 4 after: routes 30→28, one-away 12→10, rulings 54→54.** 🔴 **AND THE REUSE CHECK FOUND A FALSE RECORD IN THE MODULE I COMPOSED:** `lib/marketing/siteMeta.ts` claims the site-URL expression is *“stated once”* and it was hand-written in **twenty** non-owner files, nineteen after this brick — `app/pricing/page.tsx` imports `pageMetadata` from that owner six lines above declaring its own `APP_URL`. `SITE-META-01` consolidated the metadata OBJECT and left the URL EXPRESSION copied in the very files it converted, and **`metadataIntegrity.test.ts` has no arm on the URL at all**, so the docblock's strongest sentence is the one nothing checked. Filed `SITE-URL-COPIES-01`. ✅ **The copy touched here is fixed by COMPOSITION, closing two holes:** an EMPTY `NEXT_PUBLIC_APP_URL` used to be returned as `''` (a bare `??` cannot see it, and the hop then fetches a relative URL server-side) and a trailing slash produced a double-slashed path — 🔻 both **latent**, because the variable is deliberately unset, so the exposure is the day CLAUDE.md's own *“if you ever re-add it”* arrives. 🔴 **CODE REVIEW: 4 findings, ALL MINE, no runtime defect — three false claims and one hollow gate.** (1) **My own table contradicted my own headline** (TWENTY against an enumeration summing to nineteen), ⚠️ **and the count needs comments stripped or it reads twenty again, because the replacement module quotes the variable in prose while reading it nowhere** — `HOOK-RGBA-COMMENTS-01` inside the measurement of its own replacement. Corrected in six records. (2) **My new boundary arm read RAW source for its three string assertions, twenty lines below the reader in the same file that strips comments for exactly that reason** — wrong both ways: a comment naming the old path fails it on correct code, a comment naming the new owner satisfies it after the real import is deleted; also single-quote-bound. Now `stripTsComments` plus a quote-agnostic regex, **falsified three ways.** (3) The 2026-09-13 incident still cited the renamed suite and the old path — a dated account gained a dated pointer, ⚠️ and `backlog:verify` § 1b scans `docs/contracts` ONLY, so `docs/incidents` is outside every gate. (4) The new module overclaimed its gate: that arm forbids ONE literal shape, not every bypass. **FALSIFIED, 6 MUTATIONS** — the three new base-URL arms were run against the **real previous body**, verbatim, and went red on the right assertion while the three pre-existing arms stayed green, which is what proves the pinned behaviour unchanged. 🔴 **And `backlog:verify` exit 1 read as 0, because a `grep` in the pipeline reported its own status** — second discarded exit code in two sessions, on an arm that was right: the new item names a file `git ls-files` could not see. *Stage before you verify.* 🔻 **Next: `fetchRunAnalysis` (1 table, likely a whole move) and `autoAnalyse`'s three reads — the two that remain of `ENGINE-DB-REACH-STRUCTURAL-01`.**
 
 **Prior — State at END of 2026-12-04 (later) — ✅ THE SECOND ROUTE IS BEHIND THE DOOR, AND 🔴 A NUMBER I PUBLISHED TWICE DOES NOT REPRODUCE** (last ship `515a8c33`). **889 files / 9,317 tests**, 0 errors; `tsc` 0; `check:unused` 0; `check:slow` 0; `backlog:verify` 0; `audit-docs.sh` ALL CLEAN. ✅ **`ADR027-B7-LEDGER-OUT`: `lib/coaching/adjustmentLedger.ts` → `lib/supabase/`, and `adjust-plan` now reaches the engine only through `@/lib/engine`.** 📐 **Re-measured before planning, and the framing was wrong in the useful direction: 81 lines, ONE non-test importer (the route itself), and nothing inside the engine importing it** — never an index-export question. 🔴 **THE MOVE HAD TO ARGUE WITH ITS OWN CONTRACT:** `engine.md` assigned the module to the caller the day it was written AND warned that relocating it to *"a module the counter does not read (`lib/ops/*`, `lib/supabase/*`)"* was *"precisely the behaviour this count exists to prevent"*. 🔑 **That objection is about a COUNT, and B7 replaces the count with a BOUNDARY** — a count of two can be flattered by relocation; `directModules(route) === 0` plus a positive-form arm naming the new path cannot, so the move is visible rather than hidden, which is what the warning asked for. ⚠️ **What stayed coaching stayed** (`MAX_ADJUSTMENTS_PER_WEEK` is still `lib/coaching/constants.ts`); what moved is the mapping from ledger STATUSES to the integer the engine is handed, in a vocabulary the engine does not have. ✅ **`getCurrentWeekN` left the `@/lib/plan` barrel too, so that pin is persistence-only and any addition is a violation by definition** — ⚠️ the NECESSITY argument that had kept it there was simply the wrong argument. 📐 **SURFACE PREDICTED EXACTLY ON ALL FOUR AXES, FOURTH TIME RUNNING: 259→258 · 905→903 · 484→482 · 174→173.** 🔴 **AND THE STEP-4 COHORT FIGURE PUBLISHED ON 12-03 AND 12-04 (10) DOES NOT REPRODUCE: re-derived across three commits, and again by a second symbol-level derivation that agrees, it is 13 → 13 → 12.** The **rulings** count reproduces (56 → 55 → 54) and so does the mechanism; only the size was wrong, in **five** records, all corrected — and the measurement is a **committed script** now (`npm run engine:step4`), because the ad-hoc one that produced the wrong figure no longer exists. 🥇 **It paid for itself on its first run: two of the twelve one-away rulings are SHARED** — `applyAdjustmentDays` flips `confirm-adjustment` AND `revert-adjustment`, `autoAnalyse` flips `push/send-weekly-report` AND `strava/link-activity` and is already filed — so the next brick is chosen by the data, not by what is nearest. 🔑 **Nothing was promoted this time, which sharpens this morning's claim: a blocker with ONE importer flips its route and no other; cheapest-first compounds only through blockers several routes share.** 🔴 **CODE REVIEW: 7 findings, ALL MINE, AND THE FIRST WAS A REAL GATE REGRESSION I HAD WRITTEN THAT HOUR** — turning the count into a boundary moved the route's engine reach to `@/lib/engine` and left that import pinned by **nothing**; adding `generateRulePlan, validatePlan` to it kept both suites green. 🔑 *A boundary is only as tight as what it meters, and replacing a count with a boundary can delete a pin that was doing real work.* The other six were records and rendering: a four-line table cell that **terminated a GFM table** (the rows below it rendered as raw pipes), nested `**` in four places, a lead-in promising *"the five the route keeps"* above a section that concludes none, and — **second day running** — a sentence claiming the correction was made *"in every record"* while **five** more stale phrases sat in the same cell. ⚠️ **`backlog:verify` then caught a seventh: a contract citing the PRE-MOVE path**, which is the arm added on 11-30 after six consecutive bricks did exactly that. **5 mutations, each naming its arm.** 🔻 **Next: `autoAnalyse` — 2 of `ENGINE-DB-REACH-STRUCTURAL-01`'s three, and it flips two routes.**
 
@@ -22826,7 +22826,7 @@ now goes red on the real swap.
 > `READ-EM-DASH-01`).** `manualSessionFeedback.ts` was found emitting em dashes into
 > **live `run_analysis.feedback_text`** — `"5km — right on the number."` repeated verbatim
 > in production — so 8 of its runner-facing literals were repunctuated with **no words
-> changed**, gated **behaviourally** by `lib/coaching/runnerProse.test.ts` (every
+> changed**, gated **behaviourally** by `lib/analysis/runnerProse.test.ts` (every
 > type × rpe × fatigue and HR × distance × units branch walked, not sampled).
 >
 > ✅ **AND IT WAS DONE THE WAY THIS ITEM ASKED** — *"needs the strings separated by where
@@ -23635,7 +23635,7 @@ The brief's §5 order is P-01 → P-03/P-04 → P-02 → P-05/P-06 → the rest.
 
 > ✅ **P-01 — SHIPPED 2026-09-20. The gate is lifted; `P-04` and `P-13(c)` are unblocked.** *(Design system. Decision note: `docs/decisions/2026-09-20-p01-semantic-colour.md`.)*
 >
-> `--zone-held` / `--zone-drifted` / `--zone-unknown` in `globals.css`; `lib/coaching/zoneVerdict.ts`
+> `--zone-held` / `--zone-drifted` / `--zone-unknown` in `globals.css`; `lib/analysis/zoneVerdict.ts`
 > is the single owner of the verdict and its colour.
 > ⚠️ **The SLT then CUT the words.** The pill reads **"Done"** in all three states and the colour
 > carries the meaning — Sutherland: *"a glossary entry is what you write when you don't trust the
@@ -23946,7 +23946,7 @@ The brief's §5 order is P-01 → P-03/P-04 → P-02 → P-05/P-06 → the rest.
 > the gap is named on its own line: *"none of 4 held"* when two had no heart rate is a **false
 > statement**, and it is the one a free-tier runner sees most.
 >
-> **Artifacts:** `ZONE_BLOCK_VERDICT_MIN_RUNS` (numeric) · `lib/coaching/zoneWeekStatement.ts`
+> **Artifacts:** `ZONE_BLOCK_VERDICT_MIN_RUNS` (numeric) · `lib/analysis/zoneWeekStatement.ts`
 > (the single owner of every sentence, 17 unit tests) · `ZoneWeekBlock` + the wiring guard.
 >
 > ⚠️ **TWO COPY BUGS CAUGHT BEFORE SHIPPING, both in the sentence that matters most.** The zero
@@ -24032,7 +24032,7 @@ The brief's §5 order is P-01 → P-03/P-04 → P-02 → P-05/P-06 → the rest.
 > degrade with no indication." Checked in code today: **`ceremonyLines.ts` does not use the name at
 > all** — its lines are about the runner's ANSWERS (days available, long-run day) — and the
 > `'Athlete'` placeholder `PROFILE-NAME-01` removed survives only in test grids.
-> `lib/coaching/nameToken.ts` handles it deliberately: with no name it **drops the token and tidies
+> `lib/analysis/nameToken.ts` handles it deliberately: with no name it **drops the token and tidies
 > the punctuation**, so the runner reads a sentence with no name in it rather than one addressed to
 > a placeholder, and its own header says that is the point. `profileInitials` falls back to the
 > email initial, then `?`.
@@ -27474,7 +27474,7 @@ across the seven months combined.
 
 > ✅ **ENRICH-PII-MINIMISE-01 — SHIPPED 2026-09-20.** *(P1, SLT-ruled. Fried's amendment — nobody asked for this option and it is better than the three that were tabled.)*
 >
-> `lib/coaching/nameToken.ts` is the single owner: the model receives `{{RUNNER}}` and the name is
+> `lib/analysis/nameToken.ts` is the single owner: the model receives `{{RUNNER}}` and the name is
 > substituted server-side, at the enricher's boundary rather than at each render site, so no
 > surface can miss it and show a literal token. **Sequenced BEFORE `LEGAL-PRIVACY-01` deliberately**,
 > so the policy could say *"we do not send your name"* and have it be true when written.
@@ -29192,7 +29192,7 @@ Everything in this section blocks v1 launch. Group A (legal/policy) and Group D 
 
 ### Post-run journey
 
-- 🔲 **[W4]** **POST-RUN-03 — Rich-media zone preview on the link push** *(SLT: later — not before #1–5. Gated on production APNs anyway.)* *(scoped 2026-05-30)* — attach a small, *informative* image to the confident-auto-link push (POST-RUN-01/02, `lib/coaching/autoAnalyse.ts`) so the lock-screen ping shows the morsel, not just says it. Behavioural goal: make the post-run ping a thing users anticipate and want to open. Tier: **FREE-eligible — confirm before build** (the image is formula-derived, no AI; the deeper in-app zone-ring stays PAID). Effort: **M (~2–3 engineer-days, mostly native)**. **Gated on TestFlight exercising production APNs** — remote image fetch can't be validated in the simulator.
+- 🔲 **[W4]** **POST-RUN-03 — Rich-media zone preview on the link push** *(SLT: later — not before #1–5. Gated on production APNs anyway.)* *(scoped 2026-05-30)* — attach a small, *informative* image to the confident-auto-link push (POST-RUN-01/02, `lib/analysis/autoAnalyse.ts`) so the lock-screen ping shows the morsel, not just says it. Behavioural goal: make the post-run ping a thing users anticipate and want to open. Tier: **FREE-eligible — confirm before build** (the image is formula-derived, no AI; the deeper in-app zone-ring stays PAID). Effort: **M (~2–3 engineer-days, mostly native)**. **Gated on TestFlight exercising production APNs** — remote image fetch can't be validated in the simulator.
   - **What the image shows (the key constraint):** the link push fires *before* the analysis round-trip, so at send time we have only **avg HR, distance, day, and the planned zone band** — NOT time-in-zone or HR drift. So the image is the simplest honest thing: **a single horizontal zone band with the run's average HR plotted as a dot** — dot inside the green band = "Held the zone", dot above = "Bit warm". It's the visual twin of the `buildLinkPushCopy` morsel (word + picture agree). The full zone-ring donut stays the *inside-the-app* reward — do NOT spend it on the lock screen, and do NOT add a second post-analysis push (POST-RUN-02 deliberately removed it to avoid the silent-gap double-ping).
   - **Design for the thumbnail, not the expansion:** collapsed lock-screen art is ~40pt. Band + dot + one HR number reads at that size; a detailed chart turns to mush. Restraint here is legibility, not just brand. No tick, no emoji, no confetti — Warm Slate band (moss in-zone, `--warn` over) + ink dot.
   - **Image generation:** new route `/api/notif-image/zone?avg=152&low=140&high=160&state=held` returns a PNG via `next/og` (Satori — same capability as `app/api/og/route.tsx`). Satori can't read CSS custom properties, so the Warm Slate hex lives as data constants in `lib/brand.ts` (the existing `BRAND.og.*` precedent) — keeps hardcoded hex out of components and clears the pre-commit hook.
@@ -29223,7 +29223,7 @@ No schedule. Ordered roughly by user value. Each needs FREE/PAID tag in `docs/ca
 | **R24** · **[W5]** | **Multi-race support** (A/B race hierarchy) | PAID | L | Non-breaking additive: `meta.races: Race[]` on top of existing `meta.race_date`/`race_name` |
 | ~~**R21**~~ · **[W5]** | ~~**Strength sessions**~~ — **SUPERSEDED 2026-10-16 by `STRENGTH-ENGINE-01`** (a separate engine; see that entry) | ~~FREE display / PAID dynamic~~ → PAID | M | |
 | **CA-08** · **[W4]** | **Garmin Connect integration** — largest fitness-watch ecosystem in distance running; every Tier-1 competitor (Runna/Coopah/TrainAsONE) has it. Plumbing-grade: OAuth + activity push into the source-agnostic `strava_activities` log (`source='garmin'`), reusing the existing HealthKit/Strava dedupe (`lib/supabase/healthkitConsolidate.ts`, ±5min/±5%). Not a v1 blocker — HealthKit covers the iOS+Apple-Watch user; Garmin widens the addressable runner. Source: competitive analysis 2026-06-03 §4.1. | PAID | M | **SLT: Apply for Garmin Connect Developer Program NOW regardless of build timing. Approval takes 4–8 weeks. Don't let that clock start late.** Pairs with the Strava-secondary-source work — same ingest/dedupe path. |
-| **R19** · **[W5]** | **Coaching tips in Supabase** — move hardcoded copy to a table for dynamic, user-specific messages | PAID | S | **Don't pick up without a product trigger.** Scoped 2026-05-01: current hardcoded copy (`getCompletionCopy`, `getReflectResponse` in `DashboardClient.tsx`; `ZONE_COPY` in `lib/coaching/zoneCopy.ts`) branches on session type + RPE — both already known client-side. No user segmentation exists, so the migration alone doesn't unlock "dynamic per user" — it just adds a DB read + fallback path. Worth building only when there's a real driver: a non-engineer copy editor, an A/B test you actually want to run, or the first cohort that genuinely needs different copy (e.g. beginner vs intermediate). Until then, two switch statements are the right level of abstraction. |
+| **R19** · **[W5]** | **Coaching tips in Supabase** — move hardcoded copy to a table for dynamic, user-specific messages | PAID | S | **Don't pick up without a product trigger.** Scoped 2026-05-01: current hardcoded copy (`getCompletionCopy`, `getReflectResponse` in `DashboardClient.tsx`; `ZONE_COPY` in `lib/ui/zoneCopy.ts`) branches on session type + RPE — both already known client-side. No user segmentation exists, so the migration alone doesn't unlock "dynamic per user" — it just adds a DB read + fallback path. Worth building only when there's a real driver: a non-engineer copy editor, an A/B test you actually want to run, or the first cohort that genuinely needs different copy (e.g. beginner vs intermediate). Until then, two switch statements are the right level of abstraction. |
 | **R26** · **[W5]** | **Background load (HealthKit)** — count daily step / non-run active minutes against the chronic side of `acuteChronicRatio`. Fixes the false-negative case where a user with a 15k-step day-job is carrying invisible load the plan can't see | PAID | M | Calibration risk — active job vs recovery walks vs cross-train all look the same in step count. Needs a tunable damping factor before it's safe to act on. New field `nonRunActiveMins` on the load calc; surface separately on weekly report before feeding into the trigger |
 | **R27** · **[W5]** | **Cycle-aware coaching (HealthKit)** — phase-aware notes for female users using HealthKit menstrual data. Closes a class of false-positive readiness flags from the v1 readiness signal (luteal-phase RHR is naturally elevated). Single coaching note per phase shift, not full periodisation. **Thin first slice now tracked as CA-05 in NEXT** (competitive analysis 2026-06-03 calls this the highest-leverage moat on the backlog) | PAID | L | Real differentiator vs Strava/Runna/Planzy. Voice work needed first — matter-of-fact, not patronising. Needs opt-in flow in wizard or MeScreen. Tier sub-decision: gate behind PAID or include free as a brand moat |
 ### Scoped but unscheduled

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { watchedSignals, WATCHED_SIGNAL_COUNT } from '@/lib/coaching/watchedSignals'
+import { watchedSignals, WATCHED_SIGNAL_COUNT } from '@/lib/analysis/watchedSignals'
 import React from 'react'
 import { renderToStaticMarkup as html } from 'react-dom/server'
 import { readFileSync } from 'node:fs'

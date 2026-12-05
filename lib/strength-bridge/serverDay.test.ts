@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { pushSessionFor } from './serverDay'
-import { buildDailyPushTitle, buildDailyPushBody } from '@/lib/coaching/voiceLines'
+import { buildDailyPushTitle, buildDailyPushBody } from '@/lib/ui/voiceLines'
 import { buildDailyCoachNotePrompt } from '@/lib/ai/prompts/dailyCoachNote'
 import type { StrengthSession } from '@/packages/strength'
 

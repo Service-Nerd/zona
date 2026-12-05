@@ -68,7 +68,7 @@ export interface DailyCoachNoteInput {
   previousWeeklyReport?: { headline: string; body: string } | null
 
   /** Deterministic achievement acknowledgement for a completed goal race
-   *  (from `achievementLine`, CA-03 / `lib/coaching/goalSequencing.ts`). Present
+   *  (from `achievementLine`, CA-03 / `lib/analysis/goalSequencing.ts`). Present
    *  only when the plan is complete AND the last session was the goal race. The
    *  plan-complete branch leads with this framing instead of any plan-scoring
    *  verdict — finishing the distance is the achievement, the time is secondary.

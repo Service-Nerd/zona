@@ -16,7 +16,7 @@ interface Props {
 
 | Prop | Type | Meaning |
 |---|---|---|
-| `runs` | `EffortRun[]` | From `effortRecord(rows, week, weeks, plannedTypeByActivity(completions, plan))` (`lib/coaching/runEffort.ts`), oldest first. Each carries `z1/z2/z3/z45` (%), `kind` (`runEffortKind`, §132) and `thisWeek` |
+| `runs` | `EffortRun[]` | From `effortRecord(rows, week, weeks, plannedTypeByActivity(completions, plan))` (`lib/analysis/runEffort.ts`), oldest first. Each carries `z1/z2/z3/z45` (%), `kind` (`runEffortKind`, §132) and `thisWeek` |
 | `weeks` | `number` | The window shown in the eyebrow (`EASY_SHARE_BARS`, 8) |
 
 ## Rendering

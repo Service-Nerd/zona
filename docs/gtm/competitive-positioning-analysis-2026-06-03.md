@@ -14,7 +14,7 @@
 
 - **The product reality:** a deterministic rule engine (`lib/plan/*`) carries the *prescription*; an Anthropic-only AI layer (Haiku fast / Sonnet deep) carries the *voice*. They're decoupled by design (ADR-006) — **AI failure is silent, the user still gets a working plan.** This rigour is the most underrated thing in the codebase.
 - **The defensible square:** AI depth of TrainAsONE × positioning clarity of Planzy × voice quality of nobody in the category.
-- **The single most defensible asset:** `lib/coaching/reframeRiskGate.ts` — the post-run reframe is *silenced* when overload signals fire. The app staying quiet when you expected a cheerleader is the moment the brand earns lifetime trust. **No competitor does this.**
+- **The single most defensible asset:** `lib/analysis/reframeRiskGate.ts` — the post-run reframe is *silenced* when overload signals fire. The app staying quiet when you expected a cheerleader is the moment the brand earns lifetime trust. **No competitor does this.**
 - **The biggest commercial risk is not competitors — it's the wedge moment:** a free user, fresh install, no Strava, has *no AI surface at all*. The least-committed user gets the most under-served experience. Fix that one moment and the conversion math changes.
 - **Recommended positioning:** voice-led — *"a running coach that holds your zones, tells you the truth about every run, and stays quiet when you need a real coach instead of a cheerleader."*
 - **Recommended category frame:** *"A running coach that holds your zones."* Don't fight for "AI run coach" SEO — the AI is the engine, not the value. The value is zone discipline.
@@ -57,13 +57,13 @@ Zonna is an iOS-first running coaching app: a Capacitor wrapper over a Next.js +
 - Trial expiry banner + Upgrade (RevenueCat + StoreKit 2; Stripe deferred to v1.1)
 
 **DIFFERENTIATING:**
-- **Post-run reframe with risk gate** (`lib/coaching/reframeRiskGate.ts`) — Sonnet-generated coaching response *silenced* by rule-engine flags when overload signals fire. Voice spec locked in `brand.md`, 4-case golden suite. **No competitor does this.**
-- **Tiered evidence ladder** (`lib/coaching/reframeTier.ts`) — reframe degrades gracefully (Tier A multi-month cohort → B RPE pattern → C structural phase → silence). The system knows what it doesn't know.
-- **Cohort intelligence** (`lib/coaching/runHistory.ts`, R25 cut #1 shipped) — "similar runs from your past self" context in post-run analysis.
+- **Post-run reframe with risk gate** (`lib/analysis/reframeRiskGate.ts`) — Sonnet-generated coaching response *silenced* by rule-engine flags when overload signals fire. Voice spec locked in `brand.md`, 4-case golden suite. **No competitor does this.**
+- **Tiered evidence ladder** (`lib/analysis/reframeTier.ts`) — reframe degrades gracefully (Tier A multi-month cohort → B RPE pattern → C structural phase → silence). The system knows what it doesn't know.
+- **Cohort intelligence** (`lib/analysis/runHistory.ts`, R25 cut #1 shipped) — "similar runs from your past self" context in post-run analysis.
 - **AIMark glyph** (`components/shared/AIMark.tsx`) — visible AI provenance on every model-generated surface.
 - **Plan invariants as constitutional layer** — three-layer agreement (principle → numeric in `GENERATION_CONFIG` → mechanical check in `validatePlan`).
 - **Configuration singularity** (INV-CFG-001..005) — zero coaching numerics outside `GENERATION_CONFIG`.
-- **Limiter inference** (`lib/coaching/limiter.ts`) — deterministic hypothesis (fatigue / HR drift / pace fade / heat / RPE mismatch) injected into the reframe causation sentence.
+- **Limiter inference** (`lib/analysis/limiter.ts`) — deterministic hypothesis (fatigue / HR drift / pace fade / heat / RPE mismatch) injected into the reframe causation sentence.
 - **HealthKit-first iOS UX** (DS-03, shipped 2026-05-30) — Strava is admin-only in production; non-admin users see Apple Health as the primary integration.
 
 ### 1.2 The AI Framework

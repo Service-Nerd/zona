@@ -12,7 +12,7 @@
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { formatDate } from '@/lib/format'
 import { COACH_EFFORT_MIN_RUNS } from '@/lib/coaching/constants'
-import type { EffortRun } from '@/lib/coaching/runEffort'
+import type { EffortRun } from '@/lib/analysis/runEffort'
 
 const COLUMN_HEIGHT_PX = 96
 /** Design Board 2026-10-31: at 375pt a card holds this many columns before a column is narrower than its 6px dot

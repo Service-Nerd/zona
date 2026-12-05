@@ -1,5 +1,5 @@
 import type { Plan } from '@/types/plan'
-import type { InsightPriority, SpotlightSession, WeeklyReportData } from '@/lib/coaching/weeklyReport'
+import type { InsightPriority, SpotlightSession, WeeklyReportData } from '@/lib/analysis/weeklyReport'
 import { buildVoiceHeader } from './voiceRules'
 import { type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'

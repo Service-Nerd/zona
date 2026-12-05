@@ -30,7 +30,7 @@ import SessionCard from '@/components/shared/SessionCard'
 import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TrendCard from '@/components/shared/TrendCard'
 import ZoneBar from '@/components/shared/ZoneBar'
-import type { NextGoalOption } from '@/lib/coaching/goalSequencing'
+import type { NextGoalOption } from '@/lib/analysis/goalSequencing'
 import type { Plan, Session, Week } from '@/types/plan'
 import type { PostRunData, SessionEntry } from '@/components/dashboard/dashboardHelpers'
 import type { ReshapeProposal } from '@/components/training/RaceResultSheet'
@@ -42,7 +42,7 @@ import type { HandoverCopy } from '@/lib/ui/handoverCopy'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
-import { classifyHrPending } from '@/lib/coaching/hrPending'
+import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
 import { renderPlanProse, planProseContext } from '@/lib/plan/renderGuidance'
 import { easyPaceAsCeiling } from '@/lib/plan/easyPaceCeiling'
@@ -51,7 +51,7 @@ import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
 import { isFatigueTag } from '@/lib/coaching/completionVocab'
 import { isLongRun, isHardEffort } from '@/lib/plan/sessionRole'
 import { parseLocalDate } from '@/lib/plan'
-import { resolveAutoMatch } from '@/lib/coaching/sessionAutoMatch'
+import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StrengthSession } from '@/packages/strength'
 import { STRENGTH_AFTER_RUN_LINE, STRENGTH_HERO_ADVERB, strengthSessionTitle, STRENGTH_REST_INVITE, isoLocalDate } from '@/lib/strength-bridge/display'
@@ -68,7 +68,7 @@ export interface TodayStrength {
   recoveryEases?: Record<string, 'eased' | 'declined'>
   onRecoveryAnswer?: (date: string, answer: 'eased' | 'declined') => Promise<boolean>
 }
-import { weightOf, zoneDiscipline } from '@/lib/coaching/weeklyZoneAggregate'
+import { weightOf, zoneDiscipline } from '@/lib/analysis/weeklyZoneAggregate'
 
 // AdjustmentBanner — now wraps PendingAdjustmentBanner with API call logic.
 // State management lives here (and in DashboardClient), UI delegated to the shared component.

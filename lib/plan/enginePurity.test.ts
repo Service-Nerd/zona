@@ -317,8 +317,8 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
    * without one:
    *
    *   lib/coaching/weeklyActualLoad.ts   `supabase: { from: (t: string) => any }`  — 3 tables
-   *   lib/coaching/autoAnalyse.ts        `supabase: any`                           — 3 tables
-   *   lib/coaching/fetchRunAnalysis.ts   `supabase: any`                           — 1 table
+   *   lib/analysis/autoAnalyse.ts        `supabase: any`                           — 3 tables
+   *   lib/analysis/fetchRunAnalysis.ts   `supabase: any`                           — 1 table
    *
    * ⚠️ **AND I HAD WRITTEN THE LESSON MYSELF, HOURS EARLIER, IN THE RECORD FOR THAT VERY BRICK:**
    * *"the type import is the TELL, not the mechanism."* I applied it to argue the register was
@@ -343,8 +343,8 @@ describe('ENGINE-PURITY-GATE-01 — the engine may not import the app', () => {
     //    `ENGINE-DB-REACH-STRUCTURAL-01`): `fetchWeeklyLoad` moved to
     //    `lib/supabase/fetchWeeklyLoad.ts` and the nine pure exports stayed. First of the three
     //    cleared. The register may only fall, and this is what falling looks like.
-    'lib/coaching/autoAnalyse.ts': 3,
-    'lib/coaching/fetchRunAnalysis.ts': 1,
+    'lib/analysis/autoAnalyse.ts': 3,
+    'lib/analysis/fetchRunAnalysis.ts': 1,
   }
 
   /** A PostgREST table read: `.from('session_completions')`. Not `Array.from`, not `.from(variable)`. */

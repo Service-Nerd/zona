@@ -71,7 +71,7 @@ describe('POSTRUN-JOURNEY-01 — the signal leads, the read follows', () => {
   })
 
   it('the directional fields are actually FETCHED, or the bar has nothing to split', () => {
-    const fetcher = readFileSync('lib/coaching/fetchRunAnalysis.ts', 'utf8')
+    const fetcher = readFileSync('lib/analysis/fetchRunAnalysis.ts', 'utf8')
     // ⚠️ `toMatch` with word boundaries, not `toContain`: a bare substring also
     // passes against `hr_above_ceiling_pctX`. `hollowTestShapes.test.ts` caught this
     // one in my own gate, which is the PLANVERB-01 class doing its job.

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 /**
  * P-04 — the zone-compliance block on the Plan screen.
  *
- * The derivation is unit-tested in `lib/coaching/zoneWeekStatement.test.ts`.
+ * The derivation is unit-tested in `lib/analysis/zoneWeekStatement.test.ts`.
  * This pins the WIRING, which is where this feature can silently become wrong
  * without any sentence changing.
  */

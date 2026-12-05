@@ -309,3 +309,5 @@ code review of that brick, not by a test.
 🔻 **The band's deeper defect is NOT fixed**: the cohort it renders ignores §58's role axis, so the
 noun can be wrong even when the request is the right one. See
 `docs/contracts/api/coaching-prerun-band.md` § `PRERUN-BAND-TYPE-UNUSED-01`.
+
+> 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.

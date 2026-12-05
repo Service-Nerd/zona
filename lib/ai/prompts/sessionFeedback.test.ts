@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { buildSessionFeedbackPrompt, type SessionFeedbackPromptInput } from './sessionFeedback'
-import type { PaceFadeSummary } from '@/lib/coaching/paceAnalysis'
+import type { PaceFadeSummary } from '@/lib/analysis/paceAnalysis'
 import { LIMITER } from '@/lib/coaching/constants'
 
 const plan = {

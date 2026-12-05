@@ -96,7 +96,7 @@ EASY days, and never call a run lazy-hard when you don't know it was meant to be
 short reps; that is one more reason the split rule must exist."* 🩹 **Willy:** no objection; the picture prescribes nothing.
 
 **Ruling: CORRECT WITH AMENDMENT.**
-1. **By time in zone, never by average heart rate.** One owner, `lib/coaching/runEffort.ts → runEffortKind`.
+1. **By time in zone, never by average heart rate.** One owner, `lib/analysis/runEffort.ts → runEffortKind`.
 2. **Interval-shaped runs are `split`**, never grey: ≥`COACH_EFFORT_SPLIT_MIN_PCT` (25) easy and ≥25 in Zones 4–5.
 3. **A run linked to a hard-effort plan session is `planned`**, never grey (the engine prescribed Zone 3).
 4. **No intent claim on an unlinked run.** Copy says a run *"spent most of its time in Zone 3"*, and the legend says Zone 3
@@ -104,13 +104,13 @@ short reps; that is one more reason the split rule must exist."* 🩹 **Willy:**
 5. Shown only with ≥`COACH_EFFORT_MIN_RUNS` (6) runs carrying a split in the window.
 
 **Artifacts:** §132 (principle); `COACH_EFFORT_SPLIT_MIN_PCT` (`lib/coaching/constants.ts`; `COACH_EFFORT_MIN_RUNS` lands with the card that reads it);
-`lib/coaching/runEffort.test.ts` (falsified: removing the planned rule turns the tempo case red). Not a `validatePlan()`
+`lib/analysis/runEffort.test.ts` (falsified: removing the planned rule turns the tempo case red). Not a `validatePlan()`
 invariant: it describes runs, not a plan. **Design consequence:** a dot placed by average HR cannot show a split run
 honestly, so the Design Board redraws the picture (amended mockup to the founder before build).
 
 ## 2026-10-30 — ZONE-SPLIT-CONFIG-02 · CORRECT WITH AMENDMENT. The split takes §14's boundaries, and time at or below the easy cap is never scored as a miss
 
-**Trigger:** soft (`lib/strava.ts → bucketHRHistogram`, `lib/coaching/prescribedZoneFigures.ts`): changes what a run SCORES.
+**Trigger:** soft (`lib/strava.ts → bucketHRHistogram`, `lib/analysis/prescribedZoneFigures.ts`): changes what a run SCORES.
 **Proposed:** move the Z1/Z2 line from 60% of max to §14's 60% of heart-rate reserve.
 
 **Measured first (production, read-only, 120 days, 309 runs with a bpm histogram, 22 runners):**
@@ -2176,7 +2176,7 @@ An unresolvable type is **EXCLUDED, never assumed easy**.
 | §108 score composition | 🔴 **UNTOUCHED — my submission misdescribed it as an average and the conflict scan caught it.** HR discipline is already 0.50 by ruling |
 
 **Artifacts:** §71 Amendment 2 · `ZONE_DRIFT_MIN_ROWS` + `ZONE_DRIFT_WINDOW` moved from inline
-literals into `lib/coaching/constants.ts` · `lib/coaching/zoneDrift.ts` as the owner ·
+literals into `lib/coaching/constants.ts` · `lib/analysis/zoneDrift.ts` as the owner ·
 `zoneDrift.test.ts` 13 arms **falsified four ways** · `analysisSupersedeReaders.test.ts` now
 **enforces Seiler's split mechanically** (an unfiltered read may select discipline fields only),
 falsified three ways.
@@ -2210,10 +2210,10 @@ only sentence those two numbers support.** It reasoned correctly from a false pr
 **Measured mechanically, not inferred:**
 - `lib/strava.ts:112` — `const ceiling = zones.zone2Ceiling ?? …`, under its own comment
   *“Z2-anchored counts — legacy fields”*. **Unconditional, for every session type.**
-- `lib/coaching/sessionScore.ts:76` — `if (hrInZonePct !== null) return Math.round(Math.min(100,
+- `lib/analysis/sessionScore.ts:76` — `if (hrInZonePct !== null) return Math.round(Math.min(100,
   hrInZonePct))`. **The HR discipline score IS the Zone-2 percentage.** Verified in production:
   `hr_discipline_score === round(hr_in_zone_pct)` on **100% of rows**.
-- `grep 'session.type' lib/coaching/sessionScore.ts` → **empty.** The scorer never branches on type.
+- `grep 'session.type' lib/analysis/sessionScore.ts` → **empty.** The scorer never branches on type.
 - The session’s own `hr_target` is parsed **only in the fallback branch**, so it is ignored
   whenever stream data exists — exactly when the data is best.
 
@@ -2997,7 +2997,7 @@ effort, which is why this feeds a note and never a prescription. 🏃 **Hutchins
 💪 **Blagrove:** no objection.
 
 **Artifacts.** Principle: §12 Amendment 5. Numeric: `ZONE_DRIFT_ELIGIBLE_SESSION_TYPES`. Check:
-`lib/coaching/zoneDrift.test.ts`, 9 arms, **7 mutations each firing the arm written for it**.
+`lib/analysis/zoneDrift.test.ts`, 9 arms, **7 mutations each firing the arm written for it**.
 ⚠️ **Not an engine invariant, structurally:** `validatePlan()` reads a plan; this rule reads a RUN against a
 plan, so there is no plan-only predicate — as Amendments 3 and 4 recorded for `zoneTrace` and `completionCopy`.
 

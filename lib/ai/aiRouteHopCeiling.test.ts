@@ -116,7 +116,7 @@ describe('AI-ROUTE-HTTP-HOP-CEILING-01 — the hop, and the caller that waits on
     const files = new Set(hops.map(h => h.file))
     for (const f of ['app/api/health/ingest/route.ts',
                      'app/api/push/send-weekly-report/route.ts',
-                     'lib/coaching/autoAnalyse.ts',
+                     'lib/analysis/autoAnalyse.ts',
                      'app/api/strava/link-activity/route.ts']) {
       expect(files, `${f} awaits an AI route and is not in the derived population`).toContain(f)
     }

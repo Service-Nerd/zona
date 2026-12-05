@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { findMatchCandidates, autoSelectMatch } from './sessionMatch'
+import { findMatchCandidates, autoSelectMatch } from '@/lib/analysis/sessionMatch'
 import { resolveEffectiveDay, soleSession, type DayKey, type EffectiveSession, DAY_KEYS } from '@/lib/plan/effectiveSessions'
 
 /** Phase 1 adapter: a day holds at most one session, so the old single-entry view is exact. */
@@ -79,7 +79,7 @@ function fakeSupabase(plan: any, overrides: any[], captured: { row?: any }) {
 
 /** Runs the real matcher and returns the `session_day` it would write, or null. */
 async function autoLinkDay(week: any, overrides: any[], activity: any): Promise<string | null> {
-  const { autoMatchAndAnalyse } = await import('./autoAnalyse')
+  const { autoMatchAndAnalyse } = await import('@/lib/analysis/autoAnalyse')
   const captured: { row?: any } = {}
   const plan = { meta: { plan_start: '2026-09-21' }, weeks: [week] }
   await autoMatchAndAnalyse(

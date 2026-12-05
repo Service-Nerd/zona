@@ -38,7 +38,7 @@ vi.mock('@/lib/ops/recordOpsEvent', () => ({
 vi.mock('@/lib/webpush', () => ({ notifyUser: async () => {} }))
 vi.mock('@/lib/notifications', () => ({ recordNotification: async () => {} }))
 
-import { autoMatchAndAnalyse, RUN_UNMATCHED_REASONS } from './autoAnalyse'
+import { autoMatchAndAnalyse, RUN_UNMATCHED_REASONS } from '@/lib/analysis/autoAnalyse'
 
 /**
  * A chainable PostgREST stub. A Proxy returns itself for ANY builder method, so the test does

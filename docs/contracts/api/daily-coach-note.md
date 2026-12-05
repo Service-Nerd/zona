@@ -74,7 +74,7 @@ Enforced by `lib/plan/supersedeCoverage.test.ts`.
 **Request and response shapes are unchanged.** What changed is what leaves our servers.
 
 The prompt no longer interpolates the runner's first name. `buildVoiceHeader` emits the literal
-token `{{RUNNER}}` (`lib/coaching/nameToken.ts`, the single owner) and the route substitutes the
+token `{{RUNNER}}` (`lib/analysis/nameToken.ts`, the single owner) and the route substitutes the
 real name with `resolveRunnerName` **immediately after the model replies and before anything is
 persisted or returned**.
 
@@ -84,7 +84,7 @@ precisely so no downstream surface can miss it and render a literal `{{RUNNER}}`
 ⚠️ **No name means the token is removed with its surrounding punctuation**, never replaced with
 `"Athlete"` — that is the `PROFILE-NAME-01` defect.
 
-Guarded by `lib/coaching/nameToken.test.ts`, which reads every prompt builder and fails if any
+Guarded by `lib/analysis/nameToken.test.ts`, which reads every prompt builder and fails if any
 interpolates `${firstName}` or `${athlete_name}` into a template.
 
 ---

@@ -73,7 +73,7 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
   })
 
   it('🔴 exactly one implementation across the tracked engine', () => {
-    const files = execSync("git ls-files 'lib/plan/*.ts' 'lib/engine/**/*.ts' 'lib/coaching/*.ts'",
+    const files = execSync("git ls-files 'lib/plan/*.ts' 'lib/engine/**/*.ts' 'lib/coaching/*.ts' 'lib/analysis/*.ts'",
       { cwd: root, encoding: 'utf8' }).trim().split('\n')
       .filter(f => f && !f.includes('.test.'))
     expect(files.length, 'the population is empty').toBeGreaterThan(50)

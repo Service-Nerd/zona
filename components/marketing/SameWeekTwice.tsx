@@ -38,7 +38,7 @@ import { Section } from '@/components/marketing/Section'
 import { AppStoreBadge } from '@/components/marketing/AppStoreBadge'
 import { MARKETING_PLANS, planAnchor } from '@/lib/marketing/plans'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { zoneWeekStatement, classifyRun } from '@/lib/coaching/zoneWeekStatement'
+import { zoneWeekStatement, classifyRun } from '@/lib/analysis/zoneWeekStatement'
 import { formatDistance } from '@/lib/format'
 import type { Session } from '@/types/plan'
 

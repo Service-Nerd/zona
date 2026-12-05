@@ -117,7 +117,7 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 
 ### ADR027-B7-BASEURL-OUT (2026-12-04) — the server→server base left the engine
 
-`getInternalBaseUrl()` moved from `lib/coaching/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
+`getInternalBaseUrl()` moved from `lib/analysis/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
 No behavioural change to the value, and two repairs it inherits by composing
 `lib/marketing/siteMeta.ts` instead of repeating its env read: an **empty**
 `NEXT_PUBLIC_APP_URL` is now treated as absent (a bare `??` returned `''`, and the hop then fetched

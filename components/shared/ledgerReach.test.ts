@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { dashboardSource } from '@/lib/testing/dashboardSources'
 import { readFileSync } from 'node:fs'
-import { computeLedger } from '@/lib/coaching/disciplineLedger'
+import { computeLedger } from '@/lib/analysis/disciplineLedger'
 
 // LEDGER-REACH-01 (2026-09-29) — a FREE feature must be reachable by a FREE user.
 //
@@ -157,7 +157,7 @@ describe('LEDGER-REACH-01 — two surfaces, one owner, and they are distinguisha
     const src = SRC()
     // ⚠️ MATCH THE SYNTACTIC FORMS, not the bare name. The first version grepped
     // /disciplineLedger/ and fired on `LedgerCard`'s own comment pointing at
-    // `lib/coaching/disciplineLedger.ts` — the MODULE, which is alive and correct.
+    // `lib/analysis/disciplineLedger.ts` — the MODULE, which is alive and correct.
     // A name is not a usage, and an over-broad gate gets widened until it is useless.
     for (const form of [
       /disciplineLedger\s*=\s*\{/,     // the prop pass

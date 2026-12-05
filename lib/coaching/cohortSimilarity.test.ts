@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { findSimilarRuns, summariseCohort, pickWindowDays, classifyHrBand, isPlausibleRunHr, type RunRecord } from './runHistory'
+import { findSimilarRuns, summariseCohort, pickWindowDays, classifyHrBand, isPlausibleRunHr, type RunRecord } from '@/lib/analysis/runHistory'
 import { COHORT_SIMILARITY as C, RUN_HR_PLAUSIBLE } from './constants'
 
 /**

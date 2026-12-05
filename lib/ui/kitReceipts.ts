@@ -14,10 +14,10 @@
 import { formatDate, formatDistance, type DistanceUnits } from '@/lib/format'
 import { runDistance } from '@/lib/health/runDistance'
 import { loadRatioContext } from '@/lib/ui/loadRatioContext'
-import { easiestWeekSentence } from '@/lib/coaching/moments'
-import { runEffortKind } from '@/lib/coaching/runEffort'
+import { easiestWeekSentence } from '@/lib/analysis/moments'
+import { runEffortKind } from '@/lib/analysis/runEffort'
 import { dedupeRuns, isRun, type ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
-import { hasZoneSplit, type ZoneActivityRow } from '@/lib/coaching/weeklyZoneAggregate'
+import { hasZoneSplit, type ZoneActivityRow } from '@/lib/analysis/weeklyZoneAggregate'
 import { COACH_RECEIPT_EASY_MIN_PCT, COACH_RECEIPT_MAX, COACH_RECEIPT_NAME_Z45_MIN_PCT, COACH_RECEIPT_WINDOW_DAYS } from '@/lib/coaching/constants'
 
 /** `held` draws moss, `drifted` amber (P-01's pair). */

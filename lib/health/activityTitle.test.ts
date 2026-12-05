@@ -83,7 +83,7 @@ describe('the writers store a title or NOTHING, never a fabrication', () => {
   })
 
   it('the auto-link writer routes through the predicate', () => {
-    const src = read('lib/coaching/autoAnalyse.ts')
+    const src = read('lib/analysis/autoAnalyse.ts')
     expect(src).toContain('strava_activity_name: runnerAuthoredTitle(')
     expect(src).not.toMatch(/strava_activity_name:\s*activity\.name \?\? null/)
   })
@@ -98,7 +98,7 @@ describe('the writers store a title or NOTHING, never a fabrication', () => {
     // ⚠️ `THE REMEDY WAS APPLIED TO ONE TWIN` is this repo's most-recorded class
     // (eight incidents). Two writers copy this column; both are fixed, and this
     // arm fails if a third appears carrying the old shape.
-    const hits = ['lib/coaching/autoAnalyse.ts', 'components/dashboard/SessionPopupInner.tsx']
+    const hits = ['lib/analysis/autoAnalyse.ts', 'components/dashboard/SessionPopupInner.tsx']
       .filter(p => read(p).includes('strava_activity_name: runnerAuthoredTitle('))
     expect(hits).toHaveLength(2)
   })

@@ -520,12 +520,12 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
      * 🥇 **ADR027-B7-BASEURL-OUT, and this is a THIRD shape of progress, not a third flip.**
      * `generate-plan` and `adjust-plan` reached zero DEEP imports while still importing the index,
      * because they genuinely use the engine. These two reached zero by importing **nothing at
-     * all**: each took exactly one symbol, `getInternalBaseUrl`, from `lib/coaching/autoAnalyse.ts`
+     * all**: each took exactly one symbol, `getInternalBaseUrl`, from `lib/analysis/autoAnalyse.ts`
      * — a fourteen-line read of `process.env` returning the app's own hostname, which is
      * infrastructure and was inside `ENGINE_DIRS` purely because of the file it sat in.
      *
      * 🔑 **SO THE COHORT SCRIPT WAS RIGHT ABOUT THE BLOCKER AND WRONG ABOUT THE WORK.**
-     * `npm run engine:step4` named `lib/coaching/autoAnalyse` as the only one-away blocker shared
+     * `npm run engine:step4` named `lib/analysis/autoAnalyse` as the only one-away blocker shared
      * by two routes, and the module is 498 lines reading three tables. The brick that cleared it
      * moved fourteen of those lines. **Measure the SYMBOLS a route takes, not the size of the
      * module it takes them from** — a one-symbol dependency on a large module is the cheapest
@@ -558,7 +558,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
 
       expect(imports('@/lib/internalBaseUrl'),
         `${route} must take the server→server base from its owner outside the engine`).toBe(true)
-      expect(imports('@/lib/coaching/autoAnalyse'),
+      expect(imports('@/lib/analysis/autoAnalyse'),
         `${route} still names the engine path the base moved OUT of`).toBe(false)
       // And it must not reach the index either: these routes need no engine API.
       expect(imports('@/lib/engine'),

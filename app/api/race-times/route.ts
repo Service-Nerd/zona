@@ -20,10 +20,10 @@ import { velocityAtFraction, applyVdotDiscount, parseBenchmarkTime, calcVDOT } f
 import { vdotFromAerobicSpeedMs } from '@/lib/plan/aerobicEstimate'
 import type { Plan, BenchmarkInput } from '@/types/plan'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
-import { RACE_ARC } from '@/lib/coaching/raceProgressArc'
+import { RACE_ARC } from '@/lib/analysis/raceProgressArc'
 import {
   deriveFitnessBaseline, weightedAerobicSpeed, type AerobicRun,
-} from '@/lib/coaching/fitnessBaseline'
+} from '@/lib/analysis/fitnessBaseline'
 import { formatClockTime, formatClockTimeCoarse, formatElapsedDelta } from '@/lib/format'
 import { computeZones } from '@/lib/plan/zones'
 

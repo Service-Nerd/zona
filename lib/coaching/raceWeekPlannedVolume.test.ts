@@ -33,7 +33,7 @@ import { join } from 'node:path'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { raceKm, trainingKm, plannedCoveredKm, plannedCoveredKmOnDays } from '@/lib/plan/weekVolume'
 import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
-import { computeWeeklyReportData } from './weeklyReport'
+import { computeWeeklyReportData } from '@/lib/analysis/weeklyReport'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
 /** A Monday race off a Monday plan start, so the final week holds the race alone. */

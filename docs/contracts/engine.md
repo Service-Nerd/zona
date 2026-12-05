@@ -766,7 +766,7 @@ these figures so the two cannot drift again.
   `S124-TRIGGER-ARRIVAL-AMENDMENT-01`. **Cite the sitting, never the amendment.**
 - `run_arrived` carries `{ outcome: 'linked' | 'unmatched', reason? }`, with `reason` **required when
   unmatched and absent when linked, expressed in the type** — "unmatched with no reason" is absence written
-  as a value. The reason vocabulary is read from `runOutcome.ts`; `lib/coaching/autoAnalyse.ts` re-exports
+  as a value. The reason vocabulary is read from `runOutcome.ts`; `lib/analysis/autoAnalyse.ts` re-exports
   the same object, so there is one definition and `engineTruths.test.ts` asserts **object identity**.
 - 🔴 **NOTHING EMITS AN EVENT.** The names had **zero occurrences** in code before `events.ts` existed, so
   this is a first definition and not a migration. Raising `run_arrived` from the ingest route changes a
@@ -2352,6 +2352,12 @@ brick `maintenance-block` derived §75's layers from the race plan's weeks and a
   health reads, the order it always had; `createMaintenancePlan` runs the same checks, so the refusal holds either way.
 - ⚠️ **`meta.last_updated` is the handoff's instant**, taken before the paid AI enrichment, where the route used to
   stamp it after. Nothing reads `meta.last_updated` (grep, 2026-12-05).
+
+### `lib/analysis/` is not the engine (`ADR027-B7-ANALYSIS-OUT`, 2026-12-05)
+
+Run analysis, post-run reads and their scoring live in `lib/analysis/`. They read a run that happened; the engine
+prescribes. Selected by reachability: no engine entry reaches any of them, and no engine module imports them. They
+are engine CONSUMERS, so their engine imports count on the consumer surface like any other caller's.
 
 ### What B4b leaves where it is, and why
 

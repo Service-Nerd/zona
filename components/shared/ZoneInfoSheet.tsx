@@ -8,7 +8,7 @@
 
 import Sheet from './Sheet'
 import IconButton from '@/components/ui/IconButton'
-import { ZONE_COPY, type ZoneCopy } from '@/lib/coaching/zoneCopy'
+import { ZONE_COPY, type ZoneCopy } from '@/lib/ui/zoneCopy'
 import type { ZoneCopyKey } from '@/lib/coaching/zoneRules'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 

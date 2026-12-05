@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B7-ANALYSIS-OUT`: half the engine folder was never the engine
+
+**Dev.** Before building doors into the engine, I asked which of the modules the app reaches for are ones the engine
+itself ever uses. A third of them were not: run analysis, post-run reads, their copy. They lived in the engine folder
+because that is where coaching things went. 89 files moved out with a script that resolved every import rather than
+searching for text, and the engine's surface dropped from 169 modules to 121 without a door being built.
+
+**Product.** Nothing a runner sees.
+
+**The honest bit.** Five safety checks decided what to look at by folder name. Move the files and those checks quietly
+stop looking at them, including the one that stops em dashes in runner copy. Each now names the new folder, and I
+planted an em dash in a moved file to watch it fail.
+
 ## 2026-12-05 — `ADR027-B4B-MAINTENANCE`: the last plan-change path behind the engine
 
 **Dev.** After a race, the app builds a maintenance block. The route that did it worked out the runner's base volume,

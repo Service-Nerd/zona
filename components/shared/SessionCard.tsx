@@ -47,7 +47,7 @@ type Props = {
   /** HR-SYNC-02: when non-null on a done session, renders the pending-HR
    *  status row beneath the provenance line and overrides the done-state
    *  visual treatment back to full presence (the run still matters).
-   *  See `lib/coaching/hrPending.ts → classifyHrPending`. */
+   *  See `lib/analysis/hrPending.ts → classifyHrPending`. */
   hrPendingState?: HrPendingState | null
   /** Required when hrPendingState='fallback'. Caller should wire to the
    *  throttled `retryHrFromUi()` wrapper in `lib/health/clientSync.ts`. */

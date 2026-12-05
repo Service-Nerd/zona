@@ -3,7 +3,7 @@ import React from 'react'
 import { renderToStaticMarkup as html } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { benchmarkAbsentWeeks, nextRecalibrationDue } from './recalibrationPrompt'
+import { benchmarkAbsentWeeks, nextRecalibrationDue } from '@/lib/analysis/recalibrationPrompt'
 import { BenchmarkAbsentTile } from '../../app/dashboard/RecalibrationTile'
 import type { Plan } from '../../types/plan'
 

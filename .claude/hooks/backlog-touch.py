@@ -9,7 +9,7 @@ refactor commit didn't obviously map to a narrow backlog ID.
 
 So this asks a different, mechanical question: which open backlog entries NAME a
 file that this commit changed? Backlog entries cite their files
-(`lib/coaching/voiceLines.ts`, `app/api/push/send-daily/route.ts`), so the match
+(`lib/ui/voiceLines.ts`, `app/api/push/send-daily/route.ts`), so the match
 is a grep, not a judgement.
 
 Deliberately reports possible matches rather than deciding. A touched file means

@@ -20,7 +20,7 @@
 import { describe, it, expect } from 'vitest'
 import { checkAdjustmentTriggers } from './planAdjustment'
 import { bucketLoadByPlanWeek } from './weeklyActualLoad'
-import { computeWeeklyReportData } from './weeklyReport'
+import { computeWeeklyReportData } from '@/lib/analysis/weeklyReport'
 import { LOAD_RATIO, SHADOW_LOAD_THRESHOLD_PCT } from './constants'
 import type { Session } from '@/types/plan'
 

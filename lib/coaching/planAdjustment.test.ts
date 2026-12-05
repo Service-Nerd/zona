@@ -650,7 +650,7 @@ describe('READINESS-LONG-DURATION-01 — the ease scales whichever anchor the se
 // figure the runner reads to the place the trigger actually fires, not to a constant it chose.
 describe('WATCHED-SIGNALS-DISCLOSURE-01 — the disclosed load figure is where the trigger fires', () => {
   it('🔴 one week at the disclosed ratio fires the trim; just under it does not', async () => {
-    const { WATCHED_SIGNALS } = await import('./watchedSignals')
+    const { WATCHED_SIGNALS } = await import('@/lib/analysis/watchedSignals')
     const disclosed = parseFloat(WATCHED_SIGNALS.acute_chronic_high.figure)
     const at = checkAdjustmentTriggers({ ...baseInput(), linkedKm: 40 * disclosed, plannedKm: 40 * disclosed })
     expect(at?.trigger.type, 'the trigger did not fire at the ratio the runner is told').toBe('acute_chronic_high')

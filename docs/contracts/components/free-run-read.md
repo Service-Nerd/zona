@@ -5,7 +5,7 @@ document in the same commit; `lib/contracts/componentContracts.test.ts` compares
 both directions.
 
 **Component:** `components/shared/FreeRunRead.tsx`
-**Owner of the content:** `lib/coaching/freeRunRead.ts → freeRunRead(row, plannedType)`
+**Owner of the content:** `lib/analysis/freeRunRead.ts → freeRunRead(row, plannedType)`
 
 ```typescript
 interface FreeRunReadCardProps {
@@ -78,7 +78,7 @@ shape of the API is what keeps that honest.
 | `OrientationScreen` (`components/dashboard/OrientationScreen.tsx`) | `example` |
 | `/post-run-preview` | every state, for looking at |
 
-**Checks:** `lib/coaching/freeRunRead.test.ts` (13 arms) ·
+**Checks:** `lib/analysis/freeRunRead.test.ts` (13 arms) ·
 `components/shared/freeRunRead.markup.test.ts` (23 arms). 12 mutations red.
 ⚠️ **Not seen on a device**, and `OrientationScreen` is in no harness, so the card's placement in
 that screen rests on its own measured height plus that screen's existing `overflowY: auto`.

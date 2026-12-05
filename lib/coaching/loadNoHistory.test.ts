@@ -7,7 +7,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { acuteChronicRatio, acuteChronicRatioOrNull } from './loadCalc'
-import { computeWeeklyReportData, type WeeklyReportInput } from './weeklyReport'
+import { computeWeeklyReportData, type WeeklyReportInput } from '@/lib/analysis/weeklyReport'
 import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
 import { loadRatioContext } from '@/lib/ui/loadRatioContext'
 import type { Plan } from '@/types/plan'

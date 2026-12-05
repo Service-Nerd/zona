@@ -158,7 +158,7 @@ The voice rules these cases must honour live in [brand.md § Reframe Voice](./br
 | `fatigue_accumulation` | ≥3 consecutive Heavy/Wrecked tags (newest first) | 3 |
 | `severe_hr_drift` | drift ≥15 bpm or ≥10% on this session | 4 |
 
-Unit tests for the gate logic live in `lib/coaching/reframeRiskGate.test.ts`.
+Unit tests for the gate logic live in `lib/analysis/reframeRiskGate.test.ts`.
 
 ---
 

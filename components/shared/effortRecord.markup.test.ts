@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import EffortRecord, { effortHeadline, EFFORT_RECORD_MAX_COLUMNS } from './EffortRecord'
 import { COACH_EFFORT_MIN_RUNS } from '@/lib/coaching/constants'
-import type { EffortRun } from '@/lib/coaching/runEffort'
+import type { EffortRun } from '@/lib/analysis/runEffort'
 
 const run = (kind: EffortRun['kind'], thisWeek = false): EffortRun => ({ date: '2026-10-01T07:00:00Z', z1: 5, z2: 40, z3: 45, z45: 10, kind, thisWeek })
 const html = (runs: EffortRun[]) => renderToStaticMarkup(React.createElement(EffortRecord, { runs, weeks: 8 }))

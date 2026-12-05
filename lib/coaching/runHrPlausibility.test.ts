@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { isPlausibleRunHr, meanHr, buildHrTrendSeries, type RunRecord } from './runHistory'
+import { isPlausibleRunHr, meanHr, buildHrTrendSeries, type RunRecord } from '@/lib/analysis/runHistory'
 import { RUN_HR_PLAUSIBLE, TREND_SERIES } from './constants'
 
 // The Coach screen told the founder his easy runs went "77 (Apr avg) → 146

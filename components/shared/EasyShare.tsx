@@ -12,7 +12,7 @@
 
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import EarnedLine from '@/components/shared/EarnedLine'
-import { easiestWeekSentence } from '@/lib/coaching/moments'
+import { easiestWeekSentence } from '@/lib/analysis/moments'
 
 /** How many weeks the record shows (Design Board, "up to 8"). */
 export const EASY_SHARE_BARS = 8

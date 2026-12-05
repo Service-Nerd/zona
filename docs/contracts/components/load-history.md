@@ -26,3 +26,5 @@ type LoadHistoryProps = {
 - The normal band spans `normalKm × LOAD_RATIO.under … LOAD_RATIO.watch` (the track's own edges).
 - ▲ under a planned lighter week, with a key; `role="img"` label lists every week in the reader's unit.
 - Coach hides it with no verdict and in race week. Enforced by `components/shared/loadHistory.markup.test.ts`.
+
+> 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.

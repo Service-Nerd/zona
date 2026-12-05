@@ -36,7 +36,7 @@ import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import { matchEmptyCause, matchEmptyCopy } from '@/lib/ui/matchEmptyCause'
 import { linkPickerCopy, linkedRunDescriptor } from '@/lib/ui/linkPickerCopy'
 import { runnerAuthoredTitle } from '@/lib/health/activityTitle'
-import { isInLinkPool, rankLinkCandidates } from '@/lib/coaching/sessionMatch'
+import { isInLinkPool, rankLinkCandidates } from '@/lib/analysis/sessionMatch'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { SESSION_COLORS, getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { authedFetch } from '@/lib/supabase/authedFetch'
@@ -45,14 +45,14 @@ import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { coachingSessionType, isLongRun } from '@/lib/plan/sessionRole'
 import { composeSession } from '@/lib/plan/sessionComposer'
 import { displayDerivedSet } from '@/lib/plan/runWalkPlan'
-import { computeAerobicPace } from '@/lib/coaching/aerobicPace'
+import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, resolveSessionMetric } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
 import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSessionHRDisplay, rpeColour } from '@/components/dashboard/dashboardHelpers'
 import { easyPaceAsCeiling, splitPaceQualifier } from '@/lib/plan/easyPaceCeiling'
-import { getCoachingFlag } from '@/lib/coaching/coachingFlag'
-import { getCompletionCopy } from '@/lib/coaching/completionCopy'
-import { getSessionVoiceLine } from '@/lib/coaching/voiceLines'
+import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
+import { getCompletionCopy } from '@/lib/ui/completionCopy'
+import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
 import { guidanceContextFromSession, renderGuidance } from '@/lib/plan/renderGuidance'
 import { prescribedHrBand, sessionHRBand, zoneForSessionType, zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
 import { sessionNotesAreAiAuthored } from '@/lib/plan/notesProvenance'
@@ -61,7 +61,7 @@ import { upsertCompletion } from '@/lib/supabase/completions'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
 import { useEffect, useRef, useState } from 'react'
 import { zoneNumberForType } from '@/components/shared/ZoneBar'
-import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/coaching/zoneVerdict'
+import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
 
 // POST-RUN-02: human-readable relative time for the auto-match subline.
 // Honest and short — "this morning" / "earlier today" / "yesterday" / "{N}d ago".
@@ -354,7 +354,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   }, [view])
 
   // 🔴 MATCH-LIST-WINDOW-01. The pool window and the RANKING are two different
-  // questions and both now have one owner in `lib/coaching/sessionMatch.ts`.
+  // questions and both now have one owner in `lib/analysis/sessionMatch.ts`.
   //
   // What was here: a hand-rolled -5/+0-day date test with NO distance component —
   // a SECOND answer to "which run could be this session?", parallel to the matcher

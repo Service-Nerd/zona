@@ -20,7 +20,7 @@ SAMPLE = """
 ## NEXT
 
 - 🔲 **[W6]** **PUSH-UNITS-01 — daily push must honour the unit** — `buildDailyPushTitle` in
-  `lib/coaching/voiceLines.ts` is called with a hardcoded unit. Fix in
+  `lib/ui/voiceLines.ts` is called with a hardcoded unit. Fix in
   `app/api/push/send-daily/route.ts`.
 - 🔲 **[W6]** **FMT-02 — StravaPanel hardcoded km** — `components/strava/StravaPanel.tsx` tiles.
 - ✅ **[W6]** **FMT-03 — dead SessionHero** — removed from `app/dashboard/DashboardClient.tsx`.
@@ -58,7 +58,7 @@ fails += check('drops items with no file refs',     'NO-FILES' not in ITEMS)
 # --- path extraction ---
 fails += check('collects multiple paths per item',
                ITEMS.get('PUSH-UNITS-01') == {
-                   'lib/coaching/voiceLines.ts', 'app/api/push/send-daily/route.ts'})
+                   'lib/ui/voiceLines.ts', 'app/api/push/send-daily/route.ts'})
 fails += check('expands brace lists',
                ITEMS.get('FMT-01') == {
                    'lib/ai/prompts/sessionReframe.ts',
@@ -68,16 +68,16 @@ fails += check('picks paths out of table rows',
 
 # --- matching ---
 fails += check('exact path matches',
-               bt.touches('lib/coaching/voiceLines.ts', 'lib/coaching/voiceLines.ts'))
+               bt.touches('lib/ui/voiceLines.ts', 'lib/ui/voiceLines.ts'))
 fails += check('bare filename does NOT match a full path (too loose)',
-               not bt.touches('voiceLines.ts', 'lib/coaching/voiceLines.ts'))
+               not bt.touches('voiceLines.ts', 'lib/ui/voiceLines.ts'))
 fails += check('unrelated path does not match',
-               not bt.touches('app/dashboard/DashboardClient.tsx', 'lib/coaching/voiceLines.ts'))
+               not bt.touches('app/dashboard/DashboardClient.tsx', 'lib/ui/voiceLines.ts'))
 fails += check('substring near-miss does not match',
-               not bt.touches('lib/coaching/voiceLines2.ts', 'lib/coaching/voiceLines.ts'))
+               not bt.touches('lib/coaching/voiceLines2.ts', 'lib/ui/voiceLines.ts'))
 
 # --- the regression this hook exists to catch ---
-changed = ['lib/coaching/voiceLines.ts', 'lib/format.ts']
+changed = ['lib/ui/voiceLines.ts', 'lib/format.ts']
 hit = any(any(bt.touches(c, p) for c in changed for p in paths)
           for label, paths in [('PUSH-UNITS-01', ITEMS['PUSH-UNITS-01'])])
 fails += check('the PUSH-UNITS-01 scenario is caught', hit)

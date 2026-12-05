@@ -26,8 +26,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { decideLateArrival } from './lateArrivalGate'
-import { PENDING_HR_WINDOW_HOURS } from './hrPending'
+import { decideLateArrival } from '@/lib/analysis/lateArrivalGate'
+import { PENDING_HR_WINDOW_HOURS } from '@/lib/analysis/hrPending'
 
 const HOUR = 60 * 60 * 1000
 

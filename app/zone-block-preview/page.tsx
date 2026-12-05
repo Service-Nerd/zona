@@ -5,13 +5,13 @@
 // plan with analysed runs, and the states that matter most are the ones a
 // healthy test account never produces: a week with no heart rate at all, a
 // week where nothing held, and the free-tier lock. Renders the REAL component
-// with real output from `lib/coaching/zoneWeekStatement.ts`.
+// with real output from `lib/analysis/zoneWeekStatement.ts`.
 
 'use client'
 
 import { notFound } from 'next/navigation'
 import ZoneWeekBlock from '@/components/shared/ZoneWeekBlock'
-import type { RunZoneOutcome } from '@/lib/coaching/zoneWeekStatement'
+import type { RunZoneOutcome } from '@/lib/analysis/zoneWeekStatement'
 
 const runs = (held: number, drifted: number, unknown: number): RunZoneOutcome[] => [
   ...Array<RunZoneOutcome>(held).fill('held'),

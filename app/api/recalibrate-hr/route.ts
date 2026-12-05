@@ -27,7 +27,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getStravaToken, bucketHRSamples, bucketHRHistogram, getUserHRZones } from '@/lib/strava'
-import { prescribedZoneFigures } from '@/lib/coaching/prescribedZoneFigures'
+import { prescribedZoneFigures } from '@/lib/analysis/prescribedZoneFigures'
 import { fetchPlanForUser } from '@/lib/plan'
 
 const LOOKBACK_DAYS = 90

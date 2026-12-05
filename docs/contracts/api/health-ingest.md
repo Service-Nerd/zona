@@ -148,7 +148,7 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 
 ### ADR027-B7-BASEURL-OUT (2026-12-04) — the server→server base left the engine
 
-`getInternalBaseUrl()` moved from `lib/coaching/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
+`getInternalBaseUrl()` moved from `lib/analysis/autoAnalyse.ts` to **`lib/internalBaseUrl.ts`**.
 No behavioural change to the value, and two repairs it inherits by composing
 `lib/marketing/siteMeta.ts` instead of repeating its env read: an **empty**
 `NEXT_PUBLIC_APP_URL` is now treated as absent (a bare `??` returned `''`, and the hop then fetched
@@ -163,6 +163,6 @@ judgement as `fetchWeeklyLoad` (the read is the caller's), the tier gates (ADR-0
 at the route boundary) and the ledger adapter (a schema concern).
 
 ⚠️ **This route is NOT clear of the engine.** It still imports `autoMatchAndAnalyse` and
-`noteRunUnmatched` from `lib/coaching/autoAnalyse.ts`, plus `lib/coaching/lateArrivalGate`, so it
+`noteRunUnmatched` from `lib/analysis/autoAnalyse.ts`, plus `lib/analysis/lateArrivalGate`, so it
 keeps 2 deep engine modules. Only the base URL left. The three table reads inside `autoAnalyse`
 remain and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks them.

@@ -30,7 +30,7 @@ Index: `notifications_user_created (user_id, created_at desc)` — the only read
 | `daily_training` | morning training push | `app/api/push/send-daily/route.ts` |
 | `weekly_report` | weekly review | `app/api/push/send-weekly-report/route.ts` |
 | `trial_insight` | one-shot mid-trial nudge | `app/api/push/send-trial-insight/route.ts` |
-| `run_feedback` | auto-linked run | `lib/coaching/autoAnalyse.ts` (`notifyUser` path) |
+| `run_feedback` | auto-linked run | `lib/analysis/autoAnalyse.ts` (`notifyUser` path) |
 | `plan_adjustment` | engine auto-applied tweak | `app/api/adjust-plan/route.ts` (non-manual `auto_applied` only) |
 
 ---

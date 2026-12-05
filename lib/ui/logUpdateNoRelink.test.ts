@@ -19,7 +19,7 @@
 // would pass equally if the branch had been deleted outright.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { resolveAutoMatch } from '@/lib/coaching/sessionAutoMatch'
+import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 
 const SRC = readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')
 

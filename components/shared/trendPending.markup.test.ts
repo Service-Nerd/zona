@@ -4,7 +4,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import TrendCard from './TrendCard'
-import { trendReadiness, buildHrTrendSeries, type RunRecord } from '@/lib/coaching/runHistory'
+import { trendReadiness, buildHrTrendSeries, type RunRecord } from '@/lib/analysis/runHistory'
 import { TREND_SERIES } from '@/lib/coaching/constants'
 
 const html = (p: any) => renderToStaticMarkup(React.createElement(TrendCard, p))

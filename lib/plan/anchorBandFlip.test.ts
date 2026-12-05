@@ -15,7 +15,7 @@ import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { catalogueRowFor } from './catalogueLink'
 import { bandForAnchors, anchorsForQualityPrescription } from './anchorBand'
 import { zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
-import { ZONE_COPY, zoneCopyByNumber } from '@/lib/coaching/zoneCopy'
+import { ZONE_COPY, zoneCopyByNumber } from '@/lib/ui/zoneCopy'
 import type { Session } from '@/types/plan'
 
 /**

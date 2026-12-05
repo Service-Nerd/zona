@@ -24,13 +24,13 @@ import { raceBlockTitle, raceBlockLineFor, CHECKPOINT_THIS_WEEK_LINE, checkpoint
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import { rebuildsBaseBuild } from '@/lib/plan/modifyPlan'
 import { handoverCopy, stagedHandoverCopy } from '@/lib/ui/handoverCopy'
-import { resolveAutoMatch } from '@/lib/coaching/sessionAutoMatch'
+import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { applyHrToPlan } from '@/lib/plan/zones'
 import { withProfileHr } from '@/lib/plan/rebuildInput'
 import MePlanCard from '@/components/shared/MePlanCard'
 import { useIsNative } from '@/lib/useIsNative'
 import ZoneWeekBlock from '@/components/shared/ZoneWeekBlock'
-import { classifyRun, type RunZoneOutcome } from '@/lib/coaching/zoneWeekStatement'
+import { classifyRun, type RunZoneOutcome } from '@/lib/analysis/zoneWeekStatement'
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Plan, Week, Session, GeneratorInput, BenchmarkInput } from '@/types/plan'
@@ -56,7 +56,7 @@ import { writeUserSettings, updateUserSettings } from '@/lib/supabase/userSettin
 import { fetchPlanFromUrl, fetchPlanForUser, savePlanForUser, PlanReadError, DEFAULT_GIST_URL, EMPTY_PLAN, getCurrentWeek, getCurrentWeekIndex, isDatePastWeek, parseLocalDate, readPlanJson } from '@/lib/plan'
 import type { SaveConcurrency } from '@/lib/plan'
 import { resolveEffectiveDay, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
-import { RUN_ANALYSIS_CARD_COLUMNS, type RunAnalysisCardRow } from '@/lib/coaching/runAnalysisColumns'
+import { RUN_ANALYSIS_CARD_COLUMNS, type RunAnalysisCardRow } from '@/lib/analysis/runAnalysisColumns'
 import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
 import { easyPaceAsCeiling, splitPaceQualifier } from '@/lib/plan/easyPaceCeiling'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
@@ -65,18 +65,18 @@ import { resolveHrSave, hrGuardableAge } from '@/lib/plan/hrSaveResolution'
 import { isLongRun, coachingSessionType } from '@/lib/plan/sessionRole'
 import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS, phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import { planArcSeries } from '@/lib/plan/weekVolume'
-import { daysDueByEndOfYesterday } from '@/lib/coaching/dayBoundary'
+import { daysDueByEndOfYesterday } from '@/lib/analysis/dayBoundary'
 import { SESSION_COLORS, SESSION_LABELS, getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { resolveTier, resolveTrialWindow, TRIAL_STARTS_AT_FIRST_READ, type TierReason } from '@/lib/trial'
 import { shouldReconcile } from '@/lib/subscriptions/shouldReconcile'
 import { RedeemCodeLink } from '@/components/shared/RedeemCodeLink'
 import type { AfterSheet } from '@/lib/subscriptions/redeemCode'
-import { getCoachingFlag, type CoachingFlag } from '@/lib/coaching/coachingFlag'
-import { computeAerobicPace } from '@/lib/coaching/aerobicPace'
+import { getCoachingFlag, type CoachingFlag } from '@/lib/analysis/coachingFlag'
+import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
 import { ZONE_DRIFT_ABOVE_CEILING_PCT, LOAD_RATIO, LOAD_PICTURE_MIN_PRIOR_WEEKS, BEHIND_VERDICT_MIN_SESSIONS, TREND_SERIES, COACH_EASY_SHARE_MIN_RUNS } from '@/lib/coaching/constants'
-import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/coaching/zoneVerdict'
+import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
 import { driftContextFor } from '@/lib/coaching/loadCalc'
-import { compareLoad } from '@/lib/coaching/loadComparison'
+import { compareLoad } from '@/lib/analysis/loadComparison'
 import { BRAND, PRICING } from '@/lib/brand'
 import { profileInitials } from '@/lib/profileInitials'
 import { sessionNotesAreAiAuthored } from '@/lib/plan/notesProvenance'
@@ -106,8 +106,8 @@ import { attributionAnswered, currentUserId, type UpgradeSource } from '@/lib/an
 import { useTrackOnce } from '@/components/shared/useTrackOnce'
 import { useNavRecede } from '@/components/shared/useNavRecede'
 import { useSheetFootActive, useSheetFootNav, registerNavNode } from '@/lib/ui/sheetFoot'
-import { getCompletionCopy } from '@/lib/coaching/completionCopy'
-import { classifyHrPending } from '@/lib/coaching/hrPending'
+import { getCompletionCopy } from '@/lib/ui/completionCopy'
+import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { useWidgetSync } from '@/lib/widget/useWidgetSync'
 import { SKIP_REASONS, isFatigueTag } from '@/lib/coaching/completionVocab'
 import FatigueChips from '@/components/shared/FatigueChips'
@@ -125,7 +125,7 @@ import CoachByline from '@/components/shared/CoachByline'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import PreRunBandCard from '@/components/shared/PreRunBandCard'
 import { loadRatioContext } from '@/lib/ui/loadRatioContext'
-import { computeLoadPicture, LOAD_PICTURE_LOOKBACK_DAYS, type LoadPicture } from '@/lib/coaching/loadPicture'
+import { computeLoadPicture, LOAD_PICTURE_LOOKBACK_DAYS, type LoadPicture } from '@/lib/analysis/loadPicture'
 import LoadHistory from '@/components/shared/LoadHistory'
 import LoadShape from '@/components/shared/LoadShape'
 import { RaceTimesCard } from '@/components/shared/RaceTimesCard'
@@ -138,26 +138,26 @@ import RaceResultSheet, { type ReshapeProposal } from '@/components/training/Rac
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import NextGoalCard from '@/components/training/NextGoalCard'
 import { isReengagementWeek } from '@/lib/plan/maintenance'
-import { nextGoalOptions, achievementLine, parseTimeToSeconds, type FinishedRace, type NextGoalOption } from '@/lib/coaching/goalSequencing'
+import { nextGoalOptions, achievementLine, parseTimeToSeconds, type FinishedRace, type NextGoalOption } from '@/lib/analysis/goalSequencing'
 import { composeSession } from '@/lib/plan/sessionComposer'
 import { formatDistance, formatDuration, sumRoundedDistance, resolveSessionMetric, daysUntilRaceSigned, formatRaceCountdown } from '@/lib/format'
 import { backfillAndLoadSessionMetricOverrides, setSessionMetricOverride, clearSessionMetricOverride } from '@/lib/sessionMetricOverrides'
 import { didSessionHitZone, sessionHRBand, zoneForSessionType, zonesFromZoneString, hrBandForZoneString, zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
-import { zoneDiscipline, zoneTimeSplit, weightOf, weekZoneSplitRows, weeklyEasyShares, easyShare } from '@/lib/coaching/weeklyZoneAggregate'
+import { zoneDiscipline, zoneTimeSplit, weightOf, weekZoneSplitRows, weeklyEasyShares, easyShare } from '@/lib/analysis/weeklyZoneAggregate'
 // §12 Am. 5 — the same two the sibling consumers of `recentActivity` already apply.
 import { dedupeRuns, isRun } from '@/lib/coaching/weeklyActualLoad'
 import { EasyShareHeader, EasyShareBars, EASY_SHARE_BARS } from '@/components/shared/EasyShare'
 import EffortRecord from '@/components/shared/EffortRecord'
 import FreeRunReadCard from '@/components/shared/FreeRunRead'
-import { freeRunRead } from '@/lib/coaching/freeRunRead'
-import type { RunEffortRow } from '@/lib/coaching/runEffort'
+import { freeRunRead } from '@/lib/analysis/freeRunRead'
+import type { RunEffortRow } from '@/lib/analysis/runEffort'
 
-import { effortRecord, plannedTypeByActivity, type EffortRun } from '@/lib/coaching/runEffort'
+import { effortRecord, plannedTypeByActivity, type EffortRun } from '@/lib/analysis/runEffort'
 import { kitReceipts, type KitReceipt } from '@/lib/ui/kitReceipts'
-import { easiestWeekSpan, easyCostSentence } from '@/lib/coaching/moments'
-import { coachReadAction } from '@/lib/coaching/coachRead'
-import { trendSentence } from '@/lib/coaching/trendSentence'
-import { getSessionVoiceLine } from '@/lib/coaching/voiceLines'
+import { easiestWeekSpan, easyCostSentence } from '@/lib/analysis/moments'
+import { coachReadAction } from '@/lib/analysis/coachRead'
+import { trendSentence } from '@/lib/analysis/trendSentence'
+import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
 import { renderGuidance, guidanceContextFromSession, renderPlanProse, planProseContext } from '@/lib/plan/renderGuidance'
 import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import dynamic from 'next/dynamic'
@@ -170,7 +170,7 @@ const UpgradeScreen = dynamic(() => import('./UpgradeScreen'), { ssr: false })
 const BenchmarkUpdateScreen = dynamic(() => import('./BenchmarkUpdateScreen'), { ssr: false })
 const FounderNoteScreen = dynamic(() => import('./FounderNoteScreen'), { ssr: false })
 import { RecalibrationReadyTile, BenchmarkAbsentTile, RecalibrationEntryScreen } from './RecalibrationTile'
-import { nextRecalibrationDue, benchmarkAbsentWeeks } from '@/lib/coaching/recalibrationPrompt'
+import { nextRecalibrationDue, benchmarkAbsentWeeks } from '@/lib/analysis/recalibrationPrompt'
 import BackButton from '@/components/shared/BackButton'
 import PinnedBackHeader from '@/components/shared/PinnedBackHeader'
 import HrCalibrationSheet from '@/components/shared/HrCalibrationSheet'
@@ -200,8 +200,8 @@ import { DAY_OFFSETS, DOW_FULL, DOW_LETTER, DOW_ORDER, PUSH_OFF_KEY, ZONE_DEFS, 
 import type { PostRunData, SessionEntry } from '@/components/dashboard/dashboardHelpers'
 import IconMe from '@/components/dashboard/IconMe'
 import AppleHealthConnectionRow from '@/components/dashboard/AppleHealthConnectionRow'
-import { fetchRunAnalysis } from '@/lib/coaching/fetchRunAnalysis'
-import { computeZoneDriftPattern, zoneDriftLine, driftRowsFromActivities } from '@/lib/coaching/zoneDrift'
+import { fetchRunAnalysis } from '@/lib/analysis/fetchRunAnalysis'
+import { computeZoneDriftPattern, zoneDriftLine, driftRowsFromActivities } from '@/lib/analysis/zoneDrift'
 import CoachTeaser from '@/components/dashboard/CoachTeaser'
 import OrientationScreen from '@/components/dashboard/OrientationScreen'
 import HRZonesSection from '@/components/dashboard/HRZonesSection'
@@ -3454,7 +3454,7 @@ export default function DashboardClient() {
 
               // ANALYSIS-SUPERSEDE-PATTERN-01 (Coaching Board, 2026-10-07) — the
               // detector now READS ACROSS A RACE BOUNDARY, and its logic lives in
-              // `lib/coaching/zoneDrift.ts` so the board's two binding conditions
+              // `lib/analysis/zoneDrift.ts` so the board's two binding conditions
               // can actually be tested.
               //
               // 🔴 WHAT THIS REPLACED, AND WHY LIFTING THE FILTER ALONE WOULD HAVE
@@ -4719,7 +4719,7 @@ function ScreenGuide({ screen, onDismiss }: { screen: Screen; onDismiss: () => v
 // ── Dot / accent colours — resolved via lib/session-types.ts ─────────────
 
 // ── COMPLETION COPY ───────────────────────────────────────────────────────
-// Extracted to lib/coaching/completionCopy.ts so the share-image OG route
+// Extracted to lib/ui/completionCopy.ts so the share-image OG route
 // (SAVE-IMG-01) can render the same lines server-side.
 
 // ── Zonna REFLECT RESPONSE ────────────────────────────────────────────────
@@ -4728,11 +4728,11 @@ function ScreenGuide({ screen, onDismiss }: { screen: Screen; onDismiss: () => v
 
 
 
-// Session voice lines live in lib/coaching/voiceLines.ts (HOOK-01).
+// Session voice lines live in lib/ui/voiceLines.ts (HOOK-01).
 // Same job as Today's hero ("10km, slowly.") — Zonna voice in the moment.
 
 // ── COACHING FLAG ─────────────────────────────────────────────────────────
-// getCoachingFlag imported from lib/coaching/coachingFlag.ts
+// getCoachingFlag imported from lib/analysis/coachingFlag.ts
 
 // ── SESSION POPUP ─────────────────────────────────────────────────────────
 
@@ -4812,7 +4812,7 @@ function karvonenZone(
 
 
 
-// computeAerobicPace imported from lib/coaching/aerobicPace.ts
+// computeAerobicPace imported from lib/analysis/aerobicPace.ts
 
 // ── REST DAY CARD ─────────────────────────────────────────────────────────
 
@@ -6563,7 +6563,7 @@ function CoachScreen({ plan, currentWeek, runs, loadPicture = null, easyShareWee
             number and a delta chip, `baselineSeconds` arrived in the payload
             and was drawn by nothing, and `meta.target_time` was never read by
             the route at all. The founder found it by looking at the live screen.
-            Built for real 2026-09-12 — `lib/coaching/raceProgressArc.ts`
+            Built for real 2026-09-12 — `lib/analysis/raceProgressArc.ts`
             (pure, unit-tested), `components/shared/RaceProgressArcRow.tsx`
             (renderable without auth at `/coach-preview`, which is the whole
             reason the gap survived review: nobody could SEE it).

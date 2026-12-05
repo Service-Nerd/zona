@@ -13,7 +13,7 @@ R23 shipped a hybrid generator (rule engine + AI enricher, ADR-006). A coaching 
 
 1. **Magic numbers everywhere.** Phase boundaries, taper depth, recovery cadence, long-run fractions, and quality-session frequency are written inline as numeric literals in `lib/plan/ruleEngine.ts`. There is no single place to read or change them. A coaching change requires a code search across the file.
 2. **Coaching principles are implicit.** The rationale behind each numeric ("polarised training", "10% rule", "specificity in peak") lives in `docs/canonical/coaching-rules.md`, but the rules and the code drift. There is no machine-readable link between principle and parameter.
-3. **HR zones are computed in one branchy function with no name for each zone.** `qualityHR` covers what most coaches call Z3–Z4; `intervalsHR` covers Z4–Z5. Two consumers (`lib/coaching/aerobicPace.ts`, `lib/coaching/coachingFlag.ts`) hold their own copies of the boundary percentages.
+3. **HR zones are computed in one branchy function with no name for each zone.** `qualityHR` covers what most coaches call Z3–Z4; `intervalsHR` covers Z4–Z5. Two consumers (`lib/analysis/aerobicPace.ts`, `lib/analysis/coachingFlag.ts`) hold their own copies of the boundary percentages.
 4. **No room to add a paid "zone method selector".** Today's calculator branches on RHR-presence. A future feature that lets a paid user pick Karvonen / %MaxHR / Daniels / Coggan / Friel would have to refactor the calculator anyway.
 
 We need every numeric to live in one configuration file, every coaching principle to point at the constant it controls, and every zone consumer to read from the same source.
@@ -58,7 +58,7 @@ lib/plan/
 ### Authoring rules
 
 - Every value in the config has a corresponding principle in `docs/canonical/CoachingPrinciples.md` with rationale.
-- Every consumer of any value must read from `GENERATION_CONFIG`, not hold its own copy. `lib/coaching/aerobicPace.ts` and `lib/coaching/coachingFlag.ts` are migrated in Phase 2.
+- Every consumer of any value must read from `GENERATION_CONFIG`, not hold its own copy. `lib/analysis/aerobicPace.ts` and `lib/analysis/coachingFlag.ts` are migrated in Phase 2.
 - Adding a new coaching numeric is a two-step change: (a) add to `GENERATION_CONFIG` with a JSDoc explaining intent and the principle it implements, and (b) reference it from `CoachingPrinciples.md`.
 
 ### Forward compatibility

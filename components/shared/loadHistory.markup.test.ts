@@ -4,7 +4,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import LoadHistory from './LoadHistory'
-import { LOAD_HISTORY_WEEKS } from '@/lib/coaching/loadPicture'
+import { LOAD_HISTORY_WEEKS } from '@/lib/analysis/loadPicture'
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el)
 const w = (km: number, plannedEasy = false) => ({ km, plannedEasy })

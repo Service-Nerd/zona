@@ -11,9 +11,9 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import FreeRunReadCard from './FreeRunRead'
-import { freeRunRead } from '@/lib/coaching/freeRunRead'
+import { freeRunRead } from '@/lib/analysis/freeRunRead'
 import { BRAND } from '@/lib/brand'
-import type { RunEffortRow } from '@/lib/coaching/runEffort'
+import type { RunEffortRow } from '@/lib/analysis/runEffort'
 
 const row = (z1: number, z2: number, z3: number, z45: number): RunEffortRow =>
   ({ hr_pct_z1: z1, hr_pct_z2: z2, hr_pct_z3: z3, hr_pct_z4_5: z45 })

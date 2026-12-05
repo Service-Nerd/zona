@@ -96,7 +96,7 @@ const RESERVED: ReadonlyArray<{ field: string; reservedFor: string }> = [
 // and passes **8/8 green** with the old one. That is `run_walk_strategy`, which shipped invisible
 // for three days while its invariant stayed green, in its new home.
 const ENGINE_GLOBS = "git ls-files 'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts' " +
-  "'lib/engine/*.ts' 'lib/engine/**/*.ts'"
+  "'lib/engine/*.ts' 'lib/engine/**/*.ts' 'lib/analysis/*.ts' 'lib/analysis/**/*.ts'" // + lib/analysis, ADR027-B7-ANALYSIS-OUT
 
 const engineWriters = (field: string): string[] => {
   const files = execSync(ENGINE_GLOBS, { encoding: 'utf8' }).trim().split('\n')

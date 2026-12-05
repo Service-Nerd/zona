@@ -270,7 +270,7 @@ rest_s, per_side, superset? }] }] }] }], notes[5 enum], start_date, injury_tags 
 coach_intro, confidence_*, difficulty_*, goal_pace_*, notes, recalibration_weeks, time_compressed.
 
 **Push / reports**: `push/send-daily` → `getSessionsForDate` + `voiceLines` (`key_session`); `weekly-report` →
-`lib/coaching/weeklyReport.ts`, `weekVolume`; `send-weekly-report` → `autoAnalyse`.
+`lib/analysis/weeklyReport.ts`, `weekVolume`; `send-weekly-report` → `autoAnalyse`.
 
 **Website plan pages**: `app/plans/page.tsx`, `app/plans/[slug]/page.tsx`, `app/page.tsx`, `charity-runners`,
 `sitemap.ts` → `lib/marketing/marketingPlan.ts → generateMarketingPlan` (calls **`runEngine`** at build/render,

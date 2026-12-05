@@ -32,13 +32,13 @@ stored `hr_bpm_histogram`.
 | `run_analysis.hr_below_floor_pct` | ⚠️ **added 2026-10-08.** Previously left untouched, so a recalibrated row carried two figures from the new rule and one from the old |
 
 ⛔ **It does NOT touch `strava_activities.hr_in_zone_pct` / `hr_above_ceiling_pct`.** Those
-are Z2-anchored by definition and `lib/coaching/limiter.ts` reads them as an overload signal
+are Z2-anchored by definition and `lib/analysis/limiter.ts` reads them as an overload signal
 (`PACING_HOT_PCT_THRESHOLD`). Re-anchoring them per session type would make a
 correctly-executed tempo read as *"ran hot"* — Willy's binding condition on §123.
 
 ## The band logic is NOT this route's
 
-**§123.** The split comes from `lib/coaching/prescribedZoneFigures.ts`, the single owner,
+**§123.** The split comes from `lib/analysis/prescribedZoneFigures.ts`, the single owner,
 and the **whole session** is passed to it — not just `session.type`.
 
 > 🔴 **THIS ROUTE CARRIED A RE-IMPLEMENTATION UNTIL 2026-10-08, AND SAID SO IN ITS OWN

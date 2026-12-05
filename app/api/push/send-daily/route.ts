@@ -7,7 +7,7 @@ import { sendApnsPush } from '@/lib/apnpush'
 import { getUserTier } from '@/lib/trial'
 import { getSessionsForDate, isDateBeforePlan, isPlanComplete, parseLocalDate, readPlanJson } from '@/lib/plan'
 import { resolveEffectiveDay, DAY_KEYS, type DayKey, type SessionOverride, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
-import { buildDailyPushTitle, buildDailyPushBody, keySessionLabel, type NextKeySession } from '@/lib/coaching/voiceLines'
+import { buildDailyPushTitle, buildDailyPushBody, keySessionLabel, type NextKeySession } from '@/lib/ui/voiceLines'
 import { pushSessionFor, strengthSessionOn } from '@/lib/strength-bridge/serverDay'
 import { recordNotification } from '@/lib/notifications'
 import { normalizeDisplayPrefs } from '@/lib/userPrefs'
@@ -44,7 +44,7 @@ const FULL_DAY_NAMES: Record<DayKey, string> = {
   mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday',
   fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
 }
-// Demanding sessions an easy/recovery day exists to protect: `keySessionLabel` (lib/coaching/voiceLines.ts).
+// Demanding sessions an easy/recovery day exists to protect: `keySessionLabel` (lib/ui/voiceLines.ts).
 
 // The next key session later in THIS training week — gives the morning push a
 // "why" on easy/recovery days ("Easy 45m today. Intervals Thursday."). "This

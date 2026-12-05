@@ -4,7 +4,7 @@
  *
  * ⚠️ IT LIVES HERE AND NOT BESIDE THE CLASSIFIER, and the reason is a boundary rather
  * than a filing preference. `ADR027-B7-PURITY-PAID` (2026-12-01) paid down
- * `enginePurityBaseline.json`: `lib/coaching/reframeTier.ts` was one of five engine-directory
+ * `enginePurityBaseline.json`: `lib/analysis/reframeTier.ts` was one of five engine-directory
  * modules that reach a Supabase client, and the engine is about to become a package
  * (`packages/engine`, ADR-027 B7 step 3). **An engine that fetches has no inputs** — it takes a
  * plan and a tier parameter and returns a plan (ADR-003, CLAUDE.md § *Auth at the Route
@@ -28,7 +28,7 @@ import {
   classifyReframeTier,
   type ReframeTierCounts,
   type ReframeTierResult,
-} from '@/lib/coaching/reframeTier'
+} from '@/lib/analysis/reframeTier'
 
 /**
  * Counts the evidence this runner has, and asks `classifyReframeTier` which tier it buys.

@@ -84,7 +84,7 @@ replacement the engine never performs, which is the original defect wearing an h
 
 ## The semantic colour pair — moss = held the zone, amber = cooked it (P-01)
 
-**SLT-approved 2026-09-20, resolution A.** Owner: `lib/coaching/zoneVerdict.ts`.
+**SLT-approved 2026-09-20, resolution A.** Owner: `lib/analysis/zoneVerdict.ts`.
 
 | Verdict | Token | Means |
 |---|---|---|
@@ -4569,7 +4569,7 @@ The form-control migration (2026-05-30) moved Login, Benchmark, and the Me-scree
 |---|---|
 | **Band** | `LOAD_RATIO.under … LOAD_RATIO.watch` — **the same constants the coaching layer flags on.** A band drawn at numbers the engine does not use is a picture of nothing |
 | **Marker** | Coloured by `loadRatioContext` (`lib/ui/loadRatioContext.ts`), the single owner of the verdict: `color` for the words, `markerColor` for this mark, so they agree in meaning while 6t-g keeps hue on marks and ink on words. **Amber above the normal, never red** (LOAD-VERDICT-RED-01). **Under normal is not a warning by default** (LOAD-SOURCE-TOTAL-01): moss *"lighter, as planned"* in a planned lighter week, neutral (`--ink-2` words, `--mute` mark) for one unplanned week, amber only after `LOAD_PICTURE_LOW_WEEKS_TO_NAME` unplanned weeks in a row |
-| **Source** | `computeLoadPicture` (`lib/coaching/loadPicture.ts`): every run in the activity log over rolling 7-day windows, **not** the weekly report's linked-only trim ratio (§129). No verdict below `LOAD_PICTURE_MIN_PRIOR_WEEKS` of 4 prior weeks with running |
+| **Source** | `computeLoadPicture` (`lib/analysis/loadPicture.ts`): every run in the activity log over rolling 7-day windows, **not** the weekly report's linked-only trim ratio (§129). No verdict below `LOAD_PICTURE_MIN_PRIOR_WEEKS` of 4 prior weeks with running |
 | **No ratio** | **No marker.** An empty track reads as "nothing measured yet"; a marker parked at 1.0 would read as "you are exactly normal", which is a claim we cannot make from no data |
 | **Domain** | 0.5–1.7, clamped. A presentation choice, not a coaching threshold — it exists so the band sits centrally and an extreme week lands on the track rather than off the end |
 
@@ -4658,7 +4658,7 @@ picked **option A (date order)** over B (grouped by kind) from `docs/decisions/c
 | **Dense** | At most `EFFORT_RECORD_MAX_COLUMNS` (32) most recent runs, eyebrow *"last 32 runs"*: a column never narrower than its dot (`COACH-SIGNOFF-01`, Design Board 2026-10-31) |
 | **Order** | Coach: read + rings · this week · **every run, by zone** · easy run trend · race times |
 
-Held by `components/shared/effortRecord.markup.test.ts` and `lib/coaching/runEffort.test.ts`. Falsified: a dot on split and
+Held by `components/shared/effortRecord.markup.test.ts` and `lib/analysis/runEffort.test.ts`. Falsified: a dot on split and
 planned runs, and counting split runs, each turn the count arm red.
 
 ### ✅ What Kit caught — the runner's own receipts (`COACH-KIT-CAUGHT-01`, boards 2026-10-31, built)
@@ -4706,7 +4706,7 @@ card's last line (the numbers above are the proof).
 |---|---|
 | **Colour** | The sentence is ink (6t-g: a hue is never small text). The dot is the only moss |
 | **Motion** | None. No AIMark (rule-based copy, never model output) |
-| **Earned, not given** | The caller decides from `lib/coaching/moments.ts`; an ordinary week draws nothing, never a placeholder |
+| **Earned, not given** | The caller decides from `lib/analysis/moments.ts`; an ordinary week draws nothing, never a placeholder |
 | **Never** | A badge, a streak, a longest-run or pace record, an emphasised bar |
 
 ### ✅ The history row (`RUNKED-LOAD-VIEW-01`, Design Board 2026-10-30, built 2026-10-30)
@@ -5613,7 +5613,7 @@ Reference: `components/shared/RefusalView.tsx` · fixture `/refusal-preview` (fi
 The brand thesis as a sentence: *"3 of 4 runs held the zone. One drifted."* Count, never a
 percentage. A 3px left rail carries P-01's semantic pair (moss held / amber drifted) and the card
 stays `--card`; **accent, never a coloured fill.** The free-tier state follows the locked treatment
-in pattern 11. All copy belongs to `lib/coaching/zoneWeekStatement.ts`, never the component.
+in pattern 11. All copy belongs to `lib/analysis/zoneWeekStatement.ts`, never the component.
 Reference: `components/shared/ZoneWeekBlock.tsx` · fixture `/zone-block-preview` (eight states).
 
 #### 37c. `MePlanCard` — what you have, then what you lack
@@ -6581,7 +6581,7 @@ framing.** It describes what is **looked at**. It may not promise what is **caug
 `DETECTED_TRIGGER_TYPES` holds eight signals and **seven have never fired in production**.
 Nor may it merchandise — the SLT killed *"a settings screen that merchandises"* unanimously
 (Me is the lowest-frequency surface, so the worst place for a conversion moment). No tier
-language, no CTA. Enforced by `lib/coaching/watchedSignals.test.ts`.
+language, no CTA. Enforced by `lib/analysis/watchedSignals.test.ts`.
 
 ---
 
@@ -6929,8 +6929,8 @@ link do not render — a runner in onboarding has full access. Data comes from `
 `lib/marketing/demoSurfaces.ts`, **by reference**, so the app and the website describe the same
 runner on the same day (standing rule: *marketing stills must be the REAL components*).
 
-**Owner:** `lib/coaching/freeRunRead.ts`. **Call sites:** `PostRunScreen`, `OrientationScreen`,
-`/post-run-preview`. **Checks:** `lib/coaching/freeRunRead.test.ts` (13 arms) ·
+**Owner:** `lib/analysis/freeRunRead.ts`. **Call sites:** `PostRunScreen`, `OrientationScreen`,
+`/post-run-preview`. **Checks:** `lib/analysis/freeRunRead.test.ts` (13 arms) ·
 `components/shared/freeRunRead.markup.test.ts` (23 arms); 12 mutations red across both.
 ⚠️ **Not seen on a device.** Rendered and measured at 375px in `/post-run-preview`.
 

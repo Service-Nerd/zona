@@ -64,7 +64,7 @@ import Button from '@/components/ui/Button'
 import Switch from '@/components/ui/Switch'
 import AdjustmentDiff from '@/components/shared/AdjustmentDiff'
 import { BRAND } from '@/lib/brand'
-import { watchedSignalsByHorizon } from '@/lib/coaching/watchedSignals'
+import { watchedSignalsByHorizon } from '@/lib/analysis/watchedSignals'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 export default function PlanAdjustmentsScreen({

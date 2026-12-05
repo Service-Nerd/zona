@@ -122,8 +122,8 @@ Displayed pace comes from the user's actual Strava runs filtered to their person
 The Z2 ceiling is computed at plan creation time as the upper bound of the Z2 range (Karvonen 70% HRR, or % MaxHR 80%) and stored on the plan meta. It is referenced by:
 
 - The session card's "stay under" line for easy runs.
-- `lib/coaching/aerobicPace.ts` for the Strava run filter.
-- `lib/coaching/coachingFlag.ts` for per-session zone discipline scoring.
+- `lib/analysis/aerobicPace.ts` for the Strava run filter.
+- `lib/analysis/coachingFlag.ts` for per-session zone discipline scoring.
 - The Me screen's editable zone setting.
 
 A user can override this value in the Me screen. The override is stored in `user_settings` and read in preference to the plan's stored ceiling.

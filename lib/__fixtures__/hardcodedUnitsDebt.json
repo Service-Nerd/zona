@@ -6,7 +6,7 @@
  "count": 54,
  "entries": [
   {
-   "file": "lib/coaching/limiter.ts",
+   "file": "lib/analysis/limiter.ts",
    "code": "reasoning:  `long run cut ${formatDistance(shortfall, inputs.units, { exact: true }) ?? `${shortfall.toFixed(1)}km`} short with RPE ${inputs.rpe}: fueling or pacing in the back half`,"
   },
   {

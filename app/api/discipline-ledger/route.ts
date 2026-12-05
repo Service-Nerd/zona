@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
-import { computeLedger } from '@/lib/coaching/disciplineLedger'
+import { computeLedger } from '@/lib/analysis/disciplineLedger'
 import type { Plan } from '@/types/plan'
 
 // GET /api/discipline-ledger

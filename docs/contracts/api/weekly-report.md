@@ -149,7 +149,7 @@ This route no longer calls Anthropic directly. It goes through
 sessions already due and sessions remaining — now comes from `calendarDaysBetween`
 (`lib/dates.ts`), not a millisecond quotient. Across a spring-forward two local midnights are 23
 hours apart, so on that one Sunday the index read 5 and the report silently described the week as
-one day earlier than it was. Same computation as `lib/coaching/dayBoundary.ts` (§65); the
+one day earlier than it was. Same computation as `lib/analysis/dayBoundary.ts` (§65); the
 duplication predates this change and is not resolved by it. **Request and response shapes are
 unchanged.**
 

@@ -97,3 +97,5 @@ it is the one that keeps all four pills on a single line at 375pt.
 ⚠️ **The caller owns the side effects, never the control.** `onChange` emits the tag (or `null`);
 `saveReflect` and the reflect response stay here. Contract:
 `docs/contracts/components/fatigue-chips.md`.
+
+> 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.

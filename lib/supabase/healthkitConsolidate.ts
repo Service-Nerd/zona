@@ -17,7 +17,7 @@
 // type stay consistent.
 
 import type { HRStreamSummary } from '@/lib/strava'
-import { decideLateArrival, hrArrivalStamp } from '@/lib/coaching/lateArrivalGate'
+import { decideLateArrival, hrArrivalStamp } from '@/lib/analysis/lateArrivalGate'
 
 interface MatchableStravaActivity {
   id:           number

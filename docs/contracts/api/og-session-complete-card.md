@@ -30,7 +30,7 @@
 | Zone % (State A) | `run_analysis.hr_in_zone_pct` for the same slot; rounded to integer |
 | RPE / fatigue chip | `session_completions.{rpe, fatigue_tag}` |
 | **Zone Trace** (SESSION-SCREENS-WOW-01, 2026-10-21) | `session_completions.apple_health_uuid` → `strava_activities.raw_payload->hrSamples` (that one key, never the column) for the same user; band from the session's prescribed `zone` and `user_settings.{resting_hr, max_hr}`; sentence and share from `lib/ui/zoneTrace.ts → buildRunTrace`, with `run_analysis.hr_above_ceiling_pct` deciding when present (§12 Am.3) |
-| Completion copy | `lib/coaching/completionCopy.ts → getCompletionCopy(sessionType)` — shared with the in-app card |
+| Completion copy | `lib/ui/completionCopy.ts → getCompletionCopy(sessionType)` — shared with the in-app card |
 | Voice anchor stamp | `BRAND.voiceAnchor` |
 | Brand statement (conditional) | `BRAND.brandStatement`, rendered only when `computeLedger().advancedThisWeek === true` (mirrors DOCTRINE-01's in-app conditional) |
 | Wordmark | `BRAND.name`, double-letter moss via `splitOnDoubleLetter` from `lib/brand-og.ts` |

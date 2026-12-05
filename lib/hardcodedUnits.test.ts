@@ -221,7 +221,9 @@ function scan(): Array<{ file: string; line: number; code: string }> {
     "git ls-files 'app/*.ts' 'app/*.tsx' 'app/**/*.ts' 'app/**/*.tsx' " +
       "'components/*.ts' 'components/*.tsx' 'components/**/*.ts' 'components/**/*.tsx' " +
       "'lib/plan/*.ts' 'lib/plan/**/*.ts' 'lib/coaching/*.ts' 'lib/coaching/**/*.ts' " +
-      "'lib/engine/*.ts' 'lib/engine/**/*.ts' 'lib/ui/*.ts' 'lib/ui/**/*.ts'",
+      "'lib/engine/*.ts' 'lib/engine/**/*.ts' 'lib/ui/*.ts' 'lib/ui/**/*.ts' " +
+      // ADR027-B7-ANALYSIS-OUT (2026-12-05): the post-run read modules left lib/coaching for lib/analysis.
+      "'lib/analysis/*.ts' 'lib/analysis/**/*.ts'",
     { encoding: 'utf8', cwd: process.cwd() },
   )
     .trim()

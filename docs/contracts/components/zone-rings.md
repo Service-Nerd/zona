@@ -52,7 +52,7 @@ required. That is what makes the union discriminate without a caller having to w
 2. 🔴 **THE CENTRE DOT IS BRAND-CONSTANT AND NEVER DATA-DRIVEN.** `--moss`, always. The four rings
    map outer→inner as Z1 `--s-recov`, Z2 `--s-easy`, Z3 `--s-quality`, Z4-5 `--s-inter`.
 3. 🔴 **THE SHAPE IS OWNED BY THE AGGREGATE, NOT BY THIS RENDERER.** `ZoneSlice` is imported from
-   `lib/coaching/weeklyZoneAggregate` and re-exported; this component never computes a percentage.
+   `lib/analysis/weeklyZoneAggregate` and re-exported; this component never computes a percentage.
    The source is `hr_pct_z1 / z2 / z3 / z4_5` from `run_analysis` across the week's completed
    runs, **load-km weighted — the same weighting as `RestraintCard`'s discipline score, so the two
    can never disagree about what dominated the week.**

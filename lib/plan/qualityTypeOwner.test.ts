@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isQualitySession, isHardEffort, isHardDay, isHardDayLabel, isQualityType, isHardEffortType } from './sessionRole'
 import { hasBackToBackHardDays } from '@/lib/coaching/planAdjustment'
 import { computePostRaceReshape } from '@/lib/coaching/postRaceReshape'
-import { keySessionLabel } from '@/lib/coaching/voiceLines'
+import { keySessionLabel } from '@/lib/ui/voiceLines'
 import type { Plan, Week, Session, RaceResult } from '@/types/plan'
 
 const s = (type: string, extra: Record<string, unknown> = {}) => ({ type, label: type, distance_km: 10, ...extra }) as unknown as Session

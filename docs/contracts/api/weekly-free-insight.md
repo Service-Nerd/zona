@@ -39,7 +39,7 @@ One of four discriminated shapes (the `state` field is the discriminator):
 2. Compute the ISO-Monday week start in the user's local timezone (`user_settings.timezone`, defaults to UTC). Used as the cache key.
 3. Cache hit on `(user_id, week_start_date)` in `free_insights` → return the cached row as `state='insight'`. Re-renders never re-bill Haiku.
 4. Pull the last 7 days of `session_completions`. Filter to `status='complete' AND rpe IS NOT NULL`. If fewer than 2 rows → return `state='insufficient'`.
-5. Run the reframe risk gate (`lib/coaching/reframeRiskGate.ts → assessReframeRiskGate`) over the recent `coaching_flag` + `fatigue_tag` history. HR drift fields are passed as null (free tier has no HR stream). If the gate silences → return `state='risk_gated'` with the rule-engine message.
+5. Run the reframe risk gate (`lib/analysis/reframeRiskGate.ts → assessReframeRiskGate`) over the recent `coaching_flag` + `fatigue_tag` history. HR drift fields are passed as null (free tier has no HR stream). If the gate silences → return `state='risk_gated'` with the rule-engine message.
 6. Resolve each completion's planned session type + distance from the user's plan JSON. Best-effort — unresolved slots pass through with `sessionType='unknown'`.
 7. Call Anthropic Haiku (`ANTHROPIC_MODEL`) with the prompt from `lib/ai/prompts/freeInsight.ts`. Expect JSON `{headline, body}`.
 8. Parse, strip code fences, reject cheerleader vocabulary, upsert into `free_insights`, return `state='insight'`.

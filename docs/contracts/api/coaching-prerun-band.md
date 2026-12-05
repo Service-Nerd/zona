@@ -12,7 +12,7 @@ Tier: **PAID / trial**, via the `activity_intelligence` gate. `CoachingPrinciple
 (past-self comparison via cohort similarity) governs the cohort.
 
 **History reader:** `lib/supabase/fetchRunHistory.ts → fetchRunHistory()`; the cohort arithmetic is
-`lib/coaching/runHistory.ts → summariseCohort()`. Split by `ADR027-B7-PURITY-PAID` (2026-12-01) —
+`lib/analysis/runHistory.ts → summariseCohort()`. Split by `ADR027-B7-PURITY-PAID` (2026-12-01) —
 the engine takes inputs and returns a plan, so the Supabase read is the caller's.
 
 ## Request
@@ -102,7 +102,7 @@ coaching reason, not a labelling one. The label is downstream of the pool.
 
 🔑 **It cannot simply call `findSimilarRuns`** — that is §58's two-axis matcher, distance **and** HR,
 and pre-run has no HR. The repair is a role-and-distance matcher owned in
-`lib/coaching/runHistory.ts` beside it, with two entry points rather than a fourth inline copy.
+`lib/analysis/runHistory.ts` beside it, with two entry points rather than a fourth inline copy.
 
 🔻 **A fourth defect rides along and the remedy above does not fix it.** `sessionNoun`'s `'long'`
 branch is **unreachable for every engine-generated plan** — the generator models a long run as

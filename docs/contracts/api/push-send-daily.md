@@ -48,7 +48,7 @@ For each `push_subscriptions` row (grouped by `user_id` so multi-device users ar
    > occupant to the day the mover vacated, and refuses the move if that day is also taken. **Consequence for this
    > route: a displaced session is now pushed on its NEW day**, and a day that previously went silent after a
    > collision now sends. This route never ran the UI's guard, which is why the fix is in the resolver.
-8. Build the payload via `lib/coaching/voiceLines.ts → buildDailyPushTitle / buildDailyPushBody`:
+8. Build the payload via `lib/ui/voiceLines.ts → buildDailyPushTitle / buildDailyPushBody`:
    - `title` — e.g. `"Today: easy 45m."` Prefix comes from `BRAND.push.dailyTraining`.
    - `body` — voice line for the session type (from `getSessionVoiceLine`).
    - `tag` — `daily-push-<YYYY-MM-DD>` so platforms collapse duplicates.
@@ -59,7 +59,7 @@ For each `push_subscriptions` row (grouped by `user_id` so multi-device users ar
 ## Notes
 
 - **Strava-independent.** No run data is read on this path — source is the plan + session catalogue + voice lines.
-- **Voice lines** live in `lib/coaching/voiceLines.ts` (extracted from `DashboardClient.tsx` as part of HOOK-01).
+- **Voice lines** live in `lib/ui/voiceLines.ts` (extracted from `DashboardClient.tsx` as part of HOOK-01).
 - **Timezone capture** is automatic — `DashboardClient` writes `user_settings.timezone` from `Intl.DateTimeFormat().resolvedOptions().timeZone` on first load when the stored value is still the default `'UTC'`.
 - **Heartbeat suppression** depends on `POST /api/me/today-heartbeat`, which `DashboardClient` calls when the Today screen mounts.
 
@@ -91,7 +91,7 @@ of 94 Supabase warnings in a day. **A database error is now logged and the route
 
 ## Key session — QUALITY-TYPE-NO-OWNER-01 (2026-10-24)
 
-The morning push's "key session" comes from `keySessionLabel` (`lib/coaching/voiceLines.ts`), which asks `isHardDay`
+The morning push's "key session" comes from `keySessionLabel` (`lib/ui/voiceLines.ts`), which asks `isHardDay`
 (`lib/plan/sessionRole.ts`). **The long run now counts**: it is typed `easy` with `role: 'long_run'`, so the old local
 set's `'long'` never found it. Measured 2026-10-24: 348 future days across 28 of 36 live plans now name it. Request and
 response shapes are unchanged.

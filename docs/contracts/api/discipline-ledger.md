@@ -34,7 +34,7 @@ No body. No query params.
 
 ## Behaviour
 
-Lazy compute on every request — no cron, no cached table. Pure function `lib/coaching/disciplineLedger.ts → computeLedger` does the work; the route is just plumbing.
+Lazy compute on every request — no cron, no cached table. Pure function `lib/analysis/disciplineLedger.ts → computeLedger` does the work; the route is just plumbing.
 
 **Free criteria** (per ISO week):
 - ≥ 75% of planned non-rest sessions in that week have `session_completions.status='complete'`.
@@ -77,7 +77,7 @@ version asserted "present" and falsification showed re-adding `hasPaidAccess` ke
 ⚠️ **`ledger_view` carries `surface: 'me' | 'coach'`**, required with no default, and is
 fired from **one place** (inside `LedgerCard`). Two render sites firing one undifferentiated
 event would have destroyed the only signal `OPS-ARTIFACT-PLACEMENT-01` is waiting on.
-- Constants: `LEDGER_FREE_MIN_COMPLETION_PCT = 0.75`, `LEDGER_PAID_MIN_ZONE_DISCIPLINE_PCT = 75`. Exported from `lib/coaching/disciplineLedger.ts` — tune-by-edit, validated by `disciplineLedger.test.ts`.
+- Constants: `LEDGER_FREE_MIN_COMPLETION_PCT = 0.75`, `LEDGER_PAID_MIN_ZONE_DISCIPLINE_PCT = 75`. Exported from `lib/analysis/disciplineLedger.ts` — tune-by-edit, validated by `disciplineLedger.test.ts`.
 
 ## Data scoping — PLAN-WEEK-COLLISION-01 (2026-09-18)
 

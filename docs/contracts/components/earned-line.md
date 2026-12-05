@@ -12,7 +12,7 @@ and Coaching Board §131 · **Item:** `COACH-SEEN-MOMENTS-01`
 
 ```typescript
 type EarnedLineProps = {
-  text: string   // the earned sentence, built by lib/coaching/moments.ts; the caller renders this only in the week it is earned
+  text: string   // the earned sentence, built by lib/analysis/moments.ts; the caller renders this only in the week it is earned
 }
 ```
 

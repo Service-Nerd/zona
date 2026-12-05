@@ -5,7 +5,7 @@ import { resolveSiteUrl, hasExplicitSiteUrl } from '@/lib/marketing/siteMeta'
  * DOES NOT OWN ONE.
  *
  * 🎯 WHY THIS FILE EXISTS. This function spent its life inside
- * `lib/coaching/autoAnalyse.ts`, which put it inside ADR-027's engine boundary
+ * `lib/analysis/autoAnalyse.ts`, which put it inside ADR-027's engine boundary
  * (`ENGINE_DIRS` is `lib/plan`, `lib/coaching`, `lib/engine`). Two API routes imported
  * NOTHING ELSE from the engine — `push/send-weekly-report` and `strava/link-activity`
  * each took this one symbol — so on every count of the engine's consumer surface they

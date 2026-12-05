@@ -18,7 +18,7 @@ import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { PINNED_PLAN_START } from '@/lib/plan/__fixtures__/pinnedPlanStart'
 import { zoneForSessionType } from './zoneRules'
-import { prescribedZonesFor, prescribedZoneFigures, type ZoneKey } from './prescribedZoneFigures'
+import { prescribedZonesFor, prescribedZoneFigures, type ZoneKey } from '@/lib/analysis/prescribedZoneFigures'
 import type { GeneratorInput, Session } from '@/types/plan'
 
 const input = (o: Partial<GeneratorInput> = {}): GeneratorInput => ({

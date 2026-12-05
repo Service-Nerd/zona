@@ -3,8 +3,8 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { RUN_EVENTS, TRIGGER_EVALUATION_EVENTS, RUN_UNMATCHED_REASON_KEYS, type RunEventName } from './events'
 import { RUN_UNMATCHED_REASONS } from './runOutcome'
-import { RUN_UNMATCHED_REASONS as REEXPORTED } from '@/lib/coaching/autoAnalyse'
-import { MIN_AUTO_LINK_CONFIDENCE } from '@/lib/coaching/sessionMatch'
+import { RUN_UNMATCHED_REASONS as REEXPORTED } from '@/lib/analysis/autoAnalyse'
+import { MIN_AUTO_LINK_CONFIDENCE } from '@/lib/analysis/sessionMatch'
 
 /**
  * ADR-027 B3 step 4a — the run event vocabulary and `docs/canonical/engine-truths.md`.

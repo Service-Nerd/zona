@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { manualMetricsFeedbackText } from './manualSessionFeedback'
+import { manualMetricsFeedbackText } from '@/lib/analysis/manualSessionFeedback'
 
 describe('manualMetricsFeedbackText (DS-06)', () => {
   // ── HR read leads when avg HR + a ceiling are present ──

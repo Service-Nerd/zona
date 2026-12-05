@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { RUN_ANALYSIS_CARD_FIELDS, RUN_ANALYSIS_CARD_COLUMNS } from './runAnalysisColumns'
-import { compareLoad } from './loadComparison'
+import { RUN_ANALYSIS_CARD_FIELDS, RUN_ANALYSIS_CARD_COLUMNS } from '@/lib/analysis/runAnalysisColumns'
+import { compareLoad } from '@/lib/analysis/loadComparison'
 import { TABLE_COLUMNS } from '@/lib/contracts/tableColumns'
 
 /**

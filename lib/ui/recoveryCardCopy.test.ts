@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeReadiness } from '@/lib/coaching/readinessBaseline'
+import { computeReadiness } from '@/lib/analysis/readinessBaseline'
 import { readingLine, runLine, strengthLine, overrideLabel, EASE_LABEL } from './recoveryCardCopy'
 import { generateStrengthPlan, CATALOGUE_BY_ID, PATTERN_REGION, type StrengthSession } from '@/packages/strength'
 

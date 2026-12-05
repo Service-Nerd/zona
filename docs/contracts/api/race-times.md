@@ -167,7 +167,7 @@ honest.
 1. `meta.vdot` — stamped at generation, **only when a benchmark was entered**.
    Measured 2026-09-12: **10 of 17 live plans have none.**
 2. Derived from the runner's earliest qualifying aerobic runs
-   (`lib/coaching/fitnessBaseline.ts`), when (1) is absent. §109 permits it:
+   (`lib/analysis/fitnessBaseline.ts`), when (1) is absent. §109 permits it:
    working out what fitness WAS, from runs actually done then, is remembering,
    not predicting. Labelled with its **month**, never "Plan start" — run data
    can begin long after the plan did.
@@ -182,7 +182,7 @@ they left it. **One measurement is one point.** Guarded by
 
 ## Consumer rules
 
-- The arc's SHAPE is decided by `lib/coaching/raceProgressArc.ts → buildRaceProgressArc()`, not by the consumer. It returns `null` without a `currentSeconds`, drops absent points, and clamps the goal gap at zero. Unit-tested there.
+- The arc's SHAPE is decided by `lib/analysis/raceProgressArc.ts → buildRaceProgressArc()`, not by the consumer. It returns `null` without a `currentSeconds`, drops absent points, and clamps the goal gap at zero. Unit-tested there.
 - All clock strings come from `lib/format.ts` (`formatClockTime`, **`formatClockTimeCoarse`**, `formatElapsedDelta`) per ADR-015. This route formats `formattedTime` and `deltaFormatted`; a consumer formatting `baselineSeconds` / `currentSeconds` / `goalSeconds` itself **must** use the same owners. Both copies of a local `formatTime` were retired on 2026-09-12.
 
 ## Errors

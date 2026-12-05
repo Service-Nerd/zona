@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 import path from 'node:path'
-import { resolveAutoMatch, sessionDateFor } from './sessionAutoMatch'
+import { resolveAutoMatch, sessionDateFor } from '@/lib/analysis/sessionAutoMatch'
 
 const ROOT = path.resolve(__dirname, '../..')
 const blank = (m: string) => m.replace(/[^\n]/g, '')
@@ -134,7 +134,7 @@ describe('LOG-ONE-INTENTION-01 — one intention, one verb, one button', () => {
     const pool = (DASH.replace(DISPLAY_RELATIVE_TIME, '').match(/getDate\(\)\s*-\s*\d+/g) ?? [])
     expect(pool,
       'date-window arithmetic in the dashboard tree. The link pool is owned by ' +
-      '`isInLinkPool` in lib/coaching/sessionMatch.ts — import it, do not re-derive it.',
+      '`isInLinkPool` in lib/analysis/sessionMatch.ts — import it, do not re-derive it.',
     ).toEqual([])
     // ...and the owner is actually reached, so the arm above cannot pass vacuously
     // by the picker having no window at all.
@@ -165,7 +165,7 @@ describe('resolveAutoMatch — the owner', () => {
   // Every assertion above returns NULL, so all four passed against a function that
   // could not match anything at all — they would pass against `() => null`. And it was
   // not hypothetical: `resolveAutoMatch` lazily did
-  // `require('@/lib/coaching/sessionMatch')` inside a try/catch, the aliased require
+  // `require('@/lib/analysis/sessionMatch')` inside a try/catch, the aliased require
   // threw under `environment: 'node'`, the catch swallowed it, and **this owner
   // returned null for every input in this harness** while `findMatchCandidates`
   // reported `confidence: 'high'` on the same data. Found 2026-10-08 while gating

@@ -493,7 +493,7 @@ export const REFRAME_TIER = {
 // "what was the limiter?" framing common in elite coaching analysis.
 // Source-tiered: degrades from full HR+stream+temp+RPE down to RPE+fatigue only.
 // Doctrine: no signal → no claim. Returning null is correct when the data
-// doesn't support a defensible hypothesis. See lib/coaching/limiter.ts.
+// doesn't support a defensible hypothesis. See lib/analysis/limiter.ts.
 export const LIMITER = {
   /** Temp ≥ this counts as warm enough to explain a hot HR (°C). */
   HEAT_C_THRESHOLD: 22,

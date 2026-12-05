@@ -9,13 +9,13 @@
 // props, so `/coach-preview` renders every state side by side.
 //
 // Shape decisions (which points exist, direction, goal gap) belong to
-// `lib/coaching/raceProgressArc.ts` and are unit-tested there. This file only
+// `lib/analysis/raceProgressArc.ts` and are unit-tested there. This file only
 // decides how the shape LOOKS. Strings come from `raceProjectionsCopy.ts`.
 
 import { hueText } from '@/lib/ui/hueText'
 import { Fragment } from 'react'
 import { formatClockTime, formatElapsedDelta } from '@/lib/format'
-import type { ArcPointKey, RaceProgressArc } from '@/lib/coaching/raceProgressArc'
+import type { ArcPointKey, RaceProgressArc } from '@/lib/analysis/raceProgressArc'
 import type { RaceProjectionsCopy } from './raceProjectionsCopy'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 

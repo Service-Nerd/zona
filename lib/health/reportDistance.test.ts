@@ -83,7 +83,7 @@ describe('the report_distance action on /api/health/ingest', () => {
 })
 
 describe('🔴 the Coaching Board line: a reported distance never feeds a fitness estimate', () => {
-  for (const f of ['lib/plan/aerobicEstimate.ts', 'app/api/race-times/route.ts', 'app/api/wizard-benchmark-estimate/route.ts', 'lib/coaching/runHistory.ts', 'lib/supabase/fetchRunHistory.ts']) {
+  for (const f of ['lib/plan/aerobicEstimate.ts', 'app/api/race-times/route.ts', 'app/api/wizard-benchmark-estimate/route.ts', 'lib/analysis/runHistory.ts', 'lib/supabase/fetchRunHistory.ts']) {
     it(f, () => {
       const src = readFileSync(f, 'utf8')
       expect(src).not.toMatch(/reported_distance|runDistance\(/)

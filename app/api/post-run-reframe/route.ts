@@ -32,14 +32,14 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prompts/sessionReframe'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
-import { assessReframeRiskGate, type CoachingFlag, type FatigueTag } from '@/lib/coaching/reframeRiskGate'
+import { assessReframeRiskGate, type CoachingFlag, type FatigueTag } from '@/lib/analysis/reframeRiskGate'
 import { isFatigueTag } from '@/lib/coaching/completionVocab'
-import { resolveAvgHr } from '@/lib/coaching/resolveAvgHr'
+import { resolveAvgHr } from '@/lib/analysis/resolveAvgHr'
 import { COHORT_SIMILARITY, REFRAME_RISK, REFRAME_TIER, FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
-import { inferLimiter } from '@/lib/coaching/limiter'
+import { inferLimiter } from '@/lib/analysis/limiter'
 import { coachingSessionType } from '@/lib/plan/sessionRole'
-import { raceInjuryFlagged } from '@/lib/coaching/raceNarrative'
-import { resolveRunnerName } from '@/lib/coaching/nameToken'
+import { raceInjuryFlagged } from '@/lib/analysis/raceNarrative'
+import { resolveRunnerName } from '@/lib/analysis/nameToken'
 
 /**
  * REFRAME-NOTE-LOSS-01 — THE SINGLE OWNER OF "write the runner's reflection down".
@@ -114,10 +114,10 @@ import {
   summariseCohort,
   pickWindowDays,
   buildHrTrendSeries,
-} from '@/lib/coaching/runHistory'
+} from '@/lib/analysis/runHistory'
 import { TREND_SERIES } from '@/lib/coaching/constants'
-import { computeHrStreamSummary } from '@/lib/coaching/streamAnalysis'
-import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/coaching/paceAnalysis'
+import { computeHrStreamSummary } from '@/lib/analysis/streamAnalysis'
+import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/analysis/paceAnalysis'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan, Session } from '@/types/plan'

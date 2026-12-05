@@ -106,3 +106,5 @@ an upgrade handler on a paid state a type error rather than a convention.
 Rulings: `HOOKS-ORDER-01`, `TREND-PACE-CLAIM-01`, `A11Y-REDUCED-MOTION-01`, `COACH-TREND-PENDING-01`.
 
 **Module path (`ADR027-B7-PRESENTATION-OUT`, 2026-12-01).** The engine-directory import this component relied on was repointed, with no behavioural change: the presentation and copy set moved to `lib/ui/` (ADR-027 B7 step 1), because `packages/engine` will be a function of its inputs and a module whose only job is a display string is not part of that. Each moved file's own header already said *"Pure, no I/O"*.
+
+> 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.
