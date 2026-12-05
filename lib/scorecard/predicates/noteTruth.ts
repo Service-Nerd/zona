@@ -230,8 +230,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'A session label names a zone ("Zone 2") on a plan that carries no HR target anywhere',
     test: p => {
       const all = p.weeks.flatMap(w => runsOf(w))
-      // The producer's own signal too: a maintenance plan carries no hr_target by design and keeps real zones.
-      if ((p.meta as unknown as Record<string, unknown>).hr_derived_max != null) return null
+      // A max on meta, derived or stored, restated as a literal (checker independence): a maintenance plan carries no
+      // hr_target by design, and copies the race plan's meta, so a max there means real zones. 0 is not a max.
+      if ([p.meta.hr_derived_max, p.meta.max_hr].some(v => typeof v === 'number' && v > 0)) return null
       if (all.some(r => r.s.hr_target)) return null
       const n = all.filter(r => /Zone \d/.test(r.s.label ?? '')).length
       return n ? `${n} labels` : null
@@ -242,8 +243,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'A session\'s text or coach notes say "Zone 2" on a plan that carries no HR target anywhere',
     test: p => {
       const all = p.weeks.flatMap(w => runsOf(w))
-      // The producer's own signal too: a maintenance plan carries no hr_target by design and keeps real zones.
-      if ((p.meta as unknown as Record<string, unknown>).hr_derived_max != null) return null
+      // A max on meta, derived or stored, restated as a literal (checker independence): a maintenance plan carries no
+      // hr_target by design, and copies the race plan's meta, so a max there means real zones. 0 is not a max.
+      if ([p.meta.hr_derived_max, p.meta.max_hr].some(v => typeof v === 'number' && v > 0)) return null
       if (all.some(r => r.s.hr_target)) return null
       const n = all.filter(r => /Zone 2/.test([r.s.detail ?? '', ...(r.s.coach_notes ?? [])].join(' '))).length
       return n ? `${n} sessions` : null

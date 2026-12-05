@@ -35,6 +35,8 @@ const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re
 
 // A max on meta: derived, or stored. ABSENT when the runner has none (`MAXHR-AGE-ABSENT-01`); 0 is the fallback
 // plan's placeholder and the schema's "no max", so it is not one.
+// The NOTE_TRUTH zone predicates restate this. verifyPlan and validatePlan read `hr_derived_max` alone, and judge
+// FRESH plans, where buildPlan writes it whenever a max exists; a stored max without it is a read-back shape.
 const metaHasMax = (plan: Plan): boolean => {
   const meta = plan.meta as unknown as Record<string, unknown>
   return [meta.hr_derived_max, meta.max_hr].some(v => typeof v === 'number' && v > 0)
@@ -49,14 +51,14 @@ const metaHasMax = (plan: Plan): boolean => {
  */
 export function storedPlanHadZones(plan: Plan): boolean {
   if (metaHasMax(plan)) return true
-  return plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s && !!s.hr_target))
+  return (plan.weeks ?? []).some(w => Object.values(w?.sessions ?? {}).some(s => !!s && !!s.hr_target))
 }
 
 /** Read-back callers gate this on `storedPlanHadZones`: a stored plan can have zones with no max on its meta. */
 export function stripZonesWithoutAMax(plan: Plan): void {
   if (metaHasMax(plan)) return
-  for (const w of plan.weeks) {
-    for (const s of Object.values(w.sessions)) {
+  for (const w of plan.weeks ?? []) {
+    for (const s of Object.values(w?.sessions ?? {})) {
       if (!s || s.hr_target) continue
       if (s.zone === 'Zone 2') delete s.zone
       if (s.label && ZONE_SUFFIX.test(s.label)) s.label = s.label.replace(ZONE_SUFFIX, '')
