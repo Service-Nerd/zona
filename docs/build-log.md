@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B4Z-GENERATE-LADDER`: the old engine file holds no code
+
+**Dev.** `ruleEngine.ts` is 23 lines of re-exports. Plan generation and its two retry searches moved to
+`ruleGeneration.ts`, and the clock read to `wallClock.ts`. The searches now ask the same judge that signs the plan off
+at the end, rather than the old rule checker. 6,210 test plans came out identical.
+
+**Product.** Nothing a runner sees.
+
+**The honest bit.** "Identical" first came from a corpus that never reached the code that changed. Not one of its
+1,156 runners entered the retry search, so the match proved nothing about it. A second run over the cohort grid did
+reach it: 236 plans went through the search and 34 retried, with the same result each time. One of the two searches
+still never fired, so equal there only means unused.
+
 ## 2026-12-04 — `ADR027-B4Y-BUILD-PLAN`: the old engine file is 333 lines
 
 **Dev.** The one big function that builds a plan moved into the planner: 3,800 lines, as a block. `ruleEngine.ts` went

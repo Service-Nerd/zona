@@ -70,6 +70,7 @@ const BANNED: { path: string; why: string }[] = [
   // ADR027-B4Y-BUILD-PLAN: the generator's body now lives here, reachable WITHOUT `ruleEngine`; banning only the old
   // path would let a client import the whole generator past this gate.
   { path: 'lib/engine/planner/buildPlan', why: 'the plan generator body (ADR-027 L3) — generate on the server and pass data' },
+  { path: 'lib/plan/ruleGeneration', why: 'the generation entry and its onset/deload search (ADR-027 B4z) — generate on the server and pass data' },
   { path: 'lib/plan.ts', why: 'the plan BARREL: it re-exports fetch/save, which pull invariants + zod. Import lib/plan/weekResolution instead' },
   { path: 'lib/plan/invariants', why: 'the validator runs on generated plans, never in a browser' },
   { path: 'lib/plan/schema', why: 'the zod plan schema' },
@@ -316,8 +317,10 @@ describe('BUNDLE-BOUNDARY-01 — the engine stays on the server', () => {
        * so it is covered when the path runs through `ruleEngine.ts` and the register already names `ruleEngine`. A file
        * importing `buildPlan` DIRECTLY takes the shorter path, which does not, and fires.
        */
+      // B4z: the same holds for `ruleGeneration.ts`, which `ruleEngine.ts` now re-exports `generateRulePlan` from.
       const sameDebtAsRuleEngine = (h: { raw: string; via: string[] }) =>
-        h.raw === 'lib/engine/planner/buildPlan' && allowed.includes('lib/plan/ruleEngine')
+        (h.raw === 'lib/engine/planner/buildPlan' || h.raw === 'lib/plan/ruleGeneration')
+        && allowed.includes('lib/plan/ruleEngine')
         && h.via.includes('lib/plan/ruleEngine.ts')
       const extra = hits.filter(h => !allowed.includes(h.raw) && !sameDebtAsRuleEngine(h))
       if (extra.length) {

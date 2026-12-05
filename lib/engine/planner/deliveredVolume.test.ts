@@ -41,6 +41,7 @@ describe('ADR-027 B4c — the owner moved, and nothing that reads it moved', () 
     expect(code).not.toMatch(/function\s+sumWeeklyKm/)
     // B4y: the plan body moved to `buildPlan.ts`; a second definition there is the same hazard.
     expect(strip(src('lib/engine/planner/buildPlan.ts'))).not.toMatch(/function\s+sumWeeklyKm/)
+    expect(strip(src('lib/plan/ruleGeneration.ts'))).not.toMatch(/function\s+sumWeeklyKm/) // B4z
     expect(code, 'the re-export must still be there or 39 references break').toMatch(/export \{ sumWeeklyKm \}/)
   })
 

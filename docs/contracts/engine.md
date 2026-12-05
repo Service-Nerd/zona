@@ -2268,7 +2268,39 @@ What did NOT move, and why:
 builder and the checker import. `invariants.ts` re-exports them, so its importers are unchanged. The builder had been
 importing them from the checker, which is the reach ARCH-ENG-001 forbids.
 
-Pure, no clock, no I/O. Caller: `buildRulePlanOnce` in `ruleEngine.ts`, only.
+Pure, no clock, no I/O. Caller: `buildRulePlanOnce` (in `ruleGeneration.ts` since B4z), only.
+
+### `ruleEngine.ts` empties: generation, the ladder and the clock (B4z, `ADR027-B4Z-GENERATE-LADDER`)
+
+`lib/plan/ruleEngine.ts` is **re-exports only (333 → 23 lines)** and holds no code. Its ~390 importers are unchanged.
+It is deleted when nothing imports it (B7).
+
+- **`lib/plan/ruleGeneration.ts`**: `generateRulePlan(input, tier, planStart?, catalogue?, todayOverride?)`, together with
+  §95 Am. 1's deload yield and §98's onset ladder around `buildRulePlanOnce` → L3's `buildPlan`. Caller contract unchanged.
+- **`lib/plan/wallClock.ts`**: `wallClock()` (the one clock read in a generation), plus `vdotFor`, `derivedLevelsFor`
+  and `applyRecalibration` with their clock defaults.
+
+What changed:
+
+- **The ladder's two searches now ask the gate** (`gateViolations(plan, input, 'saved')`), not `validatePlan`: whether
+  a rung breaches `INV-PLAN-INTENSITY-DISTRIBUTION`, and the error count compared by the deload yield. As a result, the
+  search and `runEngine`'s final judgement use one judge.
+- Measured head to head against the pre-B4z file over every 7th `cohortGrid` row: 5,925 rows, 0 differ.
+  - The ladder judged 236 plans and yielded on 34.
+  - The deload comparison ran 14 times, and the gate's and the old checker's error counts never differed.
+  - `verify:parity`: 6,210 cases, identical.
+
+What did NOT change, and why:
+
+- **`finalise` still calls `validatePlan`.** `reconcileLoadResidualNote` reads `v.ramp` (rise, cap). The gate does not
+  carry that yet (`VERIFIER-DETAIL-CARRIES-VALUE-01`, B8's precondition).
+- **The dev/test throw (`enforceViolations`) stays.** `generateRulePlan` is named in ~390 files that rely on it.
+  `runEngine` gates the result as well.
+
+🔻 **Not proved:**
+- The deload yield was **never taken** in the sample, by either side. Its outcome is equal there only because it never
+  fired.
+- Parity does not vary `training_age` or estimated HR.
 
 ### L4: the note register (B5 step 0, `ADR027-B5-NOTE-SOURCES`)
 

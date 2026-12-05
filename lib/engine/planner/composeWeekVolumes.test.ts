@@ -342,7 +342,7 @@ describe('ADR-027 B4b — the strangler boundary', () => {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
 
   it('🔴 `buildVolumeSequence` and `getPhaseForWeek` are GONE from the old engine', () => {
-    const engine = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
+    const engine = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/plan/ruleGeneration.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
     expect(engine).not.toMatch(/function\s+buildVolumeSequence/)
     expect(engine).not.toMatch(/function\s+getPhaseForWeek/)
     expect(engine, 'the engine must still call the new owner').toMatch(/composeWeekVolumes\(\{/)

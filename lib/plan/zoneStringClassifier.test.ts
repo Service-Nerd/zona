@@ -240,7 +240,7 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
     // producer is the one place where a wrong answer is written into the plan rather than
     // merely reported about it.
     // The generator is `ruleEngine.ts` AND, since ADR027-B4Y-BUILD-PLAN, the L3 builder that holds its body.
-    const lines = ['ruleEngine.ts', '../engine/planner/buildPlan.ts']
+    const lines = ['ruleEngine.ts', 'ruleGeneration.ts', '../engine/planner/buildPlan.ts']
       .flatMap(f => readFileSync(join(process.cwd(), 'lib', 'plan', f), 'utf8').split('\n').map((l, i) => ({ f, n: i + 1, l })))
       .filter(({ l }) => !l.trimStart().startsWith('//'))
       .filter(({ l }) => /zone\s*\.includes\(\s*['"]zone [1-5]/i.test(l) || /\.zone\s*\?\?\s*''\)\s*\.toLowerCase/.test(l))

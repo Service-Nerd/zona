@@ -222,7 +222,7 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     const strip = (f: string) => readFileSync(f, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
       .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
-    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts']) {
+    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts']) {
       const src = strip(f)
       expect(src, f).not.toMatch(/role === 'long_run'\)\?\.\[0\]/)
     }

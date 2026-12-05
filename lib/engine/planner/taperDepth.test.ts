@@ -31,7 +31,7 @@ describe('ADR-027 B4i — one owner for each pass', () => {
       // B4h shipped and review caught, written again hours later. `engineCode` contains the owner,
       // whose own `export function <fn>(` line matches `<fn>\(`, so the assertion passed with BOTH
       // call sites deleted. Read `ruleEngine.ts` alone: it is the only caller either pass has.
-      const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
+      const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
       // Exactly ONE call each, and the import line cannot inflate it: an import names the symbol
       // without a following `(`. 📐 Verified by making the expected value wrong first — it read 1.
       const calls = (callers.match(new RegExp(`${fn}\\(`, 'g')) ?? []).length

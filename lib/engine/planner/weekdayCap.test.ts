@@ -106,7 +106,7 @@ describe('ADR-027 B4d — the strangler boundary', () => {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
 
   it('🔴 `applyWeekdayMinsCap` is GONE from the old engine, and still called from it 4 times', () => {
-    const code = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
+    const code = strip((src('lib/plan/ruleEngine.ts') + '\n' + src('lib/plan/ruleGeneration.ts') + '\n' + src('lib/engine/planner/buildPlan.ts')))
     expect(code).not.toMatch(/function\s+applyWeekdayMinsCap/)
     // The call-site count is pinned because the ORDERING is a known defect (`S28-CAP-ORDER-01`):
     // this runs after §28's stride note and can convert a quality session to easy. A fifth site is

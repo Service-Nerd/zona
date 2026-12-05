@@ -72,7 +72,7 @@ const PROVEN = [
   'baseBuildOnRamp.ts:generateBaseBuildPlan',
   'foundationResize.ts:resizeForDeferredFoundationAdd',
   'getRunningPlan.ts:generateGetRunningPlan',
-  'ruleEngine.ts:generateRulePlan',
+  'ruleGeneration.ts:generateRulePlan',
 ].sort()
 
 // ⚠️ THE POPULATION ARM FOUND THIS ONE ON ITS FIRST RUN, and the analysis that

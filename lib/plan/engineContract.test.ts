@@ -23,7 +23,8 @@ import { stripTsComments } from '@/lib/ops/stripTsComments'
 
 const CONTRACT = readFileSync('docs/contracts/engine.md', 'utf8')
 const TYPES = readFileSync('types/plan.ts', 'utf8')
-const ENGINE = readFileSync('lib/plan/ruleEngine.ts', 'utf8')
+// ADR027-B4Z: `ruleEngine.ts` is re-exports only; the generation entry is `ruleGeneration.ts` and the clock `wallClock.ts`.
+const ENGINE = ['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/plan/wallClock.ts'].map(f => readFileSync(f, 'utf8')).join('\n')
 
 describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   it('the required-field count is still 6, and the contract says 6', () => {
@@ -106,11 +107,26 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     // `wallClock()`. B4y: GENERATION reaches it through `buildRulePlanOnce`, which reads it once and hands it
     // to `buildPlan` — not through the `vdotFor` wrapper below, which generation no longer calls (code review).
     // The wrapper and `applyRecalibration` are still public, so they are held too.
-    expect(ENGINE, 'the wall-clock source moved or went — update the contract').toMatch(/const wallClock = \(\): Date => new Date\(\)/)
+    expect(ENGINE, 'the wall-clock source moved or went — update the contract').toMatch(/export const wallClock = \(\): Date => new Date\(\)/)
     expect(ENGINE, 'generation no longer reads the wall clock').toMatch(/function buildRulePlanOnce\([\s\S]*?const now = wallClock\(\)[\s\S]*?buildPlan\([^)]*\bnow\b/)
     expect(ENGINE, 'vdotFor no longer defaults to the wall clock').toMatch(/export function vdotFor\([^)]*now: Date = wallClock\(\)/)
     expect(ENGINE, 'applyRecalibration no longer passes the wall clock').toMatch(/applyRecalibrationAt\([^)]*wallClock\(\)\)/)
     expect(CONTRACT).toContain('NOT a pure function of its arguments')
+  })
+
+  it('🥇 B4z: ruleEngine.ts holds no code, and the onset ladder judges through the gate', () => {
+    // An emptied file satisfies every ABSENCE arm that reads it, so this asserts what it must still be: re-exports.
+    const re = stripTsComments(readFileSync('lib/plan/ruleEngine.ts', 'utf8'))
+      .split('\n').map(l => l.trim()).filter(Boolean)
+    expect(re.length).toBeGreaterThan(5)
+    expect(re.filter(l => !/^export (type )?\{[^}]*\} from '[^']+'$/.test(l))).toEqual([])
+    // The two searches use the judge runEngine uses (ADR027-B4Z), so the ladder cannot pass a rung the gate refuses.
+    const gen = stripTsComments(readFileSync('lib/plan/ruleGeneration.ts', 'utf8'))
+    const body = (name: string) => gen.match(new RegExp(`const ${name} = \\(plan: Plan\\) =>[^\\n]*\\n[^\\n]*`))?.[0] ?? ''
+    for (const n of ['breachesIntensity', 'errorCount']) {
+      expect(body(n), n).toMatch(/gateViolations\(plan, input, 'saved'\)/)
+      expect(body(n), n).not.toMatch(/validatePlan/)
+    }
   })
 
   it('the tier values in the contract are the tier values in the code', () => {

@@ -82,7 +82,7 @@ describe('§47\'s gate is structural', () => {
     // the `deloadCadence` family starts, and this one decides a load.
     // Both the old engine and the module the gate now lives in (B4x).
     // + `buildPlan.ts` (B4y): the plan body left `ruleEngine.ts`, which alone would now pass vacuously.
-    for (const f of ['lib/plan/ruleEngine.ts', 'lib/engine/planner/longRunAlternation.ts', 'lib/engine/planner/buildPlan.ts']) {
+    for (const f of ['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/longRunAlternation.ts', 'lib/engine/planner/buildPlan.ts']) {
       const src = readFileSync(f, 'utf8')
       expect(src, `the label predicate is still declared in ${f}`).not.toContain('labelHasRacePace')
     }

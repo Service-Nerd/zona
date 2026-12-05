@@ -19,7 +19,8 @@ import { readFileSync } from 'node:fs'
  */
 
 const BASELINE: Record<string, { n: number; kind: string }> = {
-  'lib/plan/ruleEngine.ts':        { n: 1, kind: 'HARD wallClock(), the ONE read in this file: vdotFor/derivedLevelsFor/applyRecalibration defaults, planStart\'s nextMonday, todayOverride and the generated_at stamp all take it (B4y: buildPlan.ts takes today/now/generatedAt). §55\'s benchmark check reads its own, under inputs.ts' },
+  // ADR027-B4Z: `ruleEngine.ts` is re-exports only, so it reads nothing; the one read moved to `wallClock.ts`.
+  'lib/plan/wallClock.ts':         { n: 1, kind: 'HARD wallClock(), the ONE read: vdotFor/derivedLevelsFor/applyRecalibration defaults, and generation\'s planStart nextMonday, todayOverride and generated_at stamp (ruleGeneration.ts imports it). §55\'s benchmark check reads its own, under inputs.ts' },
   'lib/plan/engine.ts':            { n: 1, kind: 'DEFAULT req.today' },
   'lib/plan/baseBuildOnRamp.ts':   { n: 1, kind: 'STAMP last_updated' },
   'lib/plan/taperRecalibration.ts':{ n: 1, kind: 'STAMP taper_recalibrated_at' },

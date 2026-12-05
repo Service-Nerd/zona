@@ -65,7 +65,7 @@ describe('BASEBUILD-SCHEMA-KIND-01 — the two plan_kind declarations agree', ()
   // assigned to `plan_kind` anywhere under lib/ must be an admitted value.
   it('every value any producer writes is admitted by both', () => {
     const written = new Set<string>()
-    for (const f of ['baseBuildOnRamp.ts', 'getRunningPlan.ts', 'maintenance.ts', 'ruleEngine.ts', '../engine/planner/buildPlan.ts']) {
+    for (const f of ['baseBuildOnRamp.ts', 'getRunningPlan.ts', 'maintenance.ts', 'ruleEngine.ts', 'ruleGeneration.ts', '../engine/planner/buildPlan.ts']) {
       let src: string
       try { src = read(f) } catch { continue }
       for (const m of Array.from(src.matchAll(/plan_kind\s*[:=]\s*'([^']+)'/g))) written.add(m[1]!)
