@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 551 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 547 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
@@ -87,6 +87,24 @@ the weeks BEFORE race week, and §44's thresholds count the same weeks, so the "
 would land on different scales. What a "week" means to the runner here is wording: 👤 founder.
 `NT-TUNE-UP-BESIDE-TT` and `NT-TAPER-UNDECLARED` are a scheduling clash and an omission rather than
 a false sentence, and may be the Coaching Board's.
+
+**2026-12-05, first pass over every class (`B5-NOTE-PACE-CONTRADICT-01`).** 21 classes left, 547 plans (was 22 and 551).
+One class was a plain bug and is fixed: `NT-PACE-NOTES-CONTRADICT` (64 → 0). The rest split as follows; each count is
+the golden-corpus debt. ⚠️ *Read* means I read the producer; *not re-read* means classed from its predicate only.
+
+| Owner | Class (plans) | Why |
+|---|---|---|
+| 👤 founder | `FIRST-SESSION-NOTE-AFTER-W1` (114) | Read. V3 re-appends the HR-estimate note at every phase start by design (tested); its *"Run the first session by feel"* is false there. Correction to the line above: wording, not a condition fix |
+| 👤 founder | `NO-HARD-SESSIONS-FALSE` (36) | Read. All 36 are plans with time trials and no quality session; *"no hard sessions in it"* ignores the trials. Drop the note on those plans, or reword |
+| 👤 founder | `BENCHMARK-NOTE-WITHOUT-BENCHMARK` (6) | Read. *"quicker than your benchmark currently supports"* on plans whose paces came from the declared level |
+| 👤 founder | `FREQUENCY-UNDERSTATES-W1` (25) | Read. The note counts build and peak weeks only; a base week 1 places more runs than the *"uses N"* it states |
+| 👤 founder | `DIFFICULTY-WEEKS-WRONG` (22) | Read, above |
+| 👤 founder | `FITNESS-SIGNAL-*` (208, 37, 37, 5) | Read. The note states §79's rule (*"the less cautious for how hard"*), not the levels the plan used; a declared level or a return lift moves them |
+| 👤 founder | `AT-CEILING-BUT-CUTS` (200), `NOT-CHASE-WITH-GOAL-PACE` (92), `HOLDS-BUT-CUTS` (87), `GAINS-FROM-QUALITY-NONE` (46), `SAYS-NOT-BUILD-BUT-BUILDS` (7) | Partly read: the `volume_constraint_note` openings and closings are fixed sentences chosen on `atCeiling` alone. Each needs a sentence for the case it misdescribes |
+| 👤 founder | `LOPSIDED-UNDECLARED` (45), `TWO-SHORTFALL-CAUSES` (16) | Not re-read: an omission and a pair of notes that need one sentence between them |
+| 🏃 Coaching Board | `TUNE-UP-BESIDE-TT` (46), `TAPER-UNDECLARED` (16) | Not re-read: placement and taper depth, not a sentence |
+| 🏃 Coaching Board | `WALK-BREAKS-ABOVE-BAR` (14) | Read. The note's bar is long-run TIME, the predicate's is 55% of race DISTANCE; which bar §117 Am. 3 means is the board's |
+| — | `RETURNING-WRONG-CAUSE` (2), `ZONE-LABEL-NO-ZONES` (1) | Not examined |
 
 ### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
 

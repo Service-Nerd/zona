@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `B5-NOTE-PACE-CONTRADICT-01`: one false class of twenty-two was a plain bug
+
+**Dev.** The difficulty note is a chain of sentences mirroring the band chain, and its last line is an `else`. Two band arms reached it: a withheld HM goal anchor (goal too quick) and a goal slower than the runner's easy pace (goal too slow). Both got *"the pace you're chasing is quicker than your current fitness supports"*. The fix names the arm the sentence belongs to; the other gets silence, because its own note already says what is wrong and what to change.
+
+**Product.** 64 golden plans were telling a runner both that their goal was too slow and too fast, one card apart.
+
+**The honest bit.** I went in expecting most of the 22 classes to be condition bugs I could fix without asking. One was. The rest state a rule rather than what the plan did, or describe a case their sentence was never written for, and the true sentence is wording. The classification is in the backlog item, with which classes I read the producer for and which I did not.
+
 ## 2026-12-05 — `ADR027-B5-NOTE-TRUTH-GATE`: the gate went in, and it says most plans carry a false note
 
 **Dev.** B5's job was a gate that every note in a plan is true. The checks already existed as scorecard

@@ -2981,6 +2981,12 @@ export function buildPlan(
       // above. **A declaration that cannot render is not a declaration**
       // (PLAN-NOTE-BUDGET-INERT-01, filed two days before I built one). The
       // sentence is its own meta note, surfaced by `planRationaleNotes`.
+      //
+      // 🔴 AND SO THIS ARM SAYS NOTHING FOR IT (B5-NOTE-TRUTH-01, NT-PACE-NOTES-CONTRADICT). The catch-all below was
+      // reached by BOTH remaining band arms, so a goal SLOWER than easy pace was told it is "quicker than your current
+      // fitness supports", beside the goal-below note saying the opposite: 64 of 663 golden plans. The goal-below note
+      // carries this plan's diagnosis and lever; the card stays silent rather than contradict it.
+      : !hmAnchorWithheld ? undefined
       : `Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today.`
   // §120 Amendment 2 — the gap is NAMED on every withheld plan (Sims, binding). Where a louder arm wins (the prep
   // warning, inputs that cap the build, a shortfall) it keeps its own sentence and lever (§38/§40c), and the gap

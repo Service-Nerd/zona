@@ -1,7 +1,7 @@
 {
- "reason": "ADR027-B5-NOTE-TRUTH-GATE code review: NO-DISAGREEMENT compared the note with itself and is replaced by LEVELS-WRONG (levels re-derived from the input); INTENSITY-NOT-BOLD split into BELOW/ABOVE (two opposite causes). Only those ids move.",
- "written_at": "2026-12-05T14:20:59.023Z",
- "git_head": "8b9f1450",
+ "reason": "B5-NOTE-TRUTH-01: the difficulty note's catch-all no longer fires on goal-below-easy plans (NT-PACE-NOTES-CONTRADICT 64 -> 0 on the golden corpus)",
+ "written_at": "2026-12-05T16:11:23.375Z",
+ "git_head": "4d462058",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -669,7 +669,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@targetedGrid": {
@@ -1125,7 +1125,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
-    "value": 269,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@envelope": {
@@ -1785,7 +1785,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
-    "value": 270,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK": {
@@ -2295,7 +2295,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@targetedGrid": {
@@ -2751,7 +2751,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@envelope": {
@@ -3411,7 +3411,7 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
-    "value": 8,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK": {
