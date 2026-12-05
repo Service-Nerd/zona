@@ -81,6 +81,8 @@ the exemption register carries a reason per entry.
 
 ### 🔲 `ENGINE-BARREL-LAMBDA-COST-01` — every route that goes behind the engine's door trades a two-module closure for a 123-module barrel, and nothing measures it *(filed 2026-12-04, found by code review of `ADR027-B7-COMPLETION-TYPE-API`)* ⚙️ **NO BOARD** (infrastructure)
 
+📐 **2026-12-05 (`ADR027-B4B-ADAPT`): the barrel is now 142 modules (gate's walker), and four more routes import it** — pre-session-readiness, recalibrate-taper, recalibrate-zones and post-race-reshape each took one narrow module before. Cost still not measured.
+
 📐 **Measured, not estimated.** `lib/engine/index.ts`'s import closure is **123 modules**
 (the gate's own walker — alias, relative and dynamic specifiers, type-only imports excluded).
 **`package.json` has no `sideEffects` field and `next.config.js` has no `optimizePackageImports`**,
@@ -826,6 +828,16 @@ and the mechanism (people age) is a certainty rather than a risk.
 than from the plan's meta. ⚠️ **Measure before paying for the route change:** wiring L1 into
 `/api/strength/plan` adds a facts read to a hot path and, measured today, **changes 0 outcomes** —
 the value is structural, not a live fix.
+
+### 🔲 `BENCHMARK-STAMP-NO-REPRICE-01` — a time trial can be marked applied when nothing was re-priced *(filed 2026-12-05)* ⚙️ **NO BOARD** (defect restoring documented intent)
+
+`applyRecalibration` (`lib/engine/planner/recalibration.ts`) returns its input unchanged when the benchmark's VDOT is
+not finite or is ≤ 0. `adapt`'s `benchmark_recorded` (and before it the recalibrate-zones route) still stamps
+`meta.recalibrations_applied`, and the route saves it. So `nextRecalibrationDue` treats the time trial as applied and
+never prompts again, while no pace moved. Found by code review of `ADR027-B4B-ADAPT`, which moved the stamp unchanged
+and now copies before stamping so the caller's plan is not mutated. 🔻 **Reach not measured:** `assertPlausibleBenchmark`
+runs first, and whether any benchmark passes it yet yields an unusable VDOT is the first thing to establish.
+**Scope:** `benchmark_recorded` returns a refusal when nothing was re-priced, and the route answers it.
 
 ### 🔲 `BROWSER-PLAN-WRITES-01` — the browser writes `plan_json` from eight places, against ARCH-ENG-016 *(filed 2026-11-30)* ⚙️ **NO BOARD** to move them · 🧭 **DESIGN BOARD** for any new error state
 

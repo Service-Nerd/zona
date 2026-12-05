@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
   }
 
   // ADR-027 B4b — the engine re-scales the taper (`adapt`, ARCH-ENG-012).
-  const result = adapt({ kind: 'taper_due', plan, weeklyActuals, currentWeekN })
+  const result = adapt({ kind: 'taper_due', plan, weeklyActuals, currentWeekN, now: new Date() })   // ARCH-ENG-005: the route reads the clock
 
   if (!result.applied) {
     return NextResponse.json({ skipped: true, reason: result.skipReason })

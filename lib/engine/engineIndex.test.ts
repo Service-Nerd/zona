@@ -36,7 +36,8 @@ const API = [
   // `scripts/backtest-adjustment-triggers.ts:158` writes `../lib/coaching/adjustmentEngine`.
   // **`ENGINE-SURFACE-RELATIVE-BLIND-01` — the alias-only regex — two days after it was recorded,
   // in the measurement I used to claim the export list was "derived from demand, not chosen".**
-  'runAdjustmentEngine', 'acceptAiSummary', 'changesSessions', 'buildAdjustmentSignals',
+  // `runAdjustmentEngine` left with ADR027-B4B-ADAPT: adjust-plan reaches it through `adapt`, and nothing else did.
+  'acceptAiSummary', 'changesSessions', 'buildAdjustmentSignals',
   // ADR-016's canonical plan read model (B7 step 4's first ruling, 2026-12-03). 12 of the
   // module's 14 exports, every one demanded outside the engine and every one a pure function of
   // `Plan['weeks']` and a date. `isDateBeforePlan`/`isDatePastWeek` are engine-internal today.
@@ -52,7 +53,8 @@ const API = [
   // ⚠️ NOT the ADR-020 mutator above: `INV-PLAN-SINGLE-CONSTRUCTION` governs `plan.weeks`,
   // and this writes `week.sessions` of a week that already exists — its signature takes
   // `Pick<Week, 'sessions'>` and cannot reach a plan.
-  'applyAdjustmentDays',
+  // 🔻 `applyAdjustmentDays` REMOVED 2026-12-05 (ADR027-B4B-ADAPT): its two consumers raise `proposal_answered` now,
+  // so demand outside the engine is 0 (measured by grep across app/ scripts/ components/ packages/ lib/).
   // The plan-JSON join that gives a COMPLETION its session type (B7 step 4,
   // `ADR027-B7-COMPLETION-TYPE-API`, 2026-12-04). Demanded by `race-readiness`, its only
   // non-test importer ever. ⚠️ `CompletionLike` is deliberately NOT exported — it is a

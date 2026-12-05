@@ -277,6 +277,7 @@ export async function POST(req: NextRequest) {
     rpeSignal,
     skipSignal: skipSignalRaw,
     reorderSignal,
+    now:         new Date().toISOString(),   // ARCH-ENG-005: the route reads the clock, not the engine (it used to read this itself)
   } })
 
   // The engine RAN and found nothing. The check is still stamped — that line

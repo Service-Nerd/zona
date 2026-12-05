@@ -101,7 +101,8 @@ export type {
 } from '@/lib/plan/engine'
 
 // ── Adjustment (the door `ADJUST-ENGINE-ENTRY-01` paid down, 14 → 5) ──
-export { runAdjustmentEngine, acceptAiSummary, changesSessions, buildAdjustmentSignals } from '@/lib/coaching/adjustmentEngine'
+// `runAdjustmentEngine` left this list with ADR027-B4B-ADAPT: adjust-plan, its only consumer, reaches it through `adapt`.
+export { acceptAiSummary, changesSessions, buildAdjustmentSignals } from '@/lib/coaching/adjustmentEngine'
 export type {
   AdjustmentRequest,
   AdjustmentOutcome,
@@ -170,8 +171,8 @@ export {
 // and a different operation — and its signature says so: it takes `Pick<Week, 'sessions'>` and
 // **cannot reach a plan at all.** Publishing a mutator is itself settled ground, by the export
 // directly below: the index already exports ADR-020's own owner.
-export { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
-export type { ApplyResult } from '@/lib/coaching/applyAdjustmentDays'
+// 🔻 REMOVED 2026-12-05 (ADR027-B4B-ADAPT): confirm- and revert-adjustment, its only consumers, now raise
+// `proposal_answered` and `adapt` applies the days. The export list is derived from demand, and demand went to 0.
 
 // ── The session type of a COMPLETION: the plan-JSON join, not a column ──
 //

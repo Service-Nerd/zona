@@ -15,7 +15,9 @@ export function vdotFor(input: Pick<GeneratorInput, 'benchmark'>, now: Date = wa
 export function derivedLevelsFor(input: GeneratorInput, now: Date = wallClock()): ResolvedLevels {
   return derivedLevelsForAt(input, now)
 }
-/** Apply a new benchmark to every session from `fromWeekN` (the recalibrate-zones route). L3 does the work. */
+/** Apply a new benchmark to every session from `fromWeekN`, at the wall clock. L3 does the work. ⚠️ No production caller
+ *  since ADR027-B4B-ADAPT: recalibrate-zones raises `benchmark_recorded` and passes its own `now`. Tests and
+ *  `scripts/recalibration-sizing-residual.ts` still use this. */
 export function applyRecalibration(plan: Plan, benchmark: BenchmarkInput, fromWeekN: number): Plan {
   return applyRecalibrationAt(plan, benchmark, fromWeekN, wallClock())
 }

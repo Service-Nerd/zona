@@ -19,7 +19,10 @@
  * `proposal_answered` is a runner confirming or reverting a proposed change, which ARCH-ENG-012's list
  * (runner DATA events) does not name. Both are recorded in ADR-027 § Build status.
  *
- * Pure: no I/O, no clock (ARCH-ENG-005, so `benchmark_recorded` carries `now`), no tier.
+ * No I/O, no tier, and no clock read of its own (ARCH-ENG-005). The three dispatched functions that would read one
+ * (`runAdjustmentEngine`, `computeTaperRecalibration`, `applyRecalibration`) are handed `now` by the event, so each
+ * route reads the clock once and passes it. ⚠️ Measured by their DIRECT reads only (grep, 2026-12-05); a read further
+ * down their call graphs is not ruled out here, and `determinism.test.ts` is the gate for that.
  */
 import type { Plan, BenchmarkInput, RaceResult } from '@/types/plan'
 import { runAdjustmentEngine, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
@@ -32,7 +35,7 @@ import { applyRecalibration } from './planner/recalibration'
 
 export type AdaptEvent =
   /** adjust-plan: the trigger stack, §69 magnitude and the prospective plan (ADJUST-ENGINE-ENTRY-01). */
-  | { kind: 'adjustment_check'; request: AdjustmentRequest }
+  | { kind: 'adjustment_check'; request: AdjustmentRequest & { now: string } }
   /** pre-session-readiness: today's recovery signals → a proposal, or none. */
   | { kind: 'readiness_low'; input: AdjustmentCheckInput }
   /** confirm-/revert-adjustment: apply `to` over `from` on week `weekN`, only on the days that differ. */
@@ -40,7 +43,7 @@ export type AdaptEvent =
   /** recalibrate-zones: a time trial re-prices the weeks from `fromWeekN` (ADR-014). */
   | { kind: 'benchmark_recorded'; plan: Plan; benchmark: BenchmarkInput; fromWeekN: number; recalibrationWeekN: number | null; now: Date }
   /** recalibrate-taper: the taper re-scaled to the peak the runner actually ran. */
-  | { kind: 'taper_due'; plan: Plan; weeklyActuals: Map<number, number>; currentWeekN: number }
+  | { kind: 'taper_due'; plan: Plan; weeklyActuals: Map<number, number>; currentWeekN: number; now: Date }
   /** post-race-reshape: the weeks after a race reshaped by its result. */
   | { kind: 'race_result'; plan: Plan; result: RaceResult; raceWeekN: number }
 
@@ -77,7 +80,10 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       return applied.ok ? { ok: true, plan } : { ok: false, reason: applied.reason }
     }
     case 'benchmark_recorded': {
-      const plan = applyRecalibration(event.plan, event.benchmark, event.fromWeekN, event.now)
+      const repriced = applyRecalibration(event.plan, event.benchmark, event.fromWeekN, event.now)
+      // `applyRecalibration` returns its INPUT when the VDOT is unusable; copy before stamping so the caller's stored
+      // plan is never mutated (code review). The stamp itself is unchanged: `BENCHMARK-STAMP-NO-REPRICE-01`.
+      const plan = repriced === event.plan ? structuredClone(repriced) : repriced
       // PV2-H — record the recalibration week so the "your time trial is in" prompt fires once
       // (`nextRecalibrationDue` reads `meta.recalibrations_applied`).
       if (event.recalibrationWeekN != null) {
@@ -88,7 +94,7 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       return plan
     }
     case 'taper_due':
-      return computeTaperRecalibration({ weeklyActuals: event.weeklyActuals, plan: event.plan, currentWeekN: event.currentWeekN })
+      return computeTaperRecalibration({ weeklyActuals: event.weeklyActuals, plan: event.plan, currentWeekN: event.currentWeekN, now: event.now })
     case 'race_result':
       return computePostRaceReshape(event.plan, event.result, event.raceWeekN)
   }

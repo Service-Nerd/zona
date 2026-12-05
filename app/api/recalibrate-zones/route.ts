@@ -6,7 +6,6 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchPlanWithVersion, savePlanForUser, getCurrentWeek } from '@/lib/plan'
 import { adapt } from '@/lib/engine'
-import { wallClock } from '@/lib/plan/wallClock'
 import { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
 
 export async function POST(req: NextRequest) {
@@ -85,7 +84,7 @@ export async function POST(req: NextRequest) {
     // The wall clock is read HERE: the engine reads none (ARCH-ENG-005).
     const updatedPlan = adapt({
       kind: 'benchmark_recorded', plan, benchmark, fromWeekN,
-      recalibrationWeekN: recalibration_week_n ?? null, now: wallClock(),
+      recalibrationWeekN: recalibration_week_n ?? null, now: new Date(),
     })
     await savePlanForUser(user.id, updatedPlan, supabase, planVersion !== null
       ? { expect_version: planVersion }

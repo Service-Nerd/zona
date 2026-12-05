@@ -29,6 +29,9 @@ export interface TaperRecalibrationInput {
   plan: Plan
   /** Current week number (1-indexed). Must be the first taper week to fire. */
   currentWeekN: number
+  /** The instant `taper_recalibrated_at` records. `adapt`'s `taper_due` always passes it (ARCH-ENG-005); absent,
+   *  the wall clock, which is what every caller before ADR027-B4B-ADAPT got. */
+  now?: Date
 }
 
 export interface TaperRecalibrationResult {
@@ -241,7 +244,7 @@ export function computeTaperRecalibration(
     weeks: newWeeks,
     meta: {
       ...plan.meta,
-      taper_recalibrated_at:    new Date().toISOString(),
+      taper_recalibrated_at:    (input.now ?? new Date()).toISOString(),
       functional_peak_km:       Math.round(functionalPeakKm * 10) / 10,
       planned_peak_km_at_recal: plannedPreTaperKm,
     },

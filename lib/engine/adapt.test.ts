@@ -116,9 +116,13 @@ describe('ADR-027 B4b — adapt(event) is each route\'s old call, unchanged', ()
     const taperStart = resolveTaperPhase(plan)!.start_week
     const weeklyActuals = new Map<number, number>()
     for (let n = 1; n < taperStart; n++) weeklyActuals.set(n, (plan.weeks[n - 1]?.weekly_km ?? 0) * 0.7)
-    const out = adapt({ kind: 'taper_due', plan, weeklyActuals, currentWeekN: taperStart })
-    expect(out).toEqual(computeTaperRecalibration({ weeklyActuals, plan, currentWeekN: taperStart }))
+    // One instant for both sides: the result stamps `taper_recalibrated_at`, and two clock reads differ by a
+    // millisecond often enough to flake (code review measured 2 in 17 before `now` was carried).
+    const now = new Date('2026-12-05T09:00:00.000Z')
+    const out = adapt({ kind: 'taper_due', plan, weeklyActuals, currentWeekN: taperStart, now })
+    expect(out).toEqual(computeTaperRecalibration({ weeklyActuals, plan, currentWeekN: taperStart, now }))
     expect(out.applied, 'a 70% runner must reach an applied recalibration').toBe(true)
+    expect(out.plan!.meta.taper_recalibrated_at, 'the stamp is the event\'s instant, not the clock').toBe(now.toISOString())
   })
 
   it('race_result is computePostRaceReshape', () => {
