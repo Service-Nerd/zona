@@ -119,7 +119,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     const re = stripTsComments(readFileSync('lib/plan/ruleEngine.ts', 'utf8'))
       .split('\n').map(l => l.trim()).filter(Boolean)
     expect(re.length).toBeGreaterThan(5)
-    expect(re.filter(l => !/^export (type )?\{[^}]*\} from '[^']+'$/.test(l))).toEqual([])
+    expect(re.filter(l => !/^export (type )?\{[^}]*\} from ['"][^'"]+['"]$/.test(l))).toEqual([])
     // The two searches use the judge runEngine uses (ADR027-B4Z), so the ladder cannot pass a rung the gate refuses.
     // Read over the whole of generateRulePlan, not a line window: `finalise` is its ONE validatePlan call.
     const gen = stripTsComments(readFileSync('lib/plan/ruleGeneration.ts', 'utf8'))
