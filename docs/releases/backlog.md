@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 547 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 77 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
@@ -105,6 +105,15 @@ the golden-corpus debt. ⚠️ *Read* means I read the producer; *not re-read* m
 | 🏃 Coaching Board | `TUNE-UP-BESIDE-TT` (46), `TAPER-UNDECLARED` (16) | Not re-read: placement and taper depth, not a sentence |
 | 🏃 Coaching Board | `WALK-BREAKS-ABOVE-BAR` (14) | Read. The note's bar is long-run TIME, the predicate's is 55% of race DISTANCE; which bar §117 Am. 3 means is the board's |
 | — | `RETURNING-WRONG-CAUSE` (2), `ZONE-LABEL-NO-ZONES` (1) | Not examined |
+
+**2026-12-05, the founder's wording (`B5-NOTE-TRUTH-WORDING-01`).** Every 👤 row above is fixed: the founder approved
+one sentence per class (*"Approve all"*) and `lib/engine/explain/planNoteTruth.ts` swaps each in, last in `buildPlan`,
+only where the stored sentence is false. Golden corpus **547 → 586 of 663 plans with no false note**; 14 classes to 0.
+Scorecard corpora, the same classes: e.g. `LOPSIDED-UNDECLARED` 2,401 → 0, `SAYS-NOT-BUILD-BUT-BUILDS` 1,619 → 0,
+`NOT-CHASE-WITH-GOAL-PACE` 1,217 → 0. Three new predicates guard the new sentences' own claims (`NT-PEAK-FIGURE-WRONG`,
+`NT-BUILD-CLAIM-WRONG`, `NT-FITNESS-SIGNAL-USED-WRONG`), each 0, each falsified. **Left: 77 plans, five classes:**
+🏃 `TUNE-UP-BESIDE-TT` (46), `TAPER-UNDECLARED` (16), `WALK-BREAKS-ABOVE-BAR` (14); unexamined `RETURNING-WRONG-CAUSE` (2),
+`ZONE-LABEL-NO-ZONES` (1); and the six unjudged notes.
 
 ### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
 

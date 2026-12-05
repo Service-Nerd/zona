@@ -71,6 +71,9 @@ describe('§23 vs §114 — a runner at their ceiling is not told we are getting
     // The sentence is not being retired — it is being aimed. A low-base
     // beginner chasing a marathon time is exactly who it was written for.
     const p = gen({ race_distance_km: 42.2, race_date: '2026-11-14', goal: 'time_target', target_time: '4:30:00', current_weekly_km: 30, longest_recent_run_km: 14, fitness_level: 'beginner', training_age: '6-12mo', recent_quality_training: 'occasional', days_available: 5, age: 35 })
-    expect(String(p.meta.volume_constraint_note ?? '')).toMatch(/get you round/i)
+    // B5-NOTE-TRUTH-WORDING-01 (founder, 2026-12-05): a plan that DOES work the goal pace says so
+    // instead, "can't build the volume this distance usually asks for", the same under-build honesty
+    // without denying the time goal. Either sentence keeps the board's condition: the runner is told.
+    expect(String(p.meta.volume_constraint_note ?? '')).toMatch(/get you round|can't build the volume this distance usually asks for/i)
   })
 })

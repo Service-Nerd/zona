@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { execSync } from 'node:child_process'
 import { engineCode, engineSources, stripComments } from './__enginePopulation'
 import {
-  appendCoachNote, firstActiveSession, HR_ESTIMATED_NOTE,
+  appendCoachNote, firstActiveSession, HR_ESTIMATED_NOTE, HR_ESTIMATED_PHASE_NOTE,
   applyV3HrEstimationNotePropagation, applyV7TaperRationale,
 } from './coachNotes'
 import type { Session, Week } from '@/types/plan'
@@ -94,7 +94,7 @@ describe('ADR-027 B4h — V3 estimated-HR propagation', () => {
     expect(notes(weeks[0].sessions.sat!)).toEqual([HR_ESTIMATED_NOTE])
     expect(notes(weeks[0].sessions.mon!), 'rest carries nothing').toEqual([])
     expect(notes(weeks[1].sessions.tue!), 'same phase, no transition').toEqual([])
-    expect(notes(weeks[2].sessions.tue!), 'the transition note skips the strength session').toEqual([HR_ESTIMATED_NOTE])
+    expect(notes(weeks[2].sessions.tue!), 'the transition note skips the strength session, and uses the phase-start copy').toEqual([HR_ESTIMATED_PHASE_NOTE])
     expect(notes(weeks[2].sessions.thu!)).toEqual([])
   })
 

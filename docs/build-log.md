@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `B5-NOTE-TRUTH-WORDING-01`: the founder wrote fourteen sentences and 39 more plans tell the truth
+
+**Dev.** Most plan notes are written mid-build from the decision that made them, and two later passes still move sessions. So the corrections run once, last, against the weeks the runner will actually hold, and only swap a sentence where the stored one is false. The gate judges the result with its own predicates, which share none of the fix's helpers. Each new sentence makes a claim of its own ("peaks at 44km, below the 55km you run now"), so each got a predicate too, and each was made to go red.
+
+**The silent one.** The lopsided-week sentence went on the long run's coach notes, and the gate still found one plan without it. A session holds three coach notes and `appendCoachNote` drops a fourth without a word. That plan's only lopsided long run was full. The sentence now goes to the first lopsided long run with room, else another run in that week.
+
+**Product.** Golden corpus 547 → 586 of 663 plans with no false note. On the scorecard's wider corpora the same fourteen classes went to zero: 2,401 plans had a long run over 60% of the week and nothing said so.
+
+**The honest bit.** Three small departures from the approved text, all told to the founder: the lopsided sentence names the weekday limit when there is one; the returning-runner fix also removes "Hard sessions ease in over the first few weeks" on plans with no hard sessions; and the goal-pace volume note drops its "You will still get fitter" closing, which answered the sentence it replaced and took the note past the 117-word ratchet. 77 plans still carry a false note: three classes are the Coaching Board's, two are unexamined.
+
 ## 2026-12-05 — `B5-NOTE-PACE-CONTRADICT-01`: one false class of twenty-two was a plain bug
 
 **Dev.** The difficulty note is a chain of sentences mirroring the band chain, and its last line is an `else`. Two band arms reached it: a withheld HM goal anchor (goal too quick) and a goal slower than the runner's easy pace (goal too slow). Both got *"the pace you're chasing is quicker than your current fitness supports"*. The fix names each arm. The goal-below arm now gets the goal-below note's own sentence, kept in one constant for both fields.

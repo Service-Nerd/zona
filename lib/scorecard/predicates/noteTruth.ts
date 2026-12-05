@@ -31,14 +31,23 @@ const signalLevels = (note: string) => {
   return { a, b, cautious: FITNESS_RANK[a] <= FITNESS_RANK[b] ? a : b, bold: FITNESS_RANK[a] <= FITNESS_RANK[b] ? b : a }
 }
 
+/** The levels, only where the note still states §79's rule ("the more cautious ... the less cautious"). */
+const ruleClaimed = (note: string) => /the more cautious of the two for how much you run, and the less cautious for how hard/.test(note) ? signalLevels(note) : null
+
 const hasHard = (p: Parameters<PlanPredicate['test']>[0]) => qualityCount(p) > 0 || timeTrials(p).length > 0
 
 export const NOTE_TRUTH: PlanPredicate[] = [
   {
     id: 'NT-NO-HARD-SESSIONS-FALSE', section: '§41', cls: 'NOTE-TRUTH', source: 'read: marathon, 5K/10K',
     description: '"This plan has no hard sessions" on a plan that carries a quality session or a time trial',
-    test: p => /has no hard sessions/.test(metaNote(p, 'hard_pref_note')) && hasHard(p)
-      ? `${qualityCount(p)} quality, ${timeTrials(p).length} TT` : null,
+    test: p => {
+      const n = metaNote(p, 'hard_pref_note')
+      if (/has no hard sessions/.test(n) && hasHard(p)) return `${qualityCount(p)} quality, ${timeTrials(p).length} TT`
+      // The approved variant (2026-12-05) claims time trials and nothing else hard.
+      if (/No hard sessions apart from the time trials/.test(n) && (qualityCount(p) > 0 || timeTrials(p).length === 0))
+        return `"apart from the time trials": ${qualityCount(p)} quality, ${timeTrials(p).length} TT`
+      return null
+    },
   },
   {
     id: 'NT-GAINS-FROM-QUALITY-NONE', section: '§34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (2,560)',
@@ -77,9 +86,21 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     id: 'NT-FREQUENCY-UNDERSTATES-W1', section: '§18 Am.', cls: 'NOTE-TRUTH', source: 'read: marathon',
     description: 'The frequency note says week 1 uses N runs and week 1 places more',
     test: p => {
-      const m = /uses (\d+), building to (\d+)/.exec(metaNote(p, 'frequency_constraint_note'))
+      const note = metaNote(p, 'frequency_constraint_note')
+      const m = /uses (\d+), building to (\d+)/.exec(note)
       const w1 = trainingWeeks(p).find(w => w.n === 1)
-      return m && w1 && runsOf(w1).length > Number(m[1]) ? `note ${m[1]}, week 1 ${runsOf(w1).length}` : null
+      if (m && w1 && runsOf(w1).length > Number(m[1])) return `note ${m[1]}, week 1 ${runsOf(w1).length}`
+      if (m) {
+        // "building to" also claims the count does not go DOWN on the way: outside deloads, before the taper.
+        const seq = trainingWeeks(p).filter(w => w.phase !== 'taper' && w.type !== 'deload').map(w => runsOf(w).length)
+        const k = seq.findIndex((c, i) => i > 0 && c < seq[i - 1])
+        return k > 0 ? `"building to" but ${seq[k - 1]} → ${seq[k]}` : null
+      }
+      // The approved range form (2026-12-05) claims every training week sits in [lo, hi], and both are reached.
+      const r = /uses (\d+) to (\d+) depending on the week/.exec(note)
+      if (!r) return null
+      const counts = trainingWeeks(p).map(w => runsOf(w).length), lo = Number(r[1]), hi = Number(r[2])
+      return Math.min(...counts) !== lo || Math.max(...counts) !== hi ? `note ${lo}-${hi}, plan ${Math.min(...counts)}-${Math.max(...counts)}` : null
     },
   },
   {
@@ -119,9 +140,13 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     id: 'NT-DIFFICULTY-WEEKS-WRONG', section: '§44', cls: 'NOTE-TRUTH', source: 'read: HM (prep-weeks off by one), marathon',
     description: 'The difficulty note states a number of weeks that is not the plan\'s',
     test: p => {
-      const m = /on (\d+) weeks/.exec(metaNote(p, 'difficulty_note'))
-      const n = p.weeks.filter(w => w.n > 0).length
-      return m && Number(m[1]) !== n ? `note ${m[1]}, plan ${n}` : null
+      // Two shapes. The old "on N weeks" claimed the plan's length; the founder's 2026-12-05 wording
+      // claims "N weeks of training before race week", so it is judged against exactly that.
+      const old = /on (\d+) weeks/.exec(metaNote(p, 'difficulty_note'))
+      if (old) { const n = p.weeks.filter(w => w.n > 0).length; return Number(old[1]) !== n ? `note ${old[1]}, plan ${n}` : null }
+      const pre = /(\d+) weeks of training before race week/.exec(metaNote(p, 'difficulty_note'))
+      const n = p.weeks.filter(w => w.n > 0 && w.type !== 'race').length
+      return pre && Number(pre[1]) !== n ? `note ${pre[1]} before race week, plan ${n}` : null
     },
   },
   {
@@ -167,7 +192,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     id: 'NT-LOPSIDED-UNDECLARED', section: '§52, §34, §80 Am. 1', cls: 'FIX', source: 'triage row 10 (BINGE undeclared)',
     description: 'A loading week whose long run is over 60% of the week, and the lopsided-week fact is written nowhere',
     test: p => {
-      if (/most of the week/.test(metaNotes(p))) return null
+      if (/most of the week|long run dominates weekly volume|more than half of some weeks/.test(metaNotes(p) + sessionNotes(p))) return null
       const w = loadingWeeks(p).find(x => {
         const tot = runsOf(x).reduce((a, r) => a + km(r.s), 0)
         return tot > 0 && runsOf(x).some(r => isLongRun(r.s) && km(r.s) > 0.6 * tot)
@@ -200,7 +225,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
     description: '"Uses the more cautious of the two for how much you run" and the plan\'s level is not the more cautious of the two it names',
     test: p => {
-      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      const l = ruleClaimed(metaNote(p, 'fitness_signal_note'))
       return l && p.meta.fitness_level !== l.cautious ? `plan ${p.meta.fitness_level}, note says ${l.cautious}` : null
     },
   },
@@ -209,7 +234,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
     description: '"And the less cautious for how hard" while the plan\'s intensity sits BELOW the less cautious of the two levels it names (a declared level capping it)',
     test: p => {
-      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      const l = ruleClaimed(metaNote(p, 'fitness_signal_note'))
       const lvl = p.meta.fitness_intensity_level ?? p.meta.fitness_level
       return l && lvl && FITNESS_RANK[lvl] < FITNESS_RANK[l.bold] ? `intensity ${lvl}, note says ${l.bold}` : null
     },
@@ -219,7 +244,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
     description: '"And the less cautious for how hard" while the plan\'s intensity sits ABOVE both levels it names (a declared level raising it)',
     test: p => {
-      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      const l = ruleClaimed(metaNote(p, 'fitness_signal_note'))
       const lvl = p.meta.fitness_intensity_level ?? p.meta.fitness_level
       return l && lvl && FITNESS_RANK[lvl] > FITNESS_RANK[l.bold] ? `intensity ${lvl}, note says ${l.bold}` : null
     },
@@ -230,5 +255,41 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'The returning-runner level note promises "real quality work" on a race plan with no quality session',
     test: p => /gives you real quality work/.test(metaNote(p, 'fitness_signal_note')) && qualityCount(p) === 0
       ? '0 quality sessions' : null,
+  },
+  {
+    // B5-NOTE-TRUTH-01: the founder's 2026-12-05 sentences state a peak figure; it must be the plan's.
+    id: 'NT-PEAK-FIGURE-WRONG', section: '§34', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01 approved wording',
+    description: 'The volume note says the plan "peaks at X km, below the Y km you run now", and X is not the plan\'s peak or is not below Y',
+    test: p => {
+      const m = /peaks at ([\d.]+)km, below the ([\d.]+)km you run now/.exec(metaNote(p, 'volume_constraint_note'))
+      if (!m) return null
+      const x = Number(m[1]), y = Number(m[2]), peak = peakWeekKm(p)
+      return Math.abs(x - peak) > 0.5 || !(x < y) ? `note ${x} below ${y}, plan peak ${peak}` : null
+    },
+  },
+  {
+    id: 'NT-BUILD-CLAIM-WRONG', section: '§22, §38', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01 approved wording',
+    description: 'The volume note says the plan "works on your goal pace" with no goal-pace work, or "builds from week 1" when it does not',
+    test: p => {
+      const n = metaNote(p, 'volume_constraint_note')
+      const goal = p.weeks.some(w => runsOf(w).some(r => r.s.stimulus === 'race_pace' || !!r.s.lr_segment_pace))
+      if (/works on your goal pace/.test(n) && !goal) return 'no goal-pace work'
+      const w1 = trainingWeeks(p).find(w => w.n === 1)?.weekly_km ?? 0
+      if (/It builds from week 1/.test(n) && !(peakWeekKm(p) > w1)) return `peak ${peakWeekKm(p)} vs week 1 ${w1}`
+      return null
+    },
+  },
+  {
+    id: 'NT-FITNESS-SIGNAL-USED-WRONG', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'], source: 'B5-NOTE-TRUTH-01 approved wording',
+    description: 'The level note names the levels the plan used for volume and intensity, or the declared level, and they are not the plan\'s',
+    test: p => {
+      const n = metaNote(p, 'fitness_signal_note')
+      const m = /sets how much you run at (\w+) and how hard at (\w+)\./.exec(n)
+      if (!m) return null
+      const structural = p.meta.fitness_level, intensity = p.meta.fitness_intensity_level ?? p.meta.fitness_level
+      if (m[1] !== structural || m[2] !== intensity) return `note ${m[1]}/${m[2]}, plan ${structural}/${intensity}`
+      const d = /(\w+) because that's the level you told us/.exec(n)
+      return d && d[1].toLowerCase() !== p.meta.fitness_level_declared ? `declared ${p.meta.fitness_level_declared}, note ${d[1]}` : null
+    },
   },
 ]

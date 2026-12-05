@@ -85,6 +85,42 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
       'its job, and the reason a baseline entry names a stable fragment rather than a whole line.',
   },
   {
+    file: 'lib/engine/explain/planNoteTruth.ts',
+    snippet: 'so this plan peaks at ${below(peakKm(plan), current)}km, ',
+    reason:
+      'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-WORDING-01, 2026-12-05). ' +
+      '`volume_constraint_note` is in `META_NOTE_FIELDS` and reaches a runner only through ' +
+      '`renderPlanProse(…, t => convertDistanceString(t, units))` (DashboardClient, GeneratePlanScreen). ' +
+      'Measured: a miles reader gets "this plan peaks at 27 mi, below the 34 mi you run now". ' +
+      'The engine has no reader and no units at generation time, so the weld is the converter INPUT. ' +
+      '⚠️ Rounding to whole miles can make the two figures equal (38.9 km vs 39 km both read 24 mi); ' +
+      'measured 0 of 287 corrected notes on the golden corpus, so the case is latent, not absent.',
+  },
+  {
+    file: 'lib/engine/explain/planNoteTruth.ts',
+    snippet: 'below the ${current}km you run now, rather than adding to it. ',
+    reason:
+      'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-WORDING-01, 2026-12-05). ' +
+      '`volume_constraint_note` is in `META_NOTE_FIELDS` and reaches a runner only through ' +
+      '`renderPlanProse(…, t => convertDistanceString(t, units))` (DashboardClient, GeneratePlanScreen). ' +
+      'Measured: a miles reader gets "this plan peaks at 27 mi, below the 34 mi you run now". ' +
+      'The engine has no reader and no units at generation time, so the weld is the converter INPUT. ' +
+      '⚠️ Rounding to whole miles can make the two figures equal (38.9 km vs 39 km both read 24 mi); ' +
+      'measured 0 of 287 corrected notes on the golden corpus, so the case is latent, not absent.',
+  },
+  {
+    file: 'lib/engine/explain/planNoteTruth.ts',
+    snippet: 'This plan peaks at ${below(peakKm(plan), current)}km, below the ${current}km you run now.',
+    reason:
+      'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-WORDING-01, 2026-12-05). ' +
+      '`volume_constraint_note` is in `META_NOTE_FIELDS` and reaches a runner only through ' +
+      '`renderPlanProse(…, t => convertDistanceString(t, units))` (DashboardClient, GeneratePlanScreen). ' +
+      'Measured: a miles reader gets "this plan peaks at 27 mi, below the 34 mi you run now". ' +
+      'The engine has no reader and no units at generation time, so the weld is the converter INPUT. ' +
+      '⚠️ Rounding to whole miles can make the two figures equal (38.9 km vs 39 km both read 24 mi); ' +
+      'measured 0 of 287 corrected notes on the golden corpus, so the case is latent, not absent.',
+  },
+  {
     file: 'components/training/PlanChart.tsx',
     snippet: '${w.long_run_hrs}hr',
     reason:

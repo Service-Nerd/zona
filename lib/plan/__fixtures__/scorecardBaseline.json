@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-PACE-CONTRADICT-01 code review: goal-below plans carry the goal-below sentence as their difficulty note; new predicate NT-DEMANDING-WITHOUT-NOTE (0)",
- "written_at": "2026-12-05T16:20:52.055Z",
- "git_head": "27b717ea",
+ "reason": "B5-NOTE-TRUTH-WORDING-01: founder-approved sentences replace false notes; three new note-truth predicates (PEAK-FIGURE, BUILD-CLAIM, FITNESS-SIGNAL-USED) enter at their measured values",
+ "written_at": "2026-12-05T17:50:41.620Z",
+ "git_head": "8aaf7f83",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -413,27 +413,27 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@cohortGrid": {
-    "value": 217,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@cohortGrid": {
-    "value": 267,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@cohortGrid": {
-    "value": 56,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@cohortGrid": {
-    "value": 773,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@cohortGrid": {
-    "value": 78,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@cohortGrid": {
-    "value": 345,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@cohortGrid": {
@@ -449,7 +449,7 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@cohortGrid": {
-    "value": 159,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@cohortGrid": {
@@ -461,11 +461,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@cohortGrid": {
-    "value": 181,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@cohortGrid": {
-    "value": 120,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@cohortGrid": {
@@ -485,7 +485,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
-    "value": 173,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@cohortGrid": {
@@ -497,14 +497,26 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD@cohortGrid": {
-    "value": 599,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD@cohortGrid": {
-    "value": 359,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@cohortGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -645,11 +657,11 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@targetedGrid": {
-    "value": 34,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@targetedGrid": {
-    "value": 32,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@targetedGrid": {
@@ -657,11 +669,11 @@
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@targetedGrid": {
-    "value": 32,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@targetedGrid": {
-    "value": 255,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@targetedGrid": {
@@ -669,7 +681,7 @@
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@targetedGrid": {
-    "value": 180,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
@@ -697,7 +709,7 @@
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@targetedGrid": {
-    "value": 93,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
@@ -717,7 +729,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
-    "value": 152,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@targetedGrid": {
@@ -729,7 +741,7 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD@targetedGrid": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD@targetedGrid": {
@@ -737,6 +749,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -889,7 +913,7 @@
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@slowGoalGrid": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@slowGoalGrid": {
@@ -897,7 +921,7 @@
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@slowGoalGrid": {
-    "value": 432,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@slowGoalGrid": {
@@ -917,7 +941,7 @@
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@slowGoalGrid": {
-    "value": 880,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR@slowGoalGrid": {
@@ -925,11 +949,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@slowGoalGrid": {
-    "value": 60,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@slowGoalGrid": {
-    "value": 120,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@slowGoalGrid": {
@@ -949,7 +973,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@slowGoalGrid": {
-    "value": 117,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@slowGoalGrid": {
@@ -969,6 +993,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -1109,31 +1145,31 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@envelope": {
-    "value": 210,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@envelope": {
-    "value": 86,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@envelope": {
-    "value": 14,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@envelope": {
-    "value": 35,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@envelope": {
-    "value": 104,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@envelope": {
-    "value": 438,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@envelope": {
-    "value": 158,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
@@ -1145,7 +1181,7 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@envelope": {
-    "value": 189,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@envelope": {
@@ -1157,7 +1193,7 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@envelope": {
-    "value": 300,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@envelope": {
@@ -1181,7 +1217,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
-    "value": 47,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@envelope": {
@@ -1201,6 +1237,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1341,7 +1389,7 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@beginnerMarathon": {
-    "value": 250,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@beginnerMarathon": {
@@ -1357,7 +1405,7 @@
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@beginnerMarathon": {
-    "value": 1179,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@beginnerMarathon": {
@@ -1365,7 +1413,7 @@
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@beginnerMarathon": {
-    "value": 781,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@beginnerMarathon": {
@@ -1413,7 +1461,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@beginnerMarathon": {
-    "value": 1908,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@beginnerMarathon": {
@@ -1433,6 +1481,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -1589,15 +1649,15 @@
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@personas": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@personas": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@personas": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@personas": {
@@ -1613,7 +1673,7 @@
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@personas": {
-    "value": 20,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR@personas": {
@@ -1621,7 +1681,7 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@personas": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@personas": {
@@ -1645,7 +1705,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@personas": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@personas": {
@@ -1665,6 +1725,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -1781,31 +1853,31 @@
     "better": "lower"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE": {
-    "value": 711,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE": {
-    "value": 385,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS": {
-    "value": 70,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS": {
-    "value": 844,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS": {
-    "value": 1619,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE": {
-    "value": 1217,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1": {
-    "value": 1121,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
@@ -1817,11 +1889,11 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK": {
-    "value": 348,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1": {
-    "value": 900,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR": {
@@ -1829,11 +1901,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG": {
-    "value": 545,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES": {
-    "value": 333,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
@@ -1853,7 +1925,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
-    "value": 2401,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG": {
@@ -1865,14 +1937,26 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD": {
-    "value": 601,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD": {
-    "value": 359,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG": {
     "value": 0,
     "better": "lower"
    },
@@ -2067,27 +2151,27 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@cohortGrid": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@cohortGrid": {
-    "value": 11,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@cohortGrid": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@cohortGrid": {
-    "value": 26,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@cohortGrid": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@cohortGrid": {
-    "value": 11,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@cohortGrid": {
@@ -2103,7 +2187,7 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@cohortGrid": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@cohortGrid": {
@@ -2115,11 +2199,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@cohortGrid": {
-    "value": 5,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@cohortGrid": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@cohortGrid": {
@@ -2139,7 +2223,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@cohortGrid": {
@@ -2151,14 +2235,26 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD@cohortGrid": {
-    "value": 18,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD@cohortGrid": {
-    "value": 15,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@cohortGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2299,11 +2395,11 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@targetedGrid": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@targetedGrid": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@targetedGrid": {
@@ -2311,11 +2407,11 @@
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@targetedGrid": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@targetedGrid": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@targetedGrid": {
@@ -2323,7 +2419,7 @@
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@targetedGrid": {
-    "value": 11,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
@@ -2351,7 +2447,7 @@
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@targetedGrid": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
@@ -2371,7 +2467,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
-    "value": 5,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@targetedGrid": {
@@ -2383,7 +2479,7 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD@targetedGrid": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD@targetedGrid": {
@@ -2391,6 +2487,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2551,7 +2659,7 @@
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@slowGoalGrid": {
-    "value": 19,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@slowGoalGrid": {
@@ -2571,7 +2679,7 @@
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@slowGoalGrid": {
-    "value": 37,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR@slowGoalGrid": {
@@ -2579,11 +2687,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@slowGoalGrid": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@slowGoalGrid": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@slowGoalGrid": {
@@ -2603,7 +2711,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@slowGoalGrid": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@slowGoalGrid": {
@@ -2623,6 +2731,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2763,11 +2883,11 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@envelope": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@envelope": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS@envelope": {
@@ -2775,19 +2895,19 @@
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS@envelope": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@envelope": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@envelope": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@envelope": {
-    "value": 5,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
@@ -2799,7 +2919,7 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@envelope": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@envelope": {
@@ -2811,7 +2931,7 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@envelope": {
-    "value": 13,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@envelope": {
@@ -2835,7 +2955,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@envelope": {
@@ -2855,6 +2975,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -2995,7 +3127,7 @@
     "better": "zero"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE@beginnerMarathon": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE@beginnerMarathon": {
@@ -3011,7 +3143,7 @@
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@beginnerMarathon": {
-    "value": 17,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@beginnerMarathon": {
@@ -3019,7 +3151,7 @@
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@beginnerMarathon": {
-    "value": 19,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@beginnerMarathon": {
@@ -3067,7 +3199,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@beginnerMarathon": {
-    "value": 41,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@beginnerMarathon": {
@@ -3087,6 +3219,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -3243,15 +3387,15 @@
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS@personas": {
-    "value": 3,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE@personas": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1@personas": {
-    "value": 2,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@personas": {
@@ -3267,7 +3411,7 @@
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1@personas": {
-    "value": 20,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR@personas": {
@@ -3275,7 +3419,7 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@personas": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES@personas": {
@@ -3299,7 +3443,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@personas": {
-    "value": 4,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG@personas": {
@@ -3319,6 +3463,18 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -3435,31 +3591,31 @@
     "better": "lower"
    },
    "planread.NT-NO-HARD-SESSIONS-FALSE": {
-    "value": 22,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-GAINS-FROM-QUALITY-NONE": {
-    "value": 16,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-HOLDS-BUT-CUTS": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-AT-CEILING-BUT-CUTS": {
-    "value": 28,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-SAYS-NOT-BUILD-BUT-BUILDS": {
-    "value": 32,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-NOT-CHASE-WITH-GOAL-PACE": {
-    "value": 42,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FREQUENCY-UNDERSTATES-W1": {
-    "value": 37,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
@@ -3471,11 +3627,11 @@
     "better": "lower"
    },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FIRST-SESSION-NOTE-AFTER-W1": {
-    "value": 57,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-WALK-BREAKS-ABOVE-BAR": {
@@ -3483,11 +3639,11 @@
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG": {
-    "value": 24,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TWO-SHORTFALL-CAUSES": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
@@ -3507,7 +3663,7 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
-    "value": 58,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-LEVELS-WRONG": {
@@ -3519,14 +3675,26 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD": {
-    "value": 20,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD": {
-    "value": 15,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-PEAK-FIGURE-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-BUILD-CLAIM-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-USED-WRONG": {
     "value": 0,
     "better": "lower"
    },

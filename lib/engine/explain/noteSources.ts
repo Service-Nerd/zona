@@ -143,7 +143,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'volume_constraint_note', incidence_pct: 38.9,
-    truth: ['NT-AT-CEILING-BUT-CUTS', 'NT-SAYS-NOT-BUILD-BUT-BUILDS', 'NT-GAINS-FROM-QUALITY-NONE', 'NT-HOLDS-BUT-CUTS', 'NT-NOT-CHASE-WITH-GOAL-PACE'],
+    truth: ['NT-AT-CEILING-BUT-CUTS', 'NT-SAYS-NOT-BUILD-BUT-BUILDS', 'NT-GAINS-FROM-QUALITY-NONE', 'NT-HOLDS-BUT-CUTS', 'NT-NOT-CHASE-WITH-GOAL-PACE', 'NT-BUILD-CLAIM-WRONG', 'NT-PEAK-FIGURE-WRONG'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '🥇 THE CLOSEST ROW TO BUILDABLE: its fact is why the curve was capped, and '
@@ -204,7 +204,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'fitness_signal_note', incidence_pct: 17.4,
-    truth: ['NT-FITNESS-SIGNAL-LEVELS-WRONG', 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', 'NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD', 'NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD', 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY'],
+    truth: ['NT-FITNESS-SIGNAL-LEVELS-WRONG', 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', 'NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD', 'NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD', 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY', 'NT-FITNESS-SIGNAL-USED-WRONG'],
     checked_by: ['scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — §79\'s two-signal disagreement)',
     reason: 'WAS THE ONE GENUINELY UNCHECKED NOTE (NOTE-UNCHECKED-01): no invariant, no L5 rule, no '

@@ -75,6 +75,9 @@ export function firstActiveSession(week: Week): Session | null {
 // Skipped on sessions whose week is already a recalibration week (the deload
 // already carries the recalibration prompt — duplicate would be noise).
 export const HR_ESTIMATED_NOTE = 'HR zones in this plan are estimated from age. Run the first session by feel (RPE 4 = conversational, easy). If your HR sits consistently above or below target at that effort, flag it for zone recalibration.'
+// B5-NOTE-TRUTH-01 (founder-approved wording, 2026-12-05): the phase-start copy. "Run the first session by feel" is
+// true only in week 1, and the first session of a new phase is often not an easy run.
+export const HR_ESTIMATED_PHASE_NOTE = 'HR zones in this plan are estimated from age. If your HR sits well above or below target at the effort this session describes, flag it for zone recalibration.'
 
 export function applyV3HrEstimationNotePropagation(
   weeks: Week[],
@@ -99,7 +102,7 @@ export function applyV3HrEstimationNotePropagation(
     if (curr.phase === prev.phase) continue
     if (recalSet.has(curr.n)) continue
     const first = firstActiveSession(curr)
-    if (first) appendCoachNote(first, HR_ESTIMATED_NOTE)
+    if (first) appendCoachNote(first, HR_ESTIMATED_PHASE_NOTE)
   }
 }
 

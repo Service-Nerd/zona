@@ -53,6 +53,7 @@ import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/plan
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
+import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
 import { applyInjuryAdjustments, blockedDays, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
@@ -2948,7 +2949,7 @@ export function buildPlan(
   const difficultyNoteBase: string | undefined =
     difficultyBand === 'comfortable' ? undefined
     : prepTime.status === 'warn'
-      ? `Very demanding on ${prepTime.weeks_available} weeks: below the ${prepTime.weeks_required_ok}-week mark for this race. It can be run; the timeline is the constraint, not your effort.`
+      ? `Very demanding: ${prepTime.weeks_available} weeks of training before race week, below the ${prepTime.weeks_required_ok} this race usually wants. It can be run; the timeline is the constraint, not your effort.`
     : compressionClassification === 'constrained_by_inputs'
       ? `Demanding: your inputs (days available, weekday time, or starting volume) cap how far the plan can build. Freeing one of those lifts the ceiling.`
     // §120 Amendment 2 — founder's words, 2026-10-27. In the interval arm's place, because that arm's sentence ("race-pace
@@ -2959,9 +2960,9 @@ export function buildPlan(
       // §44 voice: the demand is on the target, not the athlete. Says the thing
       // the runner would otherwise discover mid-plan — that their race-pace
       // sessions feel harder than their interval sessions — and why.
-      ? `Demanding: the pace you're targeting is quicker than your benchmark currently supports, so race-pace sessions will bite harder than the interval work. That gap is the plan's job.`
+      ? `Demanding: the pace you're targeting is quicker than ${input.benchmark ? 'your benchmark' : 'the fitness level you entered'} currently supports, so race-pace sessions will bite harder than the interval work. That gap is the plan's job.`
     : (input.goal === 'time_target' && prepMargin < GENERATION_CONFIG.DIFFICULTY_COMFORTABLE_MARGIN_WEEKS)
-      ? `Demanding on ${prepTime.weeks_available} weeks: a tight but workable timeline for the time you're chasing. Hold the easy days and it stays honest.`
+      ? `Demanding: ${prepTime.weeks_available} weeks of training before race week is a tight but workable timeline for the time you're chasing. Hold the easy days and it stays honest.`
     // §44 Amendment 2 (GOAL-PAST-CV-SILENT-01) — 🎯 McMILLAN'S BINDING CONDITION:
     // THIS MAY NOT BE THE INTERVAL-BAND SENTENCE. That one says race-pace
     // sessions "will bite harder than the interval work", which for this runner
@@ -3048,8 +3049,9 @@ export function buildPlan(
     if (!declared) return null
     const loading = weeks.filter(w => w.n > 0 && (w.phase === 'build' || w.phase === 'peak'))
     if (!loading.length) return null
-    const counts = loading.map(w => Object.values(w.sessions ?? {}).filter(
-      sn => sn && sn.type !== 'rest' && sn.type !== 'strength' && sn.type !== 'cross-train').length)
+    const runCount = (w: Week) => Object.values(w.sessions ?? {}).filter(
+      sn => sn && sn.type !== 'rest' && sn.type !== 'strength' && sn.type !== 'cross-train').length
+    const counts = loading.map(runCount)
     const lo = Math.min(...counts), hi = Math.max(...counts)
     if (lo >= declared) return null
     const grows = hi > lo
@@ -3078,8 +3080,19 @@ export function buildPlan(
     // Does volume cut BELOW what the clear days could carry?
     const volumeAlsoBinds = lo < capacity
 
+    // B5-NOTE-TRUTH-01 (founder-approved wording, 2026-12-05): `lo`/`hi` are read over build and peak weeks,
+    // and a base week can place MORE runs than either (25 golden plans, week 1 above the "uses N" stated). When
+    // any training week falls outside that range the note states the whole plan's range instead.
+    const allCounts = weeks.filter(w => w.n > 0 && w.type !== 'race').map(runCount)
+    // "building to" claims the count rises; before the taper it must never fall (9 golden plans ran 5 a week
+    // through base and build, then 3 to 4 in peak).
+    // Deload weeks are left out: a recovery week with a run fewer is not the plan's count going down.
+    const preTaper = weeks.filter(w => w.n > 0 && w.type !== 'race' && w.phase !== 'taper' && w.type !== 'deload').map(runCount)
+    const falls = preTaper.some((c, i) => i > 0 && c < preTaper[i - 1])
+    const outside = falls || allCounts.some(c => c < lo || c > hi)
     const opener = `You told us you can run ${declared} days a week. This plan uses `
-      + (grows ? `${lo}, building to ${hi}` : `${lo}`)
+      + (outside ? `${Math.min(...allCounts)} to ${Math.max(...allCounts)} depending on the week`
+        : grows ? `${lo}, building to ${hi}` : `${lo}`)
 
     if (capacityBinds && volumeAlsoBinds) {
       // ⚠️ REACHED BY NOTHING IN TODAY'S CORPUS (measured: 0 of 2,218). Written
@@ -3832,6 +3845,8 @@ export function buildPlan(
   // OVERRUN-NOTE-ALL-01 — §81's "the plan says when they don't fit", from the FINAL minutes. After every resizing
   // pass (the adequacy block above runs after the "last" weekday-cap pass) and before the constitution is checked.
   reconcileWeekdayOverrunNotes(plan.weeks, input)
+  // B5-NOTE-TRUTH-01 — last, so every note is judged against the weeks the runner will hold.
+  reconcilePlanNotes(plan, input)
 
   // The constitutional review (`validatePlan` → `enforceViolations`) is the CALLER's (ADR-027 B4y): L3 may not
   // import the checker, and only `generateRulePlan` knows whether this attempt is the chosen plan.
