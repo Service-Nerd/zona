@@ -33,22 +33,28 @@ const ZONE_TEXT: ReadonlyArray<[RegExp, string]> = [
 ]
 const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t)
 
+// A max on meta: derived, or stored. ABSENT when the runner has none (`MAXHR-AGE-ABSENT-01`); 0 is the fallback
+// plan's placeholder and the schema's "no max", so it is not one.
+const metaHasMax = (plan: Plan): boolean => {
+  const meta = plan.meta as unknown as Record<string, unknown>
+  return [meta.hr_derived_max, meta.max_hr].some(v => typeof v === 'number' && v > 0)
+}
+
 /**
  * Did a STORED plan carry zones? For a plan read back later (maintenance, the deferred foundation block), meta alone
- * cannot answer: a plan stored before `hr_derived_max` existed lacks it though the runner has a max (code review).
- * A derived max, a stored `max_hr`, or any HR target is evidence: a plan with a max puts `hr_target` on its easy runs. A `zone: 'Zone 2'`
- * or a `— Zone 2` label is NOT: a no-max plan stored before the strip shipped carries both with no target, and that
- * is the defect the strip removes (code review, round 4).
+ * cannot answer: a plan stored before `hr_derived_max` existed lacks it though the runner has a max, and may carry
+ * no `hr_target` either (a live plan: max_hr 182, 0 targets in 51 sessions). So a max on meta, derived or stored,
+ * or any HR target is evidence. A `zone: 'Zone 2'` or a `— Zone 2` label is NOT: a no-max plan stored before the
+ * strip shipped carries both with no target, and that is the defect the strip removes.
  */
 export function storedPlanHadZones(plan: Plan): boolean {
-  const meta = plan.meta as unknown as Record<string, unknown>
-  // A stored max says the runner had one, ABSENT when not (`MAXHR-AGE-ABSENT-01`), so it is evidence on its own.
-  if (meta.hr_derived_max != null || meta.max_hr != null) return true
+  if (metaHasMax(plan)) return true
   return plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s && !!s.hr_target))
 }
 
+/** Read-back callers gate this on `storedPlanHadZones`: a stored plan can have zones with no max on its meta. */
 export function stripZonesWithoutAMax(plan: Plan): void {
-  if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return
+  if (metaHasMax(plan)) return
   for (const w of plan.weeks) {
     for (const s of Object.values(w.sessions)) {
       if (!s || s.hr_target) continue

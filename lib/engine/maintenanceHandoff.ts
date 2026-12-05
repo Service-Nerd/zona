@@ -124,9 +124,8 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
     weeks,
   }
   // ZONE-TEXT-NO-ZONES-01: no derivable max on the race plan, no "Zone 2" in its maintenance block either.
-  // ⚠️ Only where the race plan had no zones (`storedPlanHadZones`: a derived max or any HR target). Maintenance
-  // sessions never carry `hr_target`, so the race plan is the evidence; one stored before `hr_derived_max` existed
-  // lacks the field though the runner has a max, and its targets say so.
+  // ⚠️ Only where the race plan had no zones (`storedPlanHadZones`: a derived or stored max, or any HR target).
+  // Maintenance sessions never carry `hr_target`, so the race plan is the evidence.
   if (!storedPlanHadZones(plan)) stripZonesWithoutAMax(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

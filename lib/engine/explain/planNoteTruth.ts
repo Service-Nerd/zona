@@ -198,8 +198,9 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const pk = peakKm(plan)
   if (hasPeak && tapers.length && tapers.every(w => (w.weekly_km ?? 0) >= HOLDS_BAND * pk)
     && raceWk?.weekly_km != null && raceWk.weekly_km < HOLDS_BAND * pk) {
-    // "…until race week, then drops" claims race week drops, so it needs race week's km. Absent (0 of 649 golden
-    // race weeks), "Volume drops" stays and NT-TAPER-UNDECLARED flags it: a visible false note, not a hidden one.
+    // "…until race week, then drops" claims race week drops, so it needs race week's km. Absent, "Volume drops"
+    // stays: false, and it reaches the runner; only the corpus gate (NT-TAPER-UNDECLARED) would see it, and no
+    // golden plan has the shape (0 of 649 race weeks lack km).
     for (const w of plan.weeks) for (const sn of Object.values(w.sessions ?? {})) {
       if (!sn?.coach_notes) continue
       sn.coach_notes = sn.coach_notes.map(n => n && /^\w+ week taper\./.test(n)

@@ -60,6 +60,17 @@ describe('storedPlanHadZones — what counts as evidence a stored plan had zones
     expect(storedPlanHadZones(planOf([easy()], { max_hr: 185 }))).toBe(true)
     expect(storedPlanHadZones(planOf([easy(), easy({ hr_target: '120-140 bpm' } as Partial<Session>)]))).toBe(true)
   })
+  it('max_hr 0 is the fallback placeholder, not a max', () => {
+    expect(storedPlanHadZones(planOf([easy()], { max_hr: 0 }))).toBe(false)
+    const p = planOf([easy({ zone: 'Zone 2' } as Partial<Session>)], { max_hr: 0 })
+    stripZonesWithoutAMax(p)
+    expect(Object.values(p.weeks[0].sessions)[0]!.zone).toBeUndefined()
+  })
+  it('the strip leaves a plan with a stored max alone', () => {
+    const p = planOf([easy({ zone: 'Zone 2' } as Partial<Session>)], { max_hr: 182 })
+    stripZonesWithoutAMax(p)
+    expect(Object.values(p.weeks[0].sessions)[0]!.zone).toBe('Zone 2')
+  })
   it('🔴 a Zone 2 zone or label with no max and no target is the defect, not evidence', () => {
     expect(storedPlanHadZones(planOf([easy({ zone: 'Zone 2', label: 'Easy run — Zone 2' } as Partial<Session>)]))).toBe(false)
     expect(storedPlanHadZones(planOf([easy()]))).toBe(false)
