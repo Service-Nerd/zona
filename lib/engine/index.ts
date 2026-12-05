@@ -204,6 +204,9 @@ export { gateViolations } from './gate'
 // ── ADR-027 B4b (ARCH-ENG-012): the SECOND entry. `runEngine` creates a plan, `adapt` changes one. ──
 export { adapt } from './adapt'
 export type { AdaptEvent, AdaptOutcomes, AdaptKind, ProposalAnsweredOutcome } from './adapt'
+// ARCH-ENG-012 `create`: the maintenance handoff (B4b). maintenance-block is its one consumer.
+export { createMaintenancePlan } from './maintenanceHandoff'
+export type { MaintenanceHandoffInput, MaintenanceHandoff } from './maintenanceHandoff'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
 
 // ── The v2 contracts (ADR-027 B1). Type-only: erased at compile time, so these drag nothing. ──

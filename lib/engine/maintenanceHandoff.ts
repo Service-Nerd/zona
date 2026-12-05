@@ -1,0 +1,113 @@
+/**
+ * ADR-027 B4b (ARCH-ENG-012) — the MAINTENANCE HANDOFF, a `create` entry. ARCH-ENG-012 lists "maintenance handoff"
+ * among the ways a plan is BORN: the finished race plan ends and a standalone maintenance plan replaces it (§75,
+ * MAINT-06, ADR-013). Until this brick `app/api/maintenance-block/route.ts` read the race plan's weeks, derived §75's
+ * five layers from them and assembled the new plan's meta itself: a caller editing plan JSON.
+ *
+ * ⚠️ BEHAVIOUR UNCHANGED, BY CONSTRUCTION. The derivation moved here line for line from the route. The route keeps
+ * what is I/O (the plan, completion and health reads, the save) and the AI layer (`enrichMaintenanceBlock`, ADR-006),
+ * which re-voices the weeks this returns.
+ *
+ * No I/O, no tier, no clock read: the route hands in `now`, completions and the recovery verdict.
+ */
+import type { Plan, RaceResult, Week } from '@/types/plan'
+import {
+  generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent,
+} from '@/lib/plan/maintenance'
+import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+
+export interface MaintenanceHandoffInput {
+  /** The stored race plan. Never mutated. */
+  plan: Plan
+  /** Live `session_completions` rows (superseded rows already excluded by the caller). */
+  completions: Array<{ rpe: number | null; fatigue_tag: string | null; week_n: number; session_day: string; status: string | null }>
+  /** §75 Layer 4: RHR/HRV still off baseline today. */
+  recoverySuppressed: boolean
+  /** The POST body's `intent`, used only when the race result carries no `maintenance_intent`. */
+  requestedIntent?: unknown
+  now: Date
+}
+
+export type MaintenanceHandoff =
+  /** `raceResult` is the result the handoff was built from, for the AI layer's prompt. */
+  | { ok: true; plan: Plan; weeksAdded: number; raceResult: RaceResult }
+  /** `already_maintained`: the plan already carries maintenance weeks (the route answers idempotently).
+   *  `no_race_week`: nothing to hand off from. `no_result`: the race week has no logged result yet. */
+  | { ok: false; reason: 'already_maintained' | 'no_race_week' | 'no_result' }
+
+const isMaintenanceWeek = (w: Week) => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base'
+
+export function createMaintenancePlan(input: MaintenanceHandoffInput): MaintenanceHandoff {
+  const { plan } = input
+  if (plan.weeks.some(isMaintenanceWeek)) return { ok: false, reason: 'already_maintained' }
+
+  const lastRaceWeekIdx = plan.weeks.findLastIndex(w => w.type === 'race' || (w as any).badge === 'race')
+  if (lastRaceWeekIdx < 0) return { ok: false, reason: 'no_race_week' }
+  const lastRaceWeek = plan.weeks[lastRaceWeekIdx]
+  const raceResult = (lastRaceWeek as any).result_embedded as RaceResult | undefined
+  if (!raceResult) return { ok: false, reason: 'no_result' }
+
+  const mCfg = GENERATION_CONFIG.POST_RACE_MAINTENANCE_BLOCK
+  const nonMaint = plan.weeks.filter(w => !isMaintenanceWeek(w))
+
+  // Layer 1 — BASE volume (the sustainable level the athlete built from), not peak.
+  // Prefer base-phase weeks; fall back to the plan's non-deload training weeks.
+  const baseWeeks = nonMaint.filter(w => w.phase === 'base' && (w as any).type !== 'deload' && (w.weekly_km ?? 0) > 0)
+  const baseSource = baseWeeks.length ? baseWeeks : nonMaint.filter(w => (w.weekly_km ?? 0) > 0)
+  const baseVols = baseSource.map(w => w.weekly_km ?? 0).sort((a, b) => a - b)
+  const medianBase = baseVols.length ? baseVols[Math.floor(baseVols.length / 2)] : 0
+  const baseWeeklyKm = Math.max(medianBase, mCfg.MIN_BASE_KM_FLOOR)
+
+  // Layer 3 + §75 actual cadence — what the runner COMPLETED (frequency AND which days), falling back to the
+  // plan-prescribed cadence when logs are too sparse to trust, then to meta.days_available.
+  const planResponse = aggregatePlanResponse(input.completions)
+  const actualCadence = inferActualRunCadence(nonMaint, input.completions, mCfg.ACTUAL_CADENCE_MIN_COMPLETED_RUNS)
+  const runDaysPerWeek = actualCadence?.daysPerWeek ?? inferRunDaysPerWeek(nonMaint) ?? plan.meta.days_available ?? 4
+
+  // Layer 2 — injuries (persisted on plan.meta).
+  const injuryHistory = (plan.meta as any).injury_history as string[] | undefined
+
+  // Layer 5 — intent from the post-plan review: the value persisted on the race result, then the request's, then
+  // the conservative 'tick_over' default.
+  const rawIntent = (raceResult as any).maintenance_intent ?? input.requestedIntent
+  const intent: MaintenanceIntent = (['rest', 'tick_over', 'stay_sharp'].includes(rawIntent as string) ? rawIntent : 'tick_over') as MaintenanceIntent
+
+  const weeks = generateMaintenanceBlock({
+    raceResult,
+    lastRaceWeek,
+    baseWeeklyKm,
+    raceDistanceKm: plan.meta.race_distance_km,
+    daysAvailable: runDaysPerWeek,
+    trainingDays: actualCadence?.dayKeys,
+    injuryHistory,
+    planResponse,
+    recoverySuppressed: input.recoverySuppressed,
+    intent,
+  })
+
+  // §75 / MAINT-06 — maintenance is its OWN plan object. The race plan ENDS: `savePlanForUser`'s race-change guard
+  // (different race_name) archives it. week_n stays CONTINUOUS (the weeks carry n = lastRaceWeek.n + 1 …), so
+  // maintenance completions never collide with the archived race plan's.
+  const maintenancePlan: Plan = {
+    meta: {
+      ...plan.meta,
+      plan_kind:               'maintenance',
+      race_name:               plan.meta.race_name ? `After ${plan.meta.race_name}` : 'Post-race maintenance',
+      race_date:               '',   // no upcoming race → countdown / projections no-op
+      source_race_name:        plan.meta.race_name,
+      // AUDIT-MAINTENANCE-KIND-01 — the three arguments `validateMaintenanceBlock` takes, captured HERE because this
+      // is the only place they all exist; a stored row cannot recover `baseWeeklyKm`.
+      source_base_weekly_km:   baseWeeklyKm,
+      source_run_days_per_week: runDaysPerWeek,
+      source_injured:          (injuryHistory?.length ?? 0) > 0,
+      source_race_distance_km: plan.meta.race_distance_km,
+      // The race date, captured BEFORE race_date is wiped, so post-race coaching knows when it was (ADR-013).
+      source_race_date:        plan.meta.race_date || undefined,
+      source_race_outcome:     (raceResult as any).outcome ?? undefined,
+      source_finish_time:      (raceResult as any).finish_time ?? undefined,
+      last_updated:            input.now.toISOString(),
+    },
+    weeks,
+  }
+  return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
+}

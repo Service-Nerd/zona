@@ -208,9 +208,10 @@ describe('AUDIT-MAINTENANCE-KIND-01 — the maintenance kind is dispatched', () 
     }
   })
 
-  it('the route stamps them, and from the only place all three exist', () => {
-    const src = readFileSync(join(__dirname, '..', '..', 'app', 'api',
-      'maintenance-block', 'route.ts'), 'utf8')
+  // ADR027-B4B-MAINTENANCE (2026-12-05): the handoff moved into the engine, and the three values with it; the route
+  // now only calls `createMaintenancePlan`, so the stamp is read where it is made.
+  it('the handoff stamps them, and from the only place all three exist', () => {
+    const src = readFileSync(join(__dirname, '..', 'engine', 'maintenanceHandoff.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n')
     expect(src).toMatch(/source_base_weekly_km:\s*baseWeeklyKm/)

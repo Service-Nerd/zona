@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B4B-MAINTENANCE`: the last plan-change path behind the engine
+
+**Dev.** After a race, the app builds a maintenance block. The route that did it worked out the runner's base volume,
+their real running days and their intent from the old plan, then assembled the new plan's details itself. That all
+moved into the engine as one call. The route now does only reading, saving and the optional AI voice.
+
+**Product.** Nothing a runner sees. The same block, the same responses.
+
+**The honest bit.** Three of the eight paths on the list turned out to need no engine at all. Two save a decision that
+was already made, and one stores a runner's own move. Routing them through the engine would have meant refusing a
+runner's own choice, which is a different product, not a refactor. Counting them as done would have been easy and
+wrong, so the record says why each one stays where it is.
+
 ## 2026-12-05 — `ADR027-B4B-ADAPT`: one door for changing a plan
 
 **Dev.** The engine has a second front door, `adapt`. Seven routes that change a plan now say what happened (a run

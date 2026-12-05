@@ -80,6 +80,14 @@ For trial/paid users the appended maintenance weeks additionally carry AI voice:
 - Constitutional invariants enforced by `validateMaintenanceBlock()` in `lib/plan/invariants.ts`.
 - See `docs/canonical/CoachingPrinciples.md §75` for the principle behind all maintenance block decisions.
 
+## Engine entry: `createMaintenancePlan` (ADR-027 B4b, `ADR027-B4B-MAINTENANCE`, 2026-12-05)
+
+The trigger checks, §75's five layers and the new plan's meta are the engine's (`lib/engine/maintenanceHandoff.ts`,
+imported from `@/lib/engine`). The route reads the plan, completions and health samples, computes the Layer 4
+recovery verdict, hands them in with the body's `intent` and `now`, and maps the refusal reasons onto the responses
+above unchanged. The AI enrichment and the save stay here. ⚠️ The completion and health reads now happen before the
+two 400s, which cost two reads they did not before; the responses are identical.
+
 ## Client integration
 
 `DashboardClient` calls this route from a `useEffect` that fires when `finishedRace` is non-null and no maintenance weeks exist in the loaded plan. On success, calls `setPlan(data.plan)` to update local state immediately. authedFetch never throws on 4xx/5xx — callers must check `res.ok`.

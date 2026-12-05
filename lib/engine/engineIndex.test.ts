@@ -68,6 +68,7 @@ const API = [
   // `adapt` changes one. Demanded by seven routes: adjust-plan, pre-session-readiness, confirm- and
   // revert-adjustment, recalibrate-zones, recalibrate-taper and post-race-reshape.
   'adapt',
+  'createMaintenancePlan',   // ARCH-ENG-012 `create`: the maintenance handoff (B4b), demanded by maintenance-block
 ].sort()
 
 /**

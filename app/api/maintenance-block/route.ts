@@ -12,9 +12,8 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { enforceAiRateLimit } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
-import { generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent } from '@/lib/plan/maintenance'
+import { createMaintenancePlan } from '@/lib/engine'
 import { enrichMaintenanceBlock } from '@/lib/ai/enrichMaintenance'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { computeReadiness, type DailyHealthSample } from '@/lib/coaching/readinessBaseline'
 import { READINESS } from '@/lib/coaching/constants'
 import { getUserTier } from '@/lib/trial'
@@ -63,66 +62,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No plan found' }, { status: 404 })
   }
 
-  // ── 2. Idempotency — already has maintenance weeks ────────────────────────────
-  const alreadyHasMaintenance = plan.weeks.some(
-    w => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base',
-  )
-  if (alreadyHasMaintenance) {
-    return NextResponse.json({ plan, skipped: true })
-  }
-
-  // ── 3. Verify trigger conditions ──────────────────────────────────────────────
-  const lastRaceWeekIdx = plan.weeks.findLastIndex(
-    w => w.type === 'race' || (w as any).badge === 'race',
-  )
-  if (lastRaceWeekIdx < 0) {
-    return NextResponse.json({ error: 'No race week found' }, { status: 400 })
-  }
-
-  const lastRaceWeek = plan.weeks[lastRaceWeekIdx]
-  const raceResult   = (lastRaceWeek as any).result_embedded
-  if (!raceResult) {
-    return NextResponse.json({ error: 'Race result not yet logged' }, { status: 400 })
-  }
-
-  // ── 4. Person & circumstance inputs (§75 Layers 1–5) ─────────────────────────
-  const mCfg = GENERATION_CONFIG.POST_RACE_MAINTENANCE_BLOCK
-  const nonMaint = plan.weeks.filter(
-    w => w.phase !== 'maintenance_restoration' && w.phase !== 'maintenance_base',
-  )
-
-  // Layer 1 — BASE volume (the sustainable level the athlete built from), not peak.
-  // Prefer base-phase weeks; fall back to the plan's non-deload training weeks.
-  const baseWeeks = nonMaint.filter(
-    w => w.phase === 'base' && (w as any).type !== 'deload' && (w.weekly_km ?? 0) > 0,
-  )
-  const baseSource = baseWeeks.length ? baseWeeks : nonMaint.filter(w => (w.weekly_km ?? 0) > 0)
-  const baseVols = baseSource.map(w => w.weekly_km ?? 0).sort((a, b) => a - b)
-  const medianBase = baseVols.length ? baseVols[Math.floor(baseVols.length / 2)] : 0
-  const baseWeeklyKm = Math.max(medianBase, mCfg.MIN_BASE_KM_FLOOR)
-
-  // Layer 3 + cadence — logged sessions. Fetch once, use for both the plan-response
-  // aggregate AND actual-cadence detection.
+  // ── 2. Person & circumstance I/O (§75 Layers 3 and 4) ──────────────────────
+  // The engine derives the rest from the plan (ADR-027 B4b: `createMaintenancePlan`).
   const { data: completions } = await serviceClient
     .from('session_completions')
     .select('rpe, fatigue_tag, week_n, session_day, status')
     .eq('user_id', user.id)
     .is('superseded_at', null)   // PLAN-WEEK-COLLISION-01: live plan only
-  const planResponse = aggregatePlanResponse(completions ?? [])
-
-  // §75 — match the athlete's ACTUAL run cadence: prefer what they COMPLETED
-  // (frequency AND which days — so the block lands on their real rhythm, e.g.
-  // tue/fri/sat/sun, not a hardcoded mon/wed/fri/sat on their strength days).
-  // Falls back to plan-prescribed cadence when logs are too sparse to trust, then
-  // to meta.days_available (which counts strength/cross-train days too).
-  const actualCadence = inferActualRunCadence(
-    nonMaint, completions ?? [], mCfg.ACTUAL_CADENCE_MIN_COMPLETED_RUNS,
-  )
-  const runDaysPerWeek =
-    actualCadence?.daysPerWeek ?? inferRunDaysPerWeek(nonMaint) ?? plan.meta.days_available ?? 4
-
-  // Layer 2 — injuries (persisted on plan.meta).
-  const injuryHistory = (plan.meta as any).injury_history as string[] | undefined
 
   // Layer 4 — are RHR/HRV still off baseline right now? (health optional — silent degrade)
   let recoverySuppressed = false
@@ -147,35 +93,27 @@ export async function POST(req: NextRequest) {
     recoverySuppressed = readiness.hasBaseline && (readiness.isElevatedRHR || readiness.isLowHRV)
   } catch { /* health data optional — neutral when absent */ }
 
-  // Layer 5 — intent from the post-plan review. Prefer the value persisted on the
-  // race result (result_embedded.maintenance_intent); fall back to a POST-body
-  // override, then the conservative 'tick_over' default.
+  // Layer 5's fallback — the POST body's intent, read only when the race result carries none.
   const body = await req.json().catch(() => ({} as any))
-  const rawIntent = (raceResult as any).maintenance_intent ?? body?.intent
-  const intent: MaintenanceIntent =
-    (['rest', 'tick_over', 'stay_sharp'].includes(rawIntent) ? rawIntent : 'tick_over')
 
-  // ── 5. Generate maintenance block ────────────────────────────────────────────
-  let maintWeeks
+  // ── 3. The handoff (ARCH-ENG-012 `create`): idempotency, trigger, §75, the new plan ──
+  let handoff
   try {
-    maintWeeks = generateMaintenanceBlock({
-      raceResult,
-      lastRaceWeek,
-      baseWeeklyKm,
-      raceDistanceKm: plan.meta.race_distance_km,
-      daysAvailable: runDaysPerWeek,
-      trainingDays: actualCadence?.dayKeys,
-      injuryHistory,
-      planResponse,
-      recoverySuppressed,
-      intent,
+    handoff = createMaintenancePlan({
+      plan, completions: completions ?? [], recoverySuppressed, requestedIntent: body?.intent, now: new Date(),
     })
   } catch (err) {
     console.error('[maintenance-block] generation failed:', err)
     return NextResponse.json({ error: 'Maintenance block generation failed' }, { status: 500 })
   }
+  if (!handoff.ok) {
+    if (handoff.reason === 'already_maintained') return NextResponse.json({ plan, skipped: true })
+    if (handoff.reason === 'no_race_week') return NextResponse.json({ error: 'No race week found' }, { status: 400 })
+    return NextResponse.json({ error: 'Race result not yet logged' }, { status: 400 })
+  }
+  let maintenancePlan: Plan = handoff.plan
 
-  // ── 5b. AI voice enrichment (PAID — MAINT-02) ─────────────────────────────────
+  // ── 4. AI voice enrichment (PAID — MAINT-02) ─────────────────────────────────
   // Gated by `maintenance_coaching`. Adds per-session coach_notes + a per-week
   // coach_debrief. Enricher failure is silent — returns rule-engine weeks unchanged
   // (ADR-006 hybrid pattern). Free/expired users keep the rule-engine block as-is.
@@ -193,52 +131,18 @@ export async function POST(req: NextRequest) {
     // authenticated, and `getUserDisplayPrefs` takes any client — so one client
     // per route is both the safer and the simpler answer.
     const mUnits = (await getUserDisplayPrefs(serviceClient, user.id)).units
-    maintWeeks = await enrichMaintenanceBlock(maintWeeks, {
-      raceResult,
-      raceName:       plan.meta.race_name,
-      raceDistanceKm: plan.meta.race_distance_km,
-      units:          mUnits,
-    }, undefined, user.id)
+    maintenancePlan = {
+      ...maintenancePlan,
+      weeks: await enrichMaintenanceBlock(maintenancePlan.weeks, {
+        raceResult:     handoff.raceResult,
+        raceName:       plan.meta.race_name,
+        raceDistanceKm: plan.meta.race_distance_km,
+        units:          mUnits,
+      }, undefined, user.id),
+    }
   }
 
-  // ── 6. Build maintenance as its OWN plan object and hand off (§75, MAINT-06) ──
-  // The finished race plan ENDS: it moves to history and the maintenance block
-  // becomes the sole active plan. We DON'T append maintenance weeks to the race
-  // plan. Instead we save a standalone maintenance plan — `savePlanForUser`'s
-  // race-change guard (different race_name) archives the completed race plan into
-  // plan_archive automatically, so we reuse that path rather than duplicating it.
-  //
-  // week_n stays CONTINUOUS (maintWeeks carry n = lastRaceWeek.n + 1 …): the app
-  // keys session_completions/run_analysis by week.n, so continuing the sequence
-  // means maintenance completions never collide with the archived race plan's —
-  // no schema change, no migration.
-  const maintenancePlan: Plan = {
-    meta: {
-      ...plan.meta,
-      plan_kind:               'maintenance',
-      race_name:               plan.meta.race_name ? `After ${plan.meta.race_name}` : 'Post-race maintenance',
-      race_date:               '',   // no upcoming race → countdown / projections no-op
-      source_race_name:        plan.meta.race_name,
-      // AUDIT-MAINTENANCE-KIND-01 — the three arguments `validateMaintenanceBlock`
-      // takes, captured HERE because this is the only place they all exist. The
-      // daily audit reads a stored row and cannot recover `baseWeeklyKm`: it is the
-      // race plan's base volume driving §75's ceiling, so deriving it from the
-      // maintenance weeks would check them against themselves.
-      source_base_weekly_km:   baseWeeklyKm,
-      source_run_days_per_week: runDaysPerWeek,
-      source_injured:          (injuryHistory?.length ?? 0) > 0,
-      source_race_distance_km: plan.meta.race_distance_km,
-      // Capture the race date BEFORE race_date is wiped to '' above. Without
-      // this, nothing downstream knows when the race was, and post-race coaching
-      // fabricates the elapsed time (ADR-013 / sessionFeedback maintenance block).
-      source_race_date:        plan.meta.race_date || undefined,
-      source_race_outcome:     (raceResult as any).outcome ?? undefined,
-      source_finish_time:      (raceResult as any).finish_time ?? undefined,
-      last_updated:            new Date().toISOString(),
-    },
-    weeks: maintWeeks,
-  }
-
+  // ── 5. Save: the finished race plan moves to history (`savePlanForUser`'s race-change guard archives it) ──
   try {
     await savePlanForUser(user.id, maintenancePlan, serviceClient, planVersion !== null
       ? { expect_version: planVersion }
@@ -248,5 +152,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to save plan' }, { status: 500 })
   }
 
-  return NextResponse.json({ plan: maintenancePlan, weeks_added: maintWeeks.length })
+  return NextResponse.json({ plan: maintenancePlan, weeks_added: handoff.weeksAdded })
 }
