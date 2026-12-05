@@ -19,7 +19,7 @@ import {
 } from './foundationBlock'
 import { easyPaceFromPlan, easyTargetsFromPlan } from './easyPace'
 import { applyRunWalk } from './runWalkPlan'
-import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
+import { storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import { validatePlan, type Violation } from './invariants'
 import { gateViolations } from '@/lib/engine/gate'
 import { GENERATION_CONFIG } from './generationConfig'
@@ -98,7 +98,7 @@ export function composePlanWithFoundation(
         : foundationWeeks
       // B5-NOTE-TRUTH-BOARD-01 (code review): the no-max zone-label strip runs inside `buildPlan`, before these
       // weeks exist. Applied to the composed weeks only: the main weeks were already stripped, and are the caller's.
-      stripZonesWithoutAMax({ meta: plan.meta, weeks: composedWeeks } as Plan)
+      if (!storedPlanHadZones(plan)) stripZonesWithoutAMax({ meta: plan.meta, weeks: composedWeeks } as Plan)
       foundationWeeksBuilt = composedWeeks.length
       assembled = { ...plan, weeks: [...composedWeeks, ...plan.weeks] }
     }

@@ -6,6 +6,7 @@ import {
   errorBaseline,
   statusForReason,
   repairEnrichedCopy,
+  stripZonesWithoutAMax,
 } from '@/lib/engine'
 import type { DistanceUnits } from '@/lib/format'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
@@ -276,6 +277,10 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
   // may be a fresh object from enrich()'s own meta-spread — stamp
   // explicitly rather than depend on that being complete.
   finalPlan.meta.foundation_gap_class = gapClass
+
+  // ZONE-TEXT-NO-ZONES-01 (code review): the model writes coach notes after the engine's strip ran, and its prompt
+  // speaks of Zone 2. On a plan with no zones, its words go through the same swap.
+  stripZonesWithoutAMax(finalPlan)
 
   return finalPlan
 }

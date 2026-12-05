@@ -195,3 +195,24 @@ describe('enrichPlanForRunner — L6 behind one door', () => {
     await expect(call({ ...f, composeViolations: null as never })).rejects.toThrow()
   })
 })
+
+describe('ZONE-TEXT-NO-ZONES-01 — words written after the engine\'s strip go through it too', () => {
+  const savedKey = process.env.ANTHROPIC_API_KEY
+  beforeAll(() => { delete process.env.ANTHROPIC_API_KEY })
+  afterAll(() => { if (savedKey !== undefined) process.env.ANTHROPIC_API_KEY = savedKey })
+
+  it('🔴 a no-zones plan whose notes say "Zone 2" after generation comes back saying "Easy only."', async () => {
+    const input = { ...runner(raceIn(30)), age: undefined, resting_hr: undefined, max_hr: undefined } as unknown as GeneratorInput
+    const rulePlan = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
+    expect((rulePlan.meta as unknown as Record<string, unknown>).hr_derived_max).toBeUndefined()
+    const { plan: composedRule, gapClass, violations } = composePlanWithFoundation(rulePlan, input, TODAY, 'add')
+    // Stand in for the model: a note in its voice, written after the strip.
+    const s = composedRule.weeks.find(w => w.n === 1)!
+    const first = Object.values(s.sessions).find(x => x && x.type === 'easy')!
+    first.coach_notes = ['Zone 2 only. Hold back.']
+    const out = await enrichPlanForRunner({ rulePlan, composedRule, composeViolations: violations, input, tier: 'paid', userId: 'u-test', displayUnits: 'km', gapClass })
+    const notes = out.weeks.flatMap(w => Object.values(w.sessions)).flatMap(x => x?.coach_notes ?? [])
+    expect(notes.filter(n => /Zone 2/.test(n ?? ''))).toEqual([])
+    expect(notes).toContain('Easy only. Hold back.')
+  })
+})

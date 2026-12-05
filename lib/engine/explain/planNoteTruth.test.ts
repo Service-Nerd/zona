@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import { reconcilePlanNotes } from './planNoteTruth'
 import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
+import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 
 const NOT_CHASE = 'This plan is built to get you round, not to chase a time. Your longest run reaches 29 km. You will still get fitter: starting from where you are, you could hardly not.'
 const AT_CEILING = 'Your weekly volume is already where this distance wants it, so this plan sharpens rather than builds. Rest of note.'
@@ -230,5 +231,11 @@ describe('"coming back from a break" gives way to the longest recent run only wh
     reconcilePlanNotes(p, retInput)
     expect(p.meta.returning_runner_note).toBe(BREAK)
     expect(pred('NT-RETURNING-WRONG-CAUSE').test(p, retInput)).not.toBeNull()
+  })
+})
+
+describe('the returning check writes the break fraction as a literal; it must be the config\'s', () => {
+  it('🔴 FRESH_RETURN_START_FRACTION is the 0.7 NT-RETURNING-WRONG-CAUSE states (change both, or the gate drifts)', () => {
+    expect(GENERATION_CONFIG.FRESH_RETURN_START_FRACTION).toBe(0.7)
   })
 })

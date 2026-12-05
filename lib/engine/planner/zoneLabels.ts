@@ -27,10 +27,22 @@ const ZONE_TEXT: ReadonlyArray<[RegExp, string]> = [
   [/Zone 2\. Conversational pace\./g, 'Easy, conversational pace.'],
   [/ at Zone 2\./g, ' easy, conversational.'],
   // The founder's own short form ("Easy only.") where "easy, conversational" would not read (code review).
+  [/Zone 2 ceiling: if HR starts climbing,/g, 'Easy only: if your breathing climbs,'],
   [/Zone 2 ceiling:/g, 'Easy only:'],
   [/Zone 2 bulk,/g, 'Easy bulk,'],
 ]
 const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t)
+
+/**
+ * Did a STORED plan carry zones? For a plan read back later (maintenance, the deferred foundation block), meta alone
+ * cannot answer: a plan stored before `hr_derived_max` existed lacks it though the runner has a max (code review).
+ * Any HR target, a derived max, or a zone the engine wrote is evidence. ⚠️ Not for a plan still being built: before
+ * the strip runs, a no-max plan still carries `zone: 'Zone 2'`, which is the defect, not evidence.
+ */
+export function storedPlanHadZones(plan: Plan): boolean {
+  if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return true
+  return plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s && (!!s.hr_target || s.zone === 'Zone 2' || ZONE_SUFFIX.test(s.label ?? ''))))
+}
 
 export function stripZonesWithoutAMax(plan: Plan): void {
   if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return

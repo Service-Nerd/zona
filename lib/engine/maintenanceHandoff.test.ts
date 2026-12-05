@@ -151,9 +151,20 @@ describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only wh
   it('a race plan with no zones at all gets a maintenance block with none', () => {
     const plan = finished()
     delete (plan.meta as any).hr_derived_max
-    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) delete (s as any).hr_target
+    // As the engine emits a no-zones plan: no target, no zone, no zone label (stripZonesWithoutAMax ran).
+    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) { delete (s as any).hr_target; delete (s as any).zone; s.label = (s.label ?? '').replace(/ — Zone 2$/, '') }
     const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
     expect(out.ok).toBe(true)
     if (out.ok) expect(zoneText(out.plan)).toBe(0)
+  })
+})
+
+describe('ZONE-TEXT-NO-ZONES-01 — a legacy race plan with zone labels and no HR target', () => {
+  it('🔴 keeps its zones in maintenance: the zone the engine wrote is evidence the runner had them', () => {
+    const plan = finished()
+    delete (plan.meta as any).hr_derived_max
+    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) { delete (s as any).hr_target; if (s.type === 'easy') s.zone = 'Zone 2' }
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    expect(out.ok && out.plan.weeks.some(w => Object.values(w.sessions).some(s => s?.zone === 'Zone 2'))).toBe(true)
   })
 })

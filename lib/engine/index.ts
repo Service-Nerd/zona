@@ -319,3 +319,4 @@ export {
 } from '@/lib/plan/weekVolume'
 export { computeZones } from '@/lib/plan/zones'
 export { RUN_UNMATCHED_REASONS } from './contracts/runOutcome'
+export { storedPlanHadZones, stripZonesWithoutAMax } from './planner/zoneLabels'

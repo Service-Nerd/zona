@@ -11,7 +11,7 @@
  * No I/O, no tier, no clock read: the route hands in `now`, completions and the recovery verdict.
  */
 import type { Plan, RaceResult, Week } from '@/types/plan'
-import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
+import { storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import {
   generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent,
 } from '@/lib/plan/maintenance'
@@ -125,9 +125,7 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
   }
   // ZONE-TEXT-NO-ZONES-01: no derivable max on the race plan, no "Zone 2" in its maintenance block either.
   // ⚠️ Only where the race plan positively had no zones: maintenance sessions never carry `hr_target`, and a race
-  // plan stored before `hr_derived_max` existed lacks the field though the runner has a max (code review). A race
-  // plan with any `hr_target` had zones, whatever its meta says.
-  const raceHadZones = plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s?.hr_target))
-  if (!raceHadZones) stripZonesWithoutAMax(maintenancePlan)
+  // plan stored before `hr_derived_max` existed lacks the field though the runner has a max (code review). 
+  if (!storedPlanHadZones(plan)) stripZonesWithoutAMax(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

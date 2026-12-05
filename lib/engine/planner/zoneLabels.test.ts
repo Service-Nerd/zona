@@ -13,7 +13,7 @@ const SHAPES: Array<[string, string]> = [
   ['8.7km easy. Zone 2 throughout. No exceptions.', '8.7km easy. Easy, conversational throughout. No exceptions.'],
   ['3.2km easy. Zone 2. Conversational pace.', '3.2km easy. Easy, conversational pace.'],
   ['Start slower than feels right. First 6 km at Zone 2.', 'Start slower than feels right. First 6 km easy, conversational.'],
-  ['Zone 2 ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.', 'Easy only: if HR starts climbing, back off to a walk for 30 seconds before resuming.'],
+  ['Zone 2 ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.', 'Easy only: if your breathing climbs, back off to a walk for 30 seconds before resuming.'],
   ['6.0km easy with 4×20s strides. Zone 2 bulk, strides feel easy-fast.', '6.0km easy with 4×20s strides. Easy bulk, strides feel easy-fast.'],
 ]
 const planOf = (sessions: Session[], meta: Record<string, unknown> = {}) =>

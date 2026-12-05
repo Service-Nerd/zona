@@ -197,7 +197,7 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const raceWk = plan.weeks.find(w => w.type === 'race')
   const pk = peakKm(plan)
   if (hasPeak && tapers.length && tapers.every(w => (w.weekly_km ?? 0) >= HOLDS_BAND * pk)
-    && raceWk && (raceWk.weekly_km ?? 0) < HOLDS_BAND * pk) {
+    && raceWk?.weekly_km != null && raceWk.weekly_km < HOLDS_BAND * pk) {
     for (const w of plan.weeks) for (const sn of Object.values(w.sessions ?? {})) {
       if (!sn?.coach_notes) continue
       sn.coach_notes = sn.coach_notes.map(n => n && /^\w+ week taper\./.test(n)
@@ -214,7 +214,7 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
     // TAPER-FIRST-WEEK-HOLDS-01: the taper as a whole drops, but a week inside it holds near the peak, and that
     // week's card and notes say "Volume drops". Judged per week: only a held week with a lighter week after it.
     // A race week with no `weekly_km` is not a lighter week: absence is not 0 (code review), and the gate skips it too.
-    const after = (w: Week) => [...tapers, ...(raceWk?.weekly_km != null ? [raceWk] : [])].filter(x => x.n > w.n)
+    const after = (w: Week) => [...tapers, ...(raceWk ? [raceWk] : [])].filter(x => x.n > w.n && x.weekly_km != null)
     for (const w of tapers) {
       if ((w.weekly_km ?? 0) < HOLDS_BAND * pk) continue
       if (!after(w).some(x => (x.weekly_km ?? 0) < HOLDS_BAND * pk)) continue

@@ -13,7 +13,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { enforceAiRateLimit } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
-import { createMaintenancePlan, maintenanceHandoffBlocked, READINESS } from '@/lib/engine'
+import { createMaintenancePlan, maintenanceHandoffBlocked, READINESS, storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine'
 import { enrichMaintenanceBlock } from '@/lib/ai/enrichMaintenance'
 import { computeReadiness, type DailyHealthSample } from '@/lib/analysis/readinessBaseline'
 import { getUserTier } from '@/lib/trial'
@@ -146,6 +146,9 @@ export async function POST(req: NextRequest) {
         units:          mUnits,
       }, undefined, user.id),
     }
+    // ZONE-TEXT-NO-ZONES-01 (code review): the enricher rewrites coach notes after the handoff's strip, and its
+    // prompt says "Zone 2". Same decision as the handoff: only where the race plan had no zones.
+    if (!storedPlanHadZones(plan)) stripZonesWithoutAMax(maintenancePlan)
   }
 
   // ── 6. Save: the finished race plan moves to history (`savePlanForUser`'s race-change guard archives it) ──

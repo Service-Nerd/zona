@@ -230,6 +230,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'A session label names a zone ("Zone 2") on a plan that carries no HR target anywhere',
     test: p => {
       const all = p.weeks.flatMap(w => runsOf(w))
+      // The producer's own signal too: a maintenance plan carries no hr_target by design and keeps real zones.
+      if ((p.meta as unknown as Record<string, unknown>).hr_derived_max != null) return null
       if (all.some(r => r.s.hr_target)) return null
       const n = all.filter(r => /Zone \d/.test(r.s.label ?? '')).length
       return n ? `${n} labels` : null
@@ -240,6 +242,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'A session\'s text or coach notes say "Zone 2" on a plan that carries no HR target anywhere',
     test: p => {
       const all = p.weeks.flatMap(w => runsOf(w))
+      // The producer's own signal too: a maintenance plan carries no hr_target by design and keeps real zones.
+      if ((p.meta as unknown as Record<string, unknown>).hr_derived_max != null) return null
       if (all.some(r => r.s.hr_target)) return null
       const n = all.filter(r => /Zone 2/.test([r.s.detail ?? '', ...(r.s.coach_notes ?? [])].join(' '))).length
       return n ? `${n} sessions` : null
@@ -263,7 +267,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const raceKm = p.weeks.find(w => w.type === 'race')?.weekly_km
       // Every week carrying it, not the first (code review).
       for (const forNow of tws.filter(w => /for now, then drops before race day/.test([w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')))) {
-        const later = [...tws.filter(w => w.n > forNow.n).map(w => w.weekly_km ?? 0), ...(raceKm != null ? [raceKm] : [])]
+        const later = [...tws.filter(w => w.n > forNow.n && w.weekly_km != null).map(w => w.weekly_km!), ...(raceKm != null ? [raceKm] : [])]
         if ((forNow.weekly_km ?? 0) < 0.95 * pk || !later.some(k => k < 0.95 * pk)) return `W${forNow.n} says it holds for now; it does not`
       }
       // Each week's own card, judged against that week (code review): a theme is a claim about one week.
