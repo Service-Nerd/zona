@@ -6,6 +6,21 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B7-PACKAGE-BOUNDARY`: a package is a property, not a folder
+
+**Dev.** The last step of B7 was meant to move the engine into its own folder. Re-measured after the doors, that was
+660 files moved and about 270 files mentioning the old paths as text, each to be sorted by hand into "live path" or
+"history", for no change in what the engine can or cannot touch. What makes something a package is that it stands
+on its own, so I gated that instead: the engine may import itself, five named shared modules, one library, and the
+strength engine from its checker only. One thing had to move first: the plan's type file borrowed three types back
+from the engine, so they now live with the rest of the plan's types.
+
+**Product.** Nothing a runner sees.
+
+**The honest bit.** For the second time in one day, a search using `\b` with `git grep -E` came back empty and I
+nearly read empty as "nothing there". This time I caught it before acting on it. The new test passed on its first
+run, so I broke it four ways before believing it.
+
 ## 2026-12-05 — `ADR027-B7-DOORS`: two doors, and the one setting that makes them free
 
 **Dev.** Every app file that used the engine now imports it from one of two places: a server door and a browser

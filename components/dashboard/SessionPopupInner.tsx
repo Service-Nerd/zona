@@ -7,7 +7,6 @@
 
 import {
   overrunNoteApplies,
-  type DerivedSet,
   SKIP_REASONS,
   isFatigueTag,
   catalogueRowFor,
@@ -44,7 +43,7 @@ import SessionSteps from '@/components/shared/SessionSteps'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import ZoneBar from '@/components/shared/ZoneBar'
 import ZoneInfoSheet from '@/components/shared/ZoneInfoSheet'
-import type { Session, StravaActivity } from '@/types/plan'
+import type { Session, StravaActivity, DerivedSet } from '@/types/plan'
 import type { PostRunData } from '@/components/dashboard/dashboardHelpers'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { BRAND } from '@/lib/brand'

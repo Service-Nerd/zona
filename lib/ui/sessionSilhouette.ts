@@ -11,12 +11,11 @@
 
 import {
   type SessionStructure,
-  type DerivedSet,
-  type DerivedStep,
   parseLength,
   paceMeanSecPerKm,
   zonesFromZoneString,
 } from '@/lib/engine/client'
+import type { DerivedSet, DerivedStep } from '@/types/plan'
 
 export interface SilhouetteSegment {
   part: 'warmup' | 'main' | 'cooldown'

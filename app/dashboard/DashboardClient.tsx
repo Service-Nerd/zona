@@ -44,7 +44,6 @@ import {
   rebuildsBaseBuild,
   applyHrToPlan,
   withProfileHr,
-  type DerivedSet,
   getCurrentWeek,
   getCurrentWeekIndex,
   isDatePastWeek,
@@ -88,7 +87,7 @@ import ZoneWeekBlock from '@/components/shared/ZoneWeekBlock'
 import { classifyRun, type RunZoneOutcome } from '@/lib/analysis/zoneWeekStatement'
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Plan, Week, Session, GeneratorInput, BenchmarkInput } from '@/types/plan'
+import type { Plan, Week, Session, GeneratorInput, BenchmarkInput, DerivedSet } from '@/types/plan'
 import PlanChart from '@/components/training/PlanChart'
 import PlanCalendar from '@/components/training/PlanCalendar'
 import ReflectionInput from '@/components/training/ReflectionInput'

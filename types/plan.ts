@@ -1,4 +1,3 @@
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
 // ─── Benchmark input ──────────────────────────────────────────────────────────
 // Used to derive VDOT and accurate training paces (Jack Daniels model).
 // 'race': any recent race result. 'tt_30min': distance covered in a 30-minute time trial.
@@ -1124,4 +1123,39 @@ export interface UserProfile {
   full_name?: string
   strava_refresh_token?: string
   created_at: string
+}
+
+// ── ADR-019's derived main set: what `resolveMainSet` produces and `Session.derived_set` stores ──
+// Moved here from lib/plan/resolveMainSet.ts (ADR027-B7-PACKAGE-BOUNDARY, 2026-12-05) so the plan
+// contract imports nothing from the engine.
+/** One step, with everything the runner needs to execute it. No anchors remain. */
+export interface DerivedStep {
+  role: 'work' | 'recovery' | 'transition'
+  modality: 'run' | 'jog' | 'walk' | 'stand' | 'hike'
+  terrain?: 'flat' | 'uphill' | 'downhill' | 'rolling'
+  /** Human-readable length: "3 min", "1000 m", "to the bottom of the hill". */
+  length: string
+  /** Resolved pace band, or null when the step is deliberately effort-governed. */
+  pace: string | null
+  /** How to read `pace` — a band to hit, an upper limit, or a lower limit. */
+  pace_mode?: 'target' | 'ceiling' | 'floor'
+  zone?: string
+  rpe?: number
+  advance: 'auto' | 'manual'
+  note?: string
+  /** The step's target in words, for a step that has no pace, zone or RPE to state (RUNWALK-STEPS-01: "Brisk walk"). */
+  cue?: string
+}
+
+export interface DerivedBlock {
+  repeat: number
+  label?: string
+  steps: DerivedStep[]
+}
+
+export interface DerivedSet {
+  version: 2
+  blocks: DerivedBlock[]
+  /** RUNWALK-STEPS-01: a §117 run-walk set, derived at read time. Its steps carry the run/walk glyph pair (§21b Am.4c). */
+  kind?: 'run_walk'
 }

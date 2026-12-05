@@ -16,7 +16,6 @@ import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import ZoneBar from '@/components/shared/ZoneBar'
 import {
-  type DerivedSet,
   catalogueRowFor,
   isLongRun,
   isHardEffortType,
@@ -24,7 +23,7 @@ import {
   sessionHRBand,
   zonesFromZoneString,
 } from '@/lib/engine/client'
-import type { Session } from '@/types/plan'
+import type { Session, DerivedSet } from '@/types/plan'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { zoneNumberForType, zoneShortName } from '@/components/shared/ZoneBar'
 

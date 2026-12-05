@@ -8,7 +8,6 @@
 import {
   isHardEffort,
   stepParts,
-  type DerivedSet,
   composeSession,
   catalogueRowFor,
   displayDerivedSet,
@@ -27,7 +26,7 @@ import { displayZonesForSession } from '@/components/dashboard/dashboardHelpers'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { type MarketingPlan, planAnchor, faqsFor, getPlan, planCardTitle } from '@/lib/marketing/plans'
 import { PHASE_LABEL, phaseNote } from '@/lib/marketing/planNotes'
-import type { Session, Week } from '@/types/plan'
+import type { Session, Week, DerivedSet } from '@/types/plan'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.zonna.run'
 

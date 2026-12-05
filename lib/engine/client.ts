@@ -142,7 +142,6 @@ export {
   renderGuidance,
   renderPlanProse,
 } from '@/lib/plan/renderGuidance'
-export type { DerivedSet, DerivedStep } from '@/lib/plan/resolveMainSet'
 export { missingRpeNudges } from '@/lib/plan/rpeNudges'
 export { generateRulePlan } from '@/lib/plan/ruleGeneration'
 export { displayDerivedSet } from '@/lib/plan/runWalkPlan'

@@ -2,9 +2,8 @@
 
 import { SectionLabel } from '@/components/shared/SectionLabel'
 import React, { useState } from 'react'
-import type { Week, Session } from '@/types/plan'
+import type { Week, Session, DerivedSet } from '@/types/plan'
 import {
-  type DerivedSet,
   getCurrentWeekIndex,
   parseLocalDate,
   sessionKmSelfPaced,

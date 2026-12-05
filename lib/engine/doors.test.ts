@@ -79,9 +79,9 @@ const product = tracked.filter(f => /\.tsx?$/.test(f) && !f.includes('.test.') &
   && !APPARATUS.some(d => f.startsWith(d)) && !engineDeps.has(f) && !f.endsWith('.d.ts'))
 
 /** Engine dependencies that import an engine module directly, each because a door would be a cycle. */
-const ENGINE_DEPS_DEEP: Record<string, string> = {
-  'types/plan.ts': 'the Plan type the engine itself is written against; `DerivedSet` is the one type it borrows back',
-}
+// Empty since ADR027-B7-PACKAGE-BOUNDARY: `types/plan.ts` borrowed `DerivedSet` back from the engine, and the
+// derived-set types now live in the plan contract itself. `packageBoundary.test.ts` holds the kernel closed.
+const ENGINE_DEPS_DEEP: Record<string, string> = {}
 
 /** Names a door exports, by exported spelling. For the server door, only the demand-derived section. */
 function doorNames(door: string): string[] {
@@ -141,7 +141,10 @@ describe('ADR027-B7-DOORS — the app reaches the engine only through its two do
     }
     expect(cycles, 'a module the engine imports went through a door: that imports the engine into itself').toEqual([])
     expect(unnamed, 'an engine dependency reaches into the engine without a reason in ENGINE_DEPS_DEEP').toEqual([])
-    for (const f of Object.keys(ENGINE_DEPS_DEEP)) expect(engineDeps.has(f), `${f} is no longer an engine dependency`).toBe(true)
+    for (const f of Object.keys(ENGINE_DEPS_DEEP)) {
+      expect(engineDeps.has(f), `${f} is no longer an engine dependency`).toBe(true)
+      expect(edges(f).some(inEngine), `${f} no longer reaches into the engine: drop it from ENGINE_DEPS_DEEP`).toBe(true)
+    }
   })
 
   it('🔴 every door name has an importer: a door is what the app uses, not what it might', () => {

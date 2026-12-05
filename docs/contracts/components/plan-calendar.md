@@ -119,7 +119,7 @@ and so showed km to a miles runner.
   // 2026-09-03; see lib/plan/sessionDetailPayload.test.ts for the regression test).
   label?: string
   catalogue_id?: string
-  derived_set?: DerivedSet   // from lib/plan/resolveMainSet.ts
+  derived_set?: DerivedSet   // from types/plan.ts (moved from lib/plan/resolveMainSet.ts by ADR027-B7-PACKAGE-BOUNDARY)
   zone?: string
   distance_km?: number
   duration_mins?: number

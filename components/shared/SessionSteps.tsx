@@ -19,13 +19,13 @@ import React from 'react'
 import IconButton from '@/components/ui/IconButton'
 import {
   type SessionStructure,
-  type DerivedSet,
   buildSessionRows,
   type SessionRow,
   buildStepGroups,
   resolveDisplayFigures,
   type StepRow,
 } from '@/lib/engine/client'
+import type { DerivedSet } from '@/types/plan'
 import { convertPaceString, formatDistance, formatDuration, formatZone } from '@/lib/format'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
