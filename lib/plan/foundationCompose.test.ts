@@ -144,4 +144,13 @@ describe('B5-NOTE-TRUTH-BOARD-01 — foundation weeks on a plan with no derivabl
       .map(s => [s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' '))
     expect(text.filter(t => /Zone 2/.test(t))).toEqual([])
   })
+  it('a stored plan with a max keeps Zone 2 on its foundation weeks', () => {
+    const main = generateRulePlan(INPUT, 'trial', PLAN_START)
+    delete (main.meta as unknown as Record<string, unknown>).hr_derived_max
+    for (const w of main.weeks) for (const s of Object.values(w.sessions)) if (s) delete (s as { hr_target?: unknown }).hr_target
+    ;(main.meta as unknown as Record<string, unknown>).max_hr = 185
+    const { plan } = composePlanWithFoundation(main, INPUT, daysBefore(main.meta.plan_start, 60), 'add')
+    const foundation = plan.weeks.filter(w => w.n <= 0).flatMap(w => Object.values(w.sessions)).filter(Boolean)
+    expect(foundation.some(s => s!.zone === 'Zone 2')).toBe(true)
+  })
 })

@@ -2,7 +2,7 @@
 // which no sampled corpus reaches (maintenance is composed from a finished race plan).
 import { describe, it, expect } from 'vitest'
 import type { Plan, Session } from '@/types/plan'
-import { stripZonesWithoutAMax } from './zoneLabels'
+import { storedPlanHadZones, stripZonesWithoutAMax } from './zoneLabels'
 import { generateMaintenanceBlock } from '@/lib/plan/maintenance'
 
 const SHAPES: Array<[string, string]> = [
@@ -50,5 +50,18 @@ describe('a plan with no zones says "easy, conversational", never "Zone 2"', () 
     const p = planOf([{ type: 'easy', label: 'Easy run — Zone 2', zone: 'Zone 2', detail: SHAPES[0][0] } as Session], { hr_derived_max: 185 })
     stripZonesWithoutAMax(p)
     expect(Object.values(p.weeks[0].sessions)[0]!.detail).toBe(SHAPES[0][0])
+  })
+})
+
+describe('storedPlanHadZones — what counts as evidence a stored plan had zones', () => {
+  const easy = (extra: Partial<Session> = {}) => ({ type: 'easy', label: 'Easy run', ...extra }) as Session
+  it('a derived max, a stored max, or one HR target is evidence', () => {
+    expect(storedPlanHadZones(planOf([easy()], { hr_derived_max: 185 }))).toBe(true)
+    expect(storedPlanHadZones(planOf([easy()], { max_hr: 185 }))).toBe(true)
+    expect(storedPlanHadZones(planOf([easy(), easy({ hr_target: '120-140 bpm' } as Partial<Session>)]))).toBe(true)
+  })
+  it('🔴 a Zone 2 zone or label with no max and no target is the defect, not evidence', () => {
+    expect(storedPlanHadZones(planOf([easy({ zone: 'Zone 2', label: 'Easy run — Zone 2' } as Partial<Session>)]))).toBe(false)
+    expect(storedPlanHadZones(planOf([easy()]))).toBe(false)
   })
 })

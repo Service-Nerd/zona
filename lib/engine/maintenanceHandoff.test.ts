@@ -151,7 +151,7 @@ describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only wh
 
   it('a race plan with no zones at all gets a maintenance block with none', () => {
     const plan = finished()
-    delete (plan.meta as any).hr_derived_max
+    delete (plan.meta as any).hr_derived_max; delete (plan.meta as any).max_hr
     // As the engine emits a no-zones plan: no target, no zone, no zone label (stripZonesWithoutAMax ran).
     for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) { delete (s as any).hr_target; delete (s as any).zone; s.label = (s.label ?? '').replace(/ — Zone 2$/, '') }
     const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
@@ -163,7 +163,7 @@ describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only wh
 describe('ZONE-TEXT-NO-ZONES-01 — a no-max race plan stored before the strip shipped', () => {
   it('🔴 zone labels with no HR target are the defect, not evidence: its maintenance block carries no Zone 2', () => {
     const plan = finished()
-    delete (plan.meta as any).hr_derived_max
+    delete (plan.meta as any).hr_derived_max; delete (plan.meta as any).max_hr
     for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) {
       delete (s as any).hr_target
       if (s.type === 'easy') { s.zone = 'Zone 2'; s.label = `${(s.label ?? '').replace(/ — Zone 2$/, '')} — Zone 2` }

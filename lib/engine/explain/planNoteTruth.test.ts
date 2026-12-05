@@ -172,12 +172,13 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/its card says volume drops/)
   })
 
-  it('a held taper before a race week with no km still loses the false "Volume drops" (0 of 649 golden race weeks, round 4)', () => {
+  it('a held taper before a race week with no km is left alone and the gate flags it (0 of 649 golden race weeks)', () => {
+    // "then drops" would claim a race-week drop nobody measured, so the closer is not rewritten there.
     const p = taperPlan(5, 30)
     delete (p.weeks[2] as any).weekly_km
     reconcilePlanNotes(p, input)
-    expect(v7Of(p)).toMatch(/Volume holds close to your biggest week until race week/)
-    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+    expect(v7Of(p)).toBe(V7)
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/note says volume drops/)
   })
 
   it('🔴 a held taper whose race week does not drop either is left alone, and the gate calls it false', () => {
