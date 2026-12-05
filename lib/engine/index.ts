@@ -104,11 +104,9 @@ export type {
 // 'real session on calendar date D?' resolver"* — so stating it as API is recording a decision
 // already taken rather than making a new one.
 //
-// 🔻 `isDateBeforePlan` and `isDatePastWeek` are NOT here: nothing outside the engine imports them
-// today, and the export list is derived from demand. ⚠️ `isDateBeforePlan` is ADR-016's
-// before-start guard (*"no scheduled send may fire without an active plan AND a real session"*),
-// so it is a likely future member — but a guess is not demand, and `engineIndex.test.ts`'s
-// allowlist would have to be edited by hand either way.
+// 🔻 `isDateBeforePlan` and `isDatePastWeek` were not demanded on 2026-12-03 and are not in this
+// block. Since ADR027-B7-DOORS they are: `isDateBeforePlan` (weekly-report, send-daily) in the demand
+// section below, `isDatePastWeek` (DashboardClient) in the browser door.
 //
 // ⚠️ **CONSUMERS ARE DELIBERATELY NOT REPOINTED IN THIS BRICK**, and the reason is a cost measured
 // the same day: `audit-docs.sh` holds *touch a route, touch its contract* with no exemption, so

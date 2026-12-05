@@ -11,7 +11,7 @@
 // module below to the browser.
 //
 // The list is DERIVED from what the app imports, never hand-grown: `lib/engine/doors.test.ts` fails
-// if a name here has no client-reachable importer, or if a product file deep-imports the engine.
+// if a name here has no importer (any app file, not only a client-reachable one), or if a product file deep-imports the engine.
 // Grouped by declaring module, sorted. No `export *`.
 
 export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'

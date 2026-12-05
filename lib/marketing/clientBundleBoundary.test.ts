@@ -131,6 +131,9 @@ function imports(src: string): Edge[] {
     const clause = m[2]
     // `import { type A, type B } from` is also fully erased.
     const named = clause.match(/\{([\s\S]*)\}/)
+    // `import {} from 'x'` names nothing and is NOT erased: it still evaluates the module, so it is
+    // a whole-module edge (code review of ADR027-B7-DOORS), never a type-only one to skip.
+    if (named && !named[1].trim()) { out.push({ spec: m[3], names: null }); continue }
     if (named && !/(^|,)\s*(?!type\s)[A-Za-z_$]/.test(named[1]) && !/^\s*[A-Za-z_$][\w$]*\s*,/.test(clause)) continue
     // The VALUE names imported, by their exported spelling, or null when the edge takes the module
     // whole (a default, a namespace, `export * from`, or a side-effect import).
@@ -187,7 +190,7 @@ function reach(entry: string): Map<string, string[]> {
       // declaring modules and nothing else, which is what webpack ships because `next.config.js`
       // marks the door `sideEffects: false` (asserted below). An unknown name, or a whole-module
       // edge, walks the door entire, so a mistake here can only make the gate stricter.
-      if (next === CLIENT_DOOR && names) {
+      if (next === CLIENT_DOOR && names && names.length) {
         const door = clientDoorMap()
         for (const n of names) {
           const target = door.get(n)

@@ -8,8 +8,7 @@
  * analyse-run fetch are identical; only the ID column differs.
  */
 
-// The only import in this otherwise dependency-free module, and deliberately a
-// PURE predicate: `runnerAuthoredTitle` reads two strings and returns a string.
+// `runnerAuthoredTitle` is a PURE predicate: it reads two strings and returns a string.
 import { AI_LIMITS } from '@/lib/ai/limits'
 import { readPlanJson } from '@/lib/plan'
 import { runnerAuthoredTitle } from '@/lib/health/activityTitle'
@@ -46,7 +45,7 @@ export interface MatchableActivity {
 export { RUN_UNMATCHED_REASONS, type RunUnmatchedReason } from '@/lib/engine'
 import type { RunUnmatchedReason } from '@/lib/engine'
 // STATIC, unlike this module's other dependencies (ADR027-B7-DOORS): the engine's door is marked
-// side-effect free so webpack keeps only these four names, and a dynamic import of a barrel cannot
+// side-effect free so webpack keeps only these five names, and a dynamic import of a barrel cannot
 // be pruned. Measured: the three lazy imports this replaced cost `health/ingest` +68 kB.
 import { getWeekIndexForDate, isDateWithinWeek, resolveEffectiveDay, DAY_KEYS, SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
 

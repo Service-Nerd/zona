@@ -42,8 +42,10 @@ def main() -> int:
     except Exception:
         return 0
     cmd = (payload.get('tool_input') or {}).get('command', '') or ''
-    # `git push`, including `git push origin main` and `git -C x push`.
-    if not re.search(r'\bgit\b[^&|;]*\bpush\b', cmd):
+    # `git push`, including `git push origin main` and `git -C x push`. PUSH MUST BE THE SUBCOMMAND:
+    # the first cut matched `push` anywhere after `git`, so `git stash push` and a `git grep` over
+    # `app/api/push/` both read as pushes (three false alarms in one session, 2026-12-05).
+    if not re.search(r'\bgit(?:\s+(?:-C|-c)\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+push\b', cmd):
         return 0
     # A push that only moves tags or deletes a branch is not a ship.
     if re.search(r'--tags|--delete', cmd):

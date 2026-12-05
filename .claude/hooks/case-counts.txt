@@ -7,6 +7,6 @@ fix-test-check=33
 guard-bash=35
 move-impact-check=14
 prose-ratio-check=17
-push-docs-check=27
+push-docs-check=31
 ship-record-check=33
 state-block-check=7

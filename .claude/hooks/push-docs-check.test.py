@@ -86,6 +86,7 @@ def main():
     case("bare 'git push'", "git push", True)
     case("git push origin main", "git push origin main", True)
     case("git -C path push", "git -C /tmp/x push", True)
+    case("a global option before push", "git --no-pager push origin main", True)
     case("push at the end of a chain", "cd /tmp/x && git push", True)
     case("push -u origin branch", "git push -u origin feat/x", True)
     case("--force-with-lease is still a push", "git push --force-with-lease", True)
@@ -98,6 +99,9 @@ def main():
     case("a branch delete", "git push origin --delete feat/x", False)
     case("a commit is not a push", "git commit -m 'x'", False)
     case("git status", "git status", False)
+    case("git stash push is not a push", "git stash push -q -- app/x.tsx", False)
+    case("a path containing push/ is not a push", "git grep -n x -- app/api/push/send-daily", False)
+    case("git diff of a push route is not a push", "git diff --stat app/api/push/subscribe/route.ts", False)
     case("no audit script in the repo", "git push", False, present=False)
     case("an unrelated command", "npm run build", False)
 

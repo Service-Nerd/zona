@@ -18,10 +18,19 @@ the same code is 9.8 MB heavier.
 **Product.** Nothing a runner sees. One settings preview page lost half its download.
 
 **The honest bit.** Three things I got wrong on the way. A dynamic `import()` of a door cannot be trimmed, and three
-of them had quietly added 75 kB to the health sync route until I made them one static import. A search I ran to
+of them had quietly added 68 kB to the health sync route until I made them one static import. A search I ran to
 confirm a type had no other users used `\b` with `git grep -E`, which does not support it, so it found nothing and I
 read nothing as none; the compiler caught it. And the door refused one name, `validatePlan`, which led to a real
 defect: the plan audit was judging stored plans and fresh plans with two different checkers.
+
+**Code review.** One real hole: the new door section could publish any engine name on a single importer, so a
+second plan checker could have become public with nobody deciding it. Every name the door takes from a module that
+judges or generates a plan now has to be declared with a reason, and I published the checker the reviewer named to
+watch it fail. Five smaller ones: two comments still said names were unexported that this wave had exported, a cost
+I quoted as 75 kB was 68 (I had compared against the wrong build), an error message blamed the plan for a checker
+crash, and an empty import slipped past the bundle walker. Separately, the hook that audits the docs on every push
+had fired three times today with no push, on `git stash push` and on a path containing `push/`. It now matches only
+`push` as the git subcommand.
 
 ## 2026-12-05 — `ADR027-B7-ANALYSIS-OUT`: half the engine folder was never the engine
 

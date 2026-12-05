@@ -40,7 +40,7 @@ const API = [
   'acceptAiSummary', 'changesSessions', 'buildAdjustmentSignals',
   // ADR-016's canonical plan read model (B7 step 4's first ruling, 2026-12-03). 12 of the
   // module's 14 exports, every one demanded outside the engine and every one a pure function of
-  // `Plan['weeks']` and a date. `isDateBeforePlan`/`isDatePastWeek` are engine-internal today.
+  // `Plan['weeks']` and a date. `isDateBeforePlan` and `isDatePastWeek` were engine-internal then; since ADR027-B7-DOORS the server door's demand section exports `isDateBeforePlan` and the browser door `isDatePastWeek`.
   'parseLocalDate', 'getCurrentWeek', 'getCurrentWeekIndex', 'weekNAt', 'getCurrentWeekN',
   'getCurrentWeekOrdinal', 'lastWeekN', 'weekIndexOfN', 'getWeekIndexForDate', 'findWeekByN',
   'getSessionsForDate', 'dayKeyForDate',
@@ -126,6 +126,27 @@ const DEMANDED: ReadonlySet<string> = (() => {
   return out
 })()
 
+/**
+ * 🔴 A JUDGE OR AN ENTRY BYPASS IN THE DEMAND SECTION IS A DECISION, NOT DEMAND (code review of
+ * ADR027-B7-DOORS, 2026-12-05). The demand section crosses the allowlist above on one importer, so
+ * without this a second judge of plan correctness, the thing `validatePlan`'s FORBIDDEN entry
+ * refuses, could become public API with nobody deciding it. Every name the demand section takes
+ * from a module that JUDGES a plan or GENERATES one outside `runEngine` must be declared here.
+ */
+const JUDGING_MODULE = /^(@\/lib\/plan\/(invariants|validateStoredPlan|ruleGeneration)|\.\/(gate|verifier\/))/
+const DECLARED_JUDGES: Record<string, string> = {
+  enforceViolations: 'generate-plan/foundation enforces the gate verdict on a composed plan (ADR-020)',
+  labelImplications: 'lib/ai/enrich reads what a session label implies; a lookup, not a verdict',
+  RESHAPE_SKIP_INVARIANTS: 'verifierShadow compares checkers on reshaped plans with the same skip list',
+  validateStoredPlan: 'the stored-plan judge, the verifier gate since B3; plan-audit, enrichMaintenance, regressionVsNewRule, verifierShadow',
+  validateSavedPlan: 'the save path\'s judge (lib/plan, enrichEntry, enrichMaintenance, planFindings), the verifier gate since B3',
+  legacyValidateStoredPlan: 'plan-audit\'s SHADOW of the old checker, kept until B8 retires it; never a verdict',
+  verifyPlan: 'verifierShadow, the B3 parity shadow; ops only',
+  rulesFor: 'verifierShadow, same',
+  isUnverified: 'verifierShadow, same',
+  generateRulePlan: 'bypasses runEngine: marketing demos, previews, plan-audit and regressionVsNewRule regenerate a stored plan. Not yet routed through runEngine',
+}
+
 describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot grow silently', () => {
   it('no `export *` — an allowlist cannot describe a wildcard', () => {
     // The bypass that kept all seven arms green while the index published `validatePlan`.
@@ -179,6 +200,21 @@ describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot g
       ? `THE INDEX PUBLISHES SOMETHING THAT IS NOT ENGINE API.\n`
         + leaked.map(f => `  ${f.name} — ${f.why}`).join('\n')
       : 'ok').toEqual([])
+  })
+
+  it('🔴 a judge or an entry bypass in the demand section is declared, with its reason', () => {
+    const at = SRC.indexOf('B7 step 4 (ADR027-B7-DOORS')
+    expect(at, 'the demand-section marker is gone').toBeGreaterThan(0)
+    const judging: string[] = []
+    for (const m of Array.from(SRC.slice(at).matchAll(/^export\s+\{([^}]*)\}\s*from\s+'([^']+)'/gm))) {
+      if (!JUDGING_MODULE.test(m[2])) continue
+      for (const raw of m[1].split(',')) { const x = raw.trim(); if (x) judging.push((x.split(/\s+as\s+/)[1] ?? x).trim()) }
+    }
+    expect(judging.length, 'the judging-module pattern matched nothing: it has gone blind').toBeGreaterThan(0)
+    const undeclared = judging.filter(n => !(n in DECLARED_JUDGES))
+    expect(undeclared, `published from a judging module with no declared reason: ${undeclared.join(', ')}`).toEqual([])
+    const stale = Object.keys(DECLARED_JUDGES).filter(n => !judging.includes(n))
+    expect(stale, `declared but no longer published: ${stale.join(', ')}`).toEqual([])
   })
 
   it('it is CONSUMED by real code — an index nobody imports is decorative config', () => {

@@ -199,7 +199,7 @@ export function classifyCodes(
   } catch (e) {
     // The gate does not throw on a violation, so a throw here is a defect in judging, and still
     // not evidence of innocence.
-    return unresolved(`re-validation threw (it violates something): ${(e as Error).message?.slice(0, 120)}`)
+    return unresolved(`the judge threw (a checker defect, not a verdict): ${(e as Error).message?.slice(0, 120)}`)
   }
 
   return {
