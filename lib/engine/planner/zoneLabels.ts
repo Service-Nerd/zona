@@ -36,12 +36,13 @@ const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re
 /**
  * Did a STORED plan carry zones? For a plan read back later (maintenance, the deferred foundation block), meta alone
  * cannot answer: a plan stored before `hr_derived_max` existed lacks it though the runner has a max (code review).
- * Any HR target, a derived max, or a zone the engine wrote is evidence. ⚠️ Not for a plan still being built: before
- * the strip runs, a no-max plan still carries `zone: 'Zone 2'`, which is the defect, not evidence.
+ * A derived max or any HR target is evidence: a plan with a max puts `hr_target` on its easy runs. A `zone: 'Zone 2'`
+ * or a `— Zone 2` label is NOT: a no-max plan stored before the strip shipped carries both with no target, and that
+ * is the defect the strip removes (code review, round 4).
  */
 export function storedPlanHadZones(plan: Plan): boolean {
   if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return true
-  return plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s && (!!s.hr_target || s.zone === 'Zone 2' || ZONE_SUFFIX.test(s.label ?? ''))))
+  return plan.weeks.some(w => Object.values(w.sessions ?? {}).some(s => !!s && !!s.hr_target))
 }
 
 export function stripZonesWithoutAMax(plan: Plan): void {

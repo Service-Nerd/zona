@@ -172,6 +172,14 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/its card says volume drops/)
   })
 
+  it('a held taper before a race week with no km still loses the false "Volume drops" (0 of 649 golden race weeks, round 4)', () => {
+    const p = taperPlan(5, 30)
+    delete (p.weeks[2] as any).weekly_km
+    reconcilePlanNotes(p, input)
+    expect(v7Of(p)).toMatch(/Volume holds close to your biggest week until race week/)
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+  })
+
   it('🔴 a held taper whose race week does not drop either is left alone, and the gate calls it false', () => {
     // "until race week, then drops" would be a new false sentence; no corpus plan has this shape.
     const p = taperPlan(30, 30)

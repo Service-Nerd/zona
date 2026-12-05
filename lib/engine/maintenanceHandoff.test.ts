@@ -136,9 +136,10 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
   })
 })
 
+const zoneText = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions)).filter(Boolean)
+  .filter(s => s!.zone === 'Zone 2' || / — Zone 2$/.test(s!.label ?? '') || /Zone 2/.test([s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' '))).length
+
 describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only where the race plan had no zones', () => {
-  const zoneText = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions)).filter(Boolean)
-    .filter(s => s!.zone === 'Zone 2' || /Zone 2/.test([s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' '))).length
 
   it('🔴 a race plan stored before hr_derived_max existed, with HR targets, keeps its zones', () => {
     const plan = finished()
@@ -159,12 +160,16 @@ describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only wh
   })
 })
 
-describe('ZONE-TEXT-NO-ZONES-01 — a legacy race plan with zone labels and no HR target', () => {
-  it('🔴 keeps its zones in maintenance: the zone the engine wrote is evidence the runner had them', () => {
+describe('ZONE-TEXT-NO-ZONES-01 — a no-max race plan stored before the strip shipped', () => {
+  it('🔴 zone labels with no HR target are the defect, not evidence: its maintenance block carries no Zone 2', () => {
     const plan = finished()
     delete (plan.meta as any).hr_derived_max
-    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) { delete (s as any).hr_target; if (s.type === 'easy') s.zone = 'Zone 2' }
+    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) {
+      delete (s as any).hr_target
+      if (s.type === 'easy') { s.zone = 'Zone 2'; s.label = `${(s.label ?? '').replace(/ — Zone 2$/, '')} — Zone 2` }
+    }
     const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
-    expect(out.ok && out.plan.weeks.some(w => Object.values(w.sessions).some(s => s?.zone === 'Zone 2'))).toBe(true)
+    expect(out.ok).toBe(true)
+    if (out.ok) expect(zoneText(out.plan)).toBe(0)
   })
 })

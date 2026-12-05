@@ -197,7 +197,8 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const raceWk = plan.weeks.find(w => w.type === 'race')
   const pk = peakKm(plan)
   if (hasPeak && tapers.length && tapers.every(w => (w.weekly_km ?? 0) >= HOLDS_BAND * pk)
-    && raceWk?.weekly_km != null && raceWk.weekly_km < HOLDS_BAND * pk) {
+    && raceWk && (raceWk.weekly_km == null || raceWk.weekly_km < HOLDS_BAND * pk)) {
+    // A race week with no km still ends the taper: "holds … until race week" claims nothing about it (round 4).
     for (const w of plan.weeks) for (const sn of Object.values(w.sessions ?? {})) {
       if (!sn?.coach_notes) continue
       sn.coach_notes = sn.coach_notes.map(n => n && /^\w+ week taper\./.test(n)
