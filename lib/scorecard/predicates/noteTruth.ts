@@ -13,12 +13,11 @@
  * its predicates by that name. Three phrase predicates read `metaNotes` until 2026-12-05; the golden
  * corpus put each phrase in exactly one field, so the narrowing moved no count there.
  */
-import { GENERATION_CONFIG as G } from '@/lib/plan/generationConfig'
 import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
-  isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
+  isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaNote, metaNotes, peakWeekKm, qualityCount,
   runsOf, sessionNotes, timeTrials, trainingWeeks, km,
 } from '../metrics'
 import type { Plan } from '@/types/plan'
