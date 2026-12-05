@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { execSync } from 'node:child_process'
 import { stripComments } from './planner/__enginePopulation'
+import { ROOT, inEngine, tracked, source as src, resolveSpecifier, importSpecifiers } from './__engineBoundary'
 
 /**
  * ADR027-B7-DOORS — ADR-027 B7 step 4: the app reaches the engine through two doors and nowhere else.
@@ -23,42 +23,16 @@ import { stripComments } from './planner/__enginePopulation'
  *     the ones that deep-import are pinned by name below.
  */
 
-const ROOT = join(__dirname, '..', '..')
-const ENGINE = ['lib/plan/', 'lib/coaching/', 'lib/engine/']
-const inEngine = (f: string) => ENGINE.some(d => f.startsWith(d))
 const APPARATUS = ['scripts/', 'lib/scorecard/', 'lib/corpus/']
 const SERVER_DOOR = 'lib/engine/index.ts'
 const CLIENT_DOOR = 'lib/engine/client.ts'
 const DOORS = [SERVER_DOOR, CLIENT_DOOR]
 
-const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
-const trackedSet = new Set(tracked)
-const src = (f: string) => readFileSync(join(ROOT, f), 'utf8')
+/** A path that resolves to nothing tracked is dropped here; `packageBoundary.test.ts` reports it as a finding. */
+const resolve = (spec: string, from: string): string | null => { const r = resolveSpecifier(spec, from); return r === '?' ? null : r }
 
-function resolve(spec: string, from: string): string | null {
-  let p: string
-  if (spec.startsWith('@/')) p = spec.slice(2)
-  else if (spec.startsWith('.')) {
-    const parts = from.split('/').slice(0, -1)
-    for (const s of spec.split('/')) { if (s === '.' || !s) continue; if (s === '..') parts.pop(); else parts.push(s) }
-    p = parts.join('/')
-  } else return null
-  p = p.replace(/\.(tsx?|mjs|js)$/, '')
-  for (const c of [p + '.ts', p + '.tsx', p + '/index.ts', p + '/index.tsx']) if (trackedSet.has(c)) return c
-  return null
-}
-
-/**
- * Every spelling of an edge: `import … from`, `export … from`, a bare `import 'x'`, `import('x')` and
- * `require('x')`. Type-only edges count: B7's exit is "no direct engine imports", and a type import
- * names an internal path the package move would have to keep.
- */
-const EDGE = /(?:\bfrom|^\s*import|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm
-const edges = (f: string): string[] => {
-  const out: string[] = []
-  for (const m of Array.from(stripComments(src(f)).matchAll(EDGE))) { const r = resolve(m[1], f); if (r) out.push(r) }
-  return out
-}
+/** Every module edge a file names, by the shared reader (`__engineBoundary.importSpecifiers`). */
+const edges = (f: string): string[] => importSpecifiers(f).map(s => resolve(s, f)).filter((r): r is string => !!r)
 
 /** App modules the engine imports, transitively through other app modules. */
 const engineDeps: Set<string> = (() => {

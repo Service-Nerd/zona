@@ -21,6 +21,13 @@ from the engine, so they now live with the rest of the plan's types.
 nearly read empty as "nothing there". This time I caught it before acting on it. The new test passed on its first
 run, so I broke it four ways before believing it.
 
+**Code review.** Five small ones, no defect in the engine. The door test and the new gate each had their own copy of
+"what is the engine and what does a file import", and the two already disagreed; they share one module now, and it
+reads imports with TypeScript's own scanner instead of a pattern, so a phrase in a string can no longer pass for an
+import. The staleness check let one shared module vouch for another; it now follows only what the engine actually
+reaches. Two docs still named the old home of the moved types, and two records said "catalogue" where the gate
+says "contracts".
+
 ## 2026-12-05 — `ADR027-B7-DOORS`: two doors, and the one setting that makes them free
 
 **Dev.** Every app file that used the engine now imports it from one of two places: a server door and a browser

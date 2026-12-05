@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { execSync } from 'node:child_process'
-import { stripComments } from './planner/__enginePopulation'
+import { inEngine, tracked, isTracked, resolveSpecifier as resolve, importSpecifiers as specs } from './__engineBoundary'
 
 /**
  * ADR027-B7-PACKAGE-BOUNDARY — ADR-027 B7 step 3, gated in place (founder, 2026-12-05).
@@ -19,10 +16,6 @@ import { stripComments } from './planner/__enginePopulation'
  * whose it is. It is not a loophole: every entry must still be imported by the engine (or it goes),
  * and a kernel module may import only other kernel modules, so the engine's closure stays closed.
  */
-
-const ROOT = join(__dirname, '..', '..')
-const ENGINE = ['lib/plan/', 'lib/coaching/', 'lib/engine/']
-const inEngine = (f: string) => ENGINE.some(d => f.startsWith(d))
 
 const KERNEL: Record<string, string> = {
   'types/plan.ts': 'the plan contract (ADR-002, JSON-first): what the engine writes and the app reads',
@@ -43,28 +36,6 @@ const PACKAGES: Record<string, { from: string[]; why: string }> = {
 const THIRD_PARTY: Record<string, string> = {
   zod: 'the plan schema and the rule contracts',
 }
-
-const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
-const trackedSet = new Set(tracked)
-const src = (f: string) => readFileSync(join(ROOT, f), 'utf8')
-
-/** Resolves a specifier to a tracked file, `null` for a bare (package) specifier, `'?'` for unresolvable. */
-function resolve(spec: string, from: string): string | null {
-  let p: string
-  if (spec.startsWith('@/')) p = spec.slice(2)
-  else if (spec.startsWith('.')) {
-    const parts = from.split('/').slice(0, -1)
-    for (const s of spec.split('/')) { if (s === '.' || !s) continue; if (s === '..') parts.pop(); else parts.push(s) }
-    p = parts.join('/')
-  } else return null
-  p = p.replace(/\.(tsx?|mjs|js)$/, '')
-  for (const c of [p + '.ts', p + '.tsx', p + '/index.ts', p + '/index.tsx']) if (trackedSet.has(c)) return c
-  return '?'
-}
-
-/** Every spelling, type-only included: a type import is still a dependency the package must carry. */
-const EDGE = /(?:\bfrom|^\s*import|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm
-const specs = (f: string) => Array.from(stripComments(src(f)).matchAll(EDGE)).map(m => m[1])
 
 const engineSrc = tracked.filter(f => inEngine(f) && /\.tsx?$/.test(f) && !f.includes('.test.') && !f.includes('/__'))
 
@@ -108,11 +79,17 @@ describe('ADR027-B7-PACKAGE-BOUNDARY — the engine is a package: it stands on i
       const r = resolve(spec, f)
       if (r === null) libs.add(spec.split('/')[0]); else reached.add(r)
     }
+    // The kernel the ENGINE reaches: what it imports directly, then what those import, kernel to
+    // kernel. A module another kernel module imports does not count unless the engine reaches that
+    // one, or one stale entry could vouch for another (code review, 2026-12-05).
+    const closure = new Set(Object.keys(KERNEL).filter(k => reached.has(k)))
+    for (const stack = Array.from(closure); stack.length;) {
+      const k = stack.pop()!
+      for (const s of specs(k)) { const r = resolve(s, k); if (r && r !== '?' && r in KERNEL && !closure.has(r)) { closure.add(r); stack.push(r) } }
+    }
     for (const k of Object.keys(KERNEL)) {
-      expect(trackedSet.has(k), `${k} is in KERNEL and does not exist`).toBe(true)
-      // Reached directly or through another kernel module counts: dates is reached through format too.
-      const viaKernel = Object.keys(KERNEL).some(o => o !== k && specs(o).some(s => resolve(s, o) === k))
-      expect(reached.has(k) || viaKernel, `${k} is in KERNEL and nothing in the engine reaches it`).toBe(true)
+      expect(isTracked(k), `${k} is in KERNEL and does not exist`).toBe(true)
+      expect(closure.has(k), `${k} is in KERNEL and the engine does not reach it`).toBe(true)
     }
     for (const p of Object.keys(PACKAGES)) expect(reached.has(p), `${p} is declared and unused`).toBe(true)
     for (const l of Object.keys(THIRD_PARTY)) expect(libs.has(l), `${l} is declared and unused`).toBe(true)

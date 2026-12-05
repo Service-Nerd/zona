@@ -31,7 +31,7 @@ interface SessionStepsProps {
 }
 ```
 
-`Zone` is `1 | 2 | 3 | 4 | 5` from `components/shared/ZoneBar.tsx`. `SessionStructure` is from `lib/plan/sessionComposer.ts`; `DerivedSet` from `lib/plan/resolveMainSet.ts`.
+`Zone` is `1 | 2 | 3 | 4 | 5` from `components/shared/ZoneBar.tsx`. `SessionStructure` is from `lib/plan/sessionComposer.ts`; `DerivedSet` from `types/plan.ts` (it moved there from `lib/plan/resolveMainSet.ts`, which still re-exports it, under `ADR027-B7-PACKAGE-BOUNDARY`, 2026-12-05).
 
 ---
 

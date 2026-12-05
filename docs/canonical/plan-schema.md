@@ -45,7 +45,7 @@ export interface Session {
   // "Quality main set." placeholder with no rep structure (D-08 bug, fixed
   // 2026-09-03 in PlanCalendar.tsx / DashboardClient.tsx).
   catalogue_id?: string                    // which V1_SESSION_CATALOGUE row produced this session
-  derived_set?: DerivedSet                 // this runner's resolved main set — lib/plan/resolveMainSet.ts
+  derived_set?: DerivedSet                 // this runner's resolved main set — produced by lib/plan/resolveMainSet.ts; type declared in types/plan.ts
 
   // AI-DEPTH-07 (2026-05-12) — schema-only additive fields. Engine does not
   // populate these yet; reserved for AI-DEPTH-08 (post-race reshape) and
