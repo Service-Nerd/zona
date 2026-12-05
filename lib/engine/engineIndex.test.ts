@@ -69,6 +69,7 @@ const API = [
   // revert-adjustment, recalibrate-zones, recalibrate-taper and post-race-reshape.
   'adapt',
   'createMaintenancePlan',   // ARCH-ENG-012 `create`: the maintenance handoff (B4b), demanded by maintenance-block
+  'maintenanceHandoffBlocked', // its trigger checks alone, so maintenance-block refuses before its reads
 ].sort()
 
 /**

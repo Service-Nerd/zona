@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { createMaintenancePlan } from './maintenanceHandoff'
+import { join } from 'node:path'
+import { createMaintenancePlan, maintenanceHandoffBlocked } from './maintenanceHandoff'
 import { generateMaintenanceBlock, aggregatePlanResponse, inferActualRunCadence, inferRunDaysPerWeek } from '@/lib/plan/maintenance'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { generateMarketingPlan } from '@/lib/marketing/marketingPlan'
@@ -28,7 +29,8 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
   it('builds the §75 block from the layers the route used to derive, and leaves the race plan alone', () => {
     const plan = finished()
     const frozen = JSON.stringify(plan)
-    const completions = [{ rpe: 8, fatigue_tag: 'heavy', week_n: 3, session_day: 'tue', status: 'completed' }]
+    // 'complete' is the status the product writes; one run is under the cadence floor, so cadence falls back.
+    const completions = [{ rpe: 8, fatigue_tag: 'heavy', week_n: 3, session_day: 'tue', status: 'complete' }]
     const out = createMaintenancePlan({ plan, completions, recoverySuppressed: true, requestedIntent: 'stay_sharp', now: NOW })
     expect(out.ok).toBe(true)
     if (!out.ok) return
@@ -64,16 +66,44 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
   })
 
   it('the result\'s own intent wins over the request\'s; an unknown intent is tick_over', () => {
-    const plan = finished()
-    ;(plan.weeks.findLast(w => w.type === 'race') as any).result_embedded.maintenance_intent = 'rest'
     const args = { completions: [], recoverySuppressed: false, now: NOW }
-    const rest = createMaintenancePlan({ ...args, plan, requestedIntent: 'stay_sharp' })
-    const tick = createMaintenancePlan({ ...args, plan: finished(), requestedIntent: 'sprint' })
-    const tickDefault = createMaintenancePlan({ ...args, plan: finished(), requestedIntent: 'tick_over' })
-    expect(rest.ok && tick.ok && tickDefault.ok).toBe(true)
-    if (!rest.ok || !tick.ok || !tickDefault.ok) return
-    expect(tick.plan.weeks).toEqual(tickDefault.plan.weeks)
-    expect(rest.plan.weeks, 'rest must differ from tick_over, or this arm proves nothing').not.toEqual(tick.plan.weeks)
+    const weeksFor = (embedded: string | undefined, requested: unknown) => {
+      const plan = finished()
+      if (embedded) (plan.weeks.findLast(w => w.type === 'race') as any).result_embedded.maintenance_intent = embedded
+      const out = createMaintenancePlan({ ...args, plan, requestedIntent: requested })
+      if (!out.ok) throw new Error(out.reason)
+      return out.plan.weeks
+    }
+    const rest = weeksFor(undefined, 'rest'), sharp = weeksFor(undefined, 'stay_sharp'), tick = weeksFor(undefined, 'tick_over')
+    expect(rest, 'the three intents must build different blocks, or this arm proves nothing').not.toEqual(sharp)
+    expect(rest).not.toEqual(tick)
+    // Saved 'rest' against a requested 'stay_sharp': the saved one wins. Reversed precedence would give stay_sharp.
+    expect(weeksFor('rest', 'stay_sharp')).toEqual(rest)
+    expect(weeksFor(undefined, 'sprint'), 'an unknown intent is tick_over').toEqual(tick)
+  })
+
+  it('reaches the ACTUAL-cadence branch: enough completed runs put the block on the days the runner ran', () => {
+    const plan = finished()
+    const floor = GENERATION_CONFIG.POST_RACE_MAINTENANCE_BLOCK.ACTUAL_CADENCE_MIN_COMPLETED_RUNS
+    // Every committed run in the first build weeks, logged complete, until well over the floor.
+    const completions: Array<{ rpe: number | null; fatigue_tag: string | null; week_n: number; session_day: string; status: string }> = []
+    for (const w of plan.weeks) {
+      for (const [day, sess] of Object.entries(w.sessions as Record<string, { type?: string } | undefined>)) {
+        if (sess && ['easy', 'quality', 'long', 'hard', 'recovery'].includes(String(sess.type))) {
+          completions.push({ rpe: 5, fatigue_tag: null, week_n: w.n, session_day: day, status: 'complete' })
+        }
+      }
+      if (completions.length >= floor * 2) break
+    }
+    const cadence = inferActualRunCadence(plan.weeks, completions, floor)
+    expect(cadence, 'the fixture must clear the cadence floor').not.toBeNull()
+    const out = createMaintenancePlan({ plan, completions, recoverySuppressed: false, now: NOW })
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(out.plan.meta.source_run_days_per_week).toBe(cadence!.daysPerWeek)
+    const days = new Set(out.plan.weeks.flatMap(w => Object.entries(w.sessions as Record<string, { type?: string } | undefined>)
+      .filter(([, s]) => s && s.type && s.type !== 'rest').map(([d]) => d)))
+    for (const d of Array.from(days)) expect(cadence!.dayKeys, `a run on ${d}, which the runner never ran`).toContain(d)
   })
 
   it('refuses with the reason the route answers', () => {
@@ -85,12 +115,23 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
     expect(createMaintenancePlan({ ...args, plan: noRace })).toEqual({ ok: false, reason: 'no_race_week' })
     const done = createMaintenancePlan({ ...args, plan: finished() })
     expect(done.ok && createMaintenancePlan({ ...args, plan: done.plan })).toEqual({ ok: false, reason: 'already_maintained' })
+    // The pre-check answers the same three, and null when the handoff can run.
+    expect(maintenanceHandoffBlocked(unlogged)).toBe('no_result')
+    expect(maintenanceHandoffBlocked(noRace)).toBe('no_race_week')
+    expect(done.ok && maintenanceHandoffBlocked(done.plan)).toBe('already_maintained')
+    expect(maintenanceHandoffBlocked(finished())).toBeNull()
   })
 
-  it('the route raises the handoff and no longer derives or assembles the plan itself', () => {
-    const src = readFileSync('app/api/maintenance-block/route.ts', 'utf8').replace(/^\s*\/\/.*$/gm, '')
+  it('the route refuses before its reads, raises the handoff, and no longer derives or assembles the plan', () => {
+    const src = readFileSync(join(__dirname, '..', '..', 'app', 'api', 'maintenance-block', 'route.ts'), 'utf8')
+      .replace(/^\s*\/\/.*$/gm, '')
     expect(src).toMatch(/createMaintenancePlan\(\{/)
-    expect(src).toMatch(/import \{ createMaintenancePlan \} from .@\/lib\/engine./)
+    expect(src).toMatch(/import \{ createMaintenancePlan, maintenanceHandoffBlocked \} from .@\/lib\/engine./)
     expect(src).not.toMatch(/generateMaintenanceBlock\(|inferActualRunCadence\(|plan_kind:|findLastIndex\(|result_embedded/)
+    // The order the route always had: no completion or health read on a refusal.
+    const pre = src.indexOf('maintenanceHandoffBlocked(plan)')
+    expect(pre).toBeGreaterThan(0)
+    expect(pre).toBeLessThan(src.indexOf("from('session_completions')"))
+    expect(pre).toBeLessThan(src.indexOf("from('health_daily_samples')"))
   })
 })

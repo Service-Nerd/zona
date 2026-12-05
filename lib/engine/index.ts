@@ -204,8 +204,9 @@ export { gateViolations } from './gate'
 // ── ADR-027 B4b (ARCH-ENG-012): the SECOND entry. `runEngine` creates a plan, `adapt` changes one. ──
 export { adapt } from './adapt'
 export type { AdaptEvent, AdaptOutcomes, AdaptKind, ProposalAnsweredOutcome } from './adapt'
-// ARCH-ENG-012 `create`: the maintenance handoff (B4b). maintenance-block is its one consumer.
-export { createMaintenancePlan } from './maintenanceHandoff'
+// ARCH-ENG-012 `create`: the maintenance handoff (B4b), and its trigger checks alone so the route refuses before
+// its reads. maintenance-block is the one consumer of both.
+export { createMaintenancePlan, maintenanceHandoffBlocked } from './maintenanceHandoff'
 export type { MaintenanceHandoffInput, MaintenanceHandoff } from './maintenanceHandoff'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
 

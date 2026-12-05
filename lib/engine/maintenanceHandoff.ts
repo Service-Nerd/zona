@@ -37,15 +37,26 @@ export type MaintenanceHandoff =
 
 const isMaintenanceWeek = (w: Week) => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base'
 
+type Refusal = Extract<MaintenanceHandoff, { ok: false }>['reason']
+const lastRaceWeekOf = (plan: Plan): Week | undefined => plan.weeks.findLast(w => w.type === 'race' || (w as any).badge === 'race')
+
+/** The trigger checks alone, with no inputs beyond the plan, so the route can answer a refusal BEFORE it reads
+ *  completions and health samples (the order the route always had; code review). `createMaintenancePlan` runs the
+ *  same checks, so a caller that skips this still gets the refusal. */
+export function maintenanceHandoffBlocked(plan: Plan): Refusal | null {
+  if (plan.weeks.some(isMaintenanceWeek)) return 'already_maintained'
+  const lastRaceWeek = lastRaceWeekOf(plan)
+  if (!lastRaceWeek) return 'no_race_week'
+  if (!(lastRaceWeek as any).result_embedded) return 'no_result'
+  return null
+}
+
 export function createMaintenancePlan(input: MaintenanceHandoffInput): MaintenanceHandoff {
   const { plan } = input
-  if (plan.weeks.some(isMaintenanceWeek)) return { ok: false, reason: 'already_maintained' }
-
-  const lastRaceWeekIdx = plan.weeks.findLastIndex(w => w.type === 'race' || (w as any).badge === 'race')
-  if (lastRaceWeekIdx < 0) return { ok: false, reason: 'no_race_week' }
-  const lastRaceWeek = plan.weeks[lastRaceWeekIdx]
-  const raceResult = (lastRaceWeek as any).result_embedded as RaceResult | undefined
-  if (!raceResult) return { ok: false, reason: 'no_result' }
+  const blocked = maintenanceHandoffBlocked(plan)
+  if (blocked) return { ok: false, reason: blocked }
+  const lastRaceWeek = lastRaceWeekOf(plan)!
+  const raceResult = (lastRaceWeek as any).result_embedded as RaceResult
 
   const mCfg = GENERATION_CONFIG.POST_RACE_MAINTENANCE_BLOCK
   const nonMaint = plan.weeks.filter(w => !isMaintenanceWeek(w))
@@ -105,6 +116,8 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
       source_race_date:        plan.meta.race_date || undefined,
       source_race_outcome:     (raceResult as any).outcome ?? undefined,
       source_finish_time:      (raceResult as any).finish_time ?? undefined,
+      // ⚠️ The handoff's instant, before any AI enrichment, where the route used to stamp after it. Nothing reads
+      // `meta.last_updated` (grep, 2026-12-05), so the gap of an enrichment's duration has no consumer.
       last_updated:            input.now.toISOString(),
     },
     weeks,

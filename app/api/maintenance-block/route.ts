@@ -4,7 +4,8 @@
 // Called by DashboardClient when isPlanComplete + result_embedded + no maintenance weeks.
 // Idempotent: a second call returns the existing plan unchanged if maintenance weeks exist.
 //
-// Body: {} (no params required — derives everything from the plan + user settings)
+// Body: { intent?: 'rest' | 'tick_over' | 'stay_sharp' } — optional; Layer 5's fallback, used only when the race
+//       result carries no `maintenance_intent`. Everything else is derived from the plan + user settings.
 // Returns: { plan: Plan, weeks_added: number } | { plan: Plan, skipped: true }
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -12,7 +13,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { enforceAiRateLimit } from '@/lib/ai/guardAiRequest'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
-import { createMaintenancePlan } from '@/lib/engine'
+import { createMaintenancePlan, maintenanceHandoffBlocked } from '@/lib/engine'
 import { enrichMaintenanceBlock } from '@/lib/ai/enrichMaintenance'
 import { computeReadiness, type DailyHealthSample } from '@/lib/coaching/readinessBaseline'
 import { READINESS } from '@/lib/coaching/constants'
@@ -62,7 +63,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No plan found' }, { status: 404 })
   }
 
-  // ── 2. Person & circumstance I/O (§75 Layers 3 and 4) ──────────────────────
+  // ── 2. Trigger checks, before any read they would waste (idempotency; a race week with a result) ──
+  const blocked = maintenanceHandoffBlocked(plan)
+  if (blocked === 'already_maintained') return NextResponse.json({ plan, skipped: true })
+  if (blocked === 'no_race_week') return NextResponse.json({ error: 'No race week found' }, { status: 400 })
+  if (blocked === 'no_result') return NextResponse.json({ error: 'Race result not yet logged' }, { status: 400 })
+
+  // ── 3. Person & circumstance I/O (§75 Layers 3 and 4) ──────────────────────
   // The engine derives the rest from the plan (ADR-027 B4b: `createMaintenancePlan`).
   const { data: completions } = await serviceClient
     .from('session_completions')
@@ -96,7 +103,7 @@ export async function POST(req: NextRequest) {
   // Layer 5's fallback — the POST body's intent, read only when the race result carries none.
   const body = await req.json().catch(() => ({} as any))
 
-  // ── 3. The handoff (ARCH-ENG-012 `create`): idempotency, trigger, §75, the new plan ──
+  // ── 4. The handoff (ARCH-ENG-012 `create`): idempotency, trigger, §75, the new plan ──
   let handoff
   try {
     handoff = createMaintenancePlan({
@@ -113,7 +120,7 @@ export async function POST(req: NextRequest) {
   }
   let maintenancePlan: Plan = handoff.plan
 
-  // ── 4. AI voice enrichment (PAID — MAINT-02) ─────────────────────────────────
+  // ── 5. AI voice enrichment (PAID — MAINT-02) ─────────────────────────────────
   // Gated by `maintenance_coaching`. Adds per-session coach_notes + a per-week
   // coach_debrief. Enricher failure is silent — returns rule-engine weeks unchanged
   // (ADR-006 hybrid pattern). Free/expired users keep the rule-engine block as-is.
@@ -142,7 +149,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // ── 5. Save: the finished race plan moves to history (`savePlanForUser`'s race-change guard archives it) ──
+  // ── 6. Save: the finished race plan moves to history (`savePlanForUser`'s race-change guard archives it) ──
   try {
     await savePlanForUser(user.id, maintenancePlan, serviceClient, planVersion !== null
       ? { expect_version: planVersion }

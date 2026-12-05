@@ -83,10 +83,10 @@ For trial/paid users the appended maintenance weeks additionally carry AI voice:
 ## Engine entry: `createMaintenancePlan` (ADR-027 B4b, `ADR027-B4B-MAINTENANCE`, 2026-12-05)
 
 The trigger checks, §75's five layers and the new plan's meta are the engine's (`lib/engine/maintenanceHandoff.ts`,
-imported from `@/lib/engine`). The route reads the plan, completions and health samples, computes the Layer 4
-recovery verdict, hands them in with the body's `intent` and `now`, and maps the refusal reasons onto the responses
-above unchanged. The AI enrichment and the save stay here. ⚠️ The completion and health reads now happen before the
-two 400s, which cost two reads they did not before; the responses are identical.
+imported from `@/lib/engine`). The route answers the three refusals from `maintenanceHandoffBlocked(plan)` before it
+reads anything else (the order it always had), then reads completions and health samples, computes the Layer 4
+recovery verdict and hands them in with the body's `intent` and `now`. The AI enrichment and the save stay here.
+⚠️ `meta.last_updated` is now the handoff's instant, before enrichment rather than after; nothing reads it.
 
 ## Client integration
 
