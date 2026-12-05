@@ -204,13 +204,13 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'fitness_signal_note', incidence_pct: 17.4,
-    truth: ['NT-FITNESS-SIGNAL-NO-DISAGREEMENT', 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', 'NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD', 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY'],
+    truth: ['NT-FITNESS-SIGNAL-LEVELS-WRONG', 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', 'NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD', 'NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD', 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY'],
     checked_by: ['scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — §79\'s two-signal disagreement)',
     reason: 'WAS THE ONE GENUINELY UNCHECKED NOTE (NOTE-UNCHECKED-01): no invariant, no L5 rule, no '
-      + 'predicate, no suite. Four NOTE_TRUTH predicates now judge its claims (ADR027-B5-NOTE-TRUTH-GATE), '
+      + 'predicate, no suite. Five NOTE_TRUTH predicates now judge its claims (ADR027-B5-NOTE-TRUTH-GATE), '
       + 'and on the golden corpus they found it false on 250 of the 495 plans carrying it: mostly, the runner\'s '
-      + 'declared level caps intensity below the "less cautious" level the sentence promises. Checked '
+      + 'declared level moves intensity off the "less cautious" level the sentence promises. Checked '
       + 'only by the scorecard and the B5 gate; no invariant asks for it.',
   },
   {

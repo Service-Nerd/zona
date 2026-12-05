@@ -8,11 +8,11 @@
   "measured": "2026-12-05",
   "totals": {
     "files": 198,
-    "deep_imports": 568,
-    "alias_imports": 150,
+    "deep_imports": 569,
+    "alias_imports": 151,
     "relative_imports": 415,
     "dynamic_imports": 3,
-    "distinct_modules": 86
+    "distinct_modules": 87
   },
   "files": {
     "app/dashboard/BenchmarkUpdateScreen.tsx": 1,
@@ -68,7 +68,7 @@
     "lib/scorecard/corpora.ts": 5,
     "lib/scorecard/metrics.ts": 2,
     "lib/scorecard/planRead.ts": 3,
-    "lib/scorecard/predicates/noteTruth.ts": 3,
+    "lib/scorecard/predicates/noteTruth.ts": 4,
     "lib/scorecard/predicates/onRamp.ts": 2,
     "lib/scorecard/predicates/racePlan.ts": 3,
     "lib/scorecard/types.ts": 1,

@@ -2468,13 +2468,13 @@ the clock pinned to `GOLDEN_AS_OF`, and holds four things:
 
 - every register row names the `NOTE_TRUTH` predicates that judge its CLAIM (`NoteSource.truth`), or sits
   in `NOTE_TRUTH_UNJUDGED` with a reason; that map may shrink, not grow (six rows on 2026-12-05)
-- a predicate declared for a note **reads that note by name**, so `truth` cannot list a predicate that
-  judges some other note
+- a note's `truth` is **exactly the predicates whose code calls `metaNote(…, '<note>')`**, in both directions:
+  a declared predicate that does not read it, or a reader left undeclared, fails
 - the plans each predicate fires on **equal** `NOTE_TRUTH_DEBT`, in both directions
 - the headline count cannot read zero while debt remains
 
-📐 **Measured 2026-12-05: 548 of 663 golden plans (82.7%) carry at least one note a predicate calls false**,
-across 20 predicate classes (`noteTruthDebt.ts`). B5's exit is the unjudged map empty and the debt at zero;
+📐 **Measured 2026-12-05: 551 of 663 golden plans (83.1%) carry at least one note a predicate calls false**,
+across 22 predicate classes (every predicate in the `NOTE_TRUTH` file, the FIX-class omission included) (`noteTruthDebt.ts`). B5's exit is the unjudged map empty and the debt at zero;
 the fixes are `B5-NOTE-TRUTH-01`.
 
 ⚠️ **What it does not prove.** A note with no predicate is unjudged, not true; a predicate judges the claim

@@ -220,7 +220,7 @@ describe('ADR-027 B5 — L4 note register', () => {
     // figure is ONE unchecked note and ZERO scorecard-only ones. ⚠️ **The ratchet would have locked
     // the wrong number in**: a later brick closing `load_residual_note` would have "closed" a gap
     // that never existed and the arm would have gone green on it.
-    // 2026-12-05 (ADR027-B5-NOTE-TRUTH-GATE): `fitness_signal_note` left this list when four NOTE_TRUTH
+    // 2026-12-05 (ADR027-B5-NOTE-TRUTH-GATE): `fitness_signal_note` left this list when five NOTE_TRUTH
     // predicates were written for its claims. No note is unchecked now.
     expect(Array.from(UNCHECKED_NOTES).sort()).toEqual([])
     // `fitness_signal_note` moves from unchecked to scorecard-only, and the scorecard is its own CI job.

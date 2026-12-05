@@ -15,7 +15,8 @@
  */
 import { GENERATION_CONFIG as G } from '@/lib/plan/generationConfig'
 import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
-import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
+import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
+import { vdotFor } from '@/lib/plan/runnerPace'
 import {
   loadingWeeks, longRunKm, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
   runsOf, sessionNotes, timeTrials, trainingWeeks, km,
@@ -169,14 +170,20 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   // The register's one note with NO check of any kind (NOTE-UNCHECKED-01). One predicate per claim
   // the sentence makes, so a fix can close one claim without hiding the others.
   {
-    id: 'NT-FITNESS-SIGNAL-NO-DISAGREEMENT', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    id: 'NT-FITNESS-SIGNAL-LEVELS-WRONG', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
     source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
-    description: '"Your race benchmark and your training volume point to different levels" when there is no benchmark, or the two named levels are the same',
+    description: '"Your race benchmark and your training volume point to different levels (X on benchmark, Y on volume)" where the runner\'s own inputs give other levels, or the same one',
+    // The levels are derived AGAIN from the input, through the two owners of "level from a signal".
+    // Comparing the sentence with itself could never fire (code review, 2026-12-05). The clock is the
+    // wall clock because the engine's VDOT staleness reads the wall clock too (engine.md § The clock).
     test: (p, i) => {
       const l = signalLevels(metaNote(p, 'fitness_signal_note'))
       if (!l) return null
-      if (!i.benchmark) return 'no benchmark in input'
-      return l.a === l.b ? `both ${l.a}` : null
+      const vdot = vdotFor(i, new Date()).vdot
+      if (vdot === undefined) return 'no benchmark VDOT for the runner'
+      const [bench, vol] = [fitnessFromVdot(vdot), fitnessFromVolume(i.current_weekly_km, i.longest_recent_run_km)]
+      if (bench === vol) return `both signals read ${bench}`
+      return l.a !== bench || l.b !== vol ? `note ${l.a}/${l.b}, inputs ${bench}/${vol}` : null
     },
   },
   {
@@ -189,13 +196,23 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     },
   },
   {
-    id: 'NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    id: 'NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
     source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
-    description: '"And the less cautious for how hard" and the plan\'s intensity level is not the less cautious of the two it names',
+    description: '"And the less cautious for how hard" while the plan\'s intensity sits BELOW the less cautious of the two levels it names (a declared level capping it)',
     test: p => {
       const l = signalLevels(metaNote(p, 'fitness_signal_note'))
       const lvl = p.meta.fitness_intensity_level ?? p.meta.fitness_level
-      return l && lvl !== l.bold ? `intensity ${lvl}, note says ${l.bold}` : null
+      return l && lvl && FITNESS_RANK[lvl] < FITNESS_RANK[l.bold] ? `intensity ${lvl}, note says ${l.bold}` : null
+    },
+  },
+  {
+    id: 'NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
+    description: '"And the less cautious for how hard" while the plan\'s intensity sits ABOVE both levels it names (a declared level raising it)',
+    test: p => {
+      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      const lvl = p.meta.fitness_intensity_level ?? p.meta.fitness_level
+      return l && lvl && FITNESS_RANK[lvl] > FITNESS_RANK[l.bold] ? `intensity ${lvl}, note says ${l.bold}` : null
     },
   },
   {

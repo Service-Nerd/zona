@@ -16,12 +16,14 @@
 // (`docs/contracts/engine.md` § The clock) and an unpinned count drifts with the calendar.
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { goldenCorpus, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
-import { generate, type Generated } from '@/lib/scorecard/planRead'
+import { generate, predicateApplies, runPlanPredicate, type Generated } from '@/lib/scorecard/planRead'
 import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
 import { NOTE_SOURCES, NOTE_TRUTH_UNJUDGED } from './noteSources'
 import { NOTE_TRUTH_DEBT } from './noteTruthDebt'
 
-const PREDICATES = NOTE_TRUTH.filter(p => p.cls === 'NOTE-TRUTH')
+// Every predicate in the NOTE_TRUTH file, whatever its class: `NT-LOPSIDED-UNDECLARED` is a FIX-class
+// omission of the same kind as `NT-TAPER-UNDECLARED`, and filtering it out left it ungated (code review).
+const PREDICATES = NOTE_TRUTH
 const BY_ID = new Map(PREDICATES.map(p => [p.id, p]))
 
 let plans: Generated[] = []
@@ -50,8 +52,9 @@ beforeAll(() => {
 
 afterAll(() => { plans = [] })
 
-const fires = (pred: (typeof PREDICATES)[number], ps: Generated[]) =>
-  ps.filter(g => (pred.kinds ?? ['race']).includes(g.kind) && pred.test(g.plan, g.input) !== null).length
+const hits = (pred: (typeof PREDICATES)[number], g: Generated) =>
+  predicateApplies(pred, g.kind) && runPlanPredicate(pred, g.plan, g.input) !== null
+const fires = (pred: (typeof PREDICATES)[number], ps: Generated[]) => ps.filter(g => hits(pred, g)).length
 
 describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of its plan', () => {
   it('the population is the golden corpus, generated, and nothing threw', () => {
@@ -69,7 +72,7 @@ describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of 
       const listed = row.note in NOTE_TRUTH_UNJUDGED
       if (row.truth.length === 0 && !listed) bad.push(`${row.note}: no truth predicate and no NOTE_TRUTH_UNJUDGED reason`)
       if (row.truth.length > 0 && listed) bad.push(`${row.note}: has a truth predicate, so remove it from NOTE_TRUTH_UNJUDGED`)
-      for (const id of row.truth) if (!BY_ID.has(id)) bad.push(`${row.note}: '${id}' is not a NOTE-TRUTH predicate`)
+      for (const id of row.truth) if (!BY_ID.has(id)) bad.push(`${row.note}: '${id}' is not a NOTE_TRUTH predicate`)
     }
     for (const note of Object.keys(NOTE_TRUTH_UNJUDGED)) {
       if (!NOTE_SOURCES.some(r => r.note === note)) bad.push(`NOTE_TRUTH_UNJUDGED names '${note}', which is not in the register`)
@@ -85,15 +88,22 @@ describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of 
     ])
   })
 
-  it('🔴 a predicate declared to judge a note reads that note by name', () => {
-    // Without this, `truth` is a list anyone can write: a predicate that reads some OTHER note, or
-    // every note at once, would count as judging this one.
+  it('🔴 a note\'s `truth` is exactly the predicates that READ it, in both directions', () => {
+    // Read from each predicate's compiled source: every `metaNote(<plan>, '<field>')` call. The CALL, not
+    // a bare string, so a mention or an unrelated literal cannot vouch for a binding (code review). A comment
+    // that spells out the whole call would; `Function.toString` keeps comments.
+    // Both directions: a declared predicate that does not read the note overstates what judges it, and
+    // a predicate that reads it undeclared would leave the note listed as unjudged when it is judged.
+    const reads = (src: string) => new Set(Array.from(src.matchAll(/metaNote\)?\(\s*\w+\s*,\s*['"`](\w+_note)['"`]/g), m => m[1] as string))
+    const readers = new Map<string, string[]>()
+    for (const p of PREDICATES) for (const note of Array.from(reads(p.test.toString()))) readers.set(note, [...(readers.get(note) ?? []), p.id])
+    expect(readers.size, 'almost no predicate reads a note by name: the extraction is broken and this arm is near-vacuous').toBeGreaterThan(5)
     const bad: string[] = []
-    for (const row of NOTE_SOURCES) for (const id of row.truth) {
-      const p = BY_ID.get(id)
-      // The source as compiled: the transform may rewrite the quotes, so match the name as a string literal in any.
-      if (p && !new RegExp(`['"\`]${row.note}['"\`]`).test(p.test.toString())) bad.push(`${id} is declared for ${row.note} and does not read it`)
+    for (const row of NOTE_SOURCES) {
+      const actual = (readers.get(row.note) ?? []).sort(), declared = Array.from(row.truth).sort()
+      if (actual.join() !== declared.join()) bad.push(`${row.note}: declared [${declared.join(', ')}], read by [${actual.join(', ')}]`)
     }
+    for (const note of Array.from(readers.keys())) if (!NOTE_SOURCES.some(r => r.note === note)) bad.push(`a predicate reads '${note}', which is not in the register`)
     expect(bad).toEqual([])
   })
 
@@ -103,7 +113,7 @@ describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of 
     const wrong: string[] = []
     for (const id of Array.from(new Set([...Object.keys(actual), ...Object.keys(NOTE_TRUTH_DEBT)]))) {
       const a = actual[id] ?? 0, d = NOTE_TRUTH_DEBT[id] ?? 0
-      if (!BY_ID.has(id)) wrong.push(`${id}: in NOTE_TRUTH_DEBT and not a NOTE-TRUTH predicate`)
+      if (!BY_ID.has(id)) wrong.push(`${id}: in NOTE_TRUTH_DEBT and not a NOTE_TRUTH predicate`)
       else if (a > d) wrong.push(`${id}: fires on ${a} plans, debt says ${d}. A note became false`)
       else if (a < d) wrong.push(`${id}: fires on ${a} plans, debt says ${d}. Progress: lower the debt to ${a}, with the reason in the commit`)
     }
@@ -111,7 +121,7 @@ describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of 
   })
 
   it('📐 the headline: plans carrying at least one false note', () => {
-    const falsePlans = plans.filter(g => PREDICATES.some(p => (p.kinds ?? ['race']).includes(g.kind) && p.test(g.plan, g.input) !== null)).length
+    const falsePlans = plans.filter(g => PREDICATES.some(p => hits(p, g))).length
     const debtTotal = Object.values(NOTE_TRUTH_DEBT).reduce((a, b) => a + b, 0)
     // Not a gate of its own: the arm above holds every class. Printed so the number B5 is driving to
     // zero is visible in every run, and asserted consistent so it cannot read 0 while debt remains.

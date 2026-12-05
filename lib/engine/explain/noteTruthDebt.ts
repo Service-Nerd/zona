@@ -14,7 +14,7 @@
 
 /** Predicate id → plans on the golden corpus where it fires. An id absent here must fire 0 times. */
 export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
-  'NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD': 245,
+  'NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD': 208,
   'NT-AT-CEILING-BUT-CUTS': 200,
   'NT-FIRST-SESSION-NOTE-AFTER-W1': 114,
   'NT-NOT-CHASE-WITH-GOAL-PACE': 92,
@@ -23,6 +23,8 @@ export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
   'NT-GAINS-FROM-QUALITY-NONE': 46,
   'NT-TUNE-UP-BESIDE-TT': 46,
   'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS': 37,
+  'NT-FITNESS-SIGNAL-INTENSITY-ABOVE-BOLD': 37,
+  'NT-LOPSIDED-UNDECLARED': 45,
   'NT-NO-HARD-SESSIONS-FALSE': 36,
   'NT-FREQUENCY-UNDERSTATES-W1': 25,
   'NT-DIFFICULTY-WEEKS-WRONG': 22,

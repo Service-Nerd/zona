@@ -71,11 +71,11 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 548 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 551 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
-now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty predicate classes, from
-`NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD` on 245 plans to `NT-ZONE-LABEL-NO-ZONES` on 1. Six notes have no truth
+now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
+`NT-FITNESS-SIGNAL-INTENSITY-BELOW-BOLD` on 208 plans to `NT-ZONE-LABEL-NO-ZONES` on 1. Six notes have no truth
 predicate yet (`NOTE_TRUTH_UNJUDGED`), so they are unjudged rather than true.
 
 **Done when** the debt map is empty and the unjudged map is empty. Each fix lowers its count in the same
@@ -695,6 +695,23 @@ scorecard's own ratchet and changes how it composes, so it is filed rather than 
 SCRAPING the envelope's printed table with `/^\s+([\d.]+)km\s+([\d.]+)%/gm`. A change to that
 print format silently yields no lines — caught by the ratchet as MISSING, not as a pass, but it is a
 text dependency between two modules and worth removing in the same change.
+
+### 🔲 `NT-ZONE-LABEL-VACUOUS-01` — a `NOTE_TRUTH` predicate with a population of zero reports OK *(filed 2026-11-30)* ⚙️ **NO BOARD** (checker coverage)
+
+📐 **`NT-ZONE-LABEL-NO-ZONES` scores `0 0 0 OK` on every scorecard run** — population 0, so it has
+never judged a plan. The report does not distinguish it from a predicate that looked at 4,320 plans
+and found nothing, and **`0 of 0` is not a pass**: `test-hooks.sh` and `check-unused.mjs` both refuse
+exactly that state by name, and `invariant:liveness` exists because a silent rule cannot be told from
+a dead one.
+
+**Scope:** either reach it (which inputs produce a zone label with no zones?) or declare it with a
+reason in the predicate, the way the liveness baseline declares an unwakeable invariant. ⚠️ Found
+while gating the scorecard; **not fixed there, because deciding whether the predicate is unreachable
+or merely unreached is the whole of the work.**
+
+📐 **Half-answered 2026-12-05 (`ADR027-B5-NOTE-TRUTH-GATE`): unreached, not unreachable.** The golden corpus reaches it
+(1 plan) and the B5 gate judges it there. The scorecard's own corpora still never do, and its report still
+prints `0 0 0 OK`, so the item's defect stands. A code review caught this commit closing it on the first half.
 
 ### 🔲 `TAPER-QUALITY-NOT-DELIVERED-01` — a third of taper weeks carry no quality session, against §6's authored `[1, 0]` *(filed 2026-11-28)* 🏃 **COACHING BOARD**
 

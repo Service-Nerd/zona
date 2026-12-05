@@ -59,6 +59,14 @@ export function generate(
   }
 }
 
+/** The plan kinds a predicate reads. Default: race plans only. One owner, shared with the B5 gate. */
+export const predicateApplies = (p: PlanPredicate, kind: PlanKind): boolean => (p.kinds ?? ['race']).includes(kind)
+
+/** A predicate's verdict, with a throw counted as a hit that names it rather than crashing the read. */
+export function runPlanPredicate(p: PlanPredicate, plan: Plan, input: GeneratorInput): string | null {
+  try { return p.test(plan, input) } catch (e) { return `PREDICATE THREW: ${(e as Error).message.slice(0, 80)}` }
+}
+
 const bump = (m: Record<string, number>, k: string, n = 1) => { m[k] = (m[k] ?? 0) + n }
 const label = (i: GeneratorInput) =>
   `${i.race_distance_km}km ${i.goal} cwk${i.current_weekly_km} lr${i.longest_recent_run_km} d${i.days_available}`
@@ -95,9 +103,8 @@ export function runPlanRead(corpora: Corpus[], opts: PlanReadOptions): PlanReadR
           if (c.name !== 'beginnerMarathon') strengthPool.push({ ...r.g, plan })
         }
         for (const p of preds) {
-          if (!(p.kinds ?? ['race']).includes(r.g.kind)) continue
-          let hit: string | null = null
-          try { hit = p.test(plan, r.g.input) } catch (e) { hit = `PREDICATE THREW: ${(e as Error).message.slice(0, 80)}` }
+          if (!predicateApplies(p, r.g.kind)) continue
+          const hit = runPlanPredicate(p, plan, r.g.input)
           if (hit) {
             bump(perPred, p.id); bump(total, p.id)
             const ex = (examples[p.id] ??= [])

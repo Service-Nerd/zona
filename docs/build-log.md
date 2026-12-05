@@ -14,7 +14,7 @@ that judge it, and a count that cannot move without someone saying so. The gate 
 golden corpus, the sample built from the wizard's own answers, and the false notes it finds are written down
 per check. A new false note fails the build, and so does a fixed one nobody recorded.
 
-**Product.** Nothing changes yet, and the number is the point: 548 of 663 plans carry at least one note a check
+**Product.** Nothing changes yet, and the number is the point: 551 of 663 plans carry at least one note a check
 calls false. The note that had no check at all, the one explaining why your volume and your benchmark disagree,
 is false on 250 of the 495 plans that carry it, mostly because it promises harder sessions than the level you
 told us lets the plan give you.
@@ -24,6 +24,15 @@ and a plan can fail more than one, so the real figure is 250. I caught it by run
 rereading the sentence. And closing two roadmap rows, I rewrote a whole line, and that line held a third row
 with no newline before it, so the rewrite deleted it. The docs audit noticed only because the deleted row's id
 had no other line; it had been passing on a mention inside its neighbour.
+
+**Code review.** One real defect, five smaller. The check I wrote for "your benchmark and your volume point to
+different levels" compared the note with itself, so it could never fire; it now works the two levels out again
+from what the runner entered, and agrees with the note on every plan. One check was counting two opposite
+problems under one name (a declared level pulling intensity down, and one pushing it up), so it is two now. The
+link between a note and its checks only ran one way and matched any mention of the name; it now reads the
+actual calls, both ways. One check was quietly left out of the gate because of its label. And I had closed an
+item on half its answer: the golden corpus reaches that check, but the scorecard's own report still shows
+nothing for it, so the item is open again. With the omission check in, the count is 551, not 548.
 
 ## 2026-12-05 — `ADR027-B7-PACKAGE-BOUNDARY`: a package is a property, not a folder
 
