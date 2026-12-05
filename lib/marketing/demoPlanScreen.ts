@@ -1,11 +1,9 @@
 import { MARKETING_PLANS } from '@/lib/marketing/plans'
 import { DEMO_BLOCK } from '@/lib/marketing/demoSurfaces'
 import type { DemoBlockView } from '@/components/marketing/phoneBlock'
-import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { getCurrentWeekIndex } from '@/lib/plan'
+import { generateRulePlan, getCurrentWeekIndex, planArcSeries } from '@/lib/engine'
 import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS } from '@/lib/ui/weekVoice'
 import { sumRoundedDistance, formatDistance } from '@/lib/format'
-import { planArcSeries } from '@/lib/plan/weekVolume'
 import type { Week } from '@/types/plan'
 
 /**

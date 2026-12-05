@@ -8,8 +8,7 @@
 // Client-safe: no Node imports.
 
 import type { Plan } from '@/types/plan'
-import type { SessionOverride } from '@/lib/plan/effectiveSessions'
-import { getSessionsForDate, parseLocalDate } from '@/lib/plan/weekResolution'
+import { type SessionOverride, getSessionsForDate, parseLocalDate } from '@/lib/engine/client'
 import { runRoleOf } from './runRole'
 
 /** The hard run the day after, else the day before. Null when neither holds one. */

@@ -10,7 +10,7 @@
 
 import { hueText } from '@/lib/ui/hueText'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { weekVolumeLabel } from '@/lib/plan/weekVolume'
+import { weekVolumeLabel } from '@/lib/engine/client'
 import type { Plan, GeneratorInput } from '@/types/plan'
 import { ceremonyLinesFor } from '@/lib/ui/ceremonyLines'
 import { convertDistanceString, formatDistance, type DistanceUnits } from '@/lib/format'

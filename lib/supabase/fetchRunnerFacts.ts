@@ -14,10 +14,17 @@
 // Reads only. `strava_activities` writes stay behind the ingestion gateway (INV-DATA-008).
 
 import type { GeneratorInput } from '@/types/plan'
-import type { RunnerFacts, SettingsFacts } from '@/lib/engine/contracts/facts'
-import { resolveAsOf } from '@/lib/engine/profile/asOf'
-import { aggregateObserved, OBSERVED_WINDOW_DAYS, type ObservedRows } from '@/lib/engine/profile/observed'
-import { parseDateLocal, formatDate, addDays } from '@/lib/plan/length'
+import {
+  type RunnerFacts,
+  type SettingsFacts,
+  resolveAsOf,
+  aggregateObserved,
+  OBSERVED_WINDOW_DAYS,
+  type ObservedRows,
+  parseDateLocal,
+  formatDate,
+  addDays,
+} from '@/lib/engine'
 
 /** ADR027-B2B-PROFILE — how long a route waits for this read before building from the request
  *  alone. The facts are carried and read by no planner until B4, so this bounds a cost, not a

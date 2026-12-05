@@ -8,8 +8,15 @@
 // "Saved" (Sierra: that is the app talking about itself). No claim about what the change does for their training.
 // No em dash: `noEmDashApp` does not scan lib/, so `planChangeReadback.test.ts` asserts it.
 
-import { computeSessionDiff, labelSession, DIFF_DAY_ORDER, type SessionLike } from '@/lib/coaching/diff/sessionDiff'
-import { DAY_FULL_NAME, DAY_ORDER, type Day } from '@/lib/plan/days'
+import {
+  computeSessionDiff,
+  labelSession,
+  DIFF_DAY_ORDER,
+  type SessionLike,
+  DAY_FULL_NAME,
+  DAY_ORDER,
+  type Day,
+} from '@/lib/engine/client'
 import type { DistanceUnits } from '@/lib/format'
 import type { Plan } from '@/types/plan'
 import type { StrengthPlan } from '@/packages/strength'

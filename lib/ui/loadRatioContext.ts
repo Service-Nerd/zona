@@ -13,7 +13,7 @@
 //
 // UX-COACH-01 polish (2026-09-13): plain language, not telemetry. The verdict reads as Kit, not a readout.
 
-import { LOAD_RATIO, LOAD_PICTURE_LOW_WEEKS_TO_NAME } from '@/lib/coaching/constants'
+import { LOAD_RATIO, LOAD_PICTURE_LOW_WEEKS_TO_NAME } from '@/lib/engine/client'
 
 /** `tone` is the MEANING (COACH-KIT-CAUGHT-01): read it, never compare `color` strings, which 6t-g may re-point. */
 export interface LoadVerdict { label: string; color: string; markerColor: string; tone: 'none' | 'held' | 'neutral' | 'warn' }

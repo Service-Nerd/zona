@@ -14,12 +14,19 @@
 // Pure, client-safe, no I/O. Source-agnostic (ADR-011): every row in the activity log counts.
 
 import type { Plan } from '@/types/plan'
-import { LOAD_RATIO, LOAD_PICTURE_MIN_PRIOR_WEEKS, LOAD_PICTURE_LOW_WEEKS_TO_NAME } from '@/lib/coaching/constants'
-import { acuteChronicRatioOrNull } from '@/lib/coaching/loadCalc'
-import { dedupeRuns, isRun, isInsidePlanWeek, type ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
+import {
+  LOAD_RATIO,
+  LOAD_PICTURE_MIN_PRIOR_WEEKS,
+  LOAD_PICTURE_LOW_WEEKS_TO_NAME,
+  acuteChronicRatioOrNull,
+  dedupeRuns,
+  isRun,
+  isInsidePlanWeek,
+  type ActivityLogRow,
+  getWeekIndexForDate,
+  isDeloadWeekObject,
+} from '@/lib/engine/client'
 import { runDistance } from '@/lib/health/runDistance'
-import { getWeekIndexForDate } from '@/lib/plan/weekResolution'
-import { isDeloadWeekObject } from '@/lib/plan/deloadCadence'
 
 const DAY_MS = 86_400_000
 const WINDOW_DAYS = 7

@@ -14,7 +14,7 @@
 // belongs only on the prose above (via CoachByline in the parent).
 // Mixing provenance signals here would teach users to ignore the mark.
 
-import { computeSessionDiff, labelSession, type SessionLike } from '@/lib/coaching/diff/sessionDiff'
+import { computeSessionDiff, labelSession, type SessionLike } from '@/lib/engine/client'
 import type { DistanceUnits } from '@/lib/format'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 

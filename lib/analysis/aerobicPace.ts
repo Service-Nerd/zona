@@ -4,7 +4,7 @@
 // GENERATION_CONFIG.ZONES.Z2 (single source of truth — see ADR-009).
 
 import type { StravaActivity } from '@/types/plan'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { GENERATION_CONFIG } from '@/lib/engine/client'
 
 /** Returns aerobic pace bracket derived from Strava runs in the user's Z2 HR band. */
 export function computeAerobicPace(

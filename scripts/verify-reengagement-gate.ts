@@ -7,7 +7,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 import { isReengagementWeek } from '../lib/plan/maintenance'
-import { getCurrentWeekIndex } from '../lib/plan'
+import { getCurrentWeekIndex } from '../lib/plan/weekResolution'
 
 const env = Object.fromEntries(
   readFileSync('.env.local', 'utf8')

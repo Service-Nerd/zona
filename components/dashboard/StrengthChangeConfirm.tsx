@@ -9,7 +9,7 @@
 
 import AdjustmentDiff from '@/components/shared/AdjustmentDiff'
 import ChangeConfirm, { ScaleLabel } from '@/components/shared/ChangeConfirm'
-import { DIFF_DAY_ORDER } from '@/lib/coaching/diff/sessionDiff'
+import { DIFF_DAY_ORDER } from '@/lib/engine/client'
 import { formatDuration } from '@/lib/format'
 import { STRENGTH_SETUP, strengthSessionTitle } from '@/lib/strength-bridge/display'
 import type { StrengthPlan } from '@/packages/strength'

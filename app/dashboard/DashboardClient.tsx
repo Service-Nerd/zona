@@ -15,18 +15,73 @@ import { calendarDaysBetween } from '@/lib/dates'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import ModifyPlanSheet from '@/components/shared/ModifyPlanSheet'
 import ModifyPlanConfirm from '@/components/shared/ModifyPlanConfirm'
-import { canModifyPlan, type PlanEdits } from '@/lib/plan/modifyPlan'
-import { getSessionsForDate, getCurrentWeekN, getCurrentWeekOrdinal, weekNAt } from '@/lib/plan/weekResolution'
-import { ACK_LABEL, warnKindOf, withAcknowledgement, type WarnKind } from '@/lib/plan/warnAcknowledgement'
-import { handoverState, handoverInput, handoverSeenPatch } from '@/lib/plan/baseBuildHandover'
-import { declaredVolumeEdit, stagedDisplay, stagedRaceOf, isCheckpointWeek, checkpointPassed, type CheckpointChoice } from '@/lib/plan/stagedRacePlan'
-import { raceBlockTitle, raceBlockLineFor, CHECKPOINT_THIS_WEEK_LINE, checkpointPassedLine, checkpointConsent, type CheckpointConsent } from '@/lib/plan/checkpointCopy'
+import {
+  canModifyPlan,
+  type PlanEdits,
+  getSessionsForDate,
+  getCurrentWeekN,
+  getCurrentWeekOrdinal,
+  weekNAt,
+  ACK_LABEL,
+  warnKindOf,
+  withAcknowledgement,
+  type WarnKind,
+  handoverState,
+  handoverInput,
+  handoverSeenPatch,
+  declaredVolumeEdit,
+  stagedDisplay,
+  stagedRaceOf,
+  isCheckpointWeek,
+  checkpointPassed,
+  type CheckpointChoice,
+  raceBlockTitle,
+  raceBlockLineFor,
+  CHECKPOINT_THIS_WEEK_LINE,
+  checkpointPassedLine,
+  checkpointConsent,
+  type CheckpointConsent,
+  rebuildsBaseBuild,
+  applyHrToPlan,
+  withProfileHr,
+  type DerivedSet,
+  getCurrentWeek,
+  getCurrentWeekIndex,
+  isDatePastWeek,
+  parseLocalDate,
+  resolveEffectiveDay,
+  SESSION_OVERRIDE_COLUMNS,
+  sessionDisplayLabel,
+  GENERATION_CONFIG,
+  resolveMaxHr,
+  resolveHrSave,
+  hrGuardableAge,
+  isLongRun,
+  coachingSessionType,
+  planArcSeries,
+  ZONE_DRIFT_ABOVE_CEILING_PCT,
+  LOAD_RATIO,
+  LOAD_PICTURE_MIN_PRIOR_WEEKS,
+  BEHIND_VERDICT_MIN_SESSIONS,
+  TREND_SERIES,
+  COACH_EASY_SHARE_MIN_RUNS,
+  driftContextFor,
+  sessionNotesAreAiAuthored,
+  planRationaleNotes,
+  calendarChangedWeeks,
+  SKIP_REASONS,
+  isFatigueTag,
+  isReengagementWeek,
+  composeSession,
+  renderGuidance,
+  guidanceContextFromSession,
+  renderPlanProse,
+  planProseContext,
+  catalogueRowFor,
+} from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
-import { rebuildsBaseBuild } from '@/lib/plan/modifyPlan'
 import { handoverCopy, stagedHandoverCopy } from '@/lib/ui/handoverCopy'
 import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
-import { applyHrToPlan } from '@/lib/plan/zones'
-import { withProfileHr } from '@/lib/plan/rebuildInput'
 import MePlanCard from '@/components/shared/MePlanCard'
 import { useIsNative } from '@/lib/useIsNative'
 import ZoneWeekBlock from '@/components/shared/ZoneWeekBlock'
@@ -34,7 +89,6 @@ import { classifyRun, type RunZoneOutcome } from '@/lib/analysis/zoneWeekStateme
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Plan, Week, Session, GeneratorInput, BenchmarkInput } from '@/types/plan'
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
 import PlanChart from '@/components/training/PlanChart'
 import PlanCalendar from '@/components/training/PlanCalendar'
 import ReflectionInput from '@/components/training/ReflectionInput'
@@ -53,18 +107,10 @@ import { authedFetch } from '@/lib/supabase/authedFetch'
 // USER-SETTINGS-UNREAD-WRITE-01 — the ONE owner of a client write to `user_settings`.
 // Eighteen hand-written copies lived here and eleven dropped their `{ error }`.
 import { writeUserSettings, updateUserSettings } from '@/lib/supabase/userSettingsWrite'
-import { fetchPlanFromUrl, fetchPlanForUser, savePlanForUser, PlanReadError, DEFAULT_GIST_URL, EMPTY_PLAN, getCurrentWeek, getCurrentWeekIndex, isDatePastWeek, parseLocalDate, readPlanJson } from '@/lib/plan'
+import { fetchPlanFromUrl, fetchPlanForUser, savePlanForUser, PlanReadError, DEFAULT_GIST_URL, EMPTY_PLAN, readPlanJson } from '@/lib/plan'
 import type { SaveConcurrency } from '@/lib/plan'
-import { resolveEffectiveDay, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
 import { RUN_ANALYSIS_CARD_COLUMNS, type RunAnalysisCardRow } from '@/lib/analysis/runAnalysisColumns'
-import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
-import { easyPaceAsCeiling, splitPaceQualifier } from '@/lib/plan/easyPaceCeiling'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
-import { resolveMaxHr } from '@/lib/plan/maxHrGuard'
-import { resolveHrSave, hrGuardableAge } from '@/lib/plan/hrSaveResolution'
-import { isLongRun, coachingSessionType } from '@/lib/plan/sessionRole'
 import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS, phaseDisplayLabel } from '@/lib/ui/weekVoice'
-import { planArcSeries } from '@/lib/plan/weekVolume'
 import { daysDueByEndOfYesterday } from '@/lib/analysis/dayBoundary'
 import { SESSION_COLORS, SESSION_LABELS, getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { resolveTier, resolveTrialWindow, TRIAL_STARTS_AT_FIRST_READ, type TierReason } from '@/lib/trial'
@@ -73,22 +119,17 @@ import { RedeemCodeLink } from '@/components/shared/RedeemCodeLink'
 import type { AfterSheet } from '@/lib/subscriptions/redeemCode'
 import { getCoachingFlag, type CoachingFlag } from '@/lib/analysis/coachingFlag'
 import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
-import { ZONE_DRIFT_ABOVE_CEILING_PCT, LOAD_RATIO, LOAD_PICTURE_MIN_PRIOR_WEEKS, BEHIND_VERDICT_MIN_SESSIONS, TREND_SERIES, COACH_EASY_SHARE_MIN_RUNS } from '@/lib/coaching/constants'
 import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
-import { driftContextFor } from '@/lib/coaching/loadCalc'
 import { compareLoad } from '@/lib/analysis/loadComparison'
 import { BRAND, PRICING } from '@/lib/brand'
 import { profileInitials } from '@/lib/profileInitials'
-import { sessionNotesAreAiAuthored } from '@/lib/plan/notesProvenance'
 import { Wordmark } from '@/components/ui/Wordmark'
 import CoachNoteBlock from '@/components/shared/CoachNoteBlock'
-import { planRationaleNotes } from '@/lib/plan/planRationale'
 import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner'
 import { PLAN_CHANGE_SAVE_FAILED, PLAN_CHECK_REFUSED } from '@/lib/ui/planChangeCopy'
 import { RECENT_CHANGES_FILTER } from '@/lib/ui/easedMark'
 import { liftSuggestionsFor, logsOn } from '@/lib/strength-bridge/progressionView'
 import { hardRunBeside } from '@/lib/strength-bridge/hardRunBeside'
-import { calendarChangedWeeks } from '@/lib/plan/supersede'
 import { reportPlanSaveFailure } from '@/lib/ops/reportPlanSaveFailure'
 import ZoneRings, { ZoneRingsSkeleton } from '@/components/shared/ZoneRings'
 import { TextField } from '@/components/shared/TextField'
@@ -109,7 +150,6 @@ import { useSheetFootActive, useSheetFootNav, registerNavNode } from '@/lib/ui/s
 import { getCompletionCopy } from '@/lib/ui/completionCopy'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { useWidgetSync } from '@/lib/widget/useWidgetSync'
-import { SKIP_REASONS, isFatigueTag } from '@/lib/coaching/completionVocab'
 import FatigueChips from '@/components/shared/FatigueChips'
 import { useSignOut } from '@/lib/auth/signOut'
 import SignOutLink from '@/components/shared/SignOutLink'
@@ -137,15 +177,15 @@ import type { SparkBucket } from '@/lib/ui/trendSparkline'
 import RaceResultSheet, { type ReshapeProposal } from '@/components/training/RaceResultSheet'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import NextGoalCard from '@/components/training/NextGoalCard'
-import { isReengagementWeek } from '@/lib/plan/maintenance'
 import { nextGoalOptions, achievementLine, parseTimeToSeconds, type FinishedRace, type NextGoalOption } from '@/lib/analysis/goalSequencing'
-import { composeSession } from '@/lib/plan/sessionComposer'
 import { formatDistance, formatDuration, sumRoundedDistance, resolveSessionMetric, daysUntilRaceSigned, formatRaceCountdown } from '@/lib/format'
 import { backfillAndLoadSessionMetricOverrides, setSessionMetricOverride, clearSessionMetricOverride } from '@/lib/sessionMetricOverrides'
-import { didSessionHitZone, sessionHRBand, zoneForSessionType, zonesFromZoneString, hrBandForZoneString, zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
 import { zoneDiscipline, zoneTimeSplit, weightOf, weekZoneSplitRows, weeklyEasyShares, easyShare } from '@/lib/analysis/weeklyZoneAggregate'
 // §12 Am. 5 — the same two the sibling consumers of `recentActivity` already apply.
-import { dedupeRuns, isRun } from '@/lib/coaching/weeklyActualLoad'
+import {
+  dedupeRuns,
+  isRun,
+} from '@/lib/engine/client'
 import { EasyShareHeader, EasyShareBars, EASY_SHARE_BARS } from '@/components/shared/EasyShare'
 import EffortRecord from '@/components/shared/EffortRecord'
 import FreeRunReadCard from '@/components/shared/FreeRunRead'
@@ -158,8 +198,6 @@ import { easiestWeekSpan, easyCostSentence } from '@/lib/analysis/moments'
 import { coachReadAction } from '@/lib/analysis/coachRead'
 import { trendSentence } from '@/lib/analysis/trendSentence'
 import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
-import { renderGuidance, guidanceContextFromSession, renderPlanProse, planProseContext } from '@/lib/plan/renderGuidance'
-import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import dynamic from 'next/dynamic'
 import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
@@ -185,7 +223,10 @@ import { CONNECTIONS_TITLE, connectionsSubtitle, PLAN_ADJUSTMENTS_TITLE, PLAN_AD
 import { Chevron } from '@/components/shared/Chevron'
 import { TrainingZonesScreen, ZonesTabs, ZONES_TAB_HR } from '@/components/shared/TrainingZonesScreen'
 // PACE-BANDS-OWNER-01 — pure, and safe across BUNDLE-BOUNDARY-01 where `ruleEngine` is not.
-import { buildPaceFromVDOT, type PaceGuide } from '@/lib/plan/paceBands'
+import {
+  buildPaceFromVDOT,
+  type PaceGuide,
+} from '@/lib/engine/client'
 import { formatDate } from '@/lib/format'
 import Button from '@/components/ui/Button'
 import Switch from '@/components/ui/Switch'

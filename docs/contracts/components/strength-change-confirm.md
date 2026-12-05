@@ -32,3 +32,5 @@ Nothing changed: *"Your sessions stay as they are."*
 ## Gates
 
 `components/shared/planChangeJourney.markup.test.ts` (real engine plans: new days, unchanged plan, a change of kind).
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

@@ -200,7 +200,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the unverified contract, end to end
     // protect was revertible without the gate noticing. `HOOK-RGBA-COMMENTS-01` from the other side:
     // the first arm found the comment about the defect, this one was SATISFIED by it.
     const shadowCode = code(shadow)
-    expect(shadowCode, 'must import the owner, in code and not in a comment').toMatch(/import \{[^}]*\bisUnverified\b[^}]*\} from '@\/lib\/engine\/verifier\/verifyPlan'/)
+    expect(shadowCode, 'must import the owner, in code and not in a comment').toMatch(/import \{[^}]*\bisUnverified\b[^}]*\} from '@\/lib\/engine(?:\/verifier\/verifyPlan)?'/)
     expect(shadowCode, 'and must actually CALL it').toMatch(/filter\(isUnverified\)/)
     // And the producer must build the detail FROM the constant rather than retyping it.
     const verifier = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')

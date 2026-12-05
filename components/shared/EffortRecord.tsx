@@ -11,7 +11,7 @@
 
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { formatDate } from '@/lib/format'
-import { COACH_EFFORT_MIN_RUNS } from '@/lib/coaching/constants'
+import { COACH_EFFORT_MIN_RUNS } from '@/lib/engine/client'
 import type { EffortRun } from '@/lib/analysis/runEffort'
 
 const COLUMN_HEIGHT_PX = 96

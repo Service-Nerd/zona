@@ -43,8 +43,12 @@ export interface MatchableActivity {
 // cannot import this module to get it — doing so pulls `readPlanJson` and `AI_LIMITS` into L2 and
 // inverts ARCH-ENG-001. Re-exported so every existing consumer and its test are untouched, and so
 // there is still exactly ONE definition rather than a copy on each side.
-export { RUN_UNMATCHED_REASONS, type RunUnmatchedReason } from '@/lib/engine/contracts/runOutcome'
-import type { RunUnmatchedReason } from '@/lib/engine/contracts/runOutcome'
+export { RUN_UNMATCHED_REASONS, type RunUnmatchedReason } from '@/lib/engine'
+import type { RunUnmatchedReason } from '@/lib/engine'
+// STATIC, unlike this module's other dependencies (ADR027-B7-DOORS): the engine's door is marked
+// side-effect free so webpack keeps only these four names, and a dynamic import of a barrel cannot
+// be pruned. Measured: the three lazy imports this replaced cost `health/ingest` +68 kB.
+import { getWeekIndexForDate, isDateWithinWeek, resolveEffectiveDay, DAY_KEYS, SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
 
 /**
  * Record why a run produced no read. Never throws and never blocks the path it watches —
@@ -107,7 +111,6 @@ export async function autoMatchAndAnalyse(
   }
 
   const { findMatchCandidates, autoSelectMatch } = await import('@/lib/analysis/sessionMatch')
-  const { getWeekIndexForDate } = await import('@/lib/plan')
 
   // Anchor to the ACTIVITY date, not today. A Sunday-night run ingested
   // Monday morning belongs to last week's plan — using today's week made
@@ -131,7 +134,6 @@ export async function autoMatchAndAnalyse(
   // mostly produces is a run reported as `below_threshold` when the truth is that it was never in
   // the plan — a reason that misdescribes its cause. That is what the split below fixes.
   if (!week) return
-  const { isDateWithinWeek } = await import('@/lib/plan/weekResolution')
   const withinWeek = isDateWithinWeek(week, activityDate)
 
   // 🔴 AUTOLINK-OVERRIDE-BLIND-01 (2026-10-07) — THE MATCHER MUST SEE THE WEEK THE
@@ -156,7 +158,6 @@ export async function autoMatchAndAnalyse(
   // calendar, the day picker. Everything that SHOWS the runner their week respected
   // the move; the only thing that ACTS on it did not. The two-writer split
   // (`session_overrides` vs `plan_json`) applied to one side.
-  const { resolveEffectiveDay, DAY_KEYS, SESSION_OVERRIDE_COLUMNS } = await import('@/lib/plan/effectiveSessions')
   const { data: overrideRows } = await supabase
     .from('session_overrides')
     .select(SESSION_OVERRIDE_COLUMNS)

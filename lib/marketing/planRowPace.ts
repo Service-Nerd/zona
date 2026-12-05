@@ -7,7 +7,7 @@
 // `s.pace_target`, and over-reducing by passing a hardcoded `'easy'`) left those arms GREEN and
 // were caught only by a string match on the source. **An arm that recomputes the subject is not a
 // check**, so the expression moved here and both now call the same function.
-import { easyPaceAsCeiling } from '@/lib/plan/easyPaceCeiling'
+import { easyPaceAsCeiling } from '@/lib/engine'
 
 /**
  * The pace a session row prints, reduced to its CEILING where the session has one.

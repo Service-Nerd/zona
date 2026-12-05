@@ -3,7 +3,7 @@
 // `runContext.ts` (STRENGTH-SESSION-PARTS-01) because that file imports `node:crypto` and the screen runs in the browser.
 
 import type { Session } from '@/types/plan'
-import { isLongRun, isHardEffort } from '@/lib/plan/sessionRole'
+import { isLongRun, isHardEffort } from '@/lib/engine/client'
 import type { RunRole } from '@/packages/strength'
 
 export function runRoleOf(s: Session | null | undefined): RunRole {

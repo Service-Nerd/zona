@@ -28,7 +28,7 @@
  *   no RPE → 'close' (something was logged; we just don't have effort data)
  */
 
-import { isHardEffortType } from '@/lib/plan/sessionRole'
+import { isHardEffortType } from '@/lib/engine'
 import { formatDistance, type DistanceUnits } from '@/lib/format'
 
 export type ManualVerdict = 'nailed' | 'close' | 'off_target' | 'concerning'

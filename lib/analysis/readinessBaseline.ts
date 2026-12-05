@@ -1,4 +1,4 @@
-import { READINESS } from '@/lib/coaching/constants'
+import { READINESS } from '@/lib/engine'
 
 /**
  * Pre-session readiness signal — composite of RHR / HRV / sleep deviations from

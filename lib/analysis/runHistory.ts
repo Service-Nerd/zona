@@ -14,7 +14,7 @@
 // here because a field with no consumer cannot produce a wrong answer, and correcting it is a
 // typed change (`strava_activities.source` has THREE values; this union has two).
 
-import { COHORT_SIMILARITY, RUN_HR_PLAUSIBLE, TREND_SERIES } from '@/lib/coaching/constants'
+import { COHORT_SIMILARITY, RUN_HR_PLAUSIBLE, TREND_SERIES } from '@/lib/engine'
 
 export type ActivitySource = 'apple_health' | 'strava'
 

@@ -6,7 +6,7 @@
 //   one sentence per idea. specific beats abstract.
 //   no jargon (RPE numbers, VO₂max, fast-twitch). plain English.
 
-import type { ZoneKey } from '@/lib/coaching/zoneRules'
+import type { ZoneKey } from '@/lib/engine/client'
 
 export interface ZoneCopy {
   /** "Zone 2" */

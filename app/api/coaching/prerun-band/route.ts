@@ -24,7 +24,7 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
 import { summariseCohort } from '@/lib/analysis/runHistory'
-import { COHORT_SIMILARITY } from '@/lib/coaching/constants'
+import { COHORT_SIMILARITY } from '@/lib/engine'
 
 export async function GET(req: NextRequest) {
   const user = await getUserFromRequest(req)

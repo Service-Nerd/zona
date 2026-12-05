@@ -21,7 +21,7 @@
 
 'use client'
 
-import { LOAD_RATIO } from '@/lib/coaching/constants'
+import { LOAD_RATIO } from '@/lib/engine/client'
 
 // Domain, not a coaching threshold: how much of the number line to draw so the
 // normal band sits centrally and an extreme week still lands on the track

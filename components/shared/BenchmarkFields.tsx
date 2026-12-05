@@ -6,9 +6,12 @@ import { Chip } from './Chip'
 import { FieldLabel, FieldNote, FieldReadback } from './FieldText'
 import { formatBenchmarkReadback, type DistanceUnits } from '@/lib/format'
 import {
-  BENCHMARK_DISTANCES, BENCHMARK_PROBLEM_COPY, benchmarkFromFields, benchmarkProblem,
+  BENCHMARK_DISTANCES,
+  BENCHMARK_PROBLEM_COPY,
+  benchmarkFromFields,
+  benchmarkProblem,
   type BenchmarkFieldValues,
-} from '@/lib/plan/benchmarkCheck'
+} from '@/lib/engine/client'
 
 // BENCHMARK-INPUT-01 (Design Board, 2026-10-16) — THE benchmark entry, for every screen
 // that asks for one: the Generate Plan wizard and Update Paces (Me → Set benchmark).

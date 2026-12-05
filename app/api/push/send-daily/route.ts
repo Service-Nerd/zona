@@ -1,12 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { doubleAdvice } from '@/lib/plan/doubles'
+import {
+  doubleAdvice,
+  getSessionsForDate,
+  isDateBeforePlan,
+  isPlanComplete,
+  parseLocalDate,
+  resolveEffectiveDay,
+  DAY_KEYS,
+  type DayKey,
+  type SessionOverride,
+  SESSION_OVERRIDE_COLUMNS,
+} from '@/lib/engine'
 import { createClient } from '@supabase/supabase-js'
 import { secretMatches } from '@/lib/security/secrets'
 import { sendWebPush } from '@/lib/webpush'
 import { sendApnsPush } from '@/lib/apnpush'
 import { getUserTier } from '@/lib/trial'
-import { getSessionsForDate, isDateBeforePlan, isPlanComplete, parseLocalDate, readPlanJson } from '@/lib/plan'
-import { resolveEffectiveDay, DAY_KEYS, type DayKey, type SessionOverride, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
+import { readPlanJson } from '@/lib/plan'
 import { buildDailyPushTitle, buildDailyPushBody, keySessionLabel, type NextKeySession } from '@/lib/ui/voiceLines'
 import { pushSessionFor, strengthSessionOn } from '@/lib/strength-bridge/serverDay'
 import { recordNotification } from '@/lib/notifications'

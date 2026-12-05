@@ -22,12 +22,10 @@
 // inputs happen to trip a stageable door would have crashed the BUILD under the
 // old call. Through the owner it stages, exactly as it would for a real runner.
 
-import { runEngine } from '@/lib/plan/engine'
+import { runEngine, type Violation, gateViolations } from '@/lib/engine'
 import { planAnchor, type MarketingPlan } from './plans'
 import type { Plan } from '@/types/plan'
 import type { GeneratorInput } from '@/types/plan'
-import type { Violation } from '@/lib/plan/invariants'
-import { gateViolations } from '@/lib/engine'
 
 export interface MarketingPlanResult {
   plan: Plan

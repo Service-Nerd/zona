@@ -47,10 +47,14 @@
 
 import { formatDistance } from '@/lib/format'
 import type { DistanceUnits } from '@/lib/format'
-import { raceLabelFor } from '@/lib/plan/raceLabel'
-import { raceDistanceKey } from '@/lib/plan/generationConfig'
-import { raceBlockTitle, raceBlockLineFor } from '@/lib/plan/checkpointCopy'
-import type { StagedRace, StagedDisplay } from '@/lib/plan/stagedRacePlan'
+import {
+  raceLabelFor,
+  raceDistanceKey,
+  raceBlockTitle,
+  raceBlockLineFor,
+  type StagedRace,
+  type StagedDisplay,
+} from '@/lib/engine/client'
 
 export interface HandoverCopy {
   eyebrow: string

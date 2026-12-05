@@ -1,5 +1,5 @@
 import type { StravaActivity } from '@/types/plan'
-import { EF_BASELINE_WINDOW } from '@/lib/coaching/constants'
+import { EF_BASELINE_WINDOW } from '@/lib/engine'
 
 /**
  * Aerobic Efficiency (EF) = average speed (m/s) / average HR.

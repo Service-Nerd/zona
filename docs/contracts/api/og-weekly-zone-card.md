@@ -59,3 +59,5 @@ unfiltered read serves the previous plan's rows for the same `week_n`.
 - **Cron-independent.** Pull-on-share — no scheduling. The weekly report itself is generated separately by the existing Sunday cron.
 - **Per-week URL.** `?week_n=<n>` is supported for parity with future history surfaces (carousel etc., explicitly out of scope at v1).
 - **Out of scope at v1:** 1200×630 social aspect, carousel of multiple weeks, custom themes, auto-share on Sunday.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine`. Request, response and behaviour unchanged.

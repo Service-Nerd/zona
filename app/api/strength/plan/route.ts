@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isMissingColumn } from '@/lib/supabase/missingColumn'
-import { SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
+import { SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { readPlanJson } from '@/lib/planRead'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'

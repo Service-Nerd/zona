@@ -28,7 +28,7 @@
 // happened; `meta.enrichment` is the thing the runner HAS.
 import type { Plan } from '@/types/plan'
 
-import { ENRICHED_STATES, hasAiCopy, neverEnrichedByDesign } from '@/lib/plan/enrichmentState'
+import { ENRICHED_STATES, hasAiCopy, neverEnrichedByDesign } from '@/lib/engine'
 // Re-exported: the digest SQL mirror and existing callers name them from here.
 export { ENRICHED_STATES, hasAiCopy }
 

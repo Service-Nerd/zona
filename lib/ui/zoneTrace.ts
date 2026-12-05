@@ -11,13 +11,17 @@
 //
 // No sentence names a cause (P-04: we cannot tell "ran too hard" from "ran up a hill in August").
 
-import { hrBandForZoneString, zonesFromZoneString } from '@/lib/coaching/zoneRules'
+import {
+  hrBandForZoneString,
+  zonesFromZoneString,
+  ZONE_DRIFT_ABOVE_CEILING_PCT,
+  ZONE_HELD_MAX_ABOVE_CEILING_PCT,
+  TRACE_SMOOTHING_S,
+  TRACE_SUSTAINED_ABOVE_S,
+  TRACE_LATE_ONSET_FRACTION,
+} from '@/lib/engine/client'
 import { getSessionColor } from '@/lib/session-types'
 import { formatDuration } from '@/lib/format'
-import {
-  ZONE_DRIFT_ABOVE_CEILING_PCT, ZONE_HELD_MAX_ABOVE_CEILING_PCT,
-  TRACE_SMOOTHING_S, TRACE_SUSTAINED_ABOVE_S, TRACE_LATE_ONSET_FRACTION,
-} from '@/lib/coaching/constants'
 
 /** Seconds from the first sample, beats per minute. */
 export type TracePoint = [number, number]

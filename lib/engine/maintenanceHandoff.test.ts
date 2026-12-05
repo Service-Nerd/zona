@@ -126,7 +126,7 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
     const src = readFileSync(join(__dirname, '..', '..', 'app', 'api', 'maintenance-block', 'route.ts'), 'utf8')
       .replace(/^\s*\/\/.*$/gm, '')
     expect(src).toMatch(/createMaintenancePlan\(\{/)
-    expect(src).toMatch(/import \{ createMaintenancePlan, maintenanceHandoffBlocked \} from .@\/lib\/engine./)
+    expect(src).toMatch(/import \{[^}]*\bcreateMaintenancePlan\b[^}]*\bmaintenanceHandoffBlocked\b[^}]*\} from .@\/lib\/engine./)
     expect(src).not.toMatch(/generateMaintenanceBlock\(|inferActualRunCadence\(|plan_kind:|findLastIndex\(|result_embedded/)
     // The order the route always had: no completion or health read on a refusal.
     const pre = src.indexOf('maintenanceHandoffBlocked(plan)')

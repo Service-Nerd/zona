@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { secretMatches } from '@/lib/security/secrets'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { findWeekCollisions, type LiveWeekRow } from '@/lib/ops/planWeekCollision'
-import { validateStoredPlan, legacyValidateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { validateStoredPlan, legacyValidateStoredPlan, type Violation } from '@/lib/engine'
 import { storedPlanCodes } from '@/lib/ops/storedPlanProbes'
 import { summariseRepairable } from '@/lib/ops/repairableDamage'
 import {
@@ -18,7 +18,6 @@ import {
   shadowVerifyPlan, summariseVerifierShadow, type ShadowRow,
 } from '@/lib/ops/verifierShadow'
 import type { Plan } from '@/types/plan'
-import type { Violation } from '@/lib/plan/invariants'
 
 // GET/POST /api/ops/plan-audit — PLAN-AUDIT-01 daily constitutional audit.
 //

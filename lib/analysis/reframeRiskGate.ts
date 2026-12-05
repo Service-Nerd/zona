@@ -13,7 +13,7 @@
  * Canonical authority: docs/canonical/brand.md § Reframe Voice — Hard rules.
  */
 
-import { REFRAME_RISK } from '@/lib/coaching/constants'
+import { REFRAME_RISK } from '@/lib/engine/client'
 
 export type CoachingFlag = 'ok' | 'watch' | 'flag'
 
@@ -21,7 +21,7 @@ export type CoachingFlag = 'ok' | 'watch' | 'flag'
 // was created precisely because "a type without its values is the split that
 // lets two lists drift", and then this second declaration survived it. Re-export
 // so there is one FatigueTag, derived from the one FATIGUE_TAGS.
-import type { FatigueTag } from '@/lib/coaching/completionVocab'
+import type { FatigueTag } from '@/lib/engine/client'
 export type { FatigueTag }
 
 export interface ReframeRiskInput {

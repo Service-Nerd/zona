@@ -19,8 +19,7 @@
  * Configuration Singularity doctrine (no magic numbers in coaching code).
  */
 
-import { isHardEffortType } from '@/lib/plan/sessionRole'
-import { LIMITER, FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
+import { isHardEffortType, LIMITER, FATIGUE_HIGH_TAGS } from '@/lib/engine'
 import type { HrStreamSummary } from './streamAnalysis'
 import type { PaceFadeSummary } from './paceAnalysis'
 import { formatDistance, formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'

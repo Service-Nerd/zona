@@ -93,3 +93,5 @@ affordance, never a silent block or a lost plan (ADR-006). The catch
 `console.error`s the failure (with the response status from the thrown error)
 rather than swallowing it, so a client-side leg (a network drop before the
 route) is not silent either (FOUNDATION-ADD-FAIL-01).
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine`. Request, response and behaviour unchanged.

@@ -23,7 +23,7 @@
 // renderer + @capacitor/share for higher-fidelity export.
 
 import React from 'react'
-import { isFatigueTag, type FatigueTag } from '@/lib/coaching/completionVocab'
+import { isFatigueTag, type FatigueTag } from '@/lib/engine/client'
 import { FATIGUE_HUE } from '@/components/shared/FatigueChips'
 import ZoneBar, { zoneNumberForType } from './ZoneBar'
 import { getSessionLabel, type ClassifiableSession } from '@/lib/session-types'

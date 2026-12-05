@@ -1,6 +1,5 @@
 import { readPlanJson } from '@/lib/plan'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
-import { resolveMaxHr } from '@/lib/plan/maxHrGuard'
+import { GENERATION_CONFIG, resolveMaxHr } from '@/lib/engine/client'
 import type { StravaActivity } from '@/types/plan'
 
 const CLIENT_ID     = process.env.NEXT_PUBLIC_STRAVA_CLIENT_ID!

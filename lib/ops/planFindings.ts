@@ -1,5 +1,5 @@
 import type { GeneratorInput, Plan } from '@/types/plan'
-import { validateSavedPlan } from '@/lib/plan/validateStoredPlan'
+import { validateSavedPlan } from '@/lib/engine'
 import { recordOpsEvent } from './recordOpsEvent'
 
 /**

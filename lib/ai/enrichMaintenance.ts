@@ -13,7 +13,7 @@
 import { z } from 'zod'
 import type { Week, RaceResult } from '@/types/plan'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
-import { firstPlaceholder } from '@/lib/plan/renderGuidance'
+import { firstPlaceholder } from '@/lib/engine'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'

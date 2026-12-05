@@ -16,9 +16,16 @@ import { runDistance } from '@/lib/health/runDistance'
 import { loadRatioContext } from '@/lib/ui/loadRatioContext'
 import { easiestWeekSentence } from '@/lib/analysis/moments'
 import { runEffortKind } from '@/lib/analysis/runEffort'
-import { dedupeRuns, isRun, type ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
+import {
+  dedupeRuns,
+  isRun,
+  type ActivityLogRow,
+  COACH_RECEIPT_EASY_MIN_PCT,
+  COACH_RECEIPT_MAX,
+  COACH_RECEIPT_NAME_Z45_MIN_PCT,
+  COACH_RECEIPT_WINDOW_DAYS,
+} from '@/lib/engine/client'
 import { hasZoneSplit, type ZoneActivityRow } from '@/lib/analysis/weeklyZoneAggregate'
-import { COACH_RECEIPT_EASY_MIN_PCT, COACH_RECEIPT_MAX, COACH_RECEIPT_NAME_Z45_MIN_PCT, COACH_RECEIPT_WINDOW_DAYS } from '@/lib/coaching/constants'
 
 /** `held` draws moss, `drifted` amber (P-01's pair). */
 export interface KitReceipt { tone: 'held' | 'drifted'; lead: string; text: string }

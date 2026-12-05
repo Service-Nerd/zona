@@ -15,14 +15,22 @@ import PlanArc from '@/components/shared/PlanArc'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import FirstRunCard from '@/components/shared/FirstRunCard'
-import { firstRunOfPlan as firstRunFor } from '@/lib/plan/firstRun'
-import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { isDesignedRefusal } from '@/lib/plan/designedRefusal'
-import { stagingDoorKm, generateStagedRacePlan, stagedRaceOf, stagedDisplay } from '@/lib/plan/stagedRacePlan'
-import { evaluateCheckpoint } from '@/lib/plan/engine'
-import { CHECKPOINT_THIS_WEEK_LINE, checkpointConsent, raceBlockTitle, raceBlockLineFor } from '@/lib/plan/checkpointCopy'
+import {
+  firstRunOfPlan as firstRunFor,
+  generateRulePlan,
+  isDesignedRefusal,
+  stagingDoorKm,
+  generateStagedRacePlan,
+  stagedRaceOf,
+  stagedDisplay,
+  evaluateCheckpoint,
+  CHECKPOINT_THIS_WEEK_LINE,
+  checkpointConsent,
+  raceBlockTitle,
+  raceBlockLineFor,
+  planArcSeries,
+} from '@/lib/engine/client'
 import { stagedHandoverCopy } from '@/lib/ui/handoverCopy'
-import { planArcSeries } from '@/lib/plan/weekVolume'
 import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import type { GeneratorInput, Plan } from '@/types/plan'
 

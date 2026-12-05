@@ -128,3 +128,5 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine`. Request, response and behaviour unchanged.

@@ -58,7 +58,7 @@
 // below-floor bucket must not score as indiscipline where the session prescribes a
 // below-band opening third.
 
-import { zoneForSessionType } from '@/lib/coaching/zoneRules'
+import { zoneForSessionType } from '@/lib/engine'
 
 export interface PrescribedHrFigures {
   /** Share of the run inside the band(s) the session prescribed. */

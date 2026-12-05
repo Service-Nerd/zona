@@ -5,7 +5,7 @@
 // AIMark / coach byline (AI-PROVENANCE-01). Plain metric-led card in the reveal
 // card family. Content is computed by lib/plan/firstRun.ts (firstRunOfPlan).
 
-import type { FirstRun } from '@/lib/plan/firstRun'
+import type { FirstRun } from '@/lib/engine/client'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 export default function FirstRunCard({ dayLabel, metric, effort, reassure }: FirstRun) {

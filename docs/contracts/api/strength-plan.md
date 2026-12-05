@@ -98,3 +98,5 @@ RLS on with own-row policies; the route writes with the service role scoped to t
 Migration: `supabase/migrations/20261016_strength_plans.sql`.
 
 Engine shapes (`StrengthProfile`, `StrengthPlan`, `RunContext`): `docs/contracts/strength-engine.md`.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine`. Request, response and behaviour unchanged.

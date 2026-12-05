@@ -3,10 +3,20 @@
 import { SectionLabel } from '@/components/shared/SectionLabel'
 import React, { useState } from 'react'
 import type { Week, Session } from '@/types/plan'
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
+import {
+  type DerivedSet,
+  getCurrentWeekIndex,
+  parseLocalDate,
+  sessionKmSelfPaced,
+  weekEasyMinPerKm,
+  planMove,
+  type OverrideRow,
+  SLOT_LABEL,
+  moveChoices,
+  resolveEffectiveDay,
+  sessionDisplayLabel,
+} from '@/lib/engine/client'
 import { getSessionColor } from '@/lib/session-types'
-import { getCurrentWeekIndex, parseLocalDate } from '@/lib/plan/weekResolution'
-import { sessionKmSelfPaced, weekEasyMinPerKm } from '@/lib/plan/sessionDistance'
 import { formatDistance, formatDuration, sumRoundedDistance, resolveSessionMetric, type DistanceUnits, type SessionMetric, type SessionMetricOverrides } from '@/lib/format'
 import { formatDate } from '@/lib/format'
 import Button from '@/components/ui/Button'
@@ -14,15 +24,11 @@ import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { strengthSessionTitle, isoLocalDate } from '@/lib/strength-bridge/display'
 import type { StrengthSession } from '@/packages/strength'
 import { Glyph } from '@/components/shared/RowIcon'
-import { planMove, type OverrideRow } from '@/lib/plan/overrideMoves'
 import EasedMark from '@/components/shared/EasedMark'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
-import { SLOT_LABEL, moveChoices } from '@/lib/plan/doubles'
 // MOVE-ANY-FREE-DAY-01 — the move-mode day verdict. Occupancy and offerability, nothing else.
 import { moveDayRole } from './PlanCalendar.logic'
 import { InlineError } from '@/components/shared/InlineError'
-import { resolveEffectiveDay } from '@/lib/plan/effectiveSessions'
-import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
 
 /** STRENGTH-APP-01 (C) — strength on the Plan week. Optional: the marketing phone still passes none. */
 export interface PlanStrength {

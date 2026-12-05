@@ -5,23 +5,27 @@
 // Tier-divergent: trial/paid → enriched labels + voice; paid-only → confidence_score + coach_intro.
 // See ADR-006 for the hybrid generation architecture.
 
-import { quotesGoalPace as quotesGoalPaceOwner, RACE_OPENING_PREFIX } from '@/lib/plan/goalPaceReach'
+import {
+  quotesGoalPace as quotesGoalPaceOwner,
+  RACE_OPENING_PREFIX,
+  isTimeTrial,
+  FUELLING_PRACTICE_NOTE,
+  ULTRA_FUELLING_PREFIX,
+  labelImplications,
+  firstPlaceholder,
+  EnrichedPlanSchema,
+  type Tier,
+  weekIntensityFlags,
+  planRationaleNotes,
+} from '@/lib/engine'
 import type { Plan, GeneratorInput } from '@/types/plan'
-import { isTimeTrial } from '@/lib/plan/sessionRole'
-import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
-import { labelImplications } from '@/lib/plan/invariants'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
-import { firstPlaceholder } from '@/lib/plan/renderGuidance'
-import { EnrichedPlanSchema } from '@/lib/plan/schema'
 import { withoutEmDashesDeep } from '@/lib/analysis/runnerProse'
-import type { Tier } from '@/lib/plan/ruleEngine'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
 import { RUNNER_NAME_TOKEN, RUNNER_NAME_TOKEN_INSTRUCTION, resolveRunnerNameDeep } from '@/lib/analysis/nameToken'
-import { weekIntensityFlags } from '@/lib/plan/weekIntensityFlags'
-import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
 
@@ -715,7 +719,7 @@ export interface WeekCopyRejection {
   token: string
 }
 
-export { quotesGoalPace } from '@/lib/plan/goalPaceReach'
+export { quotesGoalPace } from '@/lib/engine'
 
 export function mergePlan(
   original: Plan,

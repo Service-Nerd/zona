@@ -3,7 +3,7 @@ import {
   ZONE_DRIFT_MIN_ROWS,
   ZONE_DRIFT_WINDOW,
   ZONE_DRIFT_ELIGIBLE_SESSION_TYPES,
-} from '@/lib/coaching/constants'
+} from '@/lib/engine/client'
 
 // ANALYSIS-SUPERSEDE-PATTERN-01 (Coaching Board, 2026-10-07) — the zone drift
 // detector, and the single owner of "has this runner been drifting?".

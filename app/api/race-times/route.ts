@@ -13,11 +13,17 @@ import { readPlanJson } from '@/lib/plan'
 import { calendarWeeksBetween } from '@/lib/dates'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
-import { estimateVdotRange } from '@/lib/plan/estimateVdot'
+import {
+  estimateVdotRange,
+  velocityAtFraction,
+  applyVdotDiscount,
+  parseBenchmarkTime,
+  calcVDOT,
+  vdotFromAerobicSpeedMs,
+  computeZones,
+} from '@/lib/engine'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { velocityAtFraction, applyVdotDiscount, parseBenchmarkTime, calcVDOT } from '@/lib/plan/ruleEngine'
-import { vdotFromAerobicSpeedMs } from '@/lib/plan/aerobicEstimate'
 import type { Plan, BenchmarkInput } from '@/types/plan'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { RACE_ARC } from '@/lib/analysis/raceProgressArc'
@@ -25,7 +31,6 @@ import {
   deriveFitnessBaseline, weightedAerobicSpeed, type AerobicRun,
 } from '@/lib/analysis/fitnessBaseline'
 import { formatClockTime, formatClockTimeCoarse, formatElapsedDelta } from '@/lib/format'
-import { computeZones } from '@/lib/plan/zones'
 
 // Jack Daniels race VDOT utilisation fractions
 const RACE_FRACTIONS: { label: string; distanceKm: number; fraction: number }[] = [

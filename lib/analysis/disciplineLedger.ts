@@ -40,9 +40,8 @@
 // computed a real answer that no free runner could ever see. If you move the card again,
 // this comment and `feature-registry.md` are the two records that go stale silently.
 
-import { isHardEffort } from '@/lib/plan/sessionRole'
+import { isHardEffort, FATIGUE_HIGH_TAGS } from '@/lib/engine'
 import type { Plan, Week } from '@/types/plan'
-import { FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
 
 export interface LedgerInput {
   /** Pulled from supabase by the caller. We don't fetch here — keeps the

@@ -44,3 +44,5 @@ through to the hero that ruling existed to prevent. A §116 walk-run week carrie
 by doctrine (time on feet; a distance would be invented), and `weekly_km ?? 0` summed past it.
 
 Gate: `lib/ui/screenStatesTruth.test.ts`, which fails if the suppression is re-keyed on a plan kind.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

@@ -30,4 +30,14 @@ const nextConfig = {
     ]
   },
 }
+// ADR027-B7-DOORS (2026-12-05): the engine's two doors re-export by name and run no code of their
+// own. Marking them side-effect free lets webpack drop the re-exports a page does not use, so a
+// client file importing two names from `lib/engine/client.ts` ships those two names' modules and not
+// the engine. `lib/marketing/clientBundleBoundary.test.ts` models the door that way and asserts this
+// rule exists, because without it the model is false.
+nextConfig.webpack = (config) => {
+  config.module.rules.push({ test: /[\\/]lib[\\/]engine[\\/](index|client)\.ts$/, sideEffects: false })
+  return config
+}
+
 module.exports = nextConfig

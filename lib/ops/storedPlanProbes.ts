@@ -45,10 +45,7 @@
 // `lib/plan/*` may not (it is imported by `DashboardClient`). These take a
 // parsed row and return strings.
 
-import { PlanSchema } from '../plan/schema'
-import { computeZones } from '../plan/zones'
-import { hrBandFor } from '../plan/hrBand'
-import { DAY_ORDER } from '../plan/days'
+import { PlanSchema, computeZones, hrBandFor, DAY_ORDER } from '@/lib/engine'
 
 /** Day keys are COORDINATES in a path, not fields. See `schemaCodesFor`. */
 const DAY_KEYS = new Set<string>(DAY_ORDER)

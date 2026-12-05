@@ -10,12 +10,23 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 import { buildDailyCoachNotePrompt } from '@/lib/ai/prompts/dailyCoachNote'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { achievementLine } from '@/lib/analysis/goalSequencing'
-import { zoneForSessionType } from '@/lib/coaching/zoneRules'
+import {
+  zoneForSessionType,
+  getCurrentWeekIndex,
+  isDateWithinWeek,
+  isPlanComplete,
+  parseLocalDate,
+  findWeekByN,
+  getCurrentWeekOrdinal,
+  weekNAt,
+  resolveEffectiveDay,
+  slotForOriginalDay,
+  type SessionOverride,
+  SESSION_OVERRIDE_COLUMNS,
+} from '@/lib/engine'
 import { isVerifiedCompletion } from '@/lib/supabase/completionVerification'
-import { getCurrentWeekIndex, isDateWithinWeek, isPlanComplete, parseLocalDate, readPlanJson } from '@/lib/plan'
-import { findWeekByN, getCurrentWeekOrdinal, weekNAt } from '@/lib/plan/weekResolution'
+import { readPlanJson } from '@/lib/plan'
 import { weeksUntilRace } from '@/lib/format'
-import { resolveEffectiveDay, slotForOriginalDay, type SessionOverride, SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
 import type { Plan } from '@/types/plan'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'

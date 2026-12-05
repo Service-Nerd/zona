@@ -5,7 +5,26 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
-import { overrunNoteApplies } from '@/lib/plan/weekdayOverrunNote'
+import {
+  overrunNoteApplies,
+  type DerivedSet,
+  SKIP_REASONS,
+  isFatigueTag,
+  catalogueRowFor,
+  coachingSessionType,
+  isLongRun,
+  composeSession,
+  displayDerivedSet,
+  easyPaceAsCeiling,
+  splitPaceQualifier,
+  guidanceContextFromSession,
+  renderGuidance,
+  prescribedHrBand,
+  sessionHRBand,
+  zoneForSessionType,
+  zoneKeyForZoneString,
+  sessionNotesAreAiAuthored,
+} from '@/lib/engine/client'
 import AddDistanceRow, { DISTANCE_NOT_RECORDED, DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import { runDistance } from '@/lib/health/runDistance'
 import { hueText } from '@/lib/ui/hueText'
@@ -25,12 +44,10 @@ import SessionSteps from '@/components/shared/SessionSteps'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import ZoneBar from '@/components/shared/ZoneBar'
 import ZoneInfoSheet from '@/components/shared/ZoneInfoSheet'
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
 import type { Session, StravaActivity } from '@/types/plan'
 import type { PostRunData } from '@/components/dashboard/dashboardHelpers'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { BRAND } from '@/lib/brand'
-import { SKIP_REASONS, isFatigueTag } from '@/lib/coaching/completionVocab'
 import FatigueChips from '@/components/shared/FatigueChips'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import { matchEmptyCause, matchEmptyCopy } from '@/lib/ui/matchEmptyCause'
@@ -41,21 +58,13 @@ import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { SESSION_COLORS, getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { calendarDaysBetween } from '@/lib/dates'
-import { catalogueRowFor } from '@/lib/plan/catalogueLink'
-import { coachingSessionType, isLongRun } from '@/lib/plan/sessionRole'
-import { composeSession } from '@/lib/plan/sessionComposer'
-import { displayDerivedSet } from '@/lib/plan/runWalkPlan'
 import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, resolveSessionMetric } from '@/lib/format'
 import { createClient } from '@/lib/supabase/client'
 import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSessionHRDisplay, rpeColour } from '@/components/dashboard/dashboardHelpers'
-import { easyPaceAsCeiling, splitPaceQualifier } from '@/lib/plan/easyPaceCeiling'
 import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
 import { getCompletionCopy } from '@/lib/ui/completionCopy'
 import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
-import { guidanceContextFromSession, renderGuidance } from '@/lib/plan/renderGuidance'
-import { prescribedHrBand, sessionHRBand, zoneForSessionType, zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
-import { sessionNotesAreAiAuthored } from '@/lib/plan/notesProvenance'
 import { syncOnAppOpen } from '@/lib/health/clientSync'
 import { upsertCompletion } from '@/lib/supabase/completions'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'

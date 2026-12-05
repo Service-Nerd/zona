@@ -1,7 +1,6 @@
 import type { DistanceUnits } from '@/lib/format'
-import type { ProposedAdjustment } from '@/lib/coaching/planAdjustment'
+import { type ProposedAdjustment, computeSessionDiff, summariseDiff } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
-import { computeSessionDiff, summariseDiff } from '@/lib/coaching/diff/sessionDiff'
 
 // Few-shot examples — Zonna voice for adjustment explanations.
 // IMPORTANT: examples illustrate TONE only. Numbers in examples are

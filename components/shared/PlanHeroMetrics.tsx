@@ -1,8 +1,12 @@
 'use client'
 
-import { stagedRaceOf, stagedDisplay } from '@/lib/plan/stagedRacePlan'
-import { weeksWithoutStatedDistance } from '@/lib/plan/sessionDistance'
-import { STAGED_HERO_TARGET_LABEL, STAGED_HERO_CHECKPOINT_LABEL } from '@/lib/plan/checkpointCopy'
+import {
+  stagedRaceOf,
+  stagedDisplay,
+  weeksWithoutStatedDistance,
+  STAGED_HERO_TARGET_LABEL,
+  STAGED_HERO_CHECKPOINT_LABEL,
+} from '@/lib/engine/client'
 import type { Plan } from '@/types/plan'
 import { formatDistance, formatDate } from '@/lib/format'
 import { PAID_FEATURES } from '@/lib/marketing/pricing'

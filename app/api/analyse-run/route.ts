@@ -10,7 +10,13 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { scoreSession } from '@/lib/analysis/sessionScore'
 import { computeEF, computeEFBaseline } from '@/lib/analysis/efTrend'
-import { COACHING_RULE_ENGINE_VERSION, COHORT_SIMILARITY } from '@/lib/coaching/constants'
+import {
+  COACHING_RULE_ENGINE_VERSION,
+  COHORT_SIMILARITY,
+  prescribedHrBand,
+  coachingSessionType,
+  FATIGUE_HIGH_TAGS,
+} from '@/lib/engine'
 import { buildSessionFeedbackPrompt } from '@/lib/ai/prompts/sessionFeedback'
 import { isWithinReadBudget, countWords, POST_RUN_READ_MAX_WORDS } from '@/lib/analysis/readBudget'
 import { withoutEmDashes, containsEmDash } from '@/lib/analysis/runnerProse'
@@ -20,12 +26,9 @@ import { computeHrStreamSummary } from '@/lib/analysis/streamAnalysis'
 import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/analysis/paceAnalysis'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
 import { findSimilarRuns, summariseCohort, pickWindowDays } from '@/lib/analysis/runHistory'
-import { prescribedHrBand } from '@/lib/coaching/zoneRules'
 import { prescribedZoneFigures } from '@/lib/analysis/prescribedZoneFigures'
 import { inferLimiter } from '@/lib/analysis/limiter'
-import { coachingSessionType } from '@/lib/plan/sessionRole'
 import { raceInjuryFlagged } from '@/lib/analysis/raceNarrative'
-import { FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan, Session } from '@/types/plan'

@@ -21,8 +21,7 @@ import { liftSuggestionsFor, logsOn } from '@/lib/strength-bridge/progressionVie
 import type { Plan } from '@/types/plan'
 import { isoLocalDate } from '@/lib/strength-bridge/display'
 import ModifyPlanSheet from '@/components/shared/ModifyPlanSheet'
-import type { PlanEdits } from '@/lib/plan/modifyPlan'
-import { planMove } from '@/lib/plan/overrideMoves'
+import { type PlanEdits, planMove } from '@/lib/engine/client'
 import { strengthSubtitle } from '@/components/shared/meDoors'
 
 const plan = harnessPlanJson as unknown as Plan

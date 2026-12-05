@@ -6,15 +6,58 @@
 
 import { InlineError } from '@/components/shared/InlineError'
 import { withTimeoutFallback } from '@/lib/async/withTimeout'
-import { ACK_FIELD, ACK_LABEL, warnKindOf, type WarnKind } from '@/lib/plan/warnAcknowledgement'
-import { stagedDisplay, stagedRaceOf } from '@/lib/plan/stagedRacePlan'
+import {
+  ACK_FIELD,
+  ACK_LABEL,
+  warnKindOf,
+  type WarnKind,
+  stagedDisplay,
+  stagedRaceOf,
+  BASE_BUILDING_TITLE,
+  WALK_RUN_START_TITLE,
+  WALK_RUN_START_LINE,
+  basePhaseLine,
+  raceBlockTitle,
+  raceBlockLineFor,
+  planArcSeries,
+  weekVolumeLabel,
+  GENERATION_CONFIG,
+  raceDistanceKey,
+  hrGuardableAge,
+  renderPlanProse,
+  planProseContext,
+  WIZARD_DISTANCES,
+  WIZARD_INJURIES,
+  MAX_WEEKDAY_CHIPS,
+  WIZARD_DAY_BUDGET_MINS,
+  WIZARD_TRAINING_AGES,
+  WIZARD_RECENT_QUALITY,
+  WIZARD_HARD_SESSIONS,
+  WIZARD_TERRAINS,
+  WIZARD_LEVELS,
+  WIZARD_BIRTH_YEAR_AGE_MIN,
+  WIZARD_BIRTH_YEAR_AGE_MAX,
+  type RecentQuality,
+  type HardSessionRelationship,
+  type WizardTerrain,
+  PLAN_SIGNATURES,
+  planScale,
+  firstRunOfPlan,
+  type BenchmarkEstimate,
+  volumePairProblem,
+  volumePairMessage,
+  benchmarkFromFields,
+  benchmarkProblem,
+  type BenchmarkFieldValues,
+  recommendFitnessLevel,
+  FITNESS_RANK,
+  type FitnessLevel,
+} from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
-import { BASE_BUILDING_TITLE, WALK_RUN_START_TITLE, WALK_RUN_START_LINE, basePhaseLine, raceBlockTitle, raceBlockLineFor } from '@/lib/plan/checkpointCopy'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import { useScrolledContainer } from '@/lib/ui/useScrolledContainer'
 import { Z_LAYERS } from '@/lib/ui/zLayers'
 import PlanArc from '@/components/shared/PlanArc'
-import { planArcSeries } from '@/lib/plan/weekVolume'
 import { phaseDisplayLabel } from '@/lib/ui/weekVoice'
 import RefusalView from '@/components/shared/RefusalView'
 import { useState, useEffect, useRef } from 'react'
@@ -26,42 +69,25 @@ import { createClient } from '@/lib/supabase/client'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import SignOutLink from '@/components/shared/SignOutLink'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
-import { weekVolumeLabel } from '@/lib/plan/weekVolume'
-import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
-import { hrGuardableAge } from '@/lib/plan/hrSaveResolution'
 import { convertDistanceString, formatDate, formatDistance, formatDuration } from '@/lib/format'
-import { renderPlanProse, planProseContext } from '@/lib/plan/renderGuidance'
-import {
-  WIZARD_DISTANCES, WIZARD_INJURIES, MAX_WEEKDAY_CHIPS, WIZARD_DAY_BUDGET_MINS, WIZARD_TRAINING_AGES,
-  WIZARD_RECENT_QUALITY, WIZARD_HARD_SESSIONS, WIZARD_TERRAINS, WIZARD_LEVELS,
-  WIZARD_BIRTH_YEAR_AGE_MIN, WIZARD_BIRTH_YEAR_AGE_MAX,
-  type RecentQuality, type HardSessionRelationship, type WizardTerrain,
-} from '@/lib/plan/wizardOptions'
-import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
 import FirstRunCard from '@/components/shared/FirstRunCard'
 import PlanScaleCard from '@/components/shared/PlanScaleCard'
 import CharityCohortCard, { type CharityCohortCardProps } from '@/components/shared/CharityCohortCard'
-import { planScale } from '@/lib/plan/planScale'
 import type { DistanceUnits } from '@/lib/format'
 import { reportPlanSaveFailure } from '@/lib/ops/reportPlanSaveFailure'
-import { firstRunOfPlan } from '@/lib/plan/firstRun'
 import Sheet from '@/components/shared/Sheet'
 import { DurationPicker } from '@/components/shared/DurationPicker'
 import { TextField } from '@/components/shared/TextField'
 import { WheelPicker } from '@/components/shared/WheelPicker'
-import type { BenchmarkEstimate } from '@/lib/plan/aerobicEstimate'
 import { Chip } from '@/components/shared/Chip'
 import { type DayKey } from '@/components/shared/DayGridSelector'
 import { Ruler } from '@/components/shared/Ruler'
 import { BenchmarkFields } from '@/components/shared/BenchmarkFields'
 import { FieldLabel, FieldNote, FieldReadback } from '@/components/shared/FieldText'
-import { volumePairProblem, volumePairMessage } from '@/lib/plan/volumeConsistency'
-import { benchmarkFromFields, benchmarkProblem, type BenchmarkFieldValues } from '@/lib/plan/benchmarkCheck'
 import { CardSelect } from '@/components/shared/CardSelect'
 import { STRENGTH_WIZARD, type StrengthWizardChoice } from '@/lib/strength-bridge/display'
-import { recommendFitnessLevel, FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { WeekGrid } from '@/components/shared/WeekGrid'
 import { DayBudgetRows } from '@/components/shared/DayBudgetRows'
 import {

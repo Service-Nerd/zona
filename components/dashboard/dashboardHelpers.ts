@@ -15,12 +15,17 @@ import { formatDuration } from '@/lib/format'
 import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import ZoneBar from '@/components/shared/ZoneBar'
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
+import {
+  type DerivedSet,
+  catalogueRowFor,
+  isLongRun,
+  isHardEffortType,
+  prescribedHrBand,
+  sessionHRBand,
+  zonesFromZoneString,
+} from '@/lib/engine/client'
 import type { Session } from '@/types/plan'
 import type { Zone } from '@/components/shared/ZoneBar'
-import { catalogueRowFor } from '@/lib/plan/catalogueLink'
-import { isLongRun, isHardEffortType } from '@/lib/plan/sessionRole'
-import { prescribedHrBand, sessionHRBand, zonesFromZoneString } from '@/lib/coaching/zoneRules'
 import { zoneNumberForType, zoneShortName } from '@/components/shared/ZoneBar'
 
 export const ZONE_DEFS = [

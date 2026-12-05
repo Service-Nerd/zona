@@ -228,3 +228,5 @@ declared debt rather than as a finding.
 does not import it** — that is `ManualRunModal` and `SessionPopupInner`. I pasted one contract's
 note into another, which is the *remedy applied to one twin* class running backwards: the same text
 applied to a file it was not true of. Caught by code review of the brick that wrote it.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

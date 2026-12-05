@@ -5,7 +5,15 @@
 // FAQPage + BreadcrumbList JSON-LD, and internal links to sibling plans. Voice +
 // Warm Slate tokens only (no hardcoded brand string / colour).
 
-import { isHardEffort } from '@/lib/plan/sessionRole'
+import {
+  isHardEffort,
+  stepParts,
+  type DerivedSet,
+  composeSession,
+  catalogueRowFor,
+  displayDerivedSet,
+  weekVolumeLabel,
+} from '@/lib/engine'
 import { generateMarketingPlan } from '@/lib/marketing/marketingPlan'
 import Link from 'next/link'
 import { Section } from '@/components/marketing/Section'
@@ -14,17 +22,12 @@ import { SiteHeader } from '@/components/marketing/SiteHeader'
 import { SiteFooter } from '@/components/marketing/SiteFooter'
 import { AppStoreBadge } from '@/components/marketing/AppStoreBadge'
 import SessionSteps from '@/components/shared/SessionSteps'
-import { stepParts, type DerivedSet } from '@/lib/plan/resolveMainSet'
 import { planRowPace } from '@/lib/marketing/planRowPace'
-import { composeSession } from '@/lib/plan/sessionComposer'
-import { catalogueRowFor } from '@/lib/plan/catalogueLink'
-import { displayDerivedSet } from '@/lib/plan/runWalkPlan'
 import { displayZonesForSession } from '@/components/dashboard/dashboardHelpers'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { type MarketingPlan, planAnchor, faqsFor, getPlan, planCardTitle } from '@/lib/marketing/plans'
 import { PHASE_LABEL, phaseNote } from '@/lib/marketing/planNotes'
 import type { Session, Week } from '@/types/plan'
-import { weekVolumeLabel } from '@/lib/plan/weekVolume'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.zonna.run'
 

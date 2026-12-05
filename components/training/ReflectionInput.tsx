@@ -24,7 +24,7 @@ import { viewForReframeResponse, viewForStoredReflection, type ReflectionView } 
 import { createClient } from '@/lib/supabase/client'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import AIMark from '@/components/shared/AIMark'
-import { REFRAME_TIER } from '@/lib/coaching/constants'
+import { REFRAME_TIER } from '@/lib/engine/client'
 import { messageForReframeRiskReason, type ReframeRiskReason } from '@/lib/analysis/reframeRiskGate'
 import Button from '@/components/ui/Button'
 import { MICRO_LABELS } from '@/components/shared/microLabels'

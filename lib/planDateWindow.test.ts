@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isDateWithinWeek, isDatePastWeek, isPlanComplete, findWeekByN } from './plan'
+import { isDateWithinWeek, isDatePastWeek, isPlanComplete, findWeekByN } from './plan/weekResolution'
 import type { Plan } from '@/types/plan'
 
 // Week 25 runs Mon 2026-07-06 → Sun 2026-07-12 (window [start, start+7)).

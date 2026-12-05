@@ -19,9 +19,8 @@
  * Output format: strict JSON — the route parses this directly.
  */
 
-import { isHardEffort } from '@/lib/plan/sessionRole'
+import { isHardEffort, type DistanceBucket } from '@/lib/engine'
 import type { Plan, RaceResult, Week } from '@/types/plan'
-import type { DistanceBucket } from '@/lib/coaching/postRaceReshape'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import { BRAND } from '@/lib/brand'

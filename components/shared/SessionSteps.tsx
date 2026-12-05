@@ -17,9 +17,15 @@ import SessionSilhouette from './SessionSilhouette'
 import { sessionSilhouette } from '@/lib/ui/sessionSilhouette'
 import React from 'react'
 import IconButton from '@/components/ui/IconButton'
-import type { SessionStructure } from '@/lib/plan/sessionComposer'
-import type { DerivedSet } from '@/lib/plan/resolveMainSet'
-import { buildSessionRows, type SessionRow, buildStepGroups, resolveDisplayFigures, type StepRow } from '@/lib/plan/sessionSteps'
+import {
+  type SessionStructure,
+  type DerivedSet,
+  buildSessionRows,
+  type SessionRow,
+  buildStepGroups,
+  resolveDisplayFigures,
+  type StepRow,
+} from '@/lib/engine/client'
 import { convertPaceString, formatDistance, formatDuration, formatZone } from '@/lib/format'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { MICRO_LABELS } from '@/components/shared/microLabels'

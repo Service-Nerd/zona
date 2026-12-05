@@ -159,3 +159,5 @@ apart, both `DaysAvailableError / warn_unacknowledged`.
 - **Selected injury chip (A11Y-APP-TEXT-SWEEP-01, 6t-j):** the fill is `--moss-strong` (white text 5.48:1), not `--moss` (3.68). Held by `lib/a11yContrast.test.ts`.
 - **Strength door (PLAN-DOORS-01, 6t-k):** rendered as the shared `StrengthDoor` (dumbbell), the same face as Me's; opening it uses the `'modify'` origin so Back returns here. The header title is `ADJUST_PLAN_TITLE`.
 - **Header (PLAN-CHANGE-HEADER-01, 6t-l):** a pinned `ScreenHeader` (title `ADJUST_PLAN_TITLE`, sub *Nothing changes until you apply.*, back *Back to your plan*), the same as Strength setup. Was a `FloatingBackButton` over a title that scrolled away.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

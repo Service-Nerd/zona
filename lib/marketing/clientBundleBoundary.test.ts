@@ -102,8 +102,11 @@ function resolve(spec: string, fromFile: string): string | null {
  * distinction is load-bearing — `DemoBlockView` crosses this boundary as a
  * type on purpose.
  */
-function imports(src: string): string[] {
-  const out: string[] = []
+/** One import edge: the specifier, and the value names it takes (null = the whole module). */
+type Edge = { spec: string; names: string[] | null }
+
+function imports(src: string): Edge[] {
+  const out: Edge[] = []
   /**
    * 🔴 THREE SPELLINGS, AND THE FIRST TWO WERE ADDED BY CODE REVIEW ON 2026-12-02 — the first cut
    * of the `BUNDLE-BOUNDARY-INERT-01` repair matched `import … from` ONLY.
@@ -129,9 +132,15 @@ function imports(src: string): string[] {
     // `import { type A, type B } from` is also fully erased.
     const named = clause.match(/\{([\s\S]*)\}/)
     if (named && !/(^|,)\s*(?!type\s)[A-Za-z_$]/.test(named[1]) && !/^\s*[A-Za-z_$][\w$]*\s*,/.test(clause)) continue
-    out.push(m[3])
+    // The VALUE names imported, by their exported spelling, or null when the edge takes the module
+    // whole (a default, a namespace, `export * from`, or a side-effect import).
+    const names = named && !/^\s*[A-Za-z_$][\w$]*\s*,/.test(clause) && !/\*/.test(clause)
+      ? named[1].split(',').map(x => x.trim()).filter(x => x && !x.startsWith('type '))
+          .map(x => x.split(/\s+as\s+/)[0].trim())
+      : null
+    out.push({ spec: m[3], names })
   }
-  while ((m = DYNAMIC.exec(src))) out.push(m[1])
+  while ((m = DYNAMIC.exec(src))) out.push({ spec: m[1], names: null })
   return out
 }
 
@@ -139,6 +148,31 @@ function imports(src: string): string[] {
 // a spread over a Map/Set iterator a hard type error. Documented in
 // CLAUDE.md and it still caught me; `npx tsc --noEmit` passed and only
 // `npm run verify` failed, which is the check that matters.
+/**
+ * 📐 ADR-027 B7 step 4 (`ADR027-B7-DOORS`, 2026-12-05): the engine's BROWSER door. Client files
+ * import the engine only through it, so walking it whole would report every client file as reaching
+ * everything the door re-exports, which is false of the bundle and would make this gate useless.
+ */
+const CLIENT_DOOR = 'lib/engine/client.ts'
+let doorCache: Map<string, string> | null = null
+/** Exported name → the module the door re-exports it from, read from the door's own source. */
+function clientDoorMap(): Map<string, string> {
+  if (doorCache) return doorCache
+  const map = new Map<string, string>()
+  const src = readFileSync(join(ROOT, CLIENT_DOOR), 'utf8')
+  for (const m of Array.from(src.matchAll(/^export\s+(type\s+)?\{([^}]*)\}\s*from\s+['"]([^'"]+)['"]/gm))) {
+    if (m[1]) continue
+    const target = resolve(m[3], CLIENT_DOOR)
+    if (!target) continue
+    for (const raw of m[2].split(',')) {
+      const x = raw.trim(); if (!x || x.startsWith('type ')) continue
+      const parts = x.split(/\s+as\s+/)
+      map.set((parts[1] ?? parts[0]).trim(), target)
+    }
+  }
+  return (doorCache = map)
+}
+
 function reach(entry: string): Map<string, string[]> {
   const seen = new Map<string, string[]>()
   const walk = (file: string, path: string[]) => {
@@ -146,9 +180,23 @@ function reach(entry: string): Map<string, string[]> {
     seen.set(file, path)
     const abs = join(ROOT, file)
     if (!existsSync(abs)) return
-    for (const spec of imports(readFileSync(abs, 'utf8'))) {
+    for (const { spec, names } of imports(readFileSync(abs, 'utf8'))) {
       const next = resolve(spec, file)
-      if (next) walk(next, [...path, next])
+      if (!next) continue
+      // The browser door is walked BY NAME: a file importing two names from it reaches those names'
+      // declaring modules and nothing else, which is what webpack ships because `next.config.js`
+      // marks the door `sideEffects: false` (asserted below). An unknown name, or a whole-module
+      // edge, walks the door entire, so a mistake here can only make the gate stricter.
+      if (next === CLIENT_DOOR && names) {
+        const door = clientDoorMap()
+        for (const n of names) {
+          const target = door.get(n)
+          if (target) walk(target, [...path, `${CLIENT_DOOR} {${n}}`, target])
+          else walk(next, [...path, next])
+        }
+        continue
+      }
+      walk(next, [...path, next])
     }
   }
   walk(entry, [entry])
@@ -188,32 +236,25 @@ const CLIENT_REACH_BASELINE: Record<string, readonly string[]> = {
   // `import()` — add **zero** entries today. They are latent and they are the point: ADR-027 B7
   // step 2's index is a barrel made of `export … from`, so without them this gate would go blind
   // the day it is needed. *A declared limit with no live example is the dangerous kind.*
-  'app/dashboard/DashboardClient.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/dashboard/GeneratePlanScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
-  'components/dashboard/HRZonesSection.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/dashboard/ManualRunModal.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/dashboard/MeScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/dashboard/OrientationScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/dashboard/SessionPopupInner.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/dashboard/TodayScreen.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/shared/HrCalibrationSheet.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'components/shared/ModifyPlanSheet.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
-  'components/shared/PlanHeroMetrics.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
-  'components/strava/StravaPanel.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  // A `'use client'` module under `lib/`, invisible to the first cut's `app components` glob.
-  'lib/widget/useWidgetSync.ts': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  // 🔴 PREVIEW PAGES, AND "DEV-ONLY" WAS FALSE FOR ONE OF THEM (code review, 2026-12-02).
-  // 14 of 17 `/*-preview` pages guard themselves with `NODE_ENV === 'production'` -> `notFound()`.
-  // `app/sheet-preview/page.tsx` does NOT, and `middleware.ts` does not gate `-preview` either —
-  // so it is a PUBLIC PRODUCTION ROUTE shipping the engine. Filed `PREVIEW-PAGE-UNGUARDED-01`
-  // (3 of 17 unguarded). The other six here are genuinely dev-only.
-  'app/copy-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/post-run-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/preferences-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
-  'app/sheet-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/staged-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/strength-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
-  'app/wizard-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/plan/invariants'],
+  //
+  // 📐 20 -> 11 entries, 2026-12-05 (ADR027-B7-DOORS). Nine entries PAID, none re-baselined away: the
+  // walker now follows `@/lib/engine/client` BY NAME to the module that declares each name, which is
+  // what webpack does once `next.config.js` marks the door side-effect free. Measured, same tree, the
+  // rule off: /preferences-preview 139 kB -> 301 kB. ⚠️ Each surviving entry now lists the planner
+  // path too, because `lib/plan/ruleEngine` stopped holding code (B4z) and the walk reaches the
+  // modules it moved to. The survivors import a NAME that genuinely lives in the planner.
+  'app/dashboard/DashboardClient.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/dashboard/GeneratePlanScreen.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
+  'components/dashboard/MeScreen.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'components/shared/ModifyPlanSheet.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
+  'components/shared/PlanHeroMetrics.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
+  'components/strava/StravaPanel.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  // Preview pages; PREVIEW-PAGE-UNGUARDED-01 still applies to the unguarded ones.
+  'app/copy-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/post-run-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan.ts', 'lib/plan/invariants', 'lib/plan/schema'],
+  'app/staged-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
+  'app/strength-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
+  'app/wizard-preview/page.tsx': ['lib/plan/ruleEngine', 'lib/engine/planner/buildPlan', 'lib/plan/wallClock', 'lib/plan/ruleGeneration', 'lib/plan/invariants'],
 }
 
 /**

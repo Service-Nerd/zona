@@ -42,11 +42,14 @@
 // ⚠️ NOT `surface="card"`. W-08 permits ONE white spotlight on the homepage and
 // `SameWeekTwice` spends it on the proof at 24%. A second would be a rhythm, not a
 // spotlight, and is a documented-rule regression Silvanto's seat could veto.
-import { generateRulePlan } from '@/lib/plan/ruleEngine'
+import {
+  generateRulePlan,
+  checkAdjustmentTriggers,
+  zoneDriftNoteOf,
+  orderedWeekSessions,
+  ZONE_DRIFT_ABOVE_CEILING_PCT,
+} from '@/lib/engine'
 import { MARKETING_PLANS, planAnchor } from '@/lib/marketing/plans'
-import { checkAdjustmentTriggers, zoneDriftNoteOf } from '@/lib/coaching/planAdjustment'
-import { orderedWeekSessions } from '@/lib/plan/weekSessions'
-import { ZONE_DRIFT_ABOVE_CEILING_PCT } from '@/lib/coaching/constants'
 import { Section } from '@/components/marketing/Section'
 import { formatDistance } from '@/lib/format'
 import type { Session } from '@/types/plan'

@@ -35,7 +35,7 @@
 // that paraphrases its own documentation is a move that changes it.
 
 import { FEATURE_GATES, type GatedFeature } from '@/lib/featureGates'
-import { isPaidDistance } from '@/lib/plan/paidDistance'
+import { isPaidDistance } from '@/lib/engine'
 import type { UserTier } from '@/lib/trial'
 
 export interface CanUseResult {

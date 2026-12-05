@@ -9,7 +9,7 @@
 import Sheet from './Sheet'
 import IconButton from '@/components/ui/IconButton'
 import { ZONE_COPY, type ZoneCopy } from '@/lib/ui/zoneCopy'
-import type { ZoneCopyKey } from '@/lib/coaching/zoneRules'
+import type { ZoneCopyKey } from '@/lib/engine/client'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 interface Props {

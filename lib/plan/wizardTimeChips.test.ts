@@ -28,7 +28,11 @@ describe('WIZARD-TIME-CHIPS-01 — identity is stable, display is derived', () =
     // not an identity.
     // ADR027-B0-GOLDEN-CORPUS — the list moved to `lib/plan/wizardOptions.ts`; the wizard imports it.
     expect(OWNER, 'MAX_WEEKDAY_CHIPS must be keyed').toMatch(/MAX_WEEKDAY_CHIPS[\s\S]{0,400}?key:\s*'30'/)
-    expect(code, 'the wizard must use the owned chip list').toMatch(/import \{[^}]*\bMAX_WEEKDAY_CHIPS\b[^}]*\} from '@\/lib\/plan\/wizardOptions'/)
+    // ADR027-B7-DOORS — the wizard takes it through the browser door, which must re-export it from the owner.
+    expect(code, 'the wizard must use the owned chip list').toMatch(/import \{[^}]*\bMAX_WEEKDAY_CHIPS\b[^}]*\} from '@\/lib\/engine\/client'/)
+    const door = readFileSync(join(__dirname, '..', 'engine', 'client.ts'), 'utf8')
+    expect(door, 'the browser door must take the chip list from its owner')
+      .toMatch(/export \{[^}]*\bMAX_WEEKDAY_CHIPS\b[^}]*\} from '@\/lib\/plan\/wizardOptions'/)
   })
 
   it('🔴 nothing matches the selected chip by LABEL any more', () => {

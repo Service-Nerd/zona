@@ -1,4 +1,4 @@
-import { REPAIRABLE_CODES } from '@/lib/plan/planRepairs'
+import { REPAIRABLE_CODES } from '@/lib/engine'
 
 /**
  * DIGEST-REPAIRABLE-01 — turn the daily audit's description into an instruction.

@@ -8,10 +8,14 @@
 // medium widgets actually render.
 
 import type { Plan } from '@/types/plan'
-import { getCurrentWeekIndex } from '@/lib/plan'
-import { weekNAt } from '@/lib/plan/weekResolution'
+import {
+  getCurrentWeekIndex,
+  weekNAt,
+  resolveEffectiveDay,
+  soleSession,
+  type SessionOverride,
+} from '@/lib/engine/client'
 import { daysUntilRace } from '@/lib/format'
-import { resolveEffectiveDay, soleSession, type SessionOverride } from '@/lib/plan/effectiveSessions'
 
 export interface WidgetState {
   raceName:           string | null

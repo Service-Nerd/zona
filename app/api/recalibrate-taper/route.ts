@@ -22,8 +22,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { savePlanForUser, readPlanJson } from '@/lib/plan'
-import { getCurrentWeekN } from '@/lib/plan/weekResolution'
-import { adapt } from '@/lib/engine'
+import { getCurrentWeekN, adapt } from '@/lib/engine'
 import type { Plan } from '@/types/plan'
 
 export async function POST(req: NextRequest) {

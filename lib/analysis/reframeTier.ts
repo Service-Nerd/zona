@@ -23,7 +23,7 @@
  * LADDER, and the counts arrive already fetched.
  */
 
-import { REFRAME_TIER } from '@/lib/coaching/constants'
+import { REFRAME_TIER } from '@/lib/engine'
 
 export type ReframeTier = 'A' | 'B' | 'C'
 

@@ -18,7 +18,7 @@ import { notFound } from 'next/navigation'
 // `buildPaceFromVDOT`, not from a hand-built object.
 
 import { TrainingZonesScreen, type ZoneRow } from '@/components/shared/TrainingZonesScreen'
-import { buildPaceFromVDOT } from '@/lib/plan/paceBands'
+import { buildPaceFromVDOT } from '@/lib/engine/client'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 const ZONES: ZoneRow[] = [

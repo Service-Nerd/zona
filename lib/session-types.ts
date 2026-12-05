@@ -1,5 +1,4 @@
-import { isLongRun } from '@/lib/plan/sessionRole'
-import { VO2_CATALOGUE_IDS } from '@/lib/plan/vo2CatalogueIds'
+import { isLongRun, VO2_CATALOGUE_IDS } from '@/lib/engine/client'
 import type { Session, SessionType } from '@/types/plan'
 
 /** The shape `isLongRun` needs: a real classification signal, not a bare string. */

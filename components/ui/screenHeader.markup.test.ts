@@ -77,7 +77,7 @@ const NOT_THIS_OWNER: Record<string, string> = {
     'reveals one on scroll — filed as SITE-HEADER-EDGE-01.',
   'app/wizard-preview/page.tsx:50':
     'Internal dev harness toolbar at /wizard-preview. Not a runner-facing surface.',
-  'app/staged-preview/page.tsx:97':
+  'app/staged-preview/page.tsx:105':
     'Internal dev harness toolbar at /staged-preview (404 in production). Not a runner-facing surface.',
   'app/sticky-probe/page.tsx:45':
     'The WebKit sticky probe at /sticky-probe (STICKY-TRANSFORM-01). It is a DIAGNOSTIC ' +

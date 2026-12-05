@@ -1,6 +1,6 @@
 // Extracted from DashboardClient.tsx — canonical location going forward.
 // DashboardClient imports from here; do not duplicate.
-import { isHardEffortType } from '@/lib/plan/sessionRole'
+import { isHardEffortType } from '@/lib/engine/client'
 
 export type CoachingFlag = 'ok' | 'watch' | 'flag'
 

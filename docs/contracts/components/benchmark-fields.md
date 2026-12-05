@@ -38,3 +38,5 @@ the readback (`FieldReadback`, `formatBenchmarkReadback`) **or** the refusal in 
 Empty readback renders nothing. No modal, no confirmation step.
 
 **Check:** `lib/plan/benchmarkCheck.test.ts`.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

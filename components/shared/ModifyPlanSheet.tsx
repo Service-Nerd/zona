@@ -10,11 +10,22 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 import { formatDuration } from '@/lib/format'
 import { TextField } from '@/components/shared/TextField'
 import {
-  MODIFIABLE_ROWS, MODIFY_GROUP_LABELS, applyEdits, pendingRows, editsResetLoggedWeeks,
+  MODIFIABLE_ROWS,
+  MODIFY_GROUP_LABELS,
+  applyEdits,
+  pendingRows,
+  editsResetLoggedWeeks,
   consequenceFor,
-  modifiableRowsFor, runDaysOf, runDaysEdits, longRunDayEdits, RUN_DAYS_REFUSAL, type RunDaysRefusal,
-  type ModifyGroup, type PlanEdits, type ModifiableKey,
-} from '@/lib/plan/modifyPlan'
+  modifiableRowsFor,
+  runDaysOf,
+  runDaysEdits,
+  longRunDayEdits,
+  RUN_DAYS_REFUSAL,
+  type RunDaysRefusal,
+  type ModifyGroup,
+  type PlanEdits,
+  type ModifiableKey,
+} from '@/lib/engine/client'
 import Button from '@/components/ui/Button'
 import { MICRO_LABELS } from './microLabels'
 import { StrengthDoor } from './PlanDoors'

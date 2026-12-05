@@ -1,16 +1,15 @@
-import { validateSavedPlan } from './plan/validateStoredPlan'
-import { reconcileWeekdayOverrunNotes } from './plan/weekdayOverrunNote'
-import { PlanSchema } from './plan/schema'
+import {
+  validateSavedPlan,
+  reconcileWeekdayOverrunNotes,
+  PlanSchema,
+  isRaceIdentityChange,
+  calendarChangedWeeks,
+} from '@/lib/engine/client'
 import { recordOpsEvent } from './ops/recordOpsEvent'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { reanchorCharityGrant } from '@/lib/charity/reanchor'
 import { supersedeWeekKeyedRows } from './supabase/supersedeWeekKeyedRows'
-import { isRaceIdentityChange, calendarChangedWeeks } from './plan/supersede'
-import type { Plan, Session, Week } from '@/types/plan'
-import {
-  type DayKey,
-  type SessionOverride,
-} from '@/lib/plan/effectiveSessions'
+import type { Plan } from '@/types/plan'
 
 export const DEFAULT_GIST_URL = process.env.NEXT_PUBLIC_GIST_URL ||
   'https://gist.githubusercontent.com/Service-Nerd/efec07a87f65494f0e078a1ccb136100/raw/rts_plan.json'
@@ -460,28 +459,3 @@ async function invalidateAfterPlanWrite(
   // plan save over. (Awaited above, beside the notes clear.)
 }
 
-// ─── ADR-016 date-aware resolution ──────────────────────────────────────────
-// Defined in `lib/plan/weekResolution.ts`, a LEAF module with no persistence
-// imports, and re-exported here so every existing `@/lib/plan` import keeps
-// working. See that file for why the split exists. Client components should
-// import from the leaf directly — coming through this barrel re-attaches the
-// invariants engine and the zod schema to their bundle.
-export {
-  parseLocalDate,
-  getCurrentWeek,
-  getCurrentWeekIndex,
-  getCurrentWeekN,
-  getCurrentWeekOrdinal,
-  weekNAt,
-  lastWeekN,
-  weekIndexOfN,
-  getWeekIndexForDate,
-  isDateWithinWeek,
-  isDatePastWeek,
-  findWeekByN,
-  isPlanComplete,
-  isDateBeforePlan,
-  dayKeyForDate,
-  getSessionsForDate,
-  type ResolvedSession,
-} from './plan/weekResolution'

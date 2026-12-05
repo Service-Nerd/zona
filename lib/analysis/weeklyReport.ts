@@ -1,5 +1,9 @@
-import { acuteChronicRatioOrNull, zoneDisciplineScore, shadowLoadPct } from '@/lib/coaching/loadCalc'
-import { EF_DECLINE_THRESHOLD_PCT } from '@/lib/coaching/constants'
+import {
+  acuteChronicRatioOrNull,
+  zoneDisciplineScore,
+  shadowLoadPct,
+  EF_DECLINE_THRESHOLD_PCT,
+} from '@/lib/engine'
 import type { CoachingFlag } from './coachingFlag'
 
 export type InsightPriority = 'load_spike' | 'zone_drift' | 'shadow_load' | 'ef_decline' | 'solid_week' | 'low_data'

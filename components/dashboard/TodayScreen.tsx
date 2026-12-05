@@ -6,10 +6,21 @@
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
 import { weekIdentity, DELOAD_WEEK_NOTE, DELOAD_WEEK_NOTE_WITH_STRENGTH } from '@/lib/ui/weekVoice'
-import { resolveEffectiveDay } from '@/lib/plan/effectiveSessions'
-import { sessionDisplayLabel } from '@/lib/plan/catalogueLink'
-import { missingRpeNudges as missingRpeNudgesOf } from '@/lib/plan/rpeNudges'
-import { SLOT_LABEL, doubleAdvice } from '@/lib/plan/doubles'
+import {
+  resolveEffectiveDay,
+  sessionDisplayLabel,
+  missingRpeNudges as missingRpeNudgesOf,
+  SLOT_LABEL,
+  doubleAdvice,
+  type CheckpointConsent,
+  renderPlanProse,
+  planProseContext,
+  easyPaceAsCeiling,
+  isFatigueTag,
+  isLongRun,
+  isHardEffort,
+  parseLocalDate,
+} from '@/lib/engine/client'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { readingLine, runLine, strengthLine, overrideLabel, EASE_LABEL, type ReadingDetail, type ReadingFlags } from '@/lib/ui/recoveryCardCopy'
 import { strengthEaseEligible } from '@/lib/strength-bridge/recoveryEases'
@@ -20,7 +31,6 @@ import CoachByline from '@/components/shared/CoachByline'
 import CoachNoteBlock from '@/components/shared/CoachNoteBlock'
 import ConnectRunsBanner from '@/components/dashboard/ConnectRunsBanner'
 import ManualRunModal from '@/components/dashboard/ManualRunModal'
-import type { CheckpointConsent } from '@/lib/plan/checkpointCopy'
 import NextGoalCard from '@/components/training/NextGoalCard'
 import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner'
 import { PLAN_CHANGE_SAVE_FAILED } from '@/lib/ui/planChangeCopy'
@@ -44,13 +54,8 @@ import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
-import { renderPlanProse, planProseContext } from '@/lib/plan/renderGuidance'
-import { easyPaceAsCeiling } from '@/lib/plan/easyPaceCeiling'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
-import { isFatigueTag } from '@/lib/coaching/completionVocab'
-import { isLongRun, isHardEffort } from '@/lib/plan/sessionRole'
-import { parseLocalDate } from '@/lib/plan'
 import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StrengthSession } from '@/packages/strength'

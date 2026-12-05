@@ -12,7 +12,7 @@ import { useEffect, useRef } from 'react'
 import type { Plan } from '@/types/plan'
 import { buildWidgetState } from './widgetState'
 import { writeWidgetState } from '@/lib/native/sharedStore'
-import type { SessionOverride } from '@/lib/plan/effectiveSessions'
+import type { SessionOverride } from '@/lib/engine/client'
 
 export function useWidgetSync(plan: Plan | null, overrides: SessionOverride[]): void {
   const lastPayloadRef = useRef<string | null>(null)

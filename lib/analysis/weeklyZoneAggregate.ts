@@ -26,7 +26,7 @@
 // absent — a run with no recorded distance still counts, as one kilometre's worth
 // of evidence rather than none. That fallback is deliberate and was identical at
 // all three sites; it is preserved here rather than "tidied" into a skip.
-import { dedupeRuns, isRun, isInsidePlanWeek, type ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
+import { dedupeRuns, isRun, isInsidePlanWeek, type ActivityLogRow } from '@/lib/engine/client'
 import { runDistance } from '@/lib/health/runDistance'
 
 /**

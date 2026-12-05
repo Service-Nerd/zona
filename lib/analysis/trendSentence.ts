@@ -1,4 +1,4 @@
-import { TREND_PACE_CONFOUND_SEC_PER_KM } from '@/lib/coaching/constants'
+import { TREND_PACE_CONFOUND_SEC_PER_KM } from '@/lib/engine/client'
 
 // Kit's one-line read on the aerobic trend — the interpretation that sits in the
 // CO-ONE body while `TrendCard` shows the numbers.

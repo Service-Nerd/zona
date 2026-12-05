@@ -57,31 +57,16 @@
  *    persistence and imports `@supabase/supabase-js`, so it *"stays in the app as the writer it
  *    is"*. `getCurrentWeekN` and `savePlanForUser` reach `adjust-plan` through it and stay there.
  *
- * ── THE LIMIT THIS FILE CANNOT FIX, MEASURED AND GATED RATHER THAN OMITTED ────────────────────
+ * ── SINCE B7 STEP 4 (ADR027-B7-DOORS, 2026-12-05) ─────────────────────────────────────────────
  *
- * 📐 The import closure of the three doors is **120 modules, and exactly ONE of them reads a
- * table**: `lib/coaching/weeklyActualLoad.ts` (3 tables), one hop from `adjustmentEngine`.
- *
- * 🔑 **AND THE EDGE IS TO ITS PURE HALF.** `adjustmentEngine` imports `priorWeeks`, `EMPTY_LOAD`
- * and `type WeeklyLoad` — never `fetchWeeklyLoad`. So the API above is clean: the engine does not
- * call a database, and nothing here exports one. What is NOT clean is the closure — the module
- * TRAVELS with the engine, carrying a Supabase-shaped reader into whatever step 3 extracts.
- *
- * ⚠️ **Stating that precisely matters, because the loose version of this claim is wrong.** "The
- * index publishes a database read" would be false. "The package will contain one" is true.
- * `engineIndex.test.ts` measures it as may-only-fall debt against
- * `ENGINE-DB-REACH-STRUCTURAL-01`, whose remedy is the same SPLIT the three modules in
- * `ADR027-B7-PURITY-PAID` got: the one fetch out to `lib/supabase/`, the nine pure exports stay.
- *
- * 🔻 **A BARREL HAS A COST AND THE WORD "SERVER" DOES NOT MEAN FREE** (code review, 2026-12-03).
- * `generate-plan` does not use the adjustment engine, but importing the index puts it in the
- * route's module graph: **measured 107 → 121 modules.** None of the 12 has a module-scope side
- * effect, so nothing runs at import time and nothing can fail; the cost is cold start.
- * ⚠️ **UNMEASURED IN PRODUCTION, and stated as such rather than dismissed:** these are ESM
- * `export … from` re-exports, which webpack can tree-shake, so 121 is an upper bound on a dev
- * graph and not a bundle figure. If it matters it is measurable with `next build` and belongs in
- * its own item — but **the honest version is that a door trades a little load cost for a boundary,
- * and that trade is the whole of B7.**
+ * This file is the SERVER DOOR and `./client.ts` the browser one. Below the marker near the end, every
+ * other name the app's server code imports, derived from those imports; `doors.test.ts` holds the
+ * rest: no product file imports an engine module except a door, and every name below the marker (and
+ * every name in `./client.ts`) has an importer.
+ * The closure figures this header once quoted (120 modules, one table reader) are superseded; the
+ * closure now reads no table, gated in `engineIndex.test.ts`. The barrel's cold-start cost is paid
+ * by `next.config.js` marking both doors `sideEffects: false`; the figures are in
+ * `docs/contracts/engine.md`.
  *
  * ⚠️ **SERVER ONLY.** This is a barrel over the whole engine, so one `'use client'` file reaching
  * it drags `ruleEngine`, `invariants` and the zod schema into a browser bundle — measured at
@@ -212,9 +197,128 @@ export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompo
 
 // ── The v2 contracts (ADR-027 B1). Type-only: erased at compile time, so these drag nothing. ──
 export type { RunnerFacts, ObservedAggregates, ResolvedAsOf, SettingsFacts } from './contracts/facts'
-export type { RunnerProfile, DayCapacity, WeekCapacity, DayKey, Fact, FactSource, IsoDate } from './contracts/profile'
+export type {
+  RunnerProfile,
+  DayCapacity,
+  WeekCapacity,
+  DayKey,
+  Fact,
+  FactSource,
+  IsoDate,
+} from './contracts/profile'
 export type { Decision, Lever } from './contracts/decision'
 export type { Rule, RuleId } from './contracts/rule'
 export type { RunEventName } from './contracts/events'
 export type { RunUnmatchedReason } from './contracts/runOutcome'
 export type { TriggerType } from './contracts/triggers'
+
+// ── B7 step 4 (ADR027-B7-DOORS, 2026-12-05): what the app's server code imports ──────────────────
+// Derived from the server-side consumers' imports, grouped by declaring module, sorted.
+// `lib/engine/doors.test.ts` fails if a name below has no importer, or a product file deep-imports
+// the engine. Client-reachable files use `lib/engine/client.ts` instead.
+export { isFatigueTag } from '@/lib/coaching/completionVocab'
+export {
+  COACHING_RULE_ENGINE_VERSION,
+  COHORT_SIMILARITY,
+  EF_BASELINE_WINDOW,
+  EF_DECLINE_THRESHOLD_PCT,
+  FATIGUE_HIGH_TAGS,
+  LIMITER,
+  READINESS,
+  REFRAME_RISK,
+  REFRAME_TIER,
+  RUN_HR_PLAUSIBLE,
+  SCORE_WEIGHTS,
+  TREND_SERIES,
+  TRIAL_SUMMARY_MIN_RUNS,
+  VERDICT_BANDS,
+  ZONE_DRIFT_ABOVE_CEILING_PCT,
+  ZONE_HELD_MAX_ABOVE_CEILING_PCT,
+} from '@/lib/coaching/constants'
+export { computeSessionDiff, summariseDiff } from '@/lib/coaching/diff/sessionDiff'
+export { acuteChronicRatioOrNull, shadowLoadPct, zoneDisciplineScore } from '@/lib/coaching/loadCalc'
+export { checkAdjustmentTriggers, zoneDriftNoteOf } from '@/lib/coaching/planAdjustment'
+export type { AdjustmentCheckInput, ProposedAdjustment } from '@/lib/coaching/planAdjustment'
+export type { DistanceBucket } from '@/lib/coaching/postRaceReshape'
+export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks } from '@/lib/coaching/weeklyActualLoad'
+export type { ActivityLogRow, WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
+export { prescribedHrBand, zoneForSessionType } from '@/lib/coaching/zoneRules'
+export type { Tier } from './planner/tier'
+export { resolveAsOf } from './profile/asOf'
+export { buildRunnerProfile, factsFromInput } from './profile/buildRunnerProfile'
+export { aggregateObserved, OBSERVED_WINDOW_DAYS } from './profile/observed'
+export type { ObservedRows } from './profile/observed'
+export { isUnverified, rulesFor, verifyPlan } from './verifier/verifyPlan'
+export type { VerifyContext } from './verifier/verifyPlan'
+export { estimateBenchmarkFromRuns, vdotFromAerobicSpeedMs } from '@/lib/plan/aerobicEstimate'
+export type { AerobicRun } from '@/lib/plan/aerobicEstimate'
+export { catalogueRowFor } from '@/lib/plan/catalogueLink'
+export { DAY_ORDER } from '@/lib/plan/days'
+export { doubleAdvice } from '@/lib/plan/doubles'
+export { easyPaceAsCeiling } from '@/lib/plan/easyPaceCeiling'
+export {
+  DAY_KEYS,
+  resolveEffectiveDay,
+  SESSION_OVERRIDE_COLUMNS,
+  slotForOriginalDay,
+} from '@/lib/plan/effectiveSessions'
+export type { SessionOverride } from '@/lib/plan/effectiveSessions'
+export { errorBaseline, statusForReason } from '@/lib/plan/enrichAttribution'
+export { ENRICHED_STATES, hasAiCopy, neverEnrichedByDesign } from '@/lib/plan/enrichmentState'
+export { repairEnrichedCopy } from '@/lib/plan/enrichRepair'
+export { shouldServerPersist } from '@/lib/plan/enrichServerSave'
+export { estimateVdotRange } from '@/lib/plan/estimateVdot'
+export { resizeForDeferredFoundationAdd } from '@/lib/plan/foundationResize'
+export { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
+export { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+export { quotesGoalPace, RACE_OPENING_PREFIX } from '@/lib/plan/goalPaceReach'
+export { hrBandFor } from '@/lib/plan/hrBand'
+export { hasInjuryKeyword } from '@/lib/plan/injuryScope'
+export { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
+export {
+  enforceViolations,
+  labelImplications,
+  RESHAPE_SKIP_INVARIANTS,
+} from '@/lib/plan/invariants'
+export type { Violation } from '@/lib/plan/invariants'
+export { addDays, formatDate, parseDateLocal } from '@/lib/plan/length'
+export { velocityAtFraction } from '@/lib/plan/paceBands'
+export { isPaidDistance } from '@/lib/plan/paidDistance'
+export { planRationaleNotes } from '@/lib/plan/planRationale'
+export { REPAIRABLE_CODES } from '@/lib/plan/planRepairs'
+export { firstPlaceholder } from '@/lib/plan/renderGuidance'
+export { stepParts } from '@/lib/plan/resolveMainSet'
+export type { DerivedSet } from '@/lib/plan/resolveMainSet'
+export { generateRulePlan } from '@/lib/plan/ruleGeneration'
+export { applyVdotDiscount } from '@/lib/plan/runnerPace'
+export { displayDerivedSet } from '@/lib/plan/runWalkPlan'
+export { EnrichedPlanSchema, PlanSchema } from '@/lib/plan/schema'
+export { composeSession } from '@/lib/plan/sessionComposer'
+export { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+export {
+  coachingSessionType,
+  isHardEffort,
+  isHardEffortType,
+  isLongRun,
+  isQualityType,
+  isTimeTrial,
+} from '@/lib/plan/sessionRole'
+export { storedPlanInput } from '@/lib/plan/storedPlanInput'
+export {
+  legacyValidateStoredPlan,
+  validateSavedPlan,
+  validateStoredPlan,
+} from '@/lib/plan/validateStoredPlan'
+export { calcVDOT, parseBenchmarkTime } from '@/lib/plan/vdot'
+export { weekIntensityFlags } from '@/lib/plan/weekIntensityFlags'
+export { isDateBeforePlan, isDateWithinWeek, isPlanComplete } from '@/lib/plan/weekResolution'
+export { orderedWeekSessions } from '@/lib/plan/weekSessions'
+export {
+  planArcSeries,
+  plannedCoveredKm,
+  plannedCoveredKmOnDays,
+  raceKm,
+  weekVolumeLabel,
+} from '@/lib/plan/weekVolume'
+export { computeZones } from '@/lib/plan/zones'
+export { RUN_UNMATCHED_REASONS } from './contracts/runOutcome'

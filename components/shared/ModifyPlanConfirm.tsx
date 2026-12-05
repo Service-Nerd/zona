@@ -1,8 +1,7 @@
 'use client'
 
 import AdjustmentDiff from './AdjustmentDiff'
-import { explainPlanDelta } from '@/lib/plan/planDeltaExplain'
-import { DIFF_DAY_ORDER } from '@/lib/coaching/diff/sessionDiff'
+import { explainPlanDelta, DIFF_DAY_ORDER } from '@/lib/engine/client'
 import type { Plan } from '@/types/plan'
 import { formatDistance, type DistanceUnits } from '@/lib/format'
 import ChangeConfirm, { ScaleLabel } from './ChangeConfirm'

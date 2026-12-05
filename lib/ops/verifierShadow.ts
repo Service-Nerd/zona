@@ -1,8 +1,15 @@
 import type { Plan } from '@/types/plan'
-import { RESHAPE_SKIP_INVARIANTS, type Violation } from '@/lib/plan/invariants'
-import { verifyPlan, rulesFor, type VerifyContext, isUnverified } from '@/lib/engine/verifier/verifyPlan'
-import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
-import { storedPlanInput } from '@/lib/plan/storedPlanInput'
+import {
+  RESHAPE_SKIP_INVARIANTS,
+  type Violation,
+  verifyPlan,
+  rulesFor,
+  type VerifyContext,
+  isUnverified,
+  buildRunnerProfile,
+  factsFromInput,
+  storedPlanInput,
+} from '@/lib/engine'
 
 /**
  * ADR-027 B3 step 3 — THE VERIFIER OVER LIVE PLANS, OBSERVE-ONLY.

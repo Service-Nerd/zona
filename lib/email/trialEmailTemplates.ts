@@ -1,7 +1,7 @@
 import { BRAND } from '@/lib/brand'
 import { TRIAL_EXTENSION_DAYS } from '@/lib/trial'
 import { EMAIL_COLORS as C, EMAIL_TYPE as T, emailWordmark } from './emailTheme'
-import { ZONE_HELD_MAX_ABOVE_CEILING_PCT, TRIAL_SUMMARY_MIN_RUNS } from '@/lib/coaching/constants'
+import { ZONE_HELD_MAX_ABOVE_CEILING_PCT, TRIAL_SUMMARY_MIN_RUNS } from '@/lib/engine'
 import { ctaHref, type EmailCtaScreen, type CtaParams } from './ctaTargets'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.zonna.run'

@@ -19,7 +19,7 @@ import { InlineError } from './InlineError'
 import CoachByline from './CoachByline'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import AdjustmentDiff from './AdjustmentDiff'
-import type { SessionLike } from '@/lib/coaching/diff/sessionDiff'
+import type { SessionLike } from '@/lib/engine/client'
 import type { DistanceUnits } from '@/lib/format'
 import Button from '@/components/ui/Button'
 

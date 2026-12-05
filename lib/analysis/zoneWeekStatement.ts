@@ -1,4 +1,4 @@
-import { ZONE_BLOCK_VERDICT_MIN_RUNS, ZONE_DRIFT_ABOVE_CEILING_PCT } from '@/lib/coaching/constants'
+import { ZONE_BLOCK_VERDICT_MIN_RUNS, ZONE_DRIFT_ABOVE_CEILING_PCT } from '@/lib/engine/client'
 
 /**
  * P-04 — the weekly zone-compliance statement. The brand thesis as a sentence.

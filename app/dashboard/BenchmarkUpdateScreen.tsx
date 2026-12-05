@@ -4,11 +4,16 @@ import { InlineError } from '@/components/shared/InlineError'
 import { useState } from 'react'
 import type { Plan, BenchmarkInput } from '@/types/plan'
 import { authedFetch } from '@/lib/supabase/authedFetch'
-import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
+import {
+  isLongRun,
+  isQualitySession,
+  benchmarkFromFields,
+  benchmarkProblem,
+  type BenchmarkFieldValues,
+} from '@/lib/engine/client'
 import { convertPaceString, formatVdot, type DistanceUnits } from '@/lib/format'
 import { BenchmarkFields } from '@/components/shared/BenchmarkFields'
 import { FieldLabel } from '@/components/shared/FieldText'
-import { benchmarkFromFields, benchmarkProblem, type BenchmarkFieldValues } from '@/lib/plan/benchmarkCheck'
 import { RaceTimesCard } from '@/components/shared/RaceTimesCard'
 import PinnedBackHeader from '@/components/shared/PinnedBackHeader'
 import Button from '@/components/ui/Button'

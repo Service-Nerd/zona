@@ -1,4 +1,4 @@
-import { isHardEffortType, isHardDay, coachingSessionType } from '@/lib/plan/sessionRole'
+import { isHardEffortType, isHardDay, coachingSessionType } from '@/lib/engine/client'
 import type { Session } from '@/types/plan'
 import { BRAND } from '@/lib/brand'
 import { formatSessionMetric, type DistanceUnits, type SessionMetric } from '@/lib/format'

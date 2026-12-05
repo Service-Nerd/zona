@@ -9,15 +9,23 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { computeWeeklyReportData, pickSpotlightSession } from '@/lib/analysis/weeklyReport'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
-import { priorWeeks, EMPTY_LOAD } from '@/lib/coaching/weeklyActualLoad'
+import {
+  priorWeeks,
+  EMPTY_LOAD,
+  COACHING_RULE_ENGINE_VERSION,
+  raceKm,
+  plannedCoveredKm,
+  plannedCoveredKmOnDays,
+  getCurrentWeekIndex,
+  isDateWithinWeek,
+  isDateBeforePlan,
+  weekNAt,
+} from '@/lib/engine'
 import { daysDueByEndOfYesterday } from '@/lib/analysis/dayBoundary'
-import { COACHING_RULE_ENGINE_VERSION } from '@/lib/coaching/constants'
 import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
-import { raceKm, plannedCoveredKm, plannedCoveredKmOnDays } from '@/lib/plan/weekVolume'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { isVerifiedCompletion } from '@/lib/supabase/completionVerification'
-import { getCurrentWeekIndex, isDateWithinWeek, isDateBeforePlan, readPlanJson } from '@/lib/plan'
-import { weekNAt } from '@/lib/plan/weekResolution'
+import { readPlanJson } from '@/lib/plan'
 import type { Plan } from '@/types/plan'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'

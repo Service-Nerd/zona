@@ -501,3 +501,5 @@ plan added it returns `{ plans: 1, by_code: { INV-PLAN-HEADER-PACE-MATCHES-WORK:
 🔻 **THE DIGEST PROMPT ITSELF IS NOT REPO CODE.** The daily ops digest is a cloud
 routine. This field makes the information available; **surfacing it is a one-line
 change to that routine's prompt**, which is the founder's to make.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine`. The route's request and response are unchanged. ⚠️ One behaviour fix rides with it, in `lib/ops/regressionVsNewRule.ts`: a fresh plan is now judged with `validateStoredPlan`, the same checker that produced the stored codes it is compared against. Before, the fresh side used `validatePlan` and the stored side the verifier gate (since B3). Whether that ever misreported a code on a live plan is not measured.

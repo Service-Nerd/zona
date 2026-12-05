@@ -9,10 +9,14 @@
 // ⚠️ CD-1: Cruise intervals and 1600m repeats (was "Mile repeats") draw the same shape on the harness plan (two ~10-minute reps, ~2-minute jog).
 // That is the engine's taxonomy showing through, routed to the Coaching Board; the drawing is not wrong for showing it.
 
-import type { SessionStructure } from '@/lib/plan/sessionComposer'
-import type { DerivedSet, DerivedStep } from '@/lib/plan/resolveMainSet'
-import { parseLength, paceMeanSecPerKm } from '@/lib/plan/sessionSteps'
-import { zonesFromZoneString } from '@/lib/coaching/zoneRules'
+import {
+  type SessionStructure,
+  type DerivedSet,
+  type DerivedStep,
+  parseLength,
+  paceMeanSecPerKm,
+  zonesFromZoneString,
+} from '@/lib/engine/client'
 
 export interface SilhouetteSegment {
   part: 'warmup' | 'main' | 'cooldown'

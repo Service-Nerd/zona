@@ -14,7 +14,7 @@
 // render — Hutchinson's binding condition, because the hardest-run line is a
 // promise about a plan that can reshape.
 
-import type { PlanScale } from '@/lib/plan/planScale'
+import type { PlanScale } from '@/lib/engine/client'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 export default function PlanScaleCard({

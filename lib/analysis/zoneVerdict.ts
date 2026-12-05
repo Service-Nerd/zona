@@ -25,7 +25,7 @@
 // coaching amber on `--warn-bg` — keep today's meaning. Amber on a race week
 // must never read as a reprimand for racing.
 
-import { ZONE_DRIFT_ABOVE_CEILING_PCT } from '@/lib/coaching/constants'
+import { ZONE_DRIFT_ABOVE_CEILING_PCT } from '@/lib/engine/client'
 
 /**
  * - `held`    — completed, and intensity stayed where it was meant to.

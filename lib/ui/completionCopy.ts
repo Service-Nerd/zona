@@ -5,8 +5,7 @@
 // Rule-engine output — never marked with AIMark.
 // Voice rules from CLAUDE.md / brand.md apply.
 
-import { isLongRun } from '@/lib/plan/sessionRole'
-import { ZONE_HELD_MAX_ABOVE_CEILING_PCT } from '@/lib/coaching/constants'
+import { isLongRun, ZONE_HELD_MAX_ABOVE_CEILING_PCT } from '@/lib/engine/client'
 import type { ClassifiableSession } from '@/lib/session-types'
 
 // COMPLETION-COPY-CLAIM-01 (§12 Amendment 4, Coaching Board 2026-10-22). "Kept it easy." is the only line here that says

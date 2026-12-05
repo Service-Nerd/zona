@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
-import { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
-import { resizeForDeferredFoundationAdd } from '@/lib/plan/foundationResize'
-import { enforceViolations } from '@/lib/plan/invariants'
-import { formatDate } from '@/lib/plan/length'
+import {
+  composePlanWithFoundation,
+  resizeForDeferredFoundationAdd,
+  enforceViolations,
+  formatDate,
+} from '@/lib/engine'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { GeneratorInput, Plan } from '@/types/plan'
 

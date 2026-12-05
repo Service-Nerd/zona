@@ -1,4 +1,4 @@
-import { isLongRun, isHardEffort } from '@/lib/plan/sessionRole'
+import { isLongRun, isHardEffort } from '@/lib/engine/client'
 import { weeksUntilRace } from '@/lib/format'
 import type { Plan, Week } from '@/types/plan'
 

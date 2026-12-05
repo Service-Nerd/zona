@@ -1,4 +1,4 @@
-import { SCORE_WEIGHTS, VERDICT_BANDS } from '@/lib/coaching/constants'
+import { SCORE_WEIGHTS, VERDICT_BANDS } from '@/lib/engine'
 import type { Session } from '@/types/plan'
 
 export type Verdict = 'nailed' | 'close' | 'off_target' | 'concerning'

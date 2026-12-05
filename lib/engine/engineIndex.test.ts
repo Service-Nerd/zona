@@ -110,6 +110,22 @@ const FORBIDDEN: ReadonlyArray<{ name: string; why: string }> = [
  */
 const valueExports = (): string[] => Object.keys(INDEX).sort()
 
+/**
+ * ADR027-B7-DOORS (2026-12-05): below the marker the index carries what the app's SERVER code
+ * imports, derived from demand rather than chosen, and `doors.test.ts` holds that section the other
+ * way round: every name there must have an importer. So the hand-written allowlist above stays the
+ * engine's ENTRY API (the calls a caller makes to have the engine decide something), and the
+ * demand section is what the app reads off it.
+ */
+const DEMANDED: ReadonlySet<string> = (() => {
+  const at = SRC.indexOf('B7 step 4 (ADR027-B7-DOORS')
+  const out = new Set<string>()
+  if (at < 0) return out
+  for (const m of Array.from(SRC.slice(at).matchAll(/^export\s+\{([^}]*)\}\s*from/gm)))
+    for (const raw of m[1].split(',')) { const x = raw.trim(); if (x) out.add((x.split(/\s+as\s+/)[1] ?? x).trim()) }
+  return out
+})()
+
 describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot grow silently', () => {
   it('no `export *` — an allowlist cannot describe a wildcard', () => {
     // The bypass that kept all seven arms green while the index published `validatePlan`.
@@ -136,7 +152,7 @@ describe('ADR027-B7-ENGINE-INDEX — the engine API is stated once, and cannot g
 
   it('the declared API is EXACTLY the allowlist — a new export is a decision, not a line', () => {
     const declared = valueExports()
-    const added = declared.filter(s => !API.includes(s))
+    const added = declared.filter(s => !API.includes(s) && !DEMANDED.has(s))
     const gone  = API.filter(s => !declared.includes(s))
     expect({ added, gone }, added.length || gone.length
       ? `THE ENGINE'S PUBLIC API CHANGED.\n`

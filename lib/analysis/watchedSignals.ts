@@ -22,17 +22,22 @@
 //   · `brand.md`: no em dash in a sentence the runner reads. No motivational register.
 //   · 💼 SLT ("a settings screen that merchandises", unanimous): no tier language, no CTA.
 //     This is Me doing its own job legibly, not Me doing a conversion job.
-import type { TriggerType } from '@/lib/coaching/planAdjustment'
-import { DETECTED_TRIGGER_TYPES } from '@/lib/coaching/planAdjustment'
+import { type TriggerType, DETECTED_TRIGGER_TYPES } from '@/lib/engine/client'
 // 🔴 EVERY FIGURE BELOW IS DERIVED FROM THE RATIFIED CONSTANT, never typed. If the Coaching
 // Board moves a threshold, this screen moves with it; if someone types a number here instead,
 // `watchedSignals.test.ts` fails. That is the difference between quoting the engine and
 // describing it from memory.
 import {
-  ZONE_DRIFT_ABOVE_CEILING_PCT, LOAD_RATIO, SHADOW_LOAD_THRESHOLD_PCT,
-  FATIGUE_ACCUMULATION_THRESHOLD, EF_DECLINE_THRESHOLD_PCT, EF_BASELINE_WINDOW,
-  FITNESS_SIGNAL_SESSION_THRESHOLD, LONG_RUN_SHORTFALL_COMPLETION_PCT, READINESS,
-} from '@/lib/coaching/constants'
+  ZONE_DRIFT_ABOVE_CEILING_PCT,
+  LOAD_RATIO,
+  SHADOW_LOAD_THRESHOLD_PCT,
+  FATIGUE_ACCUMULATION_THRESHOLD,
+  EF_DECLINE_THRESHOLD_PCT,
+  EF_BASELINE_WINDOW,
+  FITNESS_SIGNAL_SESSION_THRESHOLD,
+  LONG_RUN_SHORTFALL_COMPLETION_PCT,
+  READINESS,
+} from '@/lib/engine/client'
 
 /** The subset the product can honestly say it WATCHES: the union minus the two the runner
  *  initiates. Derived, so the count on any surface is 8 because the code says 8. */

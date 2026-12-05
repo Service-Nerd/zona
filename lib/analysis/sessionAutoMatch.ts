@@ -21,7 +21,7 @@
 // visible and tapping is consent (AUTO-MATCH-02). Same source data, different
 // consequence, and the confidence gates differ for that reason.
 
-import { parseLocalDate } from '@/lib/plan/weekResolution'
+import { parseLocalDate } from '@/lib/engine/client'
 import { findMatchCandidates } from '@/lib/analysis/sessionMatch'
 
 export interface AutoMatch {

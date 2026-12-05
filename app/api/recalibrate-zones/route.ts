@@ -4,9 +4,8 @@ import type { BenchmarkInput, Plan } from '@/types/plan'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { fetchPlanWithVersion, savePlanForUser, getCurrentWeek } from '@/lib/plan'
-import { adapt } from '@/lib/engine'
-import { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
+import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
+import { getCurrentWeek, adapt, assertPlausibleBenchmark, InputFieldError } from '@/lib/engine'
 
 export async function POST(req: NextRequest) {
   try {

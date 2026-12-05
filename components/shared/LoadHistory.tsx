@@ -7,7 +7,7 @@
 // never emphasised (PlanArc's rule). A planned lighter week is marked, so a dip reads as on purpose. No line, no
 // smoothing, no number per bar, no score. The founder chose bars over a line on 2026-10-30 for the same reason.
 
-import { LOAD_RATIO } from '@/lib/coaching/constants'
+import { LOAD_RATIO } from '@/lib/engine/client'
 import { LOAD_HISTORY_WEEKS } from '@/lib/analysis/loadPicture'
 import { formatDistance } from '@/lib/format'
 

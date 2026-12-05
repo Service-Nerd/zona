@@ -9,14 +9,18 @@
 // resolver `getSessionForDate` (ADR-016), WITH the runner's move/swap overrides,
 // so strength is placed around the week the runner will actually run.
 
-import { hasInjuryKeyword } from '@/lib/plan/injuryScope'
+import {
+  hasInjuryKeyword,
+  type SessionOverride,
+  getSessionsForDate,
+  parseLocalDate,
+  dayKeyForDate,
+  GENERATION_CONFIG,
+} from '@/lib/engine'
 import { createHash } from 'node:crypto'
 import type { Plan, Session, Week } from '@/types/plan'
-import type { SessionOverride } from '@/lib/plan/effectiveSessions'
-import { getSessionsForDate, parseLocalDate, dayKeyForDate } from '@/lib/plan/weekResolution'
 import { runRoleOf } from './runRole'
 export { runRoleOf }
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { INJURY_TAGS, type InjuryTag, type RunContext, type RunDay, type RunPhase, type RunRole, type RunWeek } from '@/packages/strength'
 
 

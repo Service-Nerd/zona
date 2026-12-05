@@ -7,8 +7,7 @@
 
 import { getPlan, planAnchor } from './plans'
 import { generateMarketingPlan } from './marketingPlan'
-import { isLongRun } from '@/lib/plan/sessionRole'
-import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+import { isLongRun, sessionKmSelfPaced } from '@/lib/engine'
 import type { Session } from '@/types/plan'
 
 export { planStartPoint } from './plans'

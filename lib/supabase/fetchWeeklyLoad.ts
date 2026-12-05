@@ -18,12 +18,7 @@
 // lost a docblock's Option-A semantics that way the day before).
 
 import type { Plan } from '@/types/plan'
-import {
-  activityKey,
-  bucketLoadByPlanWeek,
-  type ActivityLogRow,
-  type WeeklyLoad,
-} from '@/lib/coaching/weeklyActualLoad'
+import { activityKey, bucketLoadByPlanWeek, type ActivityLogRow, type WeeklyLoad } from '@/lib/engine'
 
 /**
  * Fetch + bucket in one call, so no route re-implements either half.

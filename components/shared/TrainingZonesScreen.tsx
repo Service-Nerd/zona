@@ -39,7 +39,7 @@ import { useState } from 'react'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import type React from 'react'
 import { convertPaceString } from '@/lib/format'
-import { bandCeiling, type PaceGuide } from '@/lib/plan/paceBands'
+import { bandCeiling, type PaceGuide } from '@/lib/engine/client'
 // CHEVRON-OWNER-01 — the one affordance. A tappable row must not look static.
 import ZoneInfoSheet from '@/components/shared/ZoneInfoSheet'
 import { Chevron } from '@/components/shared/Chevron'

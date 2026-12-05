@@ -1,7 +1,7 @@
 // COACH-SEEN-MOMENTS-01 (§131): the earned sentences on Coach. Rule-based, measured against the runner's own weeks, shown
 // only in the week they are earned and never as a badge, streak or reward (Coaching Board and Design Board, 2026-10-30).
 
-import { COACH_MOMENT_EASIEST_MARGIN_PTS, COACH_MOMENT_MIN_PRIOR_WEEKS } from '@/lib/coaching/constants'
+import { COACH_MOMENT_EASIEST_MARGIN_PTS, COACH_MOMENT_MIN_PRIOR_WEEKS } from '@/lib/engine/client'
 import { paceContext } from './trendSentence'
 
 /**

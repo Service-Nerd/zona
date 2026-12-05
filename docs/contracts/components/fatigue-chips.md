@@ -81,3 +81,5 @@ Every pill is `minHeight: TAP_TARGET_MIN_PX` (44), floored by `TAP-TARGET-DECISI
 scales that were live**, each caught by the arm that names its defect.
 
 Pattern: `ui-patterns.md` § FatigueChips. Ruling: `design-rulings.md` 2026-11-16.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

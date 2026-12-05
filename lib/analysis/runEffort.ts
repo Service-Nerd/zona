@@ -10,9 +10,13 @@
 // ⚠️ THE ENGINE PRESCRIBES ZONE 3. Tempo and quality sessions target Z3 (`zoneForSessionType`), so a linked hard-effort
 // session is `planned`, never `grey`: counting it would accuse a runner of doing what their plan asked.
 
-import { isHardEffortType } from '@/lib/plan/sessionRole'
-import { COACH_EFFORT_SPLIT_MIN_PCT } from '@/lib/coaching/constants'
-import { dedupeRuns, isRun, type ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
+import {
+  isHardEffortType,
+  COACH_EFFORT_SPLIT_MIN_PCT,
+  dedupeRuns,
+  isRun,
+  type ActivityLogRow,
+} from '@/lib/engine/client'
 import { hasZoneSplit, type ZoneActivityRow } from './weeklyZoneAggregate'
 
 export type RunEffortKind = 'easy' | 'grey' | 'hard' | 'split' | 'planned' | 'unknown'

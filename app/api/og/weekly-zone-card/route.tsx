@@ -4,7 +4,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
 import { BRAND } from '@/lib/brand'
 import { loadFont, splitOnDoubleLetter } from '@/lib/brand-og'
-import { zoneDisciplineScore } from '@/lib/coaching/loadCalc'
+import { zoneDisciplineScore } from '@/lib/engine'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 
 // SHARE-01 — Shareable weekly zone-discipline card.

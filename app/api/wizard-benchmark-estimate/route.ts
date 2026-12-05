@@ -16,7 +16,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
-import { estimateBenchmarkFromRuns, type AerobicRun } from '@/lib/plan/aerobicEstimate'
+import { estimateBenchmarkFromRuns, type AerobicRun } from '@/lib/engine'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 
 const WINDOW_WEEKS = 6

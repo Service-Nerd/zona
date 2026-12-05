@@ -37,7 +37,7 @@
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import { hueText } from '@/lib/ui/hueText'
-import { FATIGUE_TAGS, type FatigueTag } from '@/lib/coaching/completionVocab'
+import { FATIGUE_TAGS, type FatigueTag } from '@/lib/engine/client'
 
 /**
  * The fatigue scale's hue, and the single owner of it.

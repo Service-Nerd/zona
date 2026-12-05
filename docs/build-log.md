@@ -6,6 +6,23 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B7-DOORS`: two doors, and the one setting that makes them free
+
+**Dev.** Every app file that used the engine now imports it from one of two places: a server door and a browser
+door. A script driven by the type checker repointed 129 files, and each door lists exactly the names the app imports,
+re-exported from where they live. A new test fails if any app file reaches past a door. A barrel like that normally
+drags the whole engine into every route, so `next.config.js` tells webpack the doors run no code and it can drop what
+a route does not use. I measured it both ways: with the setting no route grew and the total fell slightly; without it,
+the same code is 9.8 MB heavier.
+
+**Product.** Nothing a runner sees. One settings preview page lost half its download.
+
+**The honest bit.** Three things I got wrong on the way. A dynamic `import()` of a door cannot be trimmed, and three
+of them had quietly added 75 kB to the health sync route until I made them one static import. A search I ran to
+confirm a type had no other users used `\b` with `git grep -E`, which does not support it, so it found nothing and I
+read nothing as none; the compiler caught it. And the door refused one name, `validatePlan`, which led to a real
+defect: the plan audit was judging stored plans and fresh plans with two different checkers.
+
 ## 2026-12-05 — `ADR027-B7-ANALYSIS-OUT`: half the engine folder was never the engine
 
 **Dev.** Before building doors into the engine, I asked which of the modules the app reaches for are ones the engine

@@ -2,16 +2,23 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { getSessionsForDate, parseLocalDate, readPlanJson } from '@/lib/plan'
-import { lastWeekN } from '@/lib/plan/weekResolution'
-import { SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
-import { orderedWeekSessions } from '@/lib/plan/weekSessions'
+import {
+  getSessionsForDate,
+  parseLocalDate,
+  lastWeekN,
+  SESSION_OVERRIDE_COLUMNS,
+  orderedWeekSessions,
+  type AdjustmentCheckInput,
+  adapt,
+  type AdaptOutcomes,
+  coachingSessionType,
+  isQualityType,
+  READINESS,
+  COACHING_RULE_ENGINE_VERSION,
+} from '@/lib/engine'
+import { readPlanJson } from '@/lib/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { computeReadiness, type DailyHealthSample, type SleepStageMinutes } from '@/lib/analysis/readinessBaseline'
-import type { AdjustmentCheckInput } from '@/lib/coaching/planAdjustment'
-import { adapt, type AdaptOutcomes } from '@/lib/engine'
-import { coachingSessionType, isQualityType } from '@/lib/plan/sessionRole'
-import { READINESS, COACHING_RULE_ENGINE_VERSION } from '@/lib/coaching/constants'
 import type { Plan } from '@/types/plan'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { strengthSessionOn } from '@/lib/strength-bridge/serverDay'

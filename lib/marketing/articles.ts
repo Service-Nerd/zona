@@ -37,7 +37,7 @@
 // root catch-all would swallow every other route in the app.
 
 import { BRAND, PRICING } from '@/lib/brand'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { GENERATION_CONFIG } from '@/lib/engine'
 import { planShape, planStartPoint } from './planFacts'
 import { articleJsonLd } from '@/lib/marketing/articleJsonLd'
 import { formatDate } from '@/lib/format'

@@ -23,7 +23,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { REFRAME_TIER } from '@/lib/coaching/constants'
+import { REFRAME_TIER } from '@/lib/engine'
 import {
   classifyReframeTier,
   type ReframeTierCounts,

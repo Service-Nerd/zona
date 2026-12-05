@@ -5,7 +5,7 @@ import {
   getSessionsForDate,
   dayKeyForDate,
   parseLocalDate,
-} from './plan'
+} from './plan/weekResolution'
 import type { Session, Week } from '@/types/plan'
 
 import { soleSession } from './plan/effectiveSessions'

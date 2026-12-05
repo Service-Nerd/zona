@@ -340,3 +340,5 @@ Attribution lives on `SessionCard`, gated on `isDone && viaStrava && activityNam
 already correct.
 
 Gate: `lib/ui/screenStatesTruth.test.ts` + `lib/ui/accentText.test.ts`.
+
+**2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.

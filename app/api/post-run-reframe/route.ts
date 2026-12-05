@@ -23,7 +23,18 @@
  */
 
 import { readPlanJson } from '@/lib/plan'
-import { findWeekByN, weekIndexOfN } from '@/lib/plan/weekResolution'
+import {
+  findWeekByN,
+  weekIndexOfN,
+  isFatigueTag,
+  COHORT_SIMILARITY,
+  REFRAME_RISK,
+  REFRAME_TIER,
+  FATIGUE_HIGH_TAGS,
+  coachingSessionType,
+  prescribedHrBand,
+  TREND_SERIES,
+} from '@/lib/engine'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
@@ -33,11 +44,8 @@ import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prom
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
 import { assessReframeRiskGate, type CoachingFlag, type FatigueTag } from '@/lib/analysis/reframeRiskGate'
-import { isFatigueTag } from '@/lib/coaching/completionVocab'
 import { resolveAvgHr } from '@/lib/analysis/resolveAvgHr'
-import { COHORT_SIMILARITY, REFRAME_RISK, REFRAME_TIER, FATIGUE_HIGH_TAGS } from '@/lib/coaching/constants'
 import { inferLimiter } from '@/lib/analysis/limiter'
-import { coachingSessionType } from '@/lib/plan/sessionRole'
 import { raceInjuryFlagged } from '@/lib/analysis/raceNarrative'
 import { resolveRunnerName } from '@/lib/analysis/nameToken'
 
@@ -104,7 +112,6 @@ async function persistReflection(
   // on screen and a 500 here would lose them a second time.
   if (!written.ok) console.warn('[post-run-reframe] persist failed', written.reason, written.message)
 }
-import { prescribedHrBand } from '@/lib/coaching/zoneRules'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { writeLiveRow } from '@/lib/supabase/liveRowWrite'
@@ -115,7 +122,6 @@ import {
   pickWindowDays,
   buildHrTrendSeries,
 } from '@/lib/analysis/runHistory'
-import { TREND_SERIES } from '@/lib/coaching/constants'
 import { computeHrStreamSummary } from '@/lib/analysis/streamAnalysis'
 import { computePaceFadeSummary, type StravaSplitMetric } from '@/lib/analysis/paceAnalysis'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'

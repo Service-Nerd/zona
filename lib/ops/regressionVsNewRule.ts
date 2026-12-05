@@ -37,9 +37,7 @@
 // So this runs the FULL pipeline and then refuses to answer unless the regenerated plan is
 // SHAPE-COMPARABLE to the stored one. When it is not, the verdict is `undecidable` — never
 // the reassuring one. Failing safe here means failing loud.
-import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
-import { validatePlan } from '@/lib/plan/invariants'
+import { generateRulePlan, composePlanWithFoundation, validateStoredPlan } from '@/lib/engine'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 
 export type CodeVerdict =
@@ -191,10 +189,16 @@ export function classifyCodes(
 
   let freshCodes: Set<string>
   try {
-    freshCodes = new Set(validatePlan(fresh, input).filter(v => v.severity === 'error').map(v => v.code))
+    // 🔴 THE SAME JUDGE AS THE STORED CODES (ADR027-B7-DOORS, 2026-12-05). `plan-audit` reads the
+    // stored codes through `validateStoredPlan`, which judges through `gateViolations` since the B3
+    // cut-over; this used to judge the regenerated plan with the OLD checker, `validatePlan`. Two
+    // judges, one comparison: a code only one of them emits read as "engine regression" or "rule
+    // newer" for a reason that was neither. Found when building the engine's door, which refuses to
+    // publish `validatePlan`.
+    freshCodes = new Set(validateStoredPlan(fresh).filter(v => v.severity === 'error').map(v => v.code))
   } catch (e) {
-    // validatePlan throws on error severity under NODE_ENV=test/development. A throw means
-    // the regenerated plan DOES violate something; it is not evidence of innocence.
+    // The gate does not throw on a violation, so a throw here is a defect in judging, and still
+    // not evidence of innocence.
     return unresolved(`re-validation threw (it violates something): ${(e as Error).message?.slice(0, 120)}`)
   }
 

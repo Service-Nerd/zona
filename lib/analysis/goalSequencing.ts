@@ -1,4 +1,4 @@
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { GENERATION_CONFIG } from '@/lib/engine/client'
 
 // CA-03 — post-race "what next" goal ladder.
 //

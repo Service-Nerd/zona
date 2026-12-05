@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { getCurrentWeek } from '@/lib/plan'
+import { getCurrentWeek } from '@/lib/plan/weekResolution'
 
 /**
  * COACH-NULLWEEK-01 — the Coach screen must not dereference a week that is not there.
