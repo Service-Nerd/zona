@@ -7,14 +7,28 @@
  * plan contradicts the sentence. ⚠️ They match the stored wording, so a copy change can silence one
  * without the plan changing; the scorecard's ratchet then reads it as a fall. That is a
  * definition move, never an improvement (coaching-measurement.md § 2).
+ *
+ * A predicate that judges a plan-level note reads it by NAME (`metaNote(p, '<field>')`), never the
+ * concatenation of every note: B5's gate (`lib/engine/explain/noteTruth.test.ts`) binds each note to
+ * its predicates by that name. Three phrase predicates read `metaNotes` until 2026-12-05; the golden
+ * corpus put each phrase in exactly one field, so the narrowing moved no count there.
  */
 import { GENERATION_CONFIG as G } from '@/lib/plan/generationConfig'
 import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
+import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import {
   loadingWeeks, longRunKm, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
   runsOf, sessionNotes, timeTrials, trainingWeeks, km,
 } from '../metrics'
 import type { PlanPredicate } from '../types'
+
+/** §79's benchmark-variant `fitness_signal_note` names its two levels: `(X on benchmark, Y on volume)`. */
+const signalLevels = (note: string) => {
+  const m = /\((beginner|intermediate|experienced) on benchmark, (beginner|intermediate|experienced) on volume\)/.exec(note)
+  if (!m) return null
+  const [a, b] = [m[1] as FitnessLevel, m[2] as FitnessLevel]
+  return { a, b, cautious: FITNESS_RANK[a] <= FITNESS_RANK[b] ? a : b, bold: FITNESS_RANK[a] <= FITNESS_RANK[b] ? b : a }
+}
 
 const hasHard = (p: Parameters<PlanPredicate['test']>[0]) => qualityCount(p) > 0 || timeTrials(p).length > 0
 
@@ -28,12 +42,12 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   {
     id: 'NT-GAINS-FROM-QUALITY-NONE', section: '§34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (2,560)',
     description: '"Gains here come from the quality sessions" on a plan with no quality session',
-    test: p => /gains here come from the quality sessions/i.test(metaNotes(p)) && qualityCount(p) === 0 ? '0 quality sessions' : null,
+    test: p => /gains here come from the quality sessions/i.test(metaNote(p, 'volume_constraint_note')) && qualityCount(p) === 0 ? '0 quality sessions' : null,
   },
   {
     id: 'NT-HOLDS-BUT-CUTS', section: '§106', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (504), HM',
     description: '"Holds your fitness" on a plan whose peak week is below 95% of the runner\'s current volume',
-    test: (p, i) => /holds your fitness/i.test(metaNotes(p)) && i.current_weekly_km > 0 && peakWeekKm(p) < 0.95 * i.current_weekly_km
+    test: (p, i) => /holds your fitness/i.test(metaNote(p, 'volume_constraint_note')) && i.current_weekly_km > 0 && peakWeekKm(p) < 0.95 * i.current_weekly_km
       ? `peak ${peakWeekKm(p)} vs current ${i.current_weekly_km}` : null,
   },
   {
@@ -54,7 +68,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   {
     id: 'NT-NOT-CHASE-WITH-GOAL-PACE', section: '§22', cls: 'NOTE-TRUTH', source: 'read: marathon, HM',
     description: 'A note says the plan is "not to chase a time" while the plan prescribes goal-pace work',
-    test: p => /not to chase a time/.test(metaNotes(p))
+    test: p => /not to chase a time/.test(metaNote(p, 'volume_constraint_note'))
       && p.weeks.some(w => runsOf(w).some(r => r.s.stimulus === 'race_pace' || !!r.s.lr_segment_pace))
       ? 'goal-pace work present' : null,
   },
@@ -76,7 +90,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   {
     id: 'NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK', section: '§34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K',
     description: 'A note refers to "your benchmark" on a plan built without one',
-    test: (p, i) => !i.benchmark && /your benchmark/i.test(metaNotes(p) + sessionNotes(p)) ? 'no benchmark in input' : null,
+    test: (p, i) => !i.benchmark && /your benchmark/i.test(metaNote(p, 'difficulty_note') + sessionNotes(p)) ? 'no benchmark in input' : null,
   },
   {
     id: 'NT-FIRST-SESSION-NOTE-AFTER-W1', section: '§50', cls: 'NOTE-TRUTH', source: 'read: marathon, 5K/10K',
@@ -150,5 +164,45 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       })
       return w ? `W${w.n} long run ${longRunKm(w)}` : null
     },
+  },
+  // ── fitness_signal_note (ADR027-B5-NOTE-TRUTH-GATE, 2026-12-05) ───────────────────────────────
+  // The register's one note with NO check of any kind (NOTE-UNCHECKED-01). One predicate per claim
+  // the sentence makes, so a fix can close one claim without hiding the others.
+  {
+    id: 'NT-FITNESS-SIGNAL-NO-DISAGREEMENT', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
+    description: '"Your race benchmark and your training volume point to different levels" when there is no benchmark, or the two named levels are the same',
+    test: (p, i) => {
+      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      if (!l) return null
+      if (!i.benchmark) return 'no benchmark in input'
+      return l.a === l.b ? `both ${l.a}` : null
+    },
+  },
+  {
+    id: 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
+    description: '"Uses the more cautious of the two for how much you run" and the plan\'s level is not the more cautious of the two it names',
+    test: p => {
+      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      return l && p.meta.fitness_level !== l.cautious ? `plan ${p.meta.fitness_level}, note says ${l.cautious}` : null
+    },
+  },
+  {
+    id: 'NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD', section: '§79', cls: 'NOTE-TRUTH', kinds: ['race', 'base_build'],
+    source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
+    description: '"And the less cautious for how hard" and the plan\'s intensity level is not the less cautious of the two it names',
+    test: p => {
+      const l = signalLevels(metaNote(p, 'fitness_signal_note'))
+      const lvl = p.meta.fitness_intensity_level ?? p.meta.fitness_level
+      return l && lvl !== l.bold ? `intensity ${lvl}, note says ${l.bold}` : null
+    },
+  },
+  {
+    id: 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY', section: '§79', cls: 'NOTE-TRUTH',
+    source: 'B5 note-truth gate (NOTE-UNCHECKED-01)',
+    description: 'The returning-runner level note promises "real quality work" on a race plan with no quality session',
+    test: p => /gives you real quality work/.test(metaNote(p, 'fitness_signal_note')) && qualityCount(p) === 0
+      ? '0 quality sessions' : null,
   },
 ]

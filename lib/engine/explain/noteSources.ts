@@ -74,7 +74,9 @@ export type NoteChecker =
   /** L5's independent verifier names it. */
   | 'verifier'
   /** A `NOTE_TRUTH` predicate in `lib/scorecard/predicates/noteTruth.ts` names it. ⚠️ The scorecard
-   *  is in NO CI job and no `verify` chain, so this alone means "checked when somebody types it". */
+   *  runs as its own CI job (`verify.yml` § scorecard), and its NOTE_TRUTH predicates also run on the
+   *  golden corpus in `noteTruth.test.ts` (ADR027-B5-NOTE-TRUTH-GATE). This line said "in NO CI job"
+   *  until 2026-12-05, after the scorecard job had shipped. */
   | 'scorecard'
   /**
    * A tracked `*.test.ts` whose FILENAME carries the note's own stem — a suite written for this
@@ -108,6 +110,13 @@ export interface NoteSource {
   l3_owner_needed: string
   /** Why this row is not closed. Required: a register whose reasons are optional becomes a list. */
   reason: string
+  /**
+   * The `NOTE_TRUTH` predicates that judge whether this note's CLAIM is true of its plan (B5's gate,
+   * `noteTruth.test.ts`). Not the same as `checked_by`: most invariants and verifier rules here ask
+   * the opposite question, *"is the note PRESENT when its cause is?"*. `[]` puts the row in
+   * `NOTE_TRUTH_UNJUDGED`, which needs a reason and may only shrink.
+   */
+  truth: readonly string[]
 }
 
 /**
@@ -119,12 +128,14 @@ export interface NoteSource {
 export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'difficulty_note', incidence_pct: 62.8,
+    truth: ['NT-DIFFICULTY-WEEKS-WRONG', 'NT-PACE-NOTES-CONTRADICT', 'NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (difficulty classification, not yet extracted)',
     reason: '§31/§34 difficulty is classified at the end of generateRulePlan, outside every L3 module.',
   },
   {
     note: 'hr_assumption_note', incidence_pct: 52.5,
+    truth: [],
     checked_by: ['invariant', 'verifier'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — it is a fact about the RUNNER, not the plan)',
     reason: 'The only note whose cause is an L1 fact (max HR / year of birth absent), so its decision '
@@ -132,6 +143,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'volume_constraint_note', incidence_pct: 38.9,
+    truth: ['NT-AT-CEILING-BUT-CUTS', 'NT-SAYS-NOT-BUILD-BUT-BUILDS', 'NT-GAINS-FROM-QUALITY-NONE', 'NT-HOLDS-BUT-CUTS', 'NT-NOT-CHASE-WITH-GOAL-PACE'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '🥇 THE CLOSEST ROW TO BUILDABLE: its fact is why the curve was capped, and '
@@ -140,6 +152,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'hard_pref_note', incidence_pct: 33.1,
+    truth: ['NT-NO-HARD-SESSIONS-FALSE'],
     checked_by: ['scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/sessionTypes.ts',
     reason: '⚠️ THIS ROW SAID "CHECKED ONLY BY THE SCORECARD" AND THAT WAS WRONG — '
@@ -148,6 +161,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'load_residual_note', incidence_pct: 32.8,
+    truth: [],
     checked_by: ['dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/deliveredVolume.ts',
     reason: '🔴 THIS ROW SAID "NO CHECK ANYWHERE" AND IT WAS THE REGISTER\'S HEADLINE FINDING. IT IS '
@@ -158,6 +172,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'intensity_reentry_omission_note', incidence_pct: 28.5,
+    truth: [],
     checked_by: ['invariant', 'verifier'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/vo2Onset.ts',
     reason: '§79 Am. 2 — the re-entry window withheld VO2max. `vo2Onset.ts` is L3 and owns the gate, '
@@ -165,6 +180,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'long_run_shortfall_note', incidence_pct: 25.5,
+    truth: ['NT-WALK-BREAKS-ABOVE-BAR'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/longRunFit.ts',
     reason: '§114 bounded the long run. `fitLongRunToWeek` is the single owner of that bound and '
@@ -172,6 +188,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'returning_runner_note', incidence_pct: 20.5,
+    truth: ['NT-RETURNING-WRONG-CAUSE'],
     checked_by: ['invariant', 'verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '§2\'s returning-runner allowance. `composeWeekVolumes` takes `returning_runner` as a '
@@ -179,6 +196,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'uncovered_runway_note', incidence_pct: 17.6,
+    truth: [],
     checked_by: ['invariant', 'verifier', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/plan/foundationCompose.ts (ADR-020\'s construction boundary, not yet L3)',
     reason: 'Written by the foundation composer, which ADR-020 makes the single owner of post-generation '
@@ -186,18 +204,18 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'fitness_signal_note', incidence_pct: 17.4,
-    checked_by: [], decision_path: null,
+    truth: ['NT-FITNESS-SIGNAL-NO-DISAGREEMENT', 'NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS', 'NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD', 'NT-FITNESS-SIGNAL-RETURN-NO-QUALITY'],
+    checked_by: ['scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — §79\'s two-signal disagreement)',
-    reason: '🔴 THE ONE GENUINELY UNCHECKED NOTE, and it survived re-measurement across all 768 '
-      + 'tracked test files: no invariant, no L5 predicate, no scorecard predicate, no dedicated '
-      + 'suite. Its only two references are PLUMBING — a fixture value in `planRationale.test.ts`\'s '
-      + 'cap arm and a `metaNotes` non-empty filter in `readModel.test.ts` — and **a note used as a '
-      + 'fixture is not a note whose truth is asserted.** It explains §79\'s structural-vs-intensity '
-      + 'disagreement, the rule `COHORT-GRID-UNSET-LEVEL-01` found unreachable by every gate for '
-      + 'months. → `NOTE-UNCHECKED-01`.',
+    reason: 'WAS THE ONE GENUINELY UNCHECKED NOTE (NOTE-UNCHECKED-01): no invariant, no L5 rule, no '
+      + 'predicate, no suite. Four NOTE_TRUTH predicates now judge its claims (ADR027-B5-NOTE-TRUTH-GATE), '
+      + 'and on the golden corpus they found it false on 250 of the 495 plans carrying it: mostly, the runner\'s '
+      + 'declared level caps intensity below the "less cautious" level the sentence promises. Checked '
+      + 'only by the scorecard and the B5 gate; no invariant asks for it.',
   },
   {
     note: 'frequency_constraint_note', incidence_pct: 16.7,
+    truth: ['NT-FREQUENCY-UNDERSTATES-W1'],
     checked_by: ['scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/sessionTypes.ts',
     reason: '⚠️ ALSO FILED AS "SCORECARD-ONLY" AND ALSO WRONG: `frequencyConstraintNote.test.ts` AND '
@@ -207,6 +225,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'volume_shortfall_note', incidence_pct: 12.2,
+    truth: ['NT-TWO-SHORTFALL-CAUSES'],
     checked_by: ['invariant', 'verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: 'The peak the ramp could not reach. `plan.volume_compressed` is adjacent but is §31\'s '
@@ -214,12 +233,14 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'peak_shortfall_note', incidence_pct: 9.1,
+    truth: ['NT-TWO-SHORTFALL-CAUSES'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: 'Same owner as `volume_shortfall_note` and a distinct fact (§106\'s peak ceiling vs the ramp).',
   },
   {
     note: 'short_opening_block_note', incidence_pct: 7.3,
+    truth: [],
     checked_by: ['invariant', 'verifier'], decision_path: null,
     l3_owner_needed: 'lib/plan/deloadCadence.ts via lib/engine/planner/composeBlocks.ts',
     reason: '§34/§40c — an early recovery week landing before a full block. ⚠️ NOT the same fact as '
@@ -228,12 +249,14 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'goal_below_easy_ceiling_note', incidence_pct: 3.3,
+    truth: ['NT-PACE-NOTES-CONTRADICT'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (pace derivation, not yet extracted)',
     reason: '§120 — the goal pace sits under the easy ceiling. Pace derivation is not in L3 at all.',
   },
   {
     note: 'terrain_effort_note', incidence_pct: 0,
+    truth: [],
     checked_by: ['invariant', 'verifier', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (terrain emphasis, not yet extracted)',
     reason: '⚠️ ZERO INCIDENCE AND THAT IS A CORPUS GAP, NOT A DEAD NOTE: §40b Am. 2 stamps it when '
@@ -287,3 +310,17 @@ export const CITED_RULES: readonly RuleId[] = []
 // **The binding rule is a decision for the brick that wires each note, read from the check that
 // actually asserts it — not inferred here.** An empty column is honest; a guessed one would be cited
 // as fact by the next reader.
+
+/**
+ * Rows with NO `truth` predicate, each with why (ADR027-B5-NOTE-TRUTH-GATE). B5's exit is this map
+ * empty and `NOTE_TRUTH_DEBT` at zero. `noteTruth.test.ts` fails if a row is here and has a
+ * predicate, or has no predicate and is not here. It may shrink; it may not grow.
+ */
+export const NOTE_TRUTH_UNJUDGED: Readonly<Record<string, string>> = {
+  hr_assumption_note: 'The invariant and the verifier ask only that it is PRESENT on a plan with no age or max HR. Nothing asks whether a plan carrying it really lacked them.',
+  load_residual_note: 'Its truth is asserted by `loadResidualNote.test.ts` (seven arms) on hand-built plans, not on the golden corpus.',
+  intensity_reentry_omission_note: "L5's `INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE` judges its cause on every verified plan. This gate runs NOTE_TRUTH predicates only, not L5 rules.",
+  uncovered_runway_note: 'The invariant and the verifier ask only that it is present above the uncovered-weeks threshold. The week count it states is not compared with the plan.',
+  short_opening_block_note: 'The invariant and the verifier ask only that it is present when an early recovery week lands. Nothing compares what it says with where that week is.',
+  terrain_effort_note: 'Reachable on the golden corpus (which sets terrain), unlike the scorecard corpora (CORPUS-TERRAIN-UNSET-01). No predicate has been written for what it claims.',
+}

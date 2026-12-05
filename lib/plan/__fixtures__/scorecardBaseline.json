@@ -1,7 +1,7 @@
 {
- "reason": "reconcile with envelopeBaseline.json after hotfix 6 (686c141b, MONDAY-RACE-EVE-LONG-RUN-01): 100K fit 100->98, BINGE-WEEK 0->2. That commit re-baselined the ENVELOPE's register with its reason and not this one; nothing compared them because the scorecard is ungated. Gated in the same wave.",
- "written_at": "2026-11-30T10:31:51.823Z",
- "git_head": "8418e0c4",
+ "reason": "ADR027-B5-NOTE-TRUTH-GATE: four NT-FITNESS-SIGNAL predicates added (fitness_signal_note had no truth check). Only those lines are new; three phrase predicates narrowed to the note they judge moved no line.",
+ "written_at": "2026-12-05T13:59:13.573Z",
+ "git_head": "b017f78a",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -484,6 +484,22 @@
     "value": 173,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@cohortGrid": {
+    "value": 958,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@cohortGrid": {
     "value": 134,
     "better": "lower"
@@ -690,6 +706,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
     "value": 152,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@targetedGrid": {
+    "value": 2,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@targetedGrid": {
@@ -900,6 +932,22 @@
     "value": 117,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@slowGoalGrid": {
     "value": 4,
     "better": "lower"
@@ -1106,6 +1154,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
     "value": 47,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@envelope": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@envelope": {
@@ -1316,6 +1380,22 @@
     "value": 1908,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
     "value": 2192,
     "better": "lower"
@@ -1524,6 +1604,22 @@
     "value": 4,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
     "value": 1,
     "better": "lower"
@@ -1706,6 +1802,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
     "value": 2401,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD": {
+    "value": 960,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {
@@ -1970,6 +2082,22 @@
     "value": 4,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@cohortGrid": {
+    "value": 33,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@cohortGrid": {
     "value": 1,
     "better": "lower"
@@ -2176,6 +2304,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
     "value": 5,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@targetedGrid": {
+    "value": 2,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@targetedGrid": {
@@ -2386,6 +2530,22 @@
     "value": 3,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@slowGoalGrid": {
     "value": 3,
     "better": "lower"
@@ -2592,6 +2752,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
     "value": 1,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@envelope": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@envelope": {
@@ -2802,6 +2978,22 @@
     "value": 41,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
     "value": 44,
     "better": "lower"
@@ -3010,6 +3202,22 @@
     "value": 4,
     "better": "lower"
    },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
     "value": 1,
     "better": "lower"
@@ -3192,6 +3400,22 @@
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
     "value": 58,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-NO-DISAGREEMENT": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-VOLUME-NOT-CAUTIOUS": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD": {
+    "value": 35,
+    "better": "lower"
+   },
+   "planread.NT-FITNESS-SIGNAL-RETURN-NO-QUALITY": {
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {

@@ -220,8 +220,13 @@ describe('ADR-027 B5 — L4 note register', () => {
     // figure is ONE unchecked note and ZERO scorecard-only ones. ⚠️ **The ratchet would have locked
     // the wrong number in**: a later brick closing `load_residual_note` would have "closed" a gap
     // that never existed and the arm would have gone green on it.
-    expect(Array.from(UNCHECKED_NOTES).sort()).toEqual(['fitness_signal_note'])
-    expect(Array.from(SCORECARD_ONLY_NOTES).sort()).toEqual([])
+    // 2026-12-05 (ADR027-B5-NOTE-TRUTH-GATE): `fitness_signal_note` left this list when four NOTE_TRUTH
+    // predicates were written for its claims. No note is unchecked now.
+    expect(Array.from(UNCHECKED_NOTES).sort()).toEqual([])
+    // `fitness_signal_note` moves from unchecked to scorecard-only, and the scorecard is its own CI job.
+    // ⚠️ `noteTruth.test.ts` also runs these predicates on the golden corpus in the suite, but this
+    // signal reads files and cannot see a test that imports the predicates rather than naming the note.
+    expect(Array.from(SCORECARD_ONLY_NOTES).sort()).toEqual(['fitness_signal_note'])
   })
 
   it('🔻 no note is generated from a decision record yet, and that is the state B5 inherits', () => {

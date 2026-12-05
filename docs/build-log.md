@@ -6,6 +6,25 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B5-NOTE-TRUTH-GATE`: the gate went in, and it says most plans carry a false note
+
+**Dev.** B5's job was a gate that every note in a plan is true. The checks already existed as scorecard
+predicates; what was missing was a population that looks like real use, a rule that each note names the checks
+that judge it, and a count that cannot move without someone saying so. The gate now runs every check on the
+golden corpus, the sample built from the wizard's own answers, and the false notes it finds are written down
+per check. A new false note fails the build, and so does a fixed one nobody recorded.
+
+**Product.** Nothing changes yet, and the number is the point: 548 of 663 plans carry at least one note a check
+calls false. The note that had no check at all, the one explaining why your volume and your benchmark disagree,
+is false on 250 of the 495 plans that carry it, mostly because it promises harder sessions than the level you
+told us lets the plan give you.
+
+**The honest bit.** I wrote "287" for that note before I had measured it. It was three counts added together,
+and a plan can fail more than one, so the real figure is 250. I caught it by running the count, not by
+rereading the sentence. And closing two roadmap rows, I rewrote a whole line, and that line held a third row
+with no newline before it, so the rewrite deleted it. The docs audit noticed only because the deleted row's id
+had no other line; it had been passing on a mention inside its neighbour.
+
 ## 2026-12-05 — `ADR027-B7-PACKAGE-BOUNDARY`: a package is a property, not a folder
 
 **Dev.** The last step of B7 was meant to move the engine into its own folder. Re-measured after the doors, that was

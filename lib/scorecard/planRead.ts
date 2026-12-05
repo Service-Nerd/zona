@@ -32,10 +32,18 @@ export interface PlanReadResult {
   plansRead: number
 }
 
-interface Generated { input: GeneratorInput; plan: Plan; kind: PlanKind }
+export interface Generated { input: GeneratorInput; plan: Plan; kind: PlanKind }
 
-function generate(c: { input: GeneratorInput; planStart: string; today: string }): { g?: Generated; outcome: 'plan' | 'base_build' | 'refused' | 'thrown' } {
-  const req = { input: c.input, tier: 'paid' as const, displayUnits: 'km' as const, planStart: c.planStart, today: c.today }
+/**
+ * One case through the PRODUCT path: `runEngine`, and on a refusal that offers the get-running plan,
+ * the wizard's accept. Exported as the single owner of that sequence for every gate that judges
+ * generated plans (`lib/engine/explain/noteTruth.test.ts` reads the golden corpus through it, at
+ * each row's own tier). The scorecard's own corpora are read at `paid`, the richest plan.
+ */
+export function generate(
+  c: { input: GeneratorInput; planStart: string; today: string; tier?: 'free' | 'paid' },
+): { g?: Generated; outcome: 'plan' | 'base_build' | 'refused' | 'thrown' } {
+  const req = { input: c.input, tier: c.tier ?? 'paid', displayUnits: 'km' as const, planStart: c.planStart, today: c.today }
   try {
     const o = runEngine(req)
     if (o.kind === 'plan') return { g: { input: c.input, plan: o.plan, kind: 'race' }, outcome: 'plan' }

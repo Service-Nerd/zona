@@ -465,6 +465,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
+| `lib/engine/explain/noteTruthDebt.ts` | **B5's distance to its exit** — `NOTE_TRUTH_DEBT`, the number of golden-corpus plans each `NOTE_TRUTH` predicate fires on today. `noteTruth.test.ts` requires the counts to EQUAL the corpus, so a new false note fails and a fixed one must be recorded. With `NOTE_SOURCES.truth` and `NOTE_TRUTH_UNJUDGED` it is the note-truth gate (`ADR027-B5-NOTE-TRUTH-GATE`); § L4 below |
 | `lib/plan/engineConsumerSurface.test.ts` | **B7's exit, gated** — a per-file RATCHET on every DEEP import of the engine from outside it (`lib/plan`, `lib/coaching`, `lib/engine`). 📐 **265 files · 937 imports · 175 modules** (2026-12-01, after `ADR027-B7-PERSISTENCE-OUT`; 266 / 942 / 177 after `ADR027-B7-PRESENTATION-OUT`, 268 / 955 / 183 after `ADR027-B7-PURITY-PAID`, 262 / 945 / 198 when the gate shipped, 266 / 967 / 200 after `ENGINE-AI-LAYER-01`, 269 / 963 / 185 after `ADR027-B7-PROMPTS-OUT`), against the two hand-named files `engineContract.test.ts` judged. ⚠️ **Read the live figure from the gate, not from this row.** Every deep import becomes public API when the engine is extracted, so this number IS B7's remaining work. Forbids nothing today; it may only fall; § B7 below |
 | `lib/planWriterReach.test.ts` | **B8's mechanism, gated** — ADR-027: the retro-fix runs through the one writer, *“never a script `.update`”*. A ratchet over `lib/__fixtures__/planWriterBaseline.json`: **18 script files / 35 direct writes** listed for retirement, may shrink not grow; **the app side closed but for one declared exception** (generate-plan's enrichment backstop, 38 live firings, retirement blocked on `BROWSER-PLAN-WRITES-01`). A direct write skips seven behaviours `savePlanForUser` owns; § B8 below |
 | `lib/plan.ts` → `savePlanForUser` | **The ONE plan writer** (ARCH-ENG-016). Validates (SAVE-VALIDATE-01), archives, supersedes week-keyed rows, upserts, invalidates notes, re-anchors a charity grant — and since 2026-11-30 takes a **required** `SaveConcurrency`: `{ expect_version }` for compare-and-set or `{ unchecked: <reason> }`. ⚠️ Observe-only: a mismatch records `plan_save_conflict` and **still writes** (B4b step 1); § ARCH-ENG-016 below |
@@ -2457,6 +2458,31 @@ the smallest size with headroom rather than the smallest that happened to work.
 - the two coverage gaps are a **ratchet**: they may shrink, not grow
 - **no row has a `decision_path` yet**, asserted so "L4 is done" cannot be claimed while every row
   reads null
+
+#### The note-truth gate (ADR027-B5-NOTE-TRUTH-GATE, 2026-12-05)
+
+`noteTruth.test.ts` is B5's gate in the founder's scope: *"a mechanical gate that every note is true."*
+It generates the **golden corpus** (1,156 rows → 663 plans, 0 thrown) through the scorecard's product-path
+generator (`lib/scorecard/planRead.ts` `generate`, at each row's own tier), with `NODE_ENV=production` and
+the clock pinned to `GOLDEN_AS_OF`, and holds four things:
+
+- every register row names the `NOTE_TRUTH` predicates that judge its CLAIM (`NoteSource.truth`), or sits
+  in `NOTE_TRUTH_UNJUDGED` with a reason; that map may shrink, not grow (six rows on 2026-12-05)
+- a predicate declared for a note **reads that note by name**, so `truth` cannot list a predicate that
+  judges some other note
+- the plans each predicate fires on **equal** `NOTE_TRUTH_DEBT`, in both directions
+- the headline count cannot read zero while debt remains
+
+📐 **Measured 2026-12-05: 548 of 663 golden plans (82.7%) carry at least one note a predicate calls false**,
+across 20 predicate classes (`noteTruthDebt.ts`). B5's exit is the unjudged map empty and the debt at zero;
+the fixes are `B5-NOTE-TRUTH-01`.
+
+⚠️ **What it does not prove.** A note with no predicate is unjudged, not true; a predicate judges the claim
+it was written for, so a note can be false in a way no predicate reads; and 493 golden rows are refused,
+so their notes (the refusal body's copy) are outside the population.
+It counts PLANS per predicate, so a note made more false on a plan already counted moves nothing
+(falsified: shifting the 22 wrong difficulty-note week counts by two more stayed green), and a note variant
+the corpus never produces is never judged (the "Very demanding on N weeks" wording appears on 0 golden plans).
 
 🔻 **NO ROW NAMES ITS BINDING RULE, and the empty column is deliberate.** I derived it twice and both
 derivations were guesses: nearest preceding `code: 'INV-…'`, then ±40 lines. Both returned plausible

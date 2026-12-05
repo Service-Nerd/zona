@@ -7,7 +7,7 @@
   ],
   "measured": "2026-12-05",
   "totals": {
-    "files": 199,
+    "files": 198,
     "deep_imports": 568,
     "alias_imports": 150,
     "relative_imports": 415,
@@ -68,7 +68,7 @@
     "lib/scorecard/corpora.ts": 5,
     "lib/scorecard/metrics.ts": 2,
     "lib/scorecard/planRead.ts": 3,
-    "lib/scorecard/predicates/noteTruth.ts": 2,
+    "lib/scorecard/predicates/noteTruth.ts": 3,
     "lib/scorecard/predicates/onRamp.ts": 2,
     "lib/scorecard/predicates/racePlan.ts": 3,
     "lib/scorecard/types.ts": 1,
@@ -212,7 +212,6 @@
     "scripts/v1-v7-validation.ts": 1,
     "scripts/verify-maintenance-cadence.ts": 2,
     "scripts/verify-parity.ts": 1,
-    "scripts/verify-reengagement-gate.ts": 2,
-    "types/plan.ts": 1
+    "scripts/verify-reengagement-gate.ts": 2
   }
 }

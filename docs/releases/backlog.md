@@ -71,6 +71,21 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `B5-NOTE-TRUTH-01`: 548 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+
+ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
+now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty predicate classes, from
+`NT-FITNESS-SIGNAL-INTENSITY-NOT-BOLD` on 245 plans to `NT-ZONE-LABEL-NO-ZONES` on 1. Six notes have no truth
+predicate yet (`NOTE_TRUTH_UNJUDGED`), so they are unjudged rather than true.
+
+**Done when** the debt map is empty and the unjudged map is empty. Each fix lowers its count in the same
+commit. Read the class before choosing the board: `NT-FIRST-SESSION-NOTE-AFTER-W1` (114) is a session note
+stamped past week 1, a condition fix; `NT-AT-CEILING-BUT-CUTS` (200) was triaged *"FIX the note"*, which is
+wording. 📐 Found while falsifying the gate: all 22 `NT-DIFFICULTY-WEEKS-WRONG` plans are the "Demanding" wording and
+every one states one week fewer than the plan has; check what `prepTime.weeks_available` counts before calling it +1.
+`NT-TUNE-UP-BESIDE-TT` and `NT-TAPER-UNDECLARED` are a scheduling clash and an omission rather than
+a false sentence, and may be the Coaching Board's.
+
 ### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
 
 **Measured 2026-12-04, after the blocked-day finding gained its day:** 105 of `verifyPlan.ts`'s finding details are fixed strings (`grep -c "detail: '[a-z][^'$]*' }"`), where the old checker put the measured value in `actual`/`expected`. `reshapeIntroduced.ts` fingerprints on those fields, so the cut-over keeps the old checker as the judge of *"did a pre-existing breach get worse"* (`classifyReshapeAcrossCheckers`). **B8 cannot delete the old checker until this is done.** Scope: each detail names its measured value and the bound it breached, then `classifyReshapeAcrossCheckers` is retired for `classifyReshapeViolations` over gate findings alone. Fold in the review's nit: a finding that could not be evaluated (`UNVERIFIED_PREFIX`) reaches the gate's callers as an ordinary error, so a predicate crash can block an adjustment; tag it so each caller decides.
@@ -413,39 +428,6 @@ the FIRST maintenance plan takes**, with no prompt ban and no strip, and nothing
 ---
 
 
-### 🔲 `NOTE-UNCHECKED-01` — one runner-facing plan note has nothing asserting it is true *(filed 2026-11-30)* ⚙️ **NO BOARD** (checker coverage; no prescription change)
-
-**Found measuring B5's note population** (`ADR027-B5-NOTE-SOURCES`), from the coverage matrix in
-`lib/engine/explain/noteSources.ts`.
-
-📐 **`fitness_signal_note` (17.4% of generated corpus plans) has no invariant, no L5 predicate, no
-scorecard `NOTE_TRUTH` predicate and no suite of its own**, re-measured across all **768 tracked
-`*.test.ts` files**. Its only two references are **plumbing**: a fixture value in
-`planRationale.test.ts`'s word-cap arm and a `metaNotes` non-empty filter in `readModel.test.ts`.
-**A note used as a fixture is not a note whose truth is asserted.**
-
-⚠️ It is the note that explains §79's structural-vs-intensity disagreement — the rule
-`COHORT-GRID-UNSET-LEVEL-01` found unreachable by every gate for months — so of the fifteen this is
-the one where an unasserted claim is least likely to be noticed by eye.
-
-🔴 **THIS ITEM WAS FILED CLAIMING TWO NOTES AND A THIRD OF PLANS, AND THAT WAS WRONG.**
-`load_residual_note` was the headline and **`loadResidualNote.test.ts` asserts its truth in seven
-arms** (*every warned plan carries the note · no unwarned plan carries it · the note names a week the
-check flagged*). Two more notes were filed as "scorecard-only" and both have dedicated suites. The
-cause was one thing: **the gate judged coverage against three files I had chosen**, so a suite
-written for a note was invisible to it. Corrected in the same wave; the register now derives the
-test-file population from git. **A coverage claim judged against a hand-typed population is a claim
-about the list.**
-
-🔻 **A real asymmetry survives and is not this item:** `load_residual_note` has a dedicated suite but
-**no invariant and no L5 predicate**, so the independent verifier cannot see it. Whether that matters
-is B5's call per note, not a gap to patch now.
-
-**Scope:** an L5 predicate for `fitness_signal_note`, or close it as part of B5's brick for that
-note. 🔑 **Not fixed in the register's own brick, deliberately:** the right home for a note-truth
-assertion is L4 reading the decision that bound the note (ARCH-ENG-009), and a one-off invariant
-would build the parallel checker B5 exists to remove.
-
 ### 🔲 `CORPUS-TERRAIN-UNSET-01` — no corpus sets `input.terrain`, so §40b Am. 2's note and its invariant are unreachable by every harness *(filed 2026-11-30)* ⚙️ **NO BOARD** (corpus change only)
 
 📐 **`terrain_effort_note` appeared on 0 of 13,709 generated corpus plans.** §40b Amendment 2 stamps
@@ -713,19 +695,6 @@ scorecard's own ratchet and changes how it composes, so it is filed rather than 
 SCRAPING the envelope's printed table with `/^\s+([\d.]+)km\s+([\d.]+)%/gm`. A change to that
 print format silently yields no lines — caught by the ratchet as MISSING, not as a pass, but it is a
 text dependency between two modules and worth removing in the same change.
-
-### 🔲 `NT-ZONE-LABEL-VACUOUS-01` — a `NOTE_TRUTH` predicate with a population of zero reports OK *(filed 2026-11-30)* ⚙️ **NO BOARD** (checker coverage)
-
-📐 **`NT-ZONE-LABEL-NO-ZONES` scores `0 0 0 OK` on every scorecard run** — population 0, so it has
-never judged a plan. The report does not distinguish it from a predicate that looked at 4,320 plans
-and found nothing, and **`0 of 0` is not a pass**: `test-hooks.sh` and `check-unused.mjs` both refuse
-exactly that state by name, and `invariant:liveness` exists because a silent rule cannot be told from
-a dead one.
-
-**Scope:** either reach it (which inputs produce a zone label with no zones?) or declare it with a
-reason in the predicate, the way the liveness baseline declares an unwakeable invariant. ⚠️ Found
-while gating the scorecard; **not fixed there, because deciding whether the predicate is unreachable
-or merely unreached is the whole of the work.**
 
 ### 🔲 `TAPER-QUALITY-NOT-DELIVERED-01` — a third of taper weeks carry no quality session, against §6's authored `[1, 0]` *(filed 2026-11-28)* 🏃 **COACHING BOARD**
 
