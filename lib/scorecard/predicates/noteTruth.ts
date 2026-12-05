@@ -246,6 +246,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const held = tws.every(w => (w.weekly_km ?? 0) >= 0.95 * pk)
       if (held && /[Vv]olume drops/.test(notes)) return `taper held at ${tws.map(w => w.weekly_km).join('/')} vs peak ${pk}, note says volume drops`
       if (!held && /Volume holds close to your biggest week/.test(notes)) return 'note says the taper holds; it drops'
+      // Each week's own card, judged against that week (code review): a theme is a claim about one week.
+      const card = tws.find(w => (w.weekly_km ?? 0) >= 0.95 * pk && /Volume drops/.test(w.theme ?? ''))
+      if (card) return `taper W${card.n} ${card.weekly_km} vs peak ${pk}, its card says volume drops`
       const tw = tws[0]
       return (tw.weekly_km ?? 0) >= 0.95 * pk && !/taper/i.test(notes) ? `taper W${tw.n} ${tw.weekly_km} vs peak ${pk}` : null
     },

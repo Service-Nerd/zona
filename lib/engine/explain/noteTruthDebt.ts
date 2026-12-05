@@ -19,5 +19,11 @@
 // 2026-12-05 (B5-NOTE-TRUTH-BOARD-01, founder wording): TAPER-UNDECLARED 16 → 0 (a taper held at the peak says so
 // instead of "Volume drops"; the predicate now reads session notes, where the taper's own note lives) and
 // RETURNING-WRONG-CAUSE 2 → 0 (week 1 held by the longest recent run says that, not "coming back from a break").
-// 📐 EMPTY: 663 of 663 golden plans carry no false note.
-export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {}
+// 📐 663 of 663 golden plans clean, then code review widened `NT-TAPER-UNDECLARED` to judge each taper week's CARD:
+// a theme is a claim about one week. 0 → 6 golden plans (HM, marathon, 50K ×2, 100K ×2) whose first taper week
+// holds at the peak and whose card says "Volume drops"; the taper drops only in a later week, so the founder's
+// held-taper sentence ("…until race week, then drops") is false for them too. Wording is with the founder
+// (`TAPER-FIRST-WEEK-HOLDS-01`); the prescription question is `TAPER-HELD-AT-PEAK-01`.
+export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
+  'NT-TAPER-UNDECLARED': 6,
+}

@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-BOARD-01 code review: NT-RETURNING-WRONG-CAUSE 0 -> 378 (full) / 17 (fast), all targetedGrid (30 km/week, longest recent run 12 km, knee or shin history, 30-minute weekday limit). The prior 0 came from a swap that blamed the longest recent run, while the week-1 long run is 6.5-7 km: that cause was false. The swap now needs the long run AT the longest recent run, so these keep the break note, which the predicate also calls false. What holds week 1 (weekday limit or injury cap) is not separated. Wording filed for the founder (RETURNING-HELD-BY-CAPS-01).",
- "written_at": "2026-12-05T20:02:15.909Z",
- "git_head": "d6c492b2",
+ "reason": "B5-NOTE-TRUTH-BOARD-01 review of the review: NT-TAPER-UNDECLARED now judges each taper week's card against that week (a theme is a claim about one week). Definition change, no plan changed: full 0 -> 24 (cohortGrid 14, slowGoalGrid 10), fast unchanged; golden 6, declared. First taper week holds at the peak, card says Volume drops. Wording with the founder (TAPER-FIRST-WEEK-HOLDS-01). Carries the prior reason: NT-RETURNING-WRONG-CAUSE 0 -> 378 full / 17 fast (RETURNING-HELD-BY-CAPS-01).",
+ "written_at": "2026-12-05T20:17:12.248Z",
+ "git_head": "c26a3598",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -485,7 +485,7 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@cohortGrid": {
-    "value": 0,
+    "value": 14,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG@cohortGrid": {
@@ -997,7 +997,7 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@slowGoalGrid": {
-    "value": 0,
+    "value": 10,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG@slowGoalGrid": {
@@ -1997,7 +1997,7 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED": {
-    "value": 0,
+    "value": 24,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG": {

@@ -12,6 +12,7 @@
  * that shared these helpers could not catch them being wrong.
  */
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { DAY_ORDER } from '@/lib/plan/days'
 import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
@@ -21,8 +22,10 @@ import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 
 // ── Facts read from the final weeks ──────────────────────────────────────────────────────────────
 
-const NOT_A_RUN = new Set(['rest', 'strength', 'cross-train'])
-const runs = (w: Week) => Object.values(w.sessions ?? {}).filter((s): s is NonNullable<typeof s> => !!s && !NOT_A_RUN.has(s.type))
+const NOT_A_RUN = new Set(['rest', 'strength', 'cross-train', 'cross_train', 'cross'])
+// Mon→sun, not key insertion order: a moved session is re-keyed, and "the first long run" must be the same session
+// the gate's `longRunOf` reads (code review).
+const runs = (w: Week) => DAY_ORDER.map(d => w.sessions?.[d]).filter((s): s is NonNullable<typeof s> => !!s && !NOT_A_RUN.has(s.type))
 const training = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race' && w.phase !== 'foundation')
 const loading = (p: Plan) => training(p).filter(w => w.type !== 'deload' && w.badge !== 'deload' && w.phase !== 'taper')
 const peakKm = (p: Plan) => Math.max(0, ...loading(p).map(w => w.weekly_km ?? 0))

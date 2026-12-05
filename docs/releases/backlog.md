@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 0 of 663 golden plans carry a judged false note; six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 6 of 663 golden plans carry a judged false note (declared); six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
@@ -115,7 +115,7 @@ Scorecard corpora, the same classes: e.g. `LOPSIDED-UNDECLARED` 2,401 → 0, `SA
 🏃 `TUNE-UP-BESIDE-TT` (46), `TAPER-UNDECLARED` (16), `WALK-BREAKS-ABOVE-BAR` (14); unexamined `RETURNING-WRONG-CAUSE` (2),
 `ZONE-LABEL-NO-ZONES` (1); and the six unjudged notes.
 
-**2026-12-05, the last five classes (`B5-NOTE-TRUTH-BOARD-01`). Golden corpus 586 → 663 of 663; the debt map is empty.**
+**2026-12-05, the last five classes (`B5-NOTE-TRUTH-BOARD-01`). Golden corpus 586 → 663 of 663, then 657 after code review widened the taper check to each week's card (6 declared, `TAPER-FIRST-WEEK-HOLDS-01`).**
 🏃 Coaching Board: `TUNE-UP-BESIDE-TT` 46 → 0 (§32 Am. 2: the callout stays 2 weeks from any placed trial, or goes;
 606 → 593 long plans offer one); `WALK-BREAKS-ABOVE-BAR` retired (§80 sanctions walk breaks on every finish-goal plan,
 the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which judges the note's stated figures.
@@ -132,8 +132,17 @@ the short runs sit at their floor and the long run holds (116–117 min), and TA
 long run is never the one trimmed. So §6's 35–55% cut is not delivered, and the plan now SAYS so (founder wording,
 `B5-NOTE-TRUTH-BOARD-01`) rather than "Volume drops". **The question for the board:** where the short runs cannot
 give, may the taper shorten the long run? §6 (taper cuts volume), TAPER-DEPTH-02 (lever order), §52 (long-run share)
-and `TAPER-QUALITY-NOT-DELIVERED-01` all touch it. Measure on the cohort grid with injury overlays first: the golden
+and `TAPER-QUALITY-NOT-DELIVERED-01` all touch it. ⚠️ **The corrected sentence does not survive a reshape**: `refreshWeekCopyIfStale` regenerates a stale taper theme through `weekTheme`, which only knows "Volume drops" (code review, 2026-12-05). Fixing the taper removes that; keeping it means `weekTheme` needs to know the week holds. Measure on the cohort grid with injury overlays first: the golden
 corpus is where it was found, not its population.
+
+### 🔲 `TAPER-FIRST-WEEK-HOLDS-01`: on 6 golden plans the first taper week's card says "Volume drops" and it does not *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+
+📐 `NT-TAPER-UNDECLARED` judges each taper week's theme since the code review, and fires on **6 of 663 golden plans**
+(HM, marathon, 50K ×2, 100K ×2): the first one or two taper weeks sit within 5% of the peak (e.g. 100K 45 → 43, 36, 27,
+5), and `weekTheme` gives them *"Volume drops. Intensity stays. Trust the work you have done."* The approved held-taper
+sentence says *"until race week, then drops"*, which is false here because it drops earlier. Declared in
+`NOTE_TRUTH_DEBT` at 6; the full scorecard holds **24** more (cohortGrid 14, slowGoalGrid 10), baselined. Needs a sentence for a week that holds before a later drop, then the swap per week. Same
+cause as `TAPER-HELD-AT-PEAK-01`; if the board shortens the first taper week, this goes too.
 
 ### 🔲 `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
 

@@ -142,6 +142,16 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).not.toBeNull()
   })
 
+  it('🔴 one held taper week whose card says "Volume drops" is flagged, though the taper as a whole drops', () => {
+    const p = plan([
+      week(1, { sun: run({}) }, { weekly_km: 30 }),
+      week(2, { sun: run({}) }, { weekly_km: 29, phase: 'taper', theme: 'Volume drops. Trust the work you have done.' }),
+      week(3, { sun: run({}) }, { weekly_km: 20, phase: 'taper' }),
+      week(4, { sat: run({ type: 'race', label: 'Race day' }) }, { weekly_km: 5, phase: 'taper', type: 'race' }),
+    ], { long_run_note: 'taper' })
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/its card says volume drops/)
+  })
+
   it('🔴 a held taper whose race week does not drop either is left alone, and the gate calls it false', () => {
     // "until race week, then drops" would be a new false sentence; no corpus plan has this shape.
     const p = taperPlan(30, 30)
