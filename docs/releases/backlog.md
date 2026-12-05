@@ -146,6 +146,21 @@ sentence says *"until race week, then drops"*, which is false here because it dr
 `NOTE_TRUTH_DEBT` at 6; the full scorecard holds **24** more (cohortGrid 14, slowGoalGrid 10), baselined. Needs a sentence for a week that holds before a later drop, then the swap per week. Same
 cause as `TAPER-HELD-AT-PEAK-01`; if the board shortens the first taper week, this goes too.
 
+### 🔲 `ZONE-MAX-DEFINITION-01`: three definitions of "this plan has a max" *(filed 2026-12-05, `B5-NOTE-TRUTH-WORDING-02` code review round 7)* ⚙️ **NO BOARD**
+
+The zone strip and the NOTE_TRUTH zone predicates read a positive `hr_derived_max` or `max_hr`
+(`metaHasMax`, `lib/engine/planner/zoneLabels.ts`). `verifyPlan` and `validatePlan` read
+`hr_derived_max != null`. They agree on every fresh plan (buildPlan writes `hr_derived_max` whenever a max
+exists) and disagree on two read-back shapes: `hr_derived_max: 0`, and a stored `max_hr` with no
+`hr_derived_max`. Also open, both found by review and not reached by any golden plan:
+(a) a maintenance block whose race plan proved its zones only by `hr_target` keeps "Zone 2", and both
+NT-ZONE predicates flag it, because the maintenance plan carries no target by design; stamp the
+producer's decision on meta and have the predicates read it.
+(b) `meta.zone2_ceiling` is not read as zone evidence (`EMPTY_PLAN` sets 145, so it needs care).
+(c) a held taper before a race week with no `weekly_km` keeps "Volume drops"; 0 of 649 golden race weeks
+have that shape. Free model wording such as "Stay in Zone 2" in an enriched note, theme or
+`coach_debrief` is not caught by the strip's fixed shapes either.
+
 ### ✅ `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
 
 ✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`**: "easy, conversational" in place of "Zone 2" in session text on no-max plans, seven shapes, in race, foundation, base-build and maintenance plans. 219 no-max golden-derived plans, 15,077 sessions: 0 left. New check `NT-ZONE-TEXT-NO-ZONES`, 0 everywhere. Code review: the maintenance strides session ("Zone 2 bulk") was a shape the sample could not reach, now covered and tested from the generator's own output; the handoff strips only where the race plan had no `hr_target` at all, so a plan stored before `hr_derived_max` existed keeps its zones. "Zone 2 ceiling:" reads "Easy only:" (the founder's own short form). ⚠️ `lib/ui/weekVoice.ts` still says *"The long run should be Zone 2 only"*: UI copy, not the plan, not touched.

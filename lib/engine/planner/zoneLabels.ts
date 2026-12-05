@@ -61,9 +61,9 @@ export function stripZonesWithoutAMax(plan: Plan): void {
     for (const s of Object.values(w?.sessions ?? {})) {
       if (!s || s.hr_target) continue
       if (s.zone === 'Zone 2') delete s.zone
-      if (s.label && ZONE_SUFFIX.test(s.label)) s.label = s.label.replace(ZONE_SUFFIX, '')
-      if (s.detail) s.detail = unzone(s.detail)
-      if (s.coach_notes) s.coach_notes = s.coach_notes.map(n => n && unzone(n)) as typeof s.coach_notes
+      if (typeof s.label === 'string' && ZONE_SUFFIX.test(s.label)) s.label = s.label.replace(ZONE_SUFFIX, '')
+      if (typeof s.detail === 'string') s.detail = unzone(s.detail)
+      if (Array.isArray(s.coach_notes)) s.coach_notes = s.coach_notes.map(n => typeof n === 'string' ? unzone(n) : n) as typeof s.coach_notes
     }
   }
 }

@@ -76,3 +76,12 @@ describe('storedPlanHadZones — what counts as evidence a stored plan had zones
     expect(storedPlanHadZones(planOf([easy()]))).toBe(false)
   })
 })
+
+describe('a stored plan of the wrong shape does not throw (review round 7)', () => {
+  it('null or missing weeks and sessions, and a string coach_notes', () => {
+    expect(storedPlanHadZones({ meta: {}, weeks: undefined } as unknown as Plan)).toBe(false)
+    expect(() => stripZonesWithoutAMax({ meta: {}, weeks: undefined } as unknown as Plan)).not.toThrow()
+    expect(() => stripZonesWithoutAMax({ meta: {}, weeks: [{ n: 1, sessions: null }, null] } as unknown as Plan)).not.toThrow()
+    expect(() => stripZonesWithoutAMax(planOf([{ type: 'easy', label: 7, detail: 3, coach_notes: 'Zone 2 only.' } as unknown as Session]))).not.toThrow()
+  })
+})

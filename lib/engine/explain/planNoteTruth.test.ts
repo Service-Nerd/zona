@@ -249,12 +249,13 @@ describe('the returning check writes the break fraction as a literal; it must be
   })
 })
 
-describe('the zone predicates read a max the way the producer does (review round 6)', () => {
+describe('the zone predicates read a max the way the producer does (review round 7)', () => {
   const zoned = (meta: Record<string, unknown>) => plan([
     week(1, { tue: run({ label: 'Easy run — Zone 2', detail: '8.0km easy. Zone 2 throughout. Conversational pace.' }) }, { weekly_km: 30 }),
   ], meta)
   it('a stored max with no target is real zones: neither predicate fires', () => {
-    for (const id of ['NT-ZONE-LABEL-NO-ZONES', 'NT-ZONE-TEXT-NO-ZONES']) expect(pred(id).test(zoned({ max_hr: 182 }), input)).toBeNull()
+    for (const meta of [{ max_hr: 182 }, { hr_derived_max: 182 }])
+      for (const id of ['NT-ZONE-LABEL-NO-ZONES', 'NT-ZONE-TEXT-NO-ZONES']) expect(pred(id).test(zoned(meta), input)).toBeNull()
   })
   it('🔴 max_hr 0 and hr_derived_max 0 are not a max: both fire', () => {
     for (const meta of [{ max_hr: 0 }, { hr_derived_max: 0 }, {}]) {
