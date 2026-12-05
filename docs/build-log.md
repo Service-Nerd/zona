@@ -8,7 +8,9 @@ it specific, no polish. The content system adds the voice.
 
 ## 2026-12-05 — `B5-NOTE-PACE-CONTRADICT-01`: one false class of twenty-two was a plain bug
 
-**Dev.** The difficulty note is a chain of sentences mirroring the band chain, and its last line is an `else`. Two band arms reached it: a withheld HM goal anchor (goal too quick) and a goal slower than the runner's easy pace (goal too slow). Both got *"the pace you're chasing is quicker than your current fitness supports"*. The fix names the arm the sentence belongs to; the other gets silence, because its own note already says what is wrong and what to change.
+**Dev.** The difficulty note is a chain of sentences mirroring the band chain, and its last line is an `else`. Two band arms reached it: a withheld HM goal anchor (goal too quick) and a goal slower than the runner's easy pace (goal too slow). Both got *"the pace you're chasing is quicker than your current fitness supports"*. The fix names each arm. The goal-below arm now gets the goal-below note's own sentence, kept in one constant for both fields.
+
+**Code review.** My first cut gave the goal-below arm silence, on the grounds that its own note already explains. The review measured where each note renders. The wizard card is the only place the difficulty reason shows, and the dashboard caps the "Your target" tile out on 4 of the 64. Silence would have left a "demanding" plan with no reason at all. It also pointed out that with no catch-all, the next band arm added would go silent with nothing to catch it, so `NT-DEMANDING-WITHOUT-NOTE` now does. Falsified: restoring the silence fires it on 64 plans.
 
 **Product.** 64 golden plans were telling a runner both that their goal was too slow and too fast, one card apart.
 

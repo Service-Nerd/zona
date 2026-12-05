@@ -2861,6 +2861,11 @@ export function buildPlan(
    * plans — including all 10 of these** — so a measurement taken that way reports
    * a confident ZERO. Two sources, one of them blind to half the population.
    */
+  // One owner for §44 Am. 3's sentence: it is the plan's `goal_below_easy_ceiling_note` and, on a plan whose band is
+  // demanding for that reason alone, its `difficulty_note` too.
+  const GOAL_BELOW_EASY_CEILING_NOTE =
+    `Your goal pace is slower than the pace you already run easy, so the race-pace sessions will not feel like work. `
+    + `Either you are fitter than this target assumes and could chase a quicker one, or the fitness level you entered is ahead of your current weekly distance.`
   const goalBelowEasyCeiling = (() => {
     if (input.goal !== 'time_target' || goalPaceMins == null) return false
     const ceilStr = bandCeiling(pace.easyPaceStr)
@@ -2982,12 +2987,15 @@ export function buildPlan(
       // (PLAN-NOTE-BUDGET-INERT-01, filed two days before I built one). The
       // sentence is its own meta note, surfaced by `planRationaleNotes`.
       //
-      // 🔴 AND SO THIS ARM SAYS NOTHING FOR IT (B5-NOTE-TRUTH-01, NT-PACE-NOTES-CONTRADICT). The catch-all below was
-      // reached by BOTH remaining band arms, so a goal SLOWER than easy pace was told it is "quicker than your current
-      // fitness supports", beside the goal-below note saying the opposite: 64 of 663 golden plans. The goal-below note
-      // carries this plan's diagnosis and lever; the card stays silent rather than contradict it.
-      : !hmAnchorWithheld ? undefined
-      : `Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today.`
+      //
+      // 🔴 AND THE CATCH-ALL USED TO SERVE BOTH REMAINING BAND ARMS (B5-NOTE-PACE-CONTRADICT-01), so a goal SLOWER than
+      // easy pace was told it is "quicker than your current fitness supports": 64 of 663 golden plans. Each arm is named
+      // now. The goal-below arm reuses that note's own sentence: the wizard's card is the only place the difficulty reason
+      // renders, and `planRationaleNotes` caps the "Your target" tile out on some plans (code review measured 4 of 64).
+      : hmAnchorWithheld
+        ? `Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today.`
+      : goalBelowEasyCeiling ? GOAL_BELOW_EASY_CEILING_NOTE
+      : undefined
   // §120 Amendment 2 — the gap is NAMED on every withheld plan (Sims, binding). Where a louder arm wins (the prep
   // warning, inputs that cap the build, a shortfall) it keeps its own sentence and lever (§38/§40c), and the gap
   // sentence follows it.
@@ -3190,9 +3198,7 @@ export function buildPlan(
       // §40c — name the lever, never only the loss. §38 — diagnosis plus
       // prescription. The runner's two levers are the target and the fitness
       // level they declared, and one of them is wrong; the note says which two.
-      goal_below_easy_ceiling_note:
-        `Your goal pace is slower than the pace you already run easy, so the race-pace sessions will not feel like work. `
-        + `Either you are fitter than this target assumes and could chase a quicker one, or the fitness level you entered is ahead of your current weekly distance.`,
+      goal_below_easy_ceiling_note: GOAL_BELOW_EASY_CEILING_NOTE,
     } : {}),
     // §117 — stamped from the SINGLE evaluation of `runWalkApplies` above. The
     // session-stamping pass later in this file reads this flag rather than

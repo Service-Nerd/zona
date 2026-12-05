@@ -89,6 +89,15 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       ? 'both notes present' : null,
   },
   {
+    // B5-NOTE-PACE-CONTRADICT-01 (code review): the difficulty note's chain has no catch-all, so a band arm with no
+    // sentence of its own would read demanding and the card would render nothing. Absence is the false claim here:
+    // the band says "this is hard" and nothing says why.
+    id: 'NT-DEMANDING-WITHOUT-NOTE', section: '§44, §38', cls: 'NOTE-TRUTH', source: 'code review, B5-NOTE-PACE-CONTRADICT-01',
+    description: 'The plan reads demanding or very demanding and carries no difficulty_note to say why',
+    test: p => p.meta.difficulty_band && p.meta.difficulty_band !== 'comfortable' && !metaNote(p, 'difficulty_note')
+      ? `band ${p.meta.difficulty_band}, no note` : null,
+  },
+  {
     id: 'NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK', section: '§34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K',
     description: 'A note refers to "your benchmark" on a plan built without one',
     test: (p, i) => !i.benchmark && /your benchmark/i.test(metaNote(p, 'difficulty_note') + sessionNotes(p)) ? 'no benchmark in input' : null,

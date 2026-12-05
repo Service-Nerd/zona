@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-01: the difficulty note's catch-all no longer fires on goal-below-easy plans (NT-PACE-NOTES-CONTRADICT 64 -> 0 on the golden corpus)",
- "written_at": "2026-12-05T16:11:23.375Z",
- "git_head": "4d462058",
+ "reason": "B5-NOTE-PACE-CONTRADICT-01 code review: goal-below plans carry the goal-below sentence as their difficulty note; new predicate NT-DEMANDING-WITHOUT-NOTE (0)",
+ "written_at": "2026-12-05T16:20:52.055Z",
+ "git_head": "27b717ea",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -444,6 +444,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@cohortGrid": {
     "value": 159,
     "better": "lower"
@@ -669,6 +673,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -900,6 +908,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@slowGoalGrid": {
     "value": 0,
     "better": "lower"
@@ -1125,6 +1137,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1356,6 +1372,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -1584,6 +1604,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@personas": {
     "value": 0,
     "better": "lower"
@@ -1785,6 +1809,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE": {
     "value": 0,
     "better": "lower"
    },
@@ -2070,6 +2098,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@cohortGrid": {
     "value": 3,
     "better": "lower"
@@ -2295,6 +2327,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2526,6 +2562,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@slowGoalGrid": {
     "value": 0,
     "better": "lower"
@@ -2751,6 +2791,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -2982,6 +3026,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -3210,6 +3258,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-DEMANDING-WITHOUT-NOTE@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK@personas": {
     "value": 0,
     "better": "lower"
@@ -3411,6 +3463,10 @@
     "better": "lower"
    },
    "planread.NT-PACE-NOTES-CONTRADICT": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-DEMANDING-WITHOUT-NOTE": {
     "value": 0,
     "better": "lower"
    },
