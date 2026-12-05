@@ -72,7 +72,10 @@ export function engineSources(root = process.cwd()): { path: string; code: strin
   // ⚠️ IT DOES NOT COUNT ITSELF. This file is test support, not engine code, and its header cites
   // the very shapes the arms count (`deloadWeeks.has(`, `isLongRun(`) as evidence — so leaving it in
   // the population makes a guard fire on prose about the guard. Found by code review.
-  return ['lib/plan/ruleEngine.ts', ...planner.filter(f => !f.endsWith('__enginePopulation.ts'))]
+  // ADR027-B4Z: `ruleEngine.ts` is re-exports only; generation and §98's ladder live in `ruleGeneration.ts`, the clock
+  // in `wallClock.ts`. Left out, every arm built on this population could no longer see them (code review, B4z).
+  return ['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/plan/wallClock.ts',
+    ...planner.filter(f => !f.endsWith('__enginePopulation.ts'))]
     .map(path => ({ path, code: stripComments(readFileSync(join(root, path), 'utf8')) }))
 }
 

@@ -2272,7 +2272,7 @@ Pure, no clock, no I/O. Caller: `buildRulePlanOnce` (in `ruleGeneration.ts` sinc
 
 ### `ruleEngine.ts` empties: generation, the ladder and the clock (B4z, `ADR027-B4Z-GENERATE-LADDER`)
 
-`lib/plan/ruleEngine.ts` is **re-exports only (333 → 23 lines)** and holds no code. Its ~390 importers are unchanged.
+`lib/plan/ruleEngine.ts` is **re-exports only (337 → 23 lines)** and holds no code. Its importers are unchanged.
 It is deleted when nothing imports it (B7).
 
 - **`lib/plan/ruleGeneration.ts`**: `generateRulePlan(input, tier, planStart?, catalogue?, todayOverride?)`, together with
@@ -2289,12 +2289,14 @@ What changed:
   - The ladder judged 236 plans and yielded on 34.
   - The deload comparison ran 14 times, and the gate's and the old checker's error counts never differed.
   - `verify:parity`: 6,210 cases, identical.
+- **A rule that cannot be evaluated stops generation.** The gate returns a throwing rule as an `unverified: ` finding. The
+  searches throw on one (`ruleGenerationJudge.test.ts`) rather than read it as a breach, as `validatePlan` did.
 
 What did NOT change, and why:
 
 - **`finalise` still calls `validatePlan`.** `reconcileLoadResidualNote` reads `v.ramp` (rise, cap). The gate does not
   carry that yet (`VERIFIER-DETAIL-CARRIES-VALUE-01`, B8's precondition).
-- **The dev/test throw (`enforceViolations`) stays.** `generateRulePlan` is named in ~390 files that rely on it.
+- **The dev/test throw (`enforceViolations`) stays.** `generateRulePlan` is named in 389 files (`grep -rl` over `lib app components scripts packages`, 2026-12-05), many relying on it.
   `runEngine` gates the result as well.
 
 🔻 **Not proved:**

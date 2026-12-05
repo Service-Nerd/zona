@@ -121,12 +121,16 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     expect(re.length).toBeGreaterThan(5)
     expect(re.filter(l => !/^export (type )?\{[^}]*\} from '[^']+'$/.test(l))).toEqual([])
     // The two searches use the judge runEngine uses (ADR027-B4Z), so the ladder cannot pass a rung the gate refuses.
+    // Read over the whole of generateRulePlan, not a line window: `finalise` is its ONE validatePlan call.
     const gen = stripTsComments(readFileSync('lib/plan/ruleGeneration.ts', 'utf8'))
-    const body = (name: string) => gen.match(new RegExp(`const ${name} = \\(plan: Plan\\) =>[^\\n]*\\n[^\\n]*`))?.[0] ?? ''
-    for (const n of ['breachesIntensity', 'errorCount']) {
-      expect(body(n), n).toMatch(/gateViolations\(plan, input, 'saved'\)/)
-      expect(body(n), n).not.toMatch(/validatePlan/)
-    }
+    const ladder = gen.slice(gen.indexOf('export function generateRulePlan('), gen.indexOf('function buildRulePlanOnce('))
+    expect(ladder.length).toBeGreaterThan(1000)
+    expect(ladder.match(/validatePlan\(/g) ?? []).toHaveLength(1)
+    expect(ladder).toMatch(/const violations = validatePlan\(plan, input\)/) // finalise's, for v.ramp
+    expect(ladder).toMatch(/const judged = \(plan: Plan\) => \{\s*const vs = gateViolations\(plan, input, 'saved'\)/)
+    expect(ladder).toMatch(/startsWith\(UNVERIFIED_PREFIX\)\)\s*if \(broken\) throw/)
+    expect(ladder).toMatch(/const breachesIntensity = \(plan: Plan\) =>\s*judged\(plan\)/)
+    expect(ladder).toMatch(/const errorCount = \(plan: Plan\) =>\s*judged\(plan\)/)
   })
 
   it('the tier values in the contract are the tier values in the code', () => {

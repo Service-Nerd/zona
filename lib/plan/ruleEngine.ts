@@ -1,7 +1,7 @@
 // FREE — rule engine. ⚠️ RE-EXPORTS ONLY (ADR-027 B4z, 2026-12-05).
 //
 // Every name this module exports has ONE owner elsewhere, and this file holds no code of its own: it exists so the
-// ~390 files that import `@/lib/plan/ruleEngine` are unchanged while the strangler finishes. Where each name lives:
+// files that import `@/lib/plan/ruleEngine` are unchanged while the strangler finishes. Where each name lives:
 //   · `generateRulePlan` — `ruleGeneration.ts`: §95 Am. 1's deload yield and §98's onset ladder, judged by the gate,
 //     around L3's `buildPlan` (`lib/engine/planner/buildPlan.ts`);
 //   · `vdotFor`, `derivedLevelsFor`, `applyRecalibration` — `wallClock.ts`, the one wall-clock read;

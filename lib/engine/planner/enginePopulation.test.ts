@@ -62,6 +62,8 @@ describe('engineSources / engineRegion', () => {
   it('spans the old engine and L3, and never itself', () => {
     const paths = engineSources().map(s => s.path)
     expect(paths).toContain('lib/plan/ruleEngine.ts')
+    expect(paths).toContain('lib/plan/ruleGeneration.ts') // B4z: generation and §98's ladder
+    expect(paths).toContain('lib/plan/wallClock.ts')
     expect(paths.filter(p => p.startsWith('lib/engine/planner/')).length).toBeGreaterThanOrEqual(4)
     // ⚠️ Its own header cites `deloadWeeks.has(` and `isLongRun(` as evidence, so counting itself
     // would make every arm fire on prose about the arm.

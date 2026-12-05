@@ -14,6 +14,7 @@ import { validateInputFields, coherentGoal } from './inputs'
 import { V1_SESSION_CATALOGUE, type SessionCatalogueRow } from './sessionCatalogueData'
 import { wallClock } from './wallClock'
 import { gateViolations } from '@/lib/engine/gate'
+import { UNVERIFIED_PREFIX } from '@/lib/engine/verifier/verifyPlan'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 import { buildPlan } from '@/lib/engine/planner/buildPlan'
 import type { Tier } from '@/lib/engine/planner/tier'
@@ -103,8 +104,19 @@ export function generateRulePlan(
   // ADR027-B4Z: the two SEARCHES ask the gate — the judge `runEngine` applies to the plan this returns — so the
   // ladder cannot pick a candidate by a verdict the final judgement does not share. `finalise` below still reads
   // `validatePlan`, for the reason given there.
+  //
+  // 🔴 A rule that THROWS comes back from the verifier as an ordinary-looking `unverified: ` finding (code review,
+  // B4z). Read as a verdict, a crashing §1 check would make every rung "breach" and quietly cost every §89 runner
+  // their early onset, and would count as an error in §95's comparison. `validatePlan` let the exception surface;
+  // this does too, so a broken check fails loudly instead of steering construction.
+  const judged = (plan: Plan) => {
+    const vs = gateViolations(plan, input, 'saved')
+    const broken = vs.find(v => v.message.startsWith(UNVERIFIED_PREFIX))
+    if (broken) throw new Error(`generateRulePlan: ${broken.code} could not be evaluated (${broken.message})`)
+    return vs
+  }
   const breachesIntensity = (plan: Plan) =>
-    gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+    judged(plan).some(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
 
   // §91 — the on-ramp the RUNNER counts: all-easy main-plan base weeks plus the
   // §57 foundation weeks that will be prepended ahead of week 1.
@@ -182,8 +194,8 @@ export function generateRulePlan(
 
     // ⚠️ STILL THE OLD CHECKER, deliberately (ADR027-B4Z). `reconcileLoadResidualNote` writes the runner's note from
     // each ramp finding's structured `ramp` values, which the gate's findings do not carry yet
-    // (`VERIFIER-DETAIL-CARRIES-VALUE-01`, B8's precondition), and every direct caller of `generateRulePlan` — 387
-    // files — relies on this throw in development and test. `runEngine` puts the result to the gate as well.
+    // (`VERIFIER-DETAIL-CARRIES-VALUE-01`, B8's precondition), and many of the 389 files naming `generateRulePlan`
+    // (`grep -rl`, 2026-12-05) rely on this throw in development and test. `runEngine` puts the result to the gate as well.
     const violations = validatePlan(plan, input)
     // INJURY-PEAK-JUMP-01 (Coaching Board 2026-10-28) — the ramp residual is written FROM the
     // checks' verdict (lib/plan/loadResidualNote.ts). A note cannot create a violation, so the
@@ -216,7 +228,7 @@ export function generateRulePlan(
   // whichever ceiling it is, so the comparison is "did this make things worse
   // than §87's placement", answered by measurement rather than by listing codes.
   const errorCount = (plan: Plan) =>
-    gateViolations(plan, input, 'saved').filter(v => v.severity === 'error').length
+    judged(plan).filter(v => v.severity === 'error').length
 
   const withPos2 = build(0, false)
   let atFullBenefit = withPos2
