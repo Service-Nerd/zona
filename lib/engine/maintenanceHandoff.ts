@@ -11,6 +11,7 @@
  * No I/O, no tier, no clock read: the route hands in `now`, completions and the recovery verdict.
  */
 import type { Plan, RaceResult, Week } from '@/types/plan'
+import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import {
   generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent,
 } from '@/lib/plan/maintenance'
@@ -122,5 +123,7 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
     },
     weeks,
   }
+  // ZONE-TEXT-NO-ZONES-01: no derivable max on the race plan, no "Zone 2" in its maintenance block either.
+  stripZonesWithoutAMax(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

@@ -16,6 +16,20 @@ import type { Plan } from '@/types/plan'
 
 const ZONE_SUFFIX = / — Zone 2$/
 
+// ZONE-TEXT-NO-ZONES-01, founder wording 2026-12-05: "Easy, conversational" in place of "Zone 2" in a plan's text
+// when the plan has no zones. Every shape a no-max plan carried, measured over 219 golden-derived no-max plans with
+// foundation blocks composed on. Ordered: the longer shapes first, so a shorter one cannot split them.
+const ZONE_TEXT: ReadonlyArray<[RegExp, string]> = [
+  [/Zone 2 only\./g, 'Easy only.'],
+  [/Zone 2 throughout\. Conversational pace\./g, 'Easy, conversational throughout.'],
+  [/Zone 2 throughout\. Conversational for/g, 'Easy throughout. Conversational for'],
+  [/Zone 2 throughout\./g, 'Easy, conversational throughout.'],
+  [/Zone 2\. Conversational pace\./g, 'Easy, conversational pace.'],
+  [/ at Zone 2\./g, ' easy, conversational.'],
+  [/Zone 2 ceiling:/g, 'Easy, conversational ceiling:'],
+]
+const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t)
+
 export function stripZonesWithoutAMax(plan: Plan): void {
   if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return
   for (const w of plan.weeks) {
@@ -23,6 +37,8 @@ export function stripZonesWithoutAMax(plan: Plan): void {
       if (!s || s.hr_target) continue
       if (s.zone === 'Zone 2') delete s.zone
       if (s.label && ZONE_SUFFIX.test(s.label)) s.label = s.label.replace(ZONE_SUFFIX, '')
+      if (s.detail) s.detail = unzone(s.detail)
+      if (s.coach_notes) s.coach_notes = s.coach_notes.map(n => n && unzone(n)) as typeof s.coach_notes
     }
   }
 }

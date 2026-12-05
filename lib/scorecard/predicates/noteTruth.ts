@@ -212,7 +212,11 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     test: (p, i) => {
       if (!/coming back from a break/.test(metaNote(p, 'returning_runner_note'))) return null
       const w1 = p.weeks.find(w => w.n === 1)?.weekly_km ?? 0
-      return w1 < 0.7 * i.current_weekly_km - 1.5 ? `week 1 ${w1} vs current ${i.current_weekly_km}` : null
+      // Below 75% of the break's own start (70% of current): placing sessions on a week delivers up to ~20% under its
+      // curve (ADR-022), and that gap is not another cause. Measured 2026-12-05 over every corpus: every break note
+      // sat at 0.80 or above of that start; the two real other-cause plans sat at 0.48. Was "−1.5 km", which flagged
+      // 378 targeted-grid plans whose week 1 the break, and only the break, had set (RETURNING-HELD-BY-CAPS-01).
+      return w1 < 0.7 * i.current_weekly_km * 0.75 ? `week 1 ${w1} vs current ${i.current_weekly_km}` : null
     },
   },
   {
@@ -232,6 +236,16 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     },
   },
   {
+    id: 'NT-ZONE-TEXT-NO-ZONES', section: '§14', cls: 'NOTE-TRUTH', source: 'ZONE-TEXT-NO-ZONES-01',
+    description: 'A session\'s text or coach notes say "Zone 2" on a plan that carries no HR target anywhere',
+    test: p => {
+      const all = p.weeks.flatMap(w => runsOf(w))
+      if (all.some(r => r.s.hr_target)) return null
+      const n = all.filter(r => /Zone 2/.test([r.s.detail ?? '', ...(r.s.coach_notes ?? [])].join(' '))).length
+      return n ? `${n} sessions` : null
+    },
+  },
+  {
     id: 'NT-TAPER-UNDECLARED', section: '§6, §34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (888)',
     description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; a held taper week whose own card or session notes say volume drops; or a held first taper week no note mentions',
     test: p => {
@@ -244,7 +258,14 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!tws.length || !(pk > 0)) return null
       const held = tws.every(w => (w.weekly_km ?? 0) >= 0.95 * pk)
       if (held && /[Vv]olume drops/.test(notes)) return `taper held at ${tws.map(w => w.weekly_km).join('/')} vs peak ${pk}, note says volume drops`
-      if (!held && /Volume holds close to your biggest week/.test(notes)) return 'note says the taper holds; it drops'
+      if (!held && /Volume holds close to your biggest week until race week/.test(notes)) return 'note says the taper holds; it drops'
+      // "…for now, then drops before race day" is a claim about its own week: that week holds, and a later one drops.
+      const raceKm = p.weeks.find(w => w.type === 'race')?.weekly_km
+      const forNow = tws.find(w => /for now, then drops before race day/.test([w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')))
+      if (forNow) {
+        const later = [...tws.filter(w => w.n > forNow.n).map(w => w.weekly_km ?? 0), ...(raceKm != null ? [raceKm] : [])]
+        if ((forNow.weekly_km ?? 0) < 0.95 * pk || !later.some(k => k < 0.95 * pk)) return `W${forNow.n} says it holds for now; it does not`
+      }
       // Each week's own card, judged against that week (code review): a theme is a claim about one week.
       // Its sessions' notes are claims about that week too.
       const weekText = (w: (typeof tws)[number]) => [w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')

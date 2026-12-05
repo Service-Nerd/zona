@@ -78,7 +78,10 @@ const TAPER_DROPS = ' Volume drops. Trust the work.'
 const TAPER_DROPS_QUALITY = ' Intensity stays, volume drops.'
 const TAPER_HOLDS = ' Volume holds close to your biggest week until race week, then drops.'
 const TAPER_HOLDS_QUALITY = ' Intensity stays. Volume holds close to your biggest week until race week, then drops.'
-const RETURNING_SLACK_KM = 1.5
+// Founder wording 2026-12-05 (TAPER-FIRST-WEEK-HOLDS-01): one taper week holds, a later one drops.
+const TAPER_HOLDS_FOR_NOW = ' Volume holds close to your biggest week for now, then drops before race day.'
+const TAPER_HOLDS_FOR_NOW_QUALITY = ' Intensity stays. Volume holds close to your biggest week for now, then drops before race day.'
+const RETURNING_PLACEMENT_BAND = 0.75
 const RETURNING_BREAK = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because you are coming back from a break\. It climbs from there\.$/
 
 export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
@@ -205,6 +208,22 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
       if (w.theme?.startsWith('Volume drops. Intensity stays.')) w.theme = TAPER_HOLDS_QUALITY.trim()
       else if (w.theme?.startsWith('Volume drops.')) w.theme = TAPER_HOLDS.trim()
     }
+  } else if (hasPeak && tapers.length) {
+    // TAPER-FIRST-WEEK-HOLDS-01: the taper as a whole drops, but a week inside it holds near the peak, and that
+    // week's card and notes say "Volume drops". Judged per week: only a held week with a lighter week after it.
+    const after = (w: Week) => [...tapers, ...(raceWk ? [raceWk] : [])].filter(x => x.n > w.n)
+    for (const w of tapers) {
+      if ((w.weekly_km ?? 0) < HOLDS_BAND * pk) continue
+      if (!after(w).some(x => (x.weekly_km ?? 0) < HOLDS_BAND * pk)) continue
+      if (w.theme?.startsWith('Volume drops. Intensity stays.')) w.theme = TAPER_HOLDS_FOR_NOW_QUALITY.trim()
+      else if (w.theme?.startsWith('Volume drops.')) w.theme = TAPER_HOLDS_FOR_NOW.trim()
+      for (const sn of Object.values(w.sessions ?? {})) {
+        if (!sn?.coach_notes) continue
+        sn.coach_notes = sn.coach_notes.map(n => n && /^\w+ week taper\./.test(n)
+          ? n.replace(TAPER_DROPS_QUALITY, TAPER_HOLDS_FOR_NOW_QUALITY).replace(TAPER_DROPS, TAPER_HOLDS_FOR_NOW)
+          : n) as typeof sn.coach_notes
+      }
+    }
   }
 
   // ── NT-RETURNING-WRONG-CAUSE (founder wording 2026-12-05): "coming back from a break" where week 1 sits well
@@ -213,10 +232,10 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const ret = r && RETURNING_BREAK.exec(r)
   const wk1 = training(plan).find(w => w.n === 1)
   const lrRecent = input.longest_recent_run_km
-  // "Well under": RETURNING_SLACK_KM below where the break alone puts week 1. The gate's predicate states the same
-  // band in its own words (code review: a ×0.95 band here and a −1.5 km band there disagreed above 43 km/week).
+  // "Well under": below RETURNING_PLACEMENT_BAND of where the break alone puts week 1, past what session placement
+  // takes off a week. The gate's predicate states the same band in its own words.
   if (ret && wk1 && lrRecent > 0
-    && week1Km(plan) < GENERATION_CONFIG.FRESH_RETURN_START_FRACTION * current - RETURNING_SLACK_KM) {
+    && week1Km(plan) < GENERATION_CONFIG.FRESH_RETURN_START_FRACTION * current * RETURNING_PLACEMENT_BAND) {
     const rs = runs(wk1), lr = rs.find(s => isLongRun(s))
     // AT the longest recent run, not merely under it: a long run well below it is held by something else.
     const lrBound = lr && Math.abs(km(lr) - lrRecent) <= GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM

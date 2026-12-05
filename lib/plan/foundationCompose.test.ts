@@ -139,5 +139,9 @@ describe('B5-NOTE-TRUTH-BOARD-01 — foundation weeks on a plan with no derivabl
     const sessions = foundation.flatMap(w => Object.values(w.sessions)).filter(Boolean)
     expect(sessions.filter(s => s!.zone === 'Zone 2' && !s!.hr_target)).toEqual([])
     expect(sessions.filter(s => / — Zone 2$/.test(s!.label ?? ''))).toEqual([])
+    // ZONE-TEXT-NO-ZONES-01: nor in their text, on either side of the join.
+    const text = plan.weeks.flatMap(w => Object.values(w.sessions)).filter(s => s && !s.hr_target)
+      .map(s => [s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' '))
+    expect(text.filter(t => /Zone 2/.test(t))).toEqual([])
   })
 })

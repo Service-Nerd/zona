@@ -142,6 +142,24 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).not.toBeNull()
   })
 
+  it('a held taper week before a later drop says so on its card and its note', () => {
+    const p = plan([
+      week(1, { sun: run({}) }, { weekly_km: 30 }),
+      week(2, { sun: run({ coach_notes: [V7] }) }, { weekly_km: 29, phase: 'taper', theme: 'Volume drops. Trust the work you have done.' }),
+      week(3, { sun: run({}) }, { weekly_km: 20, phase: 'taper', theme: 'Volume drops. Trust the work you have done.' }),
+      week(4, { sat: run({ type: 'race', label: 'Race day' }) }, { weekly_km: 5, phase: 'taper', type: 'race' }),
+    ], {})
+    reconcilePlanNotes(p, input)
+    expect(p.weeks[1].theme).toBe('Volume holds close to your biggest week for now, then drops before race day.')
+    expect(p.weeks[1].sessions.sun!.coach_notes![0]).toMatch(/for now, then drops before race day\.$/)
+    expect(p.weeks[2].theme).toBe('Volume drops. Trust the work you have done.')
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+    // 🔴 the sentence on a week that drops is false, and the gate says so
+    p.weeks[2].theme = 'Volume holds close to your biggest week for now, then drops before race day.'
+    p.weeks[1].theme = 'x'; p.weeks[1].sessions.sun!.coach_notes = ['y']
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/holds for now; it does not/)
+  })
+
   it('🔴 one held taper week whose card says "Volume drops" is flagged, though the taper as a whole drops', () => {
     const p = plan([
       week(1, { sun: run({}) }, { weekly_km: 30 }),
@@ -183,6 +201,16 @@ describe('"coming back from a break" gives way to the longest recent run only wh
     expect(p.meta.returning_runner_note).toBe(BREAK)
     p.meta.returning_runner_note = 'Week 1 starts at 5 km rather than the 15 km you are running now, because your longest recent run is 4 km and the other runs stay shorter than the long run. It climbs from there.'
     expect(pred('NT-RETURNING-LR-CAUSE-WRONG').test(p, wide)).not.toBeNull()
+  })
+
+  it('a week 1 a placement gap under the break\'s start keeps the break as its cause, and the gate agrees', () => {
+    // 30 km now, the break starts at 21, placement delivers 19: the 378 targeted-grid plans' shape.
+    const i30 = { ...input, current_weekly_km: 30, longest_recent_run_km: 12 } as GeneratorInput
+    const note = 'Week 1 starts at 19 km rather than the 30 km you are running now, because you are coming back from a break. It climbs from there.'
+    const p = plan([week(1, { sun: run({ label: 'Long run', role: 'long_run', distance_km: 6.5 } as Partial<Session>), tue: run({ distance_km: 4 }) }, { weekly_km: 19 })], { returning_runner_note: note })
+    reconcilePlanNotes(p, i30)
+    expect(p.meta.returning_runner_note).toBe(note)
+    expect(pred('NT-RETURNING-WRONG-CAUSE').test(p, i30)).toBeNull()
   })
 
   it('🔴 the first long run is read in day order, not key order, as the gate reads it', () => {

@@ -1,5 +1,6 @@
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 import { generateFoundationBlock } from './foundationBlock'
+import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import { hasVolumeCappedInjuryHistory } from './injuryScope'
 import { buildWeekCeilingKm, deloadVolumeFraction } from './deloadCadence'
 import { GENERATION_CONFIG } from './generationConfig'
@@ -329,7 +330,7 @@ export function generateBaseBuildPlan(
   // Restamp: a standalone plan counts from week 1, and carries its own phase.
   const weeks: Week[] = built.map((w, i) => ({ ...w, n: i + 1, phase: 'base_build' }))
 
-  return {
+  const plan: Plan = {
     meta: {
       ...(input as unknown as Record<string, unknown>),
       // PV2-A / §1 — the SECOND producer of a plan from a GeneratorInput, and
@@ -399,6 +400,9 @@ export function generateBaseBuildPlan(
     } as unknown as Plan['meta'],
     weeks,
   }
+  // ZONE-TEXT-NO-ZONES-01: a base build with no derivable max says "easy, conversational", never "Zone 2".
+  stripZonesWithoutAMax(plan)
+  return plan
 }
 
 function addWeeks(iso: string, n: number): string {

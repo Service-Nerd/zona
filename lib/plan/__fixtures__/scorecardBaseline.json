@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-BOARD-01 review of the review: NT-TAPER-UNDECLARED now judges each taper week's card against that week (a theme is a claim about one week). Definition change, no plan changed: full 0 -> 24 (cohortGrid 14, slowGoalGrid 10), fast unchanged; golden 6, declared. First taper week holds at the peak, card says Volume drops. Wording with the founder (TAPER-FIRST-WEEK-HOLDS-01). Carries the prior reason: NT-RETURNING-WRONG-CAUSE 0 -> 378 full / 17 fast (RETURNING-HELD-BY-CAPS-01).",
- "written_at": "2026-12-05T20:17:12.248Z",
- "git_head": "c26a3598",
+ "reason": "B5 founder wording round 2 (2026-12-05): NT-TAPER-UNDECLARED 24 -> 0 (the 'holds for now' sentence for a taper week before a later drop); NT-RETURNING-WRONG-CAUSE 378 -> 0 by a definition change: the line moved from 0.7c - 1.5 km to 75% of the break's start, because every break note sits at 0.80+ of it (placement, ADR-022) and the real other-cause plans at 0.48; new NT-ZONE-TEXT-NO-ZONES at 0 everywhere.",
+ "written_at": "2026-12-05T21:33:03.961Z",
+ "git_head": "6a1ef782",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -484,8 +484,12 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@cohortGrid": {
-    "value": 14,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG@cohortGrid": {
@@ -729,7 +733,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 378,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
@@ -737,6 +741,10 @@
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-ZONE-TEXT-NO-ZONES@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -996,8 +1004,12 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@slowGoalGrid": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG@slowGoalGrid": {
@@ -1249,6 +1261,10 @@
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-ZONE-TEXT-NO-ZONES@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1508,6 +1524,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -1764,6 +1784,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@personas": {
     "value": 0,
     "better": "lower"
@@ -1985,7 +2009,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 378,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {
@@ -1996,8 +2020,12 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED": {
-    "value": 24,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-RETURNING-LR-CAUSE-WRONG": {
@@ -2306,6 +2334,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@cohortGrid": {
     "value": 0,
     "better": "lower"
@@ -2551,7 +2583,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 17,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
@@ -2559,6 +2591,10 @@
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-ZONE-TEXT-NO-ZONES@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2818,6 +2854,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@slowGoalGrid": {
     "value": 0,
     "better": "lower"
@@ -3071,6 +3111,10 @@
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-ZONE-TEXT-NO-ZONES@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -3330,6 +3374,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -3586,6 +3634,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-ZONE-TEXT-NO-ZONES@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-TAPER-UNDECLARED@personas": {
     "value": 0,
     "better": "lower"
@@ -3807,7 +3859,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 17,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {
@@ -3815,6 +3867,10 @@
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-ZONE-TEXT-NO-ZONES": {
     "value": 0,
     "better": "lower"
    },

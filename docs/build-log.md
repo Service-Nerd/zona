@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `B5-NOTE-TRUTH-WORDING-02`: the founder approved three sentences and I used two
+
+**Dev.** The no-zones swap had to reach three generators, not one: race plans, then foundation weeks, then base-build and maintenance plans, each built somewhere the first fix never ran. A 219-plan sample found the base-build gap the scorecard corpora could not, because none of them carry a plan with no zones.
+
+**Product.** The founder approved a sentence blaming the weekday limit for a low first week. Measured first: take the limit away, or the injury, and week 1 stays at 19 km. The break set 21 and placing the sessions delivered 19. The old note was true; my check was drawn inside the placement noise.
+
+**The honest bit.** An approved sentence is not a true one. Had I shipped it on the strength of the yes, 378 plans would have carried a cause their week did not have.
+
 ## 2026-12-05 — `B5-NOTE-TRUTH-BOARD-01`: five classes closed, six new taper cards found, and one check was wrong rather than the plans
 
 **Dev.** Five classes, five different answers. The tune-up callout was stamped inside the week loop before the time trials were placed, so it could not see them; moving it after the loop was the whole fix, plus a placement arm the invariant never had. The zone label was a leftover of an earlier fix that removed the field and kept the words.

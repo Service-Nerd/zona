@@ -24,6 +24,5 @@
 // holds at the peak and whose card says "Volume drops"; the taper drops only in a later week, so the founder's
 // held-taper sentence ("…until race week, then drops") is false for them too. Wording is with the founder
 // (`TAPER-FIRST-WEEK-HOLDS-01`); the prescription question is `TAPER-HELD-AT-PEAK-01`.
-export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
-  'NT-TAPER-UNDECLARED': 6,
-}
+// Then the founder's sentence for that week ("…for now, then drops before race day"), 2026-12-05: 6 → 0.
+export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {}

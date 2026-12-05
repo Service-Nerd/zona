@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 6 of 663 golden plans carry a judged false note (declared); six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 0 of 663 golden plans carry a judged false note; six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
@@ -135,7 +135,9 @@ give, may the taper shorten the long run? §6 (taper cuts volume), TAPER-DEPTH-0
 and `TAPER-QUALITY-NOT-DELIVERED-01` all touch it. ⚠️ **The corrected sentence does not survive a reshape**: `refreshWeekCopyIfStale` regenerates a stale taper theme through `weekTheme`, which only knows "Volume drops" (code review, 2026-12-05). Fixing the taper removes that; keeping it means `weekTheme` needs to know the week holds. Measure on the cohort grid with injury overlays first: the golden
 corpus is where it was found, not its population.
 
-### 🔲 `TAPER-FIRST-WEEK-HOLDS-01`: on 6 golden plans the first taper week's card says "Volume drops" and it does not *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+### ✅ `TAPER-FIRST-WEEK-HOLDS-01`: on 6 golden plans the first taper week's card says "Volume drops" and it does not *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+
+✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`**: founder sentence *"Volume holds close to your biggest week for now, then drops before race day."* on that week's card and taper note; golden 6 → 0, full scorecard 24 → 0.
 
 📐 `NT-TAPER-UNDECLARED` judges each taper week's theme since the code review, and fires on **6 of 663 golden plans**
 (HM, marathon, 50K ×2, 100K ×2): the first one or two taper weeks sit within 5% of the peak (e.g. 100K 45 → 43, 36, 27,
@@ -144,7 +146,9 @@ sentence says *"until race week, then drops"*, which is false here because it dr
 `NOTE_TRUTH_DEBT` at 6; the full scorecard holds **24** more (cohortGrid 14, slowGoalGrid 10), baselined. Needs a sentence for a week that holds before a later drop, then the swap per week. Same
 cause as `TAPER-HELD-AT-PEAK-01`; if the board shortens the first taper week, this goes too.
 
-### 🔲 `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
+### ✅ `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
+
+✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`**: "easy, conversational" in place of "Zone 2" in session text on no-max plans, seven shapes, in race, foundation, base-build and maintenance plans. 219 no-max golden-derived plans, 15,077 sessions: 0 left. New check `NT-ZONE-TEXT-NO-ZONES`, 0 everywhere. ⚠️ `lib/ui/weekVoice.ts` still says *"The long run should be Zone 2 only"*: UI copy, not the plan, not touched.
 
 📐 One no-age, no-max 10K finish plan composed with a 60-day foundation block: **12 of 12** foundation sessions and
 **3 of 55** main sessions say "Zone 2" in their `detail` or coach notes (*"Zone 2 only. If you can't hold a
@@ -154,7 +158,9 @@ prose is copy and was left. `NT-ZONE-LABEL-NO-ZONES` reads labels only, so it ca
 sentence for each (likely "Easy, conversational" in place of "Zone 2"), then the swap and a predicate widened to text.
 Measure on more than one plan first: this was one.
 
-### 🔲 `RETURNING-HELD-BY-CAPS-01`: 378 targeted-grid plans say "coming back from a break" where something else holds week 1 *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+### ✅ `RETURNING-HELD-BY-CAPS-01`: 378 targeted-grid plans say "coming back from a break" where something else holds week 1 *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+
+✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`, and the premise was wrong.** Measured: removing the weekday limit or the injury history leaves week 1 at 19 km on all 378. The break sets 21 (70% of 30) and session placement delivers 19, so *"coming back from a break"* was TRUE and the check was too strict. Every break note in every corpus sits at 0.80+ of the break's start; the real other-cause plans sat at 0.48. Check and fix now use 75% of the break's start; 378 → 0. The approved weekday-limit sentence was NOT used: it would have been false.
 
 📐 `NT-RETURNING-WRONG-CAUSE` fires on **378 targetedGrid plans (full) / 17 (fast)**, one family: 30 km/week, longest
 recent run 12 km, knee or shin history, 30-minute weekday limit, 4 days. Week 1 is 18–19 km against the 21 km the
