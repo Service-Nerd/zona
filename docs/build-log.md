@@ -6,7 +6,7 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
-## 2026-12-05 — `B5-NOTE-TRUTH-BOARD-01`: the debt map is empty, and one check was wrong rather than the plans
+## 2026-12-05 — `B5-NOTE-TRUTH-BOARD-01`: five classes closed, six new taper cards found, and one check was wrong rather than the plans
 
 **Dev.** Five classes, five different answers. The tune-up callout was stamped inside the week loop before the time trials were placed, so it could not see them; moving it after the loop was the whole fix, plus a placement arm the invariant never had. The zone label was a leftover of an earlier fix that removed the field and kept the words.
 

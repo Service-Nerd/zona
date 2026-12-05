@@ -234,7 +234,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-TAPER-UNDECLARED', section: '§6, §34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (888)',
-    description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; or a held first taper week no note mentions',
+    description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; a held taper week whose own card or session notes say volume drops; or a held first taper week no note mentions',
     test: p => {
       // Reads session notes as well as meta since 2026-12-05: the taper's own note is V7's, on a session, and a
       // meta-only read called 4 plans undeclared whose session note told the truth.
@@ -247,7 +247,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (held && /[Vv]olume drops/.test(notes)) return `taper held at ${tws.map(w => w.weekly_km).join('/')} vs peak ${pk}, note says volume drops`
       if (!held && /Volume holds close to your biggest week/.test(notes)) return 'note says the taper holds; it drops'
       // Each week's own card, judged against that week (code review): a theme is a claim about one week.
-      const card = tws.find(w => (w.weekly_km ?? 0) >= 0.95 * pk && /Volume drops/.test(w.theme ?? ''))
+      // Its sessions' notes are claims about that week too.
+      const weekText = (w: (typeof tws)[number]) => [w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')
+      const card = tws.find(w => (w.weekly_km ?? 0) >= 0.95 * pk && /[Vv]olume drops/.test(weekText(w)))
       if (card) return `taper W${card.n} ${card.weekly_km} vs peak ${pk}, its card says volume drops`
       const tw = tws[0]
       return (tw.weekly_km ?? 0) >= 0.95 * pk && !/taper/i.test(notes) ? `taper W${tw.n} ${tw.weekly_km} vs peak ${pk}` : null

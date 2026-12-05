@@ -123,7 +123,10 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   // sentence goes on the first lopsided long run with room, else on another run in a lopsided week, since it is
   // about the week (measured: one golden plan's only lopsided long run already carried three).
   const lops = lopsidedWeeks(plan)
-  if (lops.length && !LOPSIDED_DECLARED.test(Object.keys(m).filter(k => k.endsWith('_note')).map(k => m[k]).join(' '))) {
+  // Session notes count as declared too, as the gate reads them, so a re-run cannot write the sentence twice.
+  const declaredText = Object.keys(m).filter(k => k.endsWith('_note')).map(k => m[k]).join(' ') + ' '
+    + plan.weeks.flatMap(w => runs(w).flatMap(s => s.coach_notes ?? [])).join(' ')
+  if (lops.length && !LOPSIDED_DECLARED.test(declaredText)) {
     const weekday = input.max_weekday_mins != null ? formatDuration(input.max_weekday_mins) : null
     const hasRoom = (s: Parameters<typeof appendCoachNote>[0]) => (s.coach_notes ?? []).length < 3
     const at = lops.find(x => hasRoom(x.lr)) ?? lops.find(x => runs(x.w).some(hasRoom))

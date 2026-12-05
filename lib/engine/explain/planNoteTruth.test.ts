@@ -185,6 +185,17 @@ describe('"coming back from a break" gives way to the longest recent run only wh
     expect(pred('NT-RETURNING-LR-CAUSE-WRONG').test(p, wide)).not.toBeNull()
   })
 
+  it('🔴 the first long run is read in day order, not key order, as the gate reads it', () => {
+    // Keys inserted sun before sat. In day order the first long run is sat's 1 km, which the 2 km sun run is not
+    // shorter than, so no swap. Key order would pick sun's 2 km, AT the longest recent run, and swap.
+    const p = plan([week(1, {
+      sun: run({ label: 'Long run', role: 'long_run', distance_km: 2 } as Partial<Session>),
+      sat: run({ label: 'Long run', role: 'long_run', distance_km: 1 } as Partial<Session>),
+    }, { weekly_km: 3 })], { returning_runner_note: BREAK })
+    reconcilePlanNotes(p, retInput)
+    expect(p.meta.returning_runner_note).toBe(BREAK)
+  })
+
   it('🔴 a week-1 long run longer than the longest recent run is not bound by it: the note is left, and the gate calls it false', () => {
     const p = w1(4)
     reconcilePlanNotes(p, retInput)
