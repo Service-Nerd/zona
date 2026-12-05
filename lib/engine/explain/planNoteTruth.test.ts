@@ -1,0 +1,99 @@
+// B5-NOTE-TRUTH-WORDING-01 (code review) — the corrections no corpus reaches.
+//
+// The golden corpus and every scorecard corpus were run with each of these fixes reverted, and no count moved:
+// no generated plan has a withheld goal pace AND the "not to chase a time" opening, or a hard-averse plan with
+// quality work AND a time trial, or no loading week. So the gate cannot hold them. These cases do, on plans built
+// by hand to the shape each fix guards.
+import { describe, it, expect } from 'vitest'
+import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
+import { reconcilePlanNotes } from './planNoteTruth'
+import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
+
+const NOT_CHASE = 'This plan is built to get you round, not to chase a time. Your longest run reaches 29 km. You will still get fitter: starting from where you are, you could hardly not.'
+const AT_CEILING = 'Your weekly volume is already where this distance wants it, so this plan sharpens rather than builds. Rest of note.'
+const NO_HARD = 'This plan has no hard sessions in it. You asked for that.'
+
+const run = (o: Partial<Session>): Session => ({ id: 'x', label: 'Easy run', type: 'easy', distance_km: 8, ...o } as Session)
+const week = (n: number, sessions: Record<string, Session>, o: Partial<Week> = {}): Week =>
+  ({ n, label: '', theme: '', type: 'normal', phase: 'build', weekly_km: 40, sessions, long_run_hrs: null, ...o } as unknown as Week)
+const plan = (weeks: Week[], meta: Record<string, unknown>): Plan => ({ weeks, meta } as unknown as Plan)
+const input = { current_weekly_km: 50, days_available: 4 } as GeneratorInput
+const pred = (id: string) => NOTE_TRUTH.find(p => p.id === id)!
+
+const longRun = (pace: string) => run({ label: 'Long run', role: 'long_run', distance_km: 20, lr_segment_pace: pace } as Partial<Session>)
+
+describe('the volume note names goal-pace work only where the plan works the goal pace', () => {
+  it('a withheld goal pace keeps "not to chase a time", though the long run carries a segment pace', () => {
+    // On a withheld plan `lr_segment_pace` holds the runner's CURRENT race pace (longRunPlace.ts).
+    const p = plan([week(1, { sun: longRun('6:00 /km'), tue: run({}) })],
+      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km' })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
+    expect(pred('NT-NOT-CHASE-WITH-GOAL-PACE').test(p, input)).toBeNull()
+  })
+
+  it('a withheld plan is not goal-pace work even where a segment matches the recorded goal pace', () => {
+    // Only the withheld guard separates this case: the pace match alone would call it goal-pace work.
+    const p = plan([week(1, { sun: longRun('5:20 /km'), tue: run({}) })],
+      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km' })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
+    expect(pred('NT-NOT-CHASE-WITH-GOAL-PACE').test(p, input)).toBeNull()
+  })
+
+  it('a segment at some other pace (a 5K plan\'s HM-pace finish) is not goal-pace work', () => {
+    const p = plan([week(1, { sun: longRun('5:45 /km'), tue: run({}) })],
+      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '4:50 /km' })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
+  })
+
+  it('a segment AT the recorded goal pace is, and the note says so', () => {
+    const p = plan([week(1, { sun: longRun('5:20 /km'), tue: run({}) })],
+      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '5:20 /km' })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toMatch(/^This plan works on your goal pace/)
+    expect(p.meta.volume_constraint_note).not.toMatch(/could hardly not/)
+    expect(pred('NT-BUILD-CLAIM-WRONG').test(p, input)).toBeNull()
+  })
+
+  it('🔴 the gate\'s predicate refuses the claim on a withheld plan (falsifies the old, loose definition)', () => {
+    const p = plan([week(1, { sun: longRun('6:00 /km'), tue: run({}) })], {
+      volume_constraint_note: "This plan works on your goal pace, but it can't build the volume this distance usually asks for.",
+      goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km',
+    })
+    expect(pred('NT-BUILD-CLAIM-WRONG').test(p, input)).toBe('no goal-pace work')
+  })
+})
+
+describe('no peak, no "peaks at"', () => {
+  it('a plan with no loading week keeps its opening rather than saying it peaks at 0km', () => {
+    const p = plan([week(1, { sun: run({}) }, { type: 'deload', badge: 'deload' }), week(2, { sun: run({}) }, { phase: 'taper' })],
+      { volume_constraint_note: AT_CEILING })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toBe(AT_CEILING)
+  })
+
+  it('🔴 the predicate refuses a stated peak of 0, even where the plan has no peak to compare it with', () => {
+    // No loading week, so the plan's own peak also reads 0 and only the x > 0 arm can refuse it.
+    const p = plan([week(1, { sun: run({}) }, { type: 'deload', badge: 'deload' })],
+      { volume_constraint_note: 'This plan peaks at 0km, below the 50km you run now.' })
+    expect(pred('NT-PEAK-FIGURE-WRONG').test(p, input)).not.toBeNull()
+  })
+})
+
+describe('"apart from the time trials" only where the time trials are the only hard work', () => {
+  it('a plan with a time trial AND quality work keeps its note', () => {
+    const p = plan([week(1, { tue: run({ type: 'hard', label: '5K time trial' }), thu: run({ type: 'quality', label: 'Tempo' }) })],
+      { hard_pref_note: NO_HARD })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.hard_pref_note).toBe(NO_HARD)
+  })
+
+  it('a plan whose only hard sessions are time trials says so', () => {
+    const p = plan([week(1, { tue: run({ type: 'hard', label: '5K time trial' }), thu: run({}) })],
+      { hard_pref_note: NO_HARD })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.hard_pref_note).toMatch(/^No hard sessions apart from the time trials/)
+  })
+})

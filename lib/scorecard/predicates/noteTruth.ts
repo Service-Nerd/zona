@@ -18,10 +18,24 @@ import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
-  loadingWeeks, longRunKm, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
+  isDeloadWeek, loadingWeeks, longRunKm, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
   runsOf, sessionNotes, timeTrials, trainingWeeks, km,
 } from '../metrics'
+import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
+
+/** Goal-pace work, judged from what the plan RECORDS: nothing on a plan whose goal pace was withheld (§120 Am. 2),
+ *  otherwise a race-pace session, or a long-run segment run at the plan's recorded goal pace. A bare
+ *  `lr_segment_pace` is not enough: withheld plans put current race pace there, 5K/10K peak long runs HM pace. */
+function worksGoalPace(p: Plan): boolean {
+  if (p.meta.goal_pace_withheld) return false
+  const goal = p.meta.goal_pace_per_km
+  for (const w of p.weeks) for (const r of runsOf(w)) {
+    if (r.s.stimulus === 'race_pace') return true
+    if (goal && r.s.lr_segment_pace === goal) return true
+  }
+  return false
+}
 
 /** §79's benchmark-variant `fitness_signal_note` names its two levels: `(X on benchmark, Y on volume)`. */
 const signalLevels = (note: string) => {
@@ -79,8 +93,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     id: 'NT-NOT-CHASE-WITH-GOAL-PACE', section: '§22', cls: 'NOTE-TRUTH', source: 'read: marathon, HM',
     description: 'A note says the plan is "not to chase a time" while the plan prescribes goal-pace work',
     test: p => /not to chase a time/.test(metaNote(p, 'volume_constraint_note'))
-      && p.weeks.some(w => runsOf(w).some(r => r.s.stimulus === 'race_pace' || !!r.s.lr_segment_pace))
-      ? 'goal-pace work present' : null,
+      && worksGoalPace(p) ? 'goal-pace work present' : null,
   },
   {
     id: 'NT-FREQUENCY-UNDERSTATES-W1', section: '§18 Am.', cls: 'NOTE-TRUTH', source: 'read: marathon',
@@ -92,7 +105,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (m && w1 && runsOf(w1).length > Number(m[1])) return `note ${m[1]}, week 1 ${runsOf(w1).length}`
       if (m) {
         // "building to" also claims the count does not go DOWN on the way: outside deloads, before the taper.
-        const seq = trainingWeeks(p).filter(w => w.phase !== 'taper' && w.type !== 'deload').map(w => runsOf(w).length)
+        const seq = trainingWeeks(p).filter(w => w.phase !== 'taper' && !isDeloadWeek(w)).map(w => runsOf(w).length)
         const k = seq.findIndex((c, i) => i > 0 && c < seq[i - 1])
         return k > 0 ? `"building to" but ${seq[k - 1]} → ${seq[k]}` : null
       }
@@ -101,6 +114,24 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!r) return null
       const counts = trainingWeeks(p).map(w => runsOf(w).length), lo = Number(r[1]), hi = Number(r[2])
       return Math.min(...counts) !== lo || Math.max(...counts) !== hi ? `note ${lo}-${hi}, plan ${Math.min(...counts)}-${Math.max(...counts)}` : null
+    },
+  },
+  {
+    // B5-NOTE-TRUTH-WORDING-01 (code review): the closing sentences make claims of their own, and the range form
+    // left them reading numbers counted over build and peak weeks only.
+    id: 'NT-FREQUENCY-CLOSING-WRONG', section: '§18 Am.', cls: 'NOTE-TRUTH', source: 'code review, B5-NOTE-TRUTH-WORDING-01',
+    description: 'The frequency note says "N honest runs" and N is not the fewest any training week places, or says "the days come back" on a plan whose run count falls before the taper',
+    test: p => {
+      const note = metaNote(p, 'frequency_constraint_note')
+      const counts = trainingWeeks(p).map(w => runsOf(w).length)
+      const n = /until then, (\d+) honest runs/.exec(note)
+      if (n && counts.length && Number(n[1]) !== Math.min(...counts)) return `note ${n[1]}, fewest ${Math.min(...counts)}`
+      if (/The days come back as the volume grows/.test(note)) {
+        const seq = trainingWeeks(p).filter(w => w.phase !== 'taper' && !isDeloadWeek(w)).map(w => runsOf(w).length)
+        const k = seq.findIndex((c, i) => i > 0 && c < seq[i - 1])
+        if (k > 0) return `"days come back" but ${seq[k - 1]} → ${seq[k]}`
+      }
+      return null
     },
   },
   {
@@ -200,6 +231,17 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       return w ? `W${w.n} long run ${longRunKm(w)}` : null
     },
   },
+  {
+    id: 'NT-LOPSIDED-DAYS-WRONG', section: '§52, §18 Am.', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-WORDING-01 code review',
+    description: 'A session says "With N running days, the long run is more than half of some weeks" and N is not the run count of that session\'s own week',
+    test: p => {
+      for (const w of p.weeks) for (const r of runsOf(w)) for (const note of r.s.coach_notes ?? []) {
+        const m = /^With (\d+) running days?\b/.exec(String(note))
+        if (m && /more than half of some weeks/.test(String(note)) && Number(m[1]) !== runsOf(w).length) return `W${w.n} says ${m[1]}, places ${runsOf(w).length}`
+      }
+      return null
+    },
+  },
   // ── fitness_signal_note (ADR027-B5-NOTE-TRUTH-GATE, 2026-12-05) ───────────────────────────────
   // The register's one note with NO check of any kind (NOTE-UNCHECKED-01). One predicate per claim
   // the sentence makes, so a fix can close one claim without hiding the others.
@@ -264,7 +306,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const m = /peaks at ([\d.]+)km, below the ([\d.]+)km you run now/.exec(metaNote(p, 'volume_constraint_note'))
       if (!m) return null
       const x = Number(m[1]), y = Number(m[2]), peak = peakWeekKm(p)
-      return Math.abs(x - peak) > 0.5 || !(x < y) ? `note ${x} below ${y}, plan peak ${peak}` : null
+      return !(x > 0) || Math.abs(x - peak) > 0.5 || !(x < y) ? `note ${x} below ${y}, plan peak ${peak}` : null
     },
   },
   {
@@ -272,7 +314,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'The volume note says the plan "works on your goal pace" with no goal-pace work, or "builds from week 1" when it does not',
     test: p => {
       const n = metaNote(p, 'volume_constraint_note')
-      const goal = p.weeks.some(w => runsOf(w).some(r => r.s.stimulus === 'race_pace' || !!r.s.lr_segment_pace))
+      const goal = worksGoalPace(p)
       if (/works on your goal pace/.test(n) && !goal) return 'no goal-pace work'
       const w1 = trainingWeeks(p).find(w => w.n === 1)?.weekly_km ?? 0
       if (/It builds from week 1/.test(n) && !(peakWeekKm(p) > w1)) return `peak ${peakWeekKm(p)} vs week 1 ${w1}`

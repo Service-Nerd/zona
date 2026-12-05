@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-WORDING-01: founder-approved sentences replace false notes; three new note-truth predicates (PEAK-FIGURE, BUILD-CLAIM, FITNESS-SIGNAL-USED) enter at their measured values",
- "written_at": "2026-12-05T17:50:41.620Z",
- "git_head": "8aaf7f83",
+ "reason": "B5-NOTE-TRUTH-WORDING-01 code review: two new note-truth predicates (LOPSIDED-DAYS-WRONG, FREQUENCY-CLOSING-WRONG) enter at their measured values; narrowed goal-pace definition moves no count",
+ "written_at": "2026-12-05T18:06:14.106Z",
+ "git_head": "7aa2f7fd",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -440,6 +440,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@cohortGrid": {
     "value": 0,
     "better": "lower"
@@ -485,6 +489,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@cohortGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -684,6 +692,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
     "value": 0,
     "better": "lower"
@@ -729,6 +741,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -928,6 +944,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@slowGoalGrid": {
     "value": 0,
     "better": "lower"
@@ -973,6 +993,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -1172,6 +1196,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
     "value": 0,
     "better": "lower"
@@ -1217,6 +1245,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1416,6 +1448,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -1461,6 +1497,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -1660,6 +1700,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@personas": {
     "value": 0,
     "better": "lower"
@@ -1705,6 +1749,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -1880,6 +1928,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT": {
     "value": 0,
     "better": "lower"
@@ -1925,6 +1977,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG": {
     "value": 0,
     "better": "lower"
    },
@@ -2178,6 +2234,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@cohortGrid": {
     "value": 0,
     "better": "lower"
@@ -2223,6 +2283,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@cohortGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2422,6 +2486,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@targetedGrid": {
     "value": 0,
     "better": "lower"
@@ -2467,6 +2535,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2666,6 +2738,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@slowGoalGrid": {
     "value": 0,
     "better": "lower"
@@ -2711,6 +2787,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2910,6 +2990,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@envelope": {
     "value": 0,
     "better": "lower"
@@ -2955,6 +3039,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -3154,6 +3242,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@beginnerMarathon": {
     "value": 0,
     "better": "lower"
@@ -3199,6 +3291,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -3398,6 +3494,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT@personas": {
     "value": 0,
     "better": "lower"
@@ -3443,6 +3543,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -3618,6 +3722,10 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-FREQUENCY-CLOSING-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.NT-PACE-NOTES-CONTRADICT": {
     "value": 0,
     "better": "lower"
@@ -3663,6 +3771,10 @@
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOPSIDED-DAYS-WRONG": {
     "value": 0,
     "better": "lower"
    },

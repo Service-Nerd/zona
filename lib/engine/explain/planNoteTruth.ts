@@ -17,6 +17,7 @@ import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { formatDuration } from '@/lib/format'
 import { appendCoachNote } from '@/lib/engine/planner/coachNotes'
+import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 
 // ── Facts read from the final weeks ──────────────────────────────────────────────────────────────
 
@@ -28,12 +29,17 @@ const peakKm = (p: Plan) => Math.max(0, ...loading(p).map(w => w.weekly_km ?? 0)
 const week1Km = (p: Plan) => training(p).find(w => w.n === 1)?.weekly_km ?? 0
 const qualityCount = (p: Plan) => training(p).reduce((a, w) => a + runs(w).filter(s => isQualitySession(s)).length, 0)
 const hasTimeTrial = (p: Plan) => p.weeks.some(w => w.type !== 'race' && runs(w).some(s => isTimeTrial(s)))
-const hasGoalPaceWork = (p: Plan) => p.weeks.some(w => runs(w).some(s => s.stimulus === 'race_pace' || !!s.lr_segment_pace))
+/** Work at the runner's GOAL pace. Not any `lr_segment_pace`: on a withheld plan (§120 Am. 2) that field holds the
+ *  runner's current race pace, and on a 5K/10K peak long run it holds HM pace (code review). A long-run segment
+ *  counts only when it IS the goal pace the plan records. */
+const hasGoalPaceWork = (p: Plan) => !p.meta.goal_pace_withheld && p.weeks.some(w => runs(w).some(s =>
+  s.stimulus === 'race_pace' || (!!s.lr_segment_pace && s.lr_segment_pace === p.meta.goal_pace_per_km)))
 const km = (s: Parameters<typeof sessionKmSelfPaced>[0]) => sessionKmSelfPaced(s) ?? 0
-/** Every loading week whose long run is more than 60% of the week (§52's cap), with that long run. */
+/** Every loading week whose long run is over §52's cap share of the week, with that long run. */
+const LR_CAP = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
 const lopsidedWeeks = (p: Plan) => loading(p).flatMap(w => {
   const tot = runs(w).reduce((a, s) => a + km(s), 0)
-  const lr = runs(w).find(s => isLongRun(s) && km(s) > 0.6 * tot)
+  const lr = runs(w).find(s => isLongRun(s) && km(s) > LR_CAP * tot)
   return tot > 0 && lr ? [{ w, lr }] : []
 })
 /** A whole-km figure strictly below `limit`, or one decimal where rounding would reach it. */
@@ -50,24 +56,31 @@ const NOT_BUILD_OPENING = 'This plan is built to get you round, not to build you
 const NO_HARD_OPENING = 'This plan has no hard sessions in it.'
 const SIGNAL_RULE = 'The plan uses the more cautious of the two for how much you run, and the less cautious for how hard. Building volume is where injuries come from, holding back intensity is where progress is lost.'
 const RETURN_QUALITY = "So the plan keeps the mileage cautious while it rebuilds, but gives you real quality work rather than a true beginner's easy-only plan. Hard sessions ease in over the first few weeks (your fitness returns faster than your tendons and bones do), and recovery"
+// Where a sentence's own claim stops being true. These are what the WORDS mean, not coaching choices: a peak at 97%
+// of today still "holds" fitness, and a peak 10% over week 1 is not yet "building you up". The B5 predicates
+// (`NT-HOLDS-BUT-CUTS`, `NT-SAYS-NOT-BUILD-BUT-BUILDS`) carry the same bands, written separately.
+const HOLDS_BAND = 0.95
+const BUILDS_RATIO = 1.25
 const LOPSIDED_DECLARED = /most of the week|long run dominates weekly volume|more than half of some weeks/
 
 export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const m = plan.meta as unknown as Record<string, string | undefined>
   const current = input.current_weekly_km
+  // No loading week, no peak to state: `Math.max(0, …)` would say "peaks at 0km" (code review).
+  const hasPeak = loading(plan).length > 0
 
   // ── volume_constraint_note ──
   let v = m.volume_constraint_note
   if (v) {
     // NT-AT-CEILING-BUT-CUTS: "already where this distance wants it" on a plan that peaks below today.
-    if (v.startsWith(AT_CEILING_OPENING) && current > 0 && peakKm(plan) < current) {
+    if (v.startsWith(AT_CEILING_OPENING) && hasPeak && current > 0 && peakKm(plan) < current) {
       v = `You already run more than this distance usually needs, so this plan peaks at ${below(peakKm(plan), current)}km, `
         + `below the ${current}km you run now, rather than adding to it. ` + v.slice(AT_CEILING_OPENING.length)
     }
     // NT-GAINS-FROM-QUALITY-NONE: the closing credits quality sessions the plan does not contain.
     if (v.includes(GAINS_CLOSING) && qualityCount(plan) === 0) v = v.replace(GAINS_CLOSING, '')
-    // NT-HOLDS-BUT-CUTS: "holds your fitness" on a plan peaking under 95% of today's volume.
-    if (v.startsWith(HOLDS_OPENING) && current > 0 && peakKm(plan) < 0.95 * current) {
+    // NT-HOLDS-BUT-CUTS: "holds your fitness" on a plan peaking under HOLDS_BAND of today's volume.
+    if (v.startsWith(HOLDS_OPENING) && hasPeak && current > 0 && peakKm(plan) < HOLDS_BAND * current) {
       v = `This plan peaks at ${below(peakKm(plan), current)}km, below the ${current}km you run now.` + v.slice(HOLDS_OPENING.length)
     }
     // NT-NOT-CHASE-WITH-GOAL-PACE: "not to chase a time" on a plan that works the goal pace.
@@ -77,15 +90,15 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
       v = "This plan works on your goal pace, but it can't build the volume this distance usually asks for. "
         + v.slice(NOT_CHASE_OPENING.length).replace(STILL_FITTER, '')
     }
-    // NT-SAYS-NOT-BUILD-BUT-BUILDS: "not to build you up" on a plan whose peak is 25%+ above week 1.
+    // NT-SAYS-NOT-BUILD-BUT-BUILDS: "not to build you up" on a plan whose peak is BUILDS_RATIO × week 1 or more.
     const w1 = week1Km(plan)
-    if (v.startsWith(NOT_BUILD_OPENING) && w1 > 0 && peakKm(plan) / w1 >= 1.25) {
+    if (v.startsWith(NOT_BUILD_OPENING) && hasPeak && w1 > 0 && peakKm(plan) / w1 >= BUILDS_RATIO) {
       v = 'This plan is built to get you round. It builds from week 1, but not as far as this distance usually asks. ' + v.slice(NOT_BUILD_OPENING.length)
     }
     m.volume_constraint_note = v
   }
 
-  // NT-LOPSIDED-UNDECLARED: a long run over 60% of a loading week, said nowhere. Written on such a
+  // NT-LOPSIDED-UNDECLARED: a long run over §52's cap share of a loading week, said nowhere. Written on such a
   // long run rather than appended to the volume note, which would take that note past the rationale's
   // length ratchet (PLAN-NOTE-LENGTH-01, measured 150 words against 117).
   // ⚠️ A session holds at most three coach notes and `appendCoachNote` drops a fourth WITHOUT A WORD, so the
@@ -94,10 +107,13 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const lops = lopsidedWeeks(plan)
   if (lops.length && !LOPSIDED_DECLARED.test(Object.keys(m).filter(k => k.endsWith('_note')).map(k => m[k]).join(' '))) {
     const weekday = input.max_weekday_mins != null ? formatDuration(input.max_weekday_mins) : null
-    const sentence = `With ${input.days_available} running days${weekday ? ` and ${weekday} on weekdays` : ''}, the long run is more than half of some weeks. That's the shape your days allow, not a mistake.`
     const hasRoom = (s: Parameters<typeof appendCoachNote>[0]) => (s.coach_notes ?? []).length < 3
-    const room = lops.map(x => x.lr).find(hasRoom) ?? lops.flatMap(x => runs(x.w)).find(hasRoom)
-    if (room) appendCoachNote(room, sentence)
+    const at = lops.find(x => hasRoom(x.lr)) ?? lops.find(x => runs(x.w).some(hasRoom))
+    const room = at && (hasRoom(at.lr) ? at.lr : runs(at.w).find(hasRoom))
+    // The count is the runs placed in THAT week, not `days_available`: the frequency note often says the plan
+    // uses fewer days than were declared, and the two notes must not disagree (code review).
+    const n = at ? runs(at.w).length : 0
+    if (at && room) appendCoachNote(room, `With ${n} running day${n === 1 ? '' : 's'}${weekday ? ` and ${weekday} on weekdays` : ''}, the long run is more than half of some weeks. That's the shape your days allow, not a mistake.`)
   }
 
   // ── fitness_signal_note (§79) ──
@@ -125,7 +141,8 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
 
   // ── hard_pref_note — NT-NO-HARD-SESSIONS-FALSE: "no hard sessions" on a plan with time trials ──
   const h = m.hard_pref_note
-  if (h?.startsWith(NO_HARD_OPENING) && hasTimeTrial(plan)) {
+  // Only where the time trials ARE the hard sessions: with quality work too, "apart from the time trials" is false.
+  if (h?.startsWith(NO_HARD_OPENING) && hasTimeTrial(plan) && qualityCount(plan) === 0) {
     m.hard_pref_note = 'No hard sessions apart from the time trials, which show how your fitness is moving.' + h.slice(NO_HARD_OPENING.length)
   }
 
@@ -137,9 +154,12 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   if (peak && vol) {
     const lever = /If you want it back, (.+) is the lever\./.exec(vol)?.[1]
     const limit = /Your weekday limit of ([^:]+?) is shaping/.exec(vol)?.[1]
-    if (!limit) return   // not the shape this fold was written for: leave both notes as they are
-    m.volume_shortfall_note = `${peak} Your weekday limit of ${limit} also holds it down${lever ? `; ${lever} would lift that part` : ''}.`
-    delete m.peak_shortfall_note
+    // Without a weekday limit this is not the shape the fold was written for: both notes stay. A guard, never a
+    // `return`, so a correction added below this block cannot be skipped (code review).
+    if (limit) {
+      m.volume_shortfall_note = `${peak} Your weekday limit of ${limit} also holds it down${lever ? `; ${lever} would lift that part` : ''}.`
+      delete m.peak_shortfall_note
+    }
   }
 }
 

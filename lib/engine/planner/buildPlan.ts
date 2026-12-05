@@ -3087,11 +3087,15 @@ export function buildPlan(
     // "building to" claims the count rises; before the taper it must never fall (9 golden plans ran 5 a week
     // through base and build, then 3 to 4 in peak).
     // Deload weeks are left out: a recovery week with a run fewer is not the plan's count going down.
-    const preTaper = weeks.filter(w => w.n > 0 && w.type !== 'race' && w.phase !== 'taper' && w.type !== 'deload').map(runCount)
+    const preTaper = weeks.filter(w => w.n > 0 && w.type !== 'race' && w.phase !== 'taper' && w.type !== 'deload' && w.badge !== 'deload').map(runCount)
     const falls = preTaper.some((c, i) => i > 0 && c < preTaper[i - 1])
     const outside = falls || allCounts.some(c => c < lo || c > hi)
+    // The closings speak from the same numbers as the opener (code review): in the range form the fewest runs is
+    // the plan's minimum, and "the days come back" is said only where the count never falls.
+    const fewest = outside ? Math.min(...allCounts) : lo
+    const rises = grows && !falls
     const opener = `You told us you can run ${declared} days a week. This plan uses `
-      + (outside ? `${Math.min(...allCounts)} to ${Math.max(...allCounts)} depending on the week`
+      + (outside ? `${fewest} to ${Math.max(...allCounts)} depending on the week`
         : grows ? `${lo}, building to ${hi}` : `${lo}`)
 
     if (capacityBinds && volumeAlsoBinds) {
@@ -3100,7 +3104,7 @@ export function buildPlan(
       // branches below and naming half a reason, which is the defect being fixed.
       return `${opener}. You have blocked ${7 - capacity} days, so ${capacity} are clear, and your `
         + `weekly volume will not stretch across all of them yet. `
-        + (grows
+        + (rises
             ? `The days come back as the volume grows.`
             : `More volume adds a day; freeing one up adds another.`)
     }
@@ -3109,9 +3113,9 @@ export function buildPlan(
         + `Freeing up a day is what adds one, not more volume.`
     }
     return `${opener}, because your weekly volume spread any thinner would make every run too short to do much. `
-      + (grows
+      + (rises
           ? `The days come back as the volume grows.`
-          : `More weekly volume is what adds days: until then, ${lo} honest runs beat ${declared} token ones.`)
+          : `More weekly volume is what adds days: until then, ${fewest} honest runs beat ${declared} token ones.`)
   })()
 
   const meta: Plan['meta'] = {

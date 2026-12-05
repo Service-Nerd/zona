@@ -215,7 +215,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'frequency_constraint_note', incidence_pct: 16.7,
-    truth: ['NT-FREQUENCY-UNDERSTATES-W1'],
+    truth: ['NT-FREQUENCY-UNDERSTATES-W1', 'NT-FREQUENCY-CLOSING-WRONG'],
     checked_by: ['scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/sessionTypes.ts',
     reason: '⚠️ ALSO FILED AS "SCORECARD-ONLY" AND ALSO WRONG: `frequencyConstraintNote.test.ts` AND '
