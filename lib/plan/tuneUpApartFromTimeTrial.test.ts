@@ -8,6 +8,7 @@ import { generateRulePlan } from './ruleEngine'
 import { validatePlan } from './invariants'
 import { PREDICATES } from '@/lib/engine/verifier/verifyPlan'
 import { GENERATION_CONFIG } from './generationConfig'
+import { isTimeTrial } from './sessionRole'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 
 const add = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 864e5).toISOString().slice(0, 10)
@@ -22,7 +23,7 @@ const INPUT = {
 } as unknown as GeneratorInput
 
 const ttWeeks = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race'
-  && Object.values(w.sessions).some(s => s?.type === 'hard')).map(w => w.n)
+  && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
 const tuneUp = (p: Plan) => p.weeks.filter(w => !!w.tune_up_callout).map(w => w.n)
 const validateFlags = (p: Plan) => validatePlan(p, INPUT).filter(v => v.code === 'INV-PLAN-TUNE-UP-CALLOUT')
 const verifierFlags = (p: Plan) => PREDICATES['INV-PLAN-TUNE-UP-CALLOUT']!(p, {} as never)

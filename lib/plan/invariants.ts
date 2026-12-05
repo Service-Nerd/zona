@@ -9716,7 +9716,7 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
   {
     const mainWeeks = plan.weeks.filter(w => w.n >= 1)
     const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
-    const ttWeeks = mainWeeks.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => s?.type === 'hard')).map(w => w.n)
+    const ttWeeks = mainWeeks.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
     const besideTT = (n: number) => ttWeeks.some(t => Math.abs(t - n) < gap)
     for (const w of mainWeeks.filter(x => !!x.tune_up_callout && besideTT(x.n))) {
       violations.push({

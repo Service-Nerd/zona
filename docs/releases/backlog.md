@@ -135,6 +135,26 @@ give, may the taper shorten the long run? §6 (taper cuts volume), TAPER-DEPTH-0
 and `TAPER-QUALITY-NOT-DELIVERED-01` all touch it. Measure on the cohort grid with injury overlays first: the golden
 corpus is where it was found, not its population.
 
+### 🔲 `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
+
+📐 One no-age, no-max 10K finish plan composed with a 60-day foundation block: **12 of 12** foundation sessions and
+**3 of 55** main sessions say "Zone 2" in their `detail` or coach notes (*"Zone 2 only. If you can't hold a
+conversation, slow down."*, *"Zone 2 throughout."*), beside the note telling the runner there are no zones. The
+`B5-NOTE-TRUTH-BOARD-01` strip removes the `zone` field and the label suffix, main weeks and foundation weeks; the
+prose is copy and was left. `NT-ZONE-LABEL-NO-ZONES` reads labels only, so it cannot see this. Needs a founder
+sentence for each (likely "Easy, conversational" in place of "Zone 2"), then the swap and a predicate widened to text.
+Measure on more than one plan first: this was one.
+
+### 🔲 `RETURNING-HELD-BY-CAPS-01`: 378 targeted-grid plans say "coming back from a break" where something else holds week 1 *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording)
+
+📐 `NT-RETURNING-WRONG-CAUSE` fires on **378 targetedGrid plans (full) / 17 (fast)**, one family: 30 km/week, longest
+recent run 12 km, knee or shin history, 30-minute weekday limit, 4 days. Week 1 is 18–19 km against the 21 km the
+break alone gives; the long run is 6.5–7 km and the weekday runs 4 km or 30 minutes. **Until the code review these
+read 0**, because the swap blamed the 12 km longest recent run, which does not hold a 6.5 km long run; the
+`NT-RETURNING-LR-CAUSE-WRONG` check did not compare the two then. The golden corpus has none of these. ⚠️ Not yet
+separated: whether the weekday limit or the injury cap holds week 1, so the sentence cannot name a cause until it is
+measured. Then a founder sentence, the swap, and the scorecard back to 0.
+
 ### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
 
 **Measured 2026-12-04, after the blocked-day finding gained its day:** 105 of `verifyPlan.ts`'s finding details are fixed strings (`grep -c "detail: '[a-z][^'$]*' }"`), where the old checker put the measured value in `actual`/`expected`. `reshapeIntroduced.ts` fingerprints on those fields, so the cut-over keeps the old checker as the judge of *"did a pre-existing breach get worse"* (`classifyReshapeAcrossCheckers`). **B8 cannot delete the old checker until this is done.** Scope: each detail names its measured value and the bound it breached, then `classifyReshapeAcrossCheckers` is retired for `classifyReshapeViolations` over gate findings alone. Fold in the review's nit: a finding that could not be evaluated (`UNVERIFIED_PREFIX`) reaches the gate's callers as an ordinary error, so a predicate crash can block an adjustment; tag it so each caller decides.

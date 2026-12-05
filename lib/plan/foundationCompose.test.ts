@@ -126,3 +126,18 @@ describe('composePlanWithFoundation', () => {
     consoleSpy.mockRestore()
   })
 })
+
+describe('B5-NOTE-TRUTH-BOARD-01 — foundation weeks on a plan with no derivable max HR', () => {
+  it('carry no Zone 2 zone or label, like the main weeks', () => {
+    const noMax = { ...INPUT, age: undefined } as unknown as GeneratorInput
+    const main = generateRulePlan(noMax, 'trial', PLAN_START)
+    expect((main.meta as unknown as Record<string, unknown>).hr_derived_max).toBeUndefined()
+    const { plan } = composePlanWithFoundation(main, noMax, daysBefore(main.meta.plan_start, 60), 'add')
+    const foundation = plan.weeks.filter(w => w.n <= 0)
+    expect(foundation.length).toBeGreaterThan(0)
+    // Foundation labels carry no zone suffix; the builders set the `zone` FIELD, and that is what the strip removes.
+    const sessions = foundation.flatMap(w => Object.values(w.sessions)).filter(Boolean)
+    expect(sessions.filter(s => s!.zone === 'Zone 2' && !s!.hr_target)).toEqual([])
+    expect(sessions.filter(s => / — Zone 2$/.test(s!.label ?? ''))).toEqual([])
+  })
+})

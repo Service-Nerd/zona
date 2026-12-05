@@ -75,6 +75,7 @@ const TAPER_DROPS = ' Volume drops. Trust the work.'
 const TAPER_DROPS_QUALITY = ' Intensity stays, volume drops.'
 const TAPER_HOLDS = ' Volume holds close to your biggest week until race week, then drops.'
 const TAPER_HOLDS_QUALITY = ' Intensity stays. Volume holds close to your biggest week until race week, then drops.'
+const RETURNING_SLACK_KM = 1.5
 const RETURNING_BREAK = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because you are coming back from a break\. It climbs from there\.$/
 
 export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
@@ -192,6 +193,12 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
         ? n.replace(TAPER_DROPS_QUALITY, TAPER_HOLDS_QUALITY).replace(TAPER_DROPS, TAPER_HOLDS)
         : n) as typeof sn.coach_notes
     }
+    // The taper week's THEME says "Volume drops" too (`weekTheme`, weekCopy.ts), on the week card itself (code
+    // review). Same approved sentence, without the leading space the coach-note closer carries.
+    for (const w of tapers) {
+      if (w.theme?.startsWith('Volume drops. Intensity stays.')) w.theme = TAPER_HOLDS_QUALITY.trim()
+      else if (w.theme?.startsWith('Volume drops.')) w.theme = TAPER_HOLDS.trim()
+    }
   }
 
   // ── NT-RETURNING-WRONG-CAUSE (founder wording 2026-12-05): "coming back from a break" where week 1 sits well
@@ -200,12 +207,16 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const ret = r && RETURNING_BREAK.exec(r)
   const wk1 = training(plan).find(w => w.n === 1)
   const lrRecent = input.longest_recent_run_km
+  // "Well under": RETURNING_SLACK_KM below where the break alone puts week 1. The gate's predicate states the same
+  // band in its own words (code review: a ×0.95 band here and a −1.5 km band there disagreed above 43 km/week).
   if (ret && wk1 && lrRecent > 0
-    && week1Km(plan) < GENERATION_CONFIG.FRESH_RETURN_START_FRACTION * current * HOLDS_BAND) {
+    && week1Km(plan) < GENERATION_CONFIG.FRESH_RETURN_START_FRACTION * current - RETURNING_SLACK_KM) {
     const rs = runs(wk1), lr = rs.find(s => isLongRun(s))
-    const lrBound = lr && km(lr) <= lrRecent + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    // AT the longest recent run, not merely under it: a long run well below it is held by something else.
+    const lrBound = lr && Math.abs(km(lr) - lrRecent) <= GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     if (lr && lrBound && rs.every(s => s === lr || km(s) < km(lr))) {
-      m.returning_runner_note = `Week 1 starts at ${ret[1]} km rather than the ${ret[2]} km you are running now, `
+      // The final week's figure, not the one captured when the note was first written.
+      m.returning_runner_note = `Week 1 starts at ${Math.round(week1Km(plan))} km rather than the ${ret[2]} km you are running now, `
         + `because your longest recent run is ${lrRecent} km and the other runs stay shorter than the long run. It climbs from there.`
     }
   }

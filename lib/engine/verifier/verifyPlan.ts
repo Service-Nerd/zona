@@ -1072,7 +1072,7 @@ const BATCH_10: Partial<Record<RuleId, Predicate>> = {
   'INV-PLAN-TUNE-UP-CALLOUT': plan => {
     const main = plan.weeks.filter(w => w.n >= 1)
     const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
-    const tt = main.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => s?.type === 'hard')).map(w => w.n)
+    const tt = main.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
     const beside = (n: number) => tt.some(t => Math.abs(t - n) < gap)
     const out: Raw[] = main.filter(w => !!w.tune_up_callout && beside(w.n))
       .map(w => ({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: w.n, day: null, detail: 'tune-up beside a time trial' }))

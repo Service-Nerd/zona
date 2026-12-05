@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-BOARD-01 founder wording: NT-RETURNING-LR-CAUSE-WRONG added (0 on every corpus); NT-TAPER-UNDECLARED now reads session notes and judges the held-taper sentence; RETURNING-WRONG-CAUSE and TAPER-UNDECLARED corrected",
- "written_at": "2026-12-05T19:43:30.326Z",
- "git_head": "67ec09ee",
+ "reason": "B5-NOTE-TRUTH-BOARD-01 code review: NT-RETURNING-WRONG-CAUSE 0 -> 378 (full) / 17 (fast), all targetedGrid (30 km/week, longest recent run 12 km, knee or shin history, 30-minute weekday limit). The prior 0 came from a swap that blamed the longest recent run, while the week-1 long run is 6.5-7 km: that cause was false. The swap now needs the long run AT the longest recent run, so these keep the break note, which the predicate also calls false. What holds week 1 (weekday limit or injury cap) is not separated. Wording filed for the founder (RETURNING-HELD-BY-CAPS-01).",
+ "written_at": "2026-12-05T20:02:15.909Z",
+ "git_head": "d6c492b2",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -729,7 +729,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 0,
+    "value": 378,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
@@ -1985,7 +1985,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 0,
+    "value": 378,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {
@@ -2551,7 +2551,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 0,
+    "value": 17,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
@@ -3807,7 +3807,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 0,
+    "value": 17,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {

@@ -132,6 +132,16 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
   })
 
+  it('the held taper week\'s theme says the same, and the gate reads themes', () => {
+    const p = taperPlan(5, 30)
+    p.weeks[1].theme = 'Volume drops. Trust the work you have done.'
+    reconcilePlanNotes(p, input)
+    expect(p.weeks[1].theme).toBe('Volume holds close to your biggest week until race week, then drops.')
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+    p.weeks[1].theme = 'Volume drops. Trust the work you have done.'
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).not.toBeNull()
+  })
+
   it('🔴 a held taper whose race week does not drop either is left alone, and the gate calls it false', () => {
     // "until race week, then drops" would be a new false sentence; no corpus plan has this shape.
     const p = taperPlan(30, 30)
@@ -154,6 +164,15 @@ describe('"coming back from a break" gives way to the longest recent run only wh
     reconcilePlanNotes(p, retInput)
     expect(p.meta.returning_runner_note).toBe('Week 1 starts at 5 km rather than the 15 km you are running now, because your longest recent run is 2 km and the other runs stay shorter than the long run. It climbs from there.')
     expect(pred('NT-RETURNING-LR-CAUSE-WRONG').test(p, retInput)).toBeNull()
+  })
+
+  it('🔴 a week-1 long run well under the longest recent run is not held by it either', () => {
+    const p = w1(1.8)
+    const wide = { ...retInput, longest_recent_run_km: 4 } as GeneratorInput
+    reconcilePlanNotes(p, wide)
+    expect(p.meta.returning_runner_note).toBe(BREAK)
+    p.meta.returning_runner_note = 'Week 1 starts at 5 km rather than the 15 km you are running now, because your longest recent run is 4 km and the other runs stay shorter than the long run. It climbs from there.'
+    expect(pred('NT-RETURNING-LR-CAUSE-WRONG').test(p, wide)).not.toBeNull()
   })
 
   it('🔴 a week-1 long run longer than the longest recent run is not bound by it: the note is left, and the gate calls it false', () => {

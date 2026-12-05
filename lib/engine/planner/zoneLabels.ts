@@ -11,7 +11,7 @@
 // ⚠️ AND TO ZONE 2 ONLY. The ruling was about the EASY band's pair. An effort-governed session (§40b Am. 4)
 // carries its row's zone with no HR range BY DESIGN; a first cut stripped every zone without a target and
 // `INV-PLAN-EFFORT-GOVERNED-NO-INVENTED-BAND` threw on the hill reps.
-// ⚠️ Foundation weeks are composed later by `composePlanWithFoundation` and are not reached by this pass.
+// Foundation weeks are composed later, so `composePlanWithFoundation` calls this on them too (code review).
 import type { Plan } from '@/types/plan'
 
 const ZONE_SUFFIX = / — Zone 2$/

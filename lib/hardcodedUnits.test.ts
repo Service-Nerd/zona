@@ -122,7 +122,7 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
   },
   {
     file: 'lib/engine/explain/planNoteTruth.ts',
-    snippet: 'Week 1 starts at ${ret[1]} km rather than the ${ret[2]} km you are running now, ',
+    snippet: 'Week 1 starts at ${Math.round(week1Km(plan))} km rather than the ${ret[2]} km you are running now, ',
     reason:
       'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-BOARD-01, 2026-12-05). ' +
       '`returning_runner_note` renders only through `planRationaleNotes`, which runs `convertDistanceString(text, units)` ' +

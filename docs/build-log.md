@@ -14,6 +14,8 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** I told the founder twelve tapers held near the peak. It was eleven: the other five already said so on a session note, and the old check only read the plan-level notes. The taper itself, on those eleven, is a coaching question the board has not answered yet (`TAPER-HELD-AT-PEAK-01`). Making the sentence true is not the same as making the taper right.
 
+Code review then found my returning-runner swap had been writing a false cause too: it blamed the longest recent run (12 km) on 378 targeted-grid plans whose week-1 long run is 6.5 km, and the scorecard read that as 702 to 0. The swap now needs the long run to be at that figure; those 378 keep a note the gate calls false, declared in the baseline and filed for wording (`RETURNING-HELD-BY-CAPS-01`). The review also caught the taper week's card theme still saying "Volume drops" on the 11 plans, which no check read.
+
 ## 2026-12-05 — `B5-NOTE-TRUTH-WORDING-01`: the founder wrote fourteen sentences and 39 more plans tell the truth
 
 **Dev.** Most plan notes are written mid-build from the decision that made them, and two later passes still move sessions. So the corrections run once, last, against the weeks the runner will actually hold, and only swap a sentence where the stored one is false. The gate judges the result with its own predicates, which share none of the fix's helpers. Each new sentence makes a claim of its own ("peaks at 44km, below the 55km you run now"), so each got a predicate too, and each was made to go red.

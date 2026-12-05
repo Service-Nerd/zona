@@ -174,9 +174,12 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const stated = m[3] ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] ?? 0)
       const wanted = m[6] ? Number(m[6]) : Number(m[4]) * 60 + Number(m[5] ?? 0)
       // Read here, not shared with the producer: the peak phase's longest long run, deloads out.
-      const mins = p.weeks.filter(w => w.phase === 'peak' && !isDeloadWeek(w))
-        .map(w => longRunOf(w)).filter(Boolean).map(s => s!.duration_mins ?? 0)
-      const actual = Math.max(0, ...mins)
+      // Every easy long run in each week, not the first: a week can hold two (code review). A long run with no
+      // duration cannot be compared, so it refuses rather than reading as 0 minutes.
+      const lrs = p.weeks.filter(w => w.phase === 'peak' && !isDeloadWeek(w))
+        .flatMap(w => runsOf(w).map(r => r.s).filter(s => isLongRun(s) && s.type === 'easy'))
+      if (lrs.some(s => s.duration_mins == null)) return 'a peak long run has no duration to compare'
+      const actual = Math.max(0, ...lrs.map(s => s.duration_mins!))
       if (Math.abs(actual - stated) > 1) return `note ${stated} min, plan ${Math.round(actual)} min`
       return stated >= wanted ? `stated ${stated} min is not short of ${wanted} min` : null
     },
@@ -235,9 +238,10 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     test: p => {
       // Reads session notes as well as meta since 2026-12-05: the taper's own note is V7's, on a session, and a
       // meta-only read called 4 plans undeclared whose session note told the truth.
-      const notes = metaNotes(p) + ' ' + sessionNotes(p)
       const pk = peakWeekKm(p)
       const tws = trainingWeeks(p).filter(w => w.phase === 'taper')
+      // And the taper weeks' themes: the week card says it too (code review).
+      const notes = metaNotes(p) + ' ' + sessionNotes(p) + ' ' + tws.map(w => w.theme ?? '').join(' ')
       if (!tws.length || !(pk > 0)) return null
       const held = tws.every(w => (w.weekly_km ?? 0) >= 0.95 * pk)
       if (held && /[Vv]olume drops/.test(notes)) return `taper held at ${tws.map(w => w.weekly_km).join('/')} vs peak ${pk}, note says volume drops`
@@ -257,7 +261,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (Number(m[1]) !== Math.round(w1.weekly_km ?? 0)) return `week 1 ${w1.weekly_km}, note ${m[1]}`
       if (Number(m[2]) !== i.current_weekly_km || Number(m[3]) !== i.longest_recent_run_km) return 'figures not the runner\'s'
       const lr = longRunOf(w1)
-      return !lr || runsOf(w1).some(r => r.s !== lr && km(r.s) >= km(lr)) ? 'a week-1 run is not shorter than the long run' : null
+      if (!lr || runsOf(w1).some(r => r.s !== lr && km(r.s) >= km(lr))) return 'a week-1 run is not shorter than the long run'
+      // 0.5 km written here, not read from the producer's rounding constant.
+      return Math.abs(km(lr) - i.longest_recent_run_km) > 0.5 ? `week-1 long run ${km(lr)} is not the longest recent run` : null
     },
   },
   {
