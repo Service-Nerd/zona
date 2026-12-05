@@ -81,6 +81,8 @@ const TAPER_HOLDS_QUALITY = ' Intensity stays. Volume holds close to your bigges
 // Founder wording 2026-12-05 (TAPER-FIRST-WEEK-HOLDS-01): one taper week holds, a later one drops.
 const TAPER_HOLDS_FOR_NOW = ' Volume holds close to your biggest week for now, then drops before race day.'
 const TAPER_HOLDS_FOR_NOW_QUALITY = ' Intensity stays. Volume holds close to your biggest week for now, then drops before race day.'
+// A word-meaning band, like HOLDS_BAND, not a prescription: it decides when "because of a break" is the wrong cause,
+// and changes no session. Measured: break notes sit at 0.80+ of the break's start, other-cause plans at 0.48.
 const RETURNING_PLACEMENT_BAND = 0.75
 const RETURNING_BREAK = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because you are coming back from a break\. It climbs from there\.$/
 
@@ -211,7 +213,8 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   } else if (hasPeak && tapers.length) {
     // TAPER-FIRST-WEEK-HOLDS-01: the taper as a whole drops, but a week inside it holds near the peak, and that
     // week's card and notes say "Volume drops". Judged per week: only a held week with a lighter week after it.
-    const after = (w: Week) => [...tapers, ...(raceWk ? [raceWk] : [])].filter(x => x.n > w.n)
+    // A race week with no `weekly_km` is not a lighter week: absence is not 0 (code review), and the gate skips it too.
+    const after = (w: Week) => [...tapers, ...(raceWk?.weekly_km != null ? [raceWk] : [])].filter(x => x.n > w.n)
     for (const w of tapers) {
       if ((w.weekly_km ?? 0) < HOLDS_BAND * pk) continue
       if (!after(w).some(x => (x.weekly_km ?? 0) < HOLDS_BAND * pk)) continue

@@ -26,7 +26,9 @@ const ZONE_TEXT: ReadonlyArray<[RegExp, string]> = [
   [/Zone 2 throughout\./g, 'Easy, conversational throughout.'],
   [/Zone 2\. Conversational pace\./g, 'Easy, conversational pace.'],
   [/ at Zone 2\./g, ' easy, conversational.'],
-  [/Zone 2 ceiling:/g, 'Easy, conversational ceiling:'],
+  // The founder's own short form ("Easy only.") where "easy, conversational" would not read (code review).
+  [/Zone 2 ceiling:/g, 'Easy only:'],
+  [/Zone 2 bulk,/g, 'Easy bulk,'],
 ]
 const unzone = (t: string) => ZONE_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t)
 

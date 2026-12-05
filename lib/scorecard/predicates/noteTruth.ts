@@ -208,7 +208,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-RETURNING-WRONG-CAUSE', section: '§51, §29', cls: 'NOTE-TRUTH', source: 'read: base-build/foundation (246), HM',
-    description: '"Coming back from a break" when week 1 sits well under 70% of current volume for another reason',
+    description: '"Coming back from a break" when week 1 sits below 75% of the break\'s own start (52.5% of current volume), so something else holds it',
     test: (p, i) => {
       if (!/coming back from a break/.test(metaNote(p, 'returning_runner_note'))) return null
       const w1 = p.weeks.find(w => w.n === 1)?.weekly_km ?? 0
@@ -247,7 +247,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-TAPER-UNDECLARED', section: '§6, §34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (888)',
-    description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; a held taper week whose own card or session notes say volume drops; or a held first taper week no note mentions',
+    description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; a held taper week whose own card or session notes say volume drops; a week saying it holds for now that does not hold, or has no lighter week after it; or a held first taper week no note mentions',
     test: p => {
       // Reads session notes as well as meta since 2026-12-05: the taper's own note is V7's, on a session, and a
       // meta-only read called 4 plans undeclared whose session note told the truth.
@@ -261,8 +261,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!held && /Volume holds close to your biggest week until race week/.test(notes)) return 'note says the taper holds; it drops'
       // "…for now, then drops before race day" is a claim about its own week: that week holds, and a later one drops.
       const raceKm = p.weeks.find(w => w.type === 'race')?.weekly_km
-      const forNow = tws.find(w => /for now, then drops before race day/.test([w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')))
-      if (forNow) {
+      // Every week carrying it, not the first (code review).
+      for (const forNow of tws.filter(w => /for now, then drops before race day/.test([w.theme ?? '', ...runsOf(w).flatMap(r => r.s.coach_notes ?? [])].join(' ')))) {
         const later = [...tws.filter(w => w.n > forNow.n).map(w => w.weekly_km ?? 0), ...(raceKm != null ? [raceKm] : [])]
         if ((forNow.weekly_km ?? 0) < 0.95 * pk || !later.some(k => k < 0.95 * pk)) return `W${forNow.n} says it holds for now; it does not`
       }

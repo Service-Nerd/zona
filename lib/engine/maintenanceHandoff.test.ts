@@ -135,3 +135,25 @@ describe('ADR-027 B4b — createMaintenancePlan is the route\'s old handoff', ()
     expect(pre).toBeLessThan(src.indexOf("from('health_daily_samples')"))
   })
 })
+
+describe('ZONE-TEXT-NO-ZONES-01 — the maintenance block drops "Zone 2" only where the race plan had no zones', () => {
+  const zoneText = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions)).filter(Boolean)
+    .filter(s => s!.zone === 'Zone 2' || /Zone 2/.test([s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' '))).length
+
+  it('🔴 a race plan stored before hr_derived_max existed, with HR targets, keeps its zones', () => {
+    const plan = finished()
+    delete (plan.meta as any).hr_derived_max
+    expect(plan.weeks.some(w => Object.values(w.sessions).some(s => s?.hr_target))).toBe(true)
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    expect(out.ok && zoneText(out.plan)).toBeGreaterThan(0)
+  })
+
+  it('a race plan with no zones at all gets a maintenance block with none', () => {
+    const plan = finished()
+    delete (plan.meta as any).hr_derived_max
+    for (const w of plan.weeks) for (const s of Object.values(w.sessions)) if (s) delete (s as any).hr_target
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    expect(out.ok).toBe(true)
+    if (out.ok) expect(zoneText(out.plan)).toBe(0)
+  })
+})

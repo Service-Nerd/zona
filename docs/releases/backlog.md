@@ -148,7 +148,7 @@ cause as `TAPER-HELD-AT-PEAK-01`; if the board shortens the first taper week, th
 
 ### ✅ `ZONE-TEXT-NO-ZONES-01`: a plan with no heart-rate zones still says "Zone 2" in session text *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01` code review)* 👤 **FOUNDER** (wording) → ⚙️ **NO BOARD** (the swap)
 
-✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`**: "easy, conversational" in place of "Zone 2" in session text on no-max plans, seven shapes, in race, foundation, base-build and maintenance plans. 219 no-max golden-derived plans, 15,077 sessions: 0 left. New check `NT-ZONE-TEXT-NO-ZONES`, 0 everywhere. ⚠️ `lib/ui/weekVoice.ts` still says *"The long run should be Zone 2 only"*: UI copy, not the plan, not touched.
+✅ **CLOSED 2026-12-05 by `B5-NOTE-TRUTH-WORDING-02`**: "easy, conversational" in place of "Zone 2" in session text on no-max plans, seven shapes, in race, foundation, base-build and maintenance plans. 219 no-max golden-derived plans, 15,077 sessions: 0 left. New check `NT-ZONE-TEXT-NO-ZONES`, 0 everywhere. Code review: the maintenance strides session ("Zone 2 bulk") was a shape the sample could not reach, now covered and tested from the generator's own output; the handoff strips only where the race plan had no `hr_target` at all, so a plan stored before `hr_derived_max` existed keeps its zones. "Zone 2 ceiling:" reads "Easy only:" (the founder's own short form). ⚠️ `lib/ui/weekVoice.ts` still says *"The long run should be Zone 2 only"*: UI copy, not the plan, not touched.
 
 📐 One no-age, no-max 10K finish plan composed with a 60-day foundation block: **12 of 12** foundation sessions and
 **3 of 55** main sessions say "Zone 2" in their `detail` or coach notes (*"Zone 2 only. If you can't hold a

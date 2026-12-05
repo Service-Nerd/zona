@@ -154,8 +154,9 @@ describe('a taper that holds says so, only where it holds and race week drops', 
     expect(p.weeks[1].sessions.sun!.coach_notes![0]).toMatch(/for now, then drops before race day\.$/)
     expect(p.weeks[2].theme).toBe('Volume drops. Trust the work you have done.')
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
-    // 🔴 the sentence on a week that drops is false, and the gate says so
+    // 🔴 the sentence on a week that drops is false, and the gate says so, though a true one comes first
     p.weeks[2].theme = 'Volume holds close to your biggest week for now, then drops before race day.'
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/W3 says it holds for now/)
     p.weeks[1].theme = 'x'; p.weeks[1].sessions.sun!.coach_notes = ['y']
     expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toMatch(/holds for now; it does not/)
   })

@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import type { Plan, Session } from '@/types/plan'
 import { stripZonesWithoutAMax } from './zoneLabels'
+import { generateMaintenanceBlock } from '@/lib/plan/maintenance'
 
 const SHAPES: Array<[string, string]> = [
   ["Zone 2 only. If you can't hold a conversation, slow down.", "Easy only. If you can't hold a conversation, slow down."],
@@ -12,12 +13,29 @@ const SHAPES: Array<[string, string]> = [
   ['8.7km easy. Zone 2 throughout. No exceptions.', '8.7km easy. Easy, conversational throughout. No exceptions.'],
   ['3.2km easy. Zone 2. Conversational pace.', '3.2km easy. Easy, conversational pace.'],
   ['Start slower than feels right. First 6 km at Zone 2.', 'Start slower than feels right. First 6 km easy, conversational.'],
-  ['Zone 2 ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.', 'Easy, conversational ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.'],
+  ['Zone 2 ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.', 'Easy only: if HR starts climbing, back off to a walk for 30 seconds before resuming.'],
+  ['6.0km easy with 4×20s strides. Zone 2 bulk, strides feel easy-fast.', '6.0km easy with 4×20s strides. Easy bulk, strides feel easy-fast.'],
 ]
 const planOf = (sessions: Session[], meta: Record<string, unknown> = {}) =>
   ({ meta, weeks: [{ n: 1, sessions: Object.fromEntries(sessions.map((s, i) => [`d${i}`, s])) }] } as unknown as Plan)
 
 describe('a plan with no zones says "easy, conversational", never "Zone 2"', () => {
+  it('🔴 every maintenance session the generator writes is covered, read from its output, not typed', () => {
+    // Every week of a block, both intents that add strides, so the strides session is reached (code review).
+    for (const intent of ['tick_over', 'stay_sharp'] as const) {
+      const weeks = generateMaintenanceBlock({
+        raceResult: { outcome: 'finished' } as never, lastRaceWeek: { n: 16 } as never, baseWeeklyKm: 40,
+        raceDistanceKm: 21.1, daysAvailable: 4, intent,
+      } as never)
+      const p = { meta: {}, weeks } as unknown as Plan
+      stripZonesWithoutAMax(p)
+      const left = weeks.flatMap(w => Object.values(w.sessions)).filter(Boolean)
+        .map(s => [s!.detail ?? '', ...(s!.coach_notes ?? [])].join(' ')).filter(t => /Zone 2/.test(t))
+      expect(left).toEqual([])
+      expect(weeks.flatMap(w => Object.values(w.sessions)).some(s => /strides/.test(s?.detail ?? ''))).toBe(true)
+    }
+  })
+
   it.each(SHAPES)('%s', (from, to) => {
     const p = planOf([{ type: 'easy', label: 'Easy run — Zone 2', zone: 'Zone 2', detail: from, coach_notes: [from] } as Session])
     stripZonesWithoutAMax(p)
