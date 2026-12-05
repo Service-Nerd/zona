@@ -136,3 +136,9 @@ cannot reach a plan.
 Gated by `lib/plan/engineContract.test.ts` · *“confirm- and revert-adjustment reach the engine ONLY
 through the index”*, which pins the door's symbol set exhaustively (a boundary is only as tight as
 what it meters), requires the persistence barrel to stay, and forbids both pre-ruling deep paths.
+
+## Engine entry: `adapt` (ADR-027 B4b, `ADR027-B4B-ADAPT`, 2026-12-05)
+
+The route computes its change with `adapt({ kind: 'proposal_answered', … })` from `@/lib/engine` (ARCH-ENG-012). Previously it called the route's own clone + `findWeekByN` + `applyAdjustmentDays` (applying `sessions_before` over `sessions_after`) directly.
+**Behaviour unchanged**: `adapt` calls the same function with the same arguments, and `lib/engine/adapt.test.ts` holds
+each event against a direct call. Request, response, status codes and the save path are as above.

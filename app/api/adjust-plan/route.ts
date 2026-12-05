@@ -12,7 +12,7 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 // this route through the `@/lib/plan` barrel, which leaves that barrel holding persistence only.
 // `fetchWeeklyLoad` is I/O, not engine: the FETCH is the caller's, what the triggers read off the
 // result is the engine's.
-import { runAdjustmentEngine, acceptAiSummary, changesSessions, getCurrentWeekN } from '@/lib/engine'
+import { adapt, acceptAiSummary, changesSessions, getCurrentWeekN } from '@/lib/engine'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 // The AI layer stays here (ADR-006): these two assemble runner-facing voice for a
 // model the engine may not call, and their failure must be silent.
@@ -266,7 +266,7 @@ export async function POST(req: NextRequest) {
   // trigger stack, §69 magnitude, the prospective plan and the constitutional
   // re-validation all live behind this door. Everything above and below it is the
   // caller's: auth, the paywall, persistence, the AI pass and telemetry.
-  const outcome = runAdjustmentEngine({
+  const outcome = adapt({ kind: 'adjustment_check', request: {
     plan,
     weekN,
     isManual,
@@ -277,7 +277,7 @@ export async function POST(req: NextRequest) {
     rpeSignal,
     skipSignal: skipSignalRaw,
     reorderSignal,
-  })
+  } })
 
   // The engine RAN and found nothing. The check is still stamped — that line
   // reports that the engine ran, not that it changed something, which is why the

@@ -6,6 +6,19 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `ADR027-B4B-ADAPT`: one door for changing a plan
+
+**Dev.** The engine has a second front door, `adapt`. Seven routes that change a plan now say what happened (a run
+was analysed, a time trial came in, the taper is due) and the engine hands back the change. Two of them used to
+reach into the plan and splice days in by hand; that moved inside.
+
+**Product.** Nothing a runner sees. Same functions, same arguments, same results.
+
+**The honest bit.** The first version of the test compared each event with the old call and passed, and that alone
+proved little: two functions that both return nothing agree. Each test now also has to reach a real change (a
+proposal, a re-priced plan, a reshaped week). Getting there took three fixture fixes, including a race placed where
+the code correctly refused to reshape anything.
+
 ## 2026-12-05 — `ADR027-B4Z-GENERATE-LADDER`: the old engine file holds no code
 
 **Dev.** `ruleEngine.ts` is 23 lines of re-exports. Plan generation and its two retry searches moved to

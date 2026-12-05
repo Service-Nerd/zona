@@ -5,7 +5,8 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchPlanWithVersion, savePlanForUser, getCurrentWeek } from '@/lib/plan'
-import { applyRecalibration } from '@/lib/plan/ruleEngine'
+import { adapt } from '@/lib/engine'
+import { wallClock } from '@/lib/plan/wallClock'
 import { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
 
 export async function POST(req: NextRequest) {
@@ -80,14 +81,12 @@ export async function POST(req: NextRequest) {
     const currentWeek = getCurrentWeek(plan.weeks)
     const fromWeekN = currentWeek?.n ?? 1
 
-    const updatedPlan = applyRecalibration(plan, benchmark, fromWeekN)
-    // PV2-H — record the recalibration week so the "your time trial is in" prompt
-    // fires once (nextRecalibrationDue reads meta.recalibrations_applied).
-    if (recalibration_week_n != null) {
-      const applied = new Set(updatedPlan.meta.recalibrations_applied ?? [])
-      applied.add(recalibration_week_n)
-      updatedPlan.meta.recalibrations_applied = Array.from(applied).sort((a, b) => a - b)
-    }
+    // ADR-027 B4b — the engine re-prices and stamps `recalibrations_applied` (`adapt`, ARCH-ENG-012).
+    // The wall clock is read HERE: the engine reads none (ARCH-ENG-005).
+    const updatedPlan = adapt({
+      kind: 'benchmark_recorded', plan, benchmark, fromWeekN,
+      recalibrationWeekN: recalibration_week_n ?? null, now: wallClock(),
+    })
     await savePlanForUser(user.id, updatedPlan, supabase, planVersion !== null
       ? { expect_version: planVersion }
       : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })

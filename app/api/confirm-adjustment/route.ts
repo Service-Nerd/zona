@@ -1,6 +1,6 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { NextRequest, NextResponse } from 'next/server'
-import { applyAdjustmentDays, findWeekByN } from '@/lib/engine'
+import { adapt } from '@/lib/engine'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
@@ -64,19 +64,19 @@ export async function POST(req: NextRequest) {
   const weekN           = adjustment.week_n
   const sessionsAfter: any[] = adjustment.sessions_after
 
-  const updatedPlan = JSON.parse(JSON.stringify(plan)) as Plan
-  const week        = findWeekByN(updatedPlan.weeks, weekN)
+  // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
+  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_before, to: sessionsAfter })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK IS A REFUSAL, NOT A CONFIRMATION. This was
   // `if (week) { … }` with nothing on the else, so a row whose week the plan no longer carries
   // was saved unchanged and then marked `confirmed`: a change recorded as applied that was
   // never applied anywhere. The row stays `pending`; every client keeps the card on a non-200.
-  if (!week) {
+  if (!answered.ok && answered.reason === 'week_not_found') {
     await recordOpsEvent('adjustment_week_not_found', { route: 'confirm-adjustment', week_n: weekN }, user.id)
     return NextResponse.json({ error: 'This change can no longer be applied', reason: 'week_not_found' }, { status: 409 })
   }
   // READINESS-WRONG-DAY-01 — only the days that changed, and never a malformed row.
-  const applied = applyAdjustmentDays(week, adjustment.sessions_before, sessionsAfter)
-  if (!applied.ok) return NextResponse.json({ error: 'This change can no longer be applied' }, { status: 409 })
+  if (!answered.ok) return NextResponse.json({ error: 'This change can no longer be applied' }, { status: 409 })
+  const updatedPlan = answered.plan
 
   // Resetting last_adjustment_check_found_change here too: previously this
   // route only flipped the plan_adjustments row, leaving the Me-screen flag

@@ -8,7 +8,8 @@ import { SESSION_OVERRIDE_COLUMNS } from '@/lib/plan/effectiveSessions'
 import { orderedWeekSessions } from '@/lib/plan/weekSessions'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { computeReadiness, type DailyHealthSample, type SleepStageMinutes } from '@/lib/coaching/readinessBaseline'
-import { checkAdjustmentTriggers, type AdjustmentCheckInput } from '@/lib/coaching/planAdjustment'
+import type { AdjustmentCheckInput } from '@/lib/coaching/planAdjustment'
+import { adapt, type AdaptOutcomes } from '@/lib/engine'
 import { coachingSessionType, isQualityType } from '@/lib/plan/sessionRole'
 import { READINESS, COACHING_RULE_ENGINE_VERSION } from '@/lib/coaching/constants'
 import type { Plan } from '@/types/plan'
@@ -188,9 +189,9 @@ export async function GET(req: NextRequest) {
     },
   }
 
-  let adjustment: ReturnType<typeof checkAdjustmentTriggers>
+  let adjustment: AdaptOutcomes['readiness_low']
   try {
-    adjustment = checkAdjustmentTriggers(input)
+    adjustment = adapt({ kind: 'readiness_low', input })
   } catch (e) {
     // The client swallows this route's failures (it is a boot-time enrichment), so a crash
     // here was invisible for four months. It now leaves a trace.

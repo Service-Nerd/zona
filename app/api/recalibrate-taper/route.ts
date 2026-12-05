@@ -23,7 +23,7 @@ import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { savePlanForUser, readPlanJson } from '@/lib/plan'
 import { getCurrentWeekN } from '@/lib/plan/weekResolution'
-import { computeTaperRecalibration } from '@/lib/plan/taperRecalibration'
+import { adapt } from '@/lib/engine'
 import type { Plan } from '@/types/plan'
 
 export async function POST(req: NextRequest) {
@@ -122,7 +122,8 @@ export async function POST(req: NextRequest) {
     weeklyActuals.set(row.week_n, (weeklyActuals.get(row.week_n) ?? 0) + row.actual_load_km)
   }
 
-  const result = computeTaperRecalibration({ weeklyActuals, plan, currentWeekN })
+  // ADR-027 B4b — the engine re-scales the taper (`adapt`, ARCH-ENG-012).
+  const result = adapt({ kind: 'taper_due', plan, weeklyActuals, currentWeekN })
 
   if (!result.applied) {
     return NextResponse.json({ skipped: true, reason: result.skipReason })

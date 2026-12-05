@@ -199,6 +199,10 @@ export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 // a published plan exactly as its producer did. ⚠️ Not `validatePlan`, which stays forbidden below: the old checker is
 // being retired, and publishing it would give a consumer a second answer to "is this plan right?".
 export { gateViolations } from './gate'
+
+// ── ADR-027 B4b (ARCH-ENG-012): the SECOND entry. `runEngine` creates a plan, `adapt` changes one. ──
+export { adapt } from './adapt'
+export type { AdaptEvent, AdaptOutcomes, AdaptKind, ProposalAnsweredOutcome } from './adapt'
 export type { ComposePlanWithFoundationResult } from '@/lib/plan/foundationCompose'
 
 // ── The v2 contracts (ADR-027 B1). Type-only: erased at compile time, so these drag nothing. ──

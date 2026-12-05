@@ -1,0 +1,95 @@
+/**
+ * ADR-027 B4b (ARCH-ENG-012) — `adapt(event)`: THE SECOND ENTRY. `runEngine` is how a plan is born; this
+ * is how one changes. A caller names what happened and gets back what the engine decided, and never edits
+ * plan JSON itself.
+ *
+ * ⚠️ BEHAVIOUR UNCHANGED, BY CONSTRUCTION. Each event calls the function its route already called, with the
+ * same arguments. The plan surgery that used to sit in the route (clone the plan, find the week by `week.n`,
+ * splice the days in, stamp `recalibrations_applied`) moved here unchanged. `adapt.test.ts` holds each event
+ * against a direct call of the function it wraps.
+ *
+ * ⚠️ IT DOES NOT SAVE AND IT DOES NOT REFUSE. Verification is the writer's: `savePlanForUser` runs the gate
+ * (`validateSavedPlan` → `gateViolations`) on every write. Refusing in production is ARCH-ENG-017, a
+ * behaviour change outside this brick.
+ *
+ * 🔑 THE EVENT NAMES FOLLOW ARCH-ENG-012 WHERE ONE FITS, AND TWO DO NOT. `readiness_low`, `benchmark_recorded`,
+ * `taper_due` and `race_result` are its words. `adjustment_check` is the adjust-plan pass, which reads run
+ * analyses, completions, RPE, skips and reorders TOGETHER: it is the composite of `run_analysed`,
+ * `fatigue_reported` and `session_skipped`, and splitting it is the trigger catalogue's work (ARCH-ENG-018).
+ * `proposal_answered` is a runner confirming or reverting a proposed change, which ARCH-ENG-012's list
+ * (runner DATA events) does not name. Both are recorded in ADR-027 § Build status.
+ *
+ * Pure: no I/O, no clock (ARCH-ENG-005, so `benchmark_recorded` carries `now`), no tier.
+ */
+import type { Plan, BenchmarkInput, RaceResult } from '@/types/plan'
+import { runAdjustmentEngine, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
+import { checkAdjustmentTriggers, type AdjustmentCheckInput, type ProposedAdjustment } from '@/lib/coaching/planAdjustment'
+import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
+import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
+import { computePostRaceReshape, type ReshapeOutput } from '@/lib/coaching/postRaceReshape'
+import { findWeekByN } from '@/lib/plan/weekResolution'
+import { applyRecalibration } from './planner/recalibration'
+
+export type AdaptEvent =
+  /** adjust-plan: the trigger stack, §69 magnitude and the prospective plan (ADJUST-ENGINE-ENTRY-01). */
+  | { kind: 'adjustment_check'; request: AdjustmentRequest }
+  /** pre-session-readiness: today's recovery signals → a proposal, or none. */
+  | { kind: 'readiness_low'; input: AdjustmentCheckInput }
+  /** confirm-/revert-adjustment: apply `to` over `from` on week `weekN`, only on the days that differ. */
+  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown }
+  /** recalibrate-zones: a time trial re-prices the weeks from `fromWeekN` (ADR-014). */
+  | { kind: 'benchmark_recorded'; plan: Plan; benchmark: BenchmarkInput; fromWeekN: number; recalibrationWeekN: number | null; now: Date }
+  /** recalibrate-taper: the taper re-scaled to the peak the runner actually ran. */
+  | { kind: 'taper_due'; plan: Plan; weeklyActuals: Map<number, number>; currentWeekN: number }
+  /** post-race-reshape: the weeks after a race reshaped by its result. */
+  | { kind: 'race_result'; plan: Plan; result: RaceResult; raceWeekN: number }
+
+export type ProposalAnsweredOutcome =
+  | { ok: true; plan: Plan }
+  /** `week_not_found`: the plan no longer carries `week.n === weekN` (ADJUST-WEEK-COORD-01).
+   *  `malformed`: `from` or `to` is not a seven-day array (READINESS-WRONG-DAY-01). */
+  | { ok: false; reason: 'week_not_found' | 'malformed' }
+
+export interface AdaptOutcomes {
+  adjustment_check: AdjustmentOutcome
+  readiness_low: ProposedAdjustment | null
+  proposal_answered: ProposalAnsweredOutcome
+  benchmark_recorded: Plan
+  taper_due: TaperRecalibrationResult
+  race_result: ReshapeOutput | null
+}
+
+export type AdaptKind = AdaptEvent['kind']
+
+export function adapt<E extends AdaptEvent>(event: E): AdaptOutcomes[E['kind']]
+export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
+  switch (event.kind) {
+    case 'adjustment_check':
+      return runAdjustmentEngine(event.request)
+    case 'readiness_low':
+      return checkAdjustmentTriggers(event.input)
+    case 'proposal_answered': {
+      // A deep copy: the caller's plan is the stored row, and an unapplied change must leave it untouched.
+      const plan = JSON.parse(JSON.stringify(event.plan)) as Plan
+      const week = findWeekByN(plan.weeks, event.weekN)
+      if (!week) return { ok: false, reason: 'week_not_found' }
+      const applied = applyAdjustmentDays(week, event.from, event.to)
+      return applied.ok ? { ok: true, plan } : { ok: false, reason: applied.reason }
+    }
+    case 'benchmark_recorded': {
+      const plan = applyRecalibration(event.plan, event.benchmark, event.fromWeekN, event.now)
+      // PV2-H — record the recalibration week so the "your time trial is in" prompt fires once
+      // (`nextRecalibrationDue` reads `meta.recalibrations_applied`).
+      if (event.recalibrationWeekN != null) {
+        const done = new Set(plan.meta.recalibrations_applied ?? [])
+        done.add(event.recalibrationWeekN)
+        plan.meta.recalibrations_applied = Array.from(done).sort((a, b) => a - b)
+      }
+      return plan
+    }
+    case 'taper_due':
+      return computeTaperRecalibration({ weeklyActuals: event.weeklyActuals, plan: event.plan, currentWeekN: event.currentWeekN })
+    case 'race_result':
+      return computePostRaceReshape(event.plan, event.result, event.raceWeekN)
+  }
+}

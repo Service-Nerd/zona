@@ -445,10 +445,10 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     expect(
       door!,
       'adjust-plan takes a new symbol from the engine\'s door. Three are the adjustment entry ' +
-      '(`ADJUST-ENGINE-ENTRY-01`); `getCurrentWeekN` is ADR-016 read-model API and scopes three ' +
+      '(`ADJUST-ENGINE-ENTRY-01`, reached through `adapt` since ADR027-B4B-ADAPT); `getCurrentWeekN` is ADR-016 read-model API and scopes three ' +
       'of this route\'s own queries. Anything else is engine surface entering the route through ' +
       'the door while the DEEP count stays at zero.',
-    ).toEqual(['acceptAiSummary', 'changesSessions', 'getCurrentWeekN', 'runAdjustmentEngine'])
+    ).toEqual(['acceptAiSummary', 'adapt', 'changesSessions', 'getCurrentWeekN'])
 
     // And never back through a file inside the engine.
     for (const bypass of ['@/lib/coaching/adjustmentEngine', '@/lib/plan/engine',
@@ -502,7 +502,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
         door!,
         `${route} takes a different set through the door. Each addition is engine surface ` +
         'entering the route while the DEEP count stays at zero.',
-      ).toEqual(['applyAdjustmentDays', 'findWeekByN'])
+      ).toEqual(['adapt'])   // ADR027-B4B-ADAPT: the week lookup and splice moved behind `proposal_answered`
 
       // The persistence barrel stays, and must: ADR-027 § B7 decision 4 keeps the writer in the app.
       expect(importsModule(src, '@/lib/plan'),
@@ -747,9 +747,9 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     const route = readFileSync('app/api/generate-plan/route.ts', 'utf8')
     expect(route).toMatch(/runEngine\(\{/)
 
-    // Same for the adaptive engine's door (ADJUST-ENGINE-ENTRY-01).
+    // Same for the adaptive engine's door (ADJUST-ENGINE-ENTRY-01), reached through `adapt` since ADR027-B4B-ADAPT.
     expect(typeof runAdjustmentEngine).toBe('function')
     const adjust = readFileSync('app/api/adjust-plan/route.ts', 'utf8')
-    expect(adjust).toMatch(/runAdjustmentEngine\(\{/)
+    expect(adjust).toMatch(/adapt\(\{ kind: 'adjustment_check', request: \{/)
   })
 })

@@ -1,6 +1,6 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { NextRequest, NextResponse } from 'next/server'
-import { applyAdjustmentDays, findWeekByN } from '@/lib/engine'
+import { adapt } from '@/lib/engine'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
   const weekN        = adjustment.week_n
   const sessionsBefore: any[] = adjustment.sessions_before
 
-  const updatedPlan = JSON.parse(JSON.stringify(plan)) as Plan
-  const week        = findWeekByN(updatedPlan.weeks, weekN)
+  // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
+  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_after, to: sessionsBefore })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK: RESOLVE THE ROW, NEVER SAVE THE PLAN.
   // With nothing on the else this used to SAVE the unchanged plan (an archive row and a write for
   // nothing) and mark the row `reverted`. Marking it is right and is kept: "reverted" claims the
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
   // ⚠️ Refusing both would strand a pending row for good: confirm 409, revert 409, and
   // adjust-plan re-serves the pending row before it runs the engine, so the runner could never
   // clear the card and no new adjustment could be made (code review, 2026-11-21).
-  if (!week) {
+  if (!answered.ok && answered.reason === 'week_not_found') {
     const nowIso = new Date().toISOString()
     // Code review rounds 2-3: the ROW decides whether a retry can succeed, so it is written first.
     // A failed row write → 500 with nothing else touched (the row stays pending, the retry works,
@@ -96,8 +96,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ plan, reason: 'week_not_found' })
   }
   // READINESS-WRONG-DAY-01 — only the days that changed, and never a malformed row.
-  const applied = applyAdjustmentDays(week, adjustment.sessions_after, sessionsBefore)
-  if (!applied.ok) return NextResponse.json({ error: 'This change can no longer be applied' }, { status: 409 })
+  if (!answered.ok) return NextResponse.json({ error: 'This change can no longer be applied' }, { status: 409 })
+  const updatedPlan = answered.plan
 
   // Resetting last_adjustment_check_found_change here too (see same comment
   // in confirm-adjustment): reverting is the resolution of a pending change,

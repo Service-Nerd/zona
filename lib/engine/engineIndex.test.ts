@@ -62,6 +62,10 @@ const API = [
   // THE GATE (ADR-027 B3 exit, `ADR027-B3-CUTOVER`, 2026-12-04): the verifier plus its held checks. Demanded by
   // `validateMarketingPlan`, which must judge a published plan as its producer does. `validatePlan` stays FORBIDDEN.
   'gateViolations',
+  // THE SECOND ENTRY (ADR-027 B4b, ARCH-ENG-012, `ADR027-B4B-ADAPT`, 2026-12-05): `runEngine` creates a plan,
+  // `adapt` changes one. Demanded by seven routes: adjust-plan, pre-session-readiness, confirm- and
+  // revert-adjustment, recalibrate-zones, recalibrate-taper and post-race-reshape.
+  'adapt',
 ].sort()
 
 /**

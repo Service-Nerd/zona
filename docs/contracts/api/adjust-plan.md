@@ -518,3 +518,9 @@ the row is still the one the route read.
 state the Design Board owns, and `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make that
 decision. **So this route's contract is unchanged; what is new is that a lost update now leaves a
 trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.
+
+## Engine entry: `adapt` (ADR-027 B4b, `ADR027-B4B-ADAPT`, 2026-12-05)
+
+The route computes its change with `adapt({ kind: 'adjustment_check', … })` from `@/lib/engine` (ARCH-ENG-012). Previously it called `runAdjustmentEngine(request)` directly.
+**Behaviour unchanged**: `adapt` calls the same function with the same arguments, and `lib/engine/adapt.test.ts` holds
+each event against a direct call. Request, response, status codes and the save path are as above.

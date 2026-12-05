@@ -42,7 +42,8 @@ describe('§74 — the write is unconditional', () => {
   it('saves the result BEFORE the reshape is even computed', () => {
     // The ordering IS the principle. A save after `computePostRaceReshape`
     // reintroduces the final-week case where the result is silently discarded.
-    expect(at('await savePlanForUser(')).toBeLessThan(at('computePostRaceReshape(plan'))
+    // ADR027-B4B-ADAPT: the reshape is computed through `adapt` now; the ordering is unchanged.
+    expect(at('await savePlanForUser(')).toBeLessThan(at("adapt({ kind: 'race_result'"))
   })
 
   it('nothing returns between fetching the plan and saving the result', () => {

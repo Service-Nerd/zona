@@ -115,3 +115,9 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+## Engine entry: `adapt` (ADR-027 B4b, `ADR027-B4B-ADAPT`, 2026-12-05)
+
+The route computes its change with `adapt({ kind: 'readiness_low', … })` from `@/lib/engine` (ARCH-ENG-012). Previously it called `checkAdjustmentTriggers(input)` directly.
+**Behaviour unchanged**: `adapt` calls the same function with the same arguments, and `lib/engine/adapt.test.ts` holds
+each event against a direct call. Request, response, status codes and the save path are as above.

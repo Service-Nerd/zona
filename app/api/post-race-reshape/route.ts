@@ -16,7 +16,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
-import { computePostRaceReshape } from '@/lib/coaching/postRaceReshape'
+import { adapt } from '@/lib/engine'
 import {
   buildPostRaceReshapePrompt,
   type PostRaceReshapeAIOutput,
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
       : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })
 
   // ── 3. Run rule engine (skipped when the user opted to keep their plan) ────────
-  const reshapeOutput = offerReshape ? computePostRaceReshape(plan, raceResult, raceWeekN) : null
+  const reshapeOutput = offerReshape ? adapt({ kind: 'race_result', plan, result: raceResult, raceWeekN }) : null
 
   if (!reshapeOutput) {
     // No weeks to reshape (final-week race / taper-protected), or the user chose
