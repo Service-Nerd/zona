@@ -121,6 +121,24 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
       'measured 0 of 287 corrected notes on the golden corpus, so the case is latent, not absent.',
   },
   {
+    file: 'lib/engine/explain/planNoteTruth.ts',
+    snippet: 'Week 1 starts at ${ret[1]} km rather than the ${ret[2]} km you are running now, ',
+    reason:
+      'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-BOARD-01, 2026-12-05). ' +
+      '`returning_runner_note` renders only through `planRationaleNotes`, which runs `convertDistanceString(text, units)` ' +
+      '(the entry for buildPlan\'s fresh-return sentence above). Measured: a miles reader gets "Week 1 starts at 3 mi ' +
+      'rather than the 9 mi you are running now, because your longest recent run is 1 mi". The weld is the converter INPUT.',
+  },
+  {
+    file: 'lib/engine/explain/planNoteTruth.ts',
+    snippet: 'because your longest recent run is ${lrRecent} km and the other runs stay shorter than the long run.',
+    reason:
+      'CONVERTED AT RENDER, DEMONSTRATED IN BOTH SYSTEMS (B5-NOTE-TRUTH-BOARD-01, 2026-12-05). ' +
+      '`returning_runner_note` renders only through `planRationaleNotes`, which runs `convertDistanceString(text, units)` ' +
+      '(the entry for buildPlan\'s fresh-return sentence above). Measured: a miles reader gets "Week 1 starts at 3 mi ' +
+      'rather than the 9 mi you are running now, because your longest recent run is 1 mi". The weld is the converter INPUT.',
+  },
+  {
     file: 'components/training/PlanChart.tsx',
     snippet: '${w.long_run_hrs}hr',
     reason:

@@ -3817,6 +3817,35 @@ Implemented in `generateRulePlan()` (`lib/plan/ruleEngine.ts`) where `startKm` i
 
 **Config.** `GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS = 10`. Implemented as `Week.tune_up_callout?: string` set on the latest non-deload build week. UI consumers render this as an opt-in suggestion alongside the week's existing content; the engine never treats it as a session.
 
+### Amendment 2 — never within a week of a time trial (Coaching Board 2026-12-05, TUNE-UP-BESIDE-TT-01)
+
+**Principle.** The tune-up callout goes on the latest non-deload build week that is at least
+`TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL` (2) weeks from every §78 time trial actually placed. Where every build week is a
+deload or sits beside a trial, no callout is offered: the trial is the fitness check already.
+
+**Why.** §78 says the two "coexist and serve different jobs", and they do, but not in adjacent weeks. §32 picks the
+week before peak and §78 puts the trial on a deload, so on a 3-week cadence the two land side by side. 📐 Golden
+corpus: **46 of 663 plans**, 45 of them the tune-up the week BEFORE the trial. 🩹 Willy: a parkrun on Saturday and a
+maximal 5K on Tuesday is two maximal efforts in four days, prescribed by nobody, in the week whose whole job is
+recovery. 🏃 Hutchinson: two measurements of the same quantity a few days apart; the second one is noise, and the
+callout's own words ("use the result as a fitness check") promise a reading the trial is about to take properly.
+🎯 McMillan: the callout's other job, defusing "should I race this weekend?", survives one week earlier.
+📊 Seiler and ⚕️ Sims: no objection from these seats.
+
+**Measured cost, declared.** Long plans offering a tune-up: **606 → 593** of 617 on the golden corpus (13 lose it,
+every build week beside a trial); 33 have it moved a week or more earlier. ⚠️ **No runner reads the field today**
+(`TUNE-UP-CALLOUT-INERT-01`: stamped, 0 readers), so this is fixed ahead of the surface, not after a runner saw it.
+
+**Relation to Amendment 1** (2026-11-20, ruled, NOT BUILT: no tune-up on a ramp-flagged week). The two compose: an
+eligible week is non-deload, build-phase, clear of every trial, and (once Amendment 1 builds) clear of ramp violations.
+Amendment 1's numbering was taken first, in `docs/decisions/coaching-2026-11-20-tune-up-callout-inert-01-followup.md`,
+which is why this one is the second.
+
+**Config.** `GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL = 2`. Stamped after the week loop, reading the trials
+placed (`recalibrationWeeks`), never the intent. **Enforced by** `INV-PLAN-TUNE-UP-CALLOUT` (amended: a placement arm,
+and the presence arm excuses a plan with no eligible week), reading trials as the session §78 types `hard`;
+`lib/plan/tuneUpApartFromTimeTrial.test.ts`.
+
 ---
 
 ## 33. Coach notes by session intent

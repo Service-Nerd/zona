@@ -1,0 +1,28 @@
+// FREE — infrastructure. B5-NOTE-TRUTH-01 (NT-ZONE-LABEL-NO-ZONES), 2026-12-05.
+//
+// §14 Amendment (MAXHR-AGE-ABSENT-01): with no age and no max HR, nothing is derivable, so a plan carries
+// no zone and no target, and the note tells the runner to run by feel. That ruling removed the `zone`
+// FIELD where the easy builders set it, and left the LABEL: every easy and long run still read
+// "— Zone 2" beside a note saying "No heart-rate zones in this plan". 📐 Golden corpus: 1 plan, 62 labels.
+// §47's step-back rewrite also re-set `zone: 'Zone 2'` unconditionally.
+//
+// Scoped to the no-derivable-max plan on purpose: race plans with a max legitimately carry some sessions
+// with no `hr_target` (`ZONE-LABEL-RACE-SCOPE-01`, open), and nothing here rules on those.
+// ⚠️ AND TO ZONE 2 ONLY. The ruling was about the EASY band's pair. An effort-governed session (§40b Am. 4)
+// carries its row's zone with no HR range BY DESIGN; a first cut stripped every zone without a target and
+// `INV-PLAN-EFFORT-GOVERNED-NO-INVENTED-BAND` threw on the hill reps.
+// ⚠️ Foundation weeks are composed later by `composePlanWithFoundation` and are not reached by this pass.
+import type { Plan } from '@/types/plan'
+
+const ZONE_SUFFIX = / — Zone 2$/
+
+export function stripZonesWithoutAMax(plan: Plan): void {
+  if ((plan.meta as unknown as Record<string, unknown>).hr_derived_max != null) return
+  for (const w of plan.weeks) {
+    for (const s of Object.values(w.sessions)) {
+      if (!s || s.hr_target) continue
+      if (s.zone === 'Zone 2') delete s.zone
+      if (s.label && ZONE_SUFFIX.test(s.label)) s.label = s.label.replace(ZONE_SUFFIX, '')
+    }
+  }
+}

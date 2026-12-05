@@ -13,10 +13,11 @@
 // fix restoring intent and needs no board.
 
 /** Predicate id → plans on the golden corpus where it fires. An id absent here must fire 0 times. */
-export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
-  'NT-TUNE-UP-BESIDE-TT': 46,
-  'NT-TAPER-UNDECLARED': 16,
-  'NT-WALK-BREAKS-ABOVE-BAR': 14,
-  'NT-RETURNING-WRONG-CAUSE': 2,
-  'NT-ZONE-LABEL-NO-ZONES': 1,
-}
+// 2026-12-05 (B5-NOTE-TRUTH-BOARD-01): TUNE-UP-BESIDE-TT 46 → 0 (§32 Am. 2, the callout moves off a trial's
+// neighbour or goes); ZONE-LABEL-NO-ZONES 1 → 0 (§14 Am., no max means no zone in the label either);
+// WALK-BREAKS-ABOVE-BAR 14 → retired (§80 sanctions walk breaks on every finish-goal plan, the only plans with the note).
+// 2026-12-05 (B5-NOTE-TRUTH-BOARD-01, founder wording): TAPER-UNDECLARED 16 → 0 (a taper held at the peak says so
+// instead of "Volume drops"; the predicate now reads session notes, where the taper's own note lives) and
+// RETURNING-WRONG-CAUSE 2 → 0 (week 1 held by the longest recent run says that, not "coming back from a break").
+// 📐 EMPTY: 663 of 663 golden plans carry no false note.
+export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {}

@@ -1067,11 +1067,19 @@ const BATCH_10: Partial<Record<RuleId, Predicate>> = {
       .map(w => ({ rule_id: 'INV-PLAN-TAPER-LR-NOT-ABOVE-PEAK', week: w.n, day: null, detail: 'taper long run above the peak' }))
   },
 
-  // §32: a long enough plan points at a tune-up race somewhere.
+  // §32: a long enough plan points at a tune-up race somewhere, and §32 Am. 2: never within a week of a time
+  // trial. Where every build week is a deload or beside a trial, the amendment says none, so absence is right.
   'INV-PLAN-TUNE-UP-CALLOUT': plan => {
     const main = plan.weeks.filter(w => w.n >= 1)
-    return main.length >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS && !main.some(w => !!w.tune_up_callout)
-      ? [{ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: PLAN, day: null, detail: 'no tune-up callout' }] : []
+    const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
+    const tt = main.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => s?.type === 'hard')).map(w => w.n)
+    const beside = (n: number) => tt.some(t => Math.abs(t - n) < gap)
+    const out: Raw[] = main.filter(w => !!w.tune_up_callout && beside(w.n))
+      .map(w => ({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: w.n, day: null, detail: 'tune-up beside a time trial' }))
+    const eligible = main.some(w => w.phase === 'build' && w.type !== 'deload' && w.badge !== 'deload' && !beside(w.n))
+    if (main.length >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS && eligible && !main.some(w => !!w.tune_up_callout))
+      out.push({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: PLAN, day: null, detail: 'no tune-up callout' })
+    return out
   },
 }
 Object.assign(PREDICATES, BATCH_10)

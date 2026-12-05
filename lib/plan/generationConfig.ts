@@ -2085,6 +2085,9 @@ export const GENERATION_CONFIG = {
   // coach note appears as plan.weeks[i].tune_up_callout, not a separate
   // session. Users can ignore it without breaking the plan.
   TUNE_UP_MIN_PLAN_WEEKS: 10,
+  // §32 Amendment 2 (TUNE-UP-BESIDE-TT-01): the tune-up week and a placed §78 time trial are at least this many
+  // weeks apart. 2 = never the week before or after a trial week. The trial is the fitness check already.
+  TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL: 2,
 
   // ── Race-week shakeout (CoachingPrinciples §30, §39) ──────────────────────
   // Race week has no quality session — shakeouts only. Hard cap on duration

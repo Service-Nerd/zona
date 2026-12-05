@@ -1571,7 +1571,10 @@ describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', 
       // reason that was distinguishable is that this arm reports the three numbers separately.
       // TAPER-DELIVERED-DEPTH did NOT move, which is what a population change looks like when the
       // new mutation only touches one rule's subject.
-      ['INV-PLAN-DELIVERED-RAMP', 756],
+      // ⚠️ 756 → 762 ON 2026-12-05, SAME CAUSE AGAIN: §32 Am. 2 added two tune-up mutations to the liveness
+      // battery, and every mutated copy of a plan already carrying a ramp warning counts. MEASURED, not assumed:
+      // with those two removed the count is 756, and diffs/gained/lost stay empty either way.
+      ['INV-PLAN-DELIVERED-RAMP', 762],
       ['INV-PLAN-TAPER-DELIVERED-DEPTH', 186],
     ] as const) {
       const c = compare(rule)

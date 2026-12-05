@@ -54,6 +54,7 @@ import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
+import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
 import { applyInjuryAdjustments, blockedDays, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
@@ -628,23 +629,6 @@ export function buildPlan(
     && w1Km > 0
     && peakMaxKm < w1Km * GENERATION_CONFIG.PEAK_OVER_BASE_RATIO
 
-  // CoachingPrinciples §32 — tune-up race callout. Place on the latest
-  // non-deload build week (the one right before peak begins) for plans of
-  // sufficient length. Optional callout — the runner can use a parkrun
-  // result as a benchmark or skip it entirely.
-  let tuneUpWeekN: number | null = null
-  if (totalWeeks >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS) {
-    const buildPhase = phases.find(p => p.name === 'build')
-    if (buildPhase) {
-      for (let wn = buildPhase.end_week; wn >= buildPhase.start_week; wn--) {
-        // Was a BARE modulo with no phase test. Equivalent only because this
-        // loop scans build weeks exclusively — an equivalence nothing stated.
-        const wnIsDeload = deloadWeeks.has(wn)
-        if (!wnIsDeload) { tuneUpWeekN = wn; break }
-      }
-    }
-  }
-
   // §1/Q2 — plan-level flag so the controlled-threshold cue lands on the FIRST
   // genuine threshold session across the whole plan (weeks build in order below).
   const cueCtx = { thresholdCuePlaced: false }
@@ -883,10 +867,26 @@ export function buildPlan(
       // producer of race-day pacing.** Do not re-stamp a week-level note: on a goal-pace-withheld
       // plan it would breach §80 Am. 2 where `quotesGoalPace` cannot see it, because that detector
       // reads `coach_notes`. Reasoning and figures: `lib/plan/raceNotesRetired.test.ts`.
-      ...(weekN === tuneUpWeekN ? {
-        tune_up_callout: 'Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a race effort.',
-      } : {}),
     })
+  }
+
+  // CoachingPrinciples §32 — tune-up race callout, on the latest non-deload build week of a long enough plan.
+  // §32 Amendment 2 (Coaching Board 2026-12-05, TUNE-UP-BESIDE-TT-01): never within a week of a PLACED §78 time
+  // trial. The trial is already the fitness check, and two maximal efforts a few days apart is load nobody
+  // prescribed. Stamped after the loop because the trial in week N+1 does not exist when week N is pushed; it
+  // reads the trials actually placed (`recalibrationWeeks`), never the intent. No eligible week, no callout.
+  if (totalWeeks >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS) {
+    const buildPhase = phases.find(p => p.name === 'build')
+    const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
+    if (buildPhase) {
+      for (let wn = buildPhase.end_week; wn >= buildPhase.start_week; wn--) {
+        if (deloadWeeks.has(wn)) continue
+        if (recalibrationWeeks.some(tt => Math.abs(tt - wn) < gap)) continue
+        const w = weeks.find(x => x.n === wn)
+        if (w) w.tune_up_callout = 'Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a race effort.'
+        break
+      }
+    }
   }
 
   // CoachingPrinciples §47 — alternate peak long runs (step-back vs peak-level).
@@ -3854,6 +3854,8 @@ export function buildPlan(
   // OVERRUN-NOTE-ALL-01 — §81's "the plan says when they don't fit", from the FINAL minutes. After every resizing
   // pass (the adequacy block above runs after the "last" weekday-cap pass) and before the constitution is checked.
   reconcileWeekdayOverrunNotes(plan.weeks, input)
+  // §14 Am. (MAXHR-AGE-ABSENT-01): no derivable max, no zone, and no zone in the label either.
+  stripZonesWithoutAMax(plan)
   // B5-NOTE-TRUTH-01 — last, so every note is judged against the weeks the runner will hold.
   reconcilePlanNotes(plan, input)
 

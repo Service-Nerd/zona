@@ -180,7 +180,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'long_run_shortfall_note', incidence_pct: 25.5,
-    truth: ['NT-WALK-BREAKS-ABOVE-BAR'],
+    truth: ['NT-LR-SHORTFALL-FIGURE-WRONG'],
     checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/longRunFit.ts',
     reason: '§114 bounded the long run. `fitLongRunToWeek` is the single owner of that bound and '
@@ -188,7 +188,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'returning_runner_note', incidence_pct: 20.5,
-    truth: ['NT-RETURNING-WRONG-CAUSE'],
+    truth: ['NT-RETURNING-WRONG-CAUSE', 'NT-RETURNING-LR-CAUSE-WRONG'],
     checked_by: ['invariant', 'verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '§2\'s returning-runner allowance. `composeWeekVolumes` takes `returning_runner` as a '

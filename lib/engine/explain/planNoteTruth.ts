@@ -70,6 +70,12 @@ const RETURN_QUALITY = "So the plan keeps the mileage cautious while it rebuilds
 const HOLDS_BAND = 0.95
 const BUILDS_RATIO = 1.25
 const LOPSIDED_DECLARED = /most of the week|long run dominates weekly volume|more than half of some weeks/
+// V7's closers (`coachNotes.ts`) and the founder's replacements for a taper that holds.
+const TAPER_DROPS = ' Volume drops. Trust the work.'
+const TAPER_DROPS_QUALITY = ' Intensity stays, volume drops.'
+const TAPER_HOLDS = ' Volume holds close to your biggest week until race week, then drops.'
+const TAPER_HOLDS_QUALITY = ' Intensity stays. Volume holds close to your biggest week until race week, then drops.'
+const RETURNING_BREAK = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because you are coming back from a break\. It climbs from there\.$/
 
 export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const m = plan.meta as unknown as Record<string, string | undefined>
@@ -171,6 +177,39 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
       delete m.peak_shortfall_note
     }
   }
+  // ── NT-TAPER-UNDECLARED (founder wording 2026-12-05): "Volume drops" on a taper that never drops. ──
+  // Measured: on 12 golden plans every taper week is within HOLDS_BAND of the peak, because the short runs sit at
+  // their floor and the long run holds (the prescription question is filed for the Coaching Board,
+  // TAPER-HELD-AT-PEAK-01). Only the false closer moves, and only where race week then does drop.
+  const tapers = training(plan).filter(w => w.phase === 'taper')
+  const raceWk = plan.weeks.find(w => w.type === 'race')
+  const pk = peakKm(plan)
+  if (hasPeak && tapers.length && tapers.every(w => (w.weekly_km ?? 0) >= HOLDS_BAND * pk)
+    && raceWk && (raceWk.weekly_km ?? 0) < HOLDS_BAND * pk) {
+    for (const w of plan.weeks) for (const sn of Object.values(w.sessions ?? {})) {
+      if (!sn?.coach_notes) continue
+      sn.coach_notes = sn.coach_notes.map(n => n && /^\w+ week taper\./.test(n)
+        ? n.replace(TAPER_DROPS_QUALITY, TAPER_HOLDS_QUALITY).replace(TAPER_DROPS, TAPER_HOLDS)
+        : n) as typeof sn.coach_notes
+    }
+  }
+
+  // ── NT-RETURNING-WRONG-CAUSE (founder wording 2026-12-05): "coming back from a break" where week 1 sits well
+  // under where the break alone would put it, and what holds it there is the runner's longest recent run. ──
+  const r = m.returning_runner_note
+  const ret = r && RETURNING_BREAK.exec(r)
+  const wk1 = training(plan).find(w => w.n === 1)
+  const lrRecent = input.longest_recent_run_km
+  if (ret && wk1 && lrRecent > 0
+    && week1Km(plan) < GENERATION_CONFIG.FRESH_RETURN_START_FRACTION * current * HOLDS_BAND) {
+    const rs = runs(wk1), lr = rs.find(s => isLongRun(s))
+    const lrBound = lr && km(lr) <= lrRecent + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    if (lr && lrBound && rs.every(s => s === lr || km(s) < km(lr))) {
+      m.returning_runner_note = `Week 1 starts at ${ret[1]} km rather than the ${ret[2]} km you are running now, `
+        + `because your longest recent run is ${lrRecent} km and the other runs stay shorter than the long run. It climbs from there.`
+    }
+  }
 }
+
 
 const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

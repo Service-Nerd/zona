@@ -18,7 +18,7 @@ import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
-  isDeloadWeek, loadingWeeks, longRunKm, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
+  isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaFlag, metaNote, metaNotes, peakLongRunKm, peakWeekKm, qualityCount,
   runsOf, sessionNotes, timeTrials, trainingWeeks, km,
 } from '../metrics'
 import type { Plan } from '@/types/plan'
@@ -164,12 +164,28 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       ? 'after week 1' : null,
   },
   {
-    id: 'NT-WALK-BREAKS-ABOVE-BAR', section: '§117 Am. 3', cls: 'NOTE-TRUTH', source: 'read: marathon',
-    description: 'The long-run shortfall note advises walk breaks on a plan not prescribed to walk whose long run reaches the 55% bar',
-    test: (p, i) => /walk breaks/.test(metaNote(p, 'long_run_shortfall_note')) && !metaFlag(p, 'run_walk_prescribed')
-      && peakLongRunKm(p) >= i.race_distance_km * 0.55 - G.DISTANCE_ROUNDING_PRECISION_KM
-      ? `peak long run ${peakLongRunKm(p)}` : null,
+    id: 'NT-LR-SHORTFALL-FIGURE-WRONG', section: '§80, §80 Am. 1', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-BOARD-01',
+    description: 'The long-run shortfall note states a peak-weeks long run that is not the plan\'s, or one that is not short of the figure it names',
+    test: p => {
+      const note = metaNote(p, 'long_run_shortfall_note')
+      const m = /tops out at (?:(\d+)h(?: (\d+))?|(\d+) min)\..*?nearer (?:(\d+)h(?: (\d+))?|(\d+) min)/.exec(note)
+      if (!note) return null
+      if (!m) return 'note does not state its figures'
+      const stated = m[3] ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] ?? 0)
+      const wanted = m[6] ? Number(m[6]) : Number(m[4]) * 60 + Number(m[5] ?? 0)
+      // Read here, not shared with the producer: the peak phase's longest long run, deloads out.
+      const mins = p.weeks.filter(w => w.phase === 'peak' && !isDeloadWeek(w))
+        .map(w => longRunOf(w)).filter(Boolean).map(s => s!.duration_mins ?? 0)
+      const actual = Math.max(0, ...mins)
+      if (Math.abs(actual - stated) > 1) return `note ${stated} min, plan ${Math.round(actual)} min`
+      return stated >= wanted ? `stated ${stated} min is not short of ${wanted} min` : null
+    },
   },
+  // NT-WALK-BREAKS-ABOVE-BAR is RETIRED by ruling (Coaching Board 2026-12-05, WALK-BREAKS-FINISH-GOAL-01). The
+  // long-run shortfall note is produced for finish-goal plans only, and §80 sanctions walk breaks on every one of
+  // them ("run-walk is expected"; its honest failure case IS "take walk breaks early rather than late"). Narrowed
+  // to the cases §80 does not cover, the population is zero by construction, so it was deleted rather than kept
+  // as a check that cannot fire.
   {
     id: 'NT-DIFFICULTY-WEEKS-WRONG', section: '§44', cls: 'NOTE-TRUTH', source: 'read: HM (prep-weeks off by one), marathon',
     description: 'The difficulty note states a number of weeks that is not the plan\'s',
@@ -215,11 +231,33 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-TAPER-UNDECLARED', section: '§6, §34', cls: 'NOTE-TRUTH', source: 'read: 5K/10K (888)',
-    description: 'The first taper week is at 95%+ of the peak week and no note mentions the taper',
+    description: 'A taper that holds at the peak and a note saying volume drops; one that says it holds when it does not; or a held first taper week no note mentions',
     test: p => {
-      const tw = trainingWeeks(p).find(w => w.phase === 'taper')
-      return tw && (tw.weekly_km ?? 0) >= 0.95 * peakWeekKm(p) && peakWeekKm(p) > 0 && !/taper/i.test(metaNotes(p))
-        ? `taper W${tw.n} ${tw.weekly_km} vs peak ${peakWeekKm(p)}` : null
+      // Reads session notes as well as meta since 2026-12-05: the taper's own note is V7's, on a session, and a
+      // meta-only read called 4 plans undeclared whose session note told the truth.
+      const notes = metaNotes(p) + ' ' + sessionNotes(p)
+      const pk = peakWeekKm(p)
+      const tws = trainingWeeks(p).filter(w => w.phase === 'taper')
+      if (!tws.length || !(pk > 0)) return null
+      const held = tws.every(w => (w.weekly_km ?? 0) >= 0.95 * pk)
+      if (held && /[Vv]olume drops/.test(notes)) return `taper held at ${tws.map(w => w.weekly_km).join('/')} vs peak ${pk}, note says volume drops`
+      if (!held && /Volume holds close to your biggest week/.test(notes)) return 'note says the taper holds; it drops'
+      const tw = tws[0]
+      return (tw.weekly_km ?? 0) >= 0.95 * pk && !/taper/i.test(notes) ? `taper W${tw.n} ${tw.weekly_km} vs peak ${pk}` : null
+    },
+  },
+  {
+    id: 'NT-RETURNING-LR-CAUSE-WRONG', section: '§29, §9', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-BOARD-01',
+    description: 'The returning note blames the longest recent run, and the figures or the shape it states are not the plan\'s',
+    test: (p, i) => {
+      const m = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because your longest recent run is (\S+) km and the other runs stay shorter than the long run/.exec(metaNote(p, 'returning_runner_note'))
+      if (!m) return null
+      const w1 = p.weeks.find(w => w.n === 1)
+      if (!w1) return 'no week 1'
+      if (Number(m[1]) !== Math.round(w1.weekly_km ?? 0)) return `week 1 ${w1.weekly_km}, note ${m[1]}`
+      if (Number(m[2]) !== i.current_weekly_km || Number(m[3]) !== i.longest_recent_run_km) return 'figures not the runner\'s'
+      const lr = longRunOf(w1)
+      return !lr || runsOf(w1).some(r => r.s !== lr && km(r.s) >= km(lr)) ? 'a week-1 run is not shorter than the long run' : null
     },
   },
   {

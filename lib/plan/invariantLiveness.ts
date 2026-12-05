@@ -589,6 +589,15 @@ export const MUTATIONS: Mutation[] = [
   { name: 'truncate to 2 weeks',       apply: p => { p.weeks = p.weeks.slice(0, 2) } },
   { name: 'duplicate week 1 x20',      apply: p => { p.weeks = Array.from({ length: 20 }, () => JSON.parse(JSON.stringify(p.weeks[0]))) } },
   { name: 'drop the race week',        apply: p => { p.weeks = p.weeks.filter(w => w.type !== 'race') } },
+  // §32 / §32 Am. 2 (2026-12-05): 'duplicate week 1 x20' used to wake INV-PLAN-TUNE-UP-CALLOUT, and stopped when the
+  // presence arm learned to excuse a plan with no eligible build week (week 1 x20 is all base). So the two arms are
+  // woken directly: drop the callout, and move it beside a placed trial.
+  { name: 'drop the tune-up callout',  apply: p => p.weeks.forEach(w => { delete (w as unknown as Poke).tune_up_callout }) },
+  { name: 'tune-up beside a time trial', apply: p => {
+    const tt = p.weeks.find(w => w.type !== 'race' && Object.values(w.sessions ?? {}).some(s => s?.type === 'hard'))
+    const before = tt && p.weeks.find(w => w.n === tt.n - 1)
+    if (before) (before as unknown as Poke).tune_up_callout = 'Optional: drop a parkrun PB.'
+  } },
   // §47 / INV-PLAN-PEAK-LR-ALTERNATION — added 2026-09-13 with
   // PEAK-LR-STEPBACK-MINUTES-01, and the reason is worth recording because it is
   // the harness working exactly as intended.

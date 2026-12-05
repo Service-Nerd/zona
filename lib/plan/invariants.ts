@@ -9701,21 +9701,41 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
     }
   }
 
-  // INV-PLAN-TUNE-UP-CALLOUT (§32) — a plan of TUNE_UP_MIN_PLAN_WEEKS or longer
-  // surfaces the optional tune-up race callout.
+  // INV-PLAN-TUNE-UP-CALLOUT (§32, §32 Am. 2) — a plan of TUNE_UP_MIN_PLAN_WEEKS or longer
+  // surfaces the optional tune-up race callout, and never within a week of a §78 time trial.
   //
   // `warn`, deliberately: the callout is OPTIONAL for the runner, and a plan
   // whose qualifying week is displaced (a deload, a race-week collision) is not
   // a broken plan. But a long plan that never offers one at all is a silently
   // dropped feature, which is what this catches.
+  //
+  // §32 Am. 2 (2026-12-05): the placement arm, and the presence arm now excuses a plan where every build
+  // week is a deload or sits beside a trial, because there the amendment says no callout. The trial is
+  // read as the session §78 types `hard`, not from `meta.recalibration_weeks`, so this does not share the
+  // producer's list.
   {
     const mainWeeks = plan.weeks.filter(w => w.n >= 1)
+    const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
+    const ttWeeks = mainWeeks.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => s?.type === 'hard')).map(w => w.n)
+    const besideTT = (n: number) => ttWeeks.some(t => Math.abs(t - n) < gap)
+    for (const w of mainWeeks.filter(x => !!x.tune_up_callout && besideTT(x.n))) {
+      violations.push({
+        code: 'INV-PLAN-TUNE-UP-CALLOUT',
+        principle_ref: 'CoachingPrinciples §32 Am. 2',
+        severity: 'warn',
+        week: w.n,
+        message: `Week ${w.n} offers a tune-up race within ${gap - 1} week of a time trial (weeks ${ttWeeks.join(', ')}). The trial is already the fitness check.`,
+        actual: `tune-up in week ${w.n}, trials in ${ttWeeks.join(', ')}`,
+        expected: `at least ${gap} weeks between a tune-up and a time trial`,
+      })
+    }
     if (mainWeeks.length >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS) {
       // Reads the WEEK field the generator actually stamps
-      // (`ruleEngine.ts` → `tune_up_callout`), not a coach note and not meta.
+      // (`buildPlan.ts` → `tune_up_callout`), not a coach note and not meta.
       // Checking the wrong field is how a rule reads as enforced and is not.
       const hasCallout = mainWeeks.some(w => !!w.tune_up_callout)
-      if (!hasCallout) {
+      const eligible = mainWeeks.some(w => w.phase === 'build' && w.type !== 'deload' && w.badge !== 'deload' && !besideTT(w.n))
+      if (!hasCallout && eligible) {
         violations.push({
           code: 'INV-PLAN-TUNE-UP-CALLOUT',
           principle_ref: 'CoachingPrinciples §32',
@@ -9723,7 +9743,7 @@ export function validatePlan(plan: Plan, rawInput: GeneratorInput): Violation[] 
           week: 0,
           message: `Plan is ${mainWeeks.length} weeks (§32 threshold ${GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS}) but offers no tune-up race callout anywhere.`,
           actual: 'no callout',
-          expected: 'a tune-up callout on the latest non-deload build week',
+          expected: 'a tune-up callout on the latest non-deload build week not beside a time trial',
         })
       }
     }

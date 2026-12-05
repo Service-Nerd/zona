@@ -12,7 +12,7 @@
     "max_hr": 178,
     "zone2_ceiling": 146,
     "version": "2.0",
-    "last_updated": "2026-11-17",
+    "last_updated": "2026-12-05",
     "notes": "Standard plan — 21.1km, 14 weeks",
     "primary_metric": "distance",
     "fitness_level": "beginner",
@@ -33,7 +33,7 @@
     "days_available": 3,
     "hard_session_relationship": "love",
     "terrain": "mixed",
-    "generated_at": "2026-11-17T12:45:51.423Z",
+    "generated_at": "2026-12-05T19:23:02.567Z",
     "generator_version": "2.0",
     "generator_input": {
       "age": 43,
@@ -471,7 +471,8 @@
         }
       },
       "long_run_hrs": 2.2,
-      "weekly_km": 35
+      "weekly_km": 35,
+      "tune_up_callout": "Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a race effort."
     },
     {
       "n": 7,
@@ -722,8 +723,7 @@
         }
       },
       "long_run_hrs": 2.2,
-      "weekly_km": 36,
-      "tune_up_callout": "Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a race effort."
+      "weekly_km": 36
     },
     {
       "n": 10,

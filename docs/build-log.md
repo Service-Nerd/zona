@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-05 — `B5-NOTE-TRUTH-BOARD-01`: the debt map is empty, and one check was wrong rather than the plans
+
+**Dev.** Five classes, five different answers. The tune-up callout was stamped inside the week loop before the time trials were placed, so it could not see them; moving it after the loop was the whole fix, plus a placement arm the invariant never had. The zone label was a leftover of an earlier fix that removed the field and kept the words.
+
+**Product.** The walk-break check was the wrong one. It called a finish-goal plan's walk-break note false, and §80 says walk breaks are exactly right for those runners. Narrowing the check would have left it judging nothing, so it went, and a check on the note's actual figures replaced it.
+
+**The honest bit.** I told the founder twelve tapers held near the peak. It was eleven: the other five already said so on a session note, and the old check only read the plan-level notes. The taper itself, on those eleven, is a coaching question the board has not answered yet (`TAPER-HELD-AT-PEAK-01`). Making the sentence true is not the same as making the taper right.
+
 ## 2026-12-05 — `B5-NOTE-TRUTH-WORDING-01`: the founder wrote fourteen sentences and 39 more plans tell the truth
 
 **Dev.** Most plan notes are written mid-build from the decision that made them, and two later passes still move sessions. So the corrections run once, last, against the weeks the runner will actually hold, and only swap a sentence where the stored one is false. The gate judges the result with its own predicates, which share none of the fix's helpers. Each new sentence makes a claim of its own ("peaks at 44km, below the 55km you run now"), so each got a predicate too, and each was made to go red.

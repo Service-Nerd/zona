@@ -1,4 +1,4 @@
-// B5-NOTE-TRUTH-WORDING-01 (code review) — the corrections no corpus reaches.
+// B5-NOTE-TRUTH-WORDING-01 and B5-NOTE-TRUTH-BOARD-01 — the corrections, and the guards on them, no corpus reaches.
 //
 // The golden corpus and every scorecard corpus were run with each of these fixes reverted, and no count moved:
 // no generated plan has a withheld goal pace AND the "not to chase a time" opening, or a hard-averse plan with
@@ -106,5 +106,60 @@ describe('"apart from the time trials" only where the time trials are the only h
       { hard_pref_note: NO_HARD })
     reconcilePlanNotes(p, input)
     expect(p.meta.hard_pref_note).toMatch(/^No hard sessions apart from the time trials/)
+  })
+})
+
+describe('a taper that holds says so, only where it holds and race week drops', () => {
+  const V7 = 'Two week taper. Long enough for adaptation to consolidate without losing sharpness. Volume drops. Trust the work.'
+  const taperPlan = (raceKm: number, taperKm: number) => plan([
+    week(1, { sun: run({}) }, { weekly_km: 30 }),
+    week(2, { sun: run({ coach_notes: [V7] }) }, { weekly_km: taperKm, phase: 'taper' }),
+    week(3, { sat: run({ type: 'race', label: 'Race day' }) }, { weekly_km: raceKm, phase: 'taper', type: 'race' }),
+  ], {})
+  const v7Of = (p: Plan) => p.weeks[1].sessions.sun!.coach_notes![0]
+
+  it('a held taper with a lighter race week swaps the false closer', () => {
+    const p = taperPlan(5, 30)
+    reconcilePlanNotes(p, input)
+    expect(v7Of(p)).toMatch(/Volume holds close to your biggest week until race week, then drops\.$/)
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+  })
+
+  it('a taper that drops keeps "Volume drops"', () => {
+    const p = taperPlan(5, 20)
+    reconcilePlanNotes(p, input)
+    expect(v7Of(p)).toBe(V7)
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).toBeNull()
+  })
+
+  it('🔴 a held taper whose race week does not drop either is left alone, and the gate calls it false', () => {
+    // "until race week, then drops" would be a new false sentence; no corpus plan has this shape.
+    const p = taperPlan(30, 30)
+    reconcilePlanNotes(p, input)
+    expect(v7Of(p)).toBe(V7)
+    expect(pred('NT-TAPER-UNDECLARED').test(p, input)).not.toBeNull()
+  })
+})
+
+describe('"coming back from a break" gives way to the longest recent run only where that run bounds week 1', () => {
+  const BREAK = 'Week 1 starts at 5 km rather than the 15 km you are running now, because you are coming back from a break. It climbs from there.'
+  const retInput = { ...input, current_weekly_km: 15, longest_recent_run_km: 2 } as GeneratorInput
+  const w1 = (lrKm: number) => plan([week(1, {
+    sun: run({ label: 'Long run', role: 'long_run', distance_km: lrKm } as Partial<Session>),
+    tue: run({ distance_km: 1.5 }), thu: run({ distance_km: 1.5 }),
+  }, { weekly_km: 5 })], { returning_runner_note: BREAK })
+
+  it('a week-1 long run at the longest recent run names it as the cause', () => {
+    const p = w1(2)
+    reconcilePlanNotes(p, retInput)
+    expect(p.meta.returning_runner_note).toBe('Week 1 starts at 5 km rather than the 15 km you are running now, because your longest recent run is 2 km and the other runs stay shorter than the long run. It climbs from there.')
+    expect(pred('NT-RETURNING-LR-CAUSE-WRONG').test(p, retInput)).toBeNull()
+  })
+
+  it('🔴 a week-1 long run longer than the longest recent run is not bound by it: the note is left, and the gate calls it false', () => {
+    const p = w1(4)
+    reconcilePlanNotes(p, retInput)
+    expect(p.meta.returning_runner_note).toBe(BREAK)
+    expect(pred('NT-RETURNING-WRONG-CAUSE').test(p, retInput)).not.toBeNull()
   })
 })

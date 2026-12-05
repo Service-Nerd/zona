@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 77 of 663 golden plans carry a note that is false about its own plan *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: 0 of 663 golden plans carry a judged false note; six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from
@@ -114,6 +114,26 @@ Scorecard corpora, the same classes: e.g. `LOPSIDED-UNDECLARED` 2,401 → 0, `SA
 `NT-BUILD-CLAIM-WRONG`, `NT-FITNESS-SIGNAL-USED-WRONG`), each 0, each falsified. **Left: 77 plans, five classes:**
 🏃 `TUNE-UP-BESIDE-TT` (46), `TAPER-UNDECLARED` (16), `WALK-BREAKS-ABOVE-BAR` (14); unexamined `RETURNING-WRONG-CAUSE` (2),
 `ZONE-LABEL-NO-ZONES` (1); and the six unjudged notes.
+
+**2026-12-05, the last five classes (`B5-NOTE-TRUTH-BOARD-01`). Golden corpus 586 → 663 of 663; the debt map is empty.**
+🏃 Coaching Board: `TUNE-UP-BESIDE-TT` 46 → 0 (§32 Am. 2: the callout stays 2 weeks from any placed trial, or goes;
+606 → 593 long plans offer one); `WALK-BREAKS-ABOVE-BAR` retired (§80 sanctions walk breaks on every finish-goal plan,
+the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which judges the note's stated figures.
+⚙️ `ZONE-LABEL-NO-ZONES` 1 → 0, a defect left by `MAXHR-AGE-ABSENT-01` (the label kept "Zone 2" after the field went).
+👤 Founder wording: `TAPER-UNDECLARED` 16 → 0 (11 tapers that never drop say so instead of "Volume drops"; the other 5
+were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
+2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
+
+### 🔲 `TAPER-HELD-AT-PEAK-01`: on 11 golden plans the taper never drops below the peak week *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01`)* 🏃 **COACHING BOARD**
+
+📐 **11 of 663 golden plans** have every taper week within 5% of the peak week (e.g. HM 23/23/23 → race week 4;
+marathon 32/32/32/32 → 5). All 16 plans first measured carry an injury history and most a 30-minute weekday limit:
+the short runs sit at their floor and the long run holds (116–117 min), and TAPER-DEPTH-02's lever order says the
+long run is never the one trimmed. So §6's 35–55% cut is not delivered, and the plan now SAYS so (founder wording,
+`B5-NOTE-TRUTH-BOARD-01`) rather than "Volume drops". **The question for the board:** where the short runs cannot
+give, may the taper shorten the long run? §6 (taper cuts volume), TAPER-DEPTH-02 (lever order), §52 (long-run share)
+and `TAPER-QUALITY-NOT-DELIVERED-01` all touch it. Measure on the cohort grid with injury overlays first: the golden
+corpus is where it was found, not its population.
 
 ### 🔲 `VERIFIER-DETAIL-CARRIES-VALUE-01`: most verifier findings carry a fixed phrase, so a breach that got worse reads the same as before *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (restores documented intent: Willy's first binding condition, §134)
 
@@ -5423,6 +5443,8 @@ silently too.
 ---
 
 ### 🔲 `TUNE-UP-CALLOUT-INERT-01` — a tune-up race suggestion on 33 live plans that no runner can see 🧭 **DESIGN BOARD** → 💼 **SLT**
+
+⚠️ **2026-12-05: §32 Amendment 2 shipped (`TUNE-UP-BESIDE-TT-01`)** and moves the callout week: it now stays 2 weeks from any placed §78 trial, or is not offered (606 → 593 of 617 long golden plans). Amendment 1 (the ramp rule, ruled 2026-11-20) is still unbuilt and composes with it; re-measure the 33 and the collision counts before building the surface.
 📐 **AMENDED 2026-11-20** by the `PLAN-NOTE-MULTIWEEK-RAMP-01` Design ruling: the tune-up line yields on ANY stamped week (`load_residual_weeks`), not only `load_residual_week`; its check reads the same.
 
 ⚖️ **SAT 2026-11-20** (🧭 Design Board) — **SHIP WITH AMENDMENT (4), conditional on 💼 SLT.** One `--ink-2` line on the tune-up week's WeekCard (Now/Next only); not on strips or Today; the ramp warning wins when both fall in one week (13 of 58 engine plans → 🏃); copy → 👤. If the SLT declines, §32 and the invariant are amended. `docs/decisions/design-2026-11-20-tune-up-callout-inert-01.md`.

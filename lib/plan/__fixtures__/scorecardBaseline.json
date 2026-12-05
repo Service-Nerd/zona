@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-WORDING-01 code review: two new note-truth predicates (LOPSIDED-DAYS-WRONG, FREQUENCY-CLOSING-WRONG) enter at their measured values; narrowed goal-pace definition moves no count",
- "written_at": "2026-12-05T18:06:14.106Z",
- "git_head": "7aa2f7fd",
+ "reason": "B5-NOTE-TRUTH-BOARD-01 founder wording: NT-RETURNING-LR-CAUSE-WRONG added (0 on every corpus); NT-TAPER-UNDECLARED now reads session notes and judges the held-taper sentence; RETURNING-WRONG-CAUSE and TAPER-UNDECLARED corrected",
+ "written_at": "2026-12-05T19:43:30.326Z",
+ "git_head": "67ec09ee",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -460,8 +460,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@cohortGrid": {
-    "value": 269,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@cohortGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@cohortGrid": {
@@ -477,7 +477,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@cohortGrid": {
-    "value": 444,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@cohortGrid": {
@@ -485,7 +485,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@cohortGrid": {
-    "value": 119,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@cohortGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
@@ -712,8 +716,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@targetedGrid": {
-    "value": 204,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@targetedGrid": {
@@ -725,11 +729,11 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 378,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
-    "value": 102,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@targetedGrid": {
@@ -737,7 +741,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@targetedGrid": {
-    "value": 63,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
@@ -964,7 +972,7 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@slowGoalGrid": {
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -989,7 +997,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@slowGoalGrid": {
-    "value": 35,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@slowGoalGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@slowGoalGrid": {
@@ -1216,8 +1228,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@envelope": {
-    "value": 134,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@envelope": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@envelope": {
@@ -1233,7 +1245,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@envelope": {
-    "value": 200,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@envelope": {
@@ -1241,6 +1253,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1468,8 +1484,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@beginnerMarathon": {
-    "value": 202,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@beginnerMarathon": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@beginnerMarathon": {
@@ -1481,7 +1497,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@beginnerMarathon": {
-    "value": 324,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@beginnerMarathon": {
@@ -1493,6 +1509,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -1720,8 +1740,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@personas": {
-    "value": 1,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@personas": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@personas": {
@@ -1737,7 +1757,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@personas": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@personas": {
@@ -1745,6 +1765,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -1948,8 +1972,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR": {
-    "value": 810,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG": {
@@ -1961,11 +1985,11 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 702,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {
-    "value": 747,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES": {
@@ -1973,7 +1997,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED": {
-    "value": 217,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
@@ -2254,8 +2282,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@cohortGrid": {
-    "value": 6,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@cohortGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@cohortGrid": {
@@ -2271,7 +2299,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@cohortGrid": {
-    "value": 13,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@cohortGrid": {
@@ -2279,7 +2307,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@cohortGrid": {
-    "value": 1,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@cohortGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@cohortGrid": {
@@ -2506,8 +2538,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@targetedGrid": {
-    "value": 3,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@targetedGrid": {
@@ -2519,11 +2551,11 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@targetedGrid": {
-    "value": 17,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@targetedGrid": {
-    "value": 8,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@targetedGrid": {
@@ -2531,7 +2563,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@targetedGrid": {
-    "value": 3,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@targetedGrid": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED@targetedGrid": {
@@ -2758,7 +2794,7 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@slowGoalGrid": {
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2783,6 +2819,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@slowGoalGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -3010,8 +3050,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@envelope": {
-    "value": 4,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@envelope": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@envelope": {
@@ -3027,7 +3067,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@envelope": {
-    "value": 5,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@envelope": {
@@ -3035,6 +3075,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -3262,8 +3306,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@beginnerMarathon": {
-    "value": 1,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@beginnerMarathon": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@beginnerMarathon": {
@@ -3275,7 +3319,7 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE@beginnerMarathon": {
-    "value": 10,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@beginnerMarathon": {
@@ -3287,6 +3331,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@beginnerMarathon": {
     "value": 0,
     "better": "lower"
    },
@@ -3514,8 +3562,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR@personas": {
-    "value": 1,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG@personas": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG@personas": {
@@ -3531,7 +3579,7 @@
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT@personas": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES@personas": {
@@ -3539,6 +3587,10 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG@personas": {
     "value": 0,
     "better": "lower"
    },
@@ -3742,8 +3794,8 @@
     "value": 0,
     "better": "lower"
    },
-   "planread.NT-WALK-BREAKS-ABOVE-BAR": {
-    "value": 15,
+   "planread.NT-LR-SHORTFALL-FIGURE-WRONG": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-DIFFICULTY-WEEKS-WRONG": {
@@ -3755,11 +3807,11 @@
     "better": "lower"
    },
    "planread.NT-RETURNING-WRONG-CAUSE": {
-    "value": 27,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-TUNE-UP-BESIDE-TT": {
-    "value": 27,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-ZONE-LABEL-NO-ZONES": {
@@ -3767,7 +3819,11 @@
     "better": "lower"
    },
    "planread.NT-TAPER-UNDECLARED": {
-    "value": 4,
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-RETURNING-LR-CAUSE-WRONG": {
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-LOPSIDED-UNDECLARED": {
