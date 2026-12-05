@@ -24,15 +24,17 @@ import {
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
 
-/** Goal-pace work, judged from what the plan RECORDS: nothing on a plan whose goal pace was withheld (§120 Am. 2),
- *  otherwise a race-pace session, or a long-run segment run at the plan's recorded goal pace. A bare
- *  `lr_segment_pace` is not enough: withheld plans put current race pace there, 5K/10K peak long runs HM pace. */
+/** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
+ *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
+ *  the recorded goal pace. A bare `lr_segment_pace` is not enough: withheld plans put current race pace there, and a
+ *  5K/10K peak long run HM pace, which can match a slow goal to the second. */
 function worksGoalPace(p: Plan): boolean {
-  if (p.meta.goal_pace_withheld) return false
   const goal = p.meta.goal_pace_per_km
+  if (!goal || p.meta.goal_pace_withheld) return false
   for (const w of p.weeks) for (const r of runsOf(w)) {
     if (r.s.stimulus === 'race_pace') return true
-    if (goal && r.s.lr_segment_pace === goal) return true
+    // §25's race-specific long run exists on marathon and HM plans only.
+    if (p.meta.race_distance_km >= 21 && r.s.lr_segment_pace === goal) return true
   }
   return false
 }
@@ -123,7 +125,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: 'The frequency note says "N honest runs" and N is not the fewest any training week places, or says "the days come back" on a plan whose run count falls before the taper',
     test: p => {
       const note = metaNote(p, 'frequency_constraint_note')
-      const counts = trainingWeeks(p).map(w => runsOf(w).length)
+      // "until then" is while volume builds: the fewest runs before the taper, outside deloads.
+      const counts = trainingWeeks(p).filter(w => w.phase !== 'taper' && !isDeloadWeek(w)).map(w => runsOf(w).length)
       const n = /until then, (\d+) honest runs/.exec(note)
       if (n && counts.length && Number(n[1]) !== Math.min(...counts)) return `note ${n[1]}, fewest ${Math.min(...counts)}`
       if (/The days come back as the volume grows/.test(note)) {
@@ -226,6 +229,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (/most of the week|long run dominates weekly volume|more than half of some weeks/.test(metaNotes(p) + sessionNotes(p))) return null
       const w = loadingWeeks(p).find(x => {
         const tot = runsOf(x).reduce((a, r) => a + km(r.s), 0)
+        // 0.6 is §52's cap written here on purpose, not read from config: the producer reads the config, and a
+        // checker that shared it could not catch the two drifting apart.
         return tot > 0 && runsOf(x).some(r => isLongRun(r.s) && km(r.s) > 0.6 * tot)
       })
       return w ? `W${w.n} long run ${longRunKm(w)}` : null
@@ -233,11 +238,18 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-LOPSIDED-DAYS-WRONG', section: '§52, §18 Am.', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-WORDING-01 code review',
-    description: 'A session says "With N running days, the long run is more than half of some weeks" and N is not the run count of that session\'s own week',
+    description: 'A session says "With N (to M) running days, the long run is more than half of some weeks" and that is not the run count of the weeks whose long run is more than half',
     test: p => {
+      const lopsided = loadingWeeks(p).filter(x => {
+        const tot = runsOf(x).reduce((a, r) => a + km(r.s), 0)
+        return tot > 0 && runsOf(x).some(r => isLongRun(r.s) && km(r.s) > 0.6 * tot)
+      }).map(w => runsOf(w).length)
       for (const w of p.weeks) for (const r of runsOf(w)) for (const note of r.s.coach_notes ?? []) {
-        const m = /^With (\d+) running days?\b/.exec(String(note))
-        if (m && /more than half of some weeks/.test(String(note)) && Number(m[1]) !== runsOf(w).length) return `W${w.n} says ${m[1]}, places ${runsOf(w).length}`
+        const m = /^With (\d+)(?: to (\d+))? running days?\b/.exec(String(note))
+        if (!m || !/more than half of some weeks/.test(String(note))) continue
+        const lo = Number(m[1]), hi = Number(m[2] ?? m[1])
+        if (!lopsided.length || lo !== Math.min(...lopsided) || hi !== Math.max(...lopsided))
+          return `W${w.n} says ${m[0].slice(5)}, lopsided weeks place ${lopsided.join('/') || 'none'}`
       }
       return null
     },

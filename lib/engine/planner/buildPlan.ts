@@ -3047,7 +3047,9 @@ export function buildPlan(
   const frequencyConstraintNote: string | null = (() => {
     const declared = input.days_available
     if (!declared) return null
-    const loading = weeks.filter(w => w.n > 0 && (w.phase === 'build' || w.phase === 'peak'))
+    // Deload weeks are not the plan's count (code review): a recovery week's run fewer must never become the
+    // "uses N" the note states. They still sit in `allCounts`, so a plan they take outside the range says so.
+    const loading = weeks.filter(w => w.n > 0 && (w.phase === 'build' || w.phase === 'peak') && w.type !== 'deload' && w.badge !== 'deload')
     if (!loading.length) return null
     const runCount = (w: Week) => Object.values(w.sessions ?? {}).filter(
       sn => sn && sn.type !== 'rest' && sn.type !== 'strength' && sn.type !== 'cross-train').length
@@ -3093,6 +3095,9 @@ export function buildPlan(
     // The closings speak from the same numbers as the opener (code review): in the range form the fewest runs is
     // the plan's minimum, and "the days come back" is said only where the count never falls.
     const fewest = outside ? Math.min(...allCounts) : lo
+    // "until then, N honest runs": what the runner does while volume builds, so the fewest runs a training week
+    // places before the taper and outside deloads, not the race taper's count (code review).
+    const fewestBuilding = preTaper.length ? Math.min(...preTaper) : lo
     const rises = grows && !falls
     const opener = `You told us you can run ${declared} days a week. This plan uses `
       + (outside ? `${fewest} to ${Math.max(...allCounts)} depending on the week`
@@ -3115,7 +3120,7 @@ export function buildPlan(
     return `${opener}, because your weekly volume spread any thinner would make every run too short to do much. `
       + (rises
           ? `The days come back as the volume grows.`
-          : `More weekly volume is what adds days: until then, ${fewest} honest runs beat ${declared} token ones.`)
+          : `More weekly volume is what adds days: until then, ${fewestBuilding} honest runs beat ${declared} token ones.`)
   })()
 
   const meta: Plan['meta'] = {

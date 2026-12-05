@@ -26,7 +26,7 @@ describe('the volume note names goal-pace work only where the plan works the goa
   it('a withheld goal pace keeps "not to chase a time", though the long run carries a segment pace', () => {
     // On a withheld plan `lr_segment_pace` holds the runner's CURRENT race pace (longRunPlace.ts).
     const p = plan([week(1, { sun: longRun('6:00 /km'), tue: run({}) })],
-      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km' })
+      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km', race_distance_km: 42.2 })
     reconcilePlanNotes(p, input)
     expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
     expect(pred('NT-NOT-CHASE-WITH-GOAL-PACE').test(p, input)).toBeNull()
@@ -35,32 +35,40 @@ describe('the volume note names goal-pace work only where the plan works the goa
   it('a withheld plan is not goal-pace work even where a segment matches the recorded goal pace', () => {
     // Only the withheld guard separates this case: the pace match alone would call it goal-pace work.
     const p = plan([week(1, { sun: longRun('5:20 /km'), tue: run({}) })],
-      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km' })
+      { volume_constraint_note: NOT_CHASE, goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km', race_distance_km: 42.2 })
     reconcilePlanNotes(p, input)
     expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
     expect(pred('NT-NOT-CHASE-WITH-GOAL-PACE').test(p, input)).toBeNull()
   })
 
-  it('a segment at some other pace (a 5K plan\'s HM-pace finish) is not goal-pace work', () => {
-    const p = plan([week(1, { sun: longRun('5:45 /km'), tue: run({}) })],
-      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '4:50 /km' })
+  it('a 5K plan\'s HM-pace finish is not goal-pace work, even when it matches a slow goal to the second', () => {
+    const p = plan([week(1, { sun: longRun('4:50 /km'), tue: run({}) })],
+      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '4:50 /km', race_distance_km: 5 })
     reconcilePlanNotes(p, input)
     expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
   })
 
   it('a segment AT the recorded goal pace is, and the note says so', () => {
     const p = plan([week(1, { sun: longRun('5:20 /km'), tue: run({}) })],
-      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '5:20 /km' })
+      { volume_constraint_note: NOT_CHASE, goal_pace_per_km: '5:20 /km', race_distance_km: 42.2 })
     reconcilePlanNotes(p, input)
     expect(p.meta.volume_constraint_note).toMatch(/^This plan works on your goal pace/)
     expect(p.meta.volume_constraint_note).not.toMatch(/could hardly not/)
     expect(pred('NT-BUILD-CLAIM-WRONG').test(p, input)).toBeNull()
   })
 
+  it('a finish goal with no recorded goal pace has no goal-pace work, whatever a label stamped', () => {
+    const p = plan([week(1, { tue: run({ type: 'quality', label: 'Marathon-pace run', stimulus: 'race_pace' } as Partial<Session>) })],
+      { volume_constraint_note: NOT_CHASE, race_distance_km: 42.2 })
+    reconcilePlanNotes(p, input)
+    expect(p.meta.volume_constraint_note).toBe(NOT_CHASE)
+    expect(pred('NT-NOT-CHASE-WITH-GOAL-PACE').test(p, input)).toBeNull()
+  })
+
   it('🔴 the gate\'s predicate refuses the claim on a withheld plan (falsifies the old, loose definition)', () => {
     const p = plan([week(1, { sun: longRun('6:00 /km'), tue: run({}) })], {
       volume_constraint_note: "This plan works on your goal pace, but it can't build the volume this distance usually asks for.",
-      goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km',
+      goal_pace_withheld: { gap_pct: 9 }, goal_pace_per_km: '5:20 /km', race_distance_km: 42.2,
     })
     expect(pred('NT-BUILD-CLAIM-WRONG').test(p, input)).toBe('no goal-pace work')
   })
@@ -83,11 +91,14 @@ describe('no peak, no "peaks at"', () => {
 })
 
 describe('"apart from the time trials" only where the time trials are the only hard work', () => {
-  it('a plan with a time trial AND quality work keeps its note', () => {
+  it('a plan with a time trial AND quality work is NOT told its time trials are its only hard work, and the gate flags it', () => {
+    // No approved sentence covers this case and no corpus reaches it. The rewrite would be a new false sentence,
+    // so the note is left for the gate, which must call it false: the case is a known gap, not a pass.
     const p = plan([week(1, { tue: run({ type: 'hard', label: '5K time trial' }), thu: run({ type: 'quality', label: 'Tempo' }) })],
       { hard_pref_note: NO_HARD })
     reconcilePlanNotes(p, input)
-    expect(p.meta.hard_pref_note).toBe(NO_HARD)
+    expect(p.meta.hard_pref_note).not.toMatch(/apart from the time trials/)
+    expect(pred('NT-NO-HARD-SESSIONS-FALSE').test(p, input)).not.toBeNull()
   })
 
   it('a plan whose only hard sessions are time trials says so', () => {

@@ -32,11 +32,19 @@ const hasTimeTrial = (p: Plan) => p.weeks.some(w => w.type !== 'race' && runs(w)
 /** Work at the runner's GOAL pace. Not any `lr_segment_pace`: on a withheld plan (§120 Am. 2) that field holds the
  *  runner's current race pace, and on a 5K/10K peak long run it holds HM pace (code review). A long-run segment
  *  counts only when it IS the goal pace the plan records. */
-const hasGoalPaceWork = (p: Plan) => !p.meta.goal_pace_withheld && p.weeks.some(w => runs(w).some(s =>
-  s.stimulus === 'race_pace' || (!!s.lr_segment_pace && s.lr_segment_pace === p.meta.goal_pace_per_km)))
+const hasGoalPaceWork = (p: Plan) => {
+  const goal = p.meta.goal_pace_per_km
+  // No recorded goal pace, no goal-pace work: `race_pace` can be stamped from a label alone (code review). And a
+  // segment counts only on a marathon or HM plan, where §25's race-specific long run finishes at the goal pace; a
+  // 5K/10K long run's HM-pace finish can match a slow goal to the second without being goal-pace work.
+  const raceLongRun = (p.meta.race_distance_km ?? 0) >= 21
+  return !!goal && !p.meta.goal_pace_withheld && p.weeks.some(w => runs(w).some(s =>
+    s.stimulus === 'race_pace' || (raceLongRun && s.lr_segment_pace === goal)))
+}
 const km = (s: Parameters<typeof sessionKmSelfPaced>[0]) => sessionKmSelfPaced(s) ?? 0
 /** Every loading week whose long run is over §52's cap share of the week, with that long run. */
-const LR_CAP = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+// Never below a half: the sentence it triggers says "more than half of some weeks", whatever the cap is tuned to.
+const LR_CAP = Math.max(GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100, 0.5)
 const lopsidedWeeks = (p: Plan) => loading(p).flatMap(w => {
   const tot = runs(w).reduce((a, s) => a + km(s), 0)
   const lr = runs(w).find(s => isLongRun(s) && km(s) > LR_CAP * tot)
@@ -110,10 +118,12 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
     const hasRoom = (s: Parameters<typeof appendCoachNote>[0]) => (s.coach_notes ?? []).length < 3
     const at = lops.find(x => hasRoom(x.lr)) ?? lops.find(x => runs(x.w).some(hasRoom))
     const room = at && (hasRoom(at.lr) ? at.lr : runs(at.w).find(hasRoom))
-    // The count is the runs placed in THAT week, not `days_available`: the frequency note often says the plan
-    // uses fewer days than were declared, and the two notes must not disagree (code review).
-    const n = at ? runs(at.w).length : 0
-    if (at && room) appendCoachNote(room, `With ${n} running day${n === 1 ? '' : 's'}${weekday ? ` and ${weekday} on weekdays` : ''}, the long run is more than half of some weeks. That's the shape your days allow, not a mistake.`)
+    // The count is the runs placed in the lopsided weeks, not `days_available`: the frequency note often says the
+    // plan uses fewer days than were declared, and the two notes must not disagree. Where those weeks differ, the
+    // range (code review).
+    const ns = lops.map(x => runs(x.w).length), lo = Math.min(...ns), hi = Math.max(...ns)
+    const days = lo === hi ? `${lo} running day${lo === 1 ? '' : 's'}` : `${lo} to ${hi} running days`
+    if (at && room) appendCoachNote(room, `With ${days}${weekday ? ` and ${weekday} on weekdays` : ''}, the long run is more than half of some weeks. That's the shape your days allow, not a mistake.`)
   }
 
   // ── fitness_signal_note (§79) ──
