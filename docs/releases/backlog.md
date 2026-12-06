@@ -690,41 +690,6 @@ and now copies before stamping so the caller's plan is not mutated. 🔻 **Reach
 runs first, and whether any benchmark passes it yet yields an unusable VDOT is the first thing to establish.
 **Scope:** `benchmark_recorded` returns a refusal when nothing was re-priced, and the route answers it.
 
-### 🔲 `BROWSER-PLAN-WRITES-01` — the browser writes `plan_json` from eight places, against ARCH-ENG-016 *(filed 2026-11-30)* ⚙️ **NO BOARD** to move them · 🧭 **DESIGN BOARD** for any new error state
-
-**ARCH-ENG-016 reads:** *"One writer, on the server. ... **The browser never writes `plan_json`**."*
-It does. `app/dashboard/DashboardClient.tsx` calls `savePlanForUser` **eight times**, measured by the
-reach sweep in `lib/planSaveConcurrencyReach.test.ts`, which ratchets the count so it cannot grow.
-
-📐 **Each is a different runner flow** — enrichment landing, accepting a pending adjustment, a
-benchmark update, the foundation decision — so each is its own route and its own piece of work.
-
-🔴 **AND THEY CANNOT SIMPLY PASS A VERSION, which is the part that makes this a move and not a
-parameter.** The component holds the plan in React state across a session, so a version read at
-mount is stale by the time a save fires: a compare-and-set there would **report a conflict on every
-ordinary save**. That is worse than no check, because it would bury the real ones. Carrying the
-version in state beside the plan is exactly what moving these behind a route makes unnecessary, so
-it waits for that rather than being built twice.
-
-⚠️ **Blocks the retirement of the generate-plan backstop write**, which ARCH-ENG-016 says it
-supersedes: that write exists because the client might not persist the enriched plan, and it has
-**39 live firings** (`plan_enrich_server_saved`, re-counted 2026-11-30; it read 38 earlier the same day, so it is a SNAPSHOT that moves — read it from the table, not from here). It cannot go until the client write does.
-
-**Scope:** one route per flow, each returning the saved plan's new version. 🧭 A route that can
-refuse needs a runner-facing state, which is the Design Board's — but only once refusing is the
-decision, which `ADR027-B4B-SAVE-CONCURRENCY` deliberately did not make.
-
-✅ **AND THAT DECISION IS NOW MADE: IT DOES NOT REFUSE. Founder, 2026-11-30, shown the measurement
-and asked directly: *“Leave it as is.”*** So the compare-and-set stays **observe-only** on every
-path, here and in the routes this item creates: a mismatch records `plan_save_conflict` and **still
-writes**. 🔑 **The Design Board question is CLOSED, not deferred** — there is no runner-facing
-conflict state to word, so nothing routes there. 📐 The reason it is a safe answer is that it is the
-status quo on a path that **has never fired**: 0 `plan_save_conflict` events since the probe shipped.
-⚠️ **It is a decision about the BEHAVIOUR, not about the work** — the eight browser writes still move
-behind routes, and those routes still carry the version; they just never turn a conflict into an
-error the runner sees. 🔻 **Revisit only on evidence**: if `plan_save_conflict` starts firing, the
-question reopens with real numbers, which is what the probe is for.
-
 ### 🔲 `POSTRACE-PROPOSAL-VERSION-01` — a post-race reshape overwrites the plan it was not computed from *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class; schema change)
 
 📐 **`app/api/post-race-reshape/confirm/route.ts` and `.../revert/route.ts` write
@@ -18764,7 +18729,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-06 (latest) — ENGINE V2: THE NO-BOARD ITEMS CLOSED; FIVE ITEMS STILL OPEN** (last ship `654ec507`). **905 files / 9,455 tests** (full suite before commit). ✅ `GATE-INTENSITY-OVERRIDE-01`, `B8-BASEBUILD-OLD-VALIDATORS-01`, `AGE-DERIVATION-SECOND-COPY-01`, `STRENGTH-MASTERS-ABSENT-AGE-01` (board, Blagrove's seat), `PEAK-CEILING-NO-INVARIANT-01` (closed with a reason). 🔴 **The "ENGINE V2 DONE" heading below was wrong**: ADR-027 still has open work. Left: `WEEK-VOLUME-CAPACITY-01` (🏃; measured 2026-12-06: a runner resting both weekend days with weekday budgets exceeds the week's minutes in 43% of weeks, 73% at a 30-minute cap; 0 of 45 live runners have that shape), `BROWSER-PLAN-WRITES-01` (eight browser writes), B7's browser read model (a design job), `TRIGGERS-ON-DATA-ARRIVAL-01` (🏃 then 🧭/💼), and B6's founder phone check.
+**State at END of 2026-12-06 (latest) — ENGINE V2: THREE MORE CLOSED; THREE ITEMS STILL OPEN** (last ship `145c0f23`). **908 files / 9,472 tests** (full suite before commit). ✅ `WEEKDAY-BUDGET-BYPASSERS-01` (one owner of a weekday cap in the producer), `WEEK-VOLUME-CAPACITY-01` (🏃 ruled: no week cap, §81 Am. 3), `BROWSER-PLAN-WRITES-01` (the browser never writes `plan_json`; nine browser writes and the generate-plan backstop's direct `.update` now go through the one writer on the server). Left: B7's browser read model (a design job), `TRIGGERS-ON-DATA-ARRIVAL-01` (🏃 then 🧭/💼), and B6's founder phone check. 🔻 Not proven: the new save route has not been exercised on a device.
+
+**Prior — State at END of 2026-12-06 — ENGINE V2: THE NO-BOARD ITEMS CLOSED; FIVE ITEMS STILL OPEN** (last ship `654ec507`). **905 files / 9,455 tests** (full suite before commit). ✅ `GATE-INTENSITY-OVERRIDE-01`, `B8-BASEBUILD-OLD-VALIDATORS-01`, `AGE-DERIVATION-SECOND-COPY-01`, `STRENGTH-MASTERS-ABSENT-AGE-01` (board, Blagrove's seat), `PEAK-CEILING-NO-INVARIANT-01` (closed with a reason). 🔴 **The "ENGINE V2 DONE" heading below was wrong**: ADR-027 still has open work. Left: `WEEK-VOLUME-CAPACITY-01` (🏃; measured 2026-12-06: a runner resting both weekend days with weekday budgets exceeds the week's minutes in 43% of weeks, 73% at a 30-minute cap; 0 of 45 live runners have that shape), `BROWSER-PLAN-WRITES-01` (eight browser writes), B7's browser read model (a design job), `TRIGGERS-ON-DATA-ARRIVAL-01` (🏃 then 🧭/💼), and B6's founder phone check.
 
 **Prior — state at END of 2026-12-06 (W8) — ~~ENGINE V2 DONE~~ (wrong, see above); FIVE NOT-STARTED PLANS REBUILT ON TODAY'S ENGINE** (last ship `fb757797`). **904 files / 9,450 tests** (pre-push); CI 47677781916 green on `0bb0fee8`. ✅ `LOAD-NOTE-INFINITY-01` and `REENTRY-LABEL-CAUSE-01` (founder wording). ✅ `W8-RETRO-FIX-01`: a one-off rebuild script, run with `--apply` twice on 2026-12-06 (17:40Z by the founder, 17:59Z from here at the founder's request), then deleted. Rebuilt with AI copy: 0cd29ac3, 98a75482, ba5ae415, 02ed8b4b, b6229904; a dry run after reads all five as the engine's plan. adcf4e28 kept its plan (the rebuild added INV-PLAN-RUNWALK-PRESCRIBED); 9 skipped (past race or started). ⚠️ The script's copy read-back reported a mismatch on the second run's two plans and the cause was not established; the prescription and enrichment stamp were checked. Left for me: `B8-BASEBUILD-OLD-VALIDATORS-01`, `GATE-INTENSITY-OVERRIDE-01`.
 

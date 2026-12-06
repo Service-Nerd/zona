@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `WEEKDAY-BUDGET-BYPASSERS-01`, `WEEK-VOLUME-CAPACITY-01`, `BROWSER-PLAN-WRITES-01`: one writer, one owner, one ruling
+
+**Dev.** The weekday cap was read in three hand-rolled places; they now call its owner, proven equal on every budget shape. The board ruled the week needs no cap of its own: each day's trim already holds it and every overrun is declared. And the browser stopped writing the plan: nine writes go to a server route, and the last direct `.update` outside the owner, the enrichment backstop, goes through `savePlanForUser` too.
+
+**Product.** Nothing a runner sees changes. Every plan save is now validated, archived and checked on the server, whichever screen made it.
+
+**The honest bit.** Code review found the route's first cut returned a re-read version, which could have been a later writer's and hidden exactly the lost update the check exists to record. The writer now returns what it wrote. Review also found eight existing tests I had broken by moving the call, and an RLS audit that charged a service-role call to the user client because it reads whole files. None of this has run on a phone yet.
+
 ## 2026-12-06 — `GATE-INTENSITY-OVERRIDE-01`, `B8-BASEBUILD-OLD-VALIDATORS-01`, `AGE-DERIVATION-SECOND-COPY-01`, `STRENGTH-MASTERS-ABSENT-AGE-01`, `PEAK-CEILING-NO-INVARIANT-01`: the no-board half of what v2 had left
 
 **Dev.** Five small items. The planner and the gate disagreed about which intensity §89's veto reads; the planner now reads the assessed one, and a plan stamps it so a rebuild still can. The staged scorer asks the gate. The runner's age has one owner, so the strength route reads today's age rather than the one frozen into the run plan. The peak-ceiling item closed with a reason: the plan does not store the curve it is about.
