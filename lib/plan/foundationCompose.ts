@@ -124,16 +124,18 @@ export function composePlanWithFoundation(
   // unsupervised ramping into a first marathon is where energy availability and
   // bone loading go wrong. Silence is not neutral.
   const uncoveredWeeks = Math.max(0, Math.floor(gap / 7) - foundationWeeksBuilt)
-  if (uncoveredWeeks > 0) {
+  // A stored plan composed again (the deferred foundation route) carries the last composition's stamp and note, so
+  // each is written or REMOVED here, never left from a gap that no longer exists (code review, B5-NOTE-TRUTH-JUDGED-01).
+  {
+    const { uncovered_runway_weeks: _w, uncovered_runway_note: _n, ...rest } = assembled.meta as Plan['meta'] & { uncovered_runway_weeks?: number; uncovered_runway_note?: string }
     assembled = {
       ...assembled,
-      meta: { ...assembled.meta, uncovered_runway_weeks: uncoveredWeeks },
-    }
-  }
-  if (uncoveredWeeks >= GENERATION_CONFIG.FOUNDATION_UNCOVERED_WEEKS_NOTE_THRESHOLD) {
-    assembled = {
-      ...assembled,
-      meta: { ...assembled.meta, uncovered_runway_note: uncoveredRunwayNote(uncoveredWeeks, foundationWeeksBuilt) },
+      meta: {
+        ...rest,
+        ...(uncoveredWeeks > 0 ? { uncovered_runway_weeks: uncoveredWeeks } : {}),
+        ...(uncoveredWeeks >= GENERATION_CONFIG.FOUNDATION_UNCOVERED_WEEKS_NOTE_THRESHOLD
+          ? { uncovered_runway_note: uncoveredRunwayNote(uncoveredWeeks, foundationWeeksBuilt) } : {}),
+      } as Plan['meta'],
     }
   }
 

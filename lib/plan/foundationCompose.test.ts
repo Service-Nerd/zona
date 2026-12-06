@@ -154,3 +154,15 @@ describe('B5-NOTE-TRUTH-BOARD-01 — foundation weeks on a plan with no derivabl
     expect(foundation.some(s => s!.zone === 'Zone 2')).toBe(true)
   })
 })
+
+describe('B5-NOTE-TRUTH-JUDGED-01 — a plan composed again carries this gap\'s runway note, not the last one', () => {
+  it('a stale note and stamp go when the gap no longer leaves uncovered weeks', () => {
+    const main = mainPlan()
+    ;(main.meta as unknown as Record<string, unknown>).uncovered_runway_weeks = 9
+    ;(main.meta as unknown as Record<string, unknown>).uncovered_runway_note = 'You have 9 weeks before this plan starts, and we are not going to pretend they are training.'
+    const { plan } = composePlanWithFoundation(main, INPUT, daysBefore(main.meta.plan_start, 5), 'add')
+    const m = plan.meta as unknown as Record<string, unknown>
+    expect(m.uncovered_runway_note).toBeUndefined()
+    expect(m.uncovered_runway_weeks).toBeUndefined()
+  })
+})

@@ -12,6 +12,7 @@
  */
 import type { Plan, RaceResult, Week } from '@/types/plan'
 import { storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
+import { dropUnplacedTrialPromise } from '@/lib/engine/explain/planNoteTruth'
 import {
   generateMaintenanceBlock, aggregatePlanResponse, inferRunDaysPerWeek, inferActualRunCadence, type MaintenanceIntent,
 } from '@/lib/plan/maintenance'
@@ -127,5 +128,11 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
   // ⚠️ Only where the race plan had no zones (`storedPlanHadZones`: a derived or stored max, or any HR target).
   // Maintenance sessions never carry `hr_target`, so the race plan is the evidence.
   if (!storedPlanHadZones(plan)) stripZonesWithoutAMax(maintenancePlan)
+  // The race plan's meta is spread in, so its notes about ITS weeks came too: a ramp in week 7, an early recovery week,
+  // the weeks before it started. The maintenance block has none of those weeks (code review, B5-NOTE-TRUTH-JUDGED-01).
+  const mm = maintenancePlan.meta as unknown as Record<string, unknown>
+  for (const k of ['load_residual_note', 'load_residual_week', 'short_opening_block_note', 'short_opening_block_weeks',
+    'uncovered_runway_note', 'uncovered_runway_weeks']) delete mm[k]
+  dropUnplacedTrialPromise(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

@@ -3318,7 +3318,8 @@ export function buildPlan(
     // and pace is a road reference (§40b: do not invent a number the runner cannot
     // act on). Asserted present by INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED.
     ...((GENERATION_CONFIG.TERRAIN_EFFORT_GOVERNS as readonly string[]).includes(input.terrain ?? '')
-      ? { terrain_effort_note: 'Off-road, let effort and HR lead: the pace targets are a road reference, not a number to chase.' }
+      // No derivable max, no HR to lead (`NT-TERRAIN-EFFORT-WRONG`, code review): the clause goes, nothing is added.
+      ? { terrain_effort_note: `Off-road, let effort${derivedMaxHR != null ? ' and HR' : ''} lead: the pace targets are a road reference, not a number to chase.` }
       : {}),
     // §79 Amendment 2 (Coaching Board 2026-09-15, REENTRY-DEPTH-01) — WHERE THE
     // RE-ENTRY WINDOW MEANS NO VO2max THIS CYCLE, SAY SO.

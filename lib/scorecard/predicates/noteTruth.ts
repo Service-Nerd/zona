@@ -18,7 +18,7 @@ import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } f
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
   isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaNote, metaNotes, peakWeekKm, qualityCount,
-  runsOf, sessionNotes, timeTrials, trainingWeeks, km, placedKm,
+  runsOf, sessionNotes, timeTrials, trainingWeeks, km,
 } from '../metrics'
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
@@ -429,7 +429,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const n = metaNote(p, 'hr_assumption_note')
       if (!n) return null
       const dm = p.meta.hr_derived_max
-      const tanaka = typeof i.age === 'number' ? Math.round(208 - 0.7 * i.age) : null
+      const tanaka = Number.isFinite(i.age) ? Math.round(208 - 0.7 * i.age!) : null
       const given = (v: unknown) => typeof v === 'number' && v > 0
       const ceil = /Zone 2 ceiling ≈ (\d+) bpm/.exec(n)
       if (ceil && Number(ceil[1]) !== p.meta.zone2_ceiling) return `ceiling ${ceil[1]}, plan ${p.meta.zone2_ceiling}`
@@ -442,7 +442,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if ((m = /Max HR \((\d+) bpm\) is the highest your device/.exec(n)) && Number(m[1]) !== dm) return `observed ${m[1]}, plan ${dm}`
       if (/time trial in your recalibration weeks/.test(n) && !timeTrials(p).length) return 'promises a time trial the plan does not hold'
       if (/No heart-rate zones in this plan/.test(n) && dm != null) return `"no zones" with max ${dm}`
-      if ((m = /Zones use the max HR on file \((\d+) bpm\) exactly as given/.exec(n)) && (Number(m[1]) !== dm || typeof i.age === 'number')) return `"exactly as given" ${m[1]}, plan ${dm}`
+      if ((m = /Zones use the max HR on file \((\d+) bpm\) exactly as given/.exec(n)) && (Number(m[1]) !== dm || Number.isFinite(i.age))) return `"exactly as given" ${m[1]}, plan ${dm}`
       return null
     },
   },
@@ -461,7 +461,11 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       // The injury variant ("easy and quality running") is the week's total less its long run; the whole-week variant
       // is the sum of the sessions placed, which is what §94 measures (the volume the runner received).
       const nonLong = /easy and quality running/.test(n)
-      const vol = (w: (typeof p.weeks)[number]) => nonLong ? (w.weekly_km ?? 0) - longRunKm(w) : placedKm(w)
+      // Read as the checker reads it: the first long run in the sessions object, and every session's km.
+      type W = (typeof p.weeks)[number]
+      const sess = (w: W) => Object.values(w.sessions ?? {}).filter(Boolean) as NonNullable<W['sessions'][keyof W['sessions']]>[]
+      const lrKm = (w: W) => km(sess(w).find(x => isLongRun(x)))
+      const vol = (w: W) => nonLong ? (w.weekly_km ?? 0) - lrKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
       const prev = vol(p.weeks[at - 1])
       const actual = prev > 0 ? (vol(p.weeks[at]) / prev - 1) * 100 : NaN
       if (!(Math.abs(actual - rise) <= 2)) return `W${wn} rises ${Number.isFinite(actual) ? actual.toFixed(1) : '?'}%, note ${rise}%`
@@ -524,9 +528,9 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     description: '"Off-road, let effort and HR lead" for a runner who is not off-road, or on a plan with no HR to lead',
     test: (p, i) => {
       const n = metaNote(p, 'terrain_effort_note')
-      if (!/^Off-road, let effort and HR lead/.test(n)) return null
+      if (!/^Off-road, let effort( and HR)? lead/.test(n)) return null
       if (!['trail', 'mixed'].includes(i.terrain ?? '')) return `terrain ${i.terrain ?? 'unset'}`
-      return p.meta.hr_derived_max == null ? 'no max HR, so HR cannot lead' : null
+      return /and HR lead/.test(n) && p.meta.hr_derived_max == null ? 'no max HR, so HR cannot lead' : null
     },
   },
 ]

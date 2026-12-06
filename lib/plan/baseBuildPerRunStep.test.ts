@@ -189,3 +189,12 @@ describe('§116 Am. 12 — the build-week per-run step is §45\'s ratio', () => 
 // +100% per-run step, and `runEngine` must THROW — `enforceViolations` throws on error severity
 // under NODE_ENV=test. Falsified by deleting the `enforceViolations` call in `engine.ts`, which
 // turns this red and leaves every other case in the file green.
+
+describe('B5-NOTE-TRUTH-JUDGED-01 — a base build places no time trial, so its HR note promises none', () => {
+  it('an observed max keeps the note and loses the promise', () => {
+    const { plan } = build({ max_hr: 195, max_hr_source: 'observed' } as Partial<GeneratorInput>)
+    const n = (plan.meta as unknown as Record<string, string>).hr_assumption_note
+    expect(n).toMatch(/highest your device has recorded/)
+    expect(n).not.toMatch(/time trial/)
+  })
+})

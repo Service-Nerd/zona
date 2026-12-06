@@ -86,6 +86,15 @@ const TAPER_HOLDS_FOR_NOW_QUALITY = ' Intensity stays. Volume holds close to you
 const RETURNING_PLACEMENT_BAND = 0.75
 const RETURNING_BREAK = /^Week 1 starts at (\d+) km rather than the (\S+) km you are running now, because you are coming back from a break\. It climbs from there\.$/
 
+/** NT-HR-ASSUMPTION-WRONG: the observed-max HR note promises "the NK time trial in your recalibration weeks", written
+ *  before trials are placed. Where the plan holds none, the promise goes and the sentence before it stands alone. Every
+ *  producer of the note calls this: race plans (here), base-build plans and the maintenance handoff (code review). */
+export function dropUnplacedTrialPromise(plan: Plan): void {
+  const m = plan.meta as unknown as Record<string, string | undefined>
+  const hr = m.hr_assumption_note
+  if (hr && !hasTimeTrial(plan)) m.hr_assumption_note = hr.replace(/ The [\d.]+K time trial in your recalibration weeks will sharpen this\./, '')
+}
+
 export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   const m = plan.meta as unknown as Record<string, string | undefined>
   const current = input.current_weekly_km
@@ -177,8 +186,7 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   // ── hr_assumption_note — NT-HR-ASSUMPTION-WRONG: a device-observed max promises "the 5K time trial in your
   // recalibration weeks", written before the trials are placed; §78 places none where no week has room. Measured on the
   // golden corpus 2026-12-06: 30 of 64 such notes had no trial. The promise goes; the sentence before it stands alone.
-  const hr = m.hr_assumption_note
-  if (hr && !hasTimeTrial(plan)) m.hr_assumption_note = hr.replace(/ The \d+K time trial in your recalibration weeks will sharpen this\./, '')
+  dropUnplacedTrialPromise(plan)
 
   // ── NT-TWO-SHORTFALL-CAUSES: one shortfall, two notes naming two causes. ──
   // The injury cap's sentence carries the weekday limit as a second cause. It is kept in

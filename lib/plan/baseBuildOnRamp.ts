@@ -1,6 +1,7 @@
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 import { generateFoundationBlock } from './foundationBlock'
 import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
+import { dropUnplacedTrialPromise } from '@/lib/engine/explain/planNoteTruth'
 import { hasVolumeCappedInjuryHistory } from './injuryScope'
 import { buildWeekCeilingKm, deloadVolumeFraction } from './deloadCadence'
 import { GENERATION_CONFIG } from './generationConfig'
@@ -402,6 +403,8 @@ export function generateBaseBuildPlan(
   }
   // ZONE-TEXT-NO-ZONES-01: a base build with no derivable max says "easy, conversational", never "Zone 2".
   stripZonesWithoutAMax(plan)
+  // A base build places no recalibration trial, so the observed-max note cannot promise one (code review).
+  dropUnplacedTrialPromise(plan)
   return plan
 }
 

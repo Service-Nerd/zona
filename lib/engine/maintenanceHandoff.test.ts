@@ -173,3 +173,21 @@ describe('ZONE-TEXT-NO-ZONES-01 — a no-max race plan stored before the strip s
     if (out.ok) expect(zoneText(out.plan)).toBe(0)
   })
 })
+
+describe('B5-NOTE-TRUTH-JUDGED-01 — the maintenance block does not inherit notes about the race plan\'s weeks', () => {
+  it('drops the ramp, early-recovery and runway notes, and the time-trial promise', () => {
+    const plan = finished()
+    Object.assign(plan.meta as any, {
+      load_residual_note: 'Week 7 rises about 18%, above the 10% weekly growth we normally allow.', load_residual_week: 7,
+      short_opening_block_note: 'Week 3 is an early recovery week.', short_opening_block_weeks: [3],
+      uncovered_runway_note: 'You have 6 weeks before this plan starts.', uncovered_runway_weeks: 6,
+      hr_assumption_note: 'Max HR (186 bpm) is the highest your device has recorded, not a measured maximum: if you have never run flat out wearing it, your true max is likely higher. The 5K time trial in your recalibration weeks will sharpen this.',
+    })
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    const m = out.plan.meta as any
+    for (const k of ['load_residual_note', 'load_residual_week', 'short_opening_block_note', 'short_opening_block_weeks', 'uncovered_runway_note', 'uncovered_runway_weeks']) expect(m[k], k).toBeUndefined()
+    expect(m.hr_assumption_note).toMatch(/likely higher\.$/)
+  })
+})

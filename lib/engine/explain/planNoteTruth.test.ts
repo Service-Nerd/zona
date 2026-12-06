@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import { reconcilePlanNotes } from './planNoteTruth'
+import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 
@@ -344,5 +345,15 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'trail' } as GeneratorInput)).toBeNull()
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'road' } as GeneratorInput)).toMatch(/terrain road/)
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(undefined), { ...input, terrain: 'mixed' } as GeneratorInput)).toMatch(/no max HR/)
+  })
+
+  it('with no max HR the engine writes the note without "and HR", and the predicate accepts it', () => {
+    const i = { race_distance_km: 10, race_date: '2027-06-06', goal: 'finish', current_weekly_km: 25, longest_recent_run_km: 8,
+      days_available: 4, terrain: 'trail', user_declared_level: 'intermediate' } as unknown as GeneratorInput
+    const noMax = generateRulePlan(i, 'trial', '2027-02-01')
+    expect(noMax.meta.terrain_effort_note).toBe('Off-road, let effort lead: the pace targets are a road reference, not a number to chase.')
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(noMax, i)).toBeNull()
+    const withMax = generateRulePlan({ ...i, age: 40 } as GeneratorInput, 'trial', '2027-02-01')
+    expect(withMax.meta.terrain_effort_note).toMatch(/^Off-road, let effort and HR lead/)
   })
 })
