@@ -15,7 +15,7 @@
 // they never alter an input a derivation reads.
 
 import type { GeneratorInput } from '@/types/plan'
-import type { RunnerFacts, SettingsFacts } from '@/lib/engine/contracts/facts'
+import type { RunnerFacts } from '@/lib/engine/contracts/facts'
 import type { DayCapacity, DayKey, Fact, FactSource, IsoDate, RunnerProfile, WeekCapacity } from '@/lib/engine/contracts/profile'
 import { derivedLevelsFor, vdotFor, buildFallbackPace } from '@/lib/plan/runnerPace'
 import { buildPaceFromVDOT } from '@/lib/plan/paceBands'
@@ -27,6 +27,7 @@ import { weeksUntilRaceSigned } from '@/lib/format'
 import { calendarDaysBetween } from '@/lib/dates'
 import { VALIDITY, within, benchmarkUsable } from './validity'
 import { resolveAsOf } from './asOf'
+import { ageFact, boundedStated } from './age'
 
 export interface BuildProfileOptions {
   /** The instant the profile is evaluated at. A `Date` is the exact moment (§10's staleness ramp
@@ -47,32 +48,6 @@ const observed = <T,>(v: T | undefined | null): Fact<T> | null => (v === undefin
  *  order by the caller, so the first present one wins. */
 const firstFact = <T,>(...cs: (Fact<T> | null)[]): Fact<T> | null => cs.find(c => c !== null) ?? null
 
-function ageFact(s: SettingsFacts | null, input: GeneratorInput, asOf: IsoDate, nulled: string[]): Fact<number> | null {
-  const asOfYear = Number(asOf.slice(0, 4))
-  if (s?.birth_year !== null && s?.birth_year !== undefined) {
-    const a = within(asOfYear - Number(s.birth_year), VALIDITY.age)
-    if (a !== null) return { value: a, source: 'confirmed' }
-    nulled.push('settings.birth_year')
-  }
-  if (s?.date_of_birth) {
-    const dob = parseDateLocal(String(s.date_of_birth).slice(0, 10))
-    const at = parseDateLocal(asOf)
-    if (Number.isFinite(dob.getTime())) {
-      const had = at.getMonth() > dob.getMonth() || (at.getMonth() === dob.getMonth() && at.getDate() >= dob.getDate())
-      const a = within(at.getFullYear() - dob.getFullYear() - (had ? 0 : 1), VALIDITY.age)
-      if (a !== null) return { value: a, source: 'confirmed' }
-    }
-    nulled.push('settings.date_of_birth')
-  }
-  return boundedStated(input.age, VALIDITY.age, 'input.age', nulled)
-}
-
-function boundedStated(v: unknown, b: { min: number; max: number }, name: string, nulled: string[]): Fact<number> | null {
-  if (v === undefined || v === null) return null
-  const n = within(v, b)
-  if (n === null) { nulled.push(name); return null }
-  return { value: n, source: 'stated' }
-}
 
 function boundedSetting(v: unknown, b: { min: number; max: number }, name: string, source: FactSource, nulled: string[]): Fact<number> | null {
   if (v === undefined || v === null) return null
@@ -176,7 +151,7 @@ export function buildRunnerProfile(facts: RunnerFacts, opts: BuildProfileOptions
       weeks_at_current_volume: stated(input.weeks_at_current_volume),
     },
     physiology: {
-      age: ageFact(s, input, frame.as_of, nulled),
+      age: ageFact(s, input.age, frame.as_of, nulled),
       resting_hr: firstFact(
         observed(obs?.health.rhr_7d_median),
         boundedSetting(s?.resting_hr, VALIDITY.resting_hr, 'settings.resting_hr', 'confirmed', nulled),

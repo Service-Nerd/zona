@@ -12,6 +12,12 @@ Returns the plan and its completions. **If the run week has moved under it** (`r
 RunContext, differs from the current run plan plus live move/swap overrides) **it is re-placed silently first**
 from the stored profile, validated and saved (Design Board `STRENGTH-APP-01` H).
 
+**Masters is the runner's age today (`AGE-DERIVATION-SECOND-COPY-01`, 2026-12-06).** The run context also reads
+`user_settings.birth_year, date_of_birth` and takes the age from `runnerAge` (L1's one owner), falling back to the
+plan's `meta.age` when settings hold no birth source. A failed settings read is a failed context read: the stored plan is
+kept, never re-placed. An unknown age is not masters (StrengthPrinciples S5 Am.). The masters FLAG is in the signature, so
+a runner who crosses `MASTERS_AGE_THRESHOLD` is re-placed; a birthday that does not cross it changes nothing.
+
 **It is also rebuilt when the engine changed** (`STRENGTH-ENGINE-REACH-01`, 2026-10-21): the plan is regenerated from
 the stored profile, run context and `start_date` and compared with the stored one (`storedPlanReach`,
 `lib/strength-bridge/planReach.ts`, key-order-independent); a difference rebuilds and saves it, keeping its start, and

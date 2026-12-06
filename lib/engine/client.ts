@@ -209,3 +209,4 @@ export {
 } from '@/lib/plan/wizardOptions'
 export type { HardSessionRelationship, RecentQuality, WizardTerrain } from '@/lib/plan/wizardOptions'
 export { applyHrToPlan } from '@/lib/plan/zones'
+export { runnerAge } from '@/lib/engine/profile/age'

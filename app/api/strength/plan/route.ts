@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isMissingColumn } from '@/lib/supabase/missingColumn'
-import { SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
+import { SESSION_OVERRIDE_COLUMNS, runnerAge } from '@/lib/engine'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { readPlanJson } from '@/lib/planRead'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
@@ -46,12 +46,18 @@ function nextMonday(now: Date): string {
 }
 
 async function currentRunContext(supabase: Supabase, userId: string): Promise<{ ctx: RunContext | null; error: string | null }> {
-  const [{ plan, error }, { data: overrides, error: oErr }] = await Promise.all([
+  const [{ plan, error }, { data: overrides, error: oErr }, { data: settings, error: sErr }] = await Promise.all([
     readPlanJson(supabase, userId),
     supabase.from('session_overrides').select(SESSION_OVERRIDE_COLUMNS).eq('user_id', userId).is('superseded_at', null),
+    supabase.from('user_settings').select('birth_year, date_of_birth').eq('id', userId).maybeSingle(),
   ])
-  if (error || oErr) return { ctx: null, error: error ?? oErr!.message }
-  return { ctx: plan ? planToRunContext(plan, overrides ?? []) : null, error: null }
+  // A failed settings read is a failed read: falling back to the plan's frozen age would flip masters and re-place
+  // the plan blind, which this route never does on a failed read (code review, AGE-DERIVATION-SECOND-COPY-01).
+  if (sErr) console.error('[strength] settings read failed (age for masters):', sErr.message)
+  if (error || oErr || sErr) return { ctx: null, error: error ?? oErr?.message ?? sErr!.message }
+  // AGE-DERIVATION-SECOND-COPY-01: masters is decided on the runner's age today, from the system of record.
+  const age = plan ? runnerAge(settings, plan.meta?.age, todayIso(new Date())) : null
+  return { ctx: plan ? planToRunContext(plan, overrides ?? [], { age }) : null, error: null }
 }
 
 /**

@@ -243,6 +243,7 @@ export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks } from '@/lib
 export type { ActivityLogRow, WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 export { prescribedHrBand, zoneForSessionType } from '@/lib/coaching/zoneRules'
 export type { Tier } from './planner/tier'
+export { runnerAge } from './profile/age'
 export { resolveAsOf } from './profile/asOf'
 export { aggregateObserved, OBSERVED_WINDOW_DAYS } from './profile/observed'
 export type { ObservedRows } from './profile/observed'

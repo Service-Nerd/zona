@@ -44,7 +44,11 @@ function weekPhase(w: Week, raceDate: string | null): RunPhase {
   }
 }
 
-export function planToRunContext(plan: Plan, overrides: ReadonlyArray<SessionOverride> = []): RunContext {
+/**
+ * `age`: the runner's age now, from the profile's one owner (`runnerAge`). Passed by a caller that holds the runner's
+ * settings; without it the plan's generation-time `meta.age` stands, which a runner outgrows (AGE-DERIVATION-SECOND-COPY-01).
+ */
+export function planToRunContext(plan: Plan, overrides: ReadonlyArray<SessionOverride> = [], opts: { age?: number | null } = {}): RunContext {
   const weeks = [...plan.weeks].sort((a, b) => a.date.localeCompare(b.date))
   const raceDate = plan.meta.race_date ? plan.meta.race_date.slice(0, 10) : null
   const runWeeks: RunWeek[] = weeks.map(w => ({ n: w.n, phase: weekPhase(w, raceDate) }))
@@ -68,7 +72,7 @@ export function planToRunContext(plan: Plan, overrides: ReadonlyArray<SessionOve
   // exact match dropped the wizard's own answers, 'shin splints' and 'plantar fasciitis' (the tags are
   // 'shin' and 'plantar'), so the strength engine never adapted for them while the run engine did.
   const injury_tags: InjuryTag[] = INJURY_TAGS.filter(tag => hasInjuryKeyword(plan.meta.injury_history, tag))
-  const age = plan.meta.age
+  const age = opts.age !== undefined ? opts.age : plan.meta.age
   return {
     version: 1,
     days,

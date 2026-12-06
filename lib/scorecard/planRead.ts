@@ -133,6 +133,7 @@ export function runPlanRead(corpora: Corpus[], opts: PlanReadOptions): PlanReadR
     const sTotal: Record<string, number> = {}
     let sPlans = 0
     for (const g of runPlans) {
+      // Generated corpus plans: `meta.age` IS the runner's age (no stored settings to drift from), so no `age` is passed.
       const ctx = planToRunContext(g.plan)
       for (const prof of profiles) {
         const sp = generateStrengthPlan(prof, ctx)

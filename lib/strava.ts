@@ -1,5 +1,5 @@
 import { readPlanJson } from '@/lib/plan'
-import { GENERATION_CONFIG, resolveMaxHr } from '@/lib/engine/client'
+import { GENERATION_CONFIG, resolveMaxHr, runnerAge } from '@/lib/engine/client'
 import type { StravaActivity } from '@/types/plan'
 
 const CLIENT_ID     = process.env.NEXT_PUBLIC_STRAVA_CLIENT_ID!
@@ -189,7 +189,8 @@ export async function getUserHRZones(supabase: any, userId: string): Promise<HRZ
   // input. Measured: 2 of 22 runners with zone splits had a device-observed max below their age estimate (175 vs 187),
   // so their runs were bucketed on a Z2 ceiling ~8 bpm below the one their plan prescribes, and their easy share read
   // low. Without an age the guard cannot apply and the raw max stands, as before.
-  const age = ageFromSettings(settingsRes.data, planRes.plan?.meta?.age)
+  // AGE-DERIVATION-SECOND-COPY-01: the profile's one owner of age, not a private copy of its precedence.
+  const age = runnerAge(settingsRes.data, planRes.plan?.meta?.age, localIsoDate(new Date()))
   const maxHR = rawMax != null && age != null
     ? resolveMaxHr(rawMax, age, settingsRes.data?.max_hr_source ?? undefined).effectiveMax
     : rawMax
@@ -205,20 +206,6 @@ export async function getUserHRZones(supabase: any, userId: string): Promise<HRZ
     zone2Ceiling: planRes.plan?.meta?.zone2_ceiling ?? null,
     maxHR,
   }
-}
-
-/** Age in whole years: `birth_year` first (the source of truth since its migration), then `date_of_birth`, then the plan. */
-function ageFromSettings(
-  row: { birth_year?: number | null; date_of_birth?: string | null } | null | undefined,
-  planAge: number | null | undefined,
-): number | null {
-  const year = new Date().getUTCFullYear()
-  if (typeof row?.birth_year === 'number') return year - row.birth_year
-  if (row?.date_of_birth) {
-    const dob = new Date(row.date_of_birth)
-    if (!Number.isNaN(dob.getTime())) return year - dob.getUTCFullYear()
-  }
-  return typeof planAge === 'number' && planAge > 0 ? planAge : null
 }
 
 /** Fetches Strava HR stream and computes zone breakdown against the user's plan zones. */
@@ -287,3 +274,5 @@ export function paceAtHR(runs: StravaActivity[], lowHR = 135, highHR = 155): num
   if (!sample.length) return null
   return sample.reduce((s, r) => s + r.moving_time / (r.distance / 1000), 0) / sample.length
 }
+
+const localIsoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

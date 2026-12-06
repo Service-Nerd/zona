@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { Plan } from '@/types/plan'
 import { planToRunContext, runRoleOf, runContextSig } from './runContext'
+import { runnerAge } from '@/lib/engine/profile/age'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { WIZARD_INJURIES } from '@/lib/plan/wizardOptions'
 import { STRENGTH_CONFIG } from '@/packages/strength'
@@ -39,6 +40,28 @@ describe('planToRunContext', () => {
     expect(ctx.masters).toBe(50 >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD)
     const young = planToRunContext({ ...plan(), meta: { ...plan().meta, age: GENERATION_CONFIG.MASTERS_AGE_THRESHOLD - 1 } } as Plan)
     expect(young.masters).toBe(false)
+  })
+  it('🔴 AGE-DERIVATION-SECOND-COPY-01: the runner’s age today wins over the age frozen into the plan', () => {
+    const T = GENERATION_CONFIG.MASTERS_AGE_THRESHOLD
+    const young = { ...plan(), meta: { ...plan().meta, age: T - 1 } } as Plan
+    // Born T years before the as-of year: masters now, though the plan was built a year younger.
+    const now = runnerAge({ birth_year: 2026 - T }, young.meta.age, '2026-12-06')
+    expect(now).toBe(T)
+    expect(planToRunContext(young, [], { age: now }).masters).toBe(true)
+    expect(planToRunContext(young).masters, 'no age passed: the plan’s own stands').toBe(false)
+  })
+  it('STRENGTH-MASTERS-ABSENT-AGE-01 (S5 Am.): an unknown age takes the standard taper dose', () => {
+    const ageless = { ...plan(), meta: { ...plan().meta, age: undefined } } as unknown as Plan
+    expect(planToRunContext(ageless, [], { age: null }).masters).toBe(false)
+    expect(planToRunContext(ageless).masters).toBe(false)
+  })
+  it('runnerAge: birth_year, then date_of_birth (by birthday), then the stated age; out-of-range is not an age', () => {
+    expect(runnerAge({ birth_year: 1980, date_of_birth: '1990-01-01' }, 20, '2026-06-01')).toBe(46)
+    expect(runnerAge({ date_of_birth: '1980-07-01' }, 20, '2026-06-30')).toBe(45)
+    expect(runnerAge({ date_of_birth: '1980-07-01' }, 20, '2026-07-01')).toBe(46)
+    expect(runnerAge(null, 33, '2026-06-01')).toBe(33)
+    expect(runnerAge({ birth_year: 2025 }, 33, '2026-06-01'), 'a 1-year-old falls through to the stated age').toBe(33)
+    expect(runnerAge(null, undefined, '2026-06-01')).toBeNull()
   })
   it('🔴 follows the runner’s moves: a swapped quality day moves strength’s hard day too', () => {
     const moved = planToRunContext(plan(), [{ week_n: 1, original_day: 'tue', new_day: 'wed' }])
