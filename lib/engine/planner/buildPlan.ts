@@ -3356,7 +3356,7 @@ export function buildPlan(
             // fresh. Telling them they are coming back is false about the one
             // cohort the engine has certified as ready.
             : reentryCause === 'early_onset'
-            ? 'No all-out intervals this block. Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold and works toward the sharper sessions rather than starting there.'
+            ? 'No all-out intervals this block. Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold.'
             : 'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.' }
       : {}),
     // §96 / HSR-INERT-01 (brand-routed honesty, CB-HSR-01) — a `love` runner below the

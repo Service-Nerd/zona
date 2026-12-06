@@ -82,7 +82,7 @@ describe('F1 — §79 Am. 5: the re-entry note names the real cause', () => {
     const plan = generateRulePlan(READY, 'paid', PINNED_PLAN_START_0921)
     const m = plan.meta as unknown as Record<string, unknown>
     if (!m.intensity_reentry_omission_note) return
-    // Put the old copy back on an early-onset plan: this is the live defect.
+    // Put the returning variant's "coming back" wording on an early-onset plan: the defect this was written for.
     m.intensity_reentry_omission_note =
       'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
     const v = validatePlan(plan, READY).filter(x => x.severity === 'error')

@@ -330,7 +330,12 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     const thr = V1_SESSION_CATALOGUE.find(r => r.id === 'tempo_cruise')!
     const at = (id: string, label: string) => plan([week(1, { tue: run({ type: 'quality', label, catalogue_id: id }) })], { intensity_reentry_omission_note: NOTE })
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(thr.id, 'Cruise intervals'), input)).toBeNull()
-    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(vo2.id, vo2.name ?? 'VO2'), input)).toMatch(/1 VO2max/)
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(vo2.id, vo2.name), input)).toMatch(/1 all-out/)
+    // What the runner reads, stamped or not: a legacy session with no catalogue id, and a name with no VO2 word.
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Classic VO2max'), input)).toMatch(/1 all-out/)
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Hill reps'), input)).toMatch(/1 all-out/)
+    for (const label of ['5K-pace reps', 'CV intervals', 'Easy run + hill strides — Zone 2'])
+      expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', label), input), label).toBeNull()
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

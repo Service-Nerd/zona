@@ -83,9 +83,9 @@ predicate, measured on the golden corpus and on every scorecard corpus:
 | `uncovered_runway_note` | 465 | 0 | `NT-UNCOVERED-RUNWAY-WRONG` (count held to the plan's own stamp: the plan stores no `today`) |
 | `load_residual_note` | 120 | 0 | `NT-LOAD-RESIDUAL-WRONG` |
 | `hr_assumption_note` | 560 | 30 → 0 | `NT-HR-ASSUMPTION-WRONG`; the observed-max note promised *"the 5K time trial in your recalibration weeks"* on plans with none. That sentence is now dropped there |
-| `intensity_reentry_omission_note` | 188 | **172, declared** | `NT-REENTRY-OMISSION-WRONG` |
+| `intensity_reentry_omission_note` | 188 | 172 → 0 | `NT-REENTRY-OMISSION-WRONG`; founder wording, see below |
 
-👤 **Founder wording needed, the last B5 item.** *"No interval or hill sessions this block"* sits beside sessions named
+✅ **Closed 2026-12-06 by founder wording, *"No all-out intervals this block."*** The old sentence *"No interval or hill sessions this block"* sat beside sessions named
 "Cruise intervals", "CV intervals", "5K-pace reps", "1600m repeats", and 7 plans have "hill strides". 3,271 across the
 scorecard corpora. The engine means *no VO2max work*. The three variants of the note (returning, early onset,
 user-raised) all open with that sentence.
@@ -140,6 +140,10 @@ the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which
 👤 Founder wording: `TAPER-UNDECLARED` 16 → 0 (11 tapers that never drop say so instead of "Volume drops"; the other 5
 were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
 2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
+
+### 🔲 `REENTRY-LABEL-CAUSE-01`: the re-entry note's tile is always labelled "Coming back", including for runners who are not *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-REENTRY-WORDING-01`)* 👤 **FOUNDER** (label wording), then ⚙️ **NO BOARD**
+
+`planRationaleNotes` renders `intensity_reentry_omission_note` under `label: 'Coming back'` for all three causes. Two of them (`early_onset`, `user_raised`) are by definition not coming back, and `INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE` already refuses "coming back" in the note's TEXT for them; the label says it anyway. Needs a label for those two causes (an existing one such as "Quality timing" is a candidate), then the label chosen from `meta.intensity_reentry_cause` and the invariant extended to the label.
 
 ### 🔲 `MAINT-META-INHERITS-RACE-01`: the maintenance block inherits the race plan's whole meta, so its notes, stamps and goal ride along *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-JUDGED-01`, five rounds)* ⚙️ **NO BOARD** (defect fix: a post-race block has no race)
 

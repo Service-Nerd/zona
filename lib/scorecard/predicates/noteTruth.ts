@@ -24,7 +24,11 @@ import {
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
 
-const VO2MAX_ROWS = new Set(V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max').map(r => r.id))
+const VO2MAX = V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max')
+const VO2MAX_ROWS = new Set(VO2MAX.map(r => r.id))
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A session NAME the runner reads as all-out: a VO2max row's own name, or the plain words. */
+const ALL_OUT_LABEL = new RegExp(`${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2|sprint|all[- ]out|max(imal)? effort`, 'i')
 
 /** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
  *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
@@ -483,9 +487,13 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       const n = metaNote(p, 'intensity_reentry_omission_note')
       const block = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).map(r => ({ w: w.n, s: r.s })))
       if (/^No all-out intervals this block/.test(n)) {
-        // Read off the catalogue ROW, not the engine's classifier, so a classifier defect cannot hide here.
-        const vo2 = block.filter(({ s }) => VO2MAX_ROWS.has(s.catalogue_id ?? ''))
-        return vo2.length ? `${vo2.length} VO2max: ${vo2.slice(0, 2).map(({ w, s }) => `W${w} ${s.label}`).join('; ')}` : null
+        // ⚠️ The engine stamps this note only when no week holds a VO2max ROW, so a row test alone restates the stamp
+        // and cannot go red on a new plan. The runner reads the NAME: so any session whose label reads as all-out
+        // fires too, by the VO2max rows' own names or by plain words, stamped or not (a legacy session carries no id).
+        // 📐 Decided, not missed: "5K-pace reps", "CV intervals", "Cruise intervals" and hill STRIDES are threshold
+        // or race-pace rows and read as hard, not all-out (2026-12-06, every session beside the note on 188 plans).
+        const vo2 = block.filter(({ s }) => VO2MAX_ROWS.has(s.catalogue_id ?? '') || ALL_OUT_LABEL.test(s.label ?? ''))
+        return vo2.length ? `${vo2.length} all-out: ${vo2.slice(0, 2).map(({ w, s }) => `W${w} ${s.label}`).join('; ')}` : null
       }
       if (!/No interval or hill sessions this block/.test(n)) return null
       // The runner reads the session's NAME, not its catalogue category.
