@@ -14,6 +14,7 @@
  * corpus put each phrase in exactly one field, so the narrowing moved no count there.
  */
 import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
+import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
@@ -22,6 +23,8 @@ import {
 } from '../metrics'
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
+
+const VO2MAX_ROWS = new Set(V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max').map(r => r.id))
 
 /** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
  *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
@@ -475,12 +478,18 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-REENTRY-OMISSION-WRONG', section: '§79', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
-    description: '"No interval or hill sessions this block" on a plan with a session named intervals, reps, repeats or hills',
+    description: 'The re-entry note on a plan that holds what it says is absent: VO2max work for "No all-out intervals" (founder wording, 2026-12-06), or a session NAMED intervals, reps, repeats or hills for the old "No interval or hill sessions" a stored plan may still carry',
     test: p => {
       const n = metaNote(p, 'intensity_reentry_omission_note')
+      const block = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).map(r => ({ w: w.n, s: r.s })))
+      if (/^No all-out intervals this block/.test(n)) {
+        // Read off the catalogue ROW, not the engine's classifier, so a classifier defect cannot hide here.
+        const vo2 = block.filter(({ s }) => VO2MAX_ROWS.has(s.catalogue_id ?? ''))
+        return vo2.length ? `${vo2.length} VO2max: ${vo2.slice(0, 2).map(({ w, s }) => `W${w} ${s.label}`).join('; ')}` : null
+      }
       if (!/No interval or hill sessions this block/.test(n)) return null
       // The runner reads the session's NAME, not its catalogue category.
-      const named = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).filter(r => /interval|\breps?\b|repeats|hill/i.test(r.s.label ?? '')).map(r => `W${w.n} ${r.s.label}`))
+      const named = block.filter(({ s }) => /interval|\breps?\b|repeats|hill/i.test(s.label ?? '')).map(({ w, s }) => `W${w} ${s.label}`)
       return named.length ? `${named.length} named: ${named.slice(0, 2).join('; ')}` : null
     },
   },

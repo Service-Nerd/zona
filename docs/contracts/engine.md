@@ -2483,7 +2483,7 @@ the clock pinned to `GOLDEN_AS_OF`, and holds four things:
 
 📐 **Measured 2026-12-05: 551 of 663 golden plans (83.1%) carry at least one note a predicate calls false**,
 across 22 predicate classes (every predicate in the `NOTE_TRUTH` file, the FIX-class omission included) (`noteTruthDebt.ts`). B5's exit is the unjudged map empty and the debt at zero;
-the fixes are `B5-NOTE-TRUTH-01`. 📐 **2026-12-06: the unjudged map is empty and 491 of 663 golden plans carry no false note; the 172 left are one declared class, `NT-REENTRY-OMISSION-WRONG`, waiting on founder wording.**
+the fixes are `B5-NOTE-TRUTH-01`. 📐 **2026-12-06: the unjudged map is empty and 491 of 663 golden plans carry no false note; the 172 left were one class, `NT-REENTRY-OMISSION-WRONG`. Founder wording the same day ("No all-out intervals this block.", `B5-NOTE-TRUTH-REENTRY-WORDING-01`): 663 of 663 clean, `NOTE_TRUTH_DEBT` empty.**
 
 ⚠️ **What it does not prove.** A note with no predicate is unjudged, not true; a predicate judges the claim
 it was written for, so a note can be false in a way no predicate reads; and 493 golden rows are refused,

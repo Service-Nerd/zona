@@ -3350,14 +3350,14 @@ export function buildPlan(
             // Saying "you are coming back" to a couch-to-10K first-timer is the
             // copy equivalent of a wrong prescription, and it was live for the
             // length of one measurement before this branch existed.
-            ? 'No interval or hill sessions this block. You told us you are further on than your recent running shows, so the plan takes you at your word on effort and starts with tempo and threshold. The sharp stuff earns its place once there is a base under it.'
+            ? 'No all-out intervals this block. You told us you are further on than your recent running shows, so the plan takes you at your word on effort and starts with tempo and threshold. The sharp stuff earns its place once there is a base under it.'
             // §79 Amendment 5 — the runner qualified for EARLY quality onset
             // (ADR-021 §89), which requires they are NOT returning and NOT
             // fresh. Telling them they are coming back is false about the one
             // cohort the engine has certified as ready.
             : reentryCause === 'early_onset'
-            ? 'No interval or hill sessions this block. Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold and works toward the sharper sessions rather than starting there.'
-            : 'No interval or hill sessions this block. You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.' }
+            ? 'No all-out intervals this block. Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold and works toward the sharper sessions rather than starting there.'
+            : 'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.' }
       : {}),
     // §96 / HSR-INERT-01 (brand-routed honesty, CB-HSR-01) — a `love` runner below the
     // 5yr+ tier does not get love's full structural effect (peak-LR stretch + §47

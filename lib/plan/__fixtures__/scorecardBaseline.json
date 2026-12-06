@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-01 (2026-12-06): six new NOTE_TRUTH predicates for the last unjudged notes. NT-REENTRY-OMISSION-WRONG 3,271 across the corpora (golden 172, declared): 'No interval or hill sessions this block' beside sessions named intervals/reps/repeats/hill strides, awaiting founder wording. NT-HR-ASSUMPTION-WRONG 0 after the fix (golden was 30: the observed-max note promised a time trial the plan does not hold). NT-LOAD-RESIDUAL-WRONG, NT-UNCOVERED-RUNWAY-WRONG, NT-SHORT-OPENING-WRONG, NT-TERRAIN-EFFORT-WRONG 0 everywhere.",
- "written_at": "2026-12-06T07:33:59.605Z",
- "git_head": "ab4b9eeb",
+ "reason": "B5-NOTE-TRUTH-REENTRY-WORDING-01 (2026-12-06): founder wording 'No all-out intervals this block.' replaces 'No interval or hill sessions this block.' NT-REENTRY-OMISSION-WRONG 3,271 -> 0 on every corpus (golden 172 -> 0); the predicate now judges the new sentence against VO2max catalogue rows, and every session beside the note is a threshold or race-pace row. A wording change, so a definition move as well as a fix: the old sentence was false, the new one is measured true.",
+ "written_at": "2026-12-06T08:49:23.527Z",
+ "git_head": "c611a7a2",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -545,7 +545,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@cohortGrid": {
-    "value": 871,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@cohortGrid": {
@@ -829,7 +829,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@targetedGrid": {
-    "value": 791,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@targetedGrid": {
@@ -1113,7 +1113,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@slowGoalGrid": {
-    "value": 440,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@slowGoalGrid": {
@@ -1397,7 +1397,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@envelope": {
-    "value": 639,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@envelope": {
@@ -1681,7 +1681,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@beginnerMarathon": {
-    "value": 521,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@beginnerMarathon": {
@@ -1965,7 +1965,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@personas": {
-    "value": 9,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@personas": {
@@ -2225,7 +2225,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG": {
-    "value": 3271,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG": {
@@ -2563,7 +2563,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@cohortGrid": {
-    "value": 27,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@cohortGrid": {
@@ -2847,7 +2847,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@targetedGrid": {
-    "value": 17,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@targetedGrid": {
@@ -3131,7 +3131,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@slowGoalGrid": {
-    "value": 21,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@slowGoalGrid": {
@@ -3415,7 +3415,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@envelope": {
-    "value": 18,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@envelope": {
@@ -3699,7 +3699,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@beginnerMarathon": {
-    "value": 11,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@beginnerMarathon": {
@@ -3983,7 +3983,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG@personas": {
-    "value": 9,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG@personas": {
@@ -4243,7 +4243,7 @@
     "better": "lower"
    },
    "planread.NT-REENTRY-OMISSION-WRONG": {
-    "value": 103,
+    "value": 0,
     "better": "lower"
    },
    "planread.NT-UNCOVERED-RUNWAY-WRONG": {

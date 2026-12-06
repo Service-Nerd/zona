@@ -859,7 +859,7 @@ export const MUTATIONS: Mutation[] = [
     const meta = p.meta as unknown as Poke
     meta.intensity_reentry_cause = 'early_onset'
     meta.intensity_reentry_omission_note =
-      'No interval or hill sessions this block. You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt.'
+      'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt.'
   } },
 
   // …and the other arm: the note present with no cause stamped at all, which is
@@ -884,7 +884,7 @@ export const MUTATIONS: Mutation[] = [
     const meta = p.meta as unknown as Poke
     delete meta.intensity_reentry_cause
     meta.intensity_reentry_omission_note =
-      'No interval or hill sessions this block. Your base is solid enough that quality starts earlier than standard.'
+      'No all-out intervals this block. Your base is solid enough that quality starts earlier than standard.'
   } },
 
   // §83 / INV-PLAN-INTENSITY-ORDERING — threshold work prescribed FASTER than

@@ -4,6 +4,7 @@
 // no generated plan has a withheld goal pace AND the "not to chase a time" opening, or a hard-averse plan with
 // quality work AND a time trial, or no loading week. So the gate cannot hold them. These cases do, on plans built
 // by hand to the shape each fix guards.
+import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import { reconcilePlanNotes } from './planNoteTruth'
@@ -321,6 +322,15 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
       const p = plan([week(1, { tue: run({ type: 'quality', label }) })], { intensity_reentry_omission_note: NOTE })
       expect(pred('NT-REENTRY-OMISSION-WRONG').test(p, input), label).toMatch(/named/)
     }
+  })
+
+  it('"No all-out intervals" (founder, 2026-12-06) is false only beside VO2max work', () => {
+    const NOTE = 'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
+    const vo2 = V1_SESSION_CATALOGUE.find(r => r.category === 'vo2max')!
+    const thr = V1_SESSION_CATALOGUE.find(r => r.id === 'tempo_cruise')!
+    const at = (id: string, label: string) => plan([week(1, { tue: run({ type: 'quality', label, catalogue_id: id }) })], { intensity_reentry_omission_note: NOTE })
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(thr.id, 'Cruise intervals'), input)).toBeNull()
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(vo2.id, vo2.name ?? 'VO2'), input)).toMatch(/1 VO2max/)
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

@@ -84,7 +84,7 @@ describe('F1 — §79 Am. 5: the re-entry note names the real cause', () => {
     if (!m.intensity_reentry_omission_note) return
     // Put the old copy back on an early-onset plan: this is the live defect.
     m.intensity_reentry_omission_note =
-      'No interval or hill sessions this block. You are coming back, so the quality work leads with tempo and threshold.'
+      'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
     const v = validatePlan(plan, READY).filter(x => x.severity === 'error')
     expect(v.map(x => x.code)).toContain('INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE')
   })

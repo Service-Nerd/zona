@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `B5-NOTE-TRUTH-REENTRY-WORDING-01`: the last false sentence, and checking the replacement before using it
+
+**Dev.** Before applying the founder's sentence I listed every session that sits beside the note on the 188 golden plans that carry it: cruise intervals, CV intervals, 5K-pace reps, mile repeats, race-pace reps, hill strides. All threshold or race-pace rows, none VO2max. So "No all-out intervals" is true where "No interval or hill sessions" was not. Then the predicate learned the new sentence, judged against the catalogue's VO2max rows rather than the engine's own classifier.
+
+**Product.** One word was the problem: "interval". The engine meant the hardest kind; the runner reads the session name. 172 → 0 golden, 3,271 → 0 across every corpus.
+
+**The honest bit.** I kept the cause-specific second sentences rather than the approved second half ("while you build back"), because two of the three causes are not runners coming back, and a check already refuses "coming back" for them.
+
 ## 2026-12-06 — `B5-NOTE-TRUTH-JUDGED-01`: six notes nobody had checked, and two of them were false
 
 **Dev.** Each note got a predicate that reads the sentence and the plan, measured on 663 golden plans before it was trusted. The load-residual one was wrong twice before it was right: first it summed session distances and missed duration-anchored beginner sessions, then it read `weekly_km` for the whole-week variant, which the checker measures on the placed sessions. 0 on golden both times it was wrong would have been the obvious tell, except golden only holds 2 of that variant; the scorecard's wider corpora showed 1,288. The runway note's predicate wanted `today`, which the plan does not store, so it is held to the plan's own stamp.

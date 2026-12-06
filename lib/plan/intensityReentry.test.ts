@@ -135,9 +135,9 @@ describe('§79 Amendment 2 — omission is legitimate, silence is not', () => {
   it('the omission note is rendered by the ONE note renderer, not a second path', () => {
     const notes = planRationaleNotes({
       intensity_reentry_active: true,
-      intensity_reentry_omission_note: 'No interval or hill sessions this block.',
+      intensity_reentry_omission_note: 'No all-out intervals this block.',
     } as unknown as Plan['meta'])
-    expect(notes.some(n => n.text.includes('No interval or hill sessions'))).toBe(true)
+    expect(notes.some(n => n.text.includes('No all-out intervals'))).toBe(true)
   })
 
   it('a plan with no note produces no phantom line', () => {

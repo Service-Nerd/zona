@@ -71,7 +71,7 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: every note is judged; 172 of 663 golden plans carry one false note, the re-entry sentence, waiting on founder wording *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### ✅ `B5-NOTE-TRUTH-01`: every note is judged and true on 663 of 663 golden plans (closed 2026-12-06 by `B5-NOTE-TRUTH-REENTRY-WORDING-01`; was 172 false, the re-entry sentence) *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 **2026-12-06, the six unjudged notes judged (`B5-NOTE-TRUTH-JUDGED-01`).** `NOTE_TRUTH_UNJUDGED` is empty. Each note has a
 predicate, measured on the golden corpus and on every scorecard corpus:

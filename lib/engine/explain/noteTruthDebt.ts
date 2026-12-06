@@ -27,7 +27,6 @@
 // Then the founder's sentence for that week ("…for now, then drops before race day"), 2026-12-05: 6 → 0.
 // B5-NOTE-TRUTH-01 (2026-12-06): the re-entry note says "No interval or hill sessions this block" and 172 of its 188
 // golden plans carry a session the runner reads as one ("Cruise intervals", "CV intervals", "5K-pace reps", "1600m
-// repeats", "hill strides"). The engine means no VO2max work; the sentence is the founder's to rewrite.
-export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {
-  'NT-REENTRY-OMISSION-WRONG': 172,
-}
+// repeats", "hill strides"). The engine means no VO2max work. Founder wording, 2026-12-06: "No all-out intervals
+// this block." Measured on all 188 carriers: every named session is a threshold or race-pace row, none VO2max. 172 → 0.
+export const NOTE_TRUTH_DEBT: Readonly<Record<string, number>> = {}
