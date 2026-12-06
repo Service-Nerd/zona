@@ -502,8 +502,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         if (/(starts|opens|leads) with tempo and threshold/.test(n)) {
           const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
           if (!first) return 'says how quality opens; the plan has no quality session'
-          // An unstamped (legacy) session is judged by its name: one that reads as all-out is not threshold.
-          const c = CATEGORY.get(first!.catalogue_id ?? '') ?? (ALL_OUT_LABEL.test(first!.label ?? '') ? 'all-out by name' : undefined)
+          const c = CATEGORY.get(first!.catalogue_id ?? '')
           if (c && c !== 'threshold') return `opens with ${first!.label} (${c}), not threshold`
         }
         return null

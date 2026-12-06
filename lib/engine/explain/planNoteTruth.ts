@@ -196,8 +196,9 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   // there (founder wording, 2026-12-06); nothing is added. An unclassifiable first session is left alone.
   // Same claim, same reading as the predicate: the catalogue row's category. A generated quality session is always
   // stamped (INV-PLAN-CATALOGUE-LINK), and this runs on generated plans only.
-  // A returning runner keeps the note's own "You are coming back." (true for that cause, and what the suppressed
-  // returning note would have said); the other causes are not coming back, so they keep the opener alone.
+  // A returning runner keeps the note's own "You are coming back." (true for that cause); the other causes are not
+  // coming back, so they keep the opener alone. ⚠️ The returning note stays hidden beside it (planRationale), so a
+  // cut returning plan does not show that note's week-1 reason; the tile carries only the cause.
   if (m.intensity_reentry_omission_note && REENTRY_OPENS_CLAIM.test(m.intensity_reentry_omission_note)) {
     const first = plan.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
     const cls = first ? V1_SESSION_CATALOGUE.find(r => r.id === first.catalogue_id)?.category : undefined

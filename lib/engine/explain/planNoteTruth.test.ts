@@ -335,7 +335,6 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Classic VO2max'), input)).toMatch(/1 all-out/)
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Hill reps'), input)).toMatch(/1 all-out/)
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Submaximal effort reps'), input)).toBeNull()
-    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'VO2max intervals'), input)).toMatch(/1 all-out/)
     for (const label of ['VO2max intervals', '6 x 800m VO2 max'])
       expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', label), input), label).toMatch(/1 all-out/)
     // How the quality OPENS: a plan with none, and one opening on a race-pace row.
@@ -365,6 +364,11 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     reconcilePlanNotes(back, input)
     expect(back.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block. You are coming back.')
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(back, input)).toBeNull()
+    for (const cause of ['early_onset', 'user_raised']) {
+      const ahead = plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE, intensity_reentry_cause: cause })
+      reconcilePlanNotes(ahead, input)
+      expect(ahead.meta.intensity_reentry_omission_note, cause).toBe('No all-out intervals this block.')
+    }
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

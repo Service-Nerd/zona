@@ -54,7 +54,7 @@ import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
-import { REENTRY_OPENER } from './reentryCopy'
+import { REENTRY_OPENER, REENTRY_RETURNING_CAUSE } from './reentryCopy'
 import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
@@ -3358,7 +3358,7 @@ export function buildPlan(
             // cohort the engine has certified as ready.
             : reentryCause === 'early_onset'
             ? `${REENTRY_OPENER} Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold.`
-            : `${REENTRY_OPENER} You are coming back, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.` }
+            : `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE.slice(0, -1)}, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.` }
       : {}),
     // §96 / HSR-INERT-01 (brand-routed honesty, CB-HSR-01) — a `love` runner below the
     // 5yr+ tier does not get love's full structural effect (peak-LR stretch + §47
