@@ -10357,7 +10357,9 @@ export function formatViolations(violations: Violation[]): string {
  * reacts to violations the same way, not a hand-copied variant.
  */
 export function enforceViolations(violations: Violation[]): void {
-  const errors = violations.filter(v => v.severity === 'error')
+  // An unevaluated rule is enforced like an error whatever its catalogue severity: a crashed soft rule is a check
+  // that did not run, not a warning (code review, ADR-027 B8).
+  const errors = violations.filter(v => v.severity === 'error' || v.unverified)
   if (errors.length === 0) return
   const msg = `Plan invariant violations:\n${formatViolations(errors)}`
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {

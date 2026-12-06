@@ -7,13 +7,13 @@
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { nextMonday, formatDate } from './length'
 import { GENERATION_CONFIG } from './generationConfig'
-import { validatePlan, enforceViolations } from './invariants'
+import { enforceViolations } from './invariants'
 import { reconcileLoadResidualNote } from './loadResidualNote'
 import { assessBaseBuild, baseVolumeRefusal, BaseVolumeError } from './baseVolume'
 import { validateInputFields, coherentGoal } from './inputs'
 import { V1_SESSION_CATALOGUE, type SessionCatalogueRow } from './sessionCatalogueData'
 import { wallClock } from './wallClock'
-import { gateViolations } from '@/lib/engine/gate'
+import { judgeForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 import { buildPlan } from '@/lib/engine/planner/buildPlan'
 import type { Tier } from '@/lib/engine/planner/tier'
@@ -101,18 +101,14 @@ export function generateRulePlan(
     buildRulePlanOnce(input, tier, planStart, catalogue, todayOverride, relax, ungated, false, avoidPos2)
 
   // ADR027-B4Z: the two SEARCHES ask the gate — the judge `runEngine` applies to the plan this returns — so the
-  // ladder cannot pick a candidate by a verdict the final judgement does not share. `finalise` below still reads
-  // `validatePlan`, for the reason given there.
+  // ladder cannot pick a candidate by a verdict the final judgement does not share. `finalise` below asks it too.
   //
   // 🔴 A rule that THROWS comes back from the verifier as an ordinary-looking `unverified: ` finding (code review,
   // B4z). Read as a verdict, a crashing §1 check would make every rung "breach" and quietly cost every §89 runner
-  // their early onset, and would count as an error in §95's comparison. `validatePlan` let the exception surface;
+  // their early onset, and would count as an error in §95's comparison. The old checker let the exception surface;
   // this does too, so a broken check fails loudly instead of steering construction.
   const judged = (plan: Plan) => {
-    const vs = gateViolations(plan, input, 'saved')
-    const broken = vs.find(v => v.unverified)
-    if (broken) throw new Error(`generateRulePlan: ${broken.code} could not be evaluated (${broken.message})`)
-    return vs
+    return judgeForConstruction(plan, input, 'generateRulePlan')
   }
   const breachesIntensity = (plan: Plan) =>
     judged(plan).some(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
@@ -191,11 +187,10 @@ export function generateRulePlan(
       else delete (plan.meta as { recalibration_weeks?: number[] }).recalibration_weeks
     }
 
-    // ⚠️ STILL THE OLD CHECKER, deliberately (ADR027-B4Z). `reconcileLoadResidualNote` writes the runner's note from
-    // each ramp finding's structured `ramp` values, which the gate's findings do not carry yet
-    // (`VERIFIER-DETAIL-CARRIES-VALUE-01`, B8's precondition), and many of the 389 files naming `generateRulePlan`
-    // (`grep -rl`, 2026-12-05) rely on this throw in development and test. `runEngine` puts the result to the gate as well.
-    const violations = validatePlan(plan, input)
+    // ADR-027 B8: the gate, where the old checker ran until the ramp findings carried their numbers. Many tests call
+    // `generateRulePlan` directly and rely on this throw in development and test; `runEngine` gates the result again.
+    // `judged`, so a ramp check that crashes fails the build instead of silently dropping the runner's note (code review).
+    const violations = judged(plan)
     // INJURY-PEAK-JUMP-01 (Coaching Board 2026-10-28) — the ramp residual is written FROM the
     // checks' verdict (lib/plan/loadResidualNote.ts). A note cannot create a violation, so the
     // same verdict is then enforced.
@@ -310,10 +305,10 @@ function buildRulePlanOnce(
   const plan = buildPlan(input, tier, planStartIso, catalogue, today, now, now.toISOString(),
     onsetRelax, suppressEarlyOnset, deloadAvoidPosition2)
 
-  // Constitutional review — verify the plan honours its own coaching principles.
-  // In dev, throw on errors so the matrix / property tests fail loudly.
-  // In prod, log + return the plan (don't break the user). See lib/plan/invariants.ts.
-  if (validate) enforceViolations(validatePlan(plan, input))
+  // Constitutional review — verify the plan honours its own coaching principles. In dev and test, throw on errors so
+  // the matrix / property tests fail loudly; in prod, log + return the plan. A rule that could not be evaluated
+  // throws in every environment (`judgeForConstruction`, ADR-027 B8). The one caller passes `validate = false`.
+  if (validate) enforceViolations(judgeForConstruction(plan, input, 'generateRulePlan'))
 
   return plan
 }

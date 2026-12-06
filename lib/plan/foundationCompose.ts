@@ -9,10 +9,13 @@
 // (D-08). This function is the replacement: called from the route (for the
 // 'auto' gap band, and the 'choice' band when a decision is already known)
 // and from POST /api/generate-plan/foundation (the deferred 'choice' + 'add'
-// case). Pure — no throw, no console.error; callers decide policy via
-// enforceViolations() (lib/plan/invariants.ts).
+// case). Pure — no console.error; callers decide policy via enforceViolations()
+// (lib/plan/invariants.ts). It throws only when a ramp rule the load note reads
+// could not be evaluated, or the plan has no date to judge it as of
+// (`judgeForConstruction`, ADR-027 B8); any other unevaluated rule is returned
+// in `violations`, tagged, and `enforceViolations` treats it as an error.
 
-import { reconcileLoadResidualNote } from './loadResidualNote'
+import { reconcileLoadResidualNote, RAMP_RESIDUAL_CODES } from './loadResidualNote'
 import { reconcileWeekdayOverrunNotes } from './weekdayOverrunNote'
 import {
   generateFoundationBlock, classifyGap, gapDays, plannedFoundationWeeks, type GapClass,
@@ -20,8 +23,8 @@ import {
 import { easyPaceFromPlan, easyTargetsFromPlan } from './easyPace'
 import { applyRunWalk } from './runWalkPlan'
 import { storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
-import { validatePlan, type Violation } from './invariants'
-import { gateViolations } from '@/lib/engine/gate'
+import type { Violation } from './invariants'
+import { gateViolations, judgeForConstruction } from '@/lib/engine/gate'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { Plan, GeneratorInput } from '@/types/plan'
 
@@ -173,7 +176,7 @@ export function composePlanWithFoundation(
 
   // Unfiltered — CB-2 found that filtering by invariant code (or by week)
   // discards real violations (e.g. blocked-day breaches landing on a
-  // foundation week under a non-foundation-specific code). validatePlan sees
+  // foundation week under a non-foundation-specific code). The gate sees
   // the WHOLE assembled plan, same as generateRulePlan's own tail.
   // OVERRUN-NOTE-ALL-01 — the foundation weeks this composes on get their notes here, from final minutes. ONLY those:
   // the race weeks were reconciled at generateRulePlan's tail, and re-wording them here would mutate the caller's plan
@@ -181,9 +184,10 @@ export function composePlanWithFoundation(
   reconcileWeekdayOverrunNotes(assembled.weeks.filter(w => w.n <= 0), input)
   // INJURY-PEAK-JUMP-01 — the plan the runner receives was just re-validated; its ramp note follows
   // THIS verdict, not the one taken before the foundation weeks existed. `meta` was copied above.
-  // ⚠️ The NOTE reads the old checker's structured `ramp` verdict, which is construction (the planner
-  // deciding what to tell the runner), not the gate — so it keeps `validatePlan` until B4 moves it.
-  reconcileLoadResidualNote(assembled, validatePlan(assembled, input), input)
+  // ADR-027 B8: the note reads the gate's ramp findings, which carry the rise and the cap as numbers. Through
+  // `judgeForConstruction`, so a crashed RAMP check throws instead of writing no note; any other unevaluated rule
+  // reaches the caller in `violations` below, as before.
+  reconcileLoadResidualNote(assembled, judgeForConstruction(assembled, input, 'composePlanWithFoundation', RAMP_RESIDUAL_CODES), input)
   // ADR-027 B3 exit (founder sign-off 2026-12-04): THE GATE is the verifier plus its held checks, judged
   // as of the plan's own dates, after the note so it sees the plan the runner receives. L6 baselines on these.
   const violations = gateViolations(assembled, input, 'saved')

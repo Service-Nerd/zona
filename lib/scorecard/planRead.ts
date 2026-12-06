@@ -3,12 +3,12 @@
  * (`runEngine`, and on a refusal that offers the get-running plan, the wizard's accept), then count
  * each predicate. Returns scorecard lines; it does not compare (`ratchet.ts` owns that).
  *
- * Hard rules ride along: `validatePlan` error-severity violations and unexpected throws are lines
+ * Hard rules ride along: the gate's error-severity violations and unexpected throws are lines
  * whose only acceptable value is 0.
  */
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 import { runEngine } from '@/lib/plan/engine'
-import { validatePlan } from '@/lib/plan/invariants'
+import { gateViolations } from '@/lib/engine'
 import { generateMaintenanceBlock, type MaintenanceBlockOptions } from '@/lib/plan/maintenance'
 import { planToRunContext } from '@/lib/strength-bridge/runContext'
 import { strengthProfileGrid } from '@/lib/strength-bridge/profileGrid'
@@ -99,7 +99,8 @@ export function runPlanRead(corpora: Corpus[], opts: PlanReadOptions): PlanReadR
         plansRead++
         const plan = opts.mutatePlan ? opts.mutatePlan(r.g.plan, r.g.input) : r.g.plan
         if (r.g.kind === 'race') {
-          errors += validatePlan(plan, r.g.input).filter(v => v.severity === 'error').length
+          // A rule that could not be evaluated counts as an error, as `enforceViolations` does (ADR-027 B8).
+          errors += gateViolations(plan, r.g.input, 'saved').filter(v => v.severity === 'error' || v.unverified).length
           if (c.name !== 'beginnerMarathon') strengthPool.push({ ...r.g, plan })
         }
         for (const p of preds) {

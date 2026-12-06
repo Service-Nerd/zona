@@ -16,7 +16,7 @@
  */
 
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+import { gateViolations } from '@/lib/engine/gate'
 import { isDesignedRefusal } from './designedRefusal'
 import { auditPlanQuality, objectionsOnly, watchedOnly } from './planQuality'
 import { distanceEnvelope, DISTANCE_BANDS, ENVELOPE_PLAN_START } from './useCaseEnvelope'
@@ -220,7 +220,8 @@ export function measureEnvelope(stride = 29, opts: { staging?: boolean } = {}): 
       }
       const m = plan.meta as unknown as Record<string, unknown>
       const maintDeclared = m.volume_profile === 'maintenance' && !!m.volume_constraint_note
-      const errs = validatePlan(plan, c.input).filter(v => v.severity === 'error')
+      // A rule that could not be evaluated counts as an error, as `enforceViolations` does (ADR-027 B8).
+      const errs = gateViolations(plan, c.input, 'saved').filter(v => v.severity === 'error' || v.unverified)
       if (errs.length) invalid++
       // §23 licenses a declared maintenance plan that does not build — the
       // reconciliation an earlier audit made for 15,236 findings.

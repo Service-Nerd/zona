@@ -16,6 +16,8 @@ import type { Violation } from './invariants'
 export const RAMP_RESIDUAL_CODES: readonly string[] = ['INV-PLAN-DELIVERED-RAMP', 'INV-PLAN-INJURY-CAP-DELIVERED']
 
 export function loadResidualNoteFrom(violations: readonly Violation[], input: Pick<GeneratorInput, 'race_distance_km'>): { note: string; week: number } | null {
+  // ⚠️ A rise from a week that prices to 0 km is `Infinity`, and the note would say so: `LOAD-NOTE-INFINITY-01`
+  // (runner wording, the founder's). Skipping it instead would name a smaller rise in another week (code review, B8).
   const ramp = violations.filter(v => RAMP_RESIDUAL_CODES.includes(v.code) && v.ramp && v.week > 0)
   if (!ramp.length) return null
   // The injury arm is the more specific statement for the runner it applies to; otherwise the largest rise.

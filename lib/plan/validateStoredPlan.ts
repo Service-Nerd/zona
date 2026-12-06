@@ -133,9 +133,10 @@ export function validateStoredPlan(plan: Plan, reshapedWeekN?: number): Violatio
 }
 
 /**
- * ⚠️ THE OLD CHECKER'S DISPATCH, KEPT ONLY AS THE COMPARATOR. Since the B3 cut-over (founder sign-off
- * 2026-12-04) the three validators above and below judge through `gateViolations`. These two are what
- * the nightly shadow and the agreement tests compare the gate AGAINST, until B8 deletes the old engine.
+ * ⚠️ THE OLD CHECKER'S DISPATCH, KEPT ONLY AS A TEST COMPARATOR. Since the B3 cut-over (founder sign-off
+ * 2026-12-04) the three validators above and below judge through `gateViolations`, and since ADR-027 B8 no
+ * production path calls these two: only the agreement tests compare the gate against them, until B8's second
+ * step deletes the old checker with them.
  */
 export function legacyValidateStoredPlan(plan: Plan, reshapedWeekN?: number): Violation[] {
   if (isBaseBuildPlan(plan)) return baseBuildErrors(plan)

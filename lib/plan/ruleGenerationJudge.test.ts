@@ -6,14 +6,15 @@ import { describe, it, expect, vi } from 'vitest'
  * construction in silence. `generateRulePlan` must throw instead, the way `validatePlan` let the exception surface.
  */
 const gate = vi.hoisted(() => ({ broken: false }))
-vi.mock('@/lib/engine/gate', async (orig) => {
-  const real = await orig<typeof import('@/lib/engine/gate')>()
+// The verifier is mocked, not the gate: since ADR-027 B8 the ladder and `finalise` call the gate's own
+// `judgeForConstruction`, which reaches `gateViolations` inside the module where a module mock cannot see it.
+vi.mock('@/lib/engine/verifier/verifyPlan', async (orig) => {
+  const real = await orig<typeof import('@/lib/engine/verifier/verifyPlan')>()
   return {
     ...real,
-    gateViolations: (...args: Parameters<typeof real.gateViolations>) => gate.broken
-      ? [{ code: 'INV-PLAN-INTENSITY-DISTRIBUTION', principle_ref: '', severity: 'error' as const, week: 0,
-           message: 'unverified: predicate threw', actual: '', expected: '', unverified: true as const }]
-      : real.gateViolations(...args),
+    verifyPlan: (...args: Parameters<typeof real.verifyPlan>) => gate.broken
+      ? [{ rule_id: 'INV-PLAN-INTENSITY-DISTRIBUTION', severity: 'error' as const, week: 0, day: null, detail: 'unverified: predicate threw' }]
+      : real.verifyPlan(...args),
   }
 })
 

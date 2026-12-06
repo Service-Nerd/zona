@@ -7,7 +7,7 @@
 
 import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
 import { addDays, formatDate } from './length'
-import { validateMaintenanceBlock } from './invariants'
+import { verifyMaintenanceBlock } from '@/lib/engine/verifier/verifyPlan'
 import type { Week, RaceResult, Session } from '@/types/plan'
 
 // ── Phase themes ──────────────────────────────────────────────────────────────
@@ -428,10 +428,11 @@ export function generateMaintenanceBlock(opts: MaintenanceBlockOptions): Week[] 
     })
   }
 
-  // Constitutional check — throws in dev/test, logs in prod (mirrors generateRulePlan)
-  const violations = validateMaintenanceBlock(weeks, baseWeeklyKm, injured, daysAvailable)
+  // Constitutional check — throws in dev/test, logs in prod (mirrors generateRulePlan). ADR-027 B8: the verifier's
+  // maintenance rules, on the three facts the stored plan will carry, where the old `validateMaintenanceBlock` ran.
+  const violations = verifyMaintenanceBlock(weeks, { baseWeeklyKm, injured, daysAvailable })
   if (violations.length > 0) {
-    const msg = violations.map(v => `[${v.severity.toUpperCase()}] ${v.code} week ${v.week}: ${v.message}`).join('\n')
+    const msg = violations.map(v => `[${v.severity.toUpperCase()}] ${v.rule_id} week ${v.week}: ${v.detail}`).join('\n')
     if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
       throw new Error(`Maintenance block invariant violations:\n${msg}`)
     } else {

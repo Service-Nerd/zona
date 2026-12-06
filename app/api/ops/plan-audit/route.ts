@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { secretMatches } from '@/lib/security/secrets'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { findWeekCollisions, type LiveWeekRow } from '@/lib/ops/planWeekCollision'
-import { validateStoredPlan, legacyValidateStoredPlan, type Violation } from '@/lib/engine'
+import { validateStoredPlan, planAsOf, type Violation } from '@/lib/engine'
 import { storedPlanCodes } from '@/lib/ops/storedPlanProbes'
 import { summariseRepairable } from '@/lib/ops/repairableDamage'
 import {
@@ -14,14 +14,12 @@ import { summarisePlanAges, type PlanAgeRow } from '@/lib/ops/planAuditAges'
 import { summariseCodeStep } from '@/lib/ops/planAuditCodeStep'
 import { summariseGoalGap } from '@/lib/ops/planAuditGoalGap'
 import { cadenceSinceLastRun } from '@/lib/ops/planAuditCadence'
-import {
-  shadowVerifyPlan, summariseVerifierShadow, type ShadowRow,
-} from '@/lib/ops/verifierShadow'
+import { summariseUnverified } from '@/lib/ops/verifierUnverified'
 import type { Plan } from '@/types/plan'
 
 // GET/POST /api/ops/plan-audit — PLAN-AUDIT-01 daily constitutional audit.
 //
-// Runs validatePlan over every STORED plan and records the ones that breach
+// Runs the gate (`validateStoredPlan`) over every STORED plan and records the ones that breach
 // their own constitution.
 //
 // WHY THIS EXISTS
@@ -39,7 +37,7 @@ import type { Plan } from '@/types/plan'
 //
 // FOUNDATION WEEKS — since ADR-020 Option A (2026-09-03), construction is
 // server-side (composePlanWithFoundation, lib/plan/foundationCompose.ts) and
-// validatePlan() sees them at generation time too, in the live path. This
+// the gate sees them at generation time too, in the live path. This
 // probe is no longer their only server-side check, but it stays valuable
 // exactly the same way it is for main weeks: it catches a plan that became
 // invalid AFTER generation (a stored plan predating this change, or a future
@@ -160,18 +158,18 @@ export async function POST(req: NextRequest) {
   // one is a STANDING report rather than a transition alert.
   const repairableRows: Array<{ user_id: string; codes: string[] }> = []
   const verdictNotes: string[] = []
-  // ADR-027 B3 step 3 — one row per plan, summarised after the loop. Kept in its own array and
-  // out of every other collector: `codesThisRun`, `repairableRows` and `lastSeen` all feed alerts.
-  const shadowRows: ShadowRow[] = []
+  // ADR-027 B8 — every plan's full gate output, summarised after the loop for the unverified count. Kept out of
+  // every other collector: `codesThisRun`, `repairableRows` and `lastSeen` all feed alerts.
+  const judgedPlans: Violation[][] = []
+  let notJudged = 0
+  let noDate = 0
 
   for (const row of rows ?? []) {
     const plan = row.plan_json as Plan | null
     if (!plan?.weeks?.length || !plan.meta) { skipped++; continue }
 
-    // ADR-027 B3 step 3 — the FULL list, every severity. The audit alerts on errors only, but
-    // the verifier shadow below compares against error AND warn: judging its output against the
-    // error-only slice would report every pre-existing warn as a new strict reading. One call,
-    // both uses — validating twice per plan is cost this route does not need.
+    // The FULL list, every severity: the audit alerts on errors only, and the unverified count below
+    // reads every finding. One call, both uses.
     let all: Violation[]
     try {
       // Single owner for "validate a stored plan" — it picks the constitution
@@ -190,29 +188,15 @@ export async function POST(req: NextRequest) {
       // A validator throw is itself a finding, but must not abort the audit.
       console.error('[plan-audit] validate threw', e)
       skipped++
+      notJudged++
       continue
     }
     const errors = all.filter(v => v.severity === 'error')
     checked++
     checkedPlans.push(plan)
-    // ADR-027 B3 step 3 — THE VERIFIER, BESIDE THE OLD CHECKER, OVER THE LIVE FLEET.
-    //
-    // OBSERVE-ONLY, and structurally so: the row goes into `shadowRows` and nowhere else. It is
-    // deliberately NOT joined to `codes` below, so a strict reading cannot enter the per-user
-    // alert set, and its summary is recorded under its own event `source` that neither the
-    // per-user dedupe nor the fleet step reads. Nothing here can wake anyone before the founder
-    // has ruled on the cut-over, which is McMillan's order in the B3 sitting.
-    //
-    // Never throws — `shadowVerifyPlan` returns an UNASSESSED row with a named reason instead,
-    // including when the plan cannot say when it was generated. An ops probe that can fail the
-    // run it is observing is worse than no probe.
-    // ⚠️ SINCE THE B3 CUT-OVER `all` IS THE GATE, which is the verifier — so the shadow compares the
-    // verifier against the OLD checker explicitly, as the drift detector it now is, until B8.
-    // ⚠️ The OLD checker can throw on a plan the gate survived (code review, 2026-12-04), and the argument is
-    // evaluated before `shadowVerifyPlan` can catch anything. A throw costs this plan its shadow row, never the run.
-    let legacy: Violation[] | null = null
-    try { legacy = legacyValidateStoredPlan(plan) } catch (e) { console.error('[plan-audit] legacy shadow threw', e) }
-    if (legacy) shadowRows.push(shadowVerifyPlan(plan, legacy, row.created_at as string | null))
+    judgedPlans.push(all)
+    // A plan with no date the gate can judge it as of is refused under COVERS-RACE-DATE, not evaluated: counted apart.
+    if (planAsOf(plan) == null) noDate++
     // PLAN-STORED-SCHEMA-DRIFT-01 — two questions this audit never asked, joined
     // to the SAME per-user code set so PLAN-AUDIT-01's alert-on-transition rule
     // covers them: a known-bad legacy plan reports once, a new break alerts the
@@ -402,24 +386,14 @@ export async function POST(req: NextRequest) {
   // `plan_enrich_server_saved` record its success case.
   await recordOpsEvent('plan_rule_invalid', { source: 'plan-audit-summary', ...summary }, null)
 
-  // ── ADR-027 B3 step 3 — THE CUT-OVER FIGURE ─────────────────────────────────
+  // ── ADR-027 B8 — RULES THAT COULD NOT BE EVALUATED ON A LIVE PLAN ─────────────
   //
-  // `plans_strict_only` is the answer to the only question the B3 sitting left open: how many
-  // plans people are RUNNING would gain a finding if the verifier became the live checker. The
-  // agreement corpus cannot answer it — its ~100 fixtures are deliberately broken, and a rate
-  // over them says nothing about a fleet. `lost_by_rule` is the other half: a cut-over that
-  // drops a finding the old checker makes today is the direction nobody would notice.
-  //
-  // A THIRD `source`, read by neither consumer above (`plan-audit` for the per-user dedupe,
-  // `plan-audit-summary` for the fleet step), so observe-only holds without anyone remembering
-  // it. Recorded every run, clean or not: a zero here is a measurement, and the absence of a
-  // row would be indistinguishable from the probe never running.
-  const verifierShadow = summariseVerifierShadow(shadowRows)
-  await recordOpsEvent(
-    'plan_rule_invalid',
-    { source: 'plan-audit-verifier-shadow', ...verifierShadow },
-    null,
-  )
+  // The old checker's shadow comparison went with the old checker. What remains is the one figure that needs no
+  // second checker: a rule that throws on a live plan reports itself only as an `unverified` finding. Its own
+  // `source`, read by neither consumer above, and recorded every run: a zero is a measurement, and an absent row
+  // would read the same as the probe never running.
+  const verifier = { ...summariseUnverified(judgedPlans, notJudged), plans_no_date: noDate }
+  await recordOpsEvent('plan_rule_invalid', { source: 'plan-audit-verifier', ...verifier }, null)
 
   // ── PLAN-WEEK-COLLISION-01 — does any LIVE week-keyed row predate its plan? ──
   //
@@ -478,9 +452,9 @@ export async function POST(req: NextRequest) {
     ...summary, unchanged, changed, flagged,
     collisions: collisions.length,
     cause,
-    // ADR-027 B3 step 3. Returned as well as recorded, so the number can be read by running the
+    // ADR-027 B8. Returned as well as recorded, so the number can be read by running the
     // route rather than by querying `ops_events` for it.
-    verifier_shadow: verifierShadow,
+    verifier,
     // Kept for triage: the reason each classification reached its verdict, so an
     // `undecidable` can be chased without re-deriving it by hand.
     verdict_notes: verdictNotes.slice(0, 20),

@@ -3,9 +3,9 @@
 // Founder sign-off, 2026-12-04, on the evidence of that day: 172 of 173 rules ported, each agreeing with
 // `validatePlan` finding for finding on the agreement battery, and on the 45 live plans 0 gaining a code,
 // 0 losing one, 0 escalating, 0 unverified. Generation, the save path and the stored-plan path judge plans
-// HERE. ⚠️ Generation is still DOUBLE-gated until B4: `generateRulePlan` ends on `enforceViolations(validatePlan(…))`
-// and `generateMaintenanceBlock` on `validateMaintenanceBlock`, and the planner's yield loops search on
-// `validatePlan`. A magnitude finding carries its measured value, so the adjust path judges WORSENING here too
+// HERE, and since ADR-027 B8 so does construction: the planner's searches, `generateRulePlan`'s own tail and
+// `composePlanWithFoundation` ask `judgeForConstruction`, and `generateMaintenanceBlock` asks the verifier's
+// maintenance rules. A magnitude finding carries its measured value, so the adjust path judges WORSENING here too
 // (VERIFIER-DETAIL-CARRIES-VALUE-01).
 //
 // The held set is DERIVED (catalogue INV ids minus `PORTED_RULES`), and `HELD_CHECKS` must cover it
@@ -36,6 +36,7 @@ function asViolation(f: VerifierFinding): Violation {
     severity: f.severity, week: f.week, ...(f.day ? { day: f.day } : {}),
     message: f.detail, actual: '', expected: '',
     ...(isUnverified(f) ? { unverified: true as const } : {}),
+    ...(f.ramp ? { ramp: f.ramp } : {}),
   }
 }
 
@@ -82,4 +83,22 @@ export function gateViolations(plan: Plan, input: GeneratorInput, policy: Verifi
   return opts.reshapedWeekN == null ? all
     // An unverified finding carries week 0 whatever week it concerns, so it is never scoped away (code review).
     : all.filter(v => !RESHAPE_WEEK_SCOPED.has(v.code) || v.unverified || v.week === opts.reshapedWeekN)
+}
+
+/**
+ * The gate, for CONSTRUCTION: the planner deciding what to build and what to tell the runner from the verdict.
+ * A rule that could not be evaluated THROWS here, in every environment. Read as a verdict it would steer the
+ * build (a crashing §1 check makes every rung "breach") or silently drop the load note it feeds (a crashed ramp
+ * check carries no `ramp` numbers). The old checker let the exception surface; so does this (ADR027-B4Z, B8).
+ */
+export function judgeForConstruction(plan: Plan, input: GeneratorInput, where: string, readsOnly?: readonly string[]): Violation[] {
+  // A plan with no date to judge it as of has had NO rule evaluated; its one refusal is not a verdict to build on.
+  if (planAsOf(plan) == null) throw new Error(`${where}: the plan carries no date to judge it as of, so no rule was evaluated`)
+  const vs = gateViolations(plan, input, 'saved')
+  // `readsOnly`: the caller reads only these rules' findings, so only their crash can mislead it. Any other unevaluated
+  // rule is left to the caller's `enforceViolations`, which treats it as an error at any severity (code review, B8:
+  // composition must not fail a runner's plan in production over a rule the note never reads).
+  const broken = vs.find(v => v.unverified && (!readsOnly || readsOnly.includes(v.code)))
+  if (broken) throw new Error(`${where}: ${broken.code} could not be evaluated (${broken.message})`)
+  return vs
 }

@@ -46,6 +46,7 @@ Both fields required. Returns 422 if either is missing.
 | 401 | No valid session. **The client MUST send the bearer token** — `getUserFromRequest` only falls back to cookies, which are unreliable on native (AUTH-BEARER-MISSING-01); the caller uses `authedFetch`. |
 | 422 | `input` or `plan` missing |
 | 500 | Unexpected error — **records a durable `plan_foundation_add_failed` ops event** (FOUNDATION-ADD-FAIL-01), not just a server console.error. The engine path is proven clean, so a firing here is a real regression or environment fault. |
+| 500 (no date) | Since ADR-027 B8, a posted `plan` with no `meta.plan_start`, no `meta.generated_at` and no first-week date fails here: composition judges the result through the gate, which has no day to judge it as of, and a judgement with no rule evaluated is refused rather than returned as a verdict. Every plan the engine writes carries a date, so this is a malformed request. |
 
 ## Behaviour
 

@@ -28,9 +28,8 @@
 // 🔑 SO THE HONEST COUNT IS 18 → 7, NOT 18 → 1. The item's acceptance criterion
 // said one, and one contradicts the item's own constraints: five of the eighteen
 // are the AI and persistence modules above, and `invariants` is split (its
-// `enforceViolations` is synchronous and lives here; its `validatePlan` is used by
-// the caller's enrichment chain, and is re-exported below so the caller still has
-// exactly one engine door). Re-measured at pickup, symbol by symbol, rather than
+// `enforceViolations` is synchronous and lives here; `validatePlan` was retired
+// from every production path by ADR-027 B8, which judges through the gate). Re-measured at pickup, symbol by symbol, rather than
 // taken from the item.
 //
 // 🔴 A DESIGNED REFUSAL IS RETURNED FROM HERE, NOT THROWN. `generateRulePlan`
@@ -68,10 +67,6 @@ import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRu
 import type { RunnerProfile } from '@/lib/engine/contracts/profile'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
-/** Re-exported so the caller has ONE engine import for generate + validate. The
- *  enrichment chain legitimately re-validates a plan it modified (PV2-A), and a
- *  hosted engine would publish validation as part of its surface. */
-export { validatePlan } from './invariants'
 /** Re-exported for the checkpoint: the route decides whether to read the activity log from it. */
 export { isBaseBuildPlan } from './validateStoredPlan'
 

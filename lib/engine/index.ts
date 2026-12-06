@@ -181,8 +181,9 @@ export { withSessionType } from '@/lib/coaching/completionSessionType'
 export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 // ADR-027 B3 exit (2026-12-04): THE GATE, the one judgement of a plan. Demanded by `validateMarketingPlan`, which judges
 // a published plan exactly as its producer did. ⚠️ Not `validatePlan`, which stays forbidden below: the old checker is
-// being retired, and publishing it would give a consumer a second answer to "is this plan right?".
-export { gateViolations } from './gate'
+// being retired, and publishing it would give a consumer a second answer to "is this plan right?". `planAsOf`, the date
+// the gate judges a plan as of, is demanded by plan-audit's count of plans that have none (ADR-027 B8).
+export { gateViolations, planAsOf } from './gate'
 
 // ── ADR-027 B4b (ARCH-ENG-012): the SECOND entry. `runEngine` creates a plan, `adapt` changes one. ──
 export { adapt } from './adapt'
@@ -243,11 +244,8 @@ export type { ActivityLogRow, WeeklyLoad } from '@/lib/coaching/weeklyActualLoad
 export { prescribedHrBand, zoneForSessionType } from '@/lib/coaching/zoneRules'
 export type { Tier } from './planner/tier'
 export { resolveAsOf } from './profile/asOf'
-export { buildRunnerProfile, factsFromInput } from './profile/buildRunnerProfile'
 export { aggregateObserved, OBSERVED_WINDOW_DAYS } from './profile/observed'
 export type { ObservedRows } from './profile/observed'
-export { isUnverified, rulesFor, verifyPlan } from './verifier/verifyPlan'
-export type { VerifyContext } from './verifier/verifyPlan'
 export { estimateBenchmarkFromRuns, vdotFromAerobicSpeedMs } from '@/lib/plan/aerobicEstimate'
 export type { AerobicRun } from '@/lib/plan/aerobicEstimate'
 export { catalogueRowFor } from '@/lib/plan/catalogueLink'
@@ -276,7 +274,6 @@ export { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
 export {
   enforceViolations,
   labelImplications,
-  RESHAPE_SKIP_INVARIANTS,
 } from '@/lib/plan/invariants'
 export type { Violation } from '@/lib/plan/invariants'
 export { addDays, formatDate, parseDateLocal } from '@/lib/plan/length'
@@ -300,9 +297,7 @@ export {
   isQualityType,
   isTimeTrial,
 } from '@/lib/plan/sessionRole'
-export { storedPlanInput } from '@/lib/plan/storedPlanInput'
 export {
-  legacyValidateStoredPlan,
   validateSavedPlan,
   validateStoredPlan,
 } from '@/lib/plan/validateStoredPlan'

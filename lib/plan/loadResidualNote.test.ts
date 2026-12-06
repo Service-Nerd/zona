@@ -73,9 +73,9 @@ describe('INJURY-PEAK-JUMP-01 — the ramp warning reaches the runner', () => {
 
   it('composePlanWithFoundation reconciles the note from its own validation of the assembled plan', () => {
     const src = readFileSync(join(__dirname, 'foundationCompose.ts'), 'utf8')
-    // Since the B3 cut-over the note reads its own `validatePlan` verdict of the ASSEMBLED plan (construction),
+    // Since ADR-027 B8 the note reads the gate's verdict of the ASSEMBLED plan, which carries the ramp numbers,
     // and the gate runs after it, so the returned violations judge the plan the runner receives.
-    const call = src.indexOf('reconcileLoadResidualNote(assembled, validatePlan(assembled, input), input)')
+    const call = src.indexOf("reconcileLoadResidualNote(assembled, judgeForConstruction(assembled, input, 'composePlanWithFoundation', RAMP_RESIDUAL_CODES), input)")
     expect(call).toBeGreaterThan(0)
     const gate = src.indexOf("const violations = gateViolations(assembled, input, 'saved'", call)
     const ret = src.indexOf('return { plan: assembled', call)

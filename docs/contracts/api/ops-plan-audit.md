@@ -169,102 +169,31 @@ sentences are mutually exclusive and a regression outranks an undecidable, asser
 `regressionVsNewRule.test.ts` — a digest that reads "NOT A DEFECT" over a regression would be worse
 than silence.
 
-## ADR-027 B3 step 3 — the verifier's shadow run (`verifier_shadow`, 2026-11-25)
+## ADR-027 B8 — rules that could not be evaluated (`verifier`, 2026-12-06)
 
-The route also runs `lib/engine/verifier/verifyPlan.ts` beside `validateStoredPlan` on every plan it reads, and reports
-what would change if the verifier replaced the old checker. **Observe-only, and structurally so.** Owner:
-`lib/ops/verifierShadow.ts`; gate `lib/ops/verifierShadow.test.ts` (35 cases).
+The old checker is off this route. From 2026-11-25 to B8 it ran beside the gate as a shadow
+(`verifier_shadow`, owner `lib/ops/verifierShadow.ts`, both deleted with the old checker): on the live fleet the two
+gave an identical rule and severity set (45 of 45 plans, 2026-12-04), which is what the B3 cut-over rested on.
 
-⚠️ **Since the B3 cut-over (`ADR027-B3-CUTOVER`, 2026-12-04) `validateStoredPlan` IS the verifier gate**, so the shadow
-compares the verifier against the OLD dispatch, `legacyValidateStoredPlan`, called separately. That call has its own
-`try`: an old-checker throw costs the plan its shadow row, never the run. The per-user code set and the transition
-alert read the gate's output. 📐 On the 45 live plans the two give an identical rule and severity set, so the switch
-raises no transition alert.
+What remains needs no second checker: a rule that throws on a live plan reports itself only as a finding tagged
+`unverified` by the gate. Owner `lib/ops/verifierUnverified.ts`, gate `lib/ops/verifierUnverified.test.ts`.
 
 ```ts
-verifier_shadow: {
-  assessed: number,                      // plans the verifier could judge
-  not_assessed?: Record<'no_generation_date' | 'context_failed' | 'verifier_threw', number>,
-  plans_strict_only: number,             // would GAIN at least one code — the cut-over figure
-  plans_reshape_exempt: number,          // flagged only by a rule the BASELINE drops (see below)
-  plans_escalated: number,               // same rule, warn -> error
-  plans_lost: number,                    // would LOSE a code the old checker reports today —
-                                         // INCLUDING to a decline (see plans_unverified_only)
-  plans_unverified_only: number,         // a rule COULD NOT EVALUATE: neither verdict nor silence
-  plans_level_mismatch: number,          // the profile re-derives a level the plan was built at
-  plans_strict_only_level_mismatch: number,   // the subtraction a reader needs
-  strict_only_by_rule: Record<string, number>,
-  reshape_exempt_by_rule: Record<string, number>,
-  lost_by_rule: Record<string, number>,
-  unverified_only_by_rule: Record<string, number>,
-  rules_fired: number,
-  rules_same_instances: number,
-  instance_delta_by_rule: Record<string, [newCount: number, oldCount: number]>,
-  new_findings: number, old_findings: number, unverified: number,
+verifier: {
+  plans_checked: number,                     // plans the gate judged this run
+  plans_not_judged: number,                  // plans the gate THREW on, so judged not at all
+  plans_no_date: number,                     // plans with no generated_at, plan_start or first-week date: refused
+                                             // under INV-PLAN-COVERS-RACE-DATE, counted apart from a crashed rule
+  plans_unverified: number,                  // holding at least one rule that could not be evaluated
+  unverified: number,                        // such findings across the fleet
+  unverified_by_rule: Record<string, number>,
 }
 ```
 
-🔴 **A DECLINE IS NOT A VERDICT, AND BEFORE 2026-11-27 IT WAS COUNTED AS ONE**
-(`VERIFIER-UNVERIFIED-KEY-COLLISION-01`). An `unverified:` finding means *"this rule could not
-evaluate"*. It used to be folded into the verdict population as an ordinary `error`, so
-`plans_strict_only` counted a decline as a code the verifier GAINED, `plans_escalated` read a `warn`
-old finding against it as an escalation, `new_findings` and `instances` counted it as a finding —
-and **`plans_lost`, which joins on rule id, could not see a real old finding REPLACED by one.**
-
-So read these three together:
-
-| Field | Means |
-|---|---|
-| `plans_strict_only` | the verifier reached a verdict the old checker did not |
-| `plans_lost` | the old checker reached a verdict the verifier did not — **including where the verifier declined** |
-| `plans_unverified_only` | a rule could not evaluate at all. Excluded from every verdict figure above |
-
-⚠️ **`plans_unverified_only` is not a subset of `plans_lost`.** A rule may decline where the old
-checker was also silent (no loss) or where it had a verdict (a loss). The two are read side by side.
-
-📐 **Live, 2026-11-27 (44 plans):** `plans_strict_only` **0**, `plans_lost` **0**,
-`plans_escalated` **0**, `plans_unverified_only` **0**, `unverified` **0**,
-`plans_level_mismatch` **0**, `rules_fired` **48** with **46** identical instance counts,
-`new_findings`/`old_findings` **467 / 484**. Two instance deltas:
-`INV-PLAN-LARGEST-SESSIONS-SPACED` **[102, 95]** and `INV-PLAN-NO-INVENTED-AGE` **[1, 25]**.
-⚠️ **Read these from the route, never from here** — the figures this section published before that
-date (1 strict-only on the level-mismatched plan, 51 rules fired) were true when written and went
-stale when `VERIFIER-STORED-LEVEL-01` shipped, and nothing compares the two.
-
-Also recorded as `plan_rule_invalid` with `source: 'plan-audit-verifier-shadow'` — **a third source, read by
-neither existing consumer**: the per-user dedupe filters `source === 'plan-audit'` and the fleet step reads
-`'plan-audit-summary'`. So a strict reading cannot enter the transition alert, and that holds without anyone
-remembering it.
-
-**The profile is built as of each plan's `meta.generated_at`** (falling back to the row's `created_at`), never from
-the clock: §10's staleness ramp moves a runner's level with time, so a profile built "now" is not the one the plan was
-built against. 🔑 **When neither date exists the plan is NOT assessed** — reaching for today would write absence as a
-value, in the measurement a cut-over decision rests on. Measured 2026-11-25: 0 of 44.
-
-⚠️ **THE JOIN IS BY RULE ID**, because the transition alert compares CODE SETS: a rule both checkers fire on different
-weeks changes nothing a digest reads. `instance_delta_by_rule` covers what that cannot see — see below.
-
-🔴 **TWO READINGS ARE NOT STRICTNESS, AND THE FIRST RUN COUNTED BOTH AS IF THEY WERE.** It reported 8 plans flagged;
-7 were the comparison asking a harsher question than its baseline, and the 8th a level the profile re-derives.
-- **`reshape_exempt`** — the baseline is `validateReshapedPlan`, which filters `RESHAPE_SKIP_INVARIANTS`
-  (`INV-PLAN-COVERS-RACE-DATE`, `INV-PLAN-RACE-ON-RACE-DAY`) because they fire on every legacy plan that ends short of
-  race day. The verifier has no such policy: **7 of 44 live plans, 12 findings.** `VERIFIER-RESHAPE-POLICY-01`.
-  ⚠️ The set is **read from its owner in `invariants.ts`**, never copied, so the two cannot drift.
-- **`level_mismatch`** — `storedPlanInput` takes the levels from `meta`, but `fitnessAssessment.ts:201` lets
-  `input.fitness_level` win the INTENSITY band and nothing reads `input.fitness_intensity_level`, so a §79-elevated
-  plan re-derives as a beginner: **1 of 44, judged against a quality ceiling of 0 for 7 weeks.**
-  `VERIFIER-STORED-LEVEL-01`. ⚠️ **Deliberately not patched here** — composing a different profile inside the
-  measurement would only make it agree with itself.
-
-📐 **AND THE TOTALS NEARLY CANCELLED**, which is why `instance_delta_by_rule` exists: 489 new findings against 487 old
-read as agreement, and that `+2` was **+8 on one plan's `INV-PLAN-LARGEST-SESSIONS-SPACED`** (B3's ranking fix
-reaching the fleet: 103 against 96 over the same 18 plans) and **−24 on one plan's `INV-PLAN-NO-INVENTED-AGE`**
-(plan-wide for the verifier, per-week for the old checker) almost netting out. Neither changes a code set. The field
-lists ONLY the rules whose counts differ — **5 of 51 fired** — so a doubling cannot hide inside a sum again.
-
-**Live result, 2026-11-25 (44 plans, 39 race + 5 base-build):** 44 assessed · **1** would gain a code and it is the
-one level-mismatched plan, so **0 comparable plans gain a code from a held reading** · **0** would lose one · **0**
-escalations · **0** rules failed to evaluate.
+Recorded every run as `plan_rule_invalid` with `source: 'plan-audit-verifier'`, read by neither existing consumer
+(the per-user dedupe filters `source === 'plan-audit'`, the fleet step reads `'plan-audit-summary'`). A zero is a
+measurement; an absent row would read the same as the probe never running. ⚠️ Not measured on the live fleet since
+this change: read it from the route's next run.
 
 ## Consumers
 

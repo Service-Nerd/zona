@@ -46,6 +46,9 @@ export interface VerifierFinding {
   week: number
   day: VerifierDay | null
   detail: string
+  /** The two weekly-ramp rules only: the rise and the cap they measured, which the runner's load note is written from
+   *  (`lib/plan/loadResidualNote.ts`). Carried as numbers so the note never parses `detail`. */
+  ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long' }
 }
 
 export interface VerifyContext {
@@ -1333,7 +1336,8 @@ const BATCH_13: Partial<Record<RuleId, Predicate>> = {
       if (before <= 0 || now <= before) continue
       const pct = ((now - before) / before) * 100
       if (pct > GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT + DELIVERED_ROUNDING_TOLERANCE_PCT && now - before > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM)
-        out.push({ rule_id: 'INV-PLAN-INJURY-CAP-DELIVERED', week: w.n, day: null, detail: `non-long volume +${pct.toFixed(0)}%` })
+        out.push({ rule_id: 'INV-PLAN-INJURY-CAP-DELIVERED', week: w.n, day: null, detail: `non-long volume +${pct.toFixed(0)}%`,
+          ramp: { rise_pct: pct, cap_pct: GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT, scope: 'non_long' } })
     }
     return out
   },
@@ -3144,7 +3148,8 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
         // agreement key, and inventing a second copy of four attribution branches would be the
         // duplication this layer exists to remove.
         out.push({ rule_id: 'INV-PLAN-DELIVERED-RAMP', week: w.n, day: null,
-          detail: `delivered +${risePct.toFixed(0)}% (${before.toFixed(1)}→${now.toFixed(1)} km) over §2's ${capPct}% cap` })
+          detail: `delivered +${risePct.toFixed(0)}% (${before.toFixed(1)}→${now.toFixed(1)} km) over §2's ${capPct}% cap`,
+          ramp: { rise_pct: risePct, cap_pct: capPct, scope: 'week' } })
       }
     }
     return out
@@ -3688,7 +3693,8 @@ export function rulesFor(plan: Plan, policy: VerifierPolicy): RuleId[] {
  * consumer that counts them.**
  *
  * 🔴 IT WAS TWO INDEPENDENT LITERALS AND NOTHING BOUND THEM. This module wrote the prefix inline and
- * `lib/ops/verifierShadow.ts` matched it with its own `startsWith('unverified:')`. **Found writing the L5
+ * `lib/ops/verifierShadow.ts` (deleted by ADR-027 B8; the one consumer now is `lib/engine/gate.ts`) matched it
+ * with its own `startsWith('unverified:')`. **Found writing the L5
  * contract, 2026-11-26** (`ENGINE-CONTRACT-V2-COVERAGE-01`), and it is the
  * *never-match-a-refusal-by-its-message* class: rewording this string would have made the nightly live run
  * report **0 unverified** for ever, which reads as *"every rule evaluated cleanly"* — the most reassuring
@@ -3715,3 +3721,22 @@ export function verifyPlan(plan: Plan, ctx: VerifyContext, policy: VerifierPolic
 }
 
 export const PORTED_RULES = Object.keys(PREDICATES) as RuleId[]
+
+/**
+ * A post-race maintenance block judged before it is wrapped as a plan (ADR-027 B8: `generateMaintenanceBlock`'s own
+ * check, which ran the old `validateMaintenanceBlock`). The three facts are the ones `createMaintenancePlan` stamps, so
+ * the block is judged exactly as the stored plan will be: `rulesFor` sends a stamped maintenance plan to
+ * `MAINTENANCE_RULES` alone, and none of those reads the context.
+ */
+export function verifyMaintenanceBlock(weeks: Week[], facts: { baseWeeklyKm: number; injured: boolean; daysAvailable: number | null }): VerifierFinding[] {
+  // No base volume, no ceiling to judge against: reported as unevaluated, never thrown, so the caller's own
+  // policy (throw in development and test, log in production) still decides (code review, B8).
+  if (!(facts.baseWeeklyKm > 0)) return MAINTENANCE_RULES.map(rule_id => ({ rule_id, severity: 'error' as const, week: PLAN, day: null,
+    detail: `${UNVERIFIED_PREFIX}no positive base weekly km (${facts.baseWeeklyKm})` }))
+  const plan = { meta: { plan_kind: 'maintenance', source_base_weekly_km: facts.baseWeeklyKm, source_injured: facts.injured,
+    source_run_days_per_week: facts.daysAvailable }, weeks } as unknown as Plan
+  // No maintenance rule reads the context, and this makes that a fact rather than a hope (code review, B8): a rule that
+  // starts reading it fails as unverified, which `generateMaintenanceBlock` throws on in development and test.
+  const noContext = new Proxy({}, { get: (_, k) => { throw new Error(`a maintenance rule read ctx.${String(k)}, which a block has none of`) } })
+  return verifyPlan(plan, noContext as VerifyContext, 'saved')
+}

@@ -166,7 +166,8 @@ const SPECS: Record<string, Spec> = {
   user_declared_level:     { values: [undefined, 'beginner', 'experienced'],
                              baseline: { fitness_level: 'intermediate' },
                              note: '§79 — upward raises intensity only, downward binds both' },
-  fitness_intensity_level: { values: [undefined, 'beginner', 'experienced'] },
+  fitness_intensity_level: { values: [undefined, 'beginner', 'experienced'],
+                             blockedValues: [{ value: 'beginner', defect: 'GATE-INTENSITY-OVERRIDE-01' }] },
   resting_hr:              { values: [undefined, 45, 70] },
   max_hr:                  { values: [undefined, 165, 195] },
   max_hr_source:           { values: [undefined, 'observed', 'user_confirmed'],
@@ -277,6 +278,12 @@ const REFUSAL_ERRORS = ['PrepTimeError', 'DaysAvailableError']
  * otherwise built to catch.
  */
 const TRACKED_DEFECTS: Record<string, string> = {
+  // GATE-INTENSITY-OVERRIDE-01 (found by ADR-027 B8, 2026-12-06, when `generateRulePlan` began judging through the
+  // gate). The generator ignores `fitness_intensity_level` on a fresh generation (INERT_BY_DESIGN below), but the
+  // gate's runner profile reads it, so a supplied 'beginner' judges §89's early onset against a level the plan was not
+  // built at (INV-PLAN-EARLY-ONSET-GATED). No product caller sends it on a fresh generation, and on a stored plan
+  // `storedPlanInput` fills it from the plan's own meta, so the two agree on every path the product takes.
+  'GATE-INTENSITY-OVERRIDE-01': 'the gate judges against an intensity override the generator ignores on a fresh generation',
   // INTENSITY-3DAY-01 — CLOSED 2026-09-09 by §97 Amendment 1
   // (ONSET_SHORT_ONRAMP_MIN_WEEKLY_QUALITY_HEADROOM). The cause was NOT §79's
   // intensity allowance as first filed — measured by diff, it was §89 early onset

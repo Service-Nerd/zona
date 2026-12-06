@@ -34,7 +34,7 @@ import type { WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal } from './designedRefusal'
 import { auditPlanQuality, objectionsOnly } from './planQuality'
-import { validatePlan } from './invariants'
+import { judgeForConstruction } from '@/lib/engine/gate'
 import { isBaseBuildPlan } from './validateStoredPlan'
 import { isDateBeforePlan } from './weekResolution'
 import { walkRunStartApplies, walkRunStartPrescribed, walkRunStartWeeks, walkRunSchedule, walkRunResumeSchedule, composeWalkRunStart } from './walkRunStart'
@@ -173,7 +173,7 @@ export function probeCheckpointInput(input: GeneratorInput, doorKm: number, bloc
 
 /**
  * Is the race block, built from `checkpointRaceInput` at the checkpoint, a plan we would hand over: it generates,
- * passes `validatePlan` at error severity, and draws no coach objection (the same §23 reconciliation every harness
+ * passes the gate at error severity, and draws no coach objection (the same §23 reconciliation every harness
  * applies to a declared maintenance plan)?
  *
  * ⚠️ CORRECTED 2026-10-25, AND SAID SO. C3's text read "the race block's first week is a step"; the prototype the
@@ -191,7 +191,8 @@ export function raceBlockVerdict(input: GeneratorInput, checkpoint: string): Rac
     if (isDesignedRefusal(e)) return { race: null, refusal: (e as Error).name, errorCodes: [], objectionCodes: [] }
     throw e
   }
-  const errorCodes = validatePlan(race, input).filter(v => v.severity === 'error').map(v => v.code)
+  // Construction (the door search reads the verdict), so a rule that could not be evaluated throws, never reads as a breach.
+  const errorCodes = judgeForConstruction(race, input, 'raceBlockVerdict').filter(v => v.severity === 'error').map(v => v.code)
   const m = race.meta as unknown as Record<string, unknown>
   const maintDeclared = m.volume_profile === 'maintenance' && !!m.volume_constraint_note
   // The same §23 reconciliation every harness applies: a declared maintenance plan may not build.

@@ -121,14 +121,17 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     expect(re.length).toBeGreaterThan(5)
     expect(re.filter(l => !/^export (type )?\{[^}]*\} from ['"][^'"]+['"]$/.test(l))).toEqual([])
     // The two searches use the judge runEngine uses (ADR027-B4Z), so the ladder cannot pass a rung the gate refuses.
-    // Read over the whole of generateRulePlan, not a line window: `finalise` is its ONE validatePlan call.
+    // Read over the whole of generateRulePlan, not a line window. Since ADR-027 B8 `finalise` judges through the gate
+    // too (the ramp findings carry their numbers), so the old checker is named nowhere in it.
     const gen = stripTsComments(readFileSync('lib/plan/ruleGeneration.ts', 'utf8'))
     const ladder = gen.slice(gen.indexOf('export function generateRulePlan('), gen.indexOf('function buildRulePlanOnce('))
     expect(ladder.length).toBeGreaterThan(1000)
-    expect(ladder.match(/validatePlan\(/g) ?? []).toHaveLength(1)
-    expect(ladder).toMatch(/const violations = validatePlan\(plan, input\)/) // finalise's, for v.ramp
-    expect(ladder).toMatch(/const judged = \(plan: Plan\) => \{\s*const vs = gateViolations\(plan, input, 'saved'\)/)
-    expect(ladder).toMatch(/vs\.find\(v => v\.unverified\)\s*if \(broken\) throw/)
+    expect(ladder.match(/validatePlan\(/g) ?? []).toHaveLength(0)
+    expect(ladder).toMatch(/const violations = judged\(plan\)/) // finalise's, for v.ramp: a crashed ramp check throws
+    expect(ladder).toMatch(/const judged = \(plan: Plan\) => \{\s*return judgeForConstruction\(plan, input, 'generateRulePlan'\)/)
+    // The throw-on-unverified now lives in the gate's one owner, shared with composePlanWithFoundation (ADR-027 B8).
+    const gate = stripTsComments(readFileSync('lib/engine/gate.ts', 'utf8'))
+    expect(gate).toMatch(/export function judgeForConstruction[\s\S]*?vs\.find\(v => v\.unverified && \(!readsOnly \|\| readsOnly\.includes\(v\.code\)\)\)\s*if \(broken\) throw/)
     expect(ladder).toMatch(/const breachesIntensity = \(plan: Plan\) =>\s*judged\(plan\)/)
     expect(ladder).toMatch(/const errorCount = \(plan: Plan\) =>\s*judged\(plan\)/)
   })

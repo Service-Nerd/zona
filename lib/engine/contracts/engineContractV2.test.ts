@@ -184,24 +184,15 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
 describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the unverified contract, end to end', () => {
   it('🔴 one owner for the prefix, and the consumer classifies on IT', () => {
     expect(UNVERIFIED_PREFIX).toBe('unverified: ')
-    // 🔴 The arm that would have caught the original defect: `verifierShadow` must not hold its own
-    // string. It did — `startsWith('unverified:')` — and nothing bound the two.
-    const shadow = readFileSync(join(process.cwd(), 'lib/ops/verifierShadow.ts'), 'utf8')
-    // ⚠️ COMMENTS STRIPPED, and the first cut did not: it went red on the comment that RECORDS the old
-    // literal, two lines above the fixed call. **Searching for the hardcoded thing finds the comment about
-    // the hardcoded thing** — `HOOK-RGBA-COMMENTS-01`, which this repo has now paid for in the commit
-    // hook, the colour sweep and here. A code-vs-prose check must read code.
-    const ownCopies = Array.from(code(shadow).matchAll(/startsWith\(\s*['"`]unverified/g))
-    expect(ownCopies.map(m => m[0]), 'verifierShadow must use isUnverified, not its own literal').toEqual([])
-    // 🔴 STRIPPED, AND IT WAS NOT. This arm read RAW source while its sibling two lines up stripped
-    // comments — and `verifierShadow.ts`'s comment about the old literal contains the word
-    // `isUnverified`. Code review mutation-verified it: **drop the import, re-spell the predicate as a
-    // `slice(0, 12)` compare, and both arms stayed green** — the single-owner fix this file exists to
-    // protect was revertible without the gate noticing. `HOOK-RGBA-COMMENTS-01` from the other side:
-    // the first arm found the comment about the defect, this one was SATISFIED by it.
-    const shadowCode = code(shadow)
-    expect(shadowCode, 'must import the owner, in code and not in a comment').toMatch(/import \{[^}]*\bisUnverified\b[^}]*\} from '@\/lib\/engine(?:\/verifier\/verifyPlan)?'/)
-    expect(shadowCode, 'and must actually CALL it').toMatch(/filter\(isUnverified\)/)
+    // 🔴 The arm that would have caught the original defect: the consumer must not hold its own string. It was
+    // `verifierShadow`, which did (`startsWith('unverified:')`); since ADR-027 B8 deleted it with the old checker,
+    // the one consumer is the gate, which tags each unverified finding for every caller. Comments stripped: a
+    // comment about the literal is not the literal (`HOOK-RGBA-COMMENTS-01`), and a comment naming the owner is not
+    // an import of it (code review mutation-verified both).
+    const gate = code(readFileSync(join(process.cwd(), 'lib/engine/gate.ts'), 'utf8'))
+    expect(Array.from(gate.matchAll(/startsWith\(\s*['"`]unverified/g)).map(m => m[0]), 'the gate must use isUnverified, not its own literal').toEqual([])
+    expect(gate, 'must import the owner, in code and not in a comment').toMatch(/import \{[^}]*\bisUnverified\b[^}]*\} from '@\/lib\/engine\/verifier\/verifyPlan'/)
+    expect(gate, 'and must actually CALL it').toMatch(/isUnverified\(f\)/)
     // And the producer must build the detail FROM the constant rather than retyping it.
     const verifier = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
     expect(verifier).toMatch(/\$\{UNVERIFIED_PREFIX\}/)

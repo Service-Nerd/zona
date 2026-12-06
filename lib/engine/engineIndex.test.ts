@@ -64,6 +64,8 @@ const API = [
   // THE GATE (ADR-027 B3 exit, `ADR027-B3-CUTOVER`, 2026-12-04): the verifier plus its held checks. Demanded by
   // `validateMarketingPlan`, which must judge a published plan as its producer does. `validatePlan` stays FORBIDDEN.
   'gateViolations',
+  // The date the gate judges a plan as of (ADR-027 B8, 2026-12-06): demanded by plan-audit, which counts plans with none.
+  'planAsOf',
   // THE SECOND ENTRY (ADR-027 B4b, ARCH-ENG-012, `ADR027-B4B-ADAPT`, 2026-12-05): `runEngine` creates a plan,
   // `adapt` changes one. Demanded by seven routes: adjust-plan, pre-session-readiness, confirm- and
   // revert-adjustment, recalibrate-zones, recalibrate-taper and post-race-reshape.
@@ -137,13 +139,8 @@ const JUDGING_MODULE = /^(@\/lib\/plan\/(invariants|validateStoredPlan|ruleGener
 const DECLARED_JUDGES: Record<string, string> = {
   enforceViolations: 'generate-plan/foundation enforces the gate verdict on a composed plan (ADR-020)',
   labelImplications: 'lib/ai/enrich reads what a session label implies; a lookup, not a verdict',
-  RESHAPE_SKIP_INVARIANTS: 'verifierShadow compares checkers on reshaped plans with the same skip list',
-  validateStoredPlan: 'the stored-plan judge, the verifier gate since B3; plan-audit, enrichMaintenance, regressionVsNewRule, verifierShadow',
+  validateStoredPlan: 'the stored-plan judge, the verifier gate since B3; plan-audit, enrichMaintenance, regressionVsNewRule',
   validateSavedPlan: 'the save path\'s judge (lib/plan, enrichEntry, enrichMaintenance, planFindings), the verifier gate since B3',
-  legacyValidateStoredPlan: 'plan-audit\'s SHADOW of the old checker, kept until B8 retires it; never a verdict',
-  verifyPlan: 'verifierShadow, the B3 parity shadow; ops only',
-  rulesFor: 'verifierShadow, same',
-  isUnverified: 'verifierShadow, same',
   generateRulePlan: 'bypasses runEngine: marketing demos, previews, plan-audit and regressionVsNewRule regenerate a stored plan. Not yet routed through runEngine',
 }
 
