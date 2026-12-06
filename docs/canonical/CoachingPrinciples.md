@@ -7510,6 +7510,39 @@ twice — `run_walk_strategy` and `DerivedStep.note`, the latter fixed the same 
 instead on 501 capped plans with the new field stripped: **byte-identical hashes**, so the
 change is purely additive.
 
+### Amendment 3 — the WEEK is held within capacity by its DAYS, never by a week cap (Coaching Board, 2026-12-06, `WEEK-VOLUME-CAPACITY-01`)
+
+**The question.** ADR-027 says the week planner *"sets volume within capacity"*, and L1 has carried
+`schedule.capacity` (minutes per available day) since B2 with no reader. Should the curve cap a
+week's km by the minutes the runner has?
+
+**Ruling: no.** Capacity is held where it is spent, per day: §82's trim brings each capped weekday
+to its budget, and what this section exempts (the long run under §52, structured sessions, §82's
+floor-held easy run) is **declared** on the session. A week-level cap could only take its km out of
+the sessions the day-level rules already protect, which is the long run §52 forbids cutting, or
+quality §1 needs. And a week's minutes are **unbounded by design** whenever a weekend day is
+available, since §81 gives weekends no cap: absence is not zero.
+
+📐 **Measured 2026-12-06.** Constructed cohort, both weekend days blocked (the only shape with a
+finite week), `cohortGrid` every 97th row × weekday caps 30 / 45 / 60: **1,239 plans; 43% of weeks
+exceed the week's summed minutes** (73% / 38% / 18% by cap). By construction of §82's trim, a day
+over its cap holds a session this section or §82 exempts, and **0 are undeclared** (`INV-PLAN-WEEKDAY-OVERRUN-DECLARED` /
+`INV-PLAN-STRUCTURED-OVERRUN-DECLARED` silent across all 1,239). Live: **0 of 45** runners have a
+finite week. The shortfall the trims cause is already said to the runner by §40c's note
+(*"Your weekday limit … is shaping this plan"*).
+
+**Seats.** 🩹 Willy: the only injury vector is a long run on a short weekday, and §52 plus the
+declared overrun is the right answer to it, not a smaller long run. 🎯 McMillan: a runner who blocks
+both weekend days and caps every weekday has chosen fewer minutes than the race needs; tell them
+(§40c), do not quietly shrink the long run. 📊 Seiler: a week cap would bite quality before easy
+volume in the shortest weeks, the wrong way round for §1. ⚕️ Sims: no objection. 🏃 Hutchinson:
+**CORRECT** as stated.
+
+**Config.** No new constant: the ruling adds no tunable. **Owner.** `weekdayBudgetFor` is the one
+reading of a day's cap for L1 and L3 (`WEEKDAY-BUDGET-BYPASSERS-01`). **Invariant.** The two
+existing overrun-declared invariants are the check; no week-level invariant, because a week over
+its summed minutes is the expected, declared outcome, not a defect.
+
 ## 82. Easy runs are floor-protected against the weekday cap
 
 **Coaching Board, 2026-09-03. Unanimous.**

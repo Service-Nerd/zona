@@ -907,7 +907,9 @@ own canonical-models table says why: `WeekCapacity | L1 → L3 | **Nothing; the 
 time budget**`. L1 has built `schedule.capacity` since B2 and **no planner reads it.** Reading it
 would change what runners are prescribed, so it is a Coaching Board ruling, not a slice of a
 byte-identical move — filed as `WEEK-VOLUME-CAPACITY-01` (🏃). **Step 2 is the curve, moved. It
-does not read capacity.**
+does not read capacity.** ✅ **Ruled 2026-12-06 (§81 Am. 3): it never will.** Capacity is held per
+day by §82's trim, which reads a day's cap through `weekdayBudgetFor`, the same owner L1 uses; every
+overrun is declared. `WeekCapacity` stays carried, not read.
 
 | Owns | Does **not** own |
 |---|---|

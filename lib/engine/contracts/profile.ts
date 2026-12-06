@@ -126,7 +126,8 @@ export interface RunnerProfile {
     days_available: Fact<number>
     blocked_days: Fact<DayKey[]>
     preferred_long_run_day: Fact<'sat' | 'sun'> | null
-    /** NEW in L1. Nothing in the planner reads it yet. */
+    /** Carried, not read by the curve, by ruling (§81 Am. 3, `WEEK-VOLUME-CAPACITY-01`): capacity is
+     *  held per day by L3's trim, which reads the same owner (`weekdayBudgetFor`). */
     capacity: Fact<WeekCapacity>
   }
   preferences: {

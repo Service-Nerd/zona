@@ -841,37 +841,6 @@ one long run per week, which would make the question moot?
 
 ---
 
-### 🔲 `WEEKDAY-BUDGET-BYPASSERS-01` — the weekday budget is read in four places, and two of them hand-roll it *(filed 2026-11-28)* ⚙️ **NO BOARD** (defect class; restoring documented intent)
-
-**Found by code review of ADR-027 B4d**, where I had written that `applyWeekdayMinsCap` was *"the
-engine's only capacity reader"* — in the module header and twice in the contract. 🔴 **It is not.**
-
-`weekdayBudgetFor` (`weekdayOverrunNote.ts`) is the stated single owner of *"what is this day's
-cap"*, and its own comment says why: *"the day's limit through the one producer-side owner, so the
-cap trimmed here and the cap the note quotes cannot drift"*. 📐 But `ruleEngine.ts` hand-rolls
-`input.day_budgets?.[d] ?? input.max_weekday_mins` in **two** more places — the quality-day
-selection (`:3517`) and the easy-km ceiling (`:3813`) — plus two further direct reads of the cap
-(`:8187`, `:9221`). Four readers, one of them the owner.
-
-⚠️ **The duplication has already shipped a defect once:** `SHORTFALL-PINNED-DAY-BUDGET-01`. That is
-the whole argument for filing it rather than leaving it — this is not a tidiness item, it is a
-recurrence.
-
-🔻 **Not fixed inside B4d on purpose.** The two hand-rolled sites answer slightly different
-questions (*"can this day hold the structured session?"* and *"what is the easy ceiling in km?"*) and
-one of them converts minutes to km through the pace, so routing them through the owner is a
-behavioural change that needs its own parity run — not a rename inside a move whose whole claim is
-byte-identical output. ⚠️ **And `verify:parity` cannot see any of it**: its grid sets neither
-`max_weekday_mins` nor `day_budgets`, so every one of these four readers is inert across all 6,210
-cases. The gate will have to be built with the fix.
-
-**What to do:** give `weekdayBudgetFor` the two shapes the bypassers need (a minutes cap and a km
-ceiling at a given pace), route all four readers through it, and gate the count at one — the
-`sumWeeklyKm` / `deloadCadence` pattern. 📐 Count first: four readers is this review's figure, and
-this repo's own history says the next reader is found by widening the search, not by trusting it.
-
----
-
 ### 🔲 `EASY-FLOOR-DECLARATION-UNREACHABLE-01` — §82's `floor_protected` stamp cannot fire for any wizard input *(filed 2026-11-28)* 🏃 **COACHING BOARD** · ⚙️ measurement done
 
 **Found while producing `WEEK-VOLUME-CAPACITY-01`'s measurement** (ADR-027 B4d), which reported
@@ -902,33 +871,6 @@ cannot reach it**.
 **weekday overrun note, fires 255 times in the same measurement and is declared every single time**,
 so §81's half of the promise demonstrably works. 🔻 What is NOT measured: whether any live runner has
 ever posted a sub-30 budget (the API has no such caller today, but nothing refuses one).
-
----
-
-### 🔲 `WEEK-VOLUME-CAPACITY-01` — the week planner has never read the runner's time budget *(filed 2026-11-28)* 🏃 **COACHING BOARD**
-
-**The HLD's own sentence, with the half that is not built.** ADR-027 § 3 says the week planner
-*"sets volume within capacity"*. Its canonical-models table says why that is aspirational:
-`WeekCapacity | L1 → L3 | **Nothing; the curve never knew the time budget**`. L1 has built
-`schedule.capacity` since B2 — minutes per available day from `day_budgets` / `max_weekday_mins`, and
-km at the runner's easy pace — and **`profile.ts` says in as many words: *"NEW in L1. Nothing in the
-planner reads it yet."*** B4b moved the curve into L3 unchanged; it still does not read it.
-
-**Why it is a ruling and not a slice of the move.** The curve today is derived from `start_km`,
-`peak_km`, §2's allowances and §87's deloads. Capping a week's km by the minutes the runner actually
-has would change what they are prescribed, for the cohort whose whole problem is a day job. That is
-§2 / §81 / §82 territory and the board owns it.
-
-**What the board would need, and none of it exists yet:** how often capacity binds below the curve,
-by cohort (the 30-minute weekday cap both real users chose is the live case); whether a capacity-bound
-week should trim easy volume, shorten the long run (§52 says never), or **declare a shortfall** under
-§40c rather than silently deliver less; and what happens where `max_minutes` is null, which is every
-weekend by design (§81) — absence must not read as zero.
-
-⚠️ **Related and NOT the same item:** `INV-PLAN-WEEKDAY-OVERRUN-DECLARED` (§81) and
-`INV-PLAN-STRUCTURED-OVERRUN-DECLARED` (§81 Am. 2) already catch a *session* that overruns its day's
-budget, after placement. This is the question one layer up: should the WEEK's volume have been set
-that high in the first place.
 
 ---
 
