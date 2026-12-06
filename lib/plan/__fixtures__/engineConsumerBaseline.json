@@ -7,10 +7,10 @@
   ],
   "measured": "2026-12-06",
   "totals": {
-    "files": 199,
-    "deep_imports": 547,
+    "files": 198,
+    "deep_imports": 545,
     "alias_imports": 147,
-    "relative_imports": 397,
+    "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
   },
@@ -212,7 +212,6 @@
     "scripts/v1-v7-validation.ts": 1,
     "scripts/verify-maintenance-cadence.ts": 2,
     "scripts/verify-parity.ts": 1,
-    "scripts/verify-reengagement-gate.ts": 2,
-    "scripts/w8-regen.ts": 2
+    "scripts/verify-reengagement-gate.ts": 2
   }
 }
