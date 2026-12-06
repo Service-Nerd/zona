@@ -13,13 +13,14 @@
  */
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 import { DAY_ORDER } from '@/lib/plan/days'
-import { isLongRun, isQualitySession, isTimeTrial, workClassFor } from '@/lib/plan/sessionRole'
+import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { formatDuration } from '@/lib/format'
 import { appendCoachNote } from '@/lib/engine/planner/coachNotes'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
 
 // ── Facts read from the final weeks ──────────────────────────────────────────────────────────────
 
@@ -31,8 +32,8 @@ const training = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race' &
 const loading = (p: Plan) => training(p).filter(w => w.type !== 'deload' && w.badge !== 'deload' && w.phase !== 'taper')
 const peakKm = (p: Plan) => Math.max(0, ...loading(p).map(w => w.weekly_km ?? 0))
 const week1Km = (p: Plan) => training(p).find(w => w.n === 1)?.weekly_km ?? 0
-/** The re-entry note's founder-approved opener (2026-12-06). Every variant in buildPlan starts with it. */
-export const REENTRY_OPENER = 'No all-out intervals this block.'
+/** The claim every variant makes after the opener: a statement about the plan's FIRST quality session. */
+const REENTRY_OPENS_CLAIM = /(starts|opens|leads) with tempo and threshold/
 const qualityCount = (p: Plan) => training(p).reduce((a, w) => a + runs(w).filter(s => isQualitySession(s)).length, 0)
 const hasTimeTrial = (p: Plan) => p.weeks.some(w => w.type !== 'race' && runs(w).some(s => isTimeTrial(s)))
 /** Work at the runner's GOAL pace. Not any `lr_segment_pace`: on a withheld plan (§120 Am. 2) that field holds the
@@ -193,9 +194,10 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   // NT-REENTRY-OMISSION-WRONG: every variant says the quality work opens with tempo and threshold. 13 golden plans
   // carry the note with no quality session, and 34 cohort-grid plans open on goal-pace reps. The opener alone is true
   // there (founder wording, 2026-12-06); nothing is added. An unclassifiable first session is left alone.
-  if (m.intensity_reentry_omission_note) {
-    const first = plan.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => s?.type === 'quality'))[0]
-    const cls = first ? workClassFor(first, V1_SESSION_CATALOGUE) : null
+  // Same claim, same reading as the predicate: the catalogue row's category, never a label guess.
+  if (m.intensity_reentry_omission_note && REENTRY_OPENS_CLAIM.test(m.intensity_reentry_omission_note)) {
+    const first = plan.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
+    const cls = first ? V1_SESSION_CATALOGUE.find(r => r.id === first.catalogue_id)?.category : undefined
     if (!first || (cls && cls !== 'threshold')) m.intensity_reentry_omission_note = REENTRY_OPENER
   }
 

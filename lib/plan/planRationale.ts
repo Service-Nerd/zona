@@ -1,3 +1,4 @@
+import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
 import type { Plan } from '@/types/plan'
 import { convertDistanceString, type DistanceUnits } from '@/lib/format'
 import { currentMetaNote } from './supersededNotes'
@@ -208,8 +209,11 @@ export function planRationaleNotes(
   // Ranked with the honest-constraint group, not the brag group: the runner is
   // being told what the plan does NOT contain and why (PLAN-NOTE-SURFACE-01 —
   // one renderer for the whole note family, never a second path).
+  // B5-NOTE-TRUTH-REENTRY-WORDING-01: where the note is cut to its opener, its cause clause is gone, and the
+  // returning note below is suppressed by it. Same cause, one tile: the returning sentence joins the opener.
   if (meta.intensity_reentry_omission_note) {
-    notes.push({ label: 'Coming back', text: meta.intensity_reentry_omission_note })
+    const cut = meta.intensity_reentry_omission_note === REENTRY_OPENER && meta.returning_runner_note
+    notes.push({ label: 'Coming back', text: cut ? `${REENTRY_OPENER} ${meta.returning_runner_note}` : meta.intensity_reentry_omission_note })
   }
 
   // The "shaped for you" line ranks LAST (Wood: never a brag; constraints matter more).

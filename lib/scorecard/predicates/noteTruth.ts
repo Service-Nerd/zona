@@ -13,7 +13,8 @@
  * its predicates by that name. Three phrase predicates read `metaNotes` until 2026-12-05; the golden
  * corpus put each phrase in exactly one field, so the narrowing moved no count there.
  */
-import { isLongRun, isTimeTrial } from '@/lib/plan/sessionRole'
+import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
+import { DAY_ORDER } from '@/lib/plan/days'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
@@ -27,10 +28,9 @@ import type { PlanPredicate } from '../types'
 const VO2MAX = V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max')
 const VO2MAX_ROWS = new Set(VO2MAX.map(r => r.id))
 const CATEGORY = new Map<string, string>(V1_SESSION_CATALOGUE.map(r => [r.id, r.category]))
-const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** A session NAME the runner reads as all-out: a VO2max row's own name, or the plain words. */
-const ALL_OUT_LABEL = new RegExp(`\\b(${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2|sprints?|all[- ]out|max(imal)? effort)\\b`, 'i')
+const ALL_OUT_LABEL = new RegExp(`\\b(${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2(\\s?max)?|sprints?|all[- ]out|max(imal)? effort)\\b`, 'i')
 
 /** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
  *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
@@ -499,10 +499,10 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         // "starts / opens / leads with tempo and threshold": a claim about the FIRST quality session, so there must be
         // one and it must be a threshold row. Unstamped sessions are not judged on this clause.
         if (/(starts|opens|leads) with tempo and threshold/.test(n)) {
-          const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions[d]).filter(s => s?.type === 'quality'))[0]
+          const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
           if (!first) return 'says how quality opens; the plan has no quality session'
-          const c = CATEGORY.get(first.catalogue_id ?? '')
-          if (c && c !== 'threshold') return `opens with ${first.label} (${c}), not threshold`
+          const c = CATEGORY.get(first!.catalogue_id ?? '')
+          if (c && c !== 'threshold') return `opens with ${first!.label} (${c}), not threshold`
         }
         return null
       }

@@ -100,6 +100,7 @@ const ALLOWED = [
 const IMPORT_FREE_LEAVES = new Set([
   'lib/engine/planner/paceString.ts', // `paceStrToMins`: a regex and two parseInts (B4v)
   'lib/engine/planner/tier.ts',       // the `Tier` union, one declaration (B4x)
+  'lib/engine/planner/reentryCopy.ts', // the re-entry note's opener, one string (B5-NOTE-TRUTH-REENTRY-WORDING-01)
 ])
 
 describe('ARCH-ENG-001 — L3 depends downward only', () => {
