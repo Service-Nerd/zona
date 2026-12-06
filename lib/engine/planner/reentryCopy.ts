@@ -3,5 +3,5 @@
 // from them; `reconcilePlanNotes` cuts a note back to them where the rest is false; the NOTE_TRUTH predicate matches the
 // opener. No imports, so the planner (L3) may import it.
 export const REENTRY_OPENER = 'No all-out intervals this block.'
-/** The returning variant's own first clause, kept where the rest of that variant is cut. */
-export const REENTRY_RETURNING_CAUSE = 'You are coming back.'
+/** The returning variant's own first clause, WITHOUT punctuation: each use adds its own (`.` when cut, `,` in full). */
+export const REENTRY_RETURNING_CAUSE = 'You are coming back'

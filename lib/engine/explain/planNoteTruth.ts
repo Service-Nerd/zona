@@ -203,7 +203,7 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
     const first = plan.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
     const cls = first ? V1_SESSION_CATALOGUE.find(r => r.id === first.catalogue_id)?.category : undefined
     if (!first || (cls && cls !== 'threshold')) {
-      m.intensity_reentry_omission_note = m.intensity_reentry_cause === 'returning' ? `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE}` : REENTRY_OPENER
+      m.intensity_reentry_omission_note = m.intensity_reentry_cause === 'returning' ? `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE}.` : REENTRY_OPENER
     }
   }
 

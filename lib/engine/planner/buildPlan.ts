@@ -3358,7 +3358,7 @@ export function buildPlan(
             // cohort the engine has certified as ready.
             : reentryCause === 'early_onset'
             ? `${REENTRY_OPENER} Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold.`
-            : `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE.slice(0, -1)}, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.` }
+            : `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE}, so the quality work leads with tempo and threshold while your legs re-adapt. Sharper work earns its place in the next cycle, not this one.` }
       : {}),
     // §96 / HSR-INERT-01 (brand-routed honesty, CB-HSR-01) — a `love` runner below the
     // 5yr+ tier does not get love's full structural effect (peak-LR stretch + §47
