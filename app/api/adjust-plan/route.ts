@@ -386,7 +386,7 @@ export async function POST(req: NextRequest) {
     await recordOpsEvent(
       'reshape_preexisting_tolerated',
       { route: 'adjust-plan', week_n: weekN, trigger: proposed.trigger.type,
-        violations: toleratedErrors.map(v => ({ code: v.code, week: v.week, message: v.message })) },
+        violations: toleratedErrors.map(v => ({ code: v.code, week: v.week, message: v.message, ...(v.unverified ? { unverified: true } : {}) })) },
       user.id,
     )
   }

@@ -121,8 +121,11 @@ shape is unchanged and `ReshapeScreen` needs no change.
   Coaching Board's binding condition (🩹 Willy) and is kept **separate** from
   `reshape_invalid` so the refusal rate stays readable. Recorded **before** the refusal
   check, which returns early.
+  A violation the gate could not evaluate carries `unverified: true` in that payload
+  (VERIFIER-DETAIL-CARRIES-VALUE-01), so the debt list does not read a crash as a breach.
 - **`actual` and `expected` are in the identity deliberately**, so a pre-existing breach whose
-  number worsens still refuses.
+  number worsens still refuses. Gate violations carry the number in `message` instead (`actual`/`expected` are
+  empty), and the split reads the gate alone (VERIFIER-DETAIL-CARRIES-VALUE-01, 2026-12-06).
 - **§18 holds:** a session moved onto a blocked day still refuses in 29 of 29 plans where
   `INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS` fires, because the day is in `actual`.
 

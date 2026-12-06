@@ -283,8 +283,9 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // VERIFIER-DETAIL-CARRIES-VALUE-01: the gate alone decides whether a pre-existing breach got WORSE, because a
   // magnitude finding now carries its value (`reshapeWorsening.test.ts`). The old checker is no longer asked.
   // A rule that could not be evaluated (`v.unverified`) is split like any finding: the same crash before and after is
-  // tolerated; one the reshape introduced is refused, because the reshaped plan could not be checked.
-  const errs = (p: Plan) => validateStoredPlan(p, weekN).filter(v => v.severity === 'error')
+  // tolerated; one the reshape introduced is refused, whatever the rule's severity, because the reshaped plan could not
+  // be checked. A tolerated one is logged with its tag, so the debt list does not read it as a breach.
+  const errs = (p: Plan) => validateStoredPlan(p, weekN).filter(v => v.severity === 'error' || v.unverified)
   const { blocking: blockingErrors, preexisting: toleratedErrors } = classifyReshapeViolations(errs(plan), errs(updatedPlan))
 
   return {

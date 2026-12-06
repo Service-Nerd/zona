@@ -94,7 +94,17 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
 
   it('every fixed-text verifier finding is a registered presence check, and the register holds no stale phrase', () => {
     const src = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
-    const fixed = new Set(Array.from(src.matchAll(/detail: '([^']*)'/g), m => m[1]))
+    // A phrase reaches a finding four ways: `detail: '…'`, either branch of `detail: c ? '…' : '…'`, and the first
+    // string argument of a predicate's local helper (`f('…')`, `push('…')`, `push(w.n, '…')`). Code review found the
+    // first cut read only the first, and three magnitude phrases had gone through `push`.
+    const shapes = [
+      /detail: '([^']*)'/g,
+      /detail: (?!vs\()[^,}\n]*?\? '([^']*)' : '([^']*)'/g,
+      /(?<![.\w])(?:f|push)\((?:[\w.!\[\] -]+, )?'([^']*)'/g,
+      /(?<![.\w])(?:f|push)\([^'\n]*\? '([^']*)' : '([^']*)'/g,
+    ]
+    const fixed = new Set(shapes.flatMap(re => Array.from(src.matchAll(re), m => m.slice(1).filter((x): x is string => x != null))).flat())
+    expect(fixed.size, 'read no phrases: unverified is never a pass').toBeGreaterThan(80)
     expect(Array.from(fixed).filter(d => !PRESENCE.has(d)).sort()).toEqual([])
     expect(Array.from(PRESENCE).filter(d => !fixed.has(d)).sort()).toEqual([])
   })
@@ -127,4 +137,12 @@ const PRESENCE = new Set([
   'time trial lost its instruction', 'tune-up beside a time trial', 'warned without its alternatives',
   'warned without its warning', 'withheld anchor reads comfortable', 'withheld anchor with no note',
   'zero distance and zero duration', 'zone against the pace',
+  // Through a predicate's helper or a ternary (code review, 2026-12-06):
+  'a decision with no benchmark', 'a goal-pace name', 'a marked week outside the window', 'a pace target',
+  'a running week before the walk-run start ends', 'a running week that drops the run-walk pattern',
+  'a session without its level or minutes', 'an unmarked window week', 'class disagrees with the shortfall flags',
+  'constrained class reads comfortable', 'constrained plan reads comfortable', 'mixed levels',
+  'no compression_classification', 'note with no stamp', 'shortfall declared, reads comfortable',
+  'stamped short block with no note', 'the gap not named', 'warned plan not very demanding',
+  'withheld with no decision record',
 ])
