@@ -264,3 +264,85 @@ describe('the zone predicates read a max the way the producer does (review round
     }
   })
 })
+
+describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
+  const OBSERVED = 'Max HR (186 bpm) is the highest your device has recorded, not a measured maximum: if you have never run flat out wearing it, your true max is likely higher. The 5K time trial in your recalibration weeks will sharpen this.'
+  const TT = run({ type: 'hard', label: '5K time trial' } as Partial<Session>)
+
+  it('the observed-max note keeps its time-trial promise only where a trial is placed', () => {
+    const withTT = plan([week(1, { tue: TT })], { hr_assumption_note: OBSERVED, hr_derived_max: 186 })
+    reconcilePlanNotes(withTT, input)
+    expect(withTT.meta.hr_assumption_note).toBe(OBSERVED)
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(withTT, input)).toBeNull()
+    const none = plan([week(1, { tue: run({}) })], { hr_assumption_note: OBSERVED, hr_derived_max: 186 })
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(none, input)).toMatch(/time trial/)
+    reconcilePlanNotes(none, input)
+    expect(none.meta.hr_assumption_note).toMatch(/likely higher\.$/)
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(none, input)).toBeNull()
+  })
+
+  it('the HR note\'s figures are the plan\'s and the inputs\'', () => {
+    const est = 'Max HR estimated from age (180 bpm using 208 − 0.7 × age). Your true max may differ by ±10 bpm.'
+    const i = { ...input, age: 40, resting_hr: 55 } as GeneratorInput
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(plan([week(1, {})], { hr_assumption_note: est, hr_derived_max: 180 }), i)).toBeNull()
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(plan([week(1, {})], { hr_assumption_note: est, hr_derived_max: 175 }), i)).toMatch(/age estimate/)
+    const both = 'Both max and resting HR missing: zones estimated from age alone (max ≈ 180 bpm, Zone 2 ceiling ≈ 140 bpm).'
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(plan([week(1, {})], { hr_assumption_note: both, hr_derived_max: 180, zone2_ceiling: 140 }), { ...input, age: 40 } as GeneratorInput)).toBeNull()
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(plan([week(1, {})], { hr_assumption_note: both, hr_derived_max: 180, zone2_ceiling: 138 }), { ...input, age: 40 } as GeneratorInput)).toMatch(/ceiling/)
+    expect(pred('NT-HR-ASSUMPTION-WRONG').test(plan([week(1, {})], { hr_assumption_note: both, hr_derived_max: 180, zone2_ceiling: 140 }), { ...input, age: 40, resting_hr: 55 } as GeneratorInput)).toMatch(/both missing/)
+  })
+
+  it('the ramp note\'s week, rise and ceiling are what the runner sees', () => {
+    const note = 'In week 2 your easy and quality running rises about 50%, above the 5% weekly ceiling your injury history sets. Keep the easy days easy that week.'
+    const lr = (km: number) => run({ label: 'Long run', role: 'long_run', distance_km: km } as Partial<Session>)
+    const p = (w2: number) => plan([week(1, { sun: lr(10) }, { weekly_km: 30 }), week(2, { sun: lr(12) }, { weekly_km: w2 })], { load_residual_note: note })
+    const i = { ...input, race_distance_km: 10 } as GeneratorInput
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(42), i)).toBeNull()   // (42 − 12) / (30 − 10) = +50%
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(36), i)).toMatch(/W2 rises 20\.0%/)
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(42), { ...i, race_distance_km: 21.1 } as GeneratorInput)).toMatch(/race-sets/)
+  })
+
+  it('the whole-week ramp note is measured on the sessions placed, as §94 measures it', () => {
+    const note = 'Week 2 rises about 50%, above the 10% weekly growth we normally allow. Keep the easy days easy that week.'
+    // weekly_km says +0%; the placed sessions say +50%. The note is the checker's, so it is judged the checker's way.
+    const p = (km2: number) => plan([week(1, { tue: run({ distance_km: 10 }), sun: run({ distance_km: 10 }) }, { weekly_km: 20 }),
+      week(2, { tue: run({ distance_km: km2 }), sun: run({ distance_km: 10 }) }, { weekly_km: 20 })], { load_residual_note: note })
+    const i = { ...input, race_distance_km: 10 } as GeneratorInput
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(20), i)).toBeNull()
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(14), i)).toMatch(/W2 rises 20\.0%/)
+  })
+
+  it('🔴 "No interval or hill sessions" beside a session the runner reads as one', () => {
+    const NOTE = 'No interval or hill sessions this block. You are coming back, so the quality work leads with tempo and threshold.'
+    const tempo = plan([week(1, { tue: run({ type: 'quality', label: 'Tempo run' }) })], { intensity_reentry_omission_note: NOTE })
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(tempo, input)).toBeNull()
+    for (const label of ['Cruise intervals', '5K-pace reps', '1600m repeats', 'Easy run + hill strides — Zone 2']) {
+      const p = plan([week(1, { tue: run({ type: 'quality', label }) })], { intensity_reentry_omission_note: NOTE })
+      expect(pred('NT-REENTRY-OMISSION-WRONG').test(p, input), label).toMatch(/named/)
+    }
+  })
+
+  it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {
+    const N = (n: number, where: string) => `You have ${n} weeks ${where}, and we are not going to pretend they are training.`
+    const main = [week(1, {})]
+    expect(pred('NT-UNCOVERED-RUNWAY-WRONG').test(plan(main, { uncovered_runway_note: N(6, 'before this plan starts'), uncovered_runway_weeks: 6 }), input)).toBeNull()
+    expect(pred('NT-UNCOVERED-RUNWAY-WRONG').test(plan(main, { uncovered_runway_note: N(6, 'before this plan starts'), uncovered_runway_weeks: 5 }), input)).toMatch(/stamps 5/)
+    expect(pred('NT-UNCOVERED-RUNWAY-WRONG').test(plan(main, { uncovered_runway_note: N(6, 'before your foundation weeks begin'), uncovered_runway_weeks: 6 }), input)).toMatch(/0 foundation/)
+    expect(pred('NT-UNCOVERED-RUNWAY-WRONG').test(plan([week(0, {}), ...main], { uncovered_runway_note: N(6, 'before your foundation weeks begin'), uncovered_runway_weeks: 6 }), input)).toBeNull()
+  })
+
+  it('the early-recovery note names a recovery week that arrives before a full block', () => {
+    const NOTE = (n: number) => `Week ${n} is an early recovery week. You recover every 4 weeks, and where the plan's phases change fixes which weeks that can land on, so this one arrives before a full block.`
+    const weeks = [week(1, {}), week(2, {}), week(3, {}, { type: 'deload' }), week(4, {}), week(5, {}), week(6, {}), week(7, {}, { type: 'deload' })]
+    expect(pred('NT-SHORT-OPENING-WRONG').test(plan(weeks, { short_opening_block_note: NOTE(3) }), input)).toBeNull()
+    expect(pred('NT-SHORT-OPENING-WRONG').test(plan(weeks, { short_opening_block_note: NOTE(2) }), input)).toMatch(/not a recovery week/)
+    expect(pred('NT-SHORT-OPENING-WRONG').test(plan(weeks, { short_opening_block_note: NOTE(7) }), input)).toMatch(/full block/)
+  })
+
+  it('the terrain note is for an off-road runner with an HR to lead', () => {
+    const p = (max?: number) => plan([week(1, {})], { terrain_effort_note: 'Off-road, let effort and HR lead: the pace targets are a road reference, not a number to chase.', hr_derived_max: max })
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'trail' } as GeneratorInput)).toBeNull()
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'road' } as GeneratorInput)).toMatch(/terrain road/)
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(undefined), { ...input, terrain: 'mixed' } as GeneratorInput)).toMatch(/no max HR/)
+  })
+})

@@ -71,7 +71,24 @@ the exemption register carries a reason per entry.
 
 ---
 
-### 🔲 `B5-NOTE-TRUTH-01`: 0 of 663 golden plans carry a judged false note; six notes are still unjudged *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+### 🔲 `B5-NOTE-TRUTH-01`: every note is judged; 172 of 663 golden plans carry one false note, the re-entry sentence, waiting on founder wording *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
+
+**2026-12-06, the six unjudged notes judged (`B5-NOTE-TRUTH-JUDGED-01`).** `NOTE_TRUTH_UNJUDGED` is empty. Each note has a
+predicate, measured on the golden corpus and on every scorecard corpus:
+
+| Note | Golden plans | False | Predicate |
+|---|---|---|---|
+| `terrain_effort_note` | 211 | 0 | `NT-TERRAIN-EFFORT-WRONG` |
+| `short_opening_block_note` | 199 | 0 | `NT-SHORT-OPENING-WRONG` |
+| `uncovered_runway_note` | 465 | 0 | `NT-UNCOVERED-RUNWAY-WRONG` (count held to the plan's own stamp: the plan stores no `today`) |
+| `load_residual_note` | 120 | 0 | `NT-LOAD-RESIDUAL-WRONG` |
+| `hr_assumption_note` | 560 | 30 → 0 | `NT-HR-ASSUMPTION-WRONG`; the observed-max note promised *"the 5K time trial in your recalibration weeks"* on plans with none. That sentence is now dropped there |
+| `intensity_reentry_omission_note` | 188 | **172, declared** | `NT-REENTRY-OMISSION-WRONG` |
+
+👤 **Founder wording needed, the last B5 item.** *"No interval or hill sessions this block"* sits beside sessions named
+"Cruise intervals", "CV intervals", "5K-pace reps", "1600m repeats", and 7 plans have "hill strides". 3,271 across the
+scorecard corpora. The engine means *no VO2max work*. The three variants of the note (returning, early onset,
+user-raised) all open with that sentence.
 
 ADR-027 B5's exit is *"note truth 100% on the golden corpus"*. The gate (`lib/engine/explain/noteTruth.test.ts`)
 now measures it, and the distance is `lib/engine/explain/noteTruthDebt.ts`: twenty-two predicate classes, from

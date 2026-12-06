@@ -2469,7 +2469,7 @@ generator (`lib/scorecard/planRead.ts` `generate`, at each row's own tier), with
 the clock pinned to `GOLDEN_AS_OF`, and holds four things:
 
 - every register row names the `NOTE_TRUTH` predicates that judge its CLAIM (`NoteSource.truth`), or sits
-  in `NOTE_TRUTH_UNJUDGED` with a reason; that map may shrink, not grow (six rows on 2026-12-05)
+  in `NOTE_TRUTH_UNJUDGED` with a reason; that map may shrink, not grow (six rows on 2026-12-05; **empty since 2026-12-06**, `B5-NOTE-TRUTH-JUDGED-01`)
 - a note's `truth` is **exactly the predicates whose code calls `metaNote(…, '<note>')`**, in both directions:
   a declared predicate that does not read it, or a reader left undeclared, fails
 - the plans each predicate fires on **equal** `NOTE_TRUTH_DEBT`, in both directions
@@ -2477,7 +2477,7 @@ the clock pinned to `GOLDEN_AS_OF`, and holds four things:
 
 📐 **Measured 2026-12-05: 551 of 663 golden plans (83.1%) carry at least one note a predicate calls false**,
 across 22 predicate classes (every predicate in the `NOTE_TRUTH` file, the FIX-class omission included) (`noteTruthDebt.ts`). B5's exit is the unjudged map empty and the debt at zero;
-the fixes are `B5-NOTE-TRUTH-01`.
+the fixes are `B5-NOTE-TRUTH-01`. 📐 **2026-12-06: the unjudged map is empty and 491 of 663 golden plans carry no false note; the 172 left are one declared class, `NT-REENTRY-OMISSION-WRONG`, waiting on founder wording.**
 
 ⚠️ **What it does not prove.** A note with no predicate is unjudged, not true; a predicate judges the claim
 it was written for, so a note can be false in a way no predicate reads; and 493 golden rows are refused,

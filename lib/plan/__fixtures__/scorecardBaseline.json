@@ -1,7 +1,7 @@
 {
- "reason": "B5 founder wording round 2 (2026-12-05): NT-TAPER-UNDECLARED 24 -> 0 (the 'holds for now' sentence for a taper week before a later drop); NT-RETURNING-WRONG-CAUSE 378 -> 0 by a definition change: the line moved from 0.7c - 1.5 km to 75% of the break's start, because every break note sits at 0.80+ of it (placement, ADR-022) and the real other-cause plans at 0.48; new NT-ZONE-TEXT-NO-ZONES at 0 everywhere.",
- "written_at": "2026-12-05T21:33:03.961Z",
- "git_head": "6a1ef782",
+ "reason": "B5-NOTE-TRUTH-01 (2026-12-06): six new NOTE_TRUTH predicates for the last unjudged notes. NT-REENTRY-OMISSION-WRONG 3,271 across the corpora (golden 172, declared): 'No interval or hill sessions this block' beside sessions named intervals/reps/repeats/hill strides, awaiting founder wording. NT-HR-ASSUMPTION-WRONG 0 after the fix (golden was 30: the observed-max note promised a time trial the plan does not hold). NT-LOAD-RESIDUAL-WRONG, NT-UNCOVERED-RUNWAY-WRONG, NT-SHORT-OPENING-WRONG, NT-TERRAIN-EFFORT-WRONG 0 everywhere.",
+ "written_at": "2026-12-06T07:33:59.605Z",
+ "git_head": "ab4b9eeb",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -536,6 +536,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@cohortGrid": {
+    "value": 871,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@cohortGrid": {
     "value": 134,
     "better": "lower"
@@ -793,6 +817,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@targetedGrid": {
+    "value": 791,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -1056,6 +1104,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@slowGoalGrid": {
+    "value": 440,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@slowGoalGrid": {
     "value": 4,
     "better": "lower"
@@ -1313,6 +1385,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@envelope": {
+    "value": 639,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -1576,6 +1672,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@beginnerMarathon": {
+    "value": 521,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
     "value": 2192,
     "better": "lower"
@@ -1836,6 +1956,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@personas": {
+    "value": 9,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
     "value": 1,
     "better": "lower"
@@ -2069,6 +2213,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG": {
+    "value": 3271,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG": {
     "value": 0,
     "better": "lower"
    },
@@ -2386,6 +2554,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@cohortGrid": {
+    "value": 27,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@cohortGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@cohortGrid": {
     "value": 1,
     "better": "lower"
@@ -2643,6 +2835,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@targetedGrid": {
+    "value": 17,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@targetedGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@targetedGrid": {
     "value": 0,
     "better": "lower"
    },
@@ -2906,6 +3122,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@slowGoalGrid": {
+    "value": 21,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@slowGoalGrid": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@slowGoalGrid": {
     "value": 3,
     "better": "lower"
@@ -3163,6 +3403,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@envelope": {
+    "value": 18,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@envelope": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@envelope": {
     "value": 0,
     "better": "lower"
    },
@@ -3426,6 +3690,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@beginnerMarathon": {
+    "value": 11,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@beginnerMarathon": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
     "value": 44,
     "better": "lower"
@@ -3686,6 +3974,30 @@
     "value": 0,
     "better": "lower"
    },
+   "planread.NT-HR-ASSUMPTION-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG@personas": {
+    "value": 9,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG@personas": {
+    "value": 0,
+    "better": "lower"
+   },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
     "value": 1,
     "better": "lower"
@@ -3919,6 +4231,30 @@
     "better": "lower"
    },
    "planread.NT-FITNESS-SIGNAL-USED-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-HR-ASSUMPTION-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-LOAD-RESIDUAL-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-REENTRY-OMISSION-WRONG": {
+    "value": 103,
+    "better": "lower"
+   },
+   "planread.NT-UNCOVERED-RUNWAY-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-SHORT-OPENING-WRONG": {
+    "value": 0,
+    "better": "lower"
+   },
+   "planread.NT-TERRAIN-EFFORT-WRONG": {
     "value": 0,
     "better": "lower"
    },

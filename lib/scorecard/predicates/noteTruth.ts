@@ -18,7 +18,7 @@ import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } f
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
   isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaNote, metaNotes, peakWeekKm, qualityCount,
-  runsOf, sessionNotes, timeTrials, trainingWeeks, km,
+  runsOf, sessionNotes, timeTrials, trainingWeeks, km, placedKm,
 } from '../metrics'
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
@@ -419,6 +419,114 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (m[1] !== structural || m[2] !== intensity) return `note ${m[1]}/${m[2]}, plan ${structural}/${intensity}`
       const d = /(\w+) because that's the level you told us/.exec(n)
       return d && d[1].toLowerCase() !== p.meta.fitness_level_declared ? `declared ${p.meta.fitness_level_declared}, note ${d[1]}` : null
+    },
+  },
+  // ── B5-NOTE-TRUTH-01: the six notes no predicate judged (2026-12-06). Each restates its band as a literal. ──
+  {
+    id: 'NT-HR-ASSUMPTION-WRONG', section: '§14, §50', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: 'The HR note states a max, an age estimate or a Zone 2 ceiling the plan does not use, names an input the runner did or did not give, or promises a time trial the plan does not hold',
+    test: (p, i) => {
+      const n = metaNote(p, 'hr_assumption_note')
+      if (!n) return null
+      const dm = p.meta.hr_derived_max
+      const tanaka = typeof i.age === 'number' ? Math.round(208 - 0.7 * i.age) : null
+      const given = (v: unknown) => typeof v === 'number' && v > 0
+      const ceil = /Zone 2 ceiling ≈ (\d+) bpm/.exec(n)
+      if (ceil && Number(ceil[1]) !== p.meta.zone2_ceiling) return `ceiling ${ceil[1]}, plan ${p.meta.zone2_ceiling}`
+      let m
+      if ((m = /estimated from age \((\d+) bpm/.exec(n)) && (Number(m[1]) !== dm || Number(m[1]) !== tanaka || given(i.max_hr))) return `age estimate ${m[1]}, plan ${dm}`
+      if ((m = /Both max and resting HR missing: .*max ≈ (\d+) bpm/.exec(n)) && (Number(m[1]) !== dm || given(i.max_hr) || given(i.resting_hr))) return `"both missing", max ${m[1]}, plan ${dm}`
+      if ((m = /on file \((\d+) bpm\) is well above .*age estimate of (\d+) bpm/.exec(n)) && (Number(m[1]) !== i.max_hr || Number(m[2]) !== dm || Number(m[2]) !== tanaka)) return `"well above": ${m[1]}/${m[2]}, plan ${dm}`
+      if ((m = /on file \((\d+) bpm\) is below the age estimate for age (\d+) \((\d+) bpm\)/.exec(n)) && (Number(m[1]) !== i.max_hr || Number(m[2]) !== i.age || Number(m[3]) !== dm || Number(m[1]) >= Number(m[3]))) return `"below": ${m.slice(1).join('/')}, plan ${dm}`
+      if (/Zones derived from max HR only/.test(n) && (given(i.resting_hr) || !given(i.max_hr) || dm !== Math.round(i.max_hr!))) return '"max HR only" does not match the inputs'
+      if ((m = /Max HR \((\d+) bpm\) is the highest your device/.exec(n)) && Number(m[1]) !== dm) return `observed ${m[1]}, plan ${dm}`
+      if (/time trial in your recalibration weeks/.test(n) && !timeTrials(p).length) return 'promises a time trial the plan does not hold'
+      if (/No heart-rate zones in this plan/.test(n) && dm != null) return `"no zones" with max ${dm}`
+      if ((m = /Zones use the max HR on file \((\d+) bpm\) exactly as given/.exec(n)) && (Number(m[1]) !== dm || typeof i.age === 'number')) return `"exactly as given" ${m[1]}, plan ${dm}`
+      return null
+    },
+  },
+  {
+    id: 'NT-LOAD-RESIDUAL-WRONG', section: '§34, §90', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: 'The ramp note names a week whose rise is not what it says, or not above the ceiling it names; or says the race sets the long run on a 10K or shorter',
+    test: (p, i) => {
+      const n = metaNote(p, 'load_residual_note')
+      if (!n) return null
+      const m = /[Ww]eek (\d+)[^%]* rises about (\d+)%, above the (\d+)%/.exec(n)
+      if (!m) return 'unparsed'
+      const [wn, rise, cap] = [Number(m[1]), Number(m[2]), Number(m[3])]
+      if (!(rise > cap)) return `rise ${rise}% is not above ${cap}%`
+      const at = p.weeks.findIndex(w => w.n === wn)
+      if (at < 1) return `no week ${wn}`
+      // The injury variant ("easy and quality running") is the week's total less its long run; the whole-week variant
+      // is the sum of the sessions placed, which is what §94 measures (the volume the runner received).
+      const nonLong = /easy and quality running/.test(n)
+      const vol = (w: (typeof p.weeks)[number]) => nonLong ? (w.weekly_km ?? 0) - longRunKm(w) : placedKm(w)
+      const prev = vol(p.weeks[at - 1])
+      const actual = prev > 0 ? (vol(p.weeks[at]) / prev - 1) * 100 : NaN
+      if (!(Math.abs(actual - rise) <= 2)) return `W${wn} rises ${Number.isFinite(actual) ? actual.toFixed(1) : '?'}%, note ${rise}%`
+      if (/Your race sets the long run/.test(n) !== (i.race_distance_km > 10)) return `race-sets-the-long-run clause on a ${i.race_distance_km} km race`
+      return null
+    },
+  },
+  {
+    id: 'NT-REENTRY-OMISSION-WRONG', section: '§79', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: '"No interval or hill sessions this block" on a plan with a session named intervals, reps, repeats or hills',
+    test: p => {
+      const n = metaNote(p, 'intensity_reentry_omission_note')
+      if (!/No interval or hill sessions this block/.test(n)) return null
+      // The runner reads the session's NAME, not its catalogue category.
+      const named = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).filter(r => /interval|\breps?\b|repeats|hill/i.test(r.s.label ?? '')).map(r => `W${w.n} ${r.s.label}`))
+      return named.length ? `${named.length} named: ${named.slice(0, 2).join('; ')}` : null
+    },
+  },
+  {
+    id: 'NT-UNCOVERED-RUNWAY-WRONG', section: '§57, §76', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: 'The runway note states a number of uncovered weeks the plan does not record, or names the wrong thing they sit before',
+    test: p => {
+      const n = metaNote(p, 'uncovered_runway_note')
+      if (!n) return null
+      const m = /You have (\d+) weeks? (before your foundation weeks begin|before this plan starts)/.exec(n)
+      if (!m) return 'unparsed'
+      const foundation = p.weeks.filter(w => w.n <= 0).length
+      // ⚠️ The plan does not store the `today` its gap was measured from: `generated_at` is a UTC instant and the
+      // route's `today` the runner's local date, and on corpus rows with their own as-of date the two differ by weeks.
+      // So the count is held to the plan's own stamp, which the uncovered weeks are written from.
+      const stamped = (p.meta as { uncovered_runway_weeks?: number }).uncovered_runway_weeks
+      if (Number(m[1]) !== stamped) return `says ${m[1]} weeks, plan stamps ${stamped}`
+      if ((foundation > 0) !== (m[2] === 'before your foundation weeks begin')) return `"${m[2]}" with ${foundation} foundation weeks`
+      return null
+    },
+  },
+  {
+    id: 'NT-SHORT-OPENING-WRONG', section: '§119', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: 'The early-recovery note names a week that is not a recovery week, or one that arrives after a full block',
+    test: p => {
+      const n = metaNote(p, 'short_opening_block_note')
+      if (!n) return null
+      const m = /^Weeks? ([\d]+(?: and \d+)*) (?:is an|are) early recovery weeks?\. You recover every (\d+) weeks/.exec(n)
+      if (!m) return 'unparsed'
+      const every = Number(m[2])
+      for (const wn of m[1].split(' and ').map(Number)) {
+        const at = p.weeks.findIndex(w => w.n === wn)
+        if (at < 0) return `no week ${wn}`
+        if (!isDeloadWeek(p.weeks[at])) return `W${wn} is not a recovery week`
+        // "before a full block": fewer loading weeks since the last recovery (or the plan's start) than a full block.
+        let built = 0
+        for (let j = at - 1; j >= 0 && p.weeks[j].n >= 1 && !isDeloadWeek(p.weeks[j]); j--) built++
+        if (built >= every - 1) return `W${wn} follows ${built} loading weeks, a full block at every ${every}`
+      }
+      return null
+    },
+  },
+  {
+    id: 'NT-TERRAIN-EFFORT-WRONG', section: '§40b', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
+    description: '"Off-road, let effort and HR lead" for a runner who is not off-road, or on a plan with no HR to lead',
+    test: (p, i) => {
+      const n = metaNote(p, 'terrain_effort_note')
+      if (!/^Off-road, let effort and HR lead/.test(n)) return null
+      if (!['trail', 'mixed'].includes(i.terrain ?? '')) return `terrain ${i.terrain ?? 'unset'}`
+      return p.meta.hr_derived_max == null ? 'no max HR, so HR cannot lead' : null
     },
   },
 ]

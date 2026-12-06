@@ -174,6 +174,12 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
     m.hard_pref_note = 'No hard sessions apart from the time trials, which show how your fitness is moving.' + h.slice(NO_HARD_OPENING.length)
   }
 
+  // ── hr_assumption_note — NT-HR-ASSUMPTION-WRONG: a device-observed max promises "the 5K time trial in your
+  // recalibration weeks", written before the trials are placed; §78 places none where no week has room. Measured on the
+  // golden corpus 2026-12-06: 30 of 64 such notes had no trial. The promise goes; the sentence before it stands alone.
+  const hr = m.hr_assumption_note
+  if (hr && !hasTimeTrial(plan)) m.hr_assumption_note = hr.replace(/ The \d+K time trial in your recalibration weeks will sharpen this\./, '')
+
   // ── NT-TWO-SHORTFALL-CAUSES: one shortfall, two notes naming two causes. ──
   // The injury cap's sentence carries the weekday limit as a second cause. It is kept in
   // `volume_shortfall_note`'s field, because that field is what INV-PLAN-VOLUME-SHORTFALL-DECLARED

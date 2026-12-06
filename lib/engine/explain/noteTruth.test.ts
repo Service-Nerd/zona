@@ -82,10 +82,7 @@ describe('ADR027-B5-NOTE-TRUTH-GATE — every note the engine writes is true of 
   })
 
   it('📐 the unjudged notes may shrink, not grow', () => {
-    expect(Object.keys(NOTE_TRUTH_UNJUDGED).sort()).toEqual([
-      'hr_assumption_note', 'intensity_reentry_omission_note', 'load_residual_note',
-      'short_opening_block_note', 'terrain_effort_note', 'uncovered_runway_note',
-    ])
+    expect(Object.keys(NOTE_TRUTH_UNJUDGED).sort()).toEqual([])
   })
 
   it('🔴 a note\'s `truth` is exactly the predicates that READ it, in both directions', () => {

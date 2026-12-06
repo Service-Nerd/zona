@@ -135,8 +135,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'hr_assumption_note', incidence_pct: 52.5,
-    truth: [],
-    checked_by: ['invariant', 'verifier'], decision_path: null,
+    truth: ['NT-HR-ASSUMPTION-WRONG'],
+    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — it is a fact about the RUNNER, not the plan)',
     reason: 'The only note whose cause is an L1 fact (max HR / year of birth absent), so its decision '
       + 'belongs to the profile layer, not the planner. B2 territory, flagged here so B5 does not look for it in L3.',
@@ -161,8 +161,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'load_residual_note', incidence_pct: 32.8,
-    truth: [],
-    checked_by: ['dedicated_suite'], decision_path: null,
+    truth: ['NT-LOAD-RESIDUAL-WRONG'],
+    checked_by: ['dedicated_suite', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/deliveredVolume.ts',
     reason: '🔴 THIS ROW SAID "NO CHECK ANYWHERE" AND IT WAS THE REGISTER\'S HEADLINE FINDING. IT IS '
       + 'FALSE: `loadResidualNote.test.ts` asserts its truth in seven arms — every warned plan carries '
@@ -172,8 +172,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'intensity_reentry_omission_note', incidence_pct: 28.5,
-    truth: [],
-    checked_by: ['invariant', 'verifier'], decision_path: null,
+    truth: ['NT-REENTRY-OMISSION-WRONG'],
+    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/vo2Onset.ts',
     reason: '§79 Am. 2 — the re-entry window withheld VO2max. `vo2Onset.ts` is L3 and owns the gate, '
       + 'but emits no decision yet.',
@@ -196,8 +196,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'uncovered_runway_note', incidence_pct: 17.6,
-    truth: [],
-    checked_by: ['invariant', 'verifier', 'dedicated_suite'], decision_path: null,
+    truth: ['NT-UNCOVERED-RUNWAY-WRONG'],
+    checked_by: ['invariant', 'verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/plan/foundationCompose.ts (ADR-020\'s construction boundary, not yet L3)',
     reason: 'Written by the foundation composer, which ADR-020 makes the single owner of post-generation '
       + '`plan.weeks` mutation and which no B4 brick has touched.',
@@ -240,8 +240,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'short_opening_block_note', incidence_pct: 7.3,
-    truth: [],
-    checked_by: ['invariant', 'verifier'], decision_path: null,
+    truth: ['NT-SHORT-OPENING-WRONG'],
+    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/plan/deloadCadence.ts via lib/engine/planner/composeBlocks.ts',
     reason: '§34/§40c — an early recovery week landing before a full block. ⚠️ NOT the same fact as '
       + '`plan.phases.short_on_ramp`, which composeBlocks already emits: that is §97\'s on-ramp floor. '
@@ -256,8 +256,8 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   },
   {
     note: 'terrain_effort_note', incidence_pct: 0,
-    truth: [],
-    checked_by: ['invariant', 'verifier', 'dedicated_suite'], decision_path: null,
+    truth: ['NT-TERRAIN-EFFORT-WRONG'],
+    checked_by: ['invariant', 'verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (terrain emphasis, not yet extracted)',
     reason: '⚠️ ZERO INCIDENCE AND THAT IS A CORPUS GAP, NOT A DEAD NOTE: §40b Am. 2 stamps it when '
       + '`input.terrain` is trail or mixed, and the five corpora contain the string `terrain` ZERO '
@@ -316,11 +316,7 @@ export const CITED_RULES: readonly RuleId[] = []
  * empty and `NOTE_TRUTH_DEBT` at zero. `noteTruth.test.ts` fails if a row is here and has a
  * predicate, or has no predicate and is not here. It may shrink; it may not grow.
  */
-export const NOTE_TRUTH_UNJUDGED: Readonly<Record<string, string>> = {
-  hr_assumption_note: 'The invariant and the verifier ask only that it is PRESENT on a plan with no age or max HR. Nothing asks whether a plan carrying it really lacked them.',
-  load_residual_note: 'Its truth is asserted by `loadResidualNote.test.ts` (seven arms) on hand-built plans, not on the golden corpus.',
-  intensity_reentry_omission_note: "L5's `INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE` judges its cause on every verified plan. This gate runs NOTE_TRUTH predicates only, not L5 rules.",
-  uncovered_runway_note: 'The invariant and the verifier ask only that it is present above the uncovered-weeks threshold. The week count it states is not compared with the plan.',
-  short_opening_block_note: 'The invariant and the verifier ask only that it is present when an early recovery week lands. Nothing compares what it says with where that week is.',
-  terrain_effort_note: 'Reachable on the golden corpus (which sets terrain), unlike the scorecard corpora (CORPUS-TERRAIN-UNSET-01). No predicate has been written for what it claims.',
-}
+export const NOTE_TRUTH_UNJUDGED: Readonly<Record<string, string>> = {}
+// Emptied 2026-12-06 by B5-NOTE-TRUTH-01: the last six notes gained predicates (NT-HR-ASSUMPTION-WRONG,
+// NT-LOAD-RESIDUAL-WRONG, NT-REENTRY-OMISSION-WRONG, NT-UNCOVERED-RUNWAY-WRONG, NT-SHORT-OPENING-WRONG,
+// NT-TERRAIN-EFFORT-WRONG), each measured on the golden corpus.

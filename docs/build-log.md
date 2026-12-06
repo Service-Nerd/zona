@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `B5-NOTE-TRUTH-JUDGED-01`: six notes nobody had checked, and two of them were false
+
+**Dev.** Each note got a predicate that reads the sentence and the plan, measured on 663 golden plans before it was trusted. The load-residual one was wrong twice before it was right: first it summed session distances and missed duration-anchored beginner sessions, then it read `weekly_km` for the whole-week variant, which the checker measures on the placed sessions. 0 on golden both times it was wrong would have been the obvious tell, except golden only holds 2 of that variant; the scorecard's wider corpora showed 1,288. The runway note's predicate wanted `today`, which the plan does not store, so it is held to the plan's own stamp.
+
+**Product.** The HR note for a device-observed max told 30 runners a 5K time trial would sharpen their max, on plans where no week had room for one. Dropping that sentence there is a deletion, not new wording. The re-entry note opens *"No interval or hill sessions this block"* and then the plan schedules "Cruise intervals". The engine means no VO2max work; the runner reads the session name. That one is the founder's.
+
+**The honest bit.** "Unjudged" read like "probably fine". Two of six were false for a measurable slice of runners, one of them for most of the plans that carry it.
+
 ## 2026-12-05 — `B5-NOTE-TRUTH-WORDING-02`: the founder approved three sentences and I used two
 
 **Dev.** The no-zones swap had to reach three generators, not one: race plans, then foundation weeks, then base-build and maintenance plans, each built somewhere the first fix never ran. A 219-plan sample found the base-build gap the scorecard corpora could not, because none of them carry a plan with no zones.
