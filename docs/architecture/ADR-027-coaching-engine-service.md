@@ -131,6 +131,8 @@ not B7's.
 
 ### 3. The browser is the hard half, and the read model as built does NOT cover it
 
+> ➡️ **Moved out of v2, founder decision 2026-12-06.** The redesign below is next-version work, tracked as `BROWSER-READ-MODEL-NEXT-01`. B7's exit (two gated doors) is met.
+
 📐 **207 deep imports from `app/dashboard` + `components/`, reaching 86 DISTINCT engine modules** —
 the largest single block. ⚠️ **RE-DERIVED 2026-12-02 AFTER STEP 1: 176 imports / 77 modules** (and
 `app/api` is **135**, not the 161 below) — step 1's relocations took **31 imports and 9 modules** off

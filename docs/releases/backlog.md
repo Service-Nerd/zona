@@ -141,6 +141,10 @@ the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which
 were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
 2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
 
+### 🔲 `BROWSER-READ-MODEL-NEXT-01`: the browser runs engine logic through `lib/engine/client.ts` instead of reading server-built plan views *(moved out of ADR-027 v2 by founder decision 2026-12-06: "Move 3")* ⚙️ **NO BOARD** to scope; 🧭 **DESIGN BOARD** if any screen's content changes
+
+ADR-027 B7's exit is met: the app reaches the engine only through its two gated doors. What remains is ADR-027 § 3's unspecified redesign: screens import engine LOGIC (`sessionRole`, `resolveMainSet`, `weekVolume`, zone rules) through `client.ts`, and the B1 read model covers none of it. **Next version, not v2.** First step is a count, not a read: re-derive what `client.ts` exports and which screens use each symbol before scoping.
+
 ### 🔲 `REENTRY-CUT-NOTE-FOLLOWUPS-01`: what `REENTRY-LABEL-CAUSE-01` left open *(filed 2026-12-06, shipping `REENTRY-LABEL-CAUSE-01`)* 👤 **FOUNDER** (copy), then ⚙️ **NO BOARD**
 
 Shipped with the label: one label, one tile (a "Quality timing" re-entry note displaces the onset-yield note; measured two such tiles on 18 of 5,678 cohort plans before, 0 after), and a non-returning re-entry note no longer hides `returning_runner_note`. Left: a cut returning note reads *"No all-out intervals this block. You are coming back."* under "Coming back" (the clause repeats the label), which is copy; and the cut runs at generation only, so an adjust that changes the first quality session is not re-checked.
