@@ -9,8 +9,9 @@
 // `ruleEngine.ts` hand-rolls `day_budgets?.[d] ?? max_weekday_mins` in TWO more places — the
 // quality-day selection and the easy-km ceiling — bypassing `weekdayBudgetFor` entirely, plus two
 // further direct reads of the cap. ⚠️ **That duplication has already shipped a defect once**
-// (`SHORTFALL-PINNED-DAY-BUDGET-01`). This module is the TRIM's owner, not capacity's; filed as
-// `WEEKDAY-BUDGET-BYPASSERS-01`. A claim of single ownership is the one thing in a move like this
+// (`SHORTFALL-PINNED-DAY-BUDGET-01`). This module is the TRIM's owner, not capacity's. ✅ Closed by
+// `WEEKDAY-BUDGET-BYPASSERS-01` (2026-12-06): quality placement, the easy-km ceiling and L1's
+// `capacityFor` now read `weekdayBudgetFor`, held by `weekdayBudgetOwner.test.ts`. A claim of single ownership is the one thing in a move like this
 // that must be counted rather than asserted, and I asserted it.
 //
 // 🔑 A MOVE, for the reason the sibling modules give: L5 must derive everything itself because a

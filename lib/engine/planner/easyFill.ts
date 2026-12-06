@@ -31,6 +31,7 @@
 
 import { DAY_ORDER, dayGap, type Day } from '@/lib/plan/days'
 import { waterFillEasyKm } from '@/lib/plan/easyDistribution'
+import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
 import { roundDistance, sessionKmOrZero } from '@/lib/plan/sessionDistance'
 import { easySession } from './easySessionBuild'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
@@ -178,9 +179,8 @@ export function fillEasyRuns(a: {
   if (input.day_budgets && easyDays.length > 0) {
     const weekdayKeys = new Set<Day>(['mon', 'tue', 'wed', 'thu', 'fri'])
     const ceilOf = (d: Day): number => {
-      const budgetMin = weekdayKeys.has(d)
-        ? (input.day_budgets?.[d as 'mon' | 'tue' | 'wed' | 'thu' | 'fri'] ?? input.max_weekday_mins)
-        : undefined
+      // WEEKDAY-BUDGET-BYPASSERS-01: the day's cap from its one owner, not a hand-rolled copy of the precedence.
+      const budgetMin = weekdayKeys.has(d) ? weekdayBudgetFor(input, d)?.cap : undefined
       const budgetKm = budgetMin != null && pace.minPerKmEasy > 0 ? budgetMin / pace.minPerKmEasy : Infinity
       return Math.min(easyCap, budgetKm)
     }

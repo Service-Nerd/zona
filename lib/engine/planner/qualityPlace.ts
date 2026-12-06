@@ -55,6 +55,7 @@ import { GENERATION_CONFIG, type RaceDistanceKey } from '@/lib/plan/generationCo
 import { DAY_ORDER, dayGap, firstAvailableDay, type Day } from '@/lib/plan/days'
 import { hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { roundDistance } from '@/lib/plan/sessionDistance'
+import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
 import type { makeQualitySession } from './qualitySession'
 import { PACE_ANCHORS } from '@/lib/plan/sessionStructureV2'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
@@ -210,8 +211,9 @@ export function placeQuality(args: PlaceQualityArgs): void {
     // unused, and correctly spaced from the long run (§6/§8/§18) — so it can
     // never place quality adjacent to the long run or drop it.
     if (input.day_budgets && qualDay) {
-      const wd = (d: Day) => d as 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
-      const budgetOf = (d: Day) => input.day_budgets?.[wd(d)] ?? input.max_weekday_mins ?? Infinity
+      // WEEKDAY-BUDGET-BYPASSERS-01: the day's cap from its one owner. A weekend day has none (Infinity), as before:
+      // `PREF` below holds weekdays only.
+      const budgetOf = (d: Day) => weekdayBudgetFor(input, d)?.cap ?? Infinity
       const PREF: Day[] = ['wed', 'thu', 'tue', 'mon', 'fri']
       const eligible = PREF.filter(d =>
         !blocked.has(d) && !used.includes(d) && dayGap(d, longDay) >= minDaysBetweenQualLong)

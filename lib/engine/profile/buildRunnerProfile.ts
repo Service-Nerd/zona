@@ -25,6 +25,7 @@ import { formatDate, nextMonday, parseDateLocal, weeksBetweenLocal } from '@/lib
 import { normaliseDays, DAY_ORDER } from '@/lib/plan/days'
 import { weeksUntilRaceSigned } from '@/lib/format'
 import { calendarDaysBetween } from '@/lib/dates'
+import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
 import { VALIDITY, within, benchmarkUsable } from './validity'
 import { resolveAsOf } from './asOf'
 import { ageFact, boundedStated } from './age'
@@ -61,9 +62,8 @@ function capacityFor(input: GeneratorInput, blocked: Set<DayKey>, easyMinPerKm: 
   const days = {} as Record<DayKey, DayCapacity>
   let total = 0, uncapped = false, available = 0
   for (const day of DAY_ORDER) {
-    const budget = weekday.has(day)
-      ? (input.day_budgets?.[day as 'mon'] ?? input.max_weekday_mins ?? null)
-      : null
+    // WEEKDAY-BUDGET-BYPASSERS-01: the planner's owner of a day's cap, so L1's capacity and L3's trim read one answer.
+    const budget = weekday.has(day) ? (weekdayBudgetFor(input, day)?.cap ?? null) : null
     const mins = typeof budget === 'number' && Number.isFinite(budget) ? budget : null
     const isAvailable = !blocked.has(day)
     days[day] = {
