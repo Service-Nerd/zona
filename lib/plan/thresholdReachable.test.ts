@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { PLAN_SIGNATURES } from './planSignatures'
 import { isV2Structure, StructureV2Schema } from './sessionStructureV2'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-04 / CD-15 — 5K and 10K runners could not be given a threshold session.
@@ -177,7 +178,7 @@ describe('SC-04 — threshold work is reachable for short distances', () => {
 
   it('the plan validates', () => {
     const plan = generateRulePlan(INPUT, 'paid', PLAN_START)
-    const errors = validatePlan(plan, INPUT).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, INPUT, 'saved').filter(v => v.severity === 'error')
     expect(errors, errors.map(v => `${v.code}: ${v.message}`).join('\n')).toHaveLength(0)
   })
 })

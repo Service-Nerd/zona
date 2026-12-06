@@ -73,7 +73,8 @@ describe('ADR-027 B4j — one owner for each pass', () => {
     expect(producers, 'the §5 deadline arithmetic is written in more than one producer')
       .toEqual(['lib/engine/planner/vo2Onset.ts'])
 
-    const checkers = ['lib/plan/invariants.ts', 'lib/engine/verifier/verifyPlan.ts']
+    // ADR-027 B8 deleted the old checker (`INV-PLAN-VO2MAX-ONSET` in invariants.ts); the verifier is the one left.
+    const checkers = ['lib/engine/verifier/verifyPlan.ts']
     for (const c of checkers) {
       const src = stripComments(readFileSync(join(root, c), 'utf8'))
       expect(src.includes('VO2MAX_ONSET_MIN_ADAPTATION_WEEKS'),

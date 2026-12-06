@@ -16,11 +16,12 @@
  */
 import { cohortGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { sessionKmSelfPaced } from '../lib/plan/sessionDistance'
 import { isLongRun } from '../lib/plan/sessionRole'
 import { GENERATION_CONFIG } from '../lib/plan/generationConfig'
 import type { Plan, Week } from '../types/plan'
+import { judge } from './lib/judge'
 
 const THRESHOLD = GENERATION_CONFIG.DELIVERED_RAMP_LR_ATTRIBUTION_PCT
 const km = (s: unknown) => sessionKmSelfPaced(s as never) ?? 0
@@ -61,7 +62,7 @@ function main() {
     byDistanceTotal.set(d, (byDistanceTotal.get(d) ?? 0) + 1)
 
     let fired = false
-    for (const v of validatePlan(plan, input)) {
+    for (const v of judge(plan, input)) {
       if (v.code !== 'INV-PLAN-DELIVERED-RAMP') continue
       fired = true
       const i = plan.weeks.findIndex(w => w.n === v.week)

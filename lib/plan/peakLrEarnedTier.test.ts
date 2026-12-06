@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §35 — floors are minimums, and the tier is a SIZING floor.
@@ -70,12 +71,12 @@ describe('§35 Amendment 1 — the tier YIELDS to §45/§47/§9 at delivery', ()
       days_available: 4, max_weekday_mins: 60,
     })
     const plan = generateRulePlan(input, 'paid', PLAN_START)
-    expect(validatePlan(plan, input).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('INV-PLAN-PEAK-LR-EARNED-TIER stays retired', () => {
     const input = runner({ hard_session_relationship: 'love', longest_recent_run_km: 30 })
-    const codes = validatePlan(generateRulePlan(input, 'paid', PLAN_START), input).map(v => v.code)
+    const codes = gateViolations(generateRulePlan(input, 'paid', PLAN_START), input, 'saved').map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-PEAK-LR-EARNED-TIER')
   })
 })

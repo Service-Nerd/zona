@@ -16,13 +16,14 @@
 // Willy: the tissue does not care that the plan is labelled maintenance, and one
 // session carrying three-quarters of the load is MORE dangerous at low volume.
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal } from './designedRefusal'
 import { auditPlanQuality } from './planQuality'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const CAP = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY
 
@@ -53,7 +54,7 @@ function planWith(lrKm: number, weeklyKm: number, profile: 'build' | 'maintenanc
 }
 
 const input = { race_distance_km: 42.2, goal: 'finish', days_available: 4 } as unknown as GeneratorInput
-const lopsided = (p: Plan) => validatePlan(p, input).filter(v => v.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT')
+const lopsided = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT')
 
 describe('§52 Amendment 1 — the cap is evaluated on EVERY plan', () => {
   it('a maintenance plan is no longer SILENT about a lopsided week', () => {
@@ -87,8 +88,10 @@ describe('§52 Amendment 1 — the cap is evaluated on EVERY plan', () => {
 
   it('the reported figure is the real fraction, not a rounded band', () => {
     const v = lopsided(planWith(26, 34, 'maintenance'))
-    expect(String(v[0].actual)).toMatch(/7[0-9]%/)
-    expect(String(v[0].expected)).toContain(String(CAP))
+    // The gate's finding states the measured share and both distances (the verifier's detail); the cap is the
+    // rule's, not the finding's, so it is asserted against the share rather than read back out of the message.
+    expect(v[0].message).toMatch(/at 7[0-9]% of the week: 26 of 34 km/)
+    expect(26 / 34 * 100).toBeGreaterThan(CAP)
   })
 
   it('sits exactly on the cap without firing', () => {
@@ -170,7 +173,7 @@ describe('§52 Amendment 1 — the declared residual is maintenance-only, on rea
     const { flagged } = corpus()
     let warn = 0
     for (const f of flagged) {
-      const v = validatePlan(f.plan, f.input).filter(x => x.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT')
+      const v = gateViolations(f.plan, f.input, 'saved').filter(x => x.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT')
       expect(v.filter(x => x.severity === 'error'), `error-severity §52 breach on a flagged plan`).toEqual([])
       if (v.length) warn++
     }

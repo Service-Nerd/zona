@@ -2,9 +2,10 @@ import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { validatePlan } from '@/lib/plan/invariants'
+
 import type { Plan, GeneratorInput } from '@/types/plan'
 import type { Tier } from '@/lib/plan/ruleEngine'
+import { gateViolations } from '@/lib/engine/gate'
 
 // DASHBOARD-HARNESS-01 — the fixture cannot silently stop being real engine output.
 //
@@ -87,7 +88,7 @@ describe('DASHBOARD-HARNESS-01 — the harness plan is real engine output', () =
     // `generateRulePlan` already does. The question here is whether the thing the harness
     // actually renders is a valid plan.
     const c = corpus.cases.find(x => x.id === CASE_ID)!
-    const errors = validatePlan(committed, c.input).filter(v => v.severity === 'error')
+    const errors = gateViolations(committed, c.input, 'saved').filter(v => v.severity === 'error')
     expect(errors.map(e => e.message), 'the harness renders an invalid plan').toEqual([])
   })
 

@@ -25,9 +25,10 @@
 // padding: it is the assertion that stops this invariant being re-broadened.
 
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const FLOOR = GENERATION_CONFIG.MIN_TRAINING_DAYS_VOLUME_FLOOR
 const DAYS: string[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -60,7 +61,7 @@ const input = (days: number) =>
   ({ race_distance_km: 42.2, goal: 'finish', days_available: days }) as unknown as GeneratorInput
 
 const fired = (p: Plan, days: number) =>
-  validatePlan(p, input(days)).filter(v => v.code === 'INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS')
+  gateViolations(p, input(days), 'saved').filter(v => v.code === 'INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS')
 
 describe('INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS — the converse of §64', () => {
   it('the fixture is wired to its own argument', () => {
@@ -74,7 +75,7 @@ describe('INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS — the converse of §64', () => 
   it('fires on the finding: two running days against four declared', () => {
     const v = fired(planWith(2), 4)
     expect(v.length, 'a two-run build week must be reported').toBe(1)
-    expect(v[0].actual).toBe(2)
+    expect(v[0].message).toMatch(/^2 days placed of /)
   })
 
   it('…as a WARN, so the plan still generates', () => {

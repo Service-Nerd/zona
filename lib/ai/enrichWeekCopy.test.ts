@@ -239,7 +239,8 @@ describe('WEEK-THEME-TOKEN-ENRICH-01 — the predicate has ONE owner, and the at
     // NOT — it is pure plan validation and stays in the engine. A `__dirname`-relative read
     // silently follows the test and then throws ENOENT, which is the loud outcome; the three
     // other reads below are at the same depth and still resolve, which is the QUIET one.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
+    // ADR-027 B8: the invariant's only checker is now the verifier, which holds its own TOKEN_RE.
+    const src = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
     const m = src.match(/const TOKEN_RE = (\/[^\n]*\/)/)
     expect(m, "the invariant's TOKEN_RE moved — re-check this bridge").not.toBeNull()
     const invariantRe = new RegExp(m![1].slice(1, -1))

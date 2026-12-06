@@ -11,9 +11,10 @@
  *   npx tsx scripts/user-a-regen-preview.ts
  */
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { validatePlan } from '@/lib/plan/invariants'
+
 import type { GeneratorInput } from '@/types/plan'
 import fs from 'fs'
+import { judge } from './lib/judge'
 
 // Persona P0 — the byte-exact reproduction of User A's inputs (lib/plan/goldenPlans.test.ts).
 const INPUT: GeneratorInput = {
@@ -87,7 +88,7 @@ const recalHasSession = (plan.meta.recalibration_weeks ?? []).every((wn: number)
   const w = plan.weeks.find((x: any) => x.n === wn)
   return w && Object.values(w.sessions).some((s: any) => s && (s.type === 'hard' || s.type === 'race' || QUALITY.has(s.type)))
 })
-const allViolations = validatePlan(plan, INPUT)
+const allViolations = judge(plan, INPUT)
 const errors = allViolations.filter(v => v.severity === 'error')
 const warns = allViolations.filter(v => v.severity === 'warn')
 

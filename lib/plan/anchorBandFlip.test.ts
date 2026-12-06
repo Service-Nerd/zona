@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { applyHrToPlan, computeZones } from './zones'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { catalogueRowFor } from './catalogueLink'
@@ -17,6 +17,7 @@ import { bandForAnchors, anchorsForQualityPrescription } from './anchorBand'
 import { zoneKeyForZoneString } from '@/lib/coaching/zoneRules'
 import { ZONE_COPY, zoneCopyByNumber } from '@/lib/ui/zoneCopy'
 import type { Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * ⚠️ AN ODD STRIDE. `cohortGrid` is 41,472 rows = 2^9 × 81, so a power-of-two stride aliases
@@ -126,7 +127,7 @@ describe('ANCHOR-BAND-FLIP-01 — the engine prescribes the anchor-derived band'
       let plan
       try { plan = generateRulePlan(input, 'trial', COHORT_PLAN_START, undefined, COHORT_PLAN_START) } catch { continue }
       if (typeof plan.meta.vdot_training_anchor === 'number') withBand++; else withoutBand++
-      const fired = validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-HR-MATCHES-PACE')
+      const fired = gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-HR-MATCHES-PACE')
       expect(fired.map(v => v.message), 'the coherence invariant fired on a plan the engine itself built').toEqual([])
     }
     // Both populations must be present or the arm is only testing one of them — and the one with

@@ -39,6 +39,11 @@ import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandFor
 
 export type VerifierDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 
+/** §94 Am. 1 and Am. 3: what drove a delivered ramp. Ported from the old checker's message (ADR-027 B8), where
+ *  attribution was McMillan's and Seiler's condition of approval: a long-run spike, a §100 trim hand-forward and a
+ *  frequency step must not read as one thing. It never gates the finding. */
+export type RampDriver = 'long_run' | 'trim_handforward' | 'frequency' | 'unattributed'
+
 export interface VerifierFinding {
   rule_id: RuleId
   severity: 'error' | 'warn'
@@ -48,7 +53,7 @@ export interface VerifierFinding {
   detail: string
   /** The two weekly-ramp rules only: the rise and the cap they measured, which the runner's load note is written from
    *  (`lib/plan/loadResidualNote.ts`). Carried as numbers so the note never parses `detail`. */
-  ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long' }
+  ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long'; driver?: RampDriver }
 }
 
 export interface VerifyContext {
@@ -3119,6 +3124,27 @@ const deliveredAllKm = (w: Week) =>
   Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
     .reduce((a, s) => a + (sessionKmSelfPaced(s) ?? 0), 0)
 
+/** The §94 driver of a delivered ramp from `prev` to `w`, in the old checker's order: the long run first (more than
+ *  `DELIVERED_RAMP_LR_ATTRIBUTION_PCT` of the rise), then a recorded §100 volume/quality-split trim on `prev`, then
+ *  frequency (more runs, per-run km not rising past `DELIVERED_RAMP_FREQUENCY_PER_SESSION_MAX_RISE_PCT`). */
+function deliveredRampDriver(plan: Plan, w: Week, prev: Week, absRiseKm: number): RampDriver {
+  const longKm = (wk: Week) => sessionKmSelfPaced(Object.values((wk.sessions ?? {}) as Record<string, Session | undefined>)
+    .find(s => s && isLongRun(s))) ?? 0
+  const lrRiseKm = longKm(w) - longKm(prev)
+  if (absRiseKm > 0 && (lrRiseKm / absRiseKm) * 100 > GENERATION_CONFIG.DELIVERED_RAMP_LR_ATTRIBUTION_PCT) return 'long_run'
+  if ((plan.meta.rule_adjustments ?? []).some(a => a.rule === 'V1-volume-quality-split' && (a.weeks_affected ?? []).includes(prev.n))) {
+    return 'trim_handforward'
+  }
+  const runs = (wk: Week) => Object.values((wk.sessions ?? {}) as Record<string, Session | undefined>)
+    .filter(s => s && s.type !== 'rest' && s.type !== 'strength').length
+  const prevRuns = runs(prev), nowRuns = runs(w)
+  const prevMean = prevRuns > 0 ? deliveredAllKm(prev) / prevRuns : 0
+  const nowMean = nowRuns > 0 ? deliveredAllKm(w) / nowRuns : 0
+  const perRunRisePct = prevMean > 0 ? ((nowMean - prevMean) / prevMean) * 100 : 0
+  if (nowRuns > prevRuns && perRunRisePct <= GENERATION_CONFIG.DELIVERED_RAMP_FREQUENCY_PER_SESSION_MAX_RISE_PCT) return 'frequency'
+  return 'unattributed'
+}
+
 const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   // §94 (§2), §100, §94 Am. 4: §2's weekly cap measured on the PLACED SESSIONS, not the volume
   // curve. The earlier delivered check was scoped to injury-history runners, so a healthy runner had
@@ -3143,13 +3169,12 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
       const risePct = ((now - before) / before) * 100
       const absRiseKm = now - before
       if (risePct > capPct + tol && absRiseKm > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM) {
-        // The DRIVER attribution (§94 Am. 3 / §45 / §100) shapes the old checker's message only — it
-        // never gates the finding — so it is not re-derived here. `detail` is excluded from the
-        // agreement key, and inventing a second copy of four attribution branches would be the
-        // duplication this layer exists to remove.
+        // The DRIVER (§94 Am. 1 / Am. 3, §45, §100). It never gates the finding. It lived only in the old
+        // checker's message until ADR-027 B8 deleted that checker, so it is computed here, the one place now.
+        const driver = deliveredRampDriver(plan, w, prev, now - before)
         out.push({ rule_id: 'INV-PLAN-DELIVERED-RAMP', week: w.n, day: null,
-          detail: `delivered +${risePct.toFixed(0)}% (${before.toFixed(1)}→${now.toFixed(1)} km) over §2's ${capPct}% cap`,
-          ramp: { rise_pct: risePct, cap_pct: capPct, scope: 'week' } })
+          detail: `delivered +${risePct.toFixed(0)}% (${before.toFixed(1)}→${now.toFixed(1)} km) over §2's ${capPct}% cap, driver ${driver}`,
+          ramp: { rise_pct: risePct, cap_pct: capPct, scope: 'week', driver } })
       }
     }
     return out

@@ -17,10 +17,11 @@ import { describe, it, expect } from 'vitest'
 import { validateInputFields, InputFieldError } from './inputs'
 import { generateRulePlan } from './ruleEngine'
 import { LongRunReadinessError } from './longRunReadiness'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { BaseVolumeError } from './baseVolume'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const beginner = (over: Record<string, unknown> = {}) => ({
   athlete_name: 'A', age: 38, race_name: 'Charity', primary_metric: 'distance',
@@ -70,7 +71,7 @@ describe('a beginner who has never run', () => {
       expect((s!.distance_km ?? 0) > 0 || (s!.duration_mins ?? 0) > 0,
         'every session must state a distance or a duration').toBe(true)
     }
-    expect(validatePlan(plan, input).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   // §111 — the marathon case: a never-run beginner is not crash-refused and not

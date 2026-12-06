@@ -16,10 +16,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { catalogueRowFor } from './catalogueLink'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 const race = (wk: number) => {
@@ -58,7 +59,7 @@ describe('§85 Am. / §22 Am. — the CV exemption', () => {
     const p = generateRulePlan(s89Cell, 'paid', PLAN_START)
     // §120 Am.1 withheld this runner's goal anchor — goal 4:59/km is past their CV.
     expect(p.meta.hm_goal_anchor_withheld).toBe(true)
-    const errs = validatePlan(p, s89Cell).filter(v => v.severity === 'error')
+    const errs = gateViolations(p, s89Cell, 'saved').filter(v => v.severity === 'error')
     expect(errs.map(v => v.code)).toEqual([])
   })
 
@@ -89,7 +90,7 @@ describe('§85 Am. / §22 Am. — the CV exemption', () => {
     // throw with "Goal-pace ratio ... 33% (1/3)".
     expect(() => generateRulePlan(fiveK, 'paid', PLAN_START)).not.toThrow()
     const p = generateRulePlan(fiveK, 'paid', PLAN_START)
-    expect(validatePlan(p, fiveK).filter(v => v.severity === 'error').map(v => v.code)).toEqual([])
+    expect(gateViolations(p, fiveK, 'saved').filter(v => v.severity === 'error').map(v => v.code)).toEqual([])
   })
 
   it('a runner whose goal is WITHIN their CV is untouched by any of this', () => {
@@ -98,6 +99,6 @@ describe('§85 Am. / §22 Am. — the CV exemption', () => {
     const within = { ...s89Cell, target_time: '2:00:00' } as GeneratorInput
     const p = generateRulePlan(within, 'paid', PLAN_START)
     expect(p.meta.hm_goal_anchor_withheld).toBeUndefined()
-    expect(validatePlan(p, within).filter(v => v.severity === 'error').map(v => v.code)).toEqual([])
+    expect(gateViolations(p, within, 'saved').filter(v => v.severity === 'error').map(v => v.code)).toEqual([])
   })
 })

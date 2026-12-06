@@ -8,9 +8,10 @@
  * half is proven too.
  */
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { Plan, Week, GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const CODE = 'INV-PLAN-PEAK-STEPBACK-VOLUME'
 const MAXPCT = G.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
@@ -36,7 +37,7 @@ function week(n: number, weekly: number, longKm: number, easies: number[], stamp
 
 const input = { race_distance_km: 42.2, longest_recent_run_km: 11, injury_history: [] } as unknown as GeneratorInput
 const planOf = (weeks: Week[]) => ({ weeks, meta: {} } as unknown as Plan)
-const fire = (p: Plan) => validatePlan(p, input).filter(v => v.code === CODE)
+const fire = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.code === CODE)
 
 describe('§47 Am.3 — §52 prevails when its share floor sits above the preceding week', () => {
   it('🔴 SILENT on the measured real case: 20km long run floors the week at 33.3 > prev 31', () => {

@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * LABEL-VARIETY-01 — the §22 goal-pace override used to rename every second-half
@@ -169,7 +170,7 @@ describe('LABEL-VARIETY-01 — peak goal-pace labels are distinguished by row sh
   it('INV-PLAN-LABEL-MATCHES-STRUCTURE catches a shape word that lies', () => {
     // FALSIFICATION — recreate the shipped defect and prove the invariant fires.
     const plan = generateRulePlan(INPUT, 'paid', PLAN_START)
-    expect(validatePlan(plan, INPUT).map(v => v.code)).not.toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
+    expect(gateViolations(plan, INPUT, 'saved').map(v => v.code)).not.toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
 
     const broken: Plan = JSON.parse(JSON.stringify(plan))
     const victim = broken.weeks
@@ -180,7 +181,7 @@ describe('LABEL-VARIETY-01 — peak goal-pace labels are distinguished by row sh
         && s.catalogue_id !== 'progressive_tempo')
     expect(victim, 'no non-progression goal-paced build session to break').toBeTruthy()
     victim!.label = victim!.label!.replace(/-pace .*$/, '-pace progression')
-    expect(validatePlan(broken, INPUT).map(v => v.code)).toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
+    expect(gateViolations(broken, INPUT, 'saved').map(v => v.code)).toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
   })
 
   it('does NOT fire on an enricher-rewritten label — that mistake cost users their AI voice once', () => {
@@ -194,6 +195,6 @@ describe('LABEL-VARIETY-01 — peak goal-pace labels are distinguished by row sh
         if (s && s.type === 'quality' && isGoalPaceLabel(s.label ?? '')) s.label = 'Race-pace effort'
       }
     }
-    expect(validatePlan(enriched, INPUT).map(v => v.code)).not.toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
+    expect(gateViolations(enriched, INPUT, 'saved').map(v => v.code)).not.toContain('INV-PLAN-LABEL-MATCHES-STRUCTURE')
   })
 })

@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { catalogueRowFor } from './catalogueLink'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-08a — a session carries the identity of the catalogue row that produced it.
@@ -91,7 +92,7 @@ describe('SC-08a — the display join', () => {
 describe('SC-08a — INV-PLAN-CATALOGUE-LINK', () => {
   it('a freshly generated plan stamps every row-backed quality session', () => {
     const plan = generateRulePlan(MARATHON_TIME, 'paid', PLAN_START)
-    const vs = validatePlan(plan, MARATHON_TIME).filter(v => v.code === 'INV-PLAN-CATALOGUE-LINK')
+    const vs = gateViolations(plan, MARATHON_TIME, 'saved').filter(v => v.code === 'INV-PLAN-CATALOGUE-LINK')
     expect(vs).toEqual([])
   })
 
@@ -110,7 +111,7 @@ describe('SC-08a — INV-PLAN-CATALOGUE-LINK', () => {
       }
     }
     expect(done).toBe(true)
-    const vs = validatePlan(poisoned, MARATHON_TIME).filter(v => v.code === 'INV-PLAN-CATALOGUE-LINK')
+    const vs = gateViolations(poisoned, MARATHON_TIME, 'saved').filter(v => v.code === 'INV-PLAN-CATALOGUE-LINK')
     expect(vs.length).toBeGreaterThan(0)
     expect(vs[0].severity).toBe('error')
   })

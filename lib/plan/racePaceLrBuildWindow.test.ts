@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { COHORT_PLAN_START, cohortGrid } from './cohortGrid'
 import { isLongRun } from './sessionRole'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // §25 Amendment 2 — the race-pace long run reaches the final
 // RACE_PACE_LR_BUILD_WEEKS non-deload build weeks, and NEVER three consecutive.
@@ -54,7 +55,7 @@ describe('§25 Am. 2 — the race-pace long run in the final build week', () => 
     for (const dist of [21.1, 42.2]) {
       const input = mk(dist, 'intermediate', [])
       const plan = generateRulePlan(input, 'paid', COHORT_PLAN_START)
-      expect(validatePlan(plan, input).filter(v => v.code === CODE)).toEqual([])
+      expect(gateViolations(plan, input, 'saved').filter(v => v.code === CODE)).toEqual([])
     }
   })
 
@@ -103,9 +104,9 @@ describe('§25 Am. 2 — the race-pace long run in the final build week', () => 
         return { ...w, sessions: { ...w.sessions, [donor[0]]: donor[1] } }
       }),
     }
-    const fired = validatePlan(forged, input).filter(v => v.code === CODE)
+    const fired = gateViolations(forged, input, 'saved').filter(v => v.code === CODE)
     expect(fired.length, 'three consecutive race-pace long runs must be caught').toBeGreaterThan(0)
-    expect(fired.some(v => /CONSECUTIVE/.test(v.message ?? ''))).toBe(true)
+    expect(fired.some(v => v.message === 'three segment long runs in a row')).toBe(true)
   })
 
   it('lands on the LAST NON-DELOAD build week, not merely the final one', () => {
@@ -141,6 +142,6 @@ describe('§25 Am. 2 — the race-pace long run in the final build week', () => 
       && (x.race_distance_km === 21.1 || x.race_distance_km === 42.2))
     if (!g) return
     const plan = generateRulePlan(g, 'paid', COHORT_PLAN_START, undefined, COHORT_PLAN_START)
-    expect(validatePlan(plan, g).filter(v => v.code === CODE)).toEqual([])
+    expect(gateViolations(plan, g, 'saved').filter(v => v.code === CODE)).toEqual([])
   })
 })

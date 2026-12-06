@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { isLongRun, isStructuredSession } from './sessionRole'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * MWM-02 (Coaching Board, 2026-09-03) — §18 vs §9 when a runner's own limits
@@ -92,7 +93,7 @@ describe('MWM-02 — weekday cap as a final pass', () => {
         for (const vol of [30, 40, 50]) {
           const inp = input({ max_weekday_mins: cap, days_cannot_train: blocked, current_weekly_km: vol })
           const plan = generateRulePlan(inp, 'trial', PLAN_START)
-          const errs = validatePlan(plan, inp)
+          const errs = gateViolations(plan, inp, 'saved')
             .filter(v => v.severity === 'error' && v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')
           expect(errs).toEqual([])
         }

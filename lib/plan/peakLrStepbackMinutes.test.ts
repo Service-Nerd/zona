@@ -18,10 +18,11 @@
 // kept executable so the finding cannot rot back into folklore.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isLongRun } from './sessionRole'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-09-14'
 const STEPBACK_LABEL = 'Long run — Zone 2'
@@ -150,7 +151,7 @@ describe('§47 — a duration-anchored plan gets its peak long-run step-back', (
       for (const mk of [HM, MAR]) {
         const input = mk({ fitness_level: lvl })
         const plan = generateRulePlan(input, 'paid', PLAN_START)
-        const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+        const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
         expect(errors, `${lvl} must generate a constitutional plan`).toEqual([])
       }
     }
@@ -182,10 +183,13 @@ describe('§47 — a duration-anchored plan gets its peak long-run step-back', (
       for (const s of Object.values(w.sessions ?? {}) as (Session | undefined)[]) {
         if (!s || !isLongRun(s)) continue
         s.label = 'Marathon-pace long run'
+        // ADR027-B3-STRICT-01 / B15: the label no longer marks a peak-level long run; the
+        // stamped race-pace segment does (the verifier reads `lr_segment_pace` alone).
+        s.lr_segment_pace = s.lr_segment_pace ?? (sabotaged.meta.goal_pace_per_km ?? '5:40 /km')
         s.duration_mins = maxMins
       }
     }
-    const vs = validatePlan(sabotaged, input)
+    const vs = gateViolations(sabotaged, input, 'saved')
       .filter(v => v.code === 'INV-PLAN-PEAK-LR-ALTERNATION')
     expect(vs.length, 'a blind checker would report nothing here').toBeGreaterThan(0)
   })
@@ -199,7 +203,7 @@ describe('§47 — a duration-anchored plan gets its peak long-run step-back', (
         const input = mk({ fitness_level: lvl })
         const plan = generateRulePlan(input, 'paid', PLAN_START)
         expect(
-          validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT'),
+          gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT'),
           `${lvl}: a breach here means §52's floor is no longer safely inert`,
         ).toEqual([])
       }

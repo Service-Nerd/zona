@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * VOL-SHORTFALL-01 / §40c — the plan states it when a life-first constraint
@@ -107,14 +108,14 @@ describe('INV-PLAN-VOLUME-SHORTFALL-DECLARED', () => {
   it('a compliant plan passes', () => {
     const input = { ...HM, max_weekday_mins: 45 }
     const plan = generateRulePlan(input, 'paid', PLAN_START)
-    expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')).toEqual([])
   })
 
   it('fires when the note is stripped but the cost stands', () => {
     const input = { ...HM, max_weekday_mins: 45 }
     const plan = generateRulePlan(input, 'paid', PLAN_START)
     const stripped: Plan = { ...plan, meta: { ...plan.meta, volume_shortfall_note: undefined } }
-    const vs = validatePlan(stripped, input).filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')
+    const vs = gateViolations(stripped, input, 'saved').filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')
     expect(vs.length).toBeGreaterThan(0)
     expect(vs[0].severity).toBe('error')
   })
@@ -126,6 +127,6 @@ describe('INV-PLAN-VOLUME-SHORTFALL-DECLARED', () => {
     const input = { ...HM, max_weekday_mins: 45 }
     const plan = generateRulePlan(input, 'paid', PLAN_START)
     const cheap: Plan = { ...plan, meta: { ...plan.meta, volume_shortfall_note: undefined, volume_shortfall_pct: 2 } }
-    expect(validatePlan(cheap, input).filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')).toEqual([])
+    expect(gateViolations(cheap, input, 'saved').filter(v => v.code === 'INV-PLAN-VOLUME-SHORTFALL-DECLARED')).toEqual([])
   })
 })

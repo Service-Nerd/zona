@@ -27,7 +27,7 @@ import { writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { distanceEnvelope } from '../lib/plan/useCaseEnvelope'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
 import { auditPlanQuality } from '../lib/plan/planQuality'
 import { getRunningApplies, generateGetRunningPlan } from '../lib/plan/getRunningPlan'
@@ -35,6 +35,7 @@ import { weeksBetweenLocal } from '../lib/plan/length'
 import { stagingApplies, stagingDoorKm } from '../lib/plan/stagedRacePlan'
 import { scoreStagedCase } from '../lib/plan/stagedScore'
 import { onRampEnabled } from '../lib/plan/baseBuildOnRamp'
+import { judge } from './lib/judge'
 
 const BASELINE = join(__dirname, '..', 'lib', 'plan', '__fixtures__', 'cohortReviewBaseline.json')
 
@@ -199,7 +200,7 @@ function measure(): Report {
       }
       const m = plan.meta as unknown as Record<string, unknown>
       const maintDeclared = m.volume_profile === 'maintenance' && !!m.volume_constraint_note
-      const errs = validatePlan(plan, c.input).filter(v => v.severity === 'error')
+      const errs = judge(plan, c.input).filter(v => v.severity === 'error')
       // §23 licenses a declared maintenance plan that does not build. Same
       // reconciliation `envelopeMeasure` makes, so the two agree.
       const objs = auditPlanQuality(plan, c.input)

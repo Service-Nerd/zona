@@ -15,10 +15,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { hasDeliveredCapInjury, hasVolumeCappedInjuryHistory } from './injuryScope'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 const WIZARD = ['Achilles', 'Knee', 'Back', 'Hip', 'Shin splints', 'Plantar fasciitis']
@@ -67,7 +68,7 @@ describe('§94 Am. 2 — the delivered ramp covers EVERY runner', () => {
           catch { continue }
           finally { console.error = spy }
           total++
-          if (validatePlan(plan, input).some(v => DELIVERED.includes(v.code))) warned++
+          if (gateViolations(plan, input, 'saved').some(v => DELIVERED.includes(v.code))) warned++
         }
     return { warned, total }
   }

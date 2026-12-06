@@ -89,11 +89,12 @@ describe('isOverloadWeek — §27\'s overload arm', () => {
 
 describe('the prompt and the invariant describe the SAME predicates', () => {
   const enrichSrc = readFileSync(join(process.cwd(), 'lib/ai/enrich.ts'), 'utf8')
-  const invSrc = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
+  // ADR-027 B8 deleted the old checker; §27's rule (INV-PLAN-WEEK-COPY-CLAIM) now lives in the verifier.
+  const invSrc = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
 
   it('both derive the flags through the shared owner, not their own copy', () => {
     expect(enrichSrc, 'enrich.ts computes its own flags').toMatch(/\.\.\.weekIntensityFlags\(/)
-    expect(invSrc, 'invariants.ts computes its own flags').toContain('weekIntensityFlags(')
+    expect(invSrc, 'verifyPlan.ts computes its own flags').toContain('weekIntensityFlags(')
     // The conflated single flag must not come back.
     expect(enrichSrc).not.toMatch(/has_intensity:/)
   })

@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-05 / CD-18 — 10K had no race-specific session.
@@ -93,14 +94,14 @@ describe('SC-05 — 10K owns a race-specific session', () => {
     // must own a real entry. Simulated by asking the check about a plan whose
     // distance has been switched to one lacking such a row.
     const plan = generateRulePlan(INPUT, 'paid', PLAN_START)
-    const errs = validatePlan(plan, INPUT)
+    const errs = gateViolations(plan, INPUT, 'saved')
       .filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-EXPOSURE')
     expect(errs, errs.map(v => v.message).join('\n')).toHaveLength(0)
   })
 
   it('the plan validates end to end', () => {
     const plan = generateRulePlan(INPUT, 'paid', PLAN_START)
-    const errors = validatePlan(plan, INPUT).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, INPUT, 'saved').filter(v => v.severity === 'error')
     expect(errors, errors.map(v => `${v.code}: ${v.message}`).join('\n')).toHaveLength(0)
   })
 })

@@ -19,12 +19,13 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { strideCarrierDay, isHillStrideWeek, neuromuscularNote } from './neuromuscular'
 import { isLongRun } from './sessionRole'
 import { normaliseDays } from './days'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 
@@ -55,7 +56,7 @@ describe('§28 Am.3 — the carrier falls back beyond midweek', () => {
       const carried = Object.values(w.sessions).some(s => s && /strides/i.test(notesOf(s)))
       expect(carried, `week ${w.n} carries no stride note`).toBe(true)
     }
-    expect(validatePlan(plan, input).filter(v => v.code.startsWith('INV-PLAN-STRIDES'))).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code.startsWith('INV-PLAN-STRIDES'))).toEqual([])
   })
 
   it("WILLY'S BOUND — a beginner gets FLAT strides on the post-long-run day, never hills", () => {
@@ -101,15 +102,17 @@ describe('§28 Am.3 — the carrier falls back beyond midweek', () => {
     const target = plan.weeks.find(w =>
       Object.values(w.sessions).some(s => s && /strides/i.test(notesOf(s)) && !isLongRun(s)))!
     expect(target, 'fixture must carry a stride note').toBeTruthy()
-    expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')).toEqual([])
 
     // Swap the flat note for the hill note on the Sunday carrier.
     const sun = target.sessions.sun!
     sun.coach_notes = (sun.coach_notes ?? []).map(n =>
       /strides/i.test(String(n)) ? '6×10s hill strides up a moderate gradient, walk back down.' : n) as never
-    const after = validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
+    const after = gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
     expect(after.length).toBe(1)
     expect(after[0].severity).toBe('error')
-    expect(after[0].principle_ref).toContain('Amendment 3')
+    // The gate names the rule's section (§28); the §28 Am. 3 arm is identified by the finding itself.
+    expect(after[0].principle_ref).toContain('§28')
+    expect(after[0].message).toBe('hill strides the day after the long run')
   })
 })

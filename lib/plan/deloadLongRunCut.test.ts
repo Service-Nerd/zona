@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isLongRun } from './sessionRole'
 import { sessionKmSelfPaced } from './sessionDistance'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §3 Amendment — LR-DELOAD-CUT-01 (Coaching Board 2026-09-17).
@@ -105,7 +106,7 @@ describe('§3 Am. — a deload cuts the long run no harder than the week', () =>
       const lr = Object.values(w.sessions).find(s => s && isLongRun(s))
       if (lr?.duration_mins != null) expect(lr.duration_mins, `w${w.n}`).toBeLessThanOrEqual(cap)
     }
-    expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS')).toEqual([])
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS')).toEqual([])
   })
 
   it('a deload never ADDS to the long run', () => {

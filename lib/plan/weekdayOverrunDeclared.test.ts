@@ -23,12 +23,13 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { GENERATION_CONFIG } from './generationConfig'
 import { isLongRun, isStructuredSession } from './sessionRole'
 import { formatDuration } from '@/lib/format'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const durationText = (mins: number): string => formatDuration(mins) ?? `${Math.round(mins)} min`
 
@@ -60,7 +61,7 @@ function sweep(stride: number) {
         if (mins > cap * (1 + TOL / 100)) pastTol.push(hit)
       }
     }
-    if ((validatePlan(p as never, g as never) as { code: string }[])
+    if ((gateViolations(p as never, g as never, 'saved') as { code: string }[])
       .some(v => v.code === 'INV-PLAN-STRUCTURED-OVERRUN-DECLARED')) invFirings++
   }
   return { plans, over, pastTol, invFirings }

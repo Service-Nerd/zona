@@ -44,13 +44,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { tallyByCode, renderTally, tallyMatches, codesOf, type CaseViolations } from '../lib/plan/violationReport'
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
 import { CANONICAL_CASES } from './generate-coaching-review'
 import { PLAN_PERSONAS, charityInput, CHARITY_PLAN_START } from '../lib/plan/charityCohort'
 import { GENERATION_CONFIG } from '../lib/plan/generationConfig'
 import type { GeneratorInput } from '../types/plan'
+import { judge } from './lib/judge'
 
 const DATE = new Date().toISOString().slice(0, 10)
 const outDir = path.resolve(__dirname, '..', 'coaching-review', DATE)
@@ -104,7 +105,7 @@ function run(label: string, input: GeneratorInput, tier: 'free' | 'trial' | 'pai
 
   const composed = composePlanWithFoundation(plan, input, today, decision)
   const p = composed.plan
-  const v = validatePlan(p, input)
+  const v = judge(p, input)
   const errors = v.filter(x => x.severity === 'error')
   const warns = v.filter(x => x.severity === 'warn')
 

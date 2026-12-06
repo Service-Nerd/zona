@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * A1 regression — INV-PLAN-RACE-SPECIFIC-EXPOSURE must survive enricher relabeling.
@@ -35,7 +36,7 @@ beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(FROZEN_NOW) })
 afterAll(() => { vi.useRealTimers() })
 
 function raceSpecErrs(plan: Plan) {
-  return validatePlan(plan, INPUT).filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-EXPOSURE')
+  return gateViolations(plan, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-EXPOSURE')
 }
 
 describe('A1 — race-specific exposure vs enricher relabeling', () => {
@@ -114,7 +115,7 @@ const HM_INPUT: GeneratorInput = {
 }
 
 function lrErrs(plan: Plan) {
-  return validatePlan(plan, HM_INPUT).filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-LONG-RUN')
+  return gateViolations(plan, HM_INPUT, 'saved').filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-LONG-RUN')
 }
 
 describe('INV-PLAN-RACE-SPECIFIC-LONG-RUN vs enricher relabeling', () => {

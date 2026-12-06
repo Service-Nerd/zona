@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { mainSetMinutes } from './sessionFormat'
 import { GENERATION_CONFIG } from './generationConfig'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // WORK minutes (Z4-5 time) of a v2 VO2max session: resolved reps × the work
 // step's length, distance reps via the session's I-pace band. Mirrors the
@@ -126,7 +127,7 @@ describe('SC-10 — VO2max main-set ceiling', () => {
 
   it('the plan validates — the cap invariant is clean', () => {
     const plan = generateRulePlan(TENK_HIGH, 'paid', PLAN_START)
-    const v = validatePlan(plan, TENK_HIGH).filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
+    const v = gateViolations(plan, TENK_HIGH, 'saved').filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
     expect(v).toEqual([])
   })
 
@@ -139,7 +140,7 @@ describe('SC-10 — VO2max main-set ceiling', () => {
       type: 'quality', label: 'Classic VO2max', detail: null, stimulus: 'vo2max',
       duration_mins: 60, zone: 'Zone 4–5', pace_target: '3:40–3:50 /km',
     } as Session
-    const v = validatePlan(plan, TENK_HIGH).filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
+    const v = gateViolations(plan, TENK_HIGH, 'saved').filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
     expect(v.length).toBeGreaterThan(0)
   })
 
@@ -153,7 +154,7 @@ describe('SC-10 — VO2max main-set ceiling', () => {
     }
     const plan = generateRulePlan(ultra, 'paid', PLAN_START)
     // no cap violation despite long effort-governed sessions
-    const v = validatePlan(plan, ultra).filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
+    const v = gateViolations(plan, ultra, 'saved').filter(x => x.code === 'INV-PLAN-VO2MAX-MAIN-SET-CAP')
     expect(v).toEqual([])
     // and the effort-governed session (no pace_target) is allowed to be long
     const hike = quality(plan).find(q => !q.s.pace_target && (q.s.catalogue_id === 'vert_hike_repeats'))

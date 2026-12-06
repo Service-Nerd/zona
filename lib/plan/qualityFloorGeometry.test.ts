@@ -23,8 +23,9 @@ import { readFileSync } from 'fs'
 import { canHoldSpacedQuality, dayGap, DAY_ORDER, type Day } from './days'
 import { GENERATION_CONFIG } from './generationConfig'
 import { runEngine } from './engine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const MIN_GAP = Math.ceil(GENERATION_CONFIG.MIN_HOURS_BETWEEN_QUALITY_AND_LONG / 24)
 
@@ -130,7 +131,7 @@ describe('§110 Am. 3 end to end — the floor goes quiet ONLY on the geometry',
     return (r as Extract<typeof r, { kind: 'plan' }>).plan
   }
   const fires = (plan: Plan, input: GeneratorInput) =>
-    (validatePlan(plan, input) ?? []).some(v => v.code === 'INV-PLAN-QUALITY-NOT-ZERO')
+    (gateViolations(plan, input, 'saved') ?? []).some(v => v.code === 'INV-PLAN-QUALITY-NOT-ZERO')
   /** The `suppressQuality` mechanism, reproduced: turn every quality session easy. */
   const stripQuality = (plan: Plan): Plan => {
     const copy = JSON.parse(JSON.stringify(plan)) as Plan
@@ -188,6 +189,14 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7))
     return d.toISOString().slice(0, 10)
   })()
+  // The verifier's §110 Am. 3 exemption, bounded to its own function body; both floors must call it.
+  const geometryFn = () => {
+    const src = readFileSync('lib/engine/verifier/verifyPlan.ts', 'utf8')
+    const i = src.indexOf('function geometryHoldsQuality(')
+    expect(i).toBeGreaterThan(-1)
+    expect(src.match(/&& geometryHoldsQuality\(plan, input\)/g) ?? []).toHaveLength(2)
+    return src.slice(i, src.indexOf('\n}\n', i))
+  }
   const raceIn2 = (w: number) =>
     new Date(Date.parse(`${planStart2}T00:00:00Z`) + (w * 7 - 1) * 864e5).toISOString().slice(0, 10)
 
@@ -209,7 +218,7 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
       const r = runEngine({ input, tier: 'paid', displayUnits: 'km', planStart: planStart2, today: planStart2 })
       expect(r.kind).toBe('plan')
       const plan = (r as Extract<typeof r, { kind: 'plan' }>).plan
-      const errs = (validatePlan(plan, input) ?? []).filter(v => v.severity === 'error')
+      const errs = (gateViolations(plan, input, 'saved') ?? []).filter(v => v.severity === 'error')
       expect(errs.map(e => e.code)).toEqual([])
     },
   )
@@ -222,11 +231,12 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     const strip = (f: string) => readFileSync(f, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
       .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
-    for (const f of ['lib/plan/invariants.ts', 'lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts']) {
+    for (const f of ['lib/engine/verifier/verifyPlan.ts', 'lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts']) {
       const src = strip(f)
       expect(src, f).not.toMatch(/role === 'long_run'\)\?\.\[0\]/)
     }
-    expect(strip('lib/plan/invariants.ts')).toMatch(/isLongRun\(sn as Session\)\)\?\.\[0\]/)
+    // ADR-027 B8: the checker is the verifier; its exemption lives in `geometryHoldsQuality`, bounded here.
+    expect(geometryFn()).toMatch(/\.find\(x => x\.session && isLongRun\(x\.session\)\)\?\.day/)
     expect(strip('lib/engine/planner/buildPlan.ts')).toMatch(/isLongRun\(sn as Session\)\)\?\.\[0\]/)
   })
 
@@ -234,7 +244,7 @@ describe('§110 Am. 3 — the exemption reaches BOTH quality floors, and reads t
     // A foundation block picks its own long day under §57/§116; letting week −2 decide the
     // race plan's geometry is ADR-020's construction boundary leaking into a checker.
     const strip = (f: string) => readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '')
-    expect(strip('lib/plan/invariants.ts')).toMatch(/\.filter\(w => w\.n >= 1\)\s*\n\s*\.flatMap\(w => Object\.entries/)
+    expect(geometryFn()).toMatch(/const longDay = plan\.weeks\.filter\(w => w\.n >= 1\)\.flatMap/)
     expect(strip('lib/engine/planner/buildPlan.ts')).toMatch(/\.filter\(w => w\.n >= 1\)\s*\n\s*\.flatMap\(w => Object\.entries/)
   })
 })

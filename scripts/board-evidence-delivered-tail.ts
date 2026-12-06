@@ -8,16 +8,24 @@
  * `INV-PLAN-DELIVERED-RAMP` fires on WHETHER a week breached §2 at delivery. It
  * never reports how FAR. This measures the distribution.
  *
- * ⚠️ THE MAGNITUDE IS PARSED FROM THE INVARIANT'S OWN `actual` FIELD, not
- * re-derived. Re-deriving is what produced three different numbers for one
- * question at the 2026-10-10 sitting; the ratified detector is the instrument.
+ * ⚠️ THE MAGNITUDE IS READ FROM THE DETECTOR'S OWN FINDING, not re-derived.
+ * Re-deriving is what produced three different numbers for one question at the
+ * 2026-10-10 sitting; the ratified detector is the instrument. Since ADR-027 B8
+ * the detector is the gate: the whole-week rise and INJURY-CAP-DELIVERED's
+ * non-long rise are `v.ramp.rise_pct`; BOUNCEBACK-BOUNDED's measured value is
+ * the number before `vs` in `v.message`. The gate's `actual` is always empty, and
+ * a rule that could not be evaluated throws (`scripts/lib/judge.ts`), as `validatePlan` did.
+ * 🔻 The NON-LONG-RUN rise is no longer reported: the old checker's `actual`
+ * carried it and the verifier's finding does not, so that column is gone rather
+ * than re-derived.
  */
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { classifyStimulus, isLongRun } from '../lib/plan/sessionRole'
 import { cohortGrid, targetedGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
 import { GENERATION_CONFIG as C } from '../lib/plan/generationConfig'
 import type { GeneratorInput, Plan, Week } from '../types/plan'
+import { judge } from './lib/judge'
 
 const N = Number(process.argv[2] ?? 3000)
 const STRIDE = 7919
@@ -38,7 +46,7 @@ const sample: GeneratorInput[] = [
 ]
 const loading = (w: Week) => (w.n ?? 0) >= 1 && w.type !== 'race'
 
-interface Fire { total: number; nonLr: number; v1: boolean; injured: boolean; week: number; input: GeneratorInput }
+interface Fire { total: number; v1: boolean; injured: boolean; week: number; input: GeneratorInput }
 const fires: Fire[] = []
 const injuryArm: Array<{ code: string; mag: number; raw: string; week: number; injured: boolean }> = []
 let plans = 0, v1Plans = 0
@@ -54,7 +62,7 @@ for (const input of sample) {
   const isV1 = idxQ > 0 || idxV > 0
   if (isV1) v1Plans++
   const injured = ((input as { injury_history?: unknown[] }).injury_history ?? []).length > 0
-  for (const v of validatePlan(p, input)) {
+  for (const v of judge(p, input)) {
     // 🔴 THE INJURY ARM IS A DIFFERENT INVARIANT, AND MEASURING ONLY THE
     // HEALTHY ONE WOULD HAVE BEEN BLIND TO WILLY'S ENTIRE COHORT.
     // `INV-PLAN-DELIVERED-RAMP` (§94) exists BECAUSE ADR-022 scoped the
@@ -63,15 +71,15 @@ for (const input of sample) {
     // covered by ADR-022's own `INV-PLAN-INJURY-CAP-DELIVERED` and
     // `INV-PLAN-BOUNCEBACK-BOUNDED`, which this now reads too.
     if (v.code === 'INV-PLAN-INJURY-CAP-DELIVERED' || v.code === 'INV-PLAN-BOUNCEBACK-BOUNDED') {
-      const num = String(v.actual).match(/(-?\d+(?:\.\d+)?)/)
-      if (num) injuryArm.push({ code: v.code, mag: Number(num[1]), raw: String(v.actual), week: v.week ?? 0, injured })
+      // INJURY-CAP-DELIVERED carries its rise as `ramp.rise_pct`; BOUNCEBACK-BOUNDED writes `phrase: actual vs bound`.
+      const num = v.ramp ? [null, String(v.ramp.rise_pct)] : v.message.match(/: (-?\d+(?:\.\d+)?) vs /)
+      if (!num) { console.log(`⚠️ UNPARSED message: ${v.message}`); continue }
+      injuryArm.push({ code: v.code, mag: Number(num[1]), raw: v.message, week: v.week ?? 0, injured })
       continue
     }
     if (v.code !== 'INV-PLAN-DELIVERED-RAMP') continue
-    // "+23% week, +18% non-long-run"
-    const m = String(v.actual).match(/\+(-?\d+)% week, \+(-?\d+)% non-long-run/)
-    if (!m) { console.log(`⚠️ UNPARSED actual: ${String(v.actual)}`); continue }
-    fires.push({ total: Number(m[1]), nonLr: Number(m[2]), v1: isV1, injured, week: v.week ?? 0, input })
+    if (!v.ramp) { console.log(`⚠️ a ramp finding with no measured rise: ${v.message}`); continue }
+    fires.push({ total: Math.round(v.ramp.rise_pct), v1: isV1, injured, week: v.week ?? 0, input })
   }
 }
 
@@ -90,17 +98,14 @@ show('non-V1 control', fires.filter(f => !f.v1).map(f => f.total))
 show('injury history', fires.filter(f => f.injured).map(f => f.total))
 show('healthy', fires.filter(f => !f.injured).map(f => f.total))
 
-console.log('\nNON-LONG-RUN RISE (the §52-exempt long run removed — the trimable portion):')
-show('all firings', fires.map(f => f.nonLr))
-show('V1 plans', fires.filter(f => f.v1).map(f => f.nonLr))
-show('non-V1 control', fires.filter(f => !f.v1).map(f => f.nonLr))
+console.log('\nNON-LONG-RUN RISE: not measured since ADR-027 B8 (the gate\'s finding does not carry it).')
 
 console.log(`\n§100 recorded the worst delivered week rise as 79% BEFORE its fix and 79% AFTER.`)
 const worst = fires.slice().sort((a, b) => b.total - a.total).slice(0, 6)
 console.log('\nTHE TAIL, named — the six worst weeks in this sample:')
 for (const f of worst) {
   const i = f.input as unknown as Record<string, unknown>
-  console.log(`  +${f.total}% whole week (+${f.nonLr}% non-LR)  w${f.week}  ${i.race_distance_km}km ${i.goal} cwk=${i.current_weekly_km} longest=${i.longest_recent_run_km} days=${i.days_available}${f.injured ? ' +injury' : ''}${f.v1 ? ' V1' : ''}`)
+  console.log(`  +${f.total}% whole week  w${f.week}  ${i.race_distance_km}km ${i.goal} cwk=${i.current_weekly_km} longest=${i.longest_recent_run_km} days=${i.days_available}${f.injured ? ' +injury' : ''}${f.v1 ? ' V1' : ''}`)
 }
 console.log('\n═══ THE INJURY ARM — ADR-022\'s own invariants, because §94 cannot see the injured ═══')
 for (const code of ['INV-PLAN-INJURY-CAP-DELIVERED', 'INV-PLAN-BOUNCEBACK-BOUNDED']) {

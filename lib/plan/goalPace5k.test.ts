@@ -8,9 +8,10 @@ import { generateRulePlan } from './ruleEngine'
 import { GENERATION_CONFIG } from './generationConfig'
 import { V1_SESSION_CATALOGUE, isRepStructured } from './sessionCatalogueData'
 import { classifyStimulus } from './sessionRole'
-import { validatePlan } from './invariants'
+
 import { hasGoalGapSentence } from './goalPaceReach'
 import { slowGoalDates } from './slowGoalGrid'
+import { gateViolations } from '@/lib/engine/gate'
 
 const STORED: any = {"age":24,"goal":"time_target","max_hr":191,"benchmark":{"time":"0:32:42","type":"race","distance_km":5,"benchmark_date":"2026-10-10"},"race_date":"2026-12-25","race_name":"Christmas parkrun","resting_hr":47,"target_time":"0:28:00","training_age":"6-18mo","max_hr_source":"observed","days_available":4,"race_distance_km":5,"current_weekly_km":20,"days_cannot_train":["monday","wednesday","friday"],"user_declared_level":"beginner","longest_recent_run_km":6,"preferred_long_run_day":"sun","recent_quality_training":"occasional"}
 
@@ -168,7 +169,7 @@ describe('GOALPACE-5K-01 — the three new checks fire on the shapes that shippe
   const fresh = () => JSON.parse(JSON.stringify(generateRulePlan(INSIDE, 'free', PLAN_START)))
   const goalSession = (p: any, n: number) => Object.values(p.weeks.find((w: any) => w.n === n).sessions)
     .flat().find((s: any) => s && s.type === 'quality') as any
-  const codes = (p: any) => validatePlan(p, INSIDE).map(v => v.code)
+  const codes = (p: any) => gateViolations(p, INSIDE, 'saved').map(v => v.code)
 
   it('INV-PLAN-GOAL-PACE-SHAPE: W6 as shipped, 21 min continuous at goal pace', () => {
     const p = fresh(); const s = goalSession(p, 6)

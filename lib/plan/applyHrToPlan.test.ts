@@ -14,11 +14,12 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { applyHrToPlan, computeZones } from './zones'
 import { isShakeout } from './sessionRole'
 import { hrBandFor } from './hrBand'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 
@@ -39,7 +40,7 @@ const dz = <T extends { code: string }>(v: T[]) => v.filter(x => x.code === 'INV
 describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', () => {
   it('REPRODUCES THE BUG: a meta-only update leaves the sessions on the old band', () => {
     const plan = generateRulePlan(AT_GENERATION, 'paid', PLAN_START)
-    expect(dz(validatePlan(plan, AT_GENERATION))).toEqual([])   // correct at generation
+    expect(dz(gateViolations(plan, AT_GENERATION, 'saved'))).toEqual([])   // correct at generation
 
     // Exactly what DashboardClient.tsx:2654 did — meta, and nothing else.
     const metaOnly = {
@@ -47,20 +48,20 @@ describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', (
       meta: { ...plan.meta, resting_hr: CORRECTED.rhr, max_hr: CORRECTED.mhr,
               zone2_ceiling: Math.round(CORRECTED.rhr + 0.70 * (CORRECTED.mhr - CORRECTED.rhr)) },
     }
-    const after = dz(validatePlan(metaOnly as never, { ...AT_GENERATION, ...{ resting_hr: CORRECTED.rhr, max_hr: CORRECTED.mhr } } as never))
+    const after = dz(gateViolations(metaOnly as never, { ...AT_GENERATION, ...{ resting_hr: CORRECTED.rhr, max_hr: CORRECTED.mhr } } as never, 'saved'))
     expect(after.length).toBeGreaterThan(0)
     // ADR-026 amended the diagnostic's wording with the rule (the label must name exactly the
-    // zones the target overlaps), so this asserts the SUBSTANCE: the stale zone, the stale
-    // target, and the zone the target actually falls in. Matching the old sentence would have
-    // made this arm a test of a string.
-    expect(after[0].actual).toMatch(/zone Zone 3, hr_target \d+–\d+ bpm \(= Zone /)
+    // zones the target overlaps), so this asserts the SUBSTANCE: the finding is the label read
+    // against the HR target, and it names the zone the target actually falls in (ADR-027 B8:
+    // the gate's verifier states it in `message`; the old checker's `actual` is gone).
+    expect(after[0].message).toMatch(/label against the HR target \(Zone /)
   })
 
   it('applyHrToPlan closes it — zone and hr_target agree again', () => {
     const plan = generateRulePlan(AT_GENERATION, 'paid', PLAN_START)
     const fixed = applyHrToPlan(plan as never, CORRECTED.rhr, CORRECTED.mhr)
     const input = { ...AT_GENERATION, resting_hr: CORRECTED.rhr, max_hr: CORRECTED.mhr } as never
-    expect(dz(validatePlan(fixed as never, input))).toEqual([])
+    expect(dz(gateViolations(fixed as never, input, 'saved'))).toEqual([])
   })
 
   it('writes the NEW band, not merely a consistent one', () => {

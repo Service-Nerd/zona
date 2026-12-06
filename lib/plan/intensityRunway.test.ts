@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { distanceEnvelope, DISTANCE_BANDS, ENVELOPE_PLAN_START } from './useCaseEnvelope'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * 🔴 INTENSITY-RUNWAY-01 (2026-10-19) — §1's plan-wide quality ceiling holds at EVERY runway length.
@@ -28,7 +29,7 @@ describe('§1 holds at every runway length (INTENSITY-RUNWAY-01)', () => {
         let plan
         try { plan = generateRulePlan(input, 'paid', ENVELOPE_PLAN_START, undefined, TODAY) } catch (e) { if (isDesignedRefusal(e)) continue; throw e }
         plans++
-        const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+        const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
         if (errors.some(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')) breaches.push(`${c.label} @${weeks}wk`)
         // The yield must not trade §1 for another rule. The first cut did (§53 variety on 3 plans, §27 overload copy on
         // 1), because it counted quality its own way; on the check's count neither is reachable, so the guards built for

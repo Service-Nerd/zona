@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §96 — `overdo` is a brake, not a preference (CB-HSR-01, 2026-09-07).
@@ -157,10 +158,10 @@ describe('§96 — overdo changes the delivered plan', () => {
   it('FALSIFICATION — INV-PLAN-OVERDO-BRAKE goes RED if the gate ever fires', () => {
     const i = input('overdo')
     const p = plan('overdo')
-    expect(validatePlan(p, i).filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')).toHaveLength(0)
+    expect(gateViolations(p, i, 'saved').filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')).toHaveLength(0)
 
     const sabotaged: Plan = { ...p, meta: { ...p.meta, early_quality_onset: true } }
-    const fired = validatePlan(sabotaged, i).filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')
+    const fired = gateViolations(sabotaged, i, 'saved').filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')
     expect(fired, 'the veto must be mechanically checked, not just implemented').toHaveLength(1)
     expect(fired[0].severity).toBe('error')
   })

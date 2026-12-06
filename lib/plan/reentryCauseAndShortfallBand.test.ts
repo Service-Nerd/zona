@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 // Coaching Board 2026-09-19 — two rulings from the plan-review round.
 //
@@ -74,7 +75,7 @@ describe('F1 — §79 Am. 5: the re-entry note names the real cause', () => {
     const m = plan.meta as unknown as Record<string, unknown>
     if (!m.intensity_reentry_omission_note) return
     delete m.intensity_reentry_cause
-    const v = validatePlan(plan, READY).filter(x => x.severity === 'error')
+    const v = gateViolations(plan, READY, 'saved').filter(x => x.severity === 'error')
     expect(v.map(x => x.code)).toContain('INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE')
   })
 
@@ -85,7 +86,7 @@ describe('F1 — §79 Am. 5: the re-entry note names the real cause', () => {
     // Put the returning variant's "coming back" wording on an early-onset plan: the defect this was written for.
     m.intensity_reentry_omission_note =
       'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
-    const v = validatePlan(plan, READY).filter(x => x.severity === 'error')
+    const v = gateViolations(plan, READY, 'saved').filter(x => x.severity === 'error')
     expect(v.map(x => x.code)).toContain('INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE')
   })
 })
@@ -181,7 +182,7 @@ describe('F2 — §44 Am.: a declared shortfall may not read comfortable', () =>
   it('8. the extended invariant fires on the exact defect', () => {
     const plan = generateRulePlan(SHORTFALL, 'paid', PINNED_PLAN_START_0921)
     ;(plan.meta as unknown as Record<string, unknown>).difficulty_band = 'comfortable'
-    const v = validatePlan(plan, SHORTFALL).filter(x => x.severity === 'error')
+    const v = gateViolations(plan, SHORTFALL, 'saved').filter(x => x.severity === 'error')
     expect(v.map(x => x.code)).toContain('INV-PLAN-DIFFICULTY-NEVER-FRONTS-UNSAFE')
   })
 })

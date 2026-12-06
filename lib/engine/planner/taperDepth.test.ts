@@ -39,7 +39,7 @@ describe('ADR-027 B4i — one owner for each pass', () => {
     }
   })
 
-  it('🔴 the week-km accumulator census is FOUR, and each one is named', () => {
+  it('🔴 the week-km accumulator census is THREE, and each one is named', () => {
     // 📐 `deliveredVolume.sumWeeklyKm` is the owner. `verifyPlan.deliveredKm` and `invariants.ts`'s
     // inline total are L5 deriving independently — doctrine, not duplication. `taperDepth`'s
     // `exactWeekKm` is the fourth and differs twice: it does not round (deliberate, D-16 — the
@@ -59,7 +59,7 @@ describe('ADR-027 B4i — one owner for each pass', () => {
       'lib/engine/planner/deliveredVolume.ts',
       'lib/engine/planner/taperDepth.ts',
       'lib/engine/verifier/verifyPlan.ts',
-      'lib/plan/invariants.ts',
+      // 'lib/plan/invariants.ts' left the census (4 → 3): ADR-027 B8 deleted the old checker that held it.
     ])
   })
 

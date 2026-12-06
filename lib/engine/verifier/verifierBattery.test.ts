@@ -1,18 +1,16 @@
-// ADR027-B3-VERIFIER — each ported rule agrees with `validatePlan`, finding for finding.
+// ADR027-B3-VERIFIER — the verifier's race rules, judged on the golden corpus and the liveness battery.
 //
-// 🔑 TWO POPULATIONS, because one cannot show agreement on its own:
-//   · VALID plans from the golden corpus (the wizard's own answer space). An engine plan is meant to be
-//     silent, so this proves the verifier raises nothing the old checker does not (no false positives).
-//   · BROKEN plans: the liveness battery's mutations applied to those plans. This is where the rules FIRE,
-//     so this proves the verifier catches what the old checker catches.
-// The comparison is a multiset of (rule, week, day, severity). An arm also asserts each ported rule fired
-// at least once, because two checkers that both say nothing agree perfectly and prove nothing.
+// 🔻 ADR-027 B8 (2026-12-06) deleted `validatePlan`, and with it this harness's comparison against it
+// (the finding-for-finding agreement, the declared divergences, the decline-over-verdict collision). What
+// stays is every check that never needed the old checker: each rule fires on a breakage, each arm of a
+// multi-arm rule fires on its own, the race-eve finding names its day, the silent-by-design breakages stay
+// silent while their twins fire, the downgrade exemption holds, and each conditional severity is produced.
+// A breakage LANDS when it changes what the verifier reports for that plan (before B8: the old checker).
 //
 // ⚠️ The work runs in `beforeAll`, not at import, so its cost is billed to a test and `check:slow` sees it.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
 import { runEngine } from '@/lib/plan/engine'
-import { validatePlan } from '@/lib/plan/invariants'
 import { MUTATIONS } from '@/lib/plan/invariantLiveness'
 import type { Plan, GeneratorInput, Session } from '@/types/plan'
 import { isLongRun, isStructuredSession, isTimeTrial, isVo2maxSession, isQualitySession, classifyStimulus } from '@/lib/plan/sessionRole'
@@ -32,27 +30,8 @@ import { checkParam } from '@/lib/engine/catalogue/checkParams'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 
 const clone = (p: Plan): Plan => JSON.parse(JSON.stringify(p))
-/**
- * The `unverified` flag is part of a finding's identity (`VERIFIER-UNVERIFIED-KEY-COLLISION-01`,
- * 2026-11-27): a decline is not a verdict, so it must not be able to stand in for one.
- *
- * 🔴 **AND IT IS DEFENSIVE, NOT THE FIX — CODE REVIEW MEASURED THAT AND I HAD CLAIMED OTHERWISE.**
- * I wrote that a real finding replaced by a decline was "a no-op to the diff" because both carry the
- * same four values. **It is not, for any swap that actually occurs:** in all **6** real
- * decline-over-verdict cases the old key is `INV-PLAN-PEAK-IN-PEAK-PHASE|1|-|warn` against a decline
- * of `…|0|-|error` (`invariants.ts` pushes `week: highest.n` from a list filtered to `w.n > 0`, at
- * `warn` for maintenance), so the keys **could never have matched**. Suppressing this suffix leaves
- * gained/lost/diverged byte-identical for all 30 `STRICT_DIVERGENCES` entries. Only the collision
- * arm below reads the marker.
- *
- * 📐 Measured FROM THIS HARNESS (not a smaller probe — my first figures were `perGroup 4` with the
- * base mutations only and I published them as the harness's): **8,737 cases, 75 unverified findings
- * from 3 rules** — `PEAK-IN-PEAK-PHASE` 60, `PEAK-OVER-BASE` 13, `PEAK-VOLUME-FLOOR-LONG-RACES` 2 —
- * **and 6 of them land where the old checker had a verdict.**
- *
- * ⚠️ The marker is APPENDED only when true, so every key for a real finding is byte-identical to
- * before and no existing comparison moves.
- */
+/** A finding's key. The `unverified` flag is part of its identity (`VERIFIER-UNVERIFIED-KEY-COLLISION-01`): a
+ *  decline is not a verdict, so it must not be able to stand in for one. Appended only when true. */
 const key = (rule: string, week: number, day: string | null | undefined, sev: string, unverified = false) =>
   `${rule}|${week}|${day ?? '-'}|${sev}${unverified ? '|unverified' : ''}`
 
@@ -108,7 +87,7 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
     },
   })),
   // An INPUT breakage: the wizard cannot send a longest run above the weekly total, so no plan or plan
-  // mutation reaches INV-INPUT-LONGEST-LE-WEEKLY. This one changes what both checkers are handed.
+  // mutation reaches INV-INPUT-LONGEST-LE-WEEKLY. This one changes what the verifier is handed.
   { name: 'stated longest run above the stated week', apply: (_p, input) => {
     if (!(input.current_weekly_km && input.current_weekly_km > 0)) return false
     input.longest_recent_run_km = input.current_weekly_km + 1
@@ -199,6 +178,12 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       const peak = p.weeks.filter(w => w.n > 0 && w.phase === 'peak' && w.type !== 'deload' && w.type !== 'race')
       const other = p.weeks.find(w => w.n > 0 && w.phase === 'build' && w.type !== 'deload' && w.type !== 'race')
       if (!peak.length || !other) return false
+      // The verifier reads a week's volume from its placed sessions (ruling C1), so the sessions move with the label.
+      const k = Math.max(...peak.map(w => w.weekly_km)) * 1.5 / Math.max(other.weekly_km, 1)
+      for (const x of Object.values(other.sessions ?? {})) if (x) {
+        if (x.distance_km != null) x.distance_km = Math.round(x.distance_km * k * 10) / 10
+        if (x.duration_mins != null) x.duration_mins = Math.round(x.duration_mins * k)
+      }
       other.weekly_km = Math.max(...peak.map(w => w.weekly_km)) * 1.5; p.meta.volume_profile = profile
       if (profile === 'maintenance') p.meta.volume_constraint_note ??= 'Held at maintenance.'   // a shape the engine produces
       return true
@@ -508,10 +493,10 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       p.meta.volume_shortfall_pct = GENERATION_CONFIG.VOLUME_SHORTFALL_NOTE_THRESHOLD_PCT; delete p.meta.volume_shortfall_note; return true
     }],
     // §29 and §37 separately, with the plan's flag left as built, so each arm of the gate can disagree alone.
-    ['the explicit fresh-return input alone', (p: Plan, i: GeneratorInput) => {
+    ['the explicit fresh-return input alone', (_p: Plan, i: GeneratorInput) => {
       i.weeks_at_current_volume = GENERATION_CONFIG.FRESH_RETURN_WEEKS_THRESHOLD - 1; i.training_age = '<6mo'; return true
     }],
-    ['the fresh-return heuristic alone', (p: Plan, i: GeneratorInput) => {
+    ['the fresh-return heuristic alone', (_p: Plan, i: GeneratorInput) => {
       delete (i as { weeks_at_current_volume?: number }).weeks_at_current_volume
       i.training_age = '5yr+'
       i.current_weekly_km = GENERATION_CONFIG.HEURISTIC_FRESH_RETURN_WEEKLY_KM - 1
@@ -545,8 +530,8 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       if (buildRunnerProfile(factsFromInput(i), { asOf: GOLDEN_AS_OF, timezone: null }).levels.structural.value !== 'beginner') return false
       delete (p.meta as { run_walk_prescribed?: unknown }).run_walk_prescribed; return true
     }],
-    // The case the review named: DECLARED experienced, assessed beginner, otherwise ready. Both checkers read the
-    // declaration and stay silent (the raised safety hole); a verifier reading the profile level would fire.
+    // DECLARED experienced on a beginner-labelled plan, otherwise ready. A plain breakage since ADR-027 B8 (see
+    // SILENT): the verifier reads the assessed level, so whether it fires depends on the runner, not the label.
     ['early onset for a beginner who declared experienced', (p: Plan, i: GeneratorInput) => {
       if ((p.meta.fitness_intensity_level ?? p.meta.fitness_level) !== 'beginner' || p.meta.fitness_intensity_level) return false
       i.injury_history = []; i.recent_quality_training = 'regular'; i.training_age = '5yr+'
@@ -1020,11 +1005,13 @@ const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'err
   'INV-PLAN-PEAK-STEPBACK-VOLUME': { why: 'warn when the §52 share floor sits above the previous week, error otherwise', branches: ['warn', 'error'] },
 }
 const hits = new Map<string, number>()
-/** Breakages that sit exactly where a rule must STAY silent, so they change nothing the old checker reports. */
+/** Breakages that sit exactly where a rule must STAY silent; each has a loud twin that fires the rule. */
 const SILENT: Record<string, { rule: string; twin: string }> = {
-  // each: the rule it must leave silent in BOTH checkers, and a loud twin breakage that does fire that rule
+  // each: the rule it must leave silent, and a loud twin breakage that does fire that rule
   'a gated short-distance on-ramp exactly at its (lower) floor': { rule: 'INV-PLAN-ONRAMP-FLOOR', twin: 'on-ramp one week under the floor' },
-  'early onset for a beginner who declared experienced': { rule: 'INV-PLAN-EARLY-ONSET-GATED', twin: 'early onset for an otherwise-ready beginner' },
+  // ⚠️ 'early onset for a beginner who declared experienced' left this register in ADR-027 B8: its loud twin stamps a
+  // beginner LABEL on a runner the verifier assesses as ready (ruling B4), so it fired only in the old checker. The
+  // protective half of B4 (declared higher, assessed beginner) is held in verifierStrict.test.ts.
   'a long-run note whose floor is BELOW its peak (no miss)': { rule: 'INV-PLAN-LR-FLOOR-NOT-ROUNDING', twin: 'a long-run floor miss half a rounding step, declared' },
   're-entry WITH a VO2 session, note removed': { rule: 'INV-PLAN-REENTRY-OMISSION-DECLARED', twin: 're-entry with no VO2 and no note' },
   'goal below easy, WITH its note': { rule: 'INV-PLAN-GOAL-BELOW-EASY-DECLARED', twin: 'goal below easy, no note' },
@@ -1049,8 +1036,8 @@ const DEAD_IN_PRODUCTION: Record<string, string> = {
 }
 const GOAL_CASE = 'rebuilt as time target with no time, plus a quality session'
 /** QUALITY-EXPECTED's downgrade exemption, as a PAIR on the same week (code review, batch 17): the unflagged twin must
- *  fire the rule there, and the flagged one must leave both checkers silent there. Taper weeks included. */
-const downgradePairs: { label: string; week: number; unflagged: string[]; flagged: { old: string[]; new: string[] } }[] = []
+ *  fire the rule there, and the flagged one must leave it silent there. Taper weeks included. */
+const downgradePairs: { label: string; week: number; unflagged: string[]; flagged: string[] }[] = []
 /** Where the race-eve mutation put its over-cap session, so the verifier's day can be checked against it. */
 const raceEveDays = new WeakMap<Plan, string>()
 /** Rules that make more than one independent check: each detail prefix must fire on its own. */
@@ -1087,7 +1074,7 @@ const ARMS: Record<string, string[]> = {
 }
 
 const tally = { rows: 0, threw: [] as string[], refused: 0, base: 0, foundation: 0, foundationCapped: 0 }
-let runs: { label: string; eve: string | null; extra: string | null; old: { rule: string; k: string }[]; new: { rule: string; k: string; detail: string }[] }[] = []
+let runs: { label: string; eve: string | null; extra: string | null; new: { rule: string; k: string; detail: string }[] }[] = []
 
 beforeAll(() => {
   // ONE CLOCK (code review): the engine prices a benchmark at the real clock (§10's staleness ramp) and
@@ -1131,8 +1118,8 @@ function build() {
           const p = clone(r.plan)
           const easy = p.weeks.filter(x => x.n > 0 && governedWeek(x)).flatMap(w => Object.values(w.sessions ?? {}))
             .find(x => x && x.type === 'easy' && !isLongRun(x))
-          // The rounding rule on the SAME rebuilt plan: validatePlan's time-target flag is computed from the
-          // normalised goal (invariants.ts, one function scope), so both checkers must stay silent here.
+          // The rounding rule on the SAME rebuilt plan: the time-target flag is computed from the normalised
+          // goal, so the rule must stay silent here.
           const noted = clone(r.plan)
           noted.meta.volume_constraint_note = `Peak long run 20 km is below the ${20 + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM / 2} km floor`
           cases.push({ label: `${row.id} / no-time rebuild with a rounding note`, plan: noted, input: noTime, asOf: row.asOf, planStart: row.planStart })
@@ -1156,15 +1143,12 @@ function build() {
         const fl = clone(o.plan); strip(fl).quality_downgraded = { trigger: 'readiness_signal', at: '2026-11-16' }
         const prof = buildRunnerProfile(factsFromInput(row.input), { asOf: row.asOf, timezone: null, planStart: row.planStart })
         const at = (xs: { code?: string; rule_id?: string; week: number }[]) => xs.filter(x => (x.code ?? x.rule_id) === 'INV-PLAN-QUALITY-EXPECTED' && x.week === pick.n).map(x => String(x.week))
-        try {
-          downgradePairs.push({ label: row.id, week: pick.n,
-            unflagged: at(validatePlan(un, row.input)),
-            flagged: { old: at(validatePlan(fl, row.input)), new: at(verifyPlan(fl, { input: row.input, profile: prof }, 'saved')) } })
-        } catch { /* a plan the old checker cannot read is not a comparison */ }
+        downgradePairs.push({ label: row.id, week: pick.n,
+          unflagged: at(verifyPlan(un, { input: row.input, profile: prof }, 'saved')),
+          flagged: at(verifyPlan(fl, { input: row.input, profile: prof }, 'saved')) })
       }
     }
-    let baseList: string[] = []
-    try { baseList = validatePlan(o.plan, row.input).map(v => key(v.code, v.week, v.day, v.severity)) } catch { baseList = ['<threw>'] }
+    const baseList = judge(o.plan, row.input, row.asOf, row.planStart).filter(f => !isUnverified(f)).map(f => f.k)
     for (const m of EXTRA_MUTATIONS) {
       const p = clone(o.plan)
       const input = JSON.parse(JSON.stringify(row.input)) as GeneratorInput
@@ -1174,362 +1158,28 @@ function build() {
       cases.push({ label: `${row.id} / ${m.name}`, plan: p, input, asOf: row.asOf, planStart: row.planStart, extra: m.name, base })
     }
   }
-  runs = cases.flatMap(c => {
-    let old: ReturnType<typeof validatePlan>
-    // Only the OLD checker may be excused: a mutation it cannot read is not a comparison. A verifier throw
-    // is not caught here, so it fails the file.
-    try { old = validatePlan(c.plan, c.input) } catch { return [] }
-    // A mutation LANDS only when it changes what the old checker reports for that plan (code review, batch 13):
-    // being compared is not enough, since a breakage that reaches no rule is compared too. Breakages built to
-    // stay silent at a line (SILENT_BY_DESIGN) land when compared.
+  runs = cases.map(c => {
+    const nu = judge(c.plan, c.input, c.asOf, c.planStart)
+    // A mutation LANDS only when it changes what the verifier reports for that plan (code review, batch 13):
+    // a breakage that reaches no rule is not a test. Breakages built to stay silent at a line
+    // (SILENT_BY_DESIGN) land when judged.
     if (c.extra) {
       const t = TARGETS[c.extra]
-      const now = old.map(v => key(v.code, v.week, v.day, v.severity)).filter(k => !t || t.some(r => k.startsWith(r + '|'))).sort().join(',')
+      // A crash is not a landing: a breakage that only makes a predicate throw has tested nothing.
+      const now = nu.filter(x => !isUnverified(x)).map(x => x.k).filter(k => !t || t.some(r => k.startsWith(r + '|'))).sort().join(',')
       if (SILENT_BY_DESIGN.has(c.extra) || now !== c.base) hits.set(c.extra, (hits.get(c.extra) ?? 0) + 1)
     }
-    return [{ label: c.label,
-      old: old.map(v => ({ rule: v.code, k: key(v.code, v.week, v.day, v.severity) })),
-      eve: raceEveDays.get(c.plan) ?? null,
-      extra: c.extra ?? null,
-      new: verifyPlan(c.plan, { input: c.input, profile: buildRunnerProfile(factsFromInput(c.input), { asOf: c.asOf, timezone: null, planStart: c.planStart }) }, 'saved').map(f => ({ rule: f.rule_id as string, k: key(f.rule_id, f.week, f.day, f.severity, isUnverified(f)), detail: f.detail })) }]
+    return { label: c.label, eve: raceEveDays.get(c.plan) ?? null, extra: c.extra ?? null, new: nu }
   })
 }
 
-/** Rules where `validatePlan` names no day but the verifier does. The same finding at finer grain: compared
- *  without the day, and listed so the exemption is a decision, not a drift. */
-const OLD_OMITS_DAY = new Set<string>([
-  'INV-PLAN-NO-RACE-EVE-SESSION',   // the old push carries week only; the verifier names the offending day
-])
-const dropDay = (k: string) => k.replace(/^([^|]+\|[^|]+)\|[^|]+\|/, '$1|-|')
-
-/**
- * ADR027-B3-STRICT-01 — THE REGISTER OF INTENDED DIVERGENCES FROM `validatePlan`.
- *
- * 🔴 WHY IT HAS TO EXIST BEFORE ANY FIX. Every arm in this file asserts the verifier and the old
- * checker report *the same findings*, which is exactly what made the port trustworthy. The
- * Coaching Board's 2026-11-22 sitting then ruled 14 places where `validatePlan` is WRONG and the
- * verifier must be right instead (`docs/decisions/coaching-2026-11-22-b3-raised-list.md`, § B/C/E).
- * So each of those fixes turns `diffs` red **by design**, and without a register the only two ways
- * to a green suite are to soften the fix or to loosen the comparison — both of which lose the
- * ruling. A declared divergence keeps agreement as the default and makes each exception a
- * decision somebody signed.
- *
- * ⚠️ IT IS AN EXTENSION OF `OLD_OMITS_DAY`, NOT A NEW MECHANISM. That set already carries this
- * idea for a narrower case, with the discipline this one copies: *"listed so the exemption is a
- * decision, not a drift"*, plus an arm proving the old checker really does omit the day and really
- * does fire. `SILENT`, `CONDITIONAL_PORTED`, `DEAD_IN_PRODUCTION` and `STATIC_RULES` are the same
- * shape. A sixth parallel mechanism would be the duplication class this repo has recorded five
- * times; this is the fifth register in one file and it reuses their comparison and their proof.
- *
- * ── THE TWO-SIDED PROOF, which is the whole value ──────────────────────────────────────────────
- * `direction` says which checker may hold findings the other does not:
- *   · `stricter` — the verifier reports what `validatePlan` MISSES. Every old finding must still
- *     be present (a fix adds strictness; it never loses a finding), and the extras are the fix.
- *   · `narrower` — the verifier deliberately DROPS an arm the old checker still has (B15: the
- *     label arm, on the board's measurement that 0 live plans need it). Every new finding must
- *     still be present in the old.
- * `reach` is the arm that stops this register rotting:
- *   · `reached` — the corpus DOES produce the divergence. If it stops, the entry is stale or the
- *     corpus shrank, and either way the test fails rather than passing on a smaller world.
- *   · `latent` — the fix is correct and NOTHING here reaches it, with the measurement that says so.
- *     ⚠️ A `latent` entry that STARTS being reached also FAILS. That direction matters more than
- *     it looks: it is the moment a declared-harmless hole became a live one, and the repo's own
- *     record is that *"a declared limit with no live example is the dangerous kind"*.
- *
- * 🔴 `reach` IS ABOUT THIS CORPUS, WHICH IS NOT THE POPULATION THE BOARD MEASURED, and reading
- * one as the other is the denominator error this repo keeps paying for. **This corpus contains
- * ~100 DELIBERATELY BROKEN plans**, so a defect no real plan can produce is still reached here:
- * B2 is "Latent (M3: 0 golden, 0 live)" in the sitting and fires **40×** in this file, because the
- * mutation battery strips fields a generator never would. Both statements are true of different
- * worlds. So `reach` records what THIS harness sees, and `why` carries the board's live
- * measurement — a `reached` entry is NOT a claim that any runner has ever hit it.
- */
-interface StrictDivergence {
-  /** The sitting row that ruled it, so the register points back at its authority. */
-  ruling: string
-  /**
-   * ⚠️ `both` EXISTS BECAUSE ONE RULING CAN DO TWO THINGS, and B3 found that the hard way: it
-   * ranks sessions correctly (finds mis-ranked pairs `validatePlan` missed) AND widens the deload
-   * skip to badge-only deloads (correctly stops reporting on weeks it should never have judged).
-   * Containment holds in NEITHER direction, so `both` asserts the stronger thing instead: the fix
-   * must be seen GAINING findings and LOSING findings, each at least once. A `both` entry that
-   * only ever loses is a rule being quietly switched off wearing a ruling's name.
-   */
-  direction: 'stricter' | 'narrower' | 'both'
-  reach: 'reached' | 'latent'
-  /** For `latent`, the measurement that says no plan reaches it. Required — a bare assertion of
-   *  latency is the claim this repo has been wrong about most often. */
-  why: string
+/** The verifier's findings for one plan, keyed. A verifier throw is not caught: it fails the file. */
+function judge(plan: Plan, input: GeneratorInput, asOf: string, planStart: string) {
+  return verifyPlan(plan, { input, profile: buildRunnerProfile(factsFromInput(input), { asOf, timezone: null, planStart }) }, 'saved')
+    .map(f => ({ rule: f.rule_id as string, k: key(f.rule_id, f.week, f.day, f.severity, isUnverified(f)), detail: f.detail }))
 }
 
-const STRICT_DIVERGENCES: Record<string, StrictDivergence> = {
-  // ─── C1: THE RUNNER AND THE DELIVERED SESSIONS, NEVER THE PLAN'S LABEL FOR ITSELF ─────────────
-  //
-  // 🔑 ONE MEASUREMENT GOVERNS ALL SEVENTEEN ENTRIES BELOW, AND IT IS THE REASON THEY ARE SAFE:
-  // on the **37 VALID golden plans** every one of these divergences is **0 gained, 0 lost**. A plan
-  // the engine actually produced agrees with itself, so the readings coincide; every number quoted
-  // below comes from the MUTATION battery, which breaks a label away from its runner or its sessions
-  // on purpose. `reached` describes this harness, never a runner — and the live fleet says the same
-  // (2026-11-25, 44 stored plans: distance 0, injuries 0, goal 0, declared level 0, intensity level
-  // 1 — the one plan `VERIFIER-STORED-LEVEL-01` already names — and 5 of 80 peak weeks whose label
-  // differs from their placed sessions by more than a kilometre).
-  //
-  // 🔴 AND EVERY `direction` ON A LEVEL ENTRY BELOW IS MEASURED IN *THIS* HARNESS, WHICH BUILDS THE
-  // PROFILE FROM THE ROW'S OWN `GeneratorInput`. THE STORED-PLAN PATH INVERTS SOME OF THEM, and that is
-  // code review's finding, not a prediction: `storedPlanInput` always sets `input.fitness_level` from
-  // `meta.fitness_level`, `resolveLevels` lets that override win BOTH axes, and nothing reads
-  // `input.fitness_intensity_level` — so a runner at `{12 km/wk, 6 km longest, 5yr+}` resolves
-  // `beginner / intermediate` live and `beginner / beginner` through a stored plan (probed, 2026-11-25).
-  // `INV-PLAN-QUALITY-NOT-ZERO` and `INV-PLAN-QUALITY-EXPECTED` both EXEMPT a beginner, so on that path
-  // they check LESS than the deleted `checkerFitness` did — the opposite of the `stricter` each declares
-  // here. ⚠️ THE CAUSE IS `VERIFIER-STORED-LEVEL-01`, AND C1 WIDENS IT FROM 2 RULES TO 9: it is a
-  // cut-over blocker for that reason and the item says so. 📐 Latent on the fleet today — the step-3
-  // shadow reports `plans_lost: 0` and `lost_by_rule: {}` over all 44 plans, and flags the one
-  // level-mismatched plan whichever way it leans — but the claim is scoped here rather than left to read
-  // as universal, because a direction measured in one population is a claim about that population.
-  'INV-PLAN-PEAK-OVER-BASE': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: '§23 compares peak volume with week 1\'s, and `validatePlan` read both ends off `w.weekly_km` — the plan\'s LABEL for a week\'s volume, where `INV-PLAN-WEEKLY-KM-MATCHES-SESSIONS` exists precisely because the label and the placed sessions can differ. Both ends are now `deliveredKm`. 📐 **122 gained / 34 lost** across the battery (re-measured 2026-11-27 under `VERIFIER-UNVERIFIED-KEY-COLLISION-01`; this entry said 46 lost, which was true when written and had gone stale — nothing compares a register number against the run), 0 and 0 on the 37 valid plans. `both` is arithmetic, not a hedge: the ratio has a label on each end, so moving to delivered can raise it or lower it depending on which week the plan over-states. ⚠️ An unpriceable week is UNVERIFIED, not 0 — `?? 0` on a RATIO would read as "peak ran no distance" and fire, or as "week 1 ran none" and divide by zero.',
-  },
-  'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: 'THE RULE THE SITTING NAMED (M7: 6 peak weeks in the golden corpus state a km that differs from their sessions). §46 is a FLOOR — "a time-targeted marathon or ultra peaks at or above its distance\'s floor" — so a peak whose LABEL clears it while its sessions do not was passing a claim about volume the runner never ran. Now `deliveredKm`. 📐 8 gained / 6 lost in the battery, 0 and 0 on the valid plans; 5 of 80 peak weeks on the live fleet differ by over a kilometre. The old NaN guard (`!Number.isFinite(weekly_km)` → throw) is replaced by `deliveredKmAll`\'s, which refuses a week whose SESSIONS cannot be priced — a strictly larger set, and silence on a floor reads as "satisfied".',
-  },
-  'INV-PLAN-PEAK-IN-PEAK-PHASE': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: '"Is the runner\'s biggest week inside the peak phase" is a question about what they run, and `validatePlan` answered it by comparing one label with another. Now every week\'s volume is its placed sessions. 📐 THE LARGEST NUMBER IN THIS REGISTER — **342 gained / 216 lost** (re-measured 2026-11-27; this entry said 345/215) — and the reason is the corpus, not the fix: the battery\'s volume mutations (invert the curve, make every week a peak, strip a session) move a week\'s LABEL and its SESSIONS independently, so on a deliberately-broken plan the two readings disagree almost everywhere. On the 37 valid plans it is 0 and 0, with the rule firing 3× on each side. ⚠️ `volume_profile` still sets the severity and is NOT converted: see `levelIntensity`\'s note for the measurement that refused it.',
-  },
-  'INV-PLAN-QUALITY-NOT-ZERO': {
-    ruling: 'C1',
-    direction: 'stricter',
-    reach: 'reached',
-    why: '§110\'s "non-beginner" test read `meta.fitness_intensity_level ?? meta.fitness_level`, so a plan could exempt itself from the quality floor by describing its runner as a beginner. Now `profile.levels.intensity` — the level the planner builds at (§79: a declaration binds upward on intensity). 📐 6 gained, 0 lost; 0 on the valid plans. `stricter` and one-directional IN THIS HARNESS: a mutation can only lower the label here, and the exemption is what that buys. ⚠️ NOT one-directional on the stored-plan path, where the level collapses the other way and this rule stops checking a plan the old reading checked — see the register head.',
-  },
-  'INV-PLAN-CATALOGUE-ELIGIBLE': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: 'Row eligibility is a band around the runner\'s level, and the level came from the plan\'s own meta with a `?? \'beginner\'` default — so a plan that lost its stamp was judged against the narrowest band in the catalogue, and one that over-stated its runner was judged against the widest. Now `profile.levels.intensity`. 📐 36 gained / 35 lost, and the near-symmetry is the shape of a BAND read rather than a threshold: a wrong level moves both edges, so some rows fall out of eligibility and others fall in. 0 and 0 on the valid plans.',
-  },
-  'INV-PLAN-GOAL-PACE-SHAPE': {
-    ruling: 'C1',
-    direction: 'narrower',
-    reach: 'reached',
-    why: '§22 Am. 3\'s scope is "a 5K time goal, or a BEGINNER\'s 10K", and the beginner test was the plan\'s label for its runner (with the same `?? \'beginner\'` default). Now the runner\'s intensity level. 📐 2 lost, 0 gained; 0 on the valid plans. `narrower` here because the only way the label can change this verdict is by claiming beginner on a 10K and pulling the plan INTO scope — which is what the battery does.',
-  },
-  'INV-PLAN-RACE-SPECIFIC-VARIETY': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: 'The level decided whether an ALTERNATIVE race-specific row exists for this runner, through `validatePlan`\'s four-step fallback `meta.fitness_intensity_level ?? input.fitness_intensity_level ?? input.fitness_level ?? meta.fitness_level` — which both starts and can end at the plan\'s own label. The helper is deleted; the two rules that used it read `profile.levels.intensity`. 📐 4 gained / 2 lost, 0 and 0 on the valid plans. `both`, because the level gates a catalogue band: a wrong level can invent an alternative row or hide the only one.',
-  },
-  'INV-PLAN-PEAK-RACE-SPECIFIC-REACHED': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'latent',
-    why: 'The second caller of the deleted four-step `checkerFitness`, converted with it. 📐 LATENT, MEASURED: 0 divergences in either direction across the whole battery, because the rule only counts SURVIVING rows when a goal anchor is withheld, and the level narrows that count only at the edges of the band. Declared `both` for the direction it will diverge in once a case reaches it; the reading is proven directly in verifierStrict.test.ts.',
-  },
-  'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: 'The progressive tempo\'s EXPECTED main-set minutes are keyed by level (`PROGRESSIVE_TEMPO_MAIN_MINS[level][phase]`), and the key was the plan\'s label for its runner — so a mislabelled plan was checked against the wrong expected duration, in whichever direction the label was wrong. Now `profile.levels.intensity`. 📐 18 gained / 2 lost, 0 and 0 on the valid plans.',
-  },
-  'INV-PLAN-WEEKLY-KM-MATCHES-SESSIONS': {
-    ruling: 'C1',
-    direction: 'narrower',
-    reach: 'reached',
-    why: '🔑 THE RULE WHOSE WHOLE JOB IS TO CATCH A DISHONEST LABEL WAS PRICING THE SESSIONS AT A PACE IT TOOK FROM A LABEL. Its fallback easy pace is keyed by level, and the key was `meta.fitness_level`; a plan that over-states its runner was priced at a FASTER easy pace, so its time-anchored sessions converted to more kilometres and the comparison came out wrong in the plan\'s own favour. Now the runner\'s STRUCTURAL level — the axis the planner\'s own `PACE_GUIDE` fallback is keyed by. The delivered sum also moves to `deliveredKm`, the one owner the peak rules read, so "placed" cannot come to mean two things. 📐 46 lost, 0 gained, all on the two `declared level buys tonnage` cases, where the mutation raises the label and the old checker then invented a mismatch on every week of a 21- and a 25-week plan. 0 on the valid plans.',
-  },
-  'INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: '§79\'s rule compared three self-labels: `meta.fitness_level_declared`, `meta.fitness_level` and `meta.peak_km_target`, with the band keyed by `meta.race_distance_km`. The two LEVELS and the distance are now the runner\'s (`levels.declared`, `levels.structural`, `profile.race.distance_km`), so a plan can no longer escape the rule by not stamping the declaration it was built from. 📐 7 gained / 14 lost, 0 and 0 on the valid plans. ⚠️ `peak_km_target` IS DELIBERATELY STILL READ, and that is the decision, not an oversight: §79\'s subject is the TARGET — "a declaration never raises the peak target above the assessed band" — so substituting the delivered peak asks a different question, one ADR-022 already governs with its curve-vs-delivered divergence declared and bounded. Measured on the live fleet: the delivered reading fires on 1 of 44 plans, at 38.5 km against a 38 km beginner band, which is a rounding-grade §52 divergence and not a declaration defect. Recorded in the predicate, and routed back to the chair rather than built.',
-  },
-  'INV-PLAN-RUNWALK-CAP-NOT-REDUCED': {
-    ruling: 'C1',
-    direction: 'narrower',
-    reach: 'reached',
-    why: '§117 Am. 4 asks whether THE RUNNER has a volume-capped injury, and `validatePlan` asked the plan\'s stamped `meta.injury_history` — so a plan that lost the stamp passed a safety rule about the runner it was built for. Now `profile.injuries`. 📐 16 lost, 0 gained, every one on a mutation that rewrites the stamp; 0 on the valid plans. ⚠️ `narrower` reads backwards for a safety rule and the measurement is honest about it: the battery\'s injury mutations ADD a capped chip to the plan\'s stamp without touching the request, so the only half this corpus reaches is the one that reports LESS. The protective half — a real injured runner whose plan lost its stamp — is proven directly in verifierStrict.test.ts.',
-  },
-  'INV-PLAN-LR-SHORTFALL-CAUSE': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'reached',
-    why: '§80 Am. 1 checks whether a note blaming weekly volume is honest, and both of its arms read the plan\'s description of its runner: the injury list from `meta.injury_history` and the race distance from `meta.race_distance_km` (which sets the long-run minute cap). Both are the runner\'s now. 📐 29 gained / 8 lost, 0 and 0 on the valid plans. `both`, because the distance moves a CAP: a mis-stamped distance can put the long run at its ceiling or well under it.',
-  },
-  'INV-PLAN-RACE-NOTE-SCALES': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'latent',
-    why: 'The opening-pace note is checked against the race\'s distance, taken from the race SESSION first — which is the delivered race and stays — and from `meta.race_distance_km` only as a fallback. That fallback is the runner\'s race now. 📐 LATENT, MEASURED: 0 divergences, because every race session in this corpus carries its own `distance_km`, so the fallback is never reached. Declared `both` for the direction it will take when a race session loses its distance.',
-  },
-  'INV-PLAN-PEAK-SPECIFICITY': {
-    ruling: 'C1',
-    direction: 'both',
-    reach: 'latent',
-    why: '§93\'s scope gate is "a time goal over 6 km", and the distance came from `meta.race_distance_km` while the neighbouring rules in the same batch read the request. Now the runner\'s. 📐 LATENT, MEASURED: 0 divergences — no mutation moves the stamped distance across the 6 km line. `both` is the direction it will diverge in: a mis-stamped distance can scope a plan in or out.',
-  },
-  'INV-PLAN-TIME-TARGET-QUALITY-FLOOR': {
-    ruling: 'C1',
-    direction: 'narrower',
-    reach: 'latent',
-    why: '`validatePlan` scoped this rule on `meta.generator_input?.goal` — the plan\'s copy of the request, read RAW — before falling back to the normalised goal, where every neighbouring rule reads `profile.race.goal`. So a time target with no time was IN scope here and OUT of scope one rule away: one goal, two answers. Now the normalised goal only. 📐 LATENT, MEASURED: 0 divergences, because the golden corpus\'s no-time rows carry no persisted `generator_input.goal` that disagrees with the normalised one. `narrower` is the only direction available — normalisation can downgrade a time target to a finish goal, never the reverse — so this can only ever scope a plan OUT.',
-  },
-  'INV-PLAN-PEAK-LR-ALTERNATION': {
-    ruling: 'B15',
-    direction: 'narrower',
-    reach: 'reached',
-    why: 'A long run counted as "peak-level" if its LABEL contained "pace", " mp", "mp…" or "hm-pace" — D-17\'s forbidden shape, since the enricher may rewrite a display string and change the verdict with no session changing. The board measured the arm unnecessary (M8: 0 live plans need it) and ruled it dropped; the stamped `lr_segment_pace` is the only signal now. 📐 Measured 25 divergences here, not the latency I first declared — the corpus does build long runs whose label carries "pace" without the stamp, which is exactly the population the board measured at 0 on LIVE plans. Two worlds again.',
-  },
-  'INV-PLAN-RACE-PACE-LR-BUILD-WINDOW': {
-    ruling: 'B6',
-    direction: 'stricter',
-    reach: 'reached',
-    why: '`validatePlan` `break`s after one finding, so a plan with three segment long runs in weeks 3-5 AND again in 9-11 reports one and hides the other. Now every streak is reported, once per streak (`run` resets) rather than once per week past the third. 📐 Measured 270 divergences here, not the latency I first declared: the mutation battery builds plans where most weeks carry a segment long run, so one `break` hid a great many.',
-  },
-  'INV-PLAN-TT-LONG-RUN-SPACING': {
-    ruling: 'B9',
-    direction: 'narrower',
-    reach: 'latent',
-    why: '`DAYS.indexOf` returns -1 for a session stored under a non-weekday key and the arithmetic carries on: against a Thursday long run that is min(|-1-3|, 7-4) = 3 days, computed from a sentinel. Now unverified. `narrower` because the only change is declining a gap it could not measure; latent because every session in this corpus sits under a real day key.',
-  },
-  'INV-PLAN-LONGEST-RUN-NOT-IN-BASE': {
-    ruling: 'B5',
-    direction: 'both',
-    reach: 'latent',
-    why: '`longKm` took `.find(isLongRun)` — only the FIRST long run in a week — and read an unpriceable one as `?? 0`, i.e. covering no ground, which can only make base look shorter and the rule look satisfied. Now every long run is priced, and an unpriceable one makes the comparison UNVERIFIED rather than zero. ⚠️ LATENT HERE, MEASURED: 0 divergences in either direction, because no week in this corpus carries TWO long runs and no long run is unpriceable — so "every long run" equals "the first" and `?? 0` never fires. Both halves are proven directly in verifierStrict.test.ts instead. `both` is the direction it will diverge in once reached. ⚠️ `longKm`\'s other consumer, INV-PLAN-TAPER-LR-NOT-ABOVE-PEAK, has the identical shape and was NOT ruled — left intact and named in the code rather than silently changed.',
-  },
-  'INV-PLAN-LARGEST-SESSIONS-SPACED': {
-    ruling: 'B3',
-    direction: 'both',
-    reach: 'reached',
-    why: 'Two defects. `validatePlan` ranked by `distance_km ?? duration_mins ?? 0`, so a 10 km run (10) ranked below a 40-minute easy run (40) — km against minutes. And it skipped only `w.type === \'deload\'`, so a badge-only deload was ranked as an ordinary week. Now ranked by km-equivalent (the session\'s own band, else the plan\'s easy pace) and gated on `isDeloadWeek`, as every other deload rule here already is. ⚠️ `both`, and MEASURED rather than reasoned: the RANKING alone is bidirectional — a different pair becomes "largest", so some weeks start being flagged and others correctly stop (31 losses when the ranking is reverted). My first `why` attributed the losses to the widened deload skip and that was wrong: reverting the deload half alone leaves this suite GREEN, so no badge-only deload week exists in this corpus and that half is unreached here. It is proven directly in verifierStrict.test.ts instead. The rule\'s VALUE is untouched — the sitting records that as still unsettled.',
-  },
-  'INV-PLAN-COACH-NOTES-MATCH-INTENT': {
-    ruling: 'B13',
-    direction: 'narrower',
-    reach: 'reached',
-    why: '`validatePlan` decided "this is hard work, so an aerobic cue is wrong on it" from the LABEL (`vo2max`, `vo2 max`, `-pace `, `mp `, `mp.`) — D-17\'s forbidden shape, since the enricher may rewrite a display string and change the check with no session changing. Now through `classifyStimulus` (the stamped training effect) and `workClassFor` (the catalogue row\'s category), which answer different questions and between them reach a goal-paced session whichever the producer stamped. The third loop in this rule already routed through `classifyStimulus`; this loop was the outlier. 📐 MEASURED IN BOTH POPULATIONS, because the two disagree: on REAL generated plans the structural reading is strictly BROADER — it catches two hill-rep sessions at vo2max stimulus that the label test missed, where an aerobic cue would plainly be wrong. Here it shows 60 LOSSES, all mutated sessions whose only evidence of being goal-paced was the token "MP " in a label, which is precisely what INV-CLASS forbids relying on. 🔻 `classifyStimulus`\'s own label fallback has no "mp" token — a gap in the OWNER, named rather than patched here, since it is shared by many rules.',
-  },
-  'INV-PLAN-QUALITY-EXPECTED': {
-    ruling: 'B11 + C1',
-    direction: 'stricter',
-    reach: 'reached',
-    why: '⚠️ `narrower`, which is the opposite of how a "stricter reading" sounds: an Achilles match makes the rule EXIT (the runner is exempt from the quality expectation), and `hasInjuryKeyword` matches strictly more spellings than `includes`, so more runners are exempted and FEWER findings are reported. 📐 AND FOR THIS KEYWORD IT CHANGES NO VERDICT ON ANY REALISTIC CHIP: the two readings differ only through the owner\'s reverse arm (a chip SHORTER than \'achilles\'), which the product never sends — my first test used `Achilles_Tendinopathy` and the mutation stayed green, because the underscore follows the word and a substring still matches. The fix is right as ROUTING (if the chip vocabulary changes, the owner follows and a copy would not) and behaviourally latent, which verifierStrict.test.ts states. The gate matched `i.toLowerCase().includes(\'achilles\')` against free text, so it turned on how the chip happened to be spelled. Now through `hasInjuryKeyword`, the chip owner, which normalises underscores and whitespace and matches both ways (INJURY-GUARD-PREDICATE-01: a copied injury predicate drifted from its owner for nine days). ✅ AND THE LEVEL IS THE RUNNER\'S NOW (C1, this wave): `meta.fitness_intensity_level ?? meta.fitness_level` was the plan\'s description of the runner §1\'s quality expectation is about, so a plan could excuse itself by calling its runner a beginner. 📐 THE DIRECTION FLIPPED WHEN C1 LANDED AND THE REGISTER CAUGHT IT: B11\'s Achilles half can only ever report LESS (an Achilles match EXITS the rule) and measured 0 either way, so the entry read `narrower`/`latent`; C1\'s level read is one-directional the other way — the label can only ever buy an exemption here — and it GAINS 38. `stricter`/`reached` now, with B11\'s half still latent in this corpus and proven directly in verifierStrict.test.ts. 0 gained and 0 lost on the 37 valid plans. ⚠️ `stricter` IS THIS HARNESS\'S DIRECTION: the rule exempts a beginner, so the stored-plan level collapse inverts it — see the register head.',
-  },
-  'INV-MAINT-INJURY-EASY-ONLY': {
-    ruling: 'B11',
-    direction: 'stricter',
-    reach: 'latent',
-    why: 'The stride test read `session.label`, D-17\'s forbidden shape: the enricher may rewrite a display string, so an injured runner\'s plan could pass or fail on copy nobody changed. Now it reads `coach_notes`, the signal the foundation rule already uses and the engine actually stamps, and keeps the label test as well so nothing is lost. Latent: the maintenance corpus carries no injured block with strides.',
-  },
-  'INV-MAINT-NO-RACE-SPECIFIC': {
-    ruling: 'B12',
-    direction: 'stricter',
-    reach: 'latent',
-    why: 'AS WRITTEN IT COULD NEVER FIRE: `validatePlan` reads a `category` off the SESSION and a generated session carries none — the category lives on the catalogue ROW, joined by the `catalogue_id` ADR-018 stamps. A rule forbidding race-specific work in a maintenance block was unwakeable for every plan that has existed. The session\'s own field is still read first, for stored plans predating the join. 📐 0 live maintenance plans (the board\'s measurement), so latent either way.',
-  },
-  'INV-PLAN-NO-RACE-EVE-SESSION': {
-    ruling: 'B1',
-    direction: 'stricter',
-    reach: 'reached',
-    why: 'The cap is in MINUTES and both arms read `duration_mins ?? 0`, so a distance-only session could never exceed it — `?? 0` asserts it took no time (the SESSION-KM-01 class). Now priced into minutes at the plan\'s easy pace, and unverified rather than zero when nothing can price it. ⚠️ The comparison stays in minutes because that is what the PRODUCER caps on (`enforceCap` tests `duration_mins > capMins`); converting the cap to km would make the checker measure a different quantity from the rule it guards. 📐 TWO POPULATIONS, both measured: **0 of 280** sessions in the protected window across 64 GENERATED plans are distance-only (and the producer carries the identical `!= null` guard, so the hole is latent on both sides in production), while this corpus reaches it **1×** because the mutation battery strips a duration no generator would. `reached` describes this harness, not a runner. B1\'s OTHER half — looking across the week boundary — shipped as ADR-027 hotfix 6 on 2026-11-22.',
-  },
-  'INV-PLAN-EARLY-ONSET-GATED': {
-    ruling: 'B4',
-    direction: 'narrower',
-    reach: 'reached',
-    why: '`validatePlan` resolved the level as `meta.fitness_intensity_level ?? input.user_declared_level ?? meta.fitness_level` — a chain of SELF-LABELS whose first link a beginner plan leaves unset, so a runner who DECLARED a higher level and was ASSESSED beginner passed §89\'s beginner veto on their own claim. Now it reads `profile.levels.assessed_intensity`: a declaration binds structure downward only and cannot promote a runner past an assessment. ⚠️ `assessed_intensity`, NOT `levels.intensity` — this sentence named the wrong field until C1 (2026-11-25), and the difference is the whole ruling: `levels.intensity` is `declared ?? assessedIntensity`, i.e. it CARRIES the runner\'s own claim, which is the hole B4 closes. Every other level rule reads `levels.intensity` deliberately, because that is the level the planner builds at; §89 is the one veto a self-declaration must not unlock (Willy, binding). 🔴 `narrower` AND THAT IS THE UNCOMFORTABLE MEASUREMENT: 8 losses, **0 gains**. This corpus never builds the case the fix exists for — a runner who DECLARED a higher level, was ASSESSED beginner, and got `early_quality_onset` stamped — so the only half this harness can see is the half that reports LESS. The protective half is proven directly in verifierStrict.test.ts instead, and that asymmetry is stated here rather than left to look like a clean win. The loss is the ruling working rather than a regression: the `early onset for an otherwise-ready beginner` mutation stamps a beginner LABEL on a plan whose runner is assessed otherwise, so the old veto fired on the label and the new reading correctly finds that runner ready. A plan whose label disagrees with its runner is a self-consistency defect and belongs to C1\'s rule, not to §89\'s readiness gate.',
-  },
-  'INV-PLAN-EMPTY-SESSION': {
-    ruling: 'B2',
-    direction: 'stricter',
-    reach: 'reached',
-    why: 'A race-week easy run and a shakeout are exempt from §9\'s SIZE floor, and `validatePlan` runs the empty check inside that same loop, so an empty one passes. ⚠️ TWO POPULATIONS: the board measured it LATENT on real plans (M3: 0 golden, 0 live) and ruled it a defect anyway; it fires 40× HERE because the mutation battery strips fields no generator would. `reached` is this corpus, not a claim any runner hit it. The race itself stays exempt, which the ruling does not name.',
-  },
-  'INV-PLAN-PREP-TIME-STATUS-ANNOTATED': {
-    ruling: 'B8',
-    direction: 'stricter',
-    reach: 'latent',
-    why: '`validatePlan` tests `!prep_time_alternatives` and `[]` is truthy, so a plan warned about its prep time with an EMPTY alternatives list passes the rule that exists to offer the runner a way forward. Declared latent until measured: nothing in this corpus builds a warned plan with an empty list, because the producer either sets alternatives or does not warn.',
-  },
-  'INV-PLAN-NO-INVENTED-AGE': {
-    ruling: 'B7',
-    direction: 'narrower',
-    reach: 'reached',
-    why: 'The age is a property of the RUNNER, not of a week. `validatePlan` repeats the identical finding once per governed week — measured 15 on a 15-week half-marathon plan, all keyed w1, and the verifier matched it. The verifier now reports it once per plan; every finding it makes is still one the old checker makes, so the containment arm holds.',
-  },
-
-  // ─── HELD-RULE-DERIVE-01: A HELD RULE WHOSE OLD IMPLEMENTATION WAS THE REASON IT STAYED HELD ───
-  'INV-PLAN-RACE-WEEK-SHARPENING': {
-    // Not a sitting row: a defect fix restoring documented intent, under the SC-09/D-17 precedent
-    // this file already applies to `INV-PLAN-RACE-SPECIFIC-EXPOSURE` and `INV-PLAN-INJURY-NO-HILLS`.
-    ruling: 'HELD-RULE-DERIVE-01 (SC-09/D-17 precedent; no sitting — documented intent restored)',
-    direction: 'stricter',
-    reach: 'reached',
-    why: '`validatePlan` matches `session.label` against a seven-word list (tempo|threshold|cruise|progression|hill|vo2max|vo2 max). \u{1F4D0} Measured per row: 12 of 31 catalogue rows are banned by the new arm and permitted by the old, 0 the reverse; SIX of the 12 are `threshold`/`vo2max` category work \u2014 `tempo_over_under` ("Over-unders"), `threshold_mile_repeats` ("1600m repeats"), `threshold_pyramid` ("Pyramid"), `cv_intervals` ("CV intervals"), `intervals_30_30` ("Thirty-thirty") and `intervals_rolling` ("Rolling reps"). \u{26A0} THIS SAID FOUR UNTIL CODE REVIEW RE-COUNTED IT: my filter was over the names I EXPECTED, so the two VO2max rows whose names say neither "VO2max" nor "interval" escaped the measurement of the defect they ARE. The remaining six are `aerobic` (2) and `ultra_specific` (4, no stimulus classification). That is D-17 exactly, and the rule THIRTY LINES BELOW it in the same file documents the identical defect and fixed it structurally. The verifier names the PERMITTED set instead (`race_pace`, `strides`, via `classifyStimulus`), so a new catalogue row is banned by default rather than permitted by a word nobody added — which is the whole lesson of the six rows. \u{26A0} TWO POPULATIONS, and the honest reading matters here: on REAL plans both checkers are silent, because a race week never holds a `type: quality` session at all \u2014 0 across 6,164 targetedGrid plans, re-measured rather than inherited from B10, which found the same on a different corpus. So the old arm is INERT AND defective, and porting it faithfully would have ported a dead check with its bug. `reached` is this corpus, where the mutation battery types every session `quality`. \u{1F511} 44 disagreements, ALL GAINS, 0 LOSSES \u2014 counted across every case rather than the five the assertion prints, which is why `stricter` is declared and not `both`. \u{1F534} AND ONE LOSS EXISTED UNTIL THE HARNESS TOOK IT BACK OFF ME: \u00a726 names shakeouts in its permitted set, so I exempted `isShakeout` from the principle\u2019s words, disagreements went 44\u219266, and the new ones were LOSSES \u2014 the battery plants `label: "Threshold tempo"` on a donor easy session, and a shakeout-shaped donor then swallowed planted prohibited work the label arm caught. The permission is satisfied by the POPULATION, not an exemption: a real shakeout is `type: easy` and never reaches a `type: quality` test.',
-  },
-}
-
-/** Keys for `rule`, per case, with the day dropped where the old checker omits it. */
-function keysFor(rule: string, c: { old: { rule: string; k: string }[]; new: { rule: string; k: string }[] }) {
-  const old = c.old.filter(x => x.rule === rule).map(x => x.k)
-  const nu = c.new.filter(x => x.rule === rule).map(x => (OLD_OMITS_DAY.has(rule) ? dropDay(x.k) : x.k))
-  return { old, nu }
-}
-
-function compare(rule: string) {
-  const fired = { old: 0, new: 0 }
-  const diffs: string[] = []
-  // A declared divergence is compared as containment plus extras, never as equality.
-  const d = STRICT_DIVERGENCES[rule]
-  let diverged = 0, gained = 0, lost = 0
-  for (const c of runs) {
-    const { old: oldKeys, nu: newKeys } = keysFor(rule, c)
-    fired.old += oldKeys.length; fired.new += newKeys.length
-    if (!d) {
-      const a = [...oldKeys].sort().join(','), b = [...newKeys].sort().join(',')
-      if (a !== b) diffs.push(`${c.label}: old [${a}] new [${b}]`)
-      continue
-    }
-    // `sub` must be contained in `sup`; anything `sup` holds beyond it is the declared divergence.
-    //
-    // 🔴 AS MULTISETS, NOT SETS, AND THE FIRST CUT OF THIS REGISTER GOT IT WRONG. B7's divergence
-    // is 15 IDENTICAL keys becoming 1 — the old checker repeats one fact once per governed week —
-    // so a set difference is empty and the register reported "no divergence" on a fix that plainly
-    // diverges. It would equally have missed a `stricter` fix that reports the same key twice.
-    // Counting occurrences is the only comparison that can see either.
-    const count = (ks: string[]) => ks.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())
-    const o = count(oldKeys), n2 = count(newKeys)
-    // Excess of `a` over `b`, as a multiset. `Array.from`, not `for...of` on a Map: no
-    // downlevelIteration in this tsconfig (CLAUDE.md § TypeScript).
-    const excess = (a: Map<string, number>, b: Map<string, number>) => {
-      const out: string[] = []
-      for (const [k, cnt] of Array.from(a)) { const have = b.get(k) ?? 0; if (cnt > have) out.push(`${k}×${cnt - have}`) }
-      return out
-    }
-    const gainedKeys = excess(n2, o)   // the verifier reports what validatePlan does not
-    const lostKeys = excess(o, n2)     // validatePlan reports what the verifier does not
-    const total = (ks: string[]) => ks.reduce((t, k) => t + Number(k.split('×').pop()), 0)
-    // A fix that DROPS a finding it was not ruled to drop is not a declared divergence — it is a
-    // regression wearing one, and this is the arm that tells them apart.
-    if (d.direction === 'stricter' && lostKeys.length) diffs.push(`${c.label}: stricter divergence LOST an old finding [${lostKeys.sort().join(',')}]`)
-    if (d.direction === 'narrower' && gainedKeys.length) diffs.push(`${c.label}: narrower divergence GAINED a finding [${gainedKeys.sort().join(',')}]`)
-    diverged += d.direction === 'narrower' ? total(lostKeys) : d.direction === 'stricter' ? total(gainedKeys) : total(gainedKeys) + total(lostKeys)
-    gained += total(gainedKeys); lost += total(lostKeys)
-  }
-  return { fired, diffs, diverged, gained, lost }
-}
-
-describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', () => {
+describe('ADR027-B3-VERIFIER — the race rules on the golden corpus and the liveness battery', () => {
   it('the corpus produced enough REAL plans to compare, and every row is accounted for', () => {
     // Measured 2026-11-21: perGroup 2 gave 8 plans and NONE with foundation weeks, so the foundation rules
     // were compared on broken plans only. perGroup 8 gives 37 plans, 5 with foundation weeks. The floors are
@@ -1540,159 +1190,32 @@ describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', 
     expect(tally.foundationCapped, 'foundation plans whose input has a weekday limit').toBeGreaterThanOrEqual(2)
   })
 
-  it('🔴 every extra mutation changed what the old checker reports, in at least one plan', () => {
+  it('🔴 every extra mutation changed what the verifier reports, in at least one plan', () => {
     expect(EXTRA_MUTATIONS.filter(m => !(hits.get(m.name) ?? 0)).map(m => m.name)).toEqual([])
     expect(hits.get(GOAL_CASE) ?? 0, GOAL_CASE).toBeGreaterThan(0)
     expect(tally.base + tally.refused + tally.threw.length).toBe(tally.rows)
     expect(tally.threw.length, tally.threw.slice(0, 3).join(', ')).toBeLessThanOrEqual(Math.ceil(tally.rows / 10))
   })
 
-  it('🔴 batch 39\'s two ports agree EXACTLY, and the published counts are pinned here', () => {
-    // 🔴 THESE TWO NUMBERS ARE QUOTED IN ADR-027, THE REGISTRY AND THE L5 CONTRACT as the evidence
-    // that unholding `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` was safe — and code review found
-    // them bound to nothing, because `compare()` is private to this file and no arm pinned a
-    // per-rule count. **A number in a doc drifts; a number a script checks does not.**
-    //
-    // The pairing is the point: both sides fire in the HUNDREDS and agree exactly, so this is not
-    // two silent checkers agreeing. If a port ever diverges, or the corpus stops reaching these
-    // rules, this fails with the real figures rather than a vaguer arm passing.
-    for (const [rule, expected] of [
-      // ⚠️ 750 → 753 ON 2026-11-27 and the pin is why it had to be said out loud: adding the
-      // stride-note mutation below grew the corpus, so these counts moved for a POPULATION reason
-      // and not a code one. **A rate moving is not automatically good news** — the engine can move,
-      // the definition can move, or the population can move, and only the first is a change.
-      // ⚠️ 753 → 756 ON 2026-11-29, SAME CAUSE, and the pin earned its keep twice: §5 Amendment 3
-      // added the `two VO2max exposures in build` mutation for INV-PLAN-BUILD-ONE-VO2MAX, which
-      // grew the mutated population again. 🔴 I FIRST READ THIS AS "deleting V5 changed the
-      // engine", which would have meant V5 was not inert after all — so I measured instead of
-      // rewriting the principle: V5 escalated **0 plans on the golden corpus** as well as 0 of
-      // 39,744 on the cohort grid, every descending transition there is `5->4` too (8 of them),
-      // and `diffs`/`gained`/`lost` are all still empty. **Population, not code** — and the only
-      // reason that was distinguishable is that this arm reports the three numbers separately.
-      // TAPER-DELIVERED-DEPTH did NOT move, which is what a population change looks like when the
-      // new mutation only touches one rule's subject.
-      // ⚠️ 756 → 762 ON 2026-12-05, SAME CAUSE AGAIN: §32 Am. 2 added two tune-up mutations to the liveness
-      // battery, and every mutated copy of a plan already carrying a ramp warning counts. MEASURED, not assumed:
-      // with those two removed the count is 756, and diffs/gained/lost stay empty either way.
-      ['INV-PLAN-DELIVERED-RAMP', 762],
-      ['INV-PLAN-TAPER-DELIVERED-DEPTH', 186],
-    ] as const) {
-      const c = compare(rule)
-      expect(c.diffs, `${rule}: ${c.diffs.length} disagreement(s)`).toEqual([])
-      expect(c.gained, `${rule} gained`).toBe(0)
-      expect(c.lost, `${rule} lost`).toBe(0)
-      expect(c.fired.old, `${rule}: the OLD checker's count moved`).toBe(expected)
-      expect(c.fired.new, `${rule}: the verifier's count moved`).toBe(expected)
-    }
+  it('🔴 "could not evaluate" on a BROKEN plan is pinned, by rule', () => {
+    // A decline on a mutated plan can be the rule working: `deliveredKmAll` refuses a week whose sessions cannot
+    // be priced, where silence on a floor would read as satisfied (ruling C1). But a rule that starts crashing on
+    // the battery would add declines, and no other arm here counts them, so the count is pinned. Measured
+    // 2026-12-06 (ADR-027 B8), and the same 75 from 3 rules the old agreement harness recorded. Raising it is a
+    // measurement to state in the commit, like any baseline.
+    const m = new Map<string, number>()
+    for (const c of runs) for (const x of c.new) if (isUnverified(x)) m.set(x.rule, (m.get(x.rule) ?? 0) + 1)
+    expect(Object.fromEntries(m)).toEqual({
+      'INV-PLAN-PEAK-IN-PEAK-PHASE': 60, 'INV-PLAN-PEAK-OVER-BASE': 13, 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': 2 })
   })
 
-  it('🔴 no rule REPLACES a real finding with "could not evaluate" — the collision, named directly', () => {
-    // 🔴 THIS ARM IS THE WHOLE FIX. The key marker is defensive (see `key` above: the swaps that
-    // actually occur differ in week AND severity, so they never collided), and for a rule carrying a
-    // `both` STRICT_DIVERGENCES entry the harness permits gains and losses either way — so a decline
-    // landing where the old checker had a verdict sits inside a declared divergence and the per-rule
-    // arm is green. **A guard that absorbs a regression hides it**, so the collision is asserted on
-    // its own terms, for every rule, regardless of what any entry declares.
-    //
-    // 📐 Measured from THIS harness: **8,737 cases, 75 unverified findings from 3 rules**
-    // (`PEAK-IN-PEAK-PHASE` 60, `PEAK-OVER-BASE` 13, `PEAK-VOLUME-FLOOR-LONG-RACES` 2), of which
-    // **6 are this swap, all on `PEAK-IN-PEAK-PHASE`**. ⚠️ My first figures (20 / 1,470 / 2 rules /
-    // 4 swaps) came from a `perGroup 4` probe with the base mutations only and were published as
-    // this harness's. **A number measured on a different population is a different number.**
-    //
-    // ⚠️ A decline is legitimate — `deliveredKmAll` refuses a week whose sessions cannot be priced,
-    // and silence on a floor would read as "satisfied". What is NOT legitimate is a decline landing
-    // where the old checker had a verdict and no register saying so. Hence the allowlist: each entry
-    // is a (rule, reason) pair, and a new one has to be argued rather than absorbed.
-    const DECLINE_OVER_VERDICT: Record<string, string> = {
-      // C1 moved both ends of §23's ratio and §78's peak onto `deliveredKm`, which REFUSES a week
-      // whose sessions cannot be priced where `w.weekly_km` always had a number. On a mutated plan
-      // that strips a session's distance the old checker still compares labels and reports; the
-      // verifier declines. That is the ruling working, and the register entry for each already
-      // declares `both` — this names the sub-case so it cannot grow silently.
-      'INV-PLAN-PEAK-IN-PEAK-PHASE': 'C1: `deliveredKm` refuses an unpriceable week where `weekly_km` always had a number',
-      // ⚠️ `INV-PLAN-PEAK-OVER-BASE` WAS DECLARED HERE AND THE ANTI-ROT ARM REMOVED IT. It emits an
-      // unverified finding (1 of the 20) but never where the old checker had a verdict, so the pair
-      // is not reached. I added it from the same ruling by symmetry — which is the habit the arm
-      // exists to break, because an unreachable allowlist entry reads as a case somebody checked.
-    }
-    const swaps = new Map<string, number>()
-    for (const c of runs) {
-      const newFor = new Map<string, { unv: boolean }[]>()
-      for (const n of c.new) {
-        const arr = newFor.get(n.rule) ?? []
-        // ⚠️ `isUnverified`, the VERIFIER's own predicate — not `endsWith('|unverified')` on the key.
-        // A second spelling of one convention is the exact defect `UNVERIFIED_PREFIX` was created to
-        // remove the day before, and code review caught me reintroducing it one layer up.
-        arr.push({ unv: isUnverified(n) })
-        newFor.set(n.rule, arr)
-      }
-      for (const rule of Array.from(new Set(c.old.map((o: { rule: string }) => o.rule)))) {
-        const got = newFor.get(rule)
-        if (!got?.length || got.some(g => !g.unv)) continue
-        swaps.set(rule, (swaps.get(rule) ?? 0) + 1)
-      }
-    }
-    const undeclared = Array.from(swaps).filter(([r]) => !(r in DECLINE_OVER_VERDICT))
-    expect(undeclared.map(([r, n]) => `${r} on ${n} case(s)`),
-      'a rule that stopped being able to judge where the old checker had a verdict, with nothing declaring it').toEqual([])
-    // ⚠️ AND THE ALLOWLIST MUST NOT ROT: an entry that no longer happens is a reason nobody checked.
-    const inert = Object.keys(DECLINE_OVER_VERDICT).filter(r => !swaps.has(r))
-    expect(inert, 'declared decline-over-verdict that no case produces — remove it').toEqual([])
-    // 🔴 AND THE COUNT IS PINNED, because "cannot grow silently" was not what this arm checked:
-    // 6 swaps could have become 60 under the same declaration and stayed green. Code review.
-    // Raising it is a measurement to state in the commit, exactly like a baseline.
-    expect(Object.fromEntries(swaps), 'the decline-over-verdict count moved').toEqual({ 'INV-PLAN-PEAK-IN-PEAK-PHASE': 6 })
-    // The population must be non-empty, or this arm is green by construction.
-    expect(runs.length, 'no cases to compare').toBeGreaterThan(100)
-  })
-
-  it('🔴 ADR027-B3-STRICT-01 — every declared divergence is live, ported, and reached exactly as declared', () => {
-    const bad: string[] = []
-    for (const [rule, d] of Object.entries(STRICT_DIVERGENCES)) {
-      // Stale in the first sense: declared against a rule nobody ported.
-      if (!(PORTED_RULES as string[]).includes(rule)
-        && !BASE_BUILD_RULES.includes(rule as never)
-        && !MAINTENANCE_RULES.includes(rule as never)) {
-        bad.push(`${rule}: declared as a divergence but not ported — stale entry`)
-        continue
-      }
-      if (!d.ruling || !d.why) { bad.push(`${rule}: a divergence must name its ruling and its reason`); continue }
-      const { diverged, fired, gained, lost } = compare(rule)
-      // A `both` entry must be seen doing BOTH, or it is one of the other two mislabelled — or, in
-      // the direction that matters, a rule being switched off under a ruling's name.
-      if (d.direction === 'both' && d.reach === 'reached' && diverged > 0) {
-        if (gained === 0) bad.push(`${rule} (${d.ruling}): declared 'both' and it only ever LOSES findings (${lost}) — that is 'narrower', or a rule being switched off`)
-        if (lost === 0) bad.push(`${rule} (${d.ruling}): declared 'both' and it only ever GAINS findings (${gained}) — that is 'stricter'`)
-      }
-      // 🔴 A `narrower` DIVERGENCE CANNOT SEE THE RULE BEING KILLED OUTRIGHT, because an empty
-      // multiset is contained in anything — so "report nothing at all" satisfies containment and
-      // registers as a large, legal divergence. Falsified: replacing B7's body with `return []`
-      // left this arm green and was caught only by the pre-existing `ARMS` arm, which covers a
-      // rule that declares detail prefixes and would not cover one that does not. So the register
-      // closes its own hole: a narrower divergence must still FIRE.
-      if (d.direction === 'narrower' && fired.old > 0 && fired.new === 0) {
-        bad.push(`${rule} (${d.ruling}): declared a 'narrower' divergence and the verifier reports it NOWHERE while validatePlan fires it ${fired.old}× — that is the rule removed, not narrowed`)
-      }
-      // Stale in the second sense: declared `reached` and the corpus no longer reaches it. Either
-      // the fix was reverted or the corpus shrank; a pass here would be a pass on a smaller world.
-      if (d.reach === 'reached' && diverged === 0) {
-        bad.push(`${rule} (${d.ruling}): declared 'reached' and the corpus produced NO divergence — the fix is gone, or the corpus no longer reaches it`)
-      }
-      // The direction that matters more: a hole declared harmless has started firing.
-      if (d.reach === 'latent' && diverged > 0) {
-        bad.push(`${rule} (${d.ruling}): declared 'latent' and it fired ${diverged}× — it is no longer latent. Re-measure, upgrade it to 'reached', and say what changed`)
-      }
-    }
-    expect(bad).toEqual([])
-  })
-
-  it('the day exemption is used only where the old checker really omits the day', () => {
-    for (const rule of Array.from(OLD_OMITS_DAY)) {
-      const old = runs.flatMap(c => c.old.filter(x => x.rule === rule))
-      expect(old.length, `${rule} never fired, so its exemption is unproven`).toBeGreaterThan(0)
-      expect(old.every(x => x.k.split('|')[2] === '-'), `${rule}: the old checker names a day after all`).toBe(true)
-    }
+  it('🔴 a valid engine plan raises no "could not evaluate" finding', () => {
+    // A decline on a MUTATED plan can be the rule working (an unpriceable week); on a plan the engine built it
+    // means a predicate cannot read the product's own output. The unmutated cases are the rows with no ' / '.
+    const valid = runs.filter(c => !c.label.includes(' / '))
+    expect(valid.length).toBeGreaterThanOrEqual(30)
+    const declined = valid.flatMap(c => c.new.filter(n => isUnverified(n)).map(n => `${c.label}: ${n.rule}`))
+    expect(declined.slice(0, 5), `${declined.length} declines`).toEqual([])
   })
 
   it('🔴 the race-eve finding names the day the over-cap session is on, not just the week', () => {
@@ -1722,23 +1245,23 @@ describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', 
     const reg = JSON.parse(readFileSync('lib/plan/__fixtures__/invariantLivenessBaseline.json', 'utf8')) as { unproven: Record<string, string> }
     for (const r of Array.from(STATIC_RULES)) {
       expect(reg.unproven[r], `${r} is not 'static' in invariantLivenessBaseline.json`).toBe('static')
-      expect(compare(r).fired.old, `${r} fired on a plan, so it is not static`).toBe(0)
+      expect(firedNew(r), `${r} fired on a plan, so it is not static`).toBe(0)
     }
   })
 
-  it('🔴 QUALITY-EXPECTED\'s downgrade exemption: the unflagged twin fires, the flagged week is silent in BOTH checkers', () => {
+  it('🔴 QUALITY-EXPECTED\'s downgrade exemption: the unflagged twin fires, the flagged week is silent', () => {
     const meaningful = downgradePairs.filter(p => p.unflagged.length > 0)
     expect(meaningful.length, 'no pair where the rule would have fired, so the exemption is untested').toBeGreaterThan(0)
-    for (const p of meaningful) expect({ old: p.flagged.old, new: p.flagged.new }, `${p.label} week ${p.week}`).toEqual({ old: [], new: [] })
+    for (const p of meaningful) expect(p.flagged, `${p.label} week ${p.week}`).toEqual([])
   })
 
-  it('🔴 every silent-by-design breakage is silent on its rule in BOTH checkers, and its loud twin fires that rule', () => {
+  it('🔴 every silent-by-design breakage is silent on its rule, and its loud twin fires that rule', () => {
     const bad: string[] = []
     for (const [name, { rule, twin }] of Object.entries(SILENT)) {
       for (const c of runs.filter(r => r.extra === name)) {
-        if (c.old.some(x => x.rule === rule) || c.new.some(x => x.rule === rule)) bad.push(`${name}: ${rule} fired on ${c.label}`)
+        if (c.new.some(x => x.rule === rule)) bad.push(`${name}: ${rule} fired on ${c.label}`)
       }
-      if (!runs.some(r => r.extra === twin && r.old.some(x => x.rule === rule))) bad.push(`${name}: its twin "${twin}" never fired ${rule}`)
+      if (!runs.some(r => r.extra === twin && r.new.some(x => x.rule === rule))) bad.push(`${name}: its twin "${twin}" never fired ${rule}`)
     }
     expect(bad).toEqual([])
   })
@@ -1758,12 +1281,16 @@ describe('ADR027-B3-VERIFIER — agreement with validatePlan, per ported rule', 
   })
 
   for (const rule of PORTED_RULES) {
-    it(`🔴 ${rule}: same findings and severity on every valid and broken plan, and it fires`, () => {
-      const { fired, diffs } = compare(rule)
-      expect(diffs.slice(0, 5), `${diffs.length} disagreements`).toEqual([])
+    it(`🔴 ${rule}: fires on the battery`, () => {
       // A STATIC rule reads rule data, not the plan, so no plan breakage can wake it (the liveness harness's class).
-      // A base-build rule's population is base-build plans; it must fire in verifierBaseBuild.test.ts instead.
-      if (!STATIC_RULES.has(rule) && !BASE_BUILD_RULES.includes(rule) && !MAINTENANCE_RULES.includes(rule) && !DEAD_IN_PRODUCTION[rule]) expect(fired.old, 'nothing in the battery wakes this rule, so agreement proves nothing').toBeGreaterThan(0)
+      // A base-build or maintenance rule's population is its own plan kind, judged in its own battery file.
+      if (STATIC_RULES.has(rule) || BASE_BUILD_RULES.includes(rule) || MAINTENANCE_RULES.includes(rule) || DEAD_IN_PRODUCTION[rule]) return
+      expect(firedNew(rule), 'nothing in the battery wakes this rule').toBeGreaterThan(0)
     })
   }
 })
+
+/** Real findings of `rule` across the battery. A decline is not a firing. */
+function firedNew(rule: string) {
+  return runs.reduce((t, c) => t + c.new.filter(x => x.rule === rule && !isUnverified(x)).length, 0)
+}

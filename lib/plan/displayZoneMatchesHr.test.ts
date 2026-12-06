@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §84 Amendment (Coaching Board 2026-09-04) — the zone STRING and the HR TARGET
@@ -39,7 +40,7 @@ const TENK: GeneratorInput = {
 // GOALPACE-5K-01 (§83 Am.): TENK's goal-paced work now carries the zone its pace sits in (Zone 4–5), so the
 // Zone 3 pairing is checked on the same runner with a finish goal, whose threshold sessions are not goal-paced.
 const TENK_FINISH: GeneratorInput = { ...TENK, goal: 'finish', target_time: undefined } as GeneratorInput
-const codes = (p: Plan, i: GeneratorInput) => validatePlan(p, i).map(v => v.code)
+const codes = (p: Plan, i: GeneratorInput) => gateViolations(p, i, 'saved').map(v => v.code)
 const sessionsOf = (p: Plan): Session[] =>
   p.weeks.flatMap(w => Object.values(w.sessions).filter((s): s is Session => !!s))
 
@@ -65,7 +66,7 @@ describe('§84 — zone string and hr_target describe one band', () => {
     const victim = sessionsOf(broken).find(s => s.zone === 'Zone 3' && /^\d+–\d+ bpm$/.test(s.hr_target ?? ''))
     expect(victim, 'no Zone 3 session to break').toBeTruthy()
     victim!.zone = 'Zone 3–4'          // label widens, target does not follow
-    const v = validatePlan(broken, TENK_FINISH).filter(x => x.code === 'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK')
+    const v = gateViolations(broken, TENK_FINISH, 'saved').filter(x => x.code === 'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK')
     expect(v.length).toBeGreaterThan(0)
     expect(v[0].severity).toBe('error')
   })

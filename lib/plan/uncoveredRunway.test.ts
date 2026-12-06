@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CoachingPrinciples §57 Amendment / §76 Amendment (FOUNDATION-LONG-RUNWAY-01,
@@ -136,7 +137,7 @@ describe('§57 Am. / §76 Am. — the weeks the plan does not cover are declared
     // Prove the check is not vacuous: strip the telling, keep the decision.
     const { input, plan } = compose(raceIn(25))
     const broken = { ...plan, meta: { ...plan.meta, uncovered_runway_note: undefined } }
-    const fired = validatePlan(broken, input)
+    const fired = gateViolations(broken, input, 'saved')
       .filter(v => v.code === 'INV-PLAN-UNCOVERED-RUNWAY-DECLARED')
     expect(fired).toHaveLength(1)
     expect(fired[0].severity).toBe('error')
@@ -148,7 +149,7 @@ describe('§57 Am. / §76 Am. — the weeks the plan does not cover are declared
     const input = m1(raceIn(25))
     const raw = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
     expect(raw.meta.uncovered_runway_weeks).toBeUndefined()
-    expect(validatePlan(raw, input)
+    expect(gateViolations(raw, input, 'saved')
       .filter(v => v.code === 'INV-PLAN-UNCOVERED-RUNWAY-DECLARED')).toHaveLength(0)
   })
 })

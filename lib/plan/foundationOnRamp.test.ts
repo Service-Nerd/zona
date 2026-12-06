@@ -2,9 +2,10 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
 import { plannedFoundationWeeks } from './foundationBlock'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §91 — the on-ramp is counted in weeks the runner RUNS, not weeks in an array.
@@ -115,10 +116,10 @@ describe('§91 — foundation weeks are credited against the on-ramp floor', () 
     // block that is not actually coming) and prove the invariant fires.
     const input = ready10k({ race_date: race(14) })
     const plan = generateRulePlan(input, 'paid', TODAY)
-    expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')).toHaveLength(0)
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')).toHaveLength(0)
 
     const sabotaged: Plan = { ...plan, meta: { ...plan.meta, foundation_weeks_planned: 0 } }
-    const fired = validatePlan(sabotaged, input).filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')
+    const fired = gateViolations(sabotaged, input, 'saved').filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')
     expect(fired, 'invariant must catch a 0-week on-ramp').toHaveLength(1)
     expect(fired[0].severity).toBe('error')
   })
@@ -133,7 +134,7 @@ describe('§91 — foundation weeks are credited against the on-ramp floor', () 
       weeks: plan.weeks.map(w => w.phase === 'base' ? { ...w, phase: 'build' as const } : w),
       meta: { ...plan.meta, foundation_weeks_planned: 0 },
     }
-    const fired = validatePlan(zeroBase, input).filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')
+    const fired = gateViolations(zeroBase, input, 'saved').filter(v => v.code === 'INV-PLAN-ONRAMP-FLOOR')
     expect(fired, 'a zero-week on-ramp must be caught, not only a one-week one').toHaveLength(1)
   })
 })

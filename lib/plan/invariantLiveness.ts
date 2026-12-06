@@ -1,7 +1,8 @@
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from './fuellingNotes'
 import { generateRulePlan, derivedLevelsFor } from '@/lib/plan/ruleEngine'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
-import { validatePlan, validateMaintenanceBlock, INVARIANT_CODES, type Violation } from '@/lib/plan/invariants'
+import { INVARIANT_CODES } from '@/lib/plan/invariants'
+import { verifyMaintenanceBlock, isUnverified } from '@/lib/engine/verifier/verifyPlan'
 import { validateBaseBuildBlock, validateBaseBuildZoneLabels, validateStagedRace, volumeCappedRampOf } from '@/lib/plan/baseBuildValidate'
 import { generateStagedRacePlan, stagedRaceOf } from '@/lib/plan/stagedRacePlan'
 import { assessOnRamp, generateBaseBuildPlan } from '@/lib/plan/baseBuildOnRamp'
@@ -13,6 +14,7 @@ import { resolveLevels } from './fitnessAssessment'
 import { isLongRun } from '@/lib/plan/sessionRole'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * INVARIANT LIVENESS — can each rule still be made to fail? (test-coverage #5)
@@ -1272,13 +1274,15 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
 
   const woken = new Map<string, string>()
   for (const { input, plan } of sample) {
-    for (const v of validatePlan(plan, input)) if (!woken.has(v.code)) woken.set(v.code, 'fires on a valid plan')
+    // A crash is not a wake: the gate turns a predicate that threw into an `unverified` finding with the rule's
+    // own code, and counting it would prove a rule live that has never been shown able to fail.
+    for (const v of gateViolations(plan, input, 'saved')) if (!v.unverified && !woken.has(v.code)) woken.set(v.code, 'fires on a valid plan')
     for (const m of MUTATIONS) {
       const p = clone(plan)
       try { m.apply(p) } catch { continue }
       let vs
-      try { vs = validatePlan(p, input) } catch { continue }   // a throw is not a wake
-      for (const v of vs) if (!woken.has(v.code)) woken.set(v.code, m.name)
+      try { vs = gateViolations(p, input, 'saved') } catch { continue }   // a throw is not a wake
+      for (const v of vs) if (!v.unverified && !woken.has(v.code)) woken.set(v.code, m.name)
     }
   }
   // ── MAINT-LIVENESS-01 — the maintenance block gets probed too ──────────────
@@ -1321,9 +1325,10 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
         })
       } catch { continue }
       const check = (ws: Week[], why: string) => {
-        let vs: Violation[]
-        try { vs = validateMaintenanceBlock(ws, c.baseKm, c.injured, c.days) } catch { return }
-        for (const v of vs) if (!woken.has(v.code)) woken.set(v.code, why)
+        // ADR-027 B8: the verifier's maintenance rules, which replaced the old `validateMaintenanceBlock`. A rule
+        // that could not be evaluated does not count as woken.
+        const vs = verifyMaintenanceBlock(ws, { baseWeeklyKm: c.baseKm, injured: c.injured, daysAvailable: c.days })
+        for (const v of vs) if (!isUnverified(v) && !woken.has(v.rule_id)) woken.set(v.rule_id, why)
       }
       check(weeks, 'fires on a valid maintenance block')
       // The same deliberate-breakage discipline the plan mutations use: a rule
@@ -1523,7 +1528,7 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
         }
       }
 
-      // ── A WHOLE base-build PLAN through validatePlan ───────────────────────
+      // ── A WHOLE base-build PLAN through the gate ───────────────────────
       // 🔴 THE BLOCK PROBE ABOVE CANNOT REACH A PLAN-LEVEL RULE, and that is how
       // `INV-PLAN-ZONE-LABEL-HAS-PRESCRIPTION` arrived unprovable. `checkBB` calls
       // `validateBaseBuildBlock(weeks)` — week-level — while the new rule lives in
@@ -1537,8 +1542,8 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
       // "cannot be woken" when the honest answer was "the corpus was one layer short".
       const bbPlan = generateGetRunningPlan(input, '2026-10-05', 29).plan
       const checkBBPlan = (pl: Plan, why: string) => {
-        for (const v of validatePlan(pl, input)) {
-          if (!woken.has(v.code)) woken.set(v.code, why)
+        for (const v of gateViolations(pl, input, 'saved')) {
+          if (!v.unverified && !woken.has(v.code)) woken.set(v.code, why)
         }
       }
       const BB_PLAN_MUTATIONS: { name: string; apply: (p: Plan) => void }[] = [

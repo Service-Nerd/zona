@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
 import { easyTargetsFromPlan } from './easyPace'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * FOUNDATION-PACE-STRIPPED-01 — a foundation session must tell the runner how
@@ -123,7 +124,7 @@ describe('INV-PLAN-EASY-PACE-PRESENT', () => {
   const input = marathon()
 
   it('is SILENT on a correct composed plan', () => {
-    const v = validatePlan(composed(), input).filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT')
+    const v = gateViolations(composed(), input, 'saved').filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT')
     expect(v).toEqual([])
   })
 
@@ -135,7 +136,7 @@ describe('INV-PLAN-EASY-PACE-PRESENT', () => {
       return s && s.type !== 'rest'
     })! as keyof typeof w.sessions
     delete (w.sessions[day] as { pace_target?: string }).pace_target
-    const v = validatePlan(p, input).filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT')
+    const v = gateViolations(p, input, 'saved').filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT')
     expect(v.length).toBe(1)
     expect(v[0].week).toBe(w.n)
   })
@@ -145,7 +146,7 @@ describe('INV-PLAN-EASY-PACE-PRESENT', () => {
     const w = p.weeks.find(x => x.n === 1)!
     const day = Object.keys(w.sessions).find(d => w.sessions[d as keyof typeof w.sessions]?.type === 'easy')! as keyof typeof w.sessions
     delete (w.sessions[day] as { pace_target?: string }).pace_target
-    expect(validatePlan(p, input).filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT').length).toBe(1)
+    expect(gateViolations(p, input, 'saved').filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT').length).toBe(1)
   })
 
   /**
@@ -164,7 +165,7 @@ describe('INV-PLAN-EASY-PACE-PRESENT', () => {
       s.type = type
       delete s.pace_target
       expect(
-        validatePlan(p, input).filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT'),
+        gateViolations(p, input, 'saved').filter(x => x.code === 'INV-PLAN-EASY-PACE-PRESENT'),
         `type ${type} must not fire`,
       ).toEqual([])
     }

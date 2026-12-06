@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
 import { isDesignedRefusal } from './designedRefusal'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { measureEnvelope, envelopeMoves, ENVELOPE_TOLERANCE } from './envelopeMeasure'

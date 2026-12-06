@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { LongRunReadinessError } from './longRunReadiness'
 import { assessBaseBuild, deliveredPeakKm, BaseVolumeError } from './baseVolume'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // CoachingPrinciples §111 — the base-build ceiling (MARATHON-VOLUME-GATE-01).
 // The old gate refused marathon current_weekly_km < 20 in the API route,
@@ -146,7 +147,7 @@ describe('INV-PLAN-BASE-BUILD-RATIO — the backstop invariant', () => {
     const input = marathon({ current_weekly_km: 20 })
     const plan = gen(input).plan!
     for (const w of plan.weeks) w.weekly_km = (w.weekly_km ?? 0) * 5
-    const v = validatePlan(plan, input).find(x => x.code === 'INV-PLAN-BASE-BUILD-RATIO')
+    const v = gateViolations(plan, input, 'saved').find(x => x.code === 'INV-PLAN-BASE-BUILD-RATIO')
     expect(v).toBeDefined()
     expect(v!.severity).toBe('error')
   })
@@ -154,7 +155,7 @@ describe('INV-PLAN-BASE-BUILD-RATIO — the backstop invariant', () => {
   it('does NOT fire on a clean generated plan (M1)', () => {
     const input = marathon({ current_weekly_km: 15, longest_recent_run_km: 8 })
     const plan = gen(input).plan!
-    expect(validatePlan(plan, input).some(x => x.code === 'INV-PLAN-BASE-BUILD-RATIO')).toBe(false)
+    expect(gateViolations(plan, input, 'saved').some(x => x.code === 'INV-PLAN-BASE-BUILD-RATIO')).toBe(false)
   })
 })
 
@@ -287,13 +288,13 @@ describe('§111 Am. 4 — the half marathon is governed, at the same 4.0 cap', (
     // is a check nobody has seen fire at the new distance."
     const input = hm({ current_weekly_km: 10 })
     const clean = generateRulePlan(input, 'paid', PLAN_START)
-    expect(validatePlan(clean, input).map(v => v.code)).not.toContain('INV-PLAN-BASE-BUILD-RATIO')
+    expect(gateViolations(clean, input, 'saved').map(v => v.code)).not.toContain('INV-PLAN-BASE-BUILD-RATIO')
     // Inflate one training week past the cap: 10 km/week × 4.0 = 40, so 45 is over by construction.
     const over = JSON.parse(JSON.stringify(clean)) as Plan
     const peakWeek = over.weeks.find(w => w.phase !== 'foundation' && w.n > 0 && w.type !== 'race')!
     peakWeek.weekly_km = 45
     expect(deliveredPeakKm(over)).toBe(45)
-    expect(validatePlan(over, input).map(v => v.code),
+    expect(gateViolations(over, input, 'saved').map(v => v.code),
       'the §111 backstop must fire on a half-marathon plan that reaches the validator over the ceiling')
       .toContain('INV-PLAN-BASE-BUILD-RATIO')
   })

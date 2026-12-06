@@ -9,7 +9,7 @@
 import { SLOW_BENCHMARKS, GOAL_GAPS, targetForGap } from '../lib/plan/slowGoalGrid'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
-import { validatePlan, type Violation } from '../lib/plan/invariants'
+import { type Violation } from '../lib/plan/invariants'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import {
   generatorInputFields, assertParsedShape, inputCoverage, BRANCHING_THRESHOLDS,

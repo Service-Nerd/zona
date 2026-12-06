@@ -19,11 +19,12 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { catalogueRowFor } from './catalogueLink'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const TODAY = '2026-10-12'
 const race = (w: number) =>
@@ -71,14 +72,14 @@ describe('§93 Am.1 — the marathon peak takes race-specific quality', () => {
     const input = marathon('experienced')
     const p = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
     expect(raceSpecific(peakQuality(p)).length).toBeGreaterThan(0)
-    expect(validatePlan(p, input).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(p, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('ARM 3 — §104 does NOT fire: the marathon has no other eligible midweek row', () => {
     for (const fit of ['intermediate', 'experienced']) {
       const input = marathon(fit)
       const p = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
-      const codes = validatePlan(p, input).map(v => v.code)
+      const codes = gateViolations(p, input, 'saved').map(v => v.code)
       expect(codes, fit).not.toContain('INV-PLAN-RACE-SPECIFIC-VARIETY')
     }
   })
@@ -122,7 +123,7 @@ describe('§93 Am.1 — the marathon peak takes race-specific quality', () => {
     // And the consequence the amendment describes: no race-specific peak quality.
     expect(raceSpecific(peakQuality(p)).length).toBe(0)
     // Which the invariant must NOT report, because doctrine withheld the row.
-    expect(validatePlan(p, input).map(v => v.code))
+    expect(gateViolations(p, input, 'saved').map(v => v.code))
       .not.toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
   })
 
@@ -141,12 +142,12 @@ describe('§93 Am.1 — the marathon peak takes race-specific quality', () => {
     expect(p.meta.hm_goal_anchor_withheld).toBe(true)
     expect(p.meta.goal_pace_withheld).toBeDefined()
     expect(raceSpecific(peakQuality(p)).length).toBe(0)
-    expect(validatePlan(p, input).map(v => v.code)).not.toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
+    expect(gateViolations(p, input, 'saved').map(v => v.code)).not.toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
     // A legacy plan: HM stamp only. The beginner's goal-anchored row "survives", so the plan is still REQUIRED to
     // have race-specific peak work, and it has none. If this goes green the exemption has widened to "any stamp".
     const legacy = JSON.parse(JSON.stringify(p))
     delete legacy.meta.goal_pace_withheld
-    expect(validatePlan(legacy, input).map(v => v.code)).toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
+    expect(gateViolations(legacy, input, 'saved').map(v => v.code)).toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
   })
 
   it('the invariant fires when the category is absent', () => {
@@ -168,7 +169,7 @@ describe('§93 Am.1 — the marathon peak takes race-specific quality', () => {
         ;(s as { label?: unknown }).label = 'Threshold ladder'
       }
     }
-    expect(validatePlan(p, input).map(v => v.code))
+    expect(gateViolations(p, input, 'saved').map(v => v.code))
       .toContain('INV-PLAN-PEAK-RACE-SPECIFIC-REACHED')
   })
 })

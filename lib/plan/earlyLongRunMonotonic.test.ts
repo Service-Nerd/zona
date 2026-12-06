@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionFloorsFor } from './sessionFloors'
 import { sessionKmSelfPaced } from './sessionDistance'
@@ -8,6 +8,7 @@ import { easyPaceFromPlan } from './easyPace'
 import { assessLongRunReadiness, weeksToReachFloor, minLongestRunKm } from './longRunReadiness'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // §10 Amendment / WIZARD-ZERO-VOLUME-REFUSAL-01 Amendment 2 — Coaching Board
 // 2026-10-09.
@@ -162,7 +163,7 @@ describe('INV-PLAN-WEEK-1-2-LONG-CAP — the checker can now SEE a declared zero
   // the other direction: the population emptied under me.
   const cohort = COHORTS[1]   // 10K / 30 km / 4 d — generates at a declared zero
   const fires = (plan: any, input: GeneratorInput) =>
-    validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-WEEK-1-2-LONG-CAP')
+    gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-WEEK-1-2-LONG-CAP')
 
   it('a VALID declared-zero plan is clean', () => {
     const input = runner(cohort, 0)

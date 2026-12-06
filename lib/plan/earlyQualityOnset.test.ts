@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §89 — experience-gated quality onset.
@@ -86,7 +87,7 @@ describe('§89 — the gate stays SHUT for everyone it must protect', () => {
   const shut = (label: string, input: GeneratorInput) => it(`no early onset: ${label}`, () => {
     const p = generateRulePlan(input, 'paid', START)
     expect(p.meta.early_quality_onset, `${label} must not get early onset`).toBeFalsy()
-    expect(validatePlan(p, input).filter(v => v.severity === 'error')).toHaveLength(0)
+    expect(gateViolations(p, input, 'saved').filter(v => v.severity === 'error')).toHaveLength(0)
   })
 
   // Signal present, but a disqualifier on each.
@@ -118,7 +119,7 @@ describe('§89 — INV-PLAN-EARLY-ONSET-GATED rejects a forged plan', () => {
     const p = generateRulePlan(input, 'paid', START)
     const forged = structuredClone(p)
     forged.meta.early_quality_onset = true
-    const found = validatePlan(forged, input).filter(v => v.code === 'INV-PLAN-EARLY-ONSET-GATED')
+    const found = gateViolations(forged, input, 'saved').filter(v => v.code === 'INV-PLAN-EARLY-ONSET-GATED')
     expect(found.length, 'injured + early onset must be rejected').toBeGreaterThan(0)
     expect(found[0].severity).toBe('error')
   })
@@ -144,7 +145,7 @@ describe('§97 Amendment 1 — early onset must not blow the §1 ceiling on low-
   for (const { label, input } of breachingCells) {
     it(`${label}: no INV-PLAN-INTENSITY-DISTRIBUTION violation`, () => {
       const p = generateRulePlan(input, 'paid', START)
-      const found = validatePlan(p, input).filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+      const found = gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
       expect(found, `§1 ceiling breached: ${found[0]?.message ?? ''}`).toHaveLength(0)
     })
   }

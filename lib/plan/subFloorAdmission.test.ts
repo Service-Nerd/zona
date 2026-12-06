@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionFloorsFor } from './sessionFloors'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // CB-SUBFLOOR-ADMIT-01 — the cohort the engine used to refuse.
 //
@@ -79,7 +80,7 @@ describe('CB-SUBFLOOR-ADMIT-01 — a first-timer with a real runway gets a plan'
   it('carries zero ERROR violations', () => {
     for (const [longest, cwk] of cases) {
       const input = firstTimer(longest, cwk)
-      const errs = validatePlan(generateRulePlan(input, 'paid', START), input)
+      const errs = gateViolations(generateRulePlan(input, 'paid', START), input, 'saved')
         .filter(v => v.severity === 'error')
       expect(errs.map(e => `${e.code} ${e.message}`), `longest ${longest}, ${cwk}km/wk`).toEqual([])
     }

@@ -6,12 +6,13 @@
 import { describe, it, expect } from 'vitest'
 import { runEngine } from './engine'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE, requiredPaceAnchors, rowFitsLevel } from './sessionCatalogueData'
 import { GENERATION_CONFIG } from './generationConfig'
 import { slowGoalDates, slowGoalGrid, SLOW_BENCHMARKS, GOAL_GAPS, targetForGap } from './slowGoalGrid'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const repScaled = (id: string) => {
   const row = V1_SESSION_CATALOGUE.find(r => r.id === id)!
@@ -100,7 +101,7 @@ describe('slow-goal grid: no repeats session with one rep', () => {
   })
 
   it('🔴 INV-PLAN-REPEATS-REPEAT is silent on every served plan', () => {
-    const hits = plans.flatMap(p => validatePlan(p.plan, p.input).filter(v => v.code === 'INV-PLAN-REPEATS-REPEAT'))
+    const hits = plans.flatMap(p => gateViolations(p.plan, p.input, 'saved').filter(v => v.code === 'INV-PLAN-REPEATS-REPEAT'))
     expect(hits).toEqual([])
   })
   it('the slowest runners get Cruise intervals in that slot, at two reps', () => {
@@ -132,9 +133,9 @@ describe('INV-PLAN-REPEATS-REPEAT can fail', () => {
   it('🔴 fires when the delivered rep block is cut to one rep', () => {
     const plan = structuredClone(found!.plan)
     const s = plan.weeks.find(w => w.n === found!.week)!.sessions[found!.day as keyof typeof plan.weeks[number]['sessions']] as Session
-    expect(validatePlan(plan, found!.input).some(v => v.code === 'INV-PLAN-REPEATS-REPEAT')).toBe(false)
+    expect(gateViolations(plan, found!.input, 'saved').some(v => v.code === 'INV-PLAN-REPEATS-REPEAT')).toBe(false)
     s.derived_set!.blocks!.find(b => b.label === 'reps')!.repeat = 1
-    const hit = validatePlan(plan, found!.input).filter(v => v.code === 'INV-PLAN-REPEATS-REPEAT')
+    const hit = gateViolations(plan, found!.input, 'saved').filter(v => v.code === 'INV-PLAN-REPEATS-REPEAT')
     expect(hit.map(v => [v.week, v.day])).toEqual([[found!.week, found!.day]])
   })
 })
@@ -203,11 +204,11 @@ describe('marathon and 10K race-specific rows, as delivered', () => {
   it('🔴 INV-PLAN-RACE-SPECIFIC-RACE-SHARE fires on a floor-sized session past 60% of the race, and not on a band-sized one', () => {
     const input = tenK.find(i => sessions('tenk_race_simulation', [i]).length > 0)!
     const plan = structuredClone(generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan)
-    expect(validatePlan(plan, input).some(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE')).toBe(false)
+    expect(gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE')).toBe(false)
     const s = plan.weeks.flatMap(w => Object.values(w.sessions) as (Session | undefined)[]).find(x => x?.catalogue_id === 'tenk_race_simulation')!
     const rep = s.derived_set!.blocks!.find(b => b.label === 'reps')!
     rep.repeat = 4   // band-sized 4 x 2 km: the dose band's, not the floor's; out of scope by ruling
-    expect(validatePlan(plan, input).some(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE')).toBe(false)
+    expect(gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE')).toBe(false)
     // At the floor, with a rep long enough that two of them pass 60% of the race: the case the cap exists for.
     const row = V1_SESSION_CATALOGUE.find(r => r.id === 'tenk_race_simulation')!
     const step = (row.main_set_structure as { blocks: { steps: { role: string; length: { m: number } }[] }[] }).blocks[0].steps[0]
@@ -215,7 +216,7 @@ describe('marathon and 10K race-specific rows, as delivered', () => {
     try {
       step.length.m = 3500
       rep.repeat = 2   // 7 km of a 10 km race
-      expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE').length).toBe(1)
+      expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE').length).toBe(1)
     } finally { step.length.m = m }
   })
 })

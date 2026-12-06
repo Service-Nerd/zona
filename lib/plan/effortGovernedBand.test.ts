@@ -19,12 +19,13 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isEffortGovernedRow } from './hrBand'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const EFFORT_ROWS = V1_SESSION_CATALOGUE.filter(isEffortGovernedRow)
 
@@ -89,7 +90,7 @@ describe('§40b Am.4 — the generated session', () => {
     for (const [km, target] of [[50, '5:30:00'], [100, '13:00:00']] as const) {
       const input = ultraInput(km, target)
       const plan = generateRulePlan(input, 'paid', COHORT_PLAN_START)
-      const errs = validatePlan(plan, input).filter(v => v.severity === 'error')
+      const errs = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
       expect(errs.map(e => `${e.code} w${e.week}`), `${km}K`).toEqual([])
     }
   })

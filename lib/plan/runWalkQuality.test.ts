@@ -8,9 +8,10 @@ import { cohortGrid, COHORT_PLAN_START, isDesignedRefusal } from './cohortGrid'
 import { isQualitySession, isTimeTrial } from './sessionRole'
 import { composeSession } from './sessionComposer'
 import { applyRunWalk, runWalkTimeTrialNote } from './runWalkPlan'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const STRIDE = 7 // coprime with the grid size, asserted below
 function runWalkPlans(): { input: GeneratorInput; plan: Plan }[] {
@@ -43,7 +44,7 @@ describe('§117 Am. 9: run-walk is not stamped on quality; the TT is one run-wal
   })
   it('the plans validate with no INV-PLAN-RUNWALK-PRESCRIBED error', () => {
     for (const { input, plan } of plans) {
-      expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-RUNWALK-PRESCRIBED')).toEqual([])
+      expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-RUNWALK-PRESCRIBED')).toEqual([])
     }
   })
 })

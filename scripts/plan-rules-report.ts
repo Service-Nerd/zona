@@ -14,12 +14,13 @@
 // Run: NODE_ENV=production npx tsx scripts/plan-rules-report.ts
 
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { GENERATION_CONFIG as G } from '../lib/plan/generationConfig'
 import { CHARITY_PERSONAS, charityInput, CHARITY_PLAN_START } from '../lib/plan/charityCohort'
 import { isVo2maxSession } from '../lib/plan/sessionRole'
 import { V1_SESSION_CATALOGUE } from '../lib/plan/sessionCatalogueData'
 import type { GeneratorInput, Plan, Session } from '../types/plan'
+import { judge } from './lib/judge'
 
 const RAMP_CAP = G.MAX_WEEKLY_VOLUME_INCREASE_PCT
 const INJURY_CAP = G.INJURY_WEEKLY_INCREASE_CAP_PCT
@@ -134,7 +135,7 @@ function report(label: string, input: GeneratorInput, tier: 'free' | 'trial' | '
 
   const ramp = checkRamp(plan, input)
   const findings = [...checkDeload(plan, input), ...checkQuality(plan), ...checkVariety(plan)]
-  const all = validatePlan(plan, input)
+  const all = judge(plan, input)
   const errors = all.filter(v => v.severity === 'error')
   const warns = all.filter(v => v.severity === 'warn')
   const q = qualityOf(plan)

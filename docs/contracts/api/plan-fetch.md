@@ -32,12 +32,13 @@ Called by every plan-mutation path: `DashboardClient.handlePlanSaved` (wizard), 
 **Validation (single owner, and it dispatches by plan kind):** before the upsert,
 `savePlanForUser` validates the plan through `validateSavedPlan`
 (`lib/plan/validateStoredPlan.ts`) — §116's `validateBaseBuildBlock` for a base-build plan,
-§75's `validateMaintenanceBlock` for a maintenance plan, and `validatePlan` for a race plan.
+§75's maintenance rules for a maintenance plan, and the race rules for a race plan — all through the gate
+(`gateViolations`) since the B3 cut-over; `validatePlan` was deleted in ADR-027 B8.
 It **throws only under `NODE_ENV=test`**; in production it records `plan_save_invalid` and
 persists anyway, because a runner whose reshape fails to save is worse off than one holding a
 plan with a violation in it.
 
-⚠️ **GATED ON `meta.generator_input`, which is a real limitation.** `validatePlan` needs the
+⚠️ **GATED ON `meta.generator_input`, which is a real limitation.** The gate needs the
 input the plan was built from; legacy plans predate the field and are skipped rather than
 guessed at. 🔴 **`generateBaseBuildPlan` did not stamp it until 2026-10-09**
 (`BASEBUILD-GENINPUT-01`), so base-build plans were saved with this gate silently skipped — and

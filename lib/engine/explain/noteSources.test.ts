@@ -96,7 +96,6 @@ const codeOf = (p: string) =>
 
 /** The three checkers that live in ONE known file each. `dedicated_suite` is derived below. */
 const CHECKER_FILES: Record<Exclude<NoteChecker, 'dedicated_suite'>, string> = {
-  invariant: 'lib/plan/invariants.ts',
   verifier: 'lib/engine/verifier/verifyPlan.ts',
   scorecard: 'lib/scorecard/predicates/noteTruth.ts',
 }

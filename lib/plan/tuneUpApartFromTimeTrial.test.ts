@@ -5,11 +5,12 @@
 // corpus reaches on its own once the producer is right.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { PREDICATES } from '@/lib/engine/verifier/verifyPlan'
 import { GENERATION_CONFIG } from './generationConfig'
 import { isTimeTrial } from './sessionRole'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const add = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 864e5).toISOString().slice(0, 10)
 const PS = add(new Date().toISOString().slice(0, 10), 7 - new Date().getUTCDay() + 1)
@@ -25,7 +26,7 @@ const INPUT = {
 const ttWeeks = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race'
   && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
 const tuneUp = (p: Plan) => p.weeks.filter(w => !!w.tune_up_callout).map(w => w.n)
-const validateFlags = (p: Plan) => validatePlan(p, INPUT).filter(v => v.code === 'INV-PLAN-TUNE-UP-CALLOUT')
+const validateFlags = (p: Plan) => gateViolations(p, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-TUNE-UP-CALLOUT')
 const verifierFlags = (p: Plan) => PREDICATES['INV-PLAN-TUNE-UP-CALLOUT']!(p, {} as never)
 const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
 

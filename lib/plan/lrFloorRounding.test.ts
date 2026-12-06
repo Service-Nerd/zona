@@ -18,9 +18,10 @@
 // telling the runner; 150 metres is not, and both read the same sentence.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-09-14'
 const STEP = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
@@ -107,7 +108,7 @@ describe('§24 Amendment 1 — a rounding step never decides the cohort', () => 
     const sabotaged: Plan = JSON.parse(JSON.stringify(plan))
     sabotaged.meta.volume_constraint_note =
       'Peak long run 31.5 km is below the 31.7 km floor (75% of race distance).'
-    const vs = validatePlan(sabotaged, input)
+    const vs = gateViolations(sabotaged, input, 'saved')
       .filter(v => v.code === 'INV-PLAN-LR-FLOOR-NOT-ROUNDING')
     expect(vs.length, 'a 0.2 km stated shortfall must fire').toBeGreaterThan(0)
   })
@@ -123,7 +124,7 @@ describe('§24 Amendment 1 — a rounding step never decides the cohort', () => 
     sabotaged.meta.volume_constraint_note =
       'Peak long run 24.0 km is below the 31.7 km floor (75% of race distance).'
     expect(
-      validatePlan(sabotaged, input).filter(v => v.code === 'INV-PLAN-LR-FLOOR-NOT-ROUNDING'),
+      gateViolations(sabotaged, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-FLOOR-NOT-ROUNDING'),
     ).toEqual([])
   })
 
@@ -134,7 +135,7 @@ describe('§24 Amendment 1 — a rounding step never decides the cohort', () => 
     // just forgave and errors on them — measured as 3 hard failures in the
     // cohort grid before this was fixed.
     for (const { input, plan } of grid()) {
-      const errs = validatePlan(plan, input).filter(v =>
+      const errs = gateViolations(plan, input, 'saved').filter(v =>
         v.severity === 'error' && v.code === 'INV-PLAN-PEAK-LR-RACE-RATIO')
       expect(errs, `${input.race_distance_km}km/${input.fitness_level} must not error`).toEqual([])
     }

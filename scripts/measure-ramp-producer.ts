@@ -23,9 +23,10 @@
 // two numbers rather than an argument.
 
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import type { Week } from '../types/plan'
+import { judge } from './lib/judge'
 
 const PLAN_START = '2026-04-27'
 const SEED = 20260911
@@ -127,7 +128,7 @@ for (let i = 0; i < N; i++) {
   if (meta.volume_profile === 'maintenance') maintenanceProfile++
   if (meta.volume_constrained) volumeConstrained++
 
-  const violations = validatePlan(plan, input as any)
+  const violations = judge(plan, input as any)
   const ramp = violations.filter(v => v.code === 'INV-PLAN-DELIVERED-RAMP')
   if (ramp.length) {
     plansWithBreach++

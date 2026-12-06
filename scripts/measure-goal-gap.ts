@@ -16,12 +16,13 @@
 // Read-only and deterministic. `--json` prints the table for a later baseline.
 
 import { runEngine } from '../lib/plan/engine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { V1_SESSION_CATALOGUE, requiredPaceAnchors } from '../lib/plan/sessionCatalogueData'
 import { benchmarkVdot } from '../lib/plan/benchmarkCheck'
 import { buildPaceFromVDOT } from '../lib/plan/paceBands'
 import { slowGoalGrid, slowGoalDates } from '../lib/plan/slowGoalGrid'
 import type { GeneratorInput } from '../types/plan'
+import { judge } from './lib/judge'
 
 const { planStart: PLAN_START, benchmarkDate: BENCHMARK_DATE } = slowGoalDates()
 // The runway from today to the start is 1–7 days by weekday, and foundation weeks depend on it: pin it at a week so
@@ -76,7 +77,7 @@ for (const c of GRID) {
   if (gap >= 0.15) farPastLineGoalSessions += goalSessions.length
 
   // 2. §9 floor (and, for the gate, every error-severity violation)
-  const all = validatePlan(plan, input as unknown as GeneratorInput)
+  const all = judge(plan, input as unknown as GeneratorInput)
   for (const x of all) if (x.severity === 'error') { errorViolations++; errorCodes.set(x.code, (errorCodes.get(x.code) ?? 0) + 1) }
   const fv = all.filter(x => x.code === 'INV-PLAN-MIN-SESSION-SIZE').length
   floorViolations += fv; if (fv) floorPlans++

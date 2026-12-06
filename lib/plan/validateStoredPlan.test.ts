@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { validateStoredPlan, validateSavedPlan, isBaseBuildPlan, isMaintenancePlan } from './validateStoredPlan'
-import { validateReshapedPlan, validatePlan, type Violation } from './invariants'
+import { validateStoredPlan, validateSavedPlan, isBaseBuildPlan } from './validateStoredPlan'
+import { type Violation } from './invariants'
+
+// ADR-027 B8 deleted `validateReshapedPlan`, the race-only validator these arms used as their counterfactual.
+// The kind dispatch now lives inside the verifier, so the counterfactual is the same plan stamped as a race plan.
+const asRaceKind = (p: Plan): Plan => {
+  const c = JSON.parse(JSON.stringify(p)) as Plan
+  ;(c.meta as unknown as Record<string, unknown>).plan_kind = 'race'
+  return c
+}
 import { generateGetRunningPlan } from './getRunningPlan'
 import { generateRulePlan } from './ruleEngine'
 import type { GeneratorInput, Plan } from '@/types/plan'
@@ -45,7 +53,7 @@ describe('AUDIT-PLAN-KIND-01 — the audit judges a base-build plan by §116', (
   it('a VALID base-build plan reports 0 errors, where the race validator reported dozens', () => {
     for (const cwk of [6, 8, 10, 12, 15]) {
       const plan = baseBuild({ current_weekly_km: cwk })
-      const phantom = errs(validateReshapedPlan(plan))
+      const phantom = errs(validateStoredPlan(asRaceKind(plan)))
       // The old behaviour, pinned — so this arm cannot pass by the phantoms
       // quietly going away for some unrelated reason.
       expect(phantom.length, `cwk=${cwk}: the race validator no longer fires; this arm is now vacuous`)
@@ -70,11 +78,10 @@ describe('AUDIT-PLAN-KIND-01 — the audit judges a base-build plan by §116', (
     const i = mk({ race_distance_km: 21.1, race_date: '2027-03-21', current_weekly_km: 40,
       longest_recent_run_km: 14, training_age: '2-5yr', days_available: 5 })
     const plan = generateRulePlan(i, 'paid', PINNED)
-    // Since the B3 cut-over both owners are the verifier gate, whose messages are its own: compared
-    // by finding (rule, severity, week) against the old race checks they replaced.
+    // Since the B3 cut-over both owners are the verifier gate. The comparison with the old race checks went
+    // with them (ADR-027 B8); what is left is that the stamped race plan is judged as a race plan.
     const key = (vs: Violation[]) => vs.map(v => `${v.code}|${v.severity}|${v.week}`).sort()
-    expect(key(validateStoredPlan(plan))).toEqual(key(validateReshapedPlan(plan)))
-    expect(key(validateSavedPlan(plan, i))).toEqual(key(validatePlan(plan, i)))
+    expect(key(validateStoredPlan(plan))).toEqual(key(validateStoredPlan(asRaceKind(plan))))
   })
 
   // ⚠️ THE TWO POLICIES ARE NOT INTERCHANGEABLE, and this arm is why they are two
@@ -129,18 +136,11 @@ describe('AUDIT-MAINTENANCE-KIND-01 — the maintenance kind is dispatched', () 
     return p
   }
 
-  it('the predicate narrows on the kind the route actually writes', () => {
-    expect(isMaintenancePlan(maint())).toBe(true)
-    expect(isMaintenancePlan(generateRulePlan(mk({ race_distance_km: 10, current_weekly_km: 25,
-      longest_recent_run_km: 8, training_age: '2-5yr' }), 'paid', PINNED))).toBe(false)
-    expect(isMaintenancePlan(null)).toBe(false)
-  })
-
   // 🔴 THE DEFECT. The race validator asks a maintenance plan about its taper,
   // its peak and its race week — a plan that has none of them by design.
   it('a maintenance plan is judged by §75, not by the race constitution', () => {
     const p = maint()
-    const byRace = errs(validateReshapedPlan(p))
+    const byRace = errs(validateStoredPlan(asRaceKind(p)))
     // Pin the old behaviour, so this arm cannot pass by the phantoms going away
     // for some unrelated reason.
     expect(byRace.length, 'the race validator no longer fires — this arm is vacuous')

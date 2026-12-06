@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { mainSetMinutes, SESSION_FORMAT } from './sessionFormat'
 import { classifyStimulus } from './sessionRole'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-10 / CD-14 — quality session sizing.
@@ -107,7 +108,7 @@ describe('SC-10 — the ordering is measured, and currently violated by design',
     // §34's position, and the one CD-21 took on §1's ceiling: an unratified
     // value must be checked but must not throw at a runner.
     const plan = generateRulePlan(TENK, 'paid', PLAN_START)
-    const vs = validatePlan(plan, TENK).filter(v => v.code === 'INV-PLAN-MAIN-SET-ORDERING')
+    const vs = gateViolations(plan, TENK, 'saved').filter(v => v.code === 'INV-PLAN-MAIN-SET-ORDERING')
     for (const v of vs) expect(v.severity).toBe('warn')
   })
 

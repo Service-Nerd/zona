@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { calcPlanLength, planWeekCap, getDistanceConfig } from './length'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { PLAN_SIGNATURES } from './planSignatures'
 import { raceDistanceKey } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CoachingPrinciples §97 Amendment (LONG-RUNWAY-EARNS-PLAN-01, Coaching Board
@@ -168,7 +169,7 @@ describe('the extended plans are valid plans', () => {
   it('INV-PLAN-SURPLUS-IN-PLAN does not fire on a plan that used its headroom', () => {
     const input = m1(raceIn(25))
     const plan = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
-    const fired = validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-SURPLUS-IN-PLAN')
+    const fired = gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-SURPLUS-IN-PLAN')
     expect(fired).toHaveLength(0)
   })
 })

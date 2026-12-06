@@ -1,19 +1,21 @@
-// ADR027-B3-VERIFIER — the post-race maintenance rules agree with validateMaintenanceBlock, finding for finding.
+// ADR027-B3-VERIFIER — the post-race maintenance rules, judged on a battery of real blocks and breakages.
+//
+// 🔻 ADR-027 B8 (2026-12-06) deleted the old `validateMaintenanceBlock`, and with it this file's comparison
+// against it. What stays is everything that never needed the old checker: each rule fires, each arm of a
+// multi-arm rule fires on its own, and no race rule judges a maintenance plan.
 //
 // A maintenance block is its own plan object (ADR-013), built by its own generator and judged by its own validator
-// against three facts it recorded (`validateStoredPlan.ts`'s maintenanceErrors). The race harness never builds one, so
+// against three facts it recorded. The race harness never builds one, so
 // this corpus is the generator run over a spread of runners, each wrapped as the stored plan the route writes.
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { Plan, Session } from '@/types/plan'
 import { generateMaintenanceBlock } from '@/lib/plan/maintenance'
-import { validateMaintenanceBlock } from '@/lib/plan/invariants'
-import { legacyValidateStoredPlan as validateStoredPlan } from '@/lib/plan/validateStoredPlan' // the OLD checker (comparator since the B3 cut-over)
 import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
 import { runEngine } from '@/lib/plan/engine'
 import { vi, afterAll } from 'vitest'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
-import { verifyPlan, MAINTENANCE_RULES } from './verifyPlan'
+import { verifyPlan, MAINTENANCE_RULES, isUnverified } from './verifyPlan'
 
 type W = Plan['weeks'][number]
 const RACE_WEEK = { n: 12, date: '2026-07-07', label: 'Race week', theme: 'Race day.', type: 'race', phase: 'taper', weekly_km: 30, long_run_hrs: null, sessions: {} } as unknown as W
@@ -93,12 +95,7 @@ beforeAll(() => {
 })
 afterAll(() => { vi.useRealTimers() })
 
-const key = (rule: string, week: number | null | undefined, day: string | null | undefined, sev: string) => `${rule}|${week ?? 0}|${day ?? '-'}|${sev}`
-function oldFindings(p: Plan) {
-  const m = p.meta
-  if (!(typeof m.source_base_weekly_km === 'number' && m.source_base_weekly_km > 0)) return []
-  return validateMaintenanceBlock(p.weeks, m.source_base_weekly_km, m.source_injured ?? false, m.source_run_days_per_week ?? null)
-}
+const judge = (p: Plan) => verifyPlan(p, { input: INPUT, profile: PROFILE }, 'saved')
 
 describe('ADR027-B3-VERIFIER — post-race maintenance plans', () => {
   it('the corpus holds maintenance blocks, and every breakage landed', () => {
@@ -107,34 +104,24 @@ describe('ADR027-B3-VERIFIER — post-race maintenance plans', () => {
   })
 
   for (const rule of MAINTENANCE_RULES) {
-    it(`🔴 ${rule}: same findings on every maintenance block and breakage, and it fires`, () => {
-      const diffs: string[] = []
-      let fired = 0
-      for (const c of cases) {
-        const old = oldFindings(c.plan).filter(v => v.code === rule).map(v => key(v.code, v.week, v.day, v.severity)).sort()
-        const neu = verifyPlan(c.plan, { input: INPUT, profile: PROFILE }, 'saved').filter(f => f.rule_id === rule).map(f => key(f.rule_id, f.week, f.day, f.severity)).sort()
-        fired += old.length
-        if (JSON.stringify(old) !== JSON.stringify(neu)) diffs.push(`${c.label}: old [${old}] new [${neu}]`)
-      }
-      expect(diffs.slice(0, 5), `${diffs.length} disagreements`).toEqual([])
+    it(`🔴 ${rule}: fires on the battery`, () => {
+      // A finding the rule could not evaluate is a crash, not a firing.
+      const fired = cases.reduce((t, c) => t + judge(c.plan).filter(f => f.rule_id === rule && !isUnverified(f)).length, 0)
       expect(fired, 'nothing here wakes this rule').toBeGreaterThan(0)
     })
   }
 
-  it('🔴 the WHOLE output agrees with what production runs on a stamped maintenance plan (no race rule leaks in)', () => {
+  it('🔴 no race rule judges a stamped maintenance plan, even one carrying a race plan\'s meta', () => {
     const stamped = cases.filter(c => typeof c.plan.meta.source_base_weekly_km === 'number' && c.plan.meta.source_base_weekly_km > 0)
     expect(stamped.some(c => c.label.startsWith('race-meta')), 'no maintenance plan carrying race meta').toBe(true)
-    const diffs = stamped.flatMap(c => {
-      const old = validateStoredPlan(c.plan).map(v => key(v.code, v.week, v.day, v.severity)).sort()
-      const neu = verifyPlan(c.plan, { input: INPUT, profile: PROFILE }, 'saved').map(f => key(f.rule_id, f.week, f.day, f.severity)).sort()
-      return JSON.stringify(old) === JSON.stringify(neu) ? [] : [`${c.label}: old [${old.slice(0, 4)}] new [${neu.slice(0, 4)}]`]
-    })
-    expect(diffs.slice(0, 5), `${diffs.length} disagreements`).toEqual([])
+    const allowed = new Set<string>(MAINTENANCE_RULES)
+    const leaks = stamped.flatMap(c => judge(c.plan).filter(f => !allowed.has(f.rule_id)).map(f => `${c.label}: ${f.rule_id}`))
+    expect(leaks.slice(0, 5), `${leaks.length} race-rule findings`).toEqual([])
   })
 
   it('🔴 every arm of a multi-check rule fires on its own', () => {
     for (const [rule, prefixes] of Object.entries(ARMS)) for (const pre of prefixes) {
-      const n = cases.reduce((t, c) => t + verifyPlan(c.plan, { input: INPUT, profile: PROFILE }, 'saved').filter(f => f.rule_id === rule && f.detail.startsWith(pre)).length, 0)
+      const n = cases.reduce((t, c) => t + judge(c.plan).filter(f => f.rule_id === rule && f.detail.startsWith(pre)).length, 0)
       expect(n, `${rule}: "${pre}" never fires`).toBeGreaterThan(0)
     }
   })

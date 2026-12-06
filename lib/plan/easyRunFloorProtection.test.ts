@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 const FROZEN_NOW = new Date('2026-09-03T12:00:00Z')
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(FROZEN_NOW) })
@@ -47,7 +48,7 @@ const LOW_VOLUME_SUB30: GeneratorInput = { ...LOW_VOLUME_MARATHON, max_weekday_m
 describe('CoachingPrinciples §82 — easy-run floor protection', () => {
   it('holds a cap-shrunk easy run at the floor instead of below it, and declares the trade', () => {
     const plan = generateRulePlan(LOW_VOLUME_SUB30, 'trial', PINNED_PLAN_START_0907)
-    const errors = validatePlan(plan, LOW_VOLUME_SUB30).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, LOW_VOLUME_SUB30, 'saved').filter(v => v.severity === 'error')
     expect(errors).toEqual([])
 
     const floorProtected = plan.weeks.flatMap(w => Object.values(w.sessions))
@@ -133,7 +134,7 @@ describe('§82 floor protection is an exemption the VALIDATOR shares (MWM-FLOOR-
 
   it('raises NO INV-PLAN-MAX-WEEKDAY-MINS for a floor-protected run over the cap', () => {
     const plan = generateRulePlan(SLOW_RUNNER, 'paid', PINNED_PLAN_START_0907)
-    const mwm = validatePlan(plan, SLOW_RUNNER)
+    const mwm = gateViolations(plan, SLOW_RUNNER, 'saved')
       .filter(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')
     expect(mwm).toEqual([])
   })
@@ -147,7 +148,7 @@ describe('§82 floor protection is an exemption the VALIDATOR shares (MWM-FLOOR-
     expect(target).toBeTruthy()
     target!.distance_km = GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.easy + 1
     target!.duration_mins = SLOW_RUNNER.max_weekday_mins! + 20
-    const mwm = validatePlan(plan, SLOW_RUNNER)
+    const mwm = gateViolations(plan, SLOW_RUNNER, 'saved')
       .filter(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')
     expect(mwm.length).toBeGreaterThan(0)
   })
@@ -159,7 +160,7 @@ describe('§82 floor protection is an exemption the VALIDATOR shares (MWM-FLOOR-
         && (s.distance_km ?? 9) < GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.easy)
     expect(target).toBeTruthy()
     target!.duration_mins = 25   // over the 20-minute day, under the 30 the rule holds it at
-    expect(validatePlan(plan, SLOW_RUNNER).some(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')).toBe(true)
+    expect(gateViolations(plan, SLOW_RUNNER, 'saved').some(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')).toBe(true)
   })
 
   it('§82 Am. 2 is not a blanket licence: a below-floor held run longer than 30 minutes still fires', () => {
@@ -169,7 +170,7 @@ describe('§82 floor protection is an exemption the VALIDATOR shares (MWM-FLOOR-
         && (s.distance_km ?? 9) < GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.easy)
     expect(target, 'the fixture must hold a run below the km floor').toBeTruthy()
     target!.duration_mins = GENERATION_CONFIG.EASY_FLOOR_HELD_MINS + 1
-    expect(validatePlan(plan, SLOW_RUNNER).some(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')).toBe(true)
+    expect(gateViolations(plan, SLOW_RUNNER, 'saved').some(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')).toBe(true)
   })
 
   it('stays narrow — an UNSTAMPED easy run over the cap still fires', () => {
@@ -178,7 +179,7 @@ describe('§82 floor protection is an exemption the VALIDATOR shares (MWM-FLOOR-
       .find((s): s is NonNullable<typeof s> => !!s?.floor_protected)
     expect(target).toBeTruthy()
     delete target!.floor_protected
-    const mwm = validatePlan(plan, SLOW_RUNNER)
+    const mwm = gateViolations(plan, SLOW_RUNNER, 'saved')
       .filter(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')
     expect(mwm.length).toBeGreaterThan(0)
   })
@@ -220,13 +221,13 @@ describe('§82 Amendment 2 — at a 30-minute limit the held easy run is the lim
     expect(checked).toBeGreaterThan(0)
   })
   it('the plan validates clean', () => {
-    expect(validatePlan(plan, SLOW_RUNNER_30).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plan, SLOW_RUNNER_30, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
   it('🔴 falsified: a held run cut below the limit fails INV-PLAN-MIN-SESSION-SIZE', () => {
     const broken = JSON.parse(JSON.stringify(plan))
     const target = broken.weeks.flatMap((w: any) => WEEKDAYS_.map(d => w.sessions[d]))
       .find((s: any) => s?.type === 'easy' && (s.distance_km ?? 9) < GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.easy)
     target.duration_mins = 25
-    expect(validatePlan(broken, SLOW_RUNNER_30).some(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')).toBe(true)
+    expect(gateViolations(broken, SLOW_RUNNER_30, 'saved').some(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')).toBe(true)
   })
 })

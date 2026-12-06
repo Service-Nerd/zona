@@ -12,13 +12,20 @@
  *   npx tsx scripts/board-evidence-getrunning-four.ts --prod     # + live plans (service role, SELECT only)
  */
 import { runEngine } from '@/lib/plan/engine'
-import { validatePlan } from '@/lib/plan/invariants'
+
 import { validateBaseBuildBlock, validateStagedRace, volumeCappedRampOf } from '@/lib/plan/baseBuildValidate'
 import { generateGetRunningPlan, getRunningWeeks } from '@/lib/plan/getRunningPlan'
 import { composeWalkRunStart, walkRunStartWeeks, walkRunSchedule } from '@/lib/plan/walkRunStart'
 import { stagedRaceOf } from '@/lib/plan/stagedRacePlan'
 import { GENERATION_CONFIG as G } from '@/lib/plan/generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { judge } from './lib/judge'
+
+/** The race constitution on a base-build plan, as the old `validatePlan` ran it. The gate routes a
+ *  `plan_kind: 'base_build'` plan to the base-build rules only, so `INV-PLAN-BASE-BUILD-RATIO` never fires there
+ *  and every §111 count below would read 0. Judged as a race plan instead (ADR-027 B8). */
+const raceRules = (plan: Plan, input: GeneratorInput) =>
+  judge({ ...plan, meta: { ...plan.meta, plan_kind: 'race' } } as Plan, input)
 
 const PLAN_START = '2026-11-23'
 const addWeeks = (iso: string, w: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + w * 7 * 864e5).toISOString().slice(0, 10)
@@ -71,21 +78,21 @@ for (const [name, set] of [['staged', staged], ['accepted', accepted]] as const)
   const rawAt: Record<string, number> = {}
   for (const r of set) {
     const bb = validateBaseBuildBlock(r.plan.weeks, bbStart(r.plan), { volumeCappedInjury: volumeCappedRampOf(r.plan) }).some(v => v.code === 'INV-PLAN-GET-RUNNING-BUILD-RATIO')
-    const vp = validatePlan(r.plan, r.input).some(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO')
+    const vp = raceRules(r.plan, r.input).some(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO')
     if (r.plan.weeks.some(w => w.phase === 'walk_run_start')) wr++
     if (bb) blk++
     if (vp) { raw++; const k = `cw${r.input.current_weekly_km}/${r.input.race_distance_km}`; rawAt[k] = (rawAt[k] ?? 0) + 1 }
     if (bb && vp) both++
   }
-  console.log(`  ${name}: n=${set.length} walk-run-start=${wr}  BLOCK-start ratio fires=${blk}  RAW validatePlan §111 fires=${raw}  both=${both}`)
+  console.log(`  ${name}: n=${set.length} walk-run-start=${wr}  BLOCK-start ratio fires=${blk}  RAW race-rules §111 fires=${raw}  both=${both}`)
   console.log(`     raw firings by cw/distance: ${JSON.stringify(rawAt)}`)
 }
 // The item's own case, cw 2 (NOT wizard-reachable: ruler step 5), reproduced:
 {
   const input = mk({ current_weekly_km: 2, longest_recent_run_km: 1, race_date: '2027-04-25' })
   const { plan, endsAtKm } = generateGetRunningPlan(input, '2026-10-05', 29)
-  const raw = validatePlan(plan, input).find(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO')
-  console.log(`  item case cw2/lr1 runway29: block start ${bbStart(plan)}, ends ${endsAtKm} → block ratio ${(endsAtKm / bbStart(plan)).toFixed(2)}x; raw verdict: ${raw ? raw.actual : 'none'}`)
+  const raw = raceRules(plan, input).find(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO')
+  console.log(`  item case cw2/lr1 runway29: block start ${bbStart(plan)}, ends ${endsAtKm} → block ratio ${(endsAtKm / bbStart(plan)).toFixed(2)}x; raw verdict: ${raw ? raw.message : 'none'}`)
 }
 
 // ── 2. GETRUNNING-WALKRUN-LRHALF-01 ────────────────────────────────────────────────────────
@@ -174,7 +181,7 @@ async function prod() {
     const ramp = p.plan_json.weeks.filter(w => w.phase === 'base_build')
     const start = bbStart(p.plan_json), end = ramp.length ? ramp[ramp.length - 1].weekly_km ?? 0 : 0
     const wr = p.plan_json.weeks.filter(w => w.phase === 'walk_run_start').length
-    const raw = gi ? validatePlan(p.plan_json, gi).filter(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO').map(v => v.actual) : ['no input']
+    const raw = gi ? raceRules(p.plan_json, gi).filter(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO').map(v => v.message) : ['no input']
     console.log(`  ${s ? 'staged' : '§118  '} cw${gi?.current_weekly_km} lr${gi?.longest_recent_run_km} ramp ${ramp.length}w ${start}→${end} (${start ? (end / start).toFixed(2) : '-'}x) walk-run weeks ${wr}  raw-§111 ${JSON.stringify(raw)}  blk ${JSON.stringify(codes(validateBaseBuildBlock(p.plan_json.weeks, start, { volumeCappedInjury: volumeCappedRampOf(p.plan_json) })).filter(c => c.includes('RATIO')))}`)
   }
 }

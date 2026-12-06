@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §90 Amendment 1 — when the injury trim removes easy runs, quality yields.
@@ -48,7 +49,7 @@ describe('§90 Am.1 — the premise still holds (guards the guard)', () => {
     expect(share(p)).toBeLessThanOrEqual(CEILING)
     expect(share(p), 'the healthy plan drifted far from the ceiling — the fixture is stale')
       .toBeGreaterThan(CEILING - 3)
-    expect(validatePlan(p, runner([])).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(p, runner([]), 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('the injury trim really does remove RUNS, not just kilometres', () => {
@@ -66,7 +67,7 @@ describe('§90 Am.1 — the yield engages', () => {
     it(`brings a ${injury[0]} plan back under §1's ceiling`, () => {
       const p = gen(injury)
       expect(share(p)).toBeLessThanOrEqual(CEILING)
-      expect(validatePlan(p, runner(injury)).filter(v => v.severity === 'error')).toEqual([])
+      expect(gateViolations(p, runner(injury), 'saved').filter(v => v.severity === 'error')).toEqual([])
     })
 
     it(`records WHY, so §102 exempts it rather than the absence being silent (${injury[0]})`, () => {
@@ -110,7 +111,7 @@ describe('§90 Am.1 — the three traps the build fell into', () => {
     // same DISTANCE makes a longer session and overran max_weekday_mins.
     const capped = { ...runner(['knee']), max_weekday_mins: 45 } as GeneratorInput
     const p = generateRulePlan(capped, 'paid', PLAN_START)
-    expect(validatePlan(p, capped).filter(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')).toEqual([])
+    expect(gateViolations(p, capped, 'saved').filter(v => v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')).toEqual([])
   })
 
   it('keeps the long run the longest, by §9\'s RATIO and not by a nose', () => {

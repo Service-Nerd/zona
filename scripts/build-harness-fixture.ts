@@ -23,9 +23,10 @@
 import { writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
-import { validatePlan } from '@/lib/plan/invariants'
+
 import type { GeneratorInput } from '@/types/plan'
 import type { Tier } from '@/lib/plan/ruleEngine'
+import { judge } from './lib/judge'
 
 /** The half marathon: the richest of the four real cases (most weeks, most session
  *  variety), so the harness exercises more of each screen than a 5K would. */
@@ -58,7 +59,7 @@ const plan = generateRulePlan(c.input, c.tier as Tier, c.plan_start)
 // ⚠️ Validate BEFORE writing. `validatePlan` throws on error-severity violations under
 // NODE_ENV=test/development and logs in production, so read the result rather than
 // relying on it to throw here.
-const violations = validatePlan(plan, c.input)
+const violations = judge(plan, c.input)
 const errors = violations.filter(v => v.severity === 'error')
 if (errors.length) {
   console.error('build-harness-fixture: the generated plan violates its own constitution:')

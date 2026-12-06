@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { sessionSplit } from './sessionFormat'
 import { GENERATION_CONFIG } from './generationConfig'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { isV2Structure, StructureV2Schema } from './sessionStructureV2'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §8 Amendment (Coaching Board 2026-09-04) — a quality session's distance is
@@ -150,7 +151,7 @@ describe('§8 — a quality session states the distance it actually covers', () 
         expect(s.distance_km!, `${s.label} under the quality floor`)
           .toBeGreaterThanOrEqual(GENERATION_CONFIG.MIN_SESSION_DISTANCE_KM.quality)
       }
-      expect(validatePlan(plan, input).filter(v => v.severity === 'error')).toEqual([])
+      expect(gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
     }
   })
 

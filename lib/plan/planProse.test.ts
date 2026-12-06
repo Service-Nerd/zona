@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderPlanProse, planProseContext, renderGuidance, guidanceContextFromSession } from './renderGuidance'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import { PINNED_PLAN_START_1012 as PINNED } from './__fixtures__/pinnedPlanStart'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // COACH-INTRO-TOKEN-01 (2026-10-09) — no unresolved `{{token}}` reaches a runner.
 //
@@ -114,7 +115,7 @@ describe('renderPlanProse — plan-level prose never emits a brace', () => {
 
 describe('INV-PLAN-NO-PLACEHOLDER-COPY — the vocabulary and the population', () => {
   const plan = () => generateRulePlan(mk(), 'paid', PINNED)
-  const codes = (p: Plan) => validatePlan(p, mk()).filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
+  const codes = (p: Plan) => gateViolations(p, mk(), 'saved').filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
 
   it('a clean generated plan reports none — so the arms below are not noise', () => {
     expect(codes(plan()).map(v => v.message)).toEqual([])
@@ -127,8 +128,8 @@ describe('INV-PLAN-NO-PLACEHOLDER-COPY — the vocabulary and the population', (
     ;(p.meta as unknown as Record<string, unknown>).coach_intro = 'Easy under {{zone2_ceiling}} bpm.'
     const v = codes(p)
     expect(v.length).toBe(1)
-    expect(v[0].message).toContain('meta.coach_intro')
-    expect(v[0].message).toContain('{{zone2_ceiling}}')
+    // The gate's finding names the field and the kind (`token in …`); it does not echo the token.
+    expect(v[0].message).toBe('token in meta.coach_intro')
   })
 
   it('catches one in meta.plan_intro and meta.notes too', () => {
@@ -165,7 +166,8 @@ describe('INV-PLAN-NO-PLACEHOLDER-COPY — the vocabulary and the population', (
     const wk = p.weeks.find(w => w.n > 0)!
     const day = Object.keys(wk.sessions)[0] as keyof typeof wk.sessions
     wk.sessions[day]!.coach_notes = ['Race day: Target Race.']
-    expect(codes(p).map(v => v.message).join(' ')).toContain('Target Race')
+    // `placeholder in` is the string-vocabulary arm; a `{{…}}` token here is exempt (above).
+    expect(codes(p).map(v => v.message)).toEqual([`placeholder in w${wk.n}.${String(day)}.coach_note`])
   })
 
   it('stays a WARN — the audit filters on error, so this reports without alerting', () => {
@@ -228,7 +230,7 @@ describe('INV-PLAN-NO-PLACEHOLDER-COPY — `meta.race_name`, the field it was wr
   // population did not include the field. The invariant's own comment names
   // that incident ("Race day: Target Race." shipped to the first organic user).
   // Same class as COACH-INTRO-TOKEN-01, one field over, found the same day.
-  const codes = (p: Plan) => validatePlan(p, mk()).filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
+  const codes = (p: Plan) => gateViolations(p, mk(), 'saved').filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
   const basePlan = () => generateRulePlan(mk(), 'paid', PINNED) as Plan
 
   it('🔴 a placeholder race name is caught', () => {

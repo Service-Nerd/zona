@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validateReshapedPlan } from './invariants'
+import { validateStoredPlan } from './validateStoredPlan'
 import { GENERATION_CONFIG as C } from './generationConfig'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Plan } from '@/types/plan'
@@ -118,7 +118,7 @@ describe('LR-TAPER-BUMP-01 — V4 is phase-scoped', () => {
   })
 
   function errorsOf(p: Plan) {
-    return validateReshapedPlan(p).filter(v => v.code === CODE).map(v => v.message)
+    return validateStoredPlan(p).filter(v => v.code === CODE).map(v => v.message)
   }
 
   it('§6 Am.1 holds across the cohort that reaches it', () => {

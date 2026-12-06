@@ -6,13 +6,14 @@ import { describe, it, expect } from 'vitest'
 import { goalPaceReach, goalGapSentence, goalGapClause, benchmarkFreshness, hasGoalGapSentence } from './goalPaceReach'
 import { runEngine } from './engine'
 import { applyRecalibration } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { mergePlan, quotesGoalPace, type WeekCopyRejection } from '@/lib/ai/enrich'
 import { GENERATION_CONFIG } from './generationConfig'
 import { V1_SESSION_CATALOGUE, requiredPaceAnchors } from './sessionCatalogueData'
 import { slowGoalDates, slowGoalGrid } from './slowGoalGrid'
 import { parsePaceMidpoint } from './paceParse'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const { planStart, benchmarkDate } = slowGoalDates()
 // The runway is 1–7 days by weekday; pin it (see weekdayOverrunNote.test.ts).
@@ -179,7 +180,7 @@ describe('past the line the plan trains the fitness the runner has', () => {
     expect(withGoalWork.length).toBeGreaterThan(inside.length / 2)
   })
   it('the check is clean on every plan the engine built', () => {
-    const v = sample.flatMap(({ input, plan }) => validatePlan(plan, input).filter(x => x.code === 'INV-PLAN-GOAL-PACE-REACHABLE'))
+    const v = sample.flatMap(({ input, plan }) => gateViolations(plan, input, 'saved').filter(x => x.code === 'INV-PLAN-GOAL-PACE-REACHABLE'))
     expect(v).toEqual([])
   })
 })
@@ -212,8 +213,8 @@ describe('GOAL-PACE-LR-CURRENT-01 — past the line §25\'s finish is run at CUR
     const c = pastLong.find(({ plan }) => lrsOf(plan).length > 0)!
     const p: Plan = JSON.parse(JSON.stringify(c.plan))
     const lr = lrsOf(p)[0]!; lr.lr_segment_pace = p.meta.goal_pace_per_km   // priced at the goal again
-    const codes = validatePlan(p, c.input).filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.expected)
-    expect(codes).toContain('the finish at current race pace')
+    const msgs = gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.message)
+    expect(msgs.some(m => m.startsWith('long-run finish off race pace')), msgs.join(' | ')).toBe(true)
   })
 })
 
@@ -241,7 +242,8 @@ describe('RACE-DAY-PACE-WITHHELD-01 — race day opens at the pace the training 
     const c = pastRace[0]!
     const p: Plan = JSON.parse(JSON.stringify(c.plan)); const r = raceOf(p)
     r.coach_notes = ['Start slower than feels right. First 1.2 km at goal pace: 4:30 /km.', r.coach_notes?.[1]]
-    expect(validatePlan(p, c.input).filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.expected)).toContain('race day opens at current race fitness')
+    const msgs = gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.message)
+    expect(msgs.some(m => m.startsWith('race day opening:')), msgs.join(' | ')).toBe(true)
   })
   it('🔴 a confirmed time trial moves the opening pace and the sentence with it (McMillan, binding)', () => {
     const c = pastRace.find(x => x.input.race_distance_km === 10) ?? pastRace[0]!
@@ -261,7 +263,7 @@ describe('RACE-DAY-PACE-WITHHELD-01 — race day opens at the pace the training 
     const p: Plan = JSON.parse(JSON.stringify(c.plan)); const r = raceOf(p)
     delete p.meta.goal_pace_reach!.race_day; delete r.race_opening_pace
     r.coach_notes = ['Start slower than feels right. First 1.2 km at goal pace: 4:30 /km.', r.coach_notes?.[1]]
-    expect(validatePlan(p, c.input).filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.expected)).not.toContain('race day opens at current race fitness')
+    expect(gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.expected)).not.toContain('race day opens at current race fitness')
   })
   it('🔴 a time trial that puts fitness past the goal never makes the opening faster than the goal', () => {
     const c = pastRace.find(x => x.gap >= 0.15)!
@@ -271,7 +273,7 @@ describe('RACE-DAY-PACE-WITHHELD-01 — race day opens at the pace the training 
     const after = applyRecalibration(c.plan, { ...b, time: t, benchmark_date: today }, 1)
     expect(raceOf(after).race_opening_pace).toBe(raceOf(c.plan).race_opening_pace)
     expect(raceOf(after).coach_notes).toEqual(raceOf(c.plan).coach_notes)
-    expect(validatePlan(after, c.input).filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE')).toEqual([])
+    expect(gateViolations(after, c.input, 'saved').filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE')).toEqual([])
   })
   it('🔴 AI copy on the race session sits beside the opening, never replaces it', () => {
     const c = pastRace[0]!
@@ -303,32 +305,34 @@ describe('a runner with NO benchmark is unchanged', () => {
 describe('INV-PLAN-GOAL-PACE-REACHABLE fires in every direction', () => {
   const pastCase = sample.find(x => x.gap >= 0.15 && x.input.race_distance_km === 10 && sessions(x.plan).some(s => s.type === 'quality'))!
   const insideCase = sample.find(x => x.gap === 0 && x.input.race_distance_km === 10 && sessions(x.plan).some(s => s.type === 'quality'))!
-  const hits = (p: Plan, input: GeneratorInput) => validatePlan(p, input).filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.expected)
+  // ADR-027 B8: the gate's finding states its cause in `message` (the verifier's detail); `expected` is empty.
+  const hits = (p: Plan, input: GeneratorInput) => gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-GOAL-PACE-REACHABLE').map(v => v.message)
+  const has = (msgs: string[], cause: string) => msgs.some(m => m.startsWith(cause))
   const copy = (p: Plan): Plan => JSON.parse(JSON.stringify(p))
   it('🔴 past the line with no stamp', () => {
     const p = copy(pastCase.plan); delete p.meta.goal_pace_withheld
-    expect(hits(p, pastCase.input)).toContain(`withheld past ${GENERATION_CONFIG.GOAL_PACE_MAX_STRETCH_PCT}%`)
+    expect(has(hits(p, pastCase.input), 'not withheld past the line')).toBe(true)
   })
   it('🔴 a stamp inside the line', () => {
     const p = copy(insideCase.plan); p.meta.goal_pace_withheld = { gap_pct: 0 }
-    expect(hits(p, insideCase.input)).toContain(`no withholding inside ${GENERATION_CONFIG.GOAL_PACE_MAX_STRETCH_PCT}%`)
+    expect(has(hits(p, insideCase.input), 'withheld inside the line')).toBe(true)
   })
   it('🔴 goal-pace work on a withheld plan', () => {
     const p = copy(pastCase.plan)
     const q = sessions(p).find(s => s.type === 'quality')!; q.stimulus = 'race_pace'
-    expect(hits(p, pastCase.input)).toContain('no goal-pace work past the line')
+    expect(has(hits(p, pastCase.input), 'still rehearses goal pace')).toBe(true)
   })
   it('🔴 a withheld plan that does not name the gap', () => {
     const p = copy(pastCase.plan); p.meta.difficulty_note = 'Demanding.'
-    expect(hits(p, pastCase.input)).toContain('the gap named')
+    expect(has(hits(p, pastCase.input), 'the gap not named')).toBe(true)
   })
   it('🔴 a withholding with no decision record', () => {
     const p = copy(pastCase.plan); delete p.meta.goal_pace_reach
-    expect(hits(p, pastCase.input)).toContain('a withholding carries its decision record')
+    expect(has(hits(p, pastCase.input), 'withheld with no decision record')).toBe(true)
   })
   it('🔴 a decision recorded for a runner with no benchmark', () => {
     const { benchmark, ...noBench } = pastCase.input as GeneratorInput & { benchmark?: unknown }
-    expect(hits(copy(pastCase.plan), noBench as GeneratorInput)).toContain('no decision without a benchmark')
+    expect(has(hits(copy(pastCase.plan), noBench as GeneratorInput), 'a decision with no benchmark')).toBe(true)
   })
   it('🔴 a patched plan keeps its history: goal-pace work before `from_week` is not a violation, at or after it is', () => {
     const p = copy(pastCase.plan)
@@ -336,18 +340,18 @@ describe('INV-PLAN-GOAL-PACE-REACHABLE fires in every direction', () => {
     const early = qw[0]!, late = qw[qw.length - 1]!
     Object.values(early.sessions).find(s => s?.type === 'quality')!.stimulus = 'race_pace'
     p.meta.goal_pace_reach = { ...p.meta.goal_pace_reach!, from_week: early.n + 1 }
-    expect(hits(p, pastCase.input)).not.toContain('no goal-pace work past the line')
+    expect(has(hits(p, pastCase.input), 'still rehearses goal pace')).toBe(false)
     Object.values(late.sessions).find(s => s?.type === 'quality')!.stimulus = 'race_pace'
-    expect(hits(p, pastCase.input)).toContain('no goal-pace work past the line')
+    expect(has(hits(p, pastCase.input), 'still rehearses goal pace')).toBe(true)
   })
   it('🔴 a week the runner KEPT (kept_weeks) keeps its goal-pace work; the same week not kept is caught', () => {
     const p = copy(pastCase.plan)
     const qw = p.weeks.filter(w => Object.values(w.sessions).some(s => s?.type === 'quality'))
     const mid = qw[Math.floor(qw.length / 2)]!
     Object.values(mid.sessions).find(s => s?.type === 'quality')!.stimulus = 'race_pace'
-    expect(hits(p, pastCase.input)).toContain('no goal-pace work past the line')
+    expect(has(hits(p, pastCase.input), 'still rehearses goal pace')).toBe(true)
     p.meta.goal_pace_reach = { ...p.meta.goal_pace_reach!, kept_weeks: [mid.n] }
-    expect(hits(p, pastCase.input)).not.toContain('no goal-pace work past the line')
+    expect(has(hits(p, pastCase.input), 'still rehearses goal pace')).toBe(false)
   })
   it('a plan built BEFORE the rule (no record, no stamp, past the line) is not called a defect', () => {
     const p = copy(pastCase.plan); delete p.meta.goal_pace_reach; delete p.meta.goal_pace_withheld

@@ -14,9 +14,10 @@
 // Run: NODE_ENV=production npx tsx scripts/review-charity-marathon-round.ts
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { scan } from './coaching-deviation-scan'
 import type { GeneratorInput, Plan } from '../types/plan'
+import { judge } from './lib/judge'
 
 // PINNED Monday, never the wall clock (SWEEP-VACUOUS-01).
 const TODAY = '2026-09-21'
@@ -199,7 +200,7 @@ function render(c: ReviewCase, input: GeneratorInput, plan: Plan): void {
       `${named.length ? named.join(' | ') : 'all easy'}`)
   }
 
-  const violations = validatePlan(plan, input)
+  const violations = judge(plan, input)
   const errs = violations.filter(v => v.severity === 'error')
   const warns = violations.filter(v => v.severity === 'warn')
   console.log(`\n  validatePlan: ${errs.length} error, ${warns.length} warn`)

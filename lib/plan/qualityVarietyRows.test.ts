@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CAT-ULTRA-THIN-01 — §53 quality variety counts catalogue ROWS, not labels
@@ -62,7 +63,7 @@ describe('CAT-ULTRA-THIN-01 — §53 counts rows and rotation exhausts the pool'
 
   it('the invariant (which now keys on the row) is clean', () => {
     const plan = generateRulePlan(ULTRA, 'paid', PLAN_START)
-    const v = validatePlan(plan, ULTRA).filter(x => x.code === 'INV-PLAN-QUALITY-VARIETY-FULL-PLAN')
+    const v = gateViolations(plan, ULTRA, 'saved').filter(x => x.code === 'INV-PLAN-QUALITY-VARIETY-FULL-PLAN')
     expect(v).toEqual([])
   })
 

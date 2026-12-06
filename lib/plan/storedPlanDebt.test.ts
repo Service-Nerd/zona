@@ -231,13 +231,17 @@ describe('STORED-PLAN-VALIDATOR-INPUT-01 — stored-plan scripts do not hand-bui
   // counts (the file-level predicate cannot tell); getrunning-four's `raw-§111` arm reads the RAW verdict on purpose,
   // beside the block validator, and is labelled raw in its output.
   const EXEMPT = new Map<string, string>([
-    ['board-evidence-foundation-floor-subkm-01.ts', 'validatePlan runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
+    ['board-evidence-foundation-floor-subkm-01.ts', 'the gate (validatePlan until ADR-027 B8) runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
     ['board-evidence-getrunning-four.ts', 'the --prod arm prints the RAW §111 verdict deliberately, labelled raw. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
-    ['board-evidence-plan-note-heavier-week-placement-01-followup.ts', 'validatePlan runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
-    ['board-evidence-plan-note-multiweek-ramp-01.ts', 'validatePlan runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
-    ['board-evidence-tune-up-callout-inert-01-followup.ts', 'validatePlan runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
+    ['board-evidence-plan-note-heavier-week-placement-01-followup.ts', 'the gate (validatePlan until ADR-027 B8) runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
+    ['board-evidence-plan-note-multiweek-ramp-01.ts', 'the gate (validatePlan until ADR-027 B8) runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
+    ['board-evidence-tune-up-callout-inert-01-followup.ts', 'the gate (validatePlan until ADR-027 B8) runs on generated plans only. Read-only board evidence (2026-11-20): its figures are recorded in a decision note, so rewriting it would make the note unreproducible. REMOVE WHEN the item build lands and the script is deleted.'],
   ])
 
+  // ADR-027 B8: `validatePlan` is gone; its replacement for a script is `judge` (`scripts/lib/judge.ts`, the
+  // gate with the old crash behaviour) or `gateViolations` itself, and calling either on a stored plan with a
+  // hand-built input is the same defect, so every spelling is a stray.
+  const JUDGES_RAW = /\b(validatePlan|gateViolations|judge)\(/
   const readsStoredPlans = readdirSync(DIR)
     .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))
     .map(f => ({ f, code: stripped(readFileSync(join(DIR, f), 'utf8')) }))
@@ -250,9 +254,9 @@ describe('STORED-PLAN-VALIDATOR-INPUT-01 — stored-plan scripts do not hand-bui
     }
   })
 
-  it('\u{1F534} no script reads the plans table and calls validatePlan directly', () => {
+  it('\u{1F534} no script reads the plans table and judges a plan directly (validatePlan, now gateViolations)', () => {
     const strays = readsStoredPlans
-      .filter(({ f, code }) => !EXEMPT.has(f) && /\bvalidatePlan\(/.test(code))
+      .filter(({ f, code }) => !EXEMPT.has(f) && JUDGES_RAW.test(code))
       .map(({ f }) => f)
     expect(
       strays,
@@ -307,17 +311,20 @@ describe('STORED-PLAN-VALIDATOR-INPUT-01 — stored-plan scripts do not hand-bui
     for (const name of Array.from(EXEMPT.keys())) {
       const hit = readsStoredPlans.find(x => x.f === name)
       expect(hit, `${name} is exempted but is not in the population`).toBeTruthy()
-      expect(/\bvalidatePlan\(/.test(hit!.code),
-        `${name} no longer calls validatePlan — remove it from EXEMPT`).toBe(true)
+      expect(JUDGES_RAW.test(hit!.code),
+        `${name} no longer judges a plan directly — remove it from EXEMPT`).toBe(true)
     }
   })
 
   it('the derivation owner holds the merge, and the invariant layer does not keep a copy', () => {
+    // ADR-027 B8 deleted validateReshapedPlan from invariants.ts; the stored-plan judge is now
+    // validateStoredPlan.ts, which must take its input from the owner.
+    const judge = stripped(readFileSync(join(process.cwd(), 'lib/plan/validateStoredPlan.ts'), 'utf8'))
     const inv = stripped(readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8'))
-    expect(inv).toMatch(/storedPlanInput\(plan\)/)
+    expect(judge).toMatch(/storedPlanInput\(plan\)/)
     // The legacy reconstruction must live in ONE place. Its most distinctive line is the
     // blocked-days default; two copies of it means the extraction was undone.
-    const copies = (inv.match(/days_cannot_train:\s*\[\]/g) ?? []).length
+    const copies = ((judge + inv).match(/days_cannot_train:\s*\[\]/g) ?? []).length
     expect(copies, 'the legacy input reconstruction belongs to lib/plan/storedPlanInput.ts only').toBe(0)
   })
 })

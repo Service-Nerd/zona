@@ -26,9 +26,10 @@ import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { runWalkPrescriptionApplies } from './runWalkPlan'
 import { resolveLevels } from './fitnessAssessment'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const DAY = 86_400_000
 const START = '2026-11-02'
@@ -136,7 +137,7 @@ describe('§117 Am.5 — run-walk prescribed on readiness to run', () => {
   it('the unready runner GETS the prescription, and the plan validates', () => {
     const p = planOf(UNREADY)
     expect(p.meta.run_walk_prescribed).toBe(true)
-    const errs = validatePlan(p as never, UNREADY).filter(v => v.severity === 'error')
+    const errs = gateViolations(p as never, UNREADY, 'saved').filter(v => v.severity === 'error')
     expect(errs.map(v => v.code)).toEqual([])
   })
 
@@ -172,7 +173,7 @@ describe('§117 Am.5 — run-walk prescribed on readiness to run', () => {
   it('the invariant fires when the stamp is missing', () => {
     const p = planOf(UNREADY)
     delete p.meta.run_walk_prescribed
-    const codes = validatePlan(p as never, UNREADY).map(v => v.code)
+    const codes = gateViolations(p as never, UNREADY, 'saved').map(v => v.code)
     expect(codes).toContain('INV-PLAN-RUNWALK-PRESCRIBED-WHEN-UNREADY')
   })
 })
@@ -251,7 +252,7 @@ describe('§117 Am.5 — PRODUCTION SHAPE: no fitness_level, level on the declar
     }
     expect(running).toBeGreaterThan(20)
     expect(withInterval).toBe(running)
-    expect(validatePlan(p as never, i).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(p as never, i, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('the invariant fires on a production-shaped plan whose stamp is missing', () => {
@@ -260,7 +261,7 @@ describe('§117 Am.5 — PRODUCTION SHAPE: no fitness_level, level on the declar
     const i = asWizardSends(UNREADY)
     const p = planOf(i)
     delete p.meta.run_walk_prescribed
-    expect(validatePlan(p as never, i).map(v => v.code))
+    expect(gateViolations(p as never, i, 'saved').map(v => v.code))
       .toContain('INV-PLAN-RUNWALK-PRESCRIBED-WHEN-UNREADY')
   })
 })

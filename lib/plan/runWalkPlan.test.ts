@@ -2,8 +2,9 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { runWalkApplies, runWalkPeakKm, runWalkStrategy, applyRunWalk, runWalkDistanceApplies } from './runWalkPlan'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const mk = (over: Partial<GeneratorInput> = {}): GeneratorInput => ({
   race_distance_km: 42.195, race_date: '2027-04-25', days_available: 4,
@@ -101,7 +102,7 @@ describe('§117 — amendment 3: PRESCRIBED, not permitted', () => {
     for (const w of plan.weeks) for (const s of Object.values(w.sessions)) {
       if (s) delete (s as { run_walk_strategy?: string }).run_walk_strategy
     }
-    expect(validatePlan(plan, mk({ current_weekly_km: 10 })).map(v => v.code))
+    expect(gateViolations(plan, mk({ current_weekly_km: 10 }), 'saved').map(v => v.code))
       .toContain('INV-PLAN-RUNWALK-PRESCRIBED')
   })
 })

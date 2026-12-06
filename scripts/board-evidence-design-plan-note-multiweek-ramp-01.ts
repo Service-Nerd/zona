@@ -8,8 +8,9 @@
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import { cohortGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { RAMP_RESIDUAL_CODES } from '../lib/plan/loadResidualNote'
+import { judge } from './lib/judge'
 
 const stride = Number(process.argv[2] ?? 23)
 const inj = process.argv[3] ? process.argv[3].split(',') : null
@@ -26,7 +27,7 @@ for (const input of grid) {
     plan = composePlanWithFoundation(raw, input, COHORT_PLAN_START, 'add').plan
   } catch { threw++; continue }
   plans++
-  const v = validatePlan(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && (x as any).ramp && x.week > 0)
+  const v = judge(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && (x as any).ramp && x.week > 0)
   if (!v.length) continue
   warned++
   const scope = new Map<number, string>()

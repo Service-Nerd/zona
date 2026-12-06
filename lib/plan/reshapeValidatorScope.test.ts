@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan, validateReshapedPlan } from './invariants'
+import { validateStoredPlan } from './validateStoredPlan'
 import type { Plan, Week, Session, GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // A LEGACY plan — generated before GEN-FIX-03, so it ends well before race day
 // (the F2 defect). Week 2 also carries pre-GEN-FIX-06 stale copy: a label that
@@ -46,26 +47,26 @@ const RESHAPE_INPUT: GeneratorInput = {
   days_cannot_train:     [],
 } as unknown as GeneratorInput
 
-describe('validateReshapedPlan scoping (legacy-plan reshape regression)', () => {
+describe('validateStoredPlan (was validateReshapedPlan) scoping (legacy-plan reshape regression)', () => {
   it('the fixture genuinely trips the race-date invariant at generation time', () => {
     // Guards the test itself: prove the plan WOULD flag COVERS-RACE-DATE under
     // the full generation-time validator, so the reshape suppression below is
     // real and not a fixture that never triggered it.
-    const codes = validatePlan(legacyPlan(), RESHAPE_INPUT).map(v => v.code)
+    const codes = gateViolations(legacyPlan(), RESHAPE_INPUT, 'saved').map(v => v.code)
     expect(codes).toContain('INV-PLAN-COVERS-RACE-DATE')
   })
 
   it('does NOT report race-date / race-day defects on a reshape', () => {
     // A within-week reshape cannot change whether the plan reaches race day —
     // enforcing it here made every legacy plan emit a spurious reshape_invalid.
-    const codes = validateReshapedPlan(legacyPlan()).map(v => v.code)
+    const codes = validateStoredPlan(legacyPlan()).map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-COVERS-RACE-DATE')
     expect(codes).not.toContain('INV-PLAN-RACE-ON-RACE-DAY')
   })
 
   it('ignores stale copy on a week the reshape did not touch', () => {
     // Reshaping week 3 must not surface week 2's pre-existing stale copy.
-    const errors = validateReshapedPlan(legacyPlan(), 3)
+    const errors = validateStoredPlan(legacyPlan(), 3)
       .filter(v => v.code === 'INV-PLAN-COPY-MATCHES-SESSIONS')
     expect(errors).toEqual([])
   })
@@ -73,7 +74,7 @@ describe('validateReshapedPlan scoping (legacy-plan reshape regression)', () => 
   it('still catches stale copy on the week the reshape DID touch', () => {
     // The backstop for refreshWeekCopyIfStale must remain live on the reshaped
     // week — that is the whole point of keeping this invariant on the path.
-    const errors = validateReshapedPlan(legacyPlan(), 2)
+    const errors = validateStoredPlan(legacyPlan(), 2)
       .filter(v => v.code === 'INV-PLAN-COPY-MATCHES-SESSIONS' && v.week === 2)
     expect(errors.length).toBeGreaterThan(0)
   })

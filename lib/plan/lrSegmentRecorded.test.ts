@@ -23,12 +23,13 @@
 //      INV-PLAN-5K10K-LR-PACE-CAP.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { zoneStringFromZoneKeys, zonesFromZoneString } from '@/lib/coaching/zoneRules'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 const base = (o: Partial<GeneratorInput> = {}): GeneratorInput => ({
   race_date: '2026-12-12', race_distance_km: 5, goal: 'time_target',
@@ -89,7 +90,7 @@ describe('§24b — segmented long runs are only prescribed when they can be pac
         ? { ...x, sessions: { ...x.sessions, [day]: stripped } }
         : x),
     }
-    const vs = validatePlan(sabotaged, input).filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED')
+    const vs = gateViolations(sabotaged, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED')
     expect(vs.length).toBeGreaterThan(0)
   })
 
@@ -98,7 +99,7 @@ describe('§24b — segmented long runs are only prescribed when they can be pac
       const input = base({ fitness_level: lvl } as any)
       const plan = generateRulePlan(input, 'paid', PINNED_PLAN_START)
       expect(
-        validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED'),
+        gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED'),
         `${lvl} must be clean`,
       ).toEqual([])
     }
@@ -156,7 +157,7 @@ describe('§25 — race-specific long runs record the segment they prescribe', (
     it(`${name}: clean under the broadened INV-PLAN-LR-SEGMENT-RECORDED`, () => {
       const plan = generateRulePlan(input, 'paid', PLAN_START)
       expect(
-        validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED'),
+        gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED'),
       ).toEqual([])
     })
 
@@ -176,7 +177,7 @@ describe('§25 — race-specific long runs record the segment they prescribe', (
           ? { ...x, sessions: { ...x.sessions, [day]: stripped } }
           : x),
       }
-      const vs = validatePlan(sabotaged, input)
+      const vs = gateViolations(sabotaged, input, 'saved')
         .filter(v => v.code === 'INV-PLAN-LR-SEGMENT-RECORDED')
       expect(vs.length, 'broadening is worthless if it cannot fire on this distance').toBeGreaterThan(0)
     })

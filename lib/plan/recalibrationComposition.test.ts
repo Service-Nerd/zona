@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan, applyRecalibration } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { inRecalibrationScope, writeScoped } from './recalibrationScope'
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import type { BenchmarkInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * RECAL-PACE-TWO-WRITER-01 Stage 3 — THE GATE WHOSE ABSENCE LET THIS LIVE.
@@ -86,8 +87,8 @@ describe('recalibration composition — the population', () => {
 const introducedBy = (cases: Case[]): Record<string, number> => {
   const out = new Map<string, number>()
   for (const c of cases) {
-    const was = new Set(validatePlan(c.before, c.input).map(v => `${v.code}|${v.week}|${v.message}`))
-    for (const v of validatePlan(c.after, c.input)) {
+    const was = new Set(gateViolations(c.before, c.input, 'saved').map(v => `${v.code}|${v.week}|${v.message}`))
+    for (const v of gateViolations(c.after, c.input, 'saved')) {
       const key = `${v.code}|${v.week}|${v.message}`
       if (!was.has(key)) out.set(v.code, (out.get(v.code) ?? 0) + 1)
     }

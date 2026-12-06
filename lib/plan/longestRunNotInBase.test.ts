@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * `INV-PLAN-LONGEST-RUN-NOT-IN-BASE` (§23 Amendment, Coaching Board 2026-10-10).
@@ -27,16 +28,18 @@ function planWith(lr: Record<string, number>): Plan {
   }))
   return { meta: { race_distance_km: 42.2, plan_start: PS }, weeks } as unknown as Plan
 }
-const fire = (p: Plan) => validatePlan(p, {} as GeneratorInput).filter(v => v.code === CODE)
+const fire = (p: Plan) => gateViolations(p, {} as GeneratorInput, 'saved').filter(v => v.code === CODE)
 
 describe('INV-PLAN-LONGEST-RUN-NOT-IN-BASE', () => {
   it('fires when base is STRICTLY above everything after it', () => {
     const v = fire(planWith({ base: 23, build: 18.5, peak: 20.5, taper: 20 }))
     expect(v).toHaveLength(1)
     expect(v[0].severity).toBe('warn')
-    // The live case, as measured: base 23.0 against a later max of 20.5.
-    expect(v[0].actual).toContain('23.0')
-    expect(v[0].actual).toContain('20.5')
+    // The live case, as measured: base 23.0 against a later max of 20.5. ADR-027 B8: the
+    // verifier's finding names the base week that holds it, but not the two distances
+    // (the old checker's `actual` carried them; its detail does not).
+    expect(v[0].week).toBe(1)
+    expect(v[0].message).toBe('longest long run is in base')
   })
 
   it('🔴 does NOT fire on a TIE — this is the whole correction', () => {
@@ -66,11 +69,12 @@ describe('INV-PLAN-LONGEST-RUN-NOT-IN-BASE', () => {
    * run yielding INTO peak (build/taper), which the tie arm above already permits.
    */
   it('is written against the mechanism, with no distance or goal exemption', () => {
-    const src = readFileSync('lib/plan/invariants.ts', 'utf8')
-    const i = src.indexOf("code: '" + CODE + "'")
+    // ADR-027 B8: the only checker is the verifier; bound the region to this rule's own predicate.
+    const src = readFileSync('lib/engine/verifier/verifyPlan.ts', 'utf8')
+    const i = src.indexOf("'" + CODE + "': plan =>")
     expect(i).toBeGreaterThan(-1)
-    // Bound the region to this invariant's own block, never grep the 8,000-line file.
-    const block = src.slice(src.lastIndexOf('{', src.lastIndexOf('INV-PLAN-LONGEST-RUN-NOT-IN-BASE (§23', i)), i)
+    const block = src.slice(i, src.indexOf('\n  },\n', i))
+    expect(block).toMatch(/isLongRun\(x\)/)
     expect(block).not.toMatch(/race_distance_km\s*[<>=]/)
     expect(block).not.toMatch(/goal\s*===/)
   })
@@ -88,6 +92,6 @@ describe('INV-PLAN-LONGEST-RUN-NOT-IN-BASE', () => {
     } as unknown as GeneratorInput
     const plan = generateRulePlan(input, 'paid', PS, undefined, PS)
     expect(plan.weeks.some(w => w.phase === 'base')).toBe(true)
-    expect(validatePlan(plan, input).filter(v => v.code === CODE)).toHaveLength(0)
+    expect(gateViolations(plan, input, 'saved').filter(v => v.code === CODE)).toHaveLength(0)
   })
 })

@@ -19,10 +19,11 @@
 // run since is worth nothing.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionKmSelfPaced } from './sessionDistance'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const CODE = 'INV-PLAN-LR-MAX-WEEKLY-PCT'
 
@@ -50,7 +51,7 @@ const beginner = (o: Partial<GeneratorInput> = {}): GeneratorInput => ({
   max_weekday_mins: 30, days_available: 3, days_cannot_train: ['tue', 'thu'], ...o,
 } as unknown as GeneratorInput)
 
-const codes = (p: Plan, i: GeneratorInput) => validatePlan(p, i).filter(v => v.code === CODE)
+const codes = (p: Plan, i: GeneratorInput) => gateViolations(p, i, 'saved').filter(v => v.code === CODE)
 
 describe('INV-PLAN-LR-MAX-WEEKLY-PCT reaches duration-anchored sessions', () => {
   const input = beginner()
@@ -98,7 +99,8 @@ describe('INV-PLAN-LR-MAX-WEEKLY-PCT reaches duration-anchored sessions', () => 
 
     const vs = codes(sabotaged, input)
     expect(vs.length).toBeGreaterThan(0)
-    expect(vs.some(v => v.message.includes('% of weekly volume'))).toBe(true)
+    // The finding names the distance-null session itself (week and day) and its share of the week.
+    expect(vs.some(v => v.week === w.n && v.day === day && /% of the week/.test(v.message))).toBe(true)
   })
 
   it('does NOT fire on a session it cannot convert — unknown is never read as zero', () => {

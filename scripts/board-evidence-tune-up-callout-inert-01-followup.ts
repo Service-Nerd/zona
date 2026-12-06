@@ -20,11 +20,12 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = g('SUPABASE_SERVICE_ROLE_KEY')
 import { createClient } from '@supabase/supabase-js'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { RAMP_RESIDUAL_CODES } from '../lib/plan/loadResidualNote'
 import { cohortGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
 import { isQualitySession } from '../lib/plan/sessionRole'
 import { getUserTier } from '../lib/trial'
+import { judge } from './lib/judge'
 
 const stride = Number(process.argv[2] ?? 131)
 const mode = process.argv[3] ?? 'both'
@@ -86,7 +87,7 @@ function engine() {
     if (!tw) continue
     tune++
     bump(distAll, String(input.race_distance_km))
-    const ramp = validatePlan(plan, input).filter(v => RAMP_RESIDUAL_CODES.includes(v.code) && (v as any).ramp && v.week > 0)
+    const ramp = judge(plan, input).filter(v => RAMP_RESIDUAL_CODES.includes(v.code) && (v as any).ramp && v.week > 0)
     const rampWeeks = new Set(ramp.map(v => v.week))
     const onTune = ramp.filter(v => v.week === tw.n)
     if (onTune.length) {

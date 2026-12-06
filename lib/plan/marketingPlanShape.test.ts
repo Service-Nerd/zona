@@ -19,8 +19,9 @@ import { generateMarketingPlan } from '@/lib/marketing/marketingPlan'
 import { MARKETING_PLANS, planAnchor } from '@/lib/marketing/plans'
 import { generateRulePlan } from './ruleEngine'
 import { checkPlanShape, easySharePctByTime, I10_MIN_EASY_SHARE_PCT } from './planShapeInvariants'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // 🔴 THROUGH THE ENGINE THE PRODUCT RUNS, NOT THE GENERATOR UNDER IT.
 // `generateRulePlan` THROWS for a staged page (`SITE-STAGED-PLAN-01`): the
@@ -106,8 +107,8 @@ describe('MKT-PLAN-SHAPE-01 — published plan shape', () => {
       const bad = plan([
         week(1, 'base', 'normal', [10, 10, 10], 13),
         week(2, 'base', 'deload', [7, 7, 7], 9),
-      ]) as unknown as Parameters<typeof validatePlan>[0]
-      const codes = validatePlan(bad, { race_distance_km: 10 } as never)
+      ]) as unknown as Parameters<typeof gateViolations>[0]
+      const codes = gateViolations(bad, { race_distance_km: 10 } as never, 'saved')
         .filter(v => v.code === 'INV-PLAN-MIN-LOADING-BLOCK')
       // EXACTLY ONE. The first cut of this invariant was written inside
       // `validatePlan`'s per-week loop, so it emitted the same plan-level
@@ -121,8 +122,8 @@ describe('MKT-PLAN-SHAPE-01 — published plan shape', () => {
         week(1, 'base', 'normal', [10, 10, 10], 13),
         week(2, 'base', 'normal', [10, 10, 10], 13),
         week(3, 'base', 'deload', [7, 7, 7], 9),
-      ]) as unknown as Parameters<typeof validatePlan>[0]
-      expect(validatePlan(good, { race_distance_km: 10 } as never)
+      ]) as unknown as Parameters<typeof gateViolations>[0]
+      expect(gateViolations(good, { race_distance_km: 10 } as never, 'saved')
         .filter(v => v.code === 'INV-PLAN-MIN-LOADING-BLOCK')).toEqual([])
     })
 

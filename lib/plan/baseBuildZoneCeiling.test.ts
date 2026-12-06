@@ -12,7 +12,6 @@
 // is why it was never threaded. The fix derives from the INPUT instead.
 import { describe, it, expect } from 'vitest'
 import { generateGetRunningPlan } from './getRunningPlan'
-import { validatePlan } from './invariants'
 // ADR027-B3-STRICT-01 / sitting E1 — these arms now go through the DISPATCHER, which is what
 // production runs. `INV-PLAN-ZONE-LABEL-HAS-PRESCRIPTION` used to live inside `validatePlan`
 // gated on `plan_kind === 'base_build'`, and `validateSavedPlan` never sends a base-build plan

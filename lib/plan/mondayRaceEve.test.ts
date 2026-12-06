@@ -3,10 +3,11 @@
 // 4 of 37 golden plans) and INV-PLAN-NO-RACE-EVE-SESSION never looked. Both are fixed; this holds them.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { isLongRun } from './sessionRole'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-11-23'
 const base = { goal: 'finish', current_weekly_km: 30, longest_recent_run_km: 12, days_available: 4, training_age: '2-5yr', age: 38, injury_history: [] }
@@ -57,14 +58,14 @@ describe('MONDAY-RACE-EVE-LONG-RUN-01 — race eve before a Monday race', () => 
   })
 
   it('the plans validate with no race-eve finding', () => {
-    for (const { plan, input } of plans) expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-NO-RACE-EVE-SESSION')).toEqual([])
+    for (const { plan, input } of plans) expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-NO-RACE-EVE-SESSION')).toEqual([])
   })
 
   it('🔴 the check now looks across the week boundary: a long run planted on race eve is caught', () => {
     const { plan, input } = plans[3]
     const p = structuredClone(plan), e = raceEve(p)!
     e.week.sessions.sun = { type: 'easy', role: 'long_run', label: 'Long run', duration_mins: 70, distance_km: 10 } as never
-    const found = validatePlan(p, input).filter(v => v.code === 'INV-PLAN-NO-RACE-EVE-SESSION')
+    const found = gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-NO-RACE-EVE-SESSION')
     expect(found.map(v => v.week)).toEqual([e.week.n])
   })
 })

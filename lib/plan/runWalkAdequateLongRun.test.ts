@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { auditPlanQuality } from './planQuality'
 import { verifyPlan } from '@/lib/engine/verifier/verifyPlan'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
@@ -8,6 +8,7 @@ import { runEngine } from './engine'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { isLongRun } from './sessionRole'
 import type { Plan, GeneratorInput, Session, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * B14 (Coaching Board `ADR027-B3-RAISED-LIST-01`, 2026-11-22) — §117 Am. 2's bound reads the peak
@@ -49,7 +50,7 @@ function planWithBigQuality(longRunKm: number, qualityKm: number): Plan {
     },
   } as unknown as Week)
   return {
-    meta: { finish_goal_run_walk: true, run_walk_prescribed: true, vdot: 35 },
+    meta: { plan_start: '2026-11-30', finish_goal_run_walk: true, run_walk_prescribed: true, vdot: 35 },
     weeks: [week(1), week(2), week(3)],
   } as unknown as Plan
 }
@@ -59,7 +60,7 @@ const input = {
   days_per_week: 3, plan_weeks: 3, injury_history: [],
 } as unknown as GeneratorInput
 
-const codes = (p: Plan) => validatePlan(p, input).map(v => v.code)
+const codes = (p: Plan) => gateViolations(p, input, 'saved').map(v => v.code)
 const verifierCodes = (p: Plan) => {
   const profile = buildRunnerProfile(factsFromInput(input), { asOf: '2026-11-27', timezone: null })
   // 🔴 THREE arguments, and the policy is the third. The first cut smuggled it in as a `rules` key
@@ -73,8 +74,8 @@ describe('B14 — §117 Am. 2 reads the peak LONG RUN', () => {
     // long run 12 km (below the 17 km floor), quality 20 km (above it). Reading every session takes
     // the max as 20 and the rule says nothing; reading the long run takes 12 and it fires.
     const plan = planWithBigQuality(12, 20)
-    expect(codes(plan), 'validatePlan').toContain('INV-PLAN-RUNWALK-ADEQUATE')
-    expect(verifierCodes(plan), 'the verifier agrees').toContain('INV-PLAN-RUNWALK-ADEQUATE')
+    expect(codes(plan), 'the gate').toContain('INV-PLAN-RUNWALK-ADEQUATE')
+    expect(verifierCodes(plan), 'the verifier, called directly').toContain('INV-PLAN-RUNWALK-ADEQUATE')
   })
 
   it('🔴 and the RUBRIC scores it, which is the site the item did not name', () => {

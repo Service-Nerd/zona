@@ -4,11 +4,12 @@ import {
   repriceLongRunSegments, repairPlan, REPAIRABLE_CODES, type RepairViolation,
 } from './planRepairs'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { buildPaceFromVDOT } from './paceBands'
 import { fitnessAnchorMap } from './fitnessAnchorMap'
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * DUNCAN-RESIDUAL-LOAD-01 — the four repairs for a plan damaged by
@@ -205,8 +206,8 @@ describe('repairPlan — the composed path', () => {
   it('introduces no NEW violation on a clean plan given no violations', () => {
     const input = tenK()
     const p = generateRulePlan(input, 'paid', PINNED_PLAN_START_0907)
-    const before = validatePlan(p, input).filter(v => v.severity === 'error').length
+    const before = gateViolations(p, input, 'saved').filter(v => v.severity === 'error').length
     repairPlan(p, [], guide(44))
-    expect(validatePlan(p, input).filter(v => v.severity === 'error').length).toBe(before)
+    expect(gateViolations(p, input, 'saved').filter(v => v.severity === 'error').length).toBe(before)
   })
 })

@@ -17,10 +17,11 @@
 // which is precisely what the ruling excluded.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE, ultraFuellingCadenceMins } from './sessionCatalogueData'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-09-14'
 const FUEL = /Fuel every/
@@ -92,7 +93,7 @@ describe('§24e — ultra peak long runs carry the fuelling cue', () => {
       const input = base({ race_distance_km: km } as Partial<GeneratorInput>)
       const plan = generateRulePlan(input, 'paid', PLAN_START)
       expect(
-        validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-ULTRA-NO-PACE-SEGMENTS'),
+        gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-ULTRA-NO-PACE-SEGMENTS'),
         'a fuelling note is not a pace segment',
       ).toEqual([])
       // and no coach note names a zone, which would contradict §84's derived label

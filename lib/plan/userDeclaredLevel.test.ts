@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { getDistanceConfig } from './length'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CoachingPrinciples §79 — user-selectable level binds ASYMMETRICALLY
@@ -98,7 +99,7 @@ describe('§79 — an UPWARD declaration must not buy tonnage', () => {
   it('an upward declaration passes INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE', () => {
     const input = { ...TEN_K_LOW_VOLUME, user_declared_level: 'experienced' as const }
     const plan = generateRulePlan(input, 'paid', PLAN_START)
-    const codes = validatePlan(plan, input).filter(v => v.severity === 'error').map(v => v.code)
+    const codes = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error').map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE')
   })
 
@@ -132,7 +133,7 @@ describe('§79 — an UPWARD declaration must not buy tonnage', () => {
         peak_km_target: band.experienced,
       },
     }
-    const codes = validatePlan(forged, input).map(v => v.code)
+    const codes = gateViolations(forged, input, 'saved').map(v => v.code)
     expect(codes).toContain('INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE')
   })
 
@@ -169,7 +170,7 @@ describe('§79 — an UPWARD declaration must not buy tonnage', () => {
       weeks: plan.weeks.map((w, i) => (i === plan.weeks.length - 2 ? { ...w, weekly_km: over } : w)),
     }
     expect(Math.max(...forged.weeks.map(w => w.weekly_km ?? 0))).toBeGreaterThan(band.beginner)  // the trap
-    const codes = validatePlan(forged, ultra).map(v => v.code)
+    const codes = gateViolations(forged, ultra, 'saved').map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE')
   })
 })
@@ -194,7 +195,7 @@ describe('§79 — a DOWNWARD declaration is heard, on both axes', () => {
   it('a downward declaration is exempt from the upward-tonnage invariant', () => {
     const input = { ...SOLID, user_declared_level: 'beginner' as const }
     const plan = generateRulePlan(input, 'paid', PLAN_START)
-    const codes = validatePlan(plan, input).filter(v => v.severity === 'error').map(v => v.code)
+    const codes = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error').map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-USER-LEVEL-NO-UPWARD-TONNAGE')
   })
 })

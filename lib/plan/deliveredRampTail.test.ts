@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { cohortGrid, targetedGridCore, targetedGridExtra, COHORT_PLAN_START } from './cohortGrid'
 import { hasVolumeCappedInjuryHistory } from './injuryScope'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { GENERATION_CONFIG } from './generationConfig'
-import type { GeneratorInput, Plan } from '@/types/plan'
+import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { isLongRun } from './sessionRole'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §94 Amendment 4 / `V1-DELIVERED-TAIL-01` — Coaching Board 2026-10-10.
@@ -191,6 +193,23 @@ function driverOf(plan: Plan, week: number): Driver {
   return 'unresolved'
 }
 
+/** The non-long-run (TRIMABLE) rise into week `n`, in whole percent, by the retired checker's own
+ *  expression: delivered km minus the long run's km, both via `sessionKmSelfPaced`. 0 when the previous
+ *  week had no trimable volume, as that checker returned. */
+function trimableRiseOf(plan: Plan, n: number): number {
+  const ws = plan.weeks as Plan['weeks']
+  const i = ws.findIndex(w => w.n === n)
+  if (i < 1) return NaN
+  const trimable = (w: Plan['weeks'][number]) => {
+    const ss = Object.values(w.sessions ?? {}).filter(Boolean) as Session[]
+    const delivered = ss.reduce((a, x) => a + (sessionKmSelfPaced(x) ?? 0), 0)
+    const long = ss.find(x => isLongRun(x))
+    return delivered - (long ? sessionKmSelfPaced(long) ?? 0 : 0)
+  }
+  const prev = trimable(ws[i - 1]), now = trimable(ws[i])
+  return Number((prev > 0 ? ((now - prev) / prev) * 100 : 0).toFixed(0))
+}
+
 const measured: {
   fires: Fire[]; plans: number; bySeg: Record<Segment, number>
   injuryPlansByScope: { leverScoped: number; notLeverScoped: number }
@@ -213,21 +232,17 @@ const measured: {
     if (seg === 'injury') injuryPlansByScope[leverScoped ? 'leverScoped' : 'notLeverScoped']++
     const mastersTendon = isMastersTendon(input)
     if (mastersTendon) mastersTendonPlans++
-    for (const v of validatePlan(plan, input)) {
+    for (const v of gateViolations(plan, input, 'saved')) {
       if (v.code !== 'INV-PLAN-DELIVERED-RAMP') continue
-      // ⚠️ PARSED FROM THE INVARIANT'S OWN `actual`, NEVER RE-DERIVED. Three
-      // different numbers were produced for one question at the sitting because
-      // each attempt re-derived the quantity with its own instrument.
-      const m = String(v.actual).match(/\+(-?\d+)% week, \+(-?\d+)% non-long-run/)
-      // ⚠️ COLLECTED, NOT THROWN. A shape change in the message must fail as a
-      // NAMED ARM, not as a module-level throw: the first version asserted here,
-      // and a broken parse made the whole FILE fail to collect. The build still
-      // exited 1 — verified — but vitest reported "no tests", and a gate that
-      // vanishes reads very differently from a gate that goes red. The
-      // difference matters the day somebody is skimming CI output.
-      if (!m) { unparsed.push(String(v.actual)); continue }
+      // ADR-027 B8: the firing is the gate's, and its structured `ramp` proves it is the ramp finding.
+      // The TRIMABLE figure was the retired checker's `actual` (`+N% non-long-run`); the verifier does
+      // not compute it, so `trimableRiseOf` computes it with the retired checker's own expression
+      // (delivered km minus the long run, `sessionKmSelfPaced`, rounded as its `toFixed(0)` was), and
+      // the percentile baselines below are unchanged, which is the evidence the two agree.
+      // ⚠️ COLLECTED, NOT THROWN: a firing with no `ramp` fails as a NAMED ARM, not a module-level throw.
+      if (!v.ramp) { unparsed.push(v.message); continue }
       const week = v.week ?? 0
-      fires.push({ segment: seg, week, trimable: Number(m[2]), leverScoped, mastersTendon, driver: driverOf(plan, week) })
+      fires.push({ segment: seg, week, trimable: trimableRiseOf(plan, week), leverScoped, mastersTendon, driver: driverOf(plan, week) })
     }
   }
   return { fires, plans, bySeg, injuryPlansByScope, mastersTendonPlans }
@@ -332,12 +347,10 @@ describe('§94 Am.4 — the delivered-ramp TAIL is measured, segmented, and may 
     }
   })
 
-  it("the invariant's message shape has not changed under us", () => {
+  it('every ramp firing carries its structured ramp', () => {
     expect(unparsed.slice(0, 3),
-      "INV-PLAN-DELIVERED-RAMP's `actual` no longer matches '+N% week, +N% non-long-run'. "
-      + 'This file PARSES the invariant rather than re-deriving the magnitude, deliberately — '
-      + 're-deriving produced three different numbers for one question at the sitting. Update '
-      + 'the pattern, do not switch to a second computation.').toEqual([])
+      "an INV-PLAN-DELIVERED-RAMP finding carried no structured `ramp`, so it cannot be read as the "
+      + 'ramp finding. The gate copies it from the verifier (`asViolation`).').toEqual([])
   })
 
   it('the detector sees magnitudes at all — vacuity', () => {

@@ -18,8 +18,9 @@
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { cohortGrid, targetedGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
 import { fullEnvelope } from '../lib/plan/useCaseEnvelope'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
+import { judge } from './lib/judge'
 
 const sa = process.argv.indexOf('--stride')
 const STRIDE = sa > -1 ? Number(process.argv[sa + 1]) : 29
@@ -35,12 +36,12 @@ function sweep(name: string, inputs: any[], planStart?: string) {
     catch (e) { if (isDesignedRefusal(e)) refused++; continue }
     if (!p?.weeks?.length) continue
     plans++
-    const v = validatePlan(p, input).filter(x => x.code === CODE && x.severity === 'error')
+    const v = judge(p, input).filter(x => x.code === CODE && x.severity === 'error')
     if (v.length) {
       bad++
       if (examples.length < 4) examples.push(
         `${input.race_distance_km}km ${input.current_weekly_km}km/wk ${input.fitness_level} ` +
-        `${input.days_available}d age${input.age} — ${v[0].actual}`)
+        `${input.days_available}d age${input.age} — ${v[0].message}`)
     }
   }
   if (plans === 0) { console.error(`REFUSING TO REPORT ${name}: 0 plans, ${refused} refused.`); process.exit(2) }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput } from '../../types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §98 (CB-ONSET-YIELD-01) — the §1 yield ladder.
@@ -59,7 +60,7 @@ describe('§98 — §89 onset yields to §1', () => {
     const { name, ...over } = cell
     it(`${name}: no longer breaches §1`, () => {
       const { plan, input } = build(over as any)
-      const breaches = validatePlan(plan, input)
+      const breaches = gateViolations(plan, input, 'saved')
         .filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
       expect(breaches).toEqual([])
     })

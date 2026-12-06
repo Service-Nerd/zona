@@ -10,6 +10,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { volumePairProblem, volumePairMessage } from './volumeConsistency'
 import { formatDistance } from '@/lib/format'
+import { PREDICATES, type VerifyContext } from '@/lib/engine/verifier/verifyPlan'
+import type { GeneratorInput, Plan } from '@/types/plan'
 
 describe('volumePairProblem — the one owner the screen and the server share', () => {
   it('flags the two shapes measured on live plans', () => {
@@ -78,11 +80,24 @@ describe('both consumers call the owner — not a copy of it', () => {
   const strip = (s: string) => s
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
     .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
-  const INV = strip(readFileSync('lib/plan/invariants.ts', 'utf8'))
   const WIZ = strip(readFileSync('app/dashboard/GeneratePlanScreen.tsx', 'utf8'))
 
-  it('the SERVER invariant calls it', () => {
-    expect(INV).toMatch(/volumePairProblem\(/)
+  // ADR-027 B8 deleted the old checker, which CALLED `volumePairProblem`. The verifier's
+  // INV-INPUT-LONGEST-LE-WEEKLY restates the predicate inline (it may not import lib/plan), so the
+  // claim "the server calls the owner" is no longer true. What it protected — the server and the wizard
+  // refusing exactly the same pairs — is held behaviourally instead, on a grid that includes the
+  // weekly = 0 skip and absent values.
+  it('the SERVER rule refuses exactly the pairs the owner refuses', () => {
+    const rule = PREDICATES['INV-INPUT-LONGEST-LE-WEEKLY']!
+    const vals: (number | null | undefined)[] = [undefined, null, 0, 5, 10, 10.01, 20, 42.2]
+    let compared = 0
+    for (const weekly of vals) for (const longest of vals) {
+      const input = { current_weekly_km: weekly, longest_recent_run_km: longest } as unknown as GeneratorInput
+      const fires = rule({} as Plan, { input } as VerifyContext).length > 0
+      expect(fires, `weekly=${weekly} longest=${longest}`).toBe(volumePairProblem(weekly, longest) !== null)
+      compared++
+    }
+    expect(compared).toBe(64)
   })
 
   it('the WIZARD gates its step on it — GATE-EVERY-EXIT-FROM-A-STEP', () => {
@@ -128,7 +143,8 @@ describe('both consumers call the owner — not a copy of it', () => {
   it('neither consumer re-implements the comparison', () => {
     // A second copy of `longest > weekly` is the DELOAD-OWNER-01 shape this extraction
     // removed, and it is exactly what the invariant held before.
-    expect(INV).not.toMatch(/statedLongest\s*>\s*statedWeekly/)
+    // ADR-027 B8 deleted the old checker this half read. The verifier DOES hold a copy
+    // (`longest > weekly`, by its import boundary); the equivalence arm above holds it to the owner.
     expect(WIZ).not.toMatch(/longestRun\s*>\s*weeklyKm/)
   })
 })

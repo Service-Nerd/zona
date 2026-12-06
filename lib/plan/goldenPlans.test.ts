@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput } from '@/types/plan'
 import type { Tier } from './ruleEngine'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * GEN-FIX-08 — golden plan snapshots.
@@ -129,7 +130,7 @@ describe('golden plans', () => {
     const failures: string[] = []
     for (const { id, tier, input } of PERSONAS) {
       const plan = generateRulePlan(input, tier, PLAN_START)
-      for (const v of validatePlan(plan, input)) {
+      for (const v of gateViolations(plan, input, 'saved')) {
         if (v.severity === 'error') failures.push(`${id}: ${v.code} (week ${v.week}) — ${v.message}`)
       }
     }

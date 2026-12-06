@@ -21,13 +21,14 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Session } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 /** The M3 persona from the charity review packet — the worst case measured. */
 const m3 = (over: Record<string, unknown> = {}): GeneratorInput => ({
@@ -108,7 +109,7 @@ describe('§45 on a duration-anchored plan', () => {
 
   it('the invariant agrees — and it can see the plan at all', () => {
     const { input, plan } = gen()
-    const v = validatePlan(plan as never, input)
+    const v = gateViolations(plan as never, input, 'saved')
       .filter(x => x.code === 'INV-PLAN-LR-PROGRESSION-CAP')
     expect(v).toHaveLength(0)
   })
@@ -121,7 +122,7 @@ describe('§45 on a duration-anchored plan', () => {
       training_age: '2-5yr', current_weekly_km: 40, longest_recent_run_km: 20,
       days_available: 4, max_weekday_mins: undefined,
     })
-    const v = validatePlan(plan as never, input)
+    const v = gateViolations(plan as never, input, 'saved')
       .filter(x => x.code === 'INV-PLAN-LR-PROGRESSION-CAP')
     expect(v).toHaveLength(0)
   })
@@ -132,7 +133,7 @@ describe('§45 on a duration-anchored plan', () => {
       longest_recent_run_km: 26, days_available: 5, max_weekday_mins: undefined,
       recent_quality_training: 'regular',
     })
-    const v = validatePlan(plan as never, input)
+    const v = gateViolations(plan as never, input, 'saved')
       .filter(x => x.code === 'INV-PLAN-LR-PROGRESSION-CAP')
     expect(v).toHaveLength(0)
   })

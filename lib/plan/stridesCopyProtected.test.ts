@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { enrich, buildUserMessage } from '@/lib/ai/enrich'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { Plan, GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §28 — the stride note is engine-authored PRESCRIPTION, and the enricher must
@@ -102,7 +103,7 @@ describe('§28 — stride notes survive enrichment', () => {
     const eligible = eligibleStrideWeeks(plan)
     expect(eligible.length, 'no eligible stride weeks — premise broken').toBeGreaterThan(3)
     expect(eligible.every(n => weekHasStride(plan, n)), 'engine left an eligible week without strides').toBe(true)
-    expect(validatePlan(plan, MARATHON_4D).map(v => v.code)).not.toContain('INV-PLAN-STRIDES-PRESENT')
+    expect(gateViolations(plan, MARATHON_4D, 'saved').map(v => v.code)).not.toContain('INV-PLAN-STRIDES-PRESENT')
   })
 
   it('buildUserMessage surfaces the stride line to the model (the prompt half of the fix)', () => {
@@ -126,7 +127,7 @@ describe('§28 — stride notes survive enrichment', () => {
     for (const n of eligible) {
       expect(weekHasStride(plan, n), `week ${n} lost its strides to enrichment`).toBe(true)
     }
-    expect(validatePlan(plan, MARATHON_4D).map(v => v.code)).not.toContain('INV-PLAN-STRIDES-PRESENT')
+    expect(gateViolations(plan, MARATHON_4D, 'saved').map(v => v.code)).not.toContain('INV-PLAN-STRIDES-PRESENT')
   })
 
   it('the voice is still applied — the protection is a scalpel, not a block', async () => {
@@ -161,7 +162,7 @@ describe('§28 — stride notes survive enrichment', () => {
         s.coach_notes = s.coach_notes.filter((note): note is string => !!note && !STRIDE_RE.test(note)) as Session['coach_notes']
       }
     }
-    const codes = validatePlan(broken, MARATHON_4D).filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
+    const codes = gateViolations(broken, MARATHON_4D, 'saved').filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
     expect(codes.length).toBeGreaterThan(0)
     expect(codes[0].severity).toBe('error')
   })

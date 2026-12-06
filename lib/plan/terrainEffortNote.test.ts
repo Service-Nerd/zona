@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §40b Amendment 3 / Coaching Board CB-TERRAIN-01 (2026-09-09).
@@ -33,7 +34,7 @@ const base = (terrain: GeneratorInput['terrain']): GeneratorInput => ({
 } as GeneratorInput)
 
 const noteViolations = (plan: Plan, input: GeneratorInput) =>
-  validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED')
+  gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED')
 
 describe('CB-TERRAIN-01 — terrain drives an effort-lead note, not a pace number', () => {
   for (const terrain of GENERATION_CONFIG.TERRAIN_EFFORT_GOVERNS) {

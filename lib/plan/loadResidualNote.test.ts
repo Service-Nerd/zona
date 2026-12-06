@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { planRationaleNotes } from './planRationale'
 import { RAMP_RESIDUAL_CODES, reconcileLoadResidualNote } from './loadResidualNote'
 import type { Violation } from './invariants'
@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // INJURY-PEAK-JUMP-01 (Coaching Board 2026-10-28): a plan the ramp checks WARN must tell the runner,
 // and a plan they do not warn must not carry the warning. Before this, the note was suppressed by the
@@ -23,10 +24,10 @@ for (let i = 0; i < grid.length; i += 97) {
     let p: Plan
     // Only a DESIGNED refusal is skipped: anything else is a failure of this test's population.
     try { p = generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan } catch (e) { if (isDesignedRefusal(e)) continue; throw e }
-    const warned = validatePlan(p, input).some(v => RAMP.has(v.code))
+    const warned = gateViolations(p, input, 'saved').some(v => RAMP.has(v.code))
     const note = p.meta.load_residual_note
     rows.push({ warned, stamped: !!note, shown: planRationaleNotes(p.meta).some(n => n.text === note),
-      namesFlaggedWeek: !note || validatePlan(p, input).some(v => RAMP.has(v.code) && v.week === p.meta.load_residual_week && note.includes(`eek ${v.week}`)) })
+      namesFlaggedWeek: !note || gateViolations(p, input, 'saved').some(v => RAMP.has(v.code) && v.week === p.meta.load_residual_week && note.includes(`eek ${v.week}`)) })
   }
 }
 

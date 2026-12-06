@@ -10,11 +10,12 @@
 // `INV-PLAN-TAPER-DURATION-CAP` (1 taper-phase week against a cap of 2) and it was what a real
 // runner got — one live plan of 44, generated 2026-11-27: `[17, 13, 19, 21, 5]`.
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { verifyPlan } from '@/lib/engine/verifier/verifyPlan'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const INPUT: GeneratorInput = {
   race_distance_km: 5,
@@ -47,7 +48,7 @@ function planWithPhases(phases: Week['phase'][]): Plan {
 }
 
 const PROFILE = buildRunnerProfile(factsFromInput(INPUT), { asOf: '2026-12-01', timezone: null })
-const fired = (p: Plan) => validatePlan(p, INPUT).filter(v => v.code === 'INV-PLAN-TAPER-WEEKS-FLOOR')
+const fired = (p: Plan) => gateViolations(p, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-TAPER-WEEKS-FLOOR')
 
 describe('§49 Am. 1 — INV-PLAN-TAPER-WEEKS-FLOOR', () => {
   it('the authored floor for 5K is 1 actual taper week, read from config not typed', () => {
@@ -59,7 +60,7 @@ describe('§49 Am. 1 — INV-PLAN-TAPER-WEEKS-FLOOR', () => {
     const v = fired(planWithPhases(['base', 'base', 'build', 'build', 'peak', 'taper']))
     expect(v).toHaveLength(1)
     expect(v[0].severity).toBe('error')
-    expect(v[0].message).toMatch(/0 actual taper week/)
+    expect(v[0].message).toMatch(/^0 taper weeks before the race, floor is 1$/)
   })
 
   it('🔴 FIRES when there is no taper phase at all — the 5-week 5K', () => {

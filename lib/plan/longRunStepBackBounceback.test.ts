@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { isLongRun } from './sessionRole'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §45 — the long-run progression cap and the step-back bounceback.
@@ -57,7 +58,7 @@ describe('§45 — step-backs and their bouncebacks', () => {
 
   it('no §45 violation survives generation', () => {
     const plan = generateRulePlan(MARATHON, 'paid', PLAN_START)
-    expect(validatePlan(plan, MARATHON).filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP')).toEqual([])
+    expect(gateViolations(plan, MARATHON, 'saved').filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP')).toEqual([])
   })
 
   it('the long run still PROGRESSES — the bounceback is not clamped', () => {
@@ -88,7 +89,7 @@ describe('§45 — step-backs and their bouncebacks', () => {
     // changed without the other, this fails.
     for (const input of [MARATHON, { ...MARATHON, days_available: 3, current_weekly_km: 40 }]) {
       const plan = generateRulePlan(input, 'paid', PLAN_START)
-      expect(validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP')).toEqual([])
+      expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP')).toEqual([])
     }
   })
 })

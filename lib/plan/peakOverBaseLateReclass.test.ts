@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { slowGoalGrid, slowGoalDates } from './slowGoalGrid'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * S9-HELD-PEAK-CLASSIFY-01 — §23 is re-asked on the weeks the runner actually gets.
@@ -115,7 +116,7 @@ describe('S9-HELD-PEAK-CLASSIFY-01 — a plan that stops building is declared ma
 
   it('🔴 and §23 no longer fires on them', () => {
     for (const b of built) {
-      const hits = validatePlan(b.plan, b.input).filter(v => v.code === 'INV-PLAN-PEAK-OVER-BASE')
+      const hits = gateViolations(b.plan, b.input, 'saved').filter(v => v.code === 'INV-PLAN-PEAK-OVER-BASE')
       expect(hits.map(h => h.message), `gap ${b.gap}`).toEqual([])
     }
   })

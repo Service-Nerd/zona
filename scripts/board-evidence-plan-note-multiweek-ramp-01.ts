@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import { cohortGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { RAMP_RESIDUAL_CODES } from '../lib/plan/loadResidualNote'
+import { judge } from './lib/judge'
 
 const stride = Number(process.argv[2] ?? 23)
 const inj = process.argv[3] ? process.argv[3].split(',') : null
@@ -33,7 +34,7 @@ function engine() {
     } catch { threw++; continue }
     plans++
     const d = String(input.race_distance_km); byDist[d] ??= [0, 0]
-    const v = validatePlan(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && x.ramp && x.week > 0)
+    const v = judge(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && x.ramp && x.week > 0)
     if (!v.length) continue
     warned++; byDist[d][0]++
     // per week: max rise across codes

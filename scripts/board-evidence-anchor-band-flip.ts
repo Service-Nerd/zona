@@ -9,12 +9,13 @@
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import { cohortGrid, COHORT_PLAN_START, isDesignedRefusal } from '../lib/plan/cohortGrid'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { computeZones } from '../lib/plan/zones'
 import { buildPaceFromVDOT } from '../lib/plan/paceBands'
 import { bandForAnchors } from '../lib/plan/anchorBand'
 import { catalogueRowFor } from '../lib/plan/catalogueLink'
 import type { Session } from '@/types/plan'
+import { judge } from './lib/judge'
 
 // ⚠️ AN ODD STRIDE, AND THE DEFAULT IS 1. `cohortGrid` has 41,472 rows = 2^9 x 81, so ANY
 // power-of-two stride aliases against its axes: stride 32 returned 1,260 plans of which **0**
@@ -64,7 +65,7 @@ for (const input of grid) {
   }
   plans++
   if (typeof plan.meta.vdot_training_anchor === 'number') benchPlans++
-  for (const v of validatePlan(plan, input)) bump(violations, `${v.severity} ${v.code}`)
+  for (const v of judge(plan, input)) bump(violations, `${v.severity} ${v.code}`)
   const z = computeZones(plan.meta.max_hr as number, (plan.meta.resting_hr as number) || undefined)
   for (const w of plan.weeks) {
     for (const sn of Object.values(w.sessions) as (Session | undefined)[]) {

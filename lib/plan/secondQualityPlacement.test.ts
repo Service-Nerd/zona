@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-01 / CD-20 — the second quality session.
@@ -122,7 +123,7 @@ describe('SC-01 — second quality session placement', () => {
     // The four-day plan tripped INV-PLAN-PEAK-IN-PEAK-PHASE before the gate.
     for (const input of [FIVE_DAY, FOUR_DAY]) {
       const plan = generateRulePlan(input, 'paid', PLAN_START)
-      const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+      const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
       expect(errors, errors.map(v => `${v.code}: ${v.message}`).join('\n')).toHaveLength(0)
     }
   })

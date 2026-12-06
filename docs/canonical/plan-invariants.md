@@ -2,13 +2,21 @@
 
 This is the mechanical enforcement layer for `CoachingPrinciples.md`. Every rule
 here corresponds to a section in the principles doc and is checked on every
-generated plan via `lib/plan/invariants.ts → validatePlan()`.
+generated plan by **the gate**, `lib/engine/gate.ts → gateViolations()` (the
+independent verifier plus its one held check).
+
+> **ADR-027 B8 (2026-12-06): `validatePlan()` and its file's checker are deleted.**
+> Rows below that say *"`validatePlan` does X"* describe the old checker as it was
+> when the row was written; each rule now runs as a verifier predicate. The codes,
+> severities and principles are unchanged, and `npm run verify:invariants` holds
+> `INVARIANT_CODES` equal to the rules the gate emits, both ways.
 
 **Authority chain:**
 - Principle defined in `CoachingPrinciples.md`
 - Numeric value defined in `lib/plan/generationConfig.ts → GENERATION_CONFIG`
-- Mechanical check defined in `lib/plan/invariants.ts`
-- Output verified by `validatePlan()` on every `generateRulePlan()` call
+- Mechanical check: a predicate in `lib/engine/verifier/verifyPlan.ts`, its row in
+  `lib/engine/catalogue/rules.ts`, and its code in `INVARIANT_CODES` (`lib/plan/invariants.ts`)
+- Output judged by the gate on every generated, saved, stored and adjusted plan
 
 When all three layers agree, the engine is provably honouring its own
 constitution. When the layers disagree, **the engine has a defect** —
@@ -16,16 +24,18 @@ not the principle.
 
 ## Enforcement
 
-`generateRulePlan()` calls `validatePlan()` on its output:
+`generateRulePlan()` judges its output through `judgeForConstruction()`:
 - In `NODE_ENV=development` or `NODE_ENV=test`: **throws** on `error`-severity violations.
 - In production: logs to `console.error` and returns the plan (failing soft for users).
+- A rule that could not be evaluated, or a plan with no date to judge it as of, **throws** in
+  every environment: "could not evaluate" is never "no problem".
 
 The matrix script `scripts/r23-phase7-validation.ts` runs all archetype cases
 under `NODE_ENV=test`, so any new violation breaks the matrix.
 
 The property sweep `scripts/property-validate-plans.ts` generates plans across
 a wide grid of inputs (race × fitness × days × volume × injuries × ...) and
-runs `validatePlan()` on each. Designed to catch combinations no archetype covers.
+judges each through the gate. Designed to catch combinations no archetype covers.
 Exit 1 on any violation.
 
 ## Active invariants
@@ -185,7 +195,7 @@ Enforced structurally instead: `lib/plan/foundationCompose.ts → composePlanWit
 
 ## Maintenance block invariants (MAINT-01)
 
-Enforced by `validateMaintenanceBlock()` in `lib/plan/invariants.ts`, called from `generateMaintenanceBlock()`. Maintenance weeks are produced separately from the main plan (not by `generateRulePlan`) so these invariants do not run inside `validatePlan()` — `validatePlan()` skips any week with `phase === 'maintenance_restoration' | 'maintenance_base'`.
+Enforced by `verifyMaintenanceBlock()` in `lib/engine/verifier/verifyPlan.ts` (the old `validateMaintenanceBlock()` was deleted in ADR-027 B8), called from `generateMaintenanceBlock()`. Maintenance weeks are produced separately from the main plan (not by `generateRulePlan`), and the gate dispatches a maintenance plan to these rules rather than the race rules.
 
 | Code | Principle ref | Severity | What it checks |
 |---|---|---|---|
@@ -201,7 +211,7 @@ Enforced by `validateMaintenanceBlock()` in `lib/plan/invariants.ts`, called fro
 
 ## Reshape-time invariants
 
-`validatePlan()` is the constitutional layer for *plan generation*. The
+The gate is the constitutional layer for *plan generation*. The
 reshape engine (`lib/coaching/planAdjustment.ts → checkAdjustmentTriggers`)
 operates on an already-generated plan and has its own structural contract
 at the entry boundary:
@@ -282,7 +292,8 @@ falsification-tested.
    it first — INV-CFG-002 ("principle backstop").
 2. Confirm the numeric lives in `GENERATION_CONFIG` (or a sibling config). If
    it's hardcoded, promote it first — INV-CFG-001 / N-013.
-3. Add the check to `validatePlan()` with a `code`, `principle_ref`, and severity.
+3. Add the check as a predicate in `lib/engine/verifier/verifyPlan.ts`, its row (with
+   `principle_ref`) in `lib/engine/catalogue/rules.ts`, and its code in `INVARIANT_CODES`.
 4. Add the row to the table above.
 5. Run the matrix and the property sweep. Address any violations the new check surfaces.
 6. 🔴 **`npm run audit:stored` — BEFORE AND AFTER. Compare `ADJUSTABLE`.**

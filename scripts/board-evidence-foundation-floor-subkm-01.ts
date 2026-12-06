@@ -6,12 +6,13 @@
  * Generates plans in memory; writes nothing. Run with NODE_ENV=production so the engine logs rather than throws.
  */
 import { runEngine } from '../lib/plan/engine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { runWalkFinishInput, checkpointRaceInput, halfSameDayInput } from '../lib/plan/stagedRacePlan'
 import { GENERATION_CONFIG as G } from '../lib/plan/generationConfig'
 import type { GeneratorInput, Plan } from '../types/plan'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'fs'
+import { judge } from './lib/judge'
 
 const START = '2026-11-23'
 const dateAt = (w: number) => new Date(Date.parse(`${START}T00:00:00Z`) + w * 7 * 864e5).toISOString().slice(0, 10)
@@ -23,7 +24,7 @@ const base = (cw: number, lr: number, km: number, w: number, d: number): Generat
   acknowledged_days_warning: true, acknowledged_prep_warning: true,
 } as unknown as GeneratorInput)
 
-const fbVolume = (plan: Plan, input: GeneratorInput) => validatePlan(plan, input)
+const fbVolume = (plan: Plan, input: GeneratorInput) => judge(plan, input)
   .filter(v => v.code === 'INV-PLAN-FOUNDATION-BLOCK' && /exceeds effective-baseline ceiling/.test(v.message))
 
 console.log(`ruler: min ${G.WIZARD_VOLUME_RULER.WEEKLY_KM_MIN}, step ${G.WIZARD_VOLUME_RULER.WEEKLY_KM_STEP}; §57 +${G.FOUNDATION_WEEKLY_INCREASE_PCT}%`)

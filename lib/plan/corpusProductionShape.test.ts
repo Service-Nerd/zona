@@ -96,6 +96,9 @@ describe('COHORT-GRID-UNSET-LEVEL-01 — corpora carry the production level shap
   const EXEMPT: Record<string, string> = {
     'lib/plan/inputs.ts':
       '§55 enum validation table — the ALLOWED VALUES for the field, not an input carrying it',
+    // ADR-027 B8: reachable from a gate once the scripts judged through `@/lib/engine` instead of the old checker.
+    'lib/plan/schema.ts':
+      'the stored plan meta Zod SCHEMA — declares the field\'s allowed values, sets it on no input',
     // STORED-PLAN-VALIDATOR-INPUT-01 (2026-11-08) — THE EXEMPTION MOVED WITH THE CODE. The
     // reconstruction was inline in `invariants.ts` and is now its own owner, because eight
     // scripts that validate stored plans were hand-building the input instead and so got
@@ -107,8 +110,8 @@ describe('COHORT-GRID-UNSET-LEVEL-01 — corpora carry the production level shap
       + 'level the plan was built at, post-declaration, so reading it back is correct — and it '
       + 'is read meta-FIRST precisely because the persisted input is often absent (§79)',
     'lib/plan/invariants.ts':
-      'validateReshapedPlan delegates the reconstruction to storedPlanInput.ts; any remaining '
-      + 'mention here is the call or its explanatory comment',
+      'validateReshapedPlan (deleted by ADR-027 B8) delegated the reconstruction to storedPlanInput.ts; '
+      + 'any remaining mention here is explanatory',
     // ↪ was `lib/plan/ruleEngine.ts` until ADR027-B4Y-BUILD-PLAN moved the plan body (2026-12-04): same stamp.
     'lib/engine/planner/buildPlan.ts':
       'the engine STAMPING meta.fitness_level on its own output — the write this whole item '

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { applyVdotDiscount } from './ruleEngine'
 import { benchmarkFreshness } from './goalPaceReach'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { slowGoalDates } from './slowGoalGrid'
 import type { BenchmarkInput, GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §10 Amendment (Coaching Board 2026-11-16, BENCHMARK-DATELESS-FRESH-01) — a benchmark with no
@@ -78,14 +79,14 @@ describe('§10 Am. — INV-PLAN-VDOT-DISCOUNT-DATELESS declares it on the plan',
   const fire = (b: BenchmarkInput) => {
     const i = input(b)
     const plan = generateRulePlan(i, 'trial', planStart, undefined, planStart)
-    return validatePlan(plan, i).filter(v => v.code === 'INV-PLAN-VDOT-DISCOUNT-DATELESS')
+    return gateViolations(plan, i, 'saved').filter(v => v.code === 'INV-PLAN-VDOT-DISCOUNT-DATELESS')
   }
 
-  it('🔴 fires on a dateless benchmark, at `warn`, naming the base it was priced at', () => {
+  it('🔴 fires on a dateless benchmark, at `warn`, naming the discount of a dateless benchmark', () => {
     const v = fire({ type: 'race', distance_km: 10, time: '0:52:00' })
     expect(v.length, 'the unknown is not declared on the plan').toBe(1)
     expect(v[0].severity, 'an error would throw in dev and test on correct history').toBe('warn')
-    expect(v[0].message).toContain('no date')
+    expect(v[0].message).toBe('dateless benchmark discounted')
   })
 
   it('🔑 and is SILENT on a dated one — the arm that stops it firing on every plan', () => {

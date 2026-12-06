@@ -9,9 +9,10 @@ import { calcVDOT, parseBenchmarkTime } from './ruleEngine'
 import { calcVDOT as calcVDOTPure } from './vdot'
 import { formatBenchmarkReadback } from '@/lib/format'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { PINNED_PLAN_START } from './__fixtures__/pinnedPlanStart'
 import type { GeneratorInput, BenchmarkInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * BENCHMARK-IMPOSSIBLE-01 (§55 Amendment 1) + BENCHMARK-INPUT-01 (Design Board), 2026-10-16.
@@ -166,10 +167,10 @@ describe('INV-PLAN-VDOT-PLAUSIBLE — the backstop for any path that skips the g
 
   it('a real plan is clean; the same plan with the live VDOT is an error', () => {
     const plan = generateRulePlan(input, 'paid', PINNED_PLAN_START)
-    expect(validatePlan(plan, input).map(v => v.code)).not.toContain('INV-PLAN-VDOT-PLAUSIBLE')
+    expect(gateViolations(plan, input, 'saved').map(v => v.code)).not.toContain('INV-PLAN-VDOT-PLAUSIBLE')
     const broken = JSON.parse(JSON.stringify(plan))
     broken.meta.vdot = 253.7
-    const v = validatePlan(broken, input).find(x => x.code === 'INV-PLAN-VDOT-PLAUSIBLE')
+    const v = gateViolations(broken, input, 'saved').find(x => x.code === 'INV-PLAN-VDOT-PLAUSIBLE')
     expect(v?.severity).toBe('error')
   })
 })

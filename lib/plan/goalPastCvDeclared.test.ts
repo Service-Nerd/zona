@@ -11,16 +11,17 @@
 // test of it.
 import { hasGoalGapSentence } from './goalPaceReach'
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * 🔴 A `catch { continue }` HERE IS AN ALLOW-BY-DEFAULT ARM, AND IT HID THE
  * MUTATION THAT WAS SUPPOSED TO FALSIFY THIS FILE.
  *
- * `generateRulePlan` runs `validatePlan` on its own output and THROWS on an
+ * `generateRulePlan` judges its own output through the gate and THROWS on an
  * error-severity violation under `NODE_ENV=test`. This invariant is
  * error-severity. So when the band arm was deleted to prove the gate could go
  * red, the five at-risk plans in the sample threw, a bare catch skipped them,
@@ -43,11 +44,12 @@ function build(g: GeneratorInput): Plan | null {
 }
 
 const codes = (p: Plan) =>
-  (validatePlan(p, { race_distance_km: 21.1 } as never) as { code: string }[])
+  (gateViolations(p, { race_distance_km: 21.1 } as never, 'saved') as { code: string }[])
     .filter(v => v.code === 'INV-PLAN-GOAL-PAST-CV-DECLARED')
 
+// Dated: the gate judges a plan as of its own date, and refuses an undated one before any rule runs.
 const base = {
-  meta: { race_distance_km: 21.1 },
+  meta: { race_distance_km: 21.1, plan_start: '2026-11-02' },
   weeks: [{ n: 1, phase: 'base', type: 'normal', sessions: {} }],
 } as unknown as Plan
 

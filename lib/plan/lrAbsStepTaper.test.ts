@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isLongRun } from './sessionRole'
 import { sessionKmSelfPaced } from './sessionDistance'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §45 Amendment 2 — LR-ABS-CAP-LOWVOL-01 (Coaching Board 2026-09-17).
@@ -94,7 +95,7 @@ describe('§45 Am.2 — the absolute long-run step tapers on a small week', () =
     // runner is told via volume_constraint_note. Nothing may go error-severity.
     const input = lowVolume()
     const plan = generateRulePlan(input, 'trial', PLAN_START, undefined, PLAN_START)
-    const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
     expect(errors.map(e => e.code)).toEqual([])
   })
 })

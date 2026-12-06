@@ -24,7 +24,8 @@ import path from 'node:path'
  * The third was found by the sweep `/zona-debug` § Exit criteria now mandates:
  * *grep for the SHAPE of the fix, not the symptom.*
  */
-const SRC = fs.readFileSync(path.resolve(__dirname, 'invariants.ts'), 'utf8')
+// ADR-027 B8 deleted the old checker in `invariants.ts`; the verifier is the only checker, so it is the population.
+const SRC = fs.readFileSync(path.resolve(__dirname, '../engine/verifier/verifyPlan.ts'), 'utf8')
 
 /** Comments stripped: this file's own prose quotes the banned pattern, and a
  *  guard that fires on the documentation of the defect it guards gets switched
@@ -35,7 +36,7 @@ const CODE = SRC
   .replace(/^[ \t]*\/\/.*$/gm, '')
 
 describe('race-pace work is classified structurally, never by label', () => {
-  it('🔴 no label substring test for race pace survives in invariants.ts', () => {
+  it('🔴 no label substring test for race pace survives in the verifier', () => {
     // Bound the region: race-pace cues only. `label.includes('vo2max')` and the
     // zone/threshold reads are a different question with their own precedent,
     // and sweeping them in here would make this fire on correct work.
@@ -53,7 +54,7 @@ describe('race-pace work is classified structurally, never by label', () => {
     lines.forEach((ln, i) => {
       if (!banned.test(ln)) return
       const window = lines.slice(Math.max(0, i - 6), i + 1).join('\n')
-      if (!structural.test(window)) offenders.push(`invariants.ts:${i + 1}  ${ln.trim().slice(0, 80)}`)
+      if (!structural.test(window)) offenders.push(`verifyPlan.ts:${i + 1}  ${ln.trim().slice(0, 80)}`)
     })
     expect(offenders,
       `a race-pace label test with no structural check in front of it:\n${offenders.join('\n')}\n` +
@@ -72,9 +73,14 @@ describe('race-pace work is classified structurally, never by label', () => {
       const i = CODE.indexOf(anchor)
       expect(i, `${anchor} has moved — re-anchor this test`).toBeGreaterThan(-1)
     }
-    // Both race-pace long-run checks read the stamp first.
-    expect((CODE.match(/lr_segment_pace\) return true/g) ?? []).length,
-      'both long-run race-pace checks must short-circuit on the stamped field')
-      .toBeGreaterThanOrEqual(2)
+    // RACE-SPECIFIC-LONG-RUN reads the stamp before its legacy label fallback.
+    const rs = CODE.slice(CODE.indexOf("'INV-PLAN-RACE-SPECIFIC-LONG-RUN': ("))
+    expect(rs.slice(0, rs.indexOf("rule_id: 'INV-PLAN-RACE-SPECIFIC-LONG-RUN'")),
+      'RACE-SPECIFIC-LONG-RUN must short-circuit on the stamped field before the label').toMatch(/if \(s\.lr_segment_pace\) return true\s*\n\s*const l = \(s\.label/)
+    // PEAK-LR-ALTERNATION's label arm was dropped (sitting B15): it reads the stamp and nothing else.
+    const pa = CODE.slice(CODE.indexOf("'INV-PLAN-PEAK-LR-ALTERNATION': ("))
+    const level = pa.slice(pa.indexOf('const level = '), pa.indexOf('const eligible'))
+    expect(level, 'PEAK-LR-ALTERNATION must read the stamped field').toMatch(/return !!lr\.lr_segment_pace/)
+    expect(level, 'PEAK-LR-ALTERNATION must not read the label').not.toMatch(/label/)
   })
 })

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { cohortGrid, targetedGrid, COHORT_PLAN_START, isDesignedRefusal } from './cohortGrid'
 import { derivedLevelsFor, generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { runEngine } from './engine'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * GRID-COVERAGE-02 Phase 2 — the five fields `cohortGrid` never varies.
@@ -138,8 +139,8 @@ describe('targetedGrid — the fields the main grid cannot reach', () => {
     // (CV-ELIGIBILITY-01's open half). It asserts the path is REACHED and the plan is
     // constitutional, so the question can be measured rather than discovered in
     // production.
-    expect(validatePlan(plainPlan, plain).filter(v => v.severity === 'error')).toEqual([])
-    expect(validatePlan(liftedPlan, declared).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plainPlan, plain, 'saved').filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(liftedPlan, declared, 'saved').filter(v => v.severity === 'error')).toEqual([])
     expect(qualityCount(liftedPlan)).toBeGreaterThan(qualityCount(plainPlan))
   })
 
@@ -164,8 +165,8 @@ describe('targetedGrid — the fields the main grid cannot reach', () => {
     expect(cautiousPlan.meta.peak_km_target ?? 0)
       .toBeLessThan(plainPlan.meta.peak_km_target ?? 0)
 
-    expect(validatePlan(plainPlan, plain).filter(v => v.severity === 'error')).toEqual([])
-    expect(validatePlan(cautiousPlan, row).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plainPlan, plain, 'saved').filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(cautiousPlan, row, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 })
 

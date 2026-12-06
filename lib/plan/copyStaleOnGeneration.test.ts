@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
 import { distanceEnvelope, DISTANCE_BANDS } from './useCaseEnvelope'
 import type { GeneratorInput } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * COPY-STALE-GEN-01 — a generated plan may not claim a session it does not have.
@@ -41,7 +42,7 @@ const CASE = {
 describe('COPY-STALE-GEN-01', () => {
   it('1. the exact case that shipped invalid now generates clean', () => {
     const plan = generateRulePlan(CASE, 'paid', PINNED_PLAN_START_0921)
-    expect(validatePlan(plan, CASE).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plan, CASE, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('2. no week claims a benchmark it does not contain', () => {

@@ -19,11 +19,12 @@ import fs from 'node:fs'
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
 import path from 'node:path'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { CANONICAL_CASES, renderCase, type Case } from './generate-coaching-review'
 import { violationBlock, tallyByCode, renderTally, tallyMatches, type CaseViolations } from '../lib/plan/violationReport'
 import { PLAN_PERSONAS, charityInput, CHARITY_PLAN_START, type CharityPersona } from '../lib/plan/charityCohort'
 import type { GeneratorInput } from '../types/plan'
+import { judge } from './lib/judge'
 
 const DATE = new Date().toISOString().slice(0, 10)
 const outDir = path.resolve(__dirname, '..', 'coaching-review', DATE)
@@ -56,7 +57,7 @@ function run(label: string, input: GeneratorInput, tier: 'free' | 'trial' | 'pai
              renderAs: Case, expectRefusal = false) {
   try {
     const plan = generateRulePlan(input, tier, planStart)
-    const v = validatePlan(plan, input)
+    const v = judge(plan, input)
     const errors = v.filter(x => x.severity === 'error')
     const warns = v.filter(x => x.severity === 'warn')
     if (expectRefusal) {

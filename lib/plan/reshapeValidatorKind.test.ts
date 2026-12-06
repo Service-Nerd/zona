@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { validateStoredPlan } from './validateStoredPlan'
-import { validateReshapedPlan } from './invariants'
 import type { Plan } from '@/types/plan'
 
 /**
@@ -96,14 +95,17 @@ describe('RESHAPE-VALIDATOR-KIND-01 — the adjust path dispatches by plan kind'
   //
   // This is the arm that matters. If these two ever returned the same thing, the whole
   // item would be cosmetic and the source arms below would be guarding nothing.
-  it('the race validator reports errors on a base-build plan and the dispatching owner does not', () => {
+  it('the race constitution reports errors on a base-build plan and the dispatching owner does not', () => {
+    // ADR-027 B8 deleted `validateReshapedPlan`, the race-only validator this arm used as its counterfactual.
+    // The dispatch now lives inside the verifier, so the counterfactual is the same plan stamped as a race plan.
     const plan = baseBuildPlan()
-    const byRace = validateReshapedPlan(plan).filter(v => v.severity === 'error')
+    const asRaceKind = JSON.parse(JSON.stringify(plan)) as Plan
+    ;(asRaceKind.meta as unknown as Record<string, unknown>).plan_kind = 'race'
+    const byRace = validateStoredPlan(asRaceKind).filter(v => v.severity === 'error')
     const byKind = validateStoredPlan(plan).filter(v => v.severity === 'error')
 
     expect(byRace.length,
-      'the race validator no longer fires on a base-build plan, so this item has been fixed elsewhere ' +
-      'and these arms need re-deriving rather than keeping',
+      'the race constitution no longer fires on a base-build plan, so these arms need re-deriving rather than keeping',
     ).toBeGreaterThan(0)
     expect(byKind.length,
       'the dispatching owner now reports errors on a clean base-build plan — §116 has changed, ' +
@@ -111,24 +113,8 @@ describe('RESHAPE-VALIDATOR-KIND-01 — the adjust path dispatches by plan kind'
     ).toBe(0)
   })
 
-  it('a race plan is judged identically by both, so strictness did not move', () => {
-    // §116 dispatch must change the question asked of a NON-race plan and nothing else.
-    const plan = baseBuildPlan()
-    const asRace = JSON.parse(JSON.stringify(plan)) as Plan
-    ;(asRace.meta as unknown as Record<string, unknown>).plan_kind = 'race'
-    for (const w of asRace.weeks) (w as unknown as Record<string, unknown>).phase = 'base'
-    // The fixture's labels grow 2 km a week over identical sessions. The old race check never priced
-    // them (it skips a plan with no stamped `fitness_level`); the verifier prices at the runner's
-    // structural level and reports the mismatch, correctly. Make the labels honest, so this arm
-    // asks only what it is about: did the kind dispatch change what a RACE plan is judged on.
-    for (const w of asRace.weeks) (w as unknown as Record<string, unknown>).weekly_km = 20
-
-    // Since the B3 cut-over `validateStoredPlan` is the verifier gate, whose messages are its own,
-    // so the comparison is by finding (rule, severity, week), not by message text.
-    const key = (vs: { code: string; severity: string; week: number | null }[]) =>
-      vs.map(v => `${v.code}|${v.severity}|${v.week}`).sort()
-    expect(key(validateStoredPlan(asRace, 3))).toEqual(key(validateReshapedPlan(asRace, 3)))
-  })
+  // The arm "a race plan is judged identically by both" compared `validateStoredPlan` with `validateReshapedPlan`.
+  // ADR-027 B8 deleted the second, so there is nothing left to compare it with.
 
   // ── SOURCE: the producer actually calls the owner ──
   //

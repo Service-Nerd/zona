@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §1's denominator is the MAIN PLAN — Coaching Board CB-FOUNDATION-DENOM-01
@@ -57,7 +58,7 @@ function overCeilingPlan(fwp: number, foundationWeeks = 0): Plan {
   for (let i = 0; i < foundationWeeks; i++) {
     weeks.unshift({ n: -i, phase: 'foundation', sessions: { mon: easy, thu: easy } } as unknown as Week)
   }
-  return { weeks, meta: { volume_profile: 'build', foundation_weeks_planned: fwp } } as unknown as Plan
+  return { weeks, meta: { plan_start: '2026-09-07', volume_profile: 'build', foundation_weeks_planned: fwp } } as unknown as Plan
 }
 
 /**
@@ -79,11 +80,11 @@ function maskedByDilutionPlan(): Plan {
   for (let i = 0; i < 3; i++) {
     weeks.unshift({ n: -i, phase: 'foundation', sessions: { mon: easy, thu: easy } } as unknown as Week)
   }
-  return { weeks, meta: { volume_profile: 'build', foundation_weeks_planned: 3 } } as unknown as Plan
+  return { weeks, meta: { plan_start: '2026-09-07', volume_profile: 'build', foundation_weeks_planned: 3 } } as unknown as Plan
 }
 
 const intensityViolations = (plan: Plan) =>
-  validatePlan(plan, TENK_INPUT).filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+  gateViolations(plan, TENK_INPUT, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
 
 /** Count exactly as the invariant does, to prove a fixture is what it claims. */
 function share(plan: Plan, includeFoundation: boolean) {
@@ -108,11 +109,12 @@ describe('CB-FOUNDATION-DENOM-01 — §1 counts main-plan weeks only', () => {
     // The INTENSITY-LONGDIST-LOWDAY-01 detection path. Unchanged by the ruling.
     const found = intensityViolations(overCeilingPlan(0))
     expect(found.length).toBeGreaterThan(0)
-    expect(found[0].message).toContain('above the 10K ceiling')
+    // The verifier states the measured share (ADR-027 B8); 10 quality of 20 running is 50%.
+    expect(found[0].message).toBe('50.0% quality')
   })
 
   it('the BARE and ASSEMBLED objects now return the SAME verdict', () => {
-    // The property that dissolves BLIND-01/02. `validatePlan` runs on both
+    // The property that dissolves BLIND-01/02. The gate runs on both
     // objects; if they can disagree, one of the two runs is always wrong and a
     // defer is needed to hide it. They must not disagree.
     const bare = intensityViolations(overCeilingPlan(3))

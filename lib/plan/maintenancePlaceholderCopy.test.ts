@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validateMaintenanceBlock, validatePlan } from './invariants'
+import { verifyMaintenanceBlock } from '@/lib/engine/verifier/verifyPlan'
+
+// ADR-027 B8: the old `validateMaintenanceBlock` is gone; the verifier's maintenance rules judge a block, as `code`/`message`.
+const judgeBlock = (weeks: Parameters<typeof verifyMaintenanceBlock>[0]) =>
+  verifyMaintenanceBlock(weeks, { baseWeeklyKm: 40, injured: false, daysAvailable: 4 }).map(f => ({ code: f.rule_id, message: f.detail }))
 import { validateSavedPlan } from './validateStoredPlan'
 import { generateMaintenanceBlock } from './maintenance'
 import type { GeneratorInput, Plan, RaceResult, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * INV-MAINT-NO-PLACEHOLDER-COPY — MAINT-ENRICH-VALIDATE-01, 2026-11-08.
@@ -62,7 +67,7 @@ describe('INV-MAINT-NO-PLACEHOLDER-COPY — the population, which is the whole f
     expect(viaDispatch.every(c => c.startsWith('INV-MAINT-')), `got: ${Array.from(new Set(viaDispatch)).join(', ')}`).toBe(true)
   })
 
-  it('🔴 a token in coach_debrief is a violation NOW, and the race check still cannot see it', () => {
+  it('🔴 a token in coach_debrief is a violation NOW, on the saved-plan dispatch and the gate alike', () => {
     const p = maintenancePlan()
     ;(p.weeks[0] as unknown as Record<string, unknown>).coach_debrief = 'Hold under {{zone2_ceiling}} bpm.'
 
@@ -70,10 +75,10 @@ describe('INV-MAINT-NO-PLACEHOLDER-COPY — the population, which is the whole f
     expect(placeholderCodes(viaDispatch)).toEqual(['INV-MAINT-NO-PLACEHOLDER-COPY'])
     expect(viaDispatch.find(v => v.code === 'INV-MAINT-NO-PLACEHOLDER-COPY')!.message).toContain('{{zone2_ceiling}}')
 
-    // ⚠️ THE OTHER HALF, and the reason this invariant had to exist rather than the race one
-    // being widened: `validatePlan` does not scan `coach_debrief` at all, so even reaching
-    // for it would not have covered this field.
-    expect(placeholderCodes(validatePlan(p, {} as GeneratorInput))).toEqual([])
+    // The race constitution's copy check (`validatePlan`, retired by ADR-027 B8) never scanned
+    // `coach_debrief`, which is why this maintenance invariant exists. The gate dispatches a
+    // maintenance plan to the maintenance rules, so it reports the token directly.
+    expect(placeholderCodes(gateViolations(p, {} as GeneratorInput, 'saved'))).toEqual(['INV-MAINT-NO-PLACEHOLDER-COPY'])
   })
 
   it('a clean block produces no placeholder violation — not firing on correct copy', () => {
@@ -107,27 +112,28 @@ describe('INV-MAINT-NO-PLACEHOLDER-COPY — the population, which is the whole f
   it('🔴 the `expected` string names exactly the one field the scan exempts', () => {
     // The arm that makes the claim falsifiable rather than aspirational: every field name the
     // `expected` promises is either scanned or is the named carrier.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
-    const at = src.indexOf("code: 'INV-MAINT-NO-PLACEHOLDER-COPY'")
-    expect(at, 'the violation block really was found').toBeGreaterThan(0)
-    const block = src.slice(src.lastIndexOf('const copy:', at), src.indexOf('}', at + 200))
-    for (const scanned of ['coach_debrief', '.label', '.theme']) {
+    // ADR-027 B8: the rule's owner is the verifier now.
+    const src = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
+    const at = src.indexOf("'INV-MAINT-NO-PLACEHOLDER-COPY': maint(")
+    expect(at, 'the rule really was found').toBeGreaterThan(0)
+    const block = src.slice(at, src.indexOf('})),', at))
+    for (const scanned of ["'coach_debrief'", "'label'", "'theme'", '`sessions.${x.day}.label`']) {
       expect(block, `${scanned} must be in the scan`).toContain(scanned)
     }
-    expect(block, 'coach_notes is the carrier and must NOT be scanned').not.toMatch(/coach_notes\]/)
+    expect(block, 'coach_notes is the carrier and must NOT be scanned').not.toMatch(/coach_notes/)
   })
 
   it('engine-authored label and theme are scanned too — free coverage, a producer defect', () => {
     const p = maintenancePlan()
     p.weeks[1].theme = 'Back to {{session_distance}} km.'
-    const v = validateMaintenanceBlock(p.weeks, 40, false, 4)
+    const v = judgeBlock(p.weeks)
     expect(placeholderCodes(v)).toEqual(['INV-MAINT-NO-PLACEHOLDER-COPY'])
     expect(v.find(x => x.code === 'INV-MAINT-NO-PLACEHOLDER-COPY')!.message).toContain('.theme')
   })
 
   it('every real maintenance week the generator emits is clean of tokens', () => {
     // The producer side. A rule-engine maintenance block must never need this check.
-    expect(placeholderCodes(validateMaintenanceBlock(maintenancePlan().weeks, 40, false, 4))).toEqual([])
+    expect(placeholderCodes(judgeBlock(maintenancePlan().weeks))).toEqual([])
   })
 
   it('🔴 and the ladder was NOT the fix — recorded, because it would have closed the item inert', () => {

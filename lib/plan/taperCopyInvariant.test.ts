@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import type { Plan, Week, Session, GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // INV-PLAN-TAPER-COPY-MATCHES-DURATION (GEN-FIX-12, SLT Flag 2) — the mechanical
 // backstop for F9. Source is already fixed; this proves a future regression
@@ -20,7 +21,8 @@ function planWithTaper(taperNote: string): Plan {
     } as unknown as Week
   }
   return {
-    meta: { race_date: '2026-11-15', race_distance_km: 21.1, goal: 'finish' },
+    // Dated: the gate judges a plan as of its own date and refuses an undated one before any rule runs.
+    meta: { race_date: '2026-11-15', race_distance_km: 21.1, goal: 'finish', plan_start: '2026-10-19' },
     weeks: [
       mkWeek(1, 'build'),
       mkWeek(2, 'taper', taperNote), // note lives here
@@ -37,7 +39,7 @@ const INPUT = {
 } as unknown as GeneratorInput
 
 const taperErrors = (plan: Plan) =>
-  validatePlan(plan, INPUT).filter(v => v.code === 'INV-PLAN-TAPER-COPY-MATCHES-DURATION')
+  gateViolations(plan, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-TAPER-COPY-MATCHES-DURATION')
 
 describe('INV-PLAN-TAPER-COPY-MATCHES-DURATION', () => {
   it('errors when the note understates the taper length', () => {

@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * Coaching Board — Coaching-1: the foundation long run must not exceed
@@ -62,7 +63,7 @@ describe('foundation long-run cap (Coaching-1)', () => {
   // volume arm (it checks ≤ current_weekly_km, but §57 permits growth to
   // baseline × 1.10 — a distinct finding, out of scope here).
   const longRunErrs = (plan: Plan) =>
-    validatePlan(plan, INPUT).filter(v =>
+    gateViolations(plan, INPUT, 'saved').filter(v =>
       v.code === 'INV-PLAN-FOUNDATION-BLOCK' && /long run/i.test(v.message))
 
   it('a compliant plan raises no foundation long-run violation', () => {
@@ -75,8 +76,8 @@ describe('foundation long-run cap (Coaching-1)', () => {
     // Real foundation weeks grow to ~baseline × 1.10 (44km for a 40km baseline).
     // §57 permits this; the arm must NOT flag it (it used to, at the flat baseline).
     const { plan } = planWithFoundation()
-    const volErr = (p: Plan) => validatePlan(p, INPUT)
-      .filter(v => v.code === 'INV-PLAN-FOUNDATION-BLOCK' && /baseline ceiling/i.test(v.message))
+    const volErr = (p: Plan) => gateViolations(p, INPUT, 'saved')
+      .filter(v => v.code === 'INV-PLAN-FOUNDATION-BLOCK' && /stated-volume ceiling/i.test(v.message))
     expect(volErr(plan), volErr(plan).map(v => v.message).join('\n')).toHaveLength(0)
     // Above the ceiling → flag.
     const fw = plan.weeks.find(w => w.phase === 'foundation')!

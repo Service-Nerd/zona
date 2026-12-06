@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * INV-PLAN-MIN-SESSION-SIZE must exempt race-week shakeouts STRUCTURALLY, not by
@@ -32,7 +33,7 @@ beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(FROZEN_NOW) })
 afterAll(() => { vi.useRealTimers() })
 
 function minSizeViolations(plan: ReturnType<typeof generateRulePlan>) {
-  return validatePlan(plan, INPUT).filter(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')
+  return gateViolations(plan, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')
 }
 
 describe('INV-PLAN-MIN-SESSION-SIZE — structural shakeout exemption', () => {

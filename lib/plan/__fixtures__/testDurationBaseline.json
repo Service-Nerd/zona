@@ -235,12 +235,6 @@
       "reason": "ADR-027 B4a. It walks the block planner's whole input grid (~11k rows: 6 distances x 12 runways x onset x 5 foundation values x 3 relax rungs x 6 days-available) and, per row, checks every Decision's bound_by resolves in the 221-rule catalogue and that the phases DROPPED for being empty match the decisions recording them. The grid is deliberately wider than the product sends: PHASE-EMPTY-01's terminal case (base reaching zero) is reachable by 0 of 45,776 corpus plans, so a sampled grid could not make the claim in the title. Already reduced once - composing the grid per arm put TWO arms over the line, so composeBlocks is memoised across all 13 arms (1,281 ms -> 1,045 ms, and the second arm fell off the register entirely). What is left is the walk."
     },
     {
-      "file": "lib/engine/verifier/verifierMaintenance.test.ts",
-      "title": "\ud83d\udd34 every arm of a multi-check rule fires on its own",
-      "ms": 1065,
-      "reason": "Mutation battery: structuredClones each golden-corpus maintenance plan once per break and asserts WHICH arm fires. The cost is the clone-per-mutation, which is exactly what makes the claim per-arm rather than per-rule -- the hollow-gate shape this repo has paid for repeatedly. 1,097 ms."
-    },
-    {
       "file": "lib/plan/repeatsRepeat.test.ts",
       "title": "\ud83d\udd34 INV-PLAN-REPEATS-REPEAT is silent on every served plan",
       "ms": 1055,

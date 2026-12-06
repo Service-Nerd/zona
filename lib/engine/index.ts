@@ -183,7 +183,7 @@ export { composePlanWithFoundation } from '@/lib/plan/foundationCompose'
 // a published plan exactly as its producer did. ⚠️ Not `validatePlan`, which stays forbidden below: the old checker is
 // being retired, and publishing it would give a consumer a second answer to "is this plan right?". `planAsOf`, the date
 // the gate judges a plan as of, is demanded by plan-audit's count of plans that have none (ADR-027 B8).
-export { gateViolations, planAsOf } from './gate'
+export { gateViolations, planAsOf, gateRuleIds } from './gate'
 
 // ── ADR-027 B4b (ARCH-ENG-012): the SECOND entry. `runEngine` creates a plan, `adapt` changes one. ──
 export { adapt } from './adapt'

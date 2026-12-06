@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * VOL-STRUCTURE-01 / §23 + §52 — plans that peaked below where the runner started.
@@ -96,7 +97,7 @@ describe('VOL-STRUCTURE-01 — the plateau tolerance', () => {
     // sessions a week, and §23's own note already calls a plateau legitimate.
     const ordinary = { ...TENK, current_weekly_km: 40, longest_recent_run_km: 16, days_available: 5 }
     const plan = generateRulePlan(ordinary, 'paid', PLAN_START)
-    expect(validatePlan(plan, ordinary).filter(v => v.code === 'INV-PLAN-PEAK-IN-PEAK-PHASE')).toEqual([])
+    expect(gateViolations(plan, ordinary, 'saved').filter(v => v.code === 'INV-PLAN-PEAK-IN-PEAK-PHASE')).toEqual([])
   })
 
   it('the tolerance and the maintenance trigger are the SAME number — no gap', () => {
@@ -110,7 +111,7 @@ describe('VOL-STRUCTURE-01 — the plateau tolerance', () => {
     // Declared AND exercised (§34): the plan is labelled maintenance and the
     // invariant still notes the shape rather than going silent.
     const plan = generateRulePlan(TENK, 'paid', PLAN_START)
-    const vs = validatePlan(plan, TENK).filter(v => v.code === 'INV-PLAN-PEAK-IN-PEAK-PHASE')
+    const vs = gateViolations(plan, TENK, 'saved').filter(v => v.code === 'INV-PLAN-PEAK-IN-PEAK-PHASE')
     for (const v of vs) expect(v.severity).toBe('warn')
   })
 })

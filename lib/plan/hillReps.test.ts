@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { GENERATION_CONFIG } from './generationConfig'
 import { PLAN_SIGNATURES } from './planSignatures'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import type { DerivedSet } from './resolveMainSet'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-09 / CD-17a — hill repeats. The first v2 catalogue row.
@@ -146,7 +147,7 @@ describe('SC-09 — injury exclusion (§21, Willy\'s condition)', () => {
     const injured = { ...TENK, injury_history: ['Left knee, posterior, recurring'] }
     const plan = generateRulePlan(injured, 'paid', PLAN_START)
     expect(hillsIn(plan)).toHaveLength(0)
-    expect(validatePlan(plan, injured).filter(v => v.code === 'INV-PLAN-INJURY-NO-HILLS')).toEqual([])
+    expect(gateViolations(plan, injured, 'saved').filter(v => v.code === 'INV-PLAN-INJURY-NO-HILLS')).toEqual([])
   })
 
   it('every restricting injury excludes them, not just knees', () => {

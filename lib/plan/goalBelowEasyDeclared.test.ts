@@ -20,18 +20,20 @@
 // surviving tile is `Maintenance`. **This gate is green while the runner is told
 // nothing.** Blocked on PLAN-NOTE-BUDGET-INERT-01.
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { bandCeiling } from './paceBands'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const codes = (p: Plan) =>
-  (validatePlan(p, { race_distance_km: 42.2 } as never) as { code: string }[])
+  (gateViolations(p, { race_distance_km: 42.2 } as never, 'saved') as { code: string }[])
     .filter(v => v.code === 'INV-PLAN-GOAL-BELOW-EASY-DECLARED')
 
+// Dated: the gate judges a plan as of its own date and refuses an undated one before any rule runs.
 const base = {
-  meta: { race_distance_km: 42.2 },
+  meta: { race_distance_km: 42.2, plan_start: '2026-12-07' },
   weeks: [{ n: 1, phase: 'base', type: 'normal', sessions: {} }],
 } as unknown as Plan
 

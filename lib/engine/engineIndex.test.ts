@@ -66,6 +66,9 @@ const API = [
   'gateViolations',
   // The date the gate judges a plan as of (ADR-027 B8, 2026-12-06): demanded by plan-audit, which counts plans with none.
   'planAsOf',
+  // Every rule the gate can emit (ADR-027 B8 step 3, 2026-12-06): demanded by `verify:invariants`, which held the
+  // registry against `validatePlan`'s source text until that checker was deleted, and now asks the gate.
+  'gateRuleIds',
   // THE SECOND ENTRY (ADR-027 B4b, ARCH-ENG-012, `ADR027-B4B-ADAPT`, 2026-12-05): `runEngine` creates a plan,
   // `adapt` changes one. Demanded by seven routes: adjust-plan, pre-session-readiness, confirm- and
   // revert-adjustment, recalibrate-zones, recalibrate-taper and post-race-reshape.

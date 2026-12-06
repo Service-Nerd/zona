@@ -15,11 +15,12 @@
 
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { isDesignedRefusal } from '../lib/plan/designedRefusal'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { sessionKmSelfPaced } from '../lib/plan/sessionDistance'
 import { isLongRun } from '../lib/plan/sessionRole'
 import { CHARITY_PERSONAS, charityRaceDate, CHARITY_PLAN_START, type CharityPersona } from '../lib/plan/charityCohort'
 import type { GeneratorInput, Plan } from '../types/plan'
+import { judge } from './lib/judge'
 
 const PLAN_START = CHARITY_PLAN_START
 const raceDate = (weeks: number) => charityRaceDate(weeks)
@@ -44,7 +45,7 @@ function summarise(persona: CharityPersona, plan: Plan) {
   const peakKm = Math.round(weekKm(peakWeek))
   const lrPeak = Math.max(...plan.weeks.map(longRunKm))
   const lrPeakPctOfWeek = peakKm > 0 ? Math.round((lrPeak / weekKm(peakWeek)) * 100) : 0
-  const errs = validatePlan(plan, { ...persona.input, race_date: raceDate(persona.weeks) } as GeneratorInput)
+  const errs = judge(plan, { ...persona.input, race_date: raceDate(persona.weeks) } as GeneratorInput)
   const errors = errs.filter(v => v.severity === 'error')
   const warns = errs.filter(v => v.severity === 'warn')
   return { m, peakKm, lrPeak: Math.round(lrPeak), lrPeakPctOfWeek, errors, warns }

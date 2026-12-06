@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan, validateReshapedPlan } from './invariants'
+import { validateStoredPlan } from './validateStoredPlan'
 import { isLongRun, isShakeout } from './sessionRole'
 import { COHORT_PLAN_START } from './cohortGrid'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // S9-RATIO-MINUTES-01 (§9 Amendment 2, Coaching Board 2026-10-27). §9's long-vs-easy
 // ratio ran in km only, so a duration-anchored plan (beginners; every ultra) was never
@@ -67,9 +68,9 @@ describe('§9 Amendment 2 — the long-vs-easy ratio binds in minutes', () => {
     const plan = generateRulePlan(K602, 'paid', COHORT_PLAN_START)
     const w = plan.weeks.find(w => w.n === 10)!
     const e = easies(w)[0]
-    expect(validatePlan(plan, K602).some(v => v.code === CODE)).toBe(false)
+    expect(gateViolations(plan, K602, 'saved').some(v => v.code === CODE)).toBe(false)
     e.duration_mins = longRun(w)!.duration_mins
-    const hit = validatePlan(plan, K602).filter(v => v.code === CODE)
+    const hit = gateViolations(plan, K602, 'saved').filter(v => v.code === CODE)
     expect(hit.length).toBe(1)
     expect(hit[0].week).toBe(10)
     expect(hit[0].severity).toBe('error')
@@ -81,9 +82,9 @@ describe('§9 Amendment 2 — the long-vs-easy ratio binds in minutes', () => {
     const lrMins = longRun(w)!.duration_mins!
     const e = easies(w)[0]
     e.duration_mins = Math.floor((lrMins + 0.5 * RATIO + 0.5) / RATIO)
-    expect(validatePlan(plan, K602).some(v => v.code === CODE && v.week === 10)).toBe(false)
+    expect(gateViolations(plan, K602, 'saved').some(v => v.code === CODE && v.week === 10)).toBe(false)
     e.duration_mins += 1
-    expect(validatePlan(plan, K602).some(v => v.code === CODE && v.week === 10)).toBe(true)
+    expect(gateViolations(plan, K602, 'saved').some(v => v.code === CODE && v.week === 10)).toBe(true)
   })
 
   it('a km easy run beside a minutes long run is not compared (no pace in the checker)', () => {
@@ -92,7 +93,7 @@ describe('§9 Amendment 2 — the long-vs-easy ratio binds in minutes', () => {
     const e = easies(w)[0]
     e.duration_mins = longRun(w)!.duration_mins
     e.distance_km = 20
-    expect(validatePlan(plan, K602).some(v => v.code === CODE && v.week === 10)).toBe(false)
+    expect(gateViolations(plan, K602, 'saved').some(v => v.code === CODE && v.week === 10)).toBe(false)
   })
 
   it('a km long run beside a minutes easy run IS compared (code review: 1,755 such cohort weeks)', () => {
@@ -101,14 +102,14 @@ describe('§9 Amendment 2 — the long-vs-easy ratio binds in minutes', () => {
     const lr = longRun(w)!
     lr.distance_km = 20
     easies(w)[0].duration_mins = lr.duration_mins
-    expect(validatePlan(plan, K602).some(v => v.code === CODE && v.week === 10)).toBe(true)
+    expect(gateViolations(plan, K602, 'saved').some(v => v.code === CODE && v.week === 10)).toBe(true)
   })
 
   it('a reshape is held to it on the week it touched, not on a stored breach elsewhere', () => {
     const plan = generateRulePlan(K602, 'paid', COHORT_PLAN_START) as Plan
     const w = plan.weeks.find(w => w.n === 10)!
     easies(w)[0].duration_mins = longRun(w)!.duration_mins
-    expect(validateReshapedPlan(plan, 10).some(v => v.code === CODE)).toBe(true)
-    expect(validateReshapedPlan(plan, 11).some(v => v.code === CODE)).toBe(false)
+    expect(validateStoredPlan(plan, 10).some(v => v.code === CODE)).toBe(true)
+    expect(validateStoredPlan(plan, 11).some(v => v.code === CODE)).toBe(false)
   })
 })

@@ -14,9 +14,10 @@ import { readFileSync } from 'node:fs'
 import { generateRulePlan } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
 import { cohortGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { RAMP_RESIDUAL_CODES } from '../lib/plan/loadResidualNote'
 import { planRationaleNotes, levelFitNote, onsetYieldNote, PLAN_RATIONALE_MAX_NOTES, PLAN_RATIONALE_MAX_WORDS } from '../lib/plan/planRationale'
+import { judge } from './lib/judge'
 
 const stride = Number(process.argv[2] ?? 23)
 const tier = (process.argv[3] ?? 'free') as any
@@ -76,7 +77,7 @@ function engine() {
       plan = composePlanWithFoundation(raw, input, COHORT_PLAN_START, 'add').plan
     } catch { threw++; continue }
     plans++
-    const v = validatePlan(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && x.ramp && x.week > 0)
+    const v = judge(plan, input).filter(x => RAMP_RESIDUAL_CODES.includes(x.code) && x.ramp && x.week > 0)
     const isWarned = v.length > 0
     const meta = plan.meta as any
     const isCarrier = meta.load_residual_week != null && !!meta.load_residual_note

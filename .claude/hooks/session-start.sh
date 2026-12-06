@@ -56,7 +56,7 @@ if [ -n "$DOCTRINE" ]; then
   printf '%s\n' "$DOCTRINE"
   echo "   These change what the engine prescribes. Confirm a Coaching Board"
   echo "   review ruled on them (/coaching-board) and that all three artifacts"
-  echo "   landed — principle §, GENERATION_CONFIG constant, validatePlan()"
+  echo "   landed — principle §, GENERATION_CONFIG constant, verifier predicate"
   echo "   invariant. See ADR-017."
 fi
 echo "─────────────────────────────────────────────────"

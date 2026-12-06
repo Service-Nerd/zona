@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import { isLongRun, isStructuredSession } from './sessionRole'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §81 extended (Coaching Board, 2026-09-03) — structured sessions are exempt
@@ -76,7 +77,7 @@ describe('§81 — structured sessions exempt from the weekday cap', () => {
     // Without the final cap pass this yields "week 5 mon: got 32, expected <= 30":
     // a session the mid-pipeline cap had trimmed, re-expanded by a later pass.
     const plan = generateRulePlan(inp, 'free', '2026-04-27')
-    const errs = validatePlan(plan, inp)
+    const errs = gateViolations(plan, inp, 'saved')
       .filter(v => v.severity === 'error' && v.code === 'INV-PLAN-MAX-WEEKDAY-MINS')
     expect(errs.map(v => `w${v.week} ${v.day}: ${v.actual} > ${v.expected}`)).toEqual([])
   })
@@ -130,7 +131,7 @@ describe('§22 — the goal-pace ratio binds at 5K; halfWeek ignores foundation 
     const { plan: assembled, violations } = composePlanWithFoundation(plan, inp, today, 'add')
     expect(assembled.weeks.some(w => w.n <= 0)).toBe(true)
 
-    const bare = validatePlan(plan, inp).filter(v => v.severity === 'error').map(v => v.code).sort()
+    const bare = gateViolations(plan, inp, 'saved').filter(v => v.severity === 'error').map(v => v.code).sort()
     const withFb = violations.filter(v => v.severity === 'error')
       .filter(v => (v.week ?? 1) > 0).map(v => v.code).sort()
     // Main-week verdicts must be identical with and without the block attached.

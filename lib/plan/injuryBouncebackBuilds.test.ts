@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { GENERATION_CONFIG as G } from './generationConfig'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §2 Amendment 3 — PLAN-FITNESS-01 (Coaching Board 2026-09-17).
@@ -80,7 +81,7 @@ describe('§2 Am.3 — an injury-history runner still builds', () => {
     //
     // The safety claim is unchanged: an ERROR-severity bounceback breach is
     // still zero, and the falsification below still proves the rule can fire.
-    expect(validatePlan(plan, input)
+    expect(gateViolations(plan, input, 'saved')
       .filter(v => v.code === 'INV-PLAN-BOUNCEBACK-BOUNDED' && v.severity === 'error')).toEqual([])
 
     // FALSIFICATION — push one bounceback above pre-deload and it must fire.
@@ -88,7 +89,7 @@ describe('§2 Am.3 — an injury-history runner still builds', () => {
       const [pre, dl, bounce] = [plan.weeks[i - 2]!, plan.weeks[i - 1]!, plan.weeks[i]!]
       if (!isDeload(dl) || isDeload(bounce) || isDeload(pre) || bounce.phase === 'taper') continue
       bounce.weekly_km = pre.weekly_km + 5
-      expect(validatePlan(plan, input).some(v => v.code === 'INV-PLAN-BOUNCEBACK-BOUNDED'),
+      expect(gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-BOUNCEBACK-BOUNDED'),
         'a bounceback ABOVE pre-deload must still be reported').toBe(true)
       return
     }

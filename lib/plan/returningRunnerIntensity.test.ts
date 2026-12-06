@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CoachingPrinciples §79 — returning-runner intensity (Coaching Board 2026-08-31).
@@ -79,7 +80,7 @@ describe('§79 returning runner — intensity lifted, structure conservative', (
   })
 
   it('passes validatePlan with no error-severity violations', () => {
-    const violations = validatePlan(plan, RETURNING)
+    const violations = gateViolations(plan, RETURNING, 'saved')
     expect(violations.filter(v => v.severity === 'error')).toEqual([])
   })
 })

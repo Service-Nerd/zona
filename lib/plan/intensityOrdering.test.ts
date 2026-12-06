@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { hasGoalGapSentence } from './goalPaceReach'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-06 / CD-16 — the pace inversion.
@@ -103,7 +104,7 @@ describe('SC-06 — cross-session intensity ordering', () => {
     const past = generateRulePlan({ ...STRETCH, injury_history: undefined, target_time: '0:21:00' }, 'paid', PLAN_START)
     expect(past.meta.goal_pace_withheld).toBeDefined()
     expect(hasGoalGapSentence(past.meta.difficulty_note), past.meta.difficulty_note).toBe(true)
-    expect(validatePlan(past, STRETCH).filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')).toEqual([])
+    expect(gateViolations(past, STRETCH, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')).toEqual([])
   })
 
   it('a realistic target is not flagged (no false positive)', () => {
@@ -113,7 +114,7 @@ describe('SC-06 — cross-session intensity ordering', () => {
 
   it('the declared plan passes validation', () => {
     const plan = generateRulePlan(STRETCH, 'paid', PLAN_START)
-    const found = validatePlan(plan, STRETCH).filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')
+    const found = gateViolations(plan, STRETCH, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')
     expect(found, found.map(v => v.message).join('\n')).toHaveLength(0)
   })
 
@@ -128,10 +129,10 @@ describe('SC-06 — cross-session intensity ordering', () => {
     delete silent.meta.goal_beyond_measured_fitness
     silent.meta.difficulty_band = 'comfortable'
 
-    const found = validatePlan(silent, STRETCH).filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')
+    const found = gateViolations(silent, STRETCH, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')
     expect(found.length).toBeGreaterThan(0)
     expect(found[0].severity).toBe('error')
-    expect(found[0].message).toContain('Zone 4–5')
+    expect(found[0].message).toContain('threshold faster than VO2')
   })
 
   it('the check is genuinely cross-session, not per-session', () => {

@@ -22,12 +22,13 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { strideCarrierDay } from './neuromuscular'
 import { isLongRun } from './sessionRole'
 import { normaliseDays } from './days'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 
@@ -51,7 +52,7 @@ const SUN_LONG_RUN = {
 describe('STRIDES-CHECKER-OWNER-01 — the checker shares the producer predicate', () => {
   it('does NOT raise INV-PLAN-STRIDES-PRESENT on a Saturday-long-run week the engine cannot serve', () => {
     const plan = generateRulePlan(SAT_LONG_RUN, 'paid', PLAN_START)
-    const errs = validatePlan(plan, SAT_LONG_RUN)
+    const errs = gateViolations(plan, SAT_LONG_RUN, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
     // Pre-fix this was 5 (weeks 4-8), severity error.
     expect(errs).toEqual([])
@@ -75,18 +76,18 @@ describe('STRIDES-CHECKER-OWNER-01 — the checker shares the producer predicate
       days_available: 2, days_cannot_train: ['mon', 'tue', 'wed', 'thu', 'fri'],
     } as unknown as GeneratorInput
     const plan = generateRulePlan(weekendOnly, 'paid', PLAN_START)
-    const warns = validatePlan(plan, weekendOnly)
+    const warns = gateViolations(plan, weekendOnly, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-NO-CARRIER')
     expect(warns.length).toBeGreaterThan(0)
     expect(warns.every(v => v.severity === 'warn')).toBe(true)
     // ...and it is a WARN, never an error: the engine is right to decline.
-    expect(validatePlan(plan, weekendOnly)
+    expect(gateViolations(plan, weekendOnly, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')).toEqual([])
   })
 
   it('§28 Am.3 CLOSED the Saturday-long-run gap this file was written for', () => {
     const plan = generateRulePlan(SAT_LONG_RUN, 'paid', PLAN_START)
-    expect(validatePlan(plan, SAT_LONG_RUN)
+    expect(gateViolations(plan, SAT_LONG_RUN, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-NO-CARRIER')).toEqual([])
   })
 
@@ -95,7 +96,7 @@ describe('STRIDES-CHECKER-OWNER-01 — the checker shares the producer predicate
       const plan = generateRulePlan(input, 'paid', PLAN_START)
       const raceWeekN = Math.max(0, ...plan.weeks.map(w => w.n))
       const blocked = normaliseDays((input as never as { days_cannot_train: string[] }).days_cannot_train)
-      const codes = validatePlan(plan, input)
+      const codes = gateViolations(plan, input, 'saved')
       for (const w of plan.weeks) {
         if (w.n < GENERATION_CONFIG.STRIDES_FIRST_WEEK) continue
         if (w.type === 'deload' || w.n === raceWeekN) continue
@@ -127,7 +128,7 @@ describe('STRIDES-CHECKER-OWNER-01 — the checker shares the producer predicate
       && w.n !== raceWeekN
       && Object.values(w.sessions).some(s => s && /strides/i.test(String(s.coach_notes ?? ''))))
     expect(target, 'fixture must contain a non-exempt week carrying strides').toBeTruthy()
-    const before = validatePlan(plan, rich)
+    const before = gateViolations(plan, rich, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
     expect(before).toEqual([])
 
@@ -136,7 +137,7 @@ describe('STRIDES-CHECKER-OWNER-01 — the checker shares the producer predicate
       if (!s) continue
       s.coach_notes = (s.coach_notes ?? []).filter(n => !/strides/i.test(String(n))) as never
     }
-    const after = validatePlan(plan, rich)
+    const after = gateViolations(plan, rich, 'saved')
       .filter(v => v.code === 'INV-PLAN-STRIDES-PRESENT')
     expect(after.length).toBe(1)
     expect(after[0].severity).toBe('error')

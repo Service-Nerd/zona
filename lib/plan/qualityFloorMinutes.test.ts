@@ -3,11 +3,12 @@
 // (every one 39–50 minutes long), and reps grown to reach 5 km pushed VO2max work to 26 minutes against an 18-minute cap.
 import { describe, it, expect } from 'vitest'
 import { runEngine } from './engine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { meetsQualityFloor } from './sessionFormat'
 import { slowGoalDates, slowGoalGrid } from './slowGoalGrid'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const { planStart, benchmarkDate } = slowGoalDates()
 // The runway is 1–7 days by weekday; pin it (see weekdayOverrunNote.test.ts).
@@ -30,7 +31,7 @@ describe('the slow-goal grid meets §9 without breaking the dose', () => {
     expect(built.length).toBeGreaterThanOrEqual(110)
   })
   it('🔴 no floor, VO2 cap, goal-pace shape or ordering breach (were 204 / 24 on the grid)', () => {
-    const found = built.flatMap(({ input, plan }) => validatePlan(plan, input)
+    const found = built.flatMap(({ input, plan }) => gateViolations(plan, input, 'saved')
       .filter(v => CODES.includes(v.code)).map(v => `${(input as any).benchmark.time} ${input.race_distance_km}k: ${v.code}`))
     expect(found).toEqual([])
   })
@@ -70,7 +71,7 @@ describe('the check accepts either form, and only those', () => {
     q.distance_km = km; q.duration_mins = mins
     return p
   }
-  const floorHits = (p: Plan) => validatePlan(p, c.input).filter(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')
+  const floorHits = (p: Plan) => gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-MIN-SESSION-SIZE')
   it('the fixture is clean as built', () => expect(floorHits(c.plan)).toEqual([]))
   it('4.5 km in 40 minutes meets the floor', () => expect(floorHits(withQuality(4.5, 40))).toEqual([]))
   it('🔴 4.5 km in 30 minutes does not', () => expect(floorHits(withQuality(4.5, 30)).length).toBeGreaterThan(0))

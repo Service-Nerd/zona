@@ -9,7 +9,8 @@ import { resolveMainSet } from './resolveMainSet'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
 import { classifyStimulus } from './sessionRole'
-import { validatePlan } from './invariants'
+import { gateViolations } from '@/lib/engine/gate'
+
 
 const CLAIMS_INTENSITY = /threshold|not a race pace/i
 const FIXED_ROWS = ['tempo_cruise', 'tempo_cruise_short', 'progressive_tempo', 'threshold_mile_repeats']
@@ -85,7 +86,7 @@ describe('INV-PLAN-COACH-NOTES-MATCH-INTENT step-note arm fires on the shape tha
   })
   it('a goal-paced cruise session exists in the sample', () => expect(found).not.toBeNull())
   it('putting the old note back makes it fire; the shipped plan does not', () => {
-    const codes = (p: any) => validatePlan(p, found!.input).filter(v => v.code === 'INV-PLAN-COACH-NOTES-MATCH-INTENT').length
+    const codes = (p: any) => gateViolations(p, found!.input, 'saved').filter(v => v.code === 'INV-PLAN-COACH-NOTES-MATCH-INTENT').length
     expect(codes(found!.plan)).toBe(0)
     found!.s.derived_set.blocks[0].steps[0].note = 'Threshold effort — comfortably hard, not a race pace.'
     expect(codes(found!.plan)).toBeGreaterThan(0)

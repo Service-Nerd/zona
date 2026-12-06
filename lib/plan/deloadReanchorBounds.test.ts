@@ -26,10 +26,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isLongRun } from './sessionRole'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 
@@ -60,7 +61,7 @@ describe('SWEEP-W1W2-LONG-CAP-01 — the deload re-anchor respects §9/§113', (
       // Pre-fix week 2 was 13.5 against a 13.2 ceiling, while week 2 is a deload.
       expect(lr.distance_km, `week ${w.n} long run`).toBeLessThanOrEqual(cap + 0.01)
     }
-    expect(validatePlan(plan, BREACH)
+    expect(gateViolations(plan, BREACH, 'saved')
       .filter(v => v.code === 'INV-PLAN-WEEK-1-2-LONG-CAP')).toEqual([])
   })
 

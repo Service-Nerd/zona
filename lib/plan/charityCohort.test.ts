@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal } from './designedRefusal'
-import { validatePlan } from './invariants'
+
 import { PLAN_PERSONAS, ENGINE_PERSONAS, CHARITY_PERSONAS, charityInput, CHARITY_PLAN_START } from './charityCohort'
+import { gateViolations } from '@/lib/engine/gate'
 
 // CHARITY-COHORT-01 (2026-09-13) — durable, named coverage for the charity
 // referral (10K / HM / marathon; first-timers, injured, masters, low base,
@@ -37,7 +38,7 @@ describe('charity cohort — every persona is valid or a by-design refusal', () 
         return
       }
       const plan = generateRulePlan(input, 'paid', CHARITY_PLAN_START)
-      const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+      const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
       expect(errors.map(e => `[${e.code}] wk${e.week ?? '—'} ${e.message}`)).toEqual([])
     })
   }

@@ -4,18 +4,17 @@
 // both checkers are silent on them, so agreement there proves nothing. Here the corpus is every get-running plan the
 // golden rows produce when the runner accepts the base-build offer, plus the named rows that produce a walk-run start
 // and a staged plan, and the old checker is what production runs on a base-build plan: validateBaseBuildBlock with the
-// plan's own records, then validateStagedRace (`validateStoredPlan.ts`'s baseBuildErrors).
+// plan's own records, then validateStagedRace (`baseBuildErrors` below, which `validateStoredPlan.ts` held until ADR-027 B8 retired its old dispatch).
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import type { Plan, GeneratorInput, Session } from '@/types/plan'
 import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
 import { runEngine } from '@/lib/plan/engine'
-import { volumeCappedRampOf } from '@/lib/plan/baseBuildValidate'
-import { baseBuildErrors } from '@/lib/plan/validateStoredPlan'
+import { volumeCappedRampOf, validateBaseBuildBlock, validateBaseBuildZoneLabels, validateStagedRace } from '@/lib/plan/baseBuildValidate'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { verifyPlan, BASE_BUILD_RULES } from './verifyPlan'
-import { legacyValidateStoredPlan as validateStoredPlan } from '@/lib/plan/validateStoredPlan' // the OLD checker (comparator since the B3 cut-over)
+import type { Violation } from '@/lib/plan/invariants'
 
 /** The 24-per-group rows that yield a walk-run start or a staged plan (none of the 8-per-group rows do). */
 const EXTRA_ROWS = new Set([
@@ -213,13 +212,22 @@ beforeAll(() => {
 })
 afterAll(() => { vi.useRealTimers() })
 
+/** The old base-build validators' composition, moved here from `validateStoredPlan.ts` by ADR-027 B8: this
+ *  harness is its only caller now that production judges base-build plans through the gate. */
+function baseBuildErrors(plan: Plan): Violation[] {
+  const startKm = Number((plan.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
+  const meta = plan.meta as unknown as { onramp_spaced?: boolean; generator_input?: GeneratorInput }
+  // ADR027-B3-STRICT-01 / sitting E1 — `validateBaseBuildZoneLabels` is composed here because
+  // this is the base-build ROUTE. The check was written inside `validatePlan` gated on
+  // `plan_kind === 'base_build'`, and the dispatch above never sends a base-build plan there, so
+  // it was unreachable for every plan production has saved. It takes the PLAN rather than weeks
+  // because its escape hatch is `meta.hr_derived_max`.
+  return [...validateBaseBuildBlock(plan.weeks ?? [], startKm,
+    { spaced: meta.onramp_spaced === true, blocked: meta.generator_input?.days_cannot_train ?? [], volumeCappedInjury: volumeCappedRampOf(plan) }),
+  ...validateBaseBuildZoneLabels(plan), ...validateStagedRace(plan)]
+}
+
 function oldFindings(p: Plan) {
-  // 🔑 THE OWNER, NOT A REPLICA (ADR027-B3-STRICT-01 / sitting E1). This function used to compose
-  // `validateBaseBuildBlock` + `validateStagedRace` by hand, with a comment saying it was "what
-  // production runs on a base-build plan" — true when written, and a claim nothing held. E1 added
-  // a third validator to the route, and the only thing that kept this list in step was my
-  // remembering to edit it too. `baseBuildErrors` is now exported and called directly, so the
-  // comparison cannot drift from the checker it is comparing against.
   return baseBuildErrors(p)
 }
 
@@ -251,10 +259,10 @@ describe('ADR027-B3-VERIFIER — base-build and staged plans', () => {
   }
 
   it('🔴 the WHOLE output agrees with what production runs on a base-build plan (no race rule leaks in)', () => {
-    // Code review: the verifier once ran every race rule here too; validateStoredPlan runs only the base-build validators.
+    // Code review: the verifier once ran every race rule here too; the old dispatch ran only the base-build validators.
     const diffs: string[] = []
     for (const c of cases.filter(x => meta(x.plan).plan_kind === 'base_build')) {
-      const old = validateStoredPlan(c.plan).map(v => key(v.code, v.week, v.day, v.severity)).sort()
+      const old = oldFindings(c.plan).map(v => key(v.code, v.week, v.day, v.severity)).sort()
       const profile = buildRunnerProfile(factsFromInput(c.input), { asOf: c.asOf, timezone: null, planStart: c.planStart })
       const neu = verifyPlan(c.plan, { input: c.input, profile }, 'saved').map(f => key(f.rule_id, f.week, f.day, f.severity)).sort()
       if (JSON.stringify(old) !== JSON.stringify(neu)) diffs.push(`${c.label}: old [${old.slice(0, 4)}] new [${neu.slice(0, 4)}]`)

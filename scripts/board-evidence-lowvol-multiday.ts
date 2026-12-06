@@ -1,9 +1,10 @@
 /** `V1-LOWVOL-MULTIDAY-01` — is McMillan's cohort already governed? READ-ONLY. */
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { GENERATION_CONFIG as C } from '../lib/plan/generationConfig'
 import { deloadVolumeFraction } from '../lib/plan/deloadCadence'
 import type { GeneratorInput, Plan } from '../types/plan'
+import { judge } from './lib/judge'
 const START = '2026-10-12'
 const mk = (over: Record<string, unknown>): GeneratorInput => ({
   athlete_name: 'A', age: 38, race_name: 'T', primary_metric: 'distance',
@@ -66,5 +67,5 @@ for (const cwk of [10, 15, 20, 25, 30, 40]) for (const days of [3, 4, 5, 6]) for
 console.log(`  week-instances ${rows} | run days exceed daysVolumeCanFill: ${breaches} (${(breaches/rows*100).toFixed(1)}%)`)
 for (const w of worst) console.log('    ' + w)
 console.log('\nAND THE §94 BREACH ON THAT COHORT — is the day count the driver, or the ramp?')
-const v = validatePlan(p, mk({}))
-for (const x of v.filter(y => y.code === 'INV-PLAN-DELIVERED-RAMP')) console.log(`  w${x.week}: ${String(x.actual)}`)
+const v = judge(p, mk({}))
+for (const x of v.filter(y => y.code === 'INV-PLAN-DELIVERED-RAMP')) console.log(`  w${x.week}: ${x.message}`)

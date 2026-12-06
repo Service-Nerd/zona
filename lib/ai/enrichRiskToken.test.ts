@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mergePlan, type WeekCopyRejection } from './enrich'
-import { validatePlan } from '@/lib/plan/invariants'
+
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * ENRICH-RISK-TOKEN-01 (2026-11-08) — THE FIELD NOBODY ADDED TO THE LIST, TWICE OVER.
@@ -147,16 +148,19 @@ describe('ENRICH-RISK-TOKEN-01 — the invariant can now SEE an array-valued pro
   /** A plan that validates far enough for the placeholder block to run over its meta. */
   const planWithRisks = (risks: unknown): Plan => {
     const p = basePlan()
+    // The gate judges a plan as of its own date; an undated plan is refused before any rule runs.
+    ;(p.meta as unknown as Record<string, unknown>).plan_start = '2026-12-07'
     ;(p.meta as unknown as Record<string, unknown>).confidence_risks = risks
     return p
   }
   const placeholderViolations = (p: Plan) =>
-    validatePlan(p, input).filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
+    gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-NO-PLACEHOLDER-COPY')
 
   it('🔴 a token in confidence_risks is now a violation, and it names WHICH sentence', () => {
     const v = placeholderViolations(planWithRisks([RISK_CLEAN_A, RISK_LIVE_TOKEN]))
-    expect(v.map(x => x.message).join(' | ')).toContain('meta.confidence_risks[1]')
-    expect(v.some(x => x.actual === '{{session_hr}}')).toBe(true)
+    // The verifier names the field and index; the clean sentence at [0] is not reported.
+    expect(v.map(x => x.message)).toContain('token in meta.confidence_risks[1]')
+    expect(v.map(x => x.message).join(' | ')).not.toContain('meta.confidence_risks[0]')
   })
 
   it('clean risks produce NO violation — the scan is not firing on correct copy', () => {

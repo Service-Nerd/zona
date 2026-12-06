@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { CHARITY_PERSONAS, charityInput, CHARITY_PLAN_START } from './charityCohort'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isVo2maxSession } from './sessionRole'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §79 Amendment 3 — a charity first-timer who over-rates themselves in the
@@ -79,7 +80,7 @@ describe('§79 Amendment 3 — charity first-timers who declare up', () => {
   it.each(TRUE_FIRST_TIMERS)('%s plan is constitutional either way', prefix => {
     for (const declared of [undefined, 'intermediate', 'experienced'] as const) {
       const input = personaInput(prefix, declared)
-      const errors = validatePlan(build(input), input).filter(v => v.severity === 'error')
+      const errors = gateViolations(build(input), input, 'saved').filter(v => v.severity === 'error')
       expect(errors.map(e => e.code), `${prefix} / declared=${declared}`).toEqual([])
     }
   })

@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import { isLongRun, isStructuredSession } from './sessionRole'
 import { sessionFloorsFor } from './sessionFloors'
 import { GENERATION_CONFIG } from './generationConfig'
 import { longRunTimeCapMins } from './longRunTimeCap'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * PRODUCER-CHECKER-AGREEMENT-01 (2026-10-03) — THE CLASS THIS REPO KEEPS PAYING FOR.
@@ -175,7 +176,7 @@ describe('producer and checker agree about the weekday cap (PRODUCER-CHECKER-AGR
     for (const { label, input, plan } of POP) {
       const codes = new Set(['INV-PLAN-MAX-WEEKDAY-MINS', 'INV-PLAN-FOUNDATION-WEEKDAY-WITHIN-BUDGET'])
       const flagged = new Set(
-        validatePlan(plan, input)
+        gateViolations(plan, input, 'saved')
           .filter(v => codes.has(v.code))
           .map(v => `${v.week}:${v.day}`),
       )
@@ -210,7 +211,7 @@ describe('producer and checker agree about the weekday cap (PRODUCER-CHECKER-AGR
     for (const { label, input, plan } of POP) {
       const codes = new Set(['INV-PLAN-MAX-WEEKDAY-MINS', 'INV-PLAN-FOUNDATION-WEEKDAY-WITHIN-BUDGET'])
       const flagged = new Set(
-        validatePlan(plan, input).filter(v => codes.has(v.code)).map(v => `${v.week}:${v.day}`),
+        gateViolations(plan, input, 'saved').filter(v => codes.has(v.code)).map(v => `${v.week}:${v.day}`),
       )
       const floor = sessionFloorsFor((input as any).longest_recent_run_km).easy
       for (const w of plan.weeks) {
@@ -244,7 +245,7 @@ describe('producer and checker agree about §9\'s long-run ceiling (FOUNDATION-L
     for (const { label, input, plan } of POP) {
       const capMins = longRunTimeCapMins(input)
       const flagged = new Set(
-        validatePlan(plan, input)
+        gateViolations(plan, input, 'saved')
           .filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS')
           .map(v => String(v.week)),
       )

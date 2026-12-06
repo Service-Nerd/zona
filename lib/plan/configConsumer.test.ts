@@ -102,6 +102,13 @@ const UNWIRED: Record<string, string> = {
   // LR_BUILD_Z2_CEILING_SEGMENT_PCT — was resolved the same day by deleting the
   // numeric and correcting §24c to describe the whole-run cue that actually
   // ships, rather than inventing a 10% segment to justify a constant.
+  SPECIFICITY_BY_PHASE:
+    'ADR-027 B8 (2026-12-06). Its only product reader was the deleted old checker, and even there it '
+    + 'was read for MESSAGE TEXT only: INV-PLAN-PEAK-SPECIFICITY fired on 0 race-specific peak sessions '
+    + 'and quoted peak.specific_pct (60%) as the target. The verifier fires on the same 0-of-N condition '
+    + 'and does not quote it, so no behaviour changed; but §5\'s percentages now reach no code at all. '
+    + 'Wire peak.specific_pct as the threshold (a Coaching Board question: it would fire on plans that '
+    + 'pass today), or re-file it as DECLARATIVE with that ruling.',
 }
 
 describe('Configuration Singularity — every numeric has a consumer, not just a principle', () => {

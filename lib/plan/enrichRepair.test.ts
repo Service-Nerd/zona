@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { errorBaseline } from './enrichAttribution'
 import { repairEnrichedCopy } from './enrichRepair'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // ENRICH-RESTORE-REPAIR-01 (2026-10-28). The generator's repair ladder was inline in the
 // route, so the voice-restore script never ran it and wrote copy onto 4 live plans that
@@ -14,7 +15,7 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 
 const input = cohortGrid().find(i => i.race_distance_km === 42.2 && i.goal === 'time_target' && (i.days_available ?? 0) >= 5) as GeneratorInput
 const rule = generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan
-const baseline = errorBaseline(validatePlan(rule, input))
+const baseline = errorBaseline(gateViolations(rule, input, 'saved'))
 const clone = (p: Plan): Plan => JSON.parse(JSON.stringify(p))
 const hasTimeTrial = (w: Plan['weeks'][number]) => Object.values(w.sessions ?? {}).some(s => /time.?trial|benchmark/i.test(`${s?.label ?? ''} ${s?.catalogue_id ?? ''}`))
 
@@ -29,7 +30,7 @@ function enrichedWithLie(): { plan: Plan; lieWeek: number } {
 
 describe('repairEnrichedCopy (ENRICH-RESTORE-REPAIR-01)', () => {
   it('population: the fixture rule plan is valid and has a week with no time trial', () => {
-    expect(validatePlan(rule, input).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(rule, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
     expect(rule.weeks.some(w => w.n > 0 && !hasTimeTrial(w))).toBe(true)
   })
 
@@ -43,14 +44,14 @@ describe('repairEnrichedCopy (ENRICH-RESTORE-REPAIR-01)', () => {
 
   it('a week whose copy promises a time trial is reverted to rule copy; every other week keeps its AI copy', () => {
     const { plan, lieWeek } = enrichedWithLie()
-    expect(validatePlan(plan, input).some(v => v.code === 'INV-PLAN-COPY-MATCHES-SESSIONS'), 'the lie must trip the check').toBe(true)
+    expect(gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-COPY-MATCHES-SESSIONS'), 'the lie must trip the check').toBe(true)
     const r = repairEnrichedCopy(plan, rule, baseline, input)
     expect(r.outcome).toBe('partial_revert')
     expect(Array.from(r.badWeeks)).toEqual([lieWeek])
     const reverted = r.plan.weeks.find(w => w.n === lieWeek)!
     expect(reverted.theme).toBe(rule.weeks.find(w => w.n === lieWeek)!.theme)
     expect(r.plan.weeks.filter(w => w.n !== lieWeek).every(w => w.theme === `AI theme for week ${w.n}.`)).toBe(true)
-    expect(validatePlan(r.plan, input).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(r.plan, input, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   // The composition the 28 Oct defect broke: every caller that ENRICHES a stored plan must

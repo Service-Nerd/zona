@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { validatePlan } from './invariants'
+
 import { generateRulePlan } from './ruleEngine'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * INV-PLAN-DELOAD-PLACEMENT emits ONE row per offence, not one per week.
@@ -42,13 +43,13 @@ describe('INV-PLAN-DELOAD-PLACEMENT — one row per offence', () => {
   const plan = generateRulePlan(input, 'paid', '2026-09-28')
 
   it('a healthy plan emits none, which is why the duplication stayed invisible', () => {
-    const v = validatePlan(plan, input).filter(x => x.code === 'INV-PLAN-DELOAD-PLACEMENT')
+    const v = gateViolations(plan, input, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-PLACEMENT')
     expect(v).toHaveLength(0)
   })
 
   it('a deload opening a phase emits ONE row, not one per week', () => {
     const forged = withDeloadOpeningAPhase(plan)
-    const rows = validatePlan(forged, input).filter(x => x.code === 'INV-PLAN-DELOAD-PLACEMENT')
+    const rows = gateViolations(forged, input, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-PLACEMENT')
 
     // Guard the guard: if the forge stopped reproducing the offence this test
     // would pass vacuously, which is the failure mode it exists to prevent.

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { sumWeeklyKm } from './ruleEngine'
 import { planScale } from './planScale'
-import { validatePlan } from './invariants'
+
 import type { Plan, Session, Week } from '@/types/plan'
 import type { Day } from './days'
 import type { PaceGuide } from './paceBands'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §121 — THE RACE IS THE TEST, NOT THE TRAINING. The MECHANISM gate.
@@ -85,13 +86,14 @@ describe('§121 mechanism — sumWeeklyKm excludes the race session', () => {
  * via `volume_profile: 'maintenance'` + a `volume_constraint_note`. It is now scoped
  * to the race week.
  */
+// Dated: the gate judges a plan as of its own date and refuses an undated one before any rule runs.
 const planWith = (weeks: Partial<Week>[]): Plan => ({
-  meta: { race_distance_km: 42.2, vdot: 40 },
+  meta: { race_distance_km: 42.2, vdot: 40, plan_start: '2027-04-12' },
   weeks: weeks.map(w => ({ sessions: {}, type: 'normal', ...w })),
 } as unknown as Plan)
 
 const raceNotVolumeOf = (p: Plan) =>
-  validatePlan(p, { race_distance_km: 42.2 } as never)
+  gateViolations(p, { race_distance_km: 42.2 } as never, 'saved')
     .filter(v => v.code === 'INV-PLAN-RACE-NOT-VOLUME')
 
 describe('§121 invariant — scoped to the race week (TAPER-OVER-PEAK-SLOW-01)', () => {

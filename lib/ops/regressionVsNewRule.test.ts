@@ -351,8 +351,10 @@ describe('AUDIT-FOUNDATION-MISCOUNT-01 — an input-level code cannot be an engi
   it('the prefix is the declaration, NOT `week === 0`', () => {
     // ⚠️ 64 invariants use `week: 0` as the plan-wide sentinel, so that number cannot
     // distinguish input-level from plan-wide — it is the collision this item undoes.
-    const src = readFileSync(join(process.cwd(), 'lib/plan/invariants.ts'), 'utf8')
-    const weekZero = (src.match(/week: 0,/g) ?? []).length
+    // ADR-027 B8: the checker is the verifier, whose plan-wide sentinel is `PLAN` (= 0).
+    const src = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
+    expect(src, 'the verifier\'s plan-wide sentinel is still week 0').toMatch(/^const PLAN = 0$/m)
+    const weekZero = (src.match(/week: PLAN\b/g) ?? []).length
     expect(weekZero, 'the sentinel is shared, so the prefix must stay the discriminator')
       .toBeGreaterThan(10)
   })

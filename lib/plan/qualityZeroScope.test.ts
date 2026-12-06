@@ -22,8 +22,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const ULTRA_EXPERIENCED = {
   athlete_name: 'A', age: 38, race_name: 'T', primary_metric: 'distance',
@@ -53,7 +54,7 @@ describe('QUALITY-ZERO-SCOPE-01 — §110 floor reaches ultra runners', () => {
       .flatMap(w => Object.values(w.sessions ?? {}).filter(Boolean) as Session[])
       .filter(s => s.type === 'quality')
     expect(quality.length).toBeGreaterThan(0)
-    expect(fired(validatePlan(plan, ULTRA_EXPERIENCED))).toBe(0)
+    expect(fired(gateViolations(plan, ULTRA_EXPERIENCED, 'saved'))).toBe(0)
   })
 
   it('CAN FIRE: strip the quality from that same ultra plan and the floor catches it', () => {
@@ -69,7 +70,7 @@ describe('QUALITY-ZERO-SCOPE-01 — §110 floor reaches ultra runners', () => {
         }
       }
     }
-    expect(fired(validatePlan(plan, ULTRA_EXPERIENCED))).toBe(1)
+    expect(fired(gateViolations(plan, ULTRA_EXPERIENCED, 'saved'))).toBe(1)
   })
 
   it('a beginner stays exempt — §110 scopes the floor to non-beginners on purpose', () => {
@@ -79,6 +80,6 @@ describe('QUALITY-ZERO-SCOPE-01 — §110 floor reaches ultra runners', () => {
       recent_quality_training: 'occasional', training_age: '<6mo',
     } as unknown as GeneratorInput
     const plan = generateRulePlan(beginner, 'paid', '2026-04-27')
-    expect(fired(validatePlan(plan, beginner))).toBe(0)
+    expect(fired(gateViolations(plan, beginner, 'saved'))).toBe(0)
   })
 })

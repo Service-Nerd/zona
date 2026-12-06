@@ -14,18 +14,19 @@
 //
 // ⚠️ A SOURCE ASSERTION PASSES ON A COMMENT, so the main arm is BEHAVIOURAL: it rewrites every
 // quality session's zone string to one that LIES about the session's class and asserts
-// `validatePlan` returns the same verdict. The one source arm is a population ratchet on the
+// the gate returns the same verdict. The one source arm is a population ratchet on the
 // generator, not a substitute for it.
 
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan, INVARIANT_CODES } from './invariants'
+import { INVARIANT_CODES } from './invariants'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { workClassFor, workZonesFor, classifyStimulus, isVo2maxSession } from './sessionRole'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // Codes that legitimately move when the zone string moves. Two kinds, and the distinction is
 // the finding of this item rather than bookkeeping:
@@ -86,9 +87,9 @@ function withMutatedQuality(
   for (const input of inputs) {
     let plan
     try { plan = planFor(input) } catch { continue }
-    const hit = (vs: ReturnType<typeof validatePlan>) =>
+    const hit = (vs: ReturnType<typeof gateViolations>) =>
       vs.filter(v => v.code === code && messageMatch.test(v.message)).length
-    base += hit(validatePlan(plan, input))
+    base += hit(gateViolations(plan, input, 'saved'))
     const copy = JSON.parse(JSON.stringify(plan)) as typeof plan
     for (const w of copy.weeks) {
       for (const sn of Object.values(w.sessions) as (Session | undefined)[]) {
@@ -96,7 +97,7 @@ function withMutatedQuality(
         mutate(sn); touched++
       }
     }
-    mutated += hit(validatePlan(copy, input))
+    mutated += hit(gateViolations(copy, input, 'saved'))
   }
   expect(touched, 'the mutation selected no session, so this arm proves nothing').toBeGreaterThan(0)
   return { fired: { base, mutated }, touched }
@@ -118,7 +119,7 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
       try { plan = planFor(input) } catch { continue }
       plansChecked++
 
-      const before = validatePlan(plan, input)
+      const before = gateViolations(plan, input, 'saved')
 
       // Deep-copy, then make every quality session's zone string lie.
       const lied = JSON.parse(JSON.stringify(plan)) as typeof plan
@@ -129,7 +130,7 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
           qualityScrambled++
         }
       }
-      const after = validatePlan(lied, input)
+      const after = gateViolations(lied, input, 'saved')
 
       const count = (vs: typeof before) => {
         const m = new Map<string, number>()
@@ -157,7 +158,7 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
     const { fired } = withMutatedQuality(
       s => workClassFor(s) === 'vo2max',
       s => { s.label = 'Classic VO2max'; s.zone = 'Zone 3' },
-      'INV-PLAN-LABEL-MATCHES-PACE', /implies VO2max but zone is/,
+      'INV-PLAN-LABEL-MATCHES-PACE', /^VO2 label, not VO2 work$/,
     )
     expect(fired.mutated, 'a VO2max row with a lying zone string must not read as a mislabel').toBe(0)
   })
@@ -170,7 +171,7 @@ describe('ZONE-STRING-CLASSIFIER-01 — no guard classifies by the display strin
     const { fired } = withMutatedQuality(
       s => workClassFor(s) === 'threshold',
       s => { s.label = 'Classic VO2max'; s.zone = 'Zone 4–5' },
-      'INV-PLAN-LABEL-MATCHES-PACE', /implies VO2max but zone is/,
+      'INV-PLAN-LABEL-MATCHES-PACE', /^VO2 label, not VO2 work$/,
     )
     expect(fired.base, 'the unmutated plans must be clean, or the arm is reading pre-existing noise').toBe(0)
     expect(fired.mutated, 'a threshold row renamed "Classic VO2max" must be reported, whatever its zone string says').toBeGreaterThan(0)

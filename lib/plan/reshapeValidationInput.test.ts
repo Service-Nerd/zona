@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validateReshapedPlan } from './invariants'
+import { validateStoredPlan } from './validateStoredPlan'
 import { fitnessFromVolume, structuralLevelForCheck } from './fitnessAssessment'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
@@ -23,7 +23,7 @@ const INPUT: GeneratorInput = {
 
 const plan = (): Plan => generateRulePlan(INPUT, 'trial', '2026-11-30')
 
-describe('validateReshapedPlan — input source', () => {
+describe('validateStoredPlan (was validateReshapedPlan) — input source', () => {
   it('reads days_cannot_train from the persisted input', () => {
     const p = plan()
     expect(p.meta.generator_input?.days_cannot_train).toEqual(['monday', 'wednesday'])
@@ -35,7 +35,7 @@ describe('validateReshapedPlan — input source', () => {
       type: 'easy', label: 'Easy run', detail: null, distance_km: 6, zone: 'Zone 2',
     }
 
-    const codes = validateReshapedPlan(p).map(v => v.code)
+    const codes = validateStoredPlan(p).map(v => v.code)
     expect(codes).toContain('INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS')
   })
 
@@ -47,7 +47,7 @@ describe('validateReshapedPlan — input source', () => {
       distance_km: 12, duration_mins: 90, zone: 'Zone 2',
     } as never
 
-    const codes = validateReshapedPlan(p).map(v => v.code)
+    const codes = validateStoredPlan(p).map(v => v.code)
     expect(codes).toContain('INV-PLAN-MAX-WEEKDAY-MINS')
   })
 
@@ -56,8 +56,8 @@ describe('validateReshapedPlan — input source', () => {
     delete (p.meta as { generator_input?: unknown }).generator_input
 
     // Must not throw, and must not invent violations from a missing input.
-    expect(() => validateReshapedPlan(p)).not.toThrow()
-    const codes = validateReshapedPlan(p).map(v => v.code)
+    expect(() => validateStoredPlan(p)).not.toThrow()
+    const codes = validateStoredPlan(p).map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS')
   })
 
@@ -70,7 +70,7 @@ describe('validateReshapedPlan — input source', () => {
     expect(p.meta.generator_input?.fitness_level).toBeUndefined()
     expect(p.meta.fitness_level).toBeTruthy()
     // A clean plan must stay clean — no quality-ceiling false positive.
-    const errs = validateReshapedPlan(p).filter(v => v.severity === 'error')
+    const errs = validateStoredPlan(p).filter(v => v.severity === 'error')
     expect(errs.map(v => v.code)).not.toContain('INV-PLAN-QUALITY-PER-WEEK')
   })
 })
@@ -133,7 +133,7 @@ describe('the structural level honours the legacy zeroed-field convention', () =
     delete p.meta.fitness_level
     delete p.meta.fitness_intensity_level
     // The reconstruction this guard exists for, proven present rather than assumed.
-    expect(validateReshapedPlan(p as unknown as Plan).map(v => v.code))
+    expect(validateStoredPlan(p as unknown as Plan).map(v => v.code))
       .not.toContain('INV-PLAN-BEGINNER-NEUROMUSCULAR')
   })
 })

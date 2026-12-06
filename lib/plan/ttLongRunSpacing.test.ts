@@ -3,9 +3,10 @@
 // this test does: the input below is the live plan's generator input with the identifying fields removed.
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isLongRun, isTimeTrial } from './sessionRole'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const START = '2026-12-07'
 const LIVE_SHAPE = {
@@ -54,14 +55,14 @@ describe('§78 unchanged where a safe day exists', () => {
 describe('INV-PLAN-TT-LONG-RUN-SPACING', () => {
   const ok = gen({ ...LIVE_SHAPE, day_budgets: undefined } as GeneratorInput)
   it('is silent on a correctly spaced plan', () => {
-    expect(validatePlan(ok, { ...LIVE_SHAPE, day_budgets: undefined } as GeneratorInput).filter(v => v.code === 'INV-PLAN-TT-LONG-RUN-SPACING')).toEqual([])
+    expect(gateViolations(ok, { ...LIVE_SHAPE, day_budgets: undefined } as GeneratorInput, 'saved').filter(v => v.code === 'INV-PLAN-TT-LONG-RUN-SPACING')).toEqual([])
   })
   it('fires on a forged plan with the trial the day before the long run', () => {
     const forged = JSON.parse(JSON.stringify(ok)) as Plan
     const w = forged.weeks.find(x => x.n === 7)!
     const ss = w.sessions as Record<string, Session | undefined>
     const tmp = ss.fri; ss.fri = ss.wed; ss.wed = tmp
-    const v = validatePlan(forged, LIVE_SHAPE).filter(x => x.code === 'INV-PLAN-TT-LONG-RUN-SPACING')
-    expect(v.map(x => [x.week, x.actual])).toEqual([[7, '1 day(s)']])
+    const v = gateViolations(forged, LIVE_SHAPE, 'saved').filter(x => x.code === 'INV-PLAN-TT-LONG-RUN-SPACING')
+    expect(v.map(x => [x.week, x.message])).toEqual([[7, 'time trial beside the long run']])
   })
 })

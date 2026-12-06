@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from './fuellingNotes'
 import { GENERATION_CONFIG } from './generationConfig'
 import { PLAN_PERSONAS, charityInput, CHARITY_PLAN_START } from './charityCohort'
 import type { GeneratorInput, Session } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 // §24e Amendment (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01).
 //
@@ -81,7 +82,7 @@ describe('§24e Am. — a long run long enough to need fuel says so', () => {
           .filter(n => !isFuelNote(n)) as Session['coach_notes']
       }
     }
-    const v = validatePlan(plan, input).filter(x => x.severity === 'error')
+    const v = gateViolations(plan, input, 'saved').filter(x => x.severity === 'error')
     expect(v.map(x => x.code)).toContain('INV-PLAN-LONG-SESSION-FUELLING-NOTE')
   })
 

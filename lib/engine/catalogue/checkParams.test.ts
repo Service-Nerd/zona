@@ -66,7 +66,9 @@ function code(src: string): string {
   }).join('\n')
 }
 
-const CHECKERS = ['lib/plan/invariants.ts', 'lib/engine/verifier/verifyPlan.ts']
+// ADR-027 B8 deleted the old checker (`invariants.ts` now holds the code registry only), so the
+// verifier is the one checker; every arm that said "both checkers" now means this one.
+const CHECKERS = ['lib/engine/verifier/verifyPlan.ts']
 
 describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
   it('🔴 every entry names a REAL rule, and none is fictional', () => {
@@ -105,13 +107,18 @@ describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
     // `delivered_rounding_tolerance_pct` — so replacing §94's read with a bare `10` left this arm
     // GREEN, which code review falsified. A name shared by two rules identifies neither: the pair is
     // the claim. Every parameter appears as a literal (rule, name) pair in at least one checker; the
-    // verifier passes `R` for two rules, and for both of those the old checker spells the pair out.
+    // verifier binds `R` for one rule and reads it through the alias, which the arm accepts below.
     const all = CHECKERS.map(SRC).join('\n')
     const unread: string[] = []
     for (const [rule, entry] of Object.entries(CHECK_PARAMS)) {
       for (const name of Object.keys(entry.values)) {
         const pair = new RegExp(`checkParam\\(\\s*'${rule}'\\s*,\\s*'${name}'`)
-        if (!pair.test(all)) unread.push(`${rule}.${name}`)
+        // The verifier binds the rule id to a local (`const R = '<rule>' as RuleId`) and reads
+        // `checkParam(R, '<name>')`; that binding plus that read IS the (rule, name) pair, and it is
+        // the only spelling left now the old checker (which wrote the pair out) is gone.
+        const viaAlias = Array.from(all.matchAll(new RegExp(`const (\\w+) = '${rule}'`, 'g')))
+          .some(m => new RegExp(`checkParam\\(\\s*${m[1]}\\s*,\\s*'${name}'`).test(all))
+        if (!pair.test(all) && !viaAlias) unread.push(`${rule}.${name}`)
       }
     }
     expect(unread, 'parameter declared and read by neither checker, as a (rule, name) pair').toEqual([])
@@ -235,7 +242,6 @@ describe('ADR-027 D3 — the row lists became row attributes', () => {
     // ADR-027 B4v moved the quality-session constructors, and this read, to the planner.
     const producer = SRC('lib/engine/planner/qualitySession.ts')
     expect(code(producer)).toMatch(/sized_from_steps/)
-    expect(code(SRC('lib/plan/invariants.ts'))).toMatch(/sized_from_steps/)
     expect(code(SRC('lib/engine/verifier/verifyPlan.ts'))).toMatch(/sized_from_steps/)
     for (const f of CHECKERS) {
       expect(code(SRC(f)), `${f} must read continuous_vo2`).toMatch(/continuous_vo2/)
@@ -243,7 +249,7 @@ describe('ADR-027 D3 — the row lists became row attributes', () => {
     }
   })
 
-  it('🔴 §57\'s ramp ceiling is DERIVED from FOUNDATION_WEEKLY_INCREASE_PCT in both checkers', () => {
+  it('🔴 §57\'s ramp ceiling is DERIVED from FOUNDATION_WEEKLY_INCREASE_PCT in the checker', () => {
     // The positive half of the ramp rule, and the one that binds. The sitting's instruction was
     // "the ramp reads the existing constant" — so the claim is not "the old literal is gone", it is
     // "the ceiling comes from the config key". Asserted against the SOURCE because the two

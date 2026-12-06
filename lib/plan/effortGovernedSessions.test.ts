@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * Coaching Board 2026-09-04 — effort-governed sessions.
@@ -75,7 +76,7 @@ const sessionsOf = (p: Plan): Session[] =>
   p.weeks.flatMap(w => Object.values(w.sessions).filter((s): s is Session => !!s))
 const effortSessions = (p: Plan) =>
   sessionsOf(p).filter(s => s.catalogue_id && (EFFORT_ROWS as readonly string[]).includes(s.catalogue_id))
-const codes = (p: Plan, input: GeneratorInput) => validatePlan(p, input).map(v => v.code)
+const codes = (p: Plan, input: GeneratorInput) => gateViolations(p, input, 'saved').map(v => v.code)
 
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(FROZEN_NOW) })
 afterAll(() => { vi.useRealTimers() })
@@ -166,7 +167,7 @@ describe('§16/§40b — an effort-governed session is sized against its own str
     // 8 x (1:30 up + 1:30 down) = 24 min of measurable work; 20 min total cannot
     // hold that even before the 15 min warm-up floor.
     effortSessions(broken)[0].duration_mins = 20
-    const v = validatePlan(broken, TENK).filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
+    const v = gateViolations(broken, TENK, 'saved').filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
     expect(v.length).toBeGreaterThan(0)
     expect(v[0].severity).toBe('error')
   })
@@ -175,7 +176,7 @@ describe('§16/§40b — an effort-governed session is sized against its own str
     const plan = generateRulePlan(TENK, 'paid', PLAN_START)
     const generous: Plan = JSON.parse(JSON.stringify(plan))
     for (const s of effortSessions(generous)) s.duration_mins = 120
-    const v = validatePlan(generous, TENK).filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
+    const v = gateViolations(generous, TENK, 'saved').filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
     expect(v).toHaveLength(0)
   })
 
@@ -186,7 +187,7 @@ describe('§16/§40b — an effort-governed session is sized against its own str
     const plan = generateRulePlan(TENK, 'paid', PLAN_START)
     const hills = effortSessions(plan)
     expect(hills.length).toBeGreaterThan(0)
-    expect(validatePlan(plan, TENK).map(v => v.code))
+    expect(gateViolations(plan, TENK, 'saved').map(v => v.code))
       .not.toContain('INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
 
     // EXACT structural values, not a loose floor. The first version of this test
@@ -244,7 +245,7 @@ describe('§16/§40b — an effort-governed session is sized against its own str
     const pacedQuality = sessionsOf(broken).find(s => s.catalogue_id && s.pace_target && s.derived_set)
     expect(pacedQuality, 'no paced structured session to test against').toBeTruthy()
     pacedQuality!.duration_mins = 10
-    const v = validatePlan(broken, TENK).filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
+    const v = gateViolations(broken, TENK, 'saved').filter(x => x.code === 'INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND')
     expect(v).toHaveLength(0)
   })
 })

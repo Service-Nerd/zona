@@ -5,9 +5,10 @@ import { longRunTimeCapMins, longRunTimeCap } from './longRunTimeCap'
 import { GENERATION_CONFIG } from './generationConfig'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // LONG-RUN-BELOW-LONGEST-01 (Coaching Board 2026-10-28, §9 Amendment 3). A back or plantar fasciitis
 // history caps the long run at 120 minutes. It was a literal in one of the two callers of the time-cap
@@ -52,7 +53,7 @@ describe('§9 Am. 3 — back-history marathon plans', () => {
     const w = p.weeks.find(x => x.n > 0 && Object.values(x.sessions).some(s => s?.duration_mins && /long/i.test(s.label ?? '')))!
     const s = Object.values(w.sessions).find(x => x?.duration_mins && /long/i.test(x.label ?? ''))!
     s.duration_mins = 125
-    const codes = (inp: GeneratorInput) => validatePlan(p, inp).filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS').length
+    const codes = (inp: GeneratorInput) => gateViolations(p, inp, 'saved').filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS').length
     expect(codes(input)).toBeGreaterThan(0)
     expect(codes({ ...input, injury_history: [] })).toBe(0)
   })

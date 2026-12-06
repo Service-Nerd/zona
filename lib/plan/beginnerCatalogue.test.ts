@@ -10,11 +10,12 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { qualityCeilingFor } from './qualityCeiling'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const BEGINNER = {
   athlete_name: 'A', age: 35, race_name: 'T', primary_metric: 'distance',
@@ -100,7 +101,7 @@ describe('§110b — the rows are real, reachable, and scoped', () => {
   it('the plan validates with no errors, §22 included', () => {
     for (const km of [5, 10, 21.1, 42.2]) {
       const input = timeTarget(km)
-      const errors = validatePlan(generateRulePlan(input, 'paid', '2026-04-27'), input)
+      const errors = gateViolations(generateRulePlan(input, 'paid', '2026-04-27'), input, 'saved')
         .filter(v => v.severity === 'error')
       expect(errors, `${km}km: ${errors.map(e => e.code).join(', ')}`).toHaveLength(0)
     }

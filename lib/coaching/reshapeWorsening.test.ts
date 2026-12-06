@@ -4,94 +4,18 @@
 // value it measured: a deload 1 km over the week before and one 5 km over must not read alike. Until this item,
 // most verifier findings carried a fixed phrase, and `classifyReshapeAcrossCheckers` asked the old checker instead.
 //
-// Two arms:
-//   1. EQUIVALENCE, with the old checker as the oracle while it exists. Golden plans and their liveness
-//      mutations, each pushed further by four perturbations; every (code, week) the old checker calls worse must
-//      also be blocking on the gate's own split. Measured 2026-12-06: 274 such pairs were gate-blind before this
-//      item, 0 after; stripping the values from `vs()` raises it to 1,237. ⚠️ B8 deletes the oracle, so this arm
-//      goes with it; arm 2 is what remains.
-//   2. THE PHRASE REGISTER: every fixed-text finding in the verifier is listed here as a presence check (the same
+// The equivalence arm (the old checker as the oracle: 274 gate-blind worsened pairs before this item, 0 after) went
+// with the old checker at ADR-027 B8. What remains:
+//   THE PHRASE REGISTER: every fixed-text finding in the verifier is listed here as a presence check (the same
 //      text means the same breach). A new fixed phrase fails until someone decides it measures nothing.
 //
-// ⚠️ What it does not prove: a magnitude the four perturbations never move is not exercised by arm 1.
-import { describe, it, expect, beforeAll, vi } from 'vitest'
+// ⚠️ What it does not prove: that a value in a finding moves when the breach gets worse; the oracle that measured it is gone.
+import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
-import { runEngine } from '@/lib/plan/engine'
-import { MUTATIONS } from '@/lib/plan/invariantLiveness'
-import { validateStoredPlan, legacyValidateStoredPlan } from '@/lib/plan/validateStoredPlan'
-import { classifyReshapeViolations } from './reshapeIntroduced'
-import type { Plan, Session } from '@/types/plan'
-import type { Violation } from '@/lib/plan/invariants'
 
-const errs = (f: (p: Plan) => Violation[], p: Plan) => { try { return f(p).filter(v => v.severity === 'error') } catch { return null } }
-const sessionsOf = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions ?? {})).filter((s): s is Session => !!s)
-
-/** Each pushes an already-broken plan further, the way a reshape could. */
-const PERTURB: [string, (p: Plan) => void][] = [
-  ['every week and session 20% bigger', p => {
-    for (const w of p.weeks) w.weekly_km = Math.round(w.weekly_km * 12) / 10
-    for (const s of sessionsOf(p)) {
-      if (s.distance_km) s.distance_km = Math.round(s.distance_km * 12) / 10
-      if (s.duration_mins) s.duration_mins = Math.round(s.duration_mins * 1.2)
-    }
-  }],
-  ['every deload 3 km bigger', p => { for (const w of p.weeks) if (w.type === 'deload' || w.badge === 'deload') w.weekly_km += 3 }],
-  ['every week\'s longest session 2 km and 10 min longer', p => {
-    for (const w of p.weeks) {
-      const l = Object.values(w.sessions ?? {}).filter((s): s is Session => !!s).sort((a, b) => (b.distance_km ?? 0) - (a.distance_km ?? 0))[0]
-      if (!l) continue
-      if (l.distance_km) l.distance_km += 2
-      if (l.duration_mins) l.duration_mins += 10
-      w.weekly_km += 2
-    }
-  }],
-  ['the last week 3 km bigger', p => { p.weeks[p.weeks.length - 1].weekly_km += 3 }],
-]
-
-let pairs = 0
-const blind: string[] = []
-
-beforeAll(() => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(`${GOLDEN_AS_OF}T12:00:00`))
-  try {
-    for (const row of goldenSample({ perGroup: 2 })) {
-      let o: ReturnType<typeof runEngine>
-      try { o = runEngine({ input: row.input, tier: row.tier, displayUnits: 'km', planStart: row.planStart, today: row.asOf }) } catch { continue }
-      if (o.kind !== 'plan') continue
-      const bases: Plan[] = [o.plan]
-      for (const m of MUTATIONS) { const p = structuredClone(o.plan); try { m.apply(p) } catch { continue } bases.push(p) }
-      for (const before of bases) {
-        const gB = errs(validateStoredPlan, before), lB = errs(legacyValidateStoredPlan, before)
-        if (!gB?.length || !lB) continue
-        for (const [name, push] of PERTURB) {
-          const after = structuredClone(before)
-          try { push(after) } catch { continue }
-          const gA = errs(validateStoredPlan, after), lA = errs(legacyValidateStoredPlan, after)
-          if (!gA || !lA) continue
-          pairs++
-          const key = (v: Violation) => `${v.code}|${v.week}`
-          const worse = new Set(classifyReshapeViolations(lB, lA).blocking.map(key))
-          const split = classifyReshapeViolations(gB, gA)
-          const blocked = new Set(split.blocking.map(key))
-          for (const v of split.preexisting) if (worse.has(key(v)) && !blocked.has(key(v))) blind.push(`${row.id} / ${name}: ${key(v)} "${v.message}"`)
-        }
-      }
-    }
-  } finally { vi.useRealTimers() }
-}, 120_000)
 
 describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
-  it('compares enough pairs to mean something', () => {
-    expect(pairs).toBeGreaterThan(1000)
-  })
-
-  it('🔴 every breach the old checker calls worse is blocking on the gate alone', () => {
-    expect(blind.slice(0, 10)).toEqual([])
-  })
-
   it('every fixed-text verifier finding is a registered presence check, and the register holds no stale phrase', () => {
     const src = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
     // A phrase reaches a finding four ways: `detail: '…'`, either branch of `detail: c ? '…' : '…'`, and the first

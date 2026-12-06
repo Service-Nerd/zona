@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput } from '@/types/plan'
 import { PLAN_PERSONAS, charityInput, CHARITY_PLAN_START } from './charityCohort'
 import { catalogueRowFor } from './catalogueLink'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-02 / CD-15 — an aerobic catalogue row prescribed at threshold pace kept
@@ -88,8 +89,8 @@ describe('SC-02 — aerobic row repurposed as a quality session', () => {
     }
   })
 
-  it('validatePlan raises no label-integrity violation', () => {
-    const found = validatePlan(plan, INPUT).filter(v => v.code === 'INV-PLAN-LABEL-MATCHES-PACE')
+  it('the gate raises no label-integrity violation', () => {
+    const found = gateViolations(plan, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-LABEL-MATCHES-PACE')
     expect(found, found.map(v => v.message).join('\n')).toHaveLength(0)
   })
 
@@ -103,9 +104,10 @@ describe('SC-02 — aerobic row repurposed as a quality session', () => {
     const entry = Object.entries(week.sessions).find(([, s]) => s?.type === 'quality')!
     entry[1]!.label = 'Steady aerobic'
 
-    const found = validatePlan(poisoned, INPUT).filter(v => v.code === 'INV-PLAN-LABEL-MATCHES-PACE')
+    const found = gateViolations(poisoned, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-LABEL-MATCHES-PACE')
     expect(found.length).toBeGreaterThan(0)
-    expect(found[0].message).toContain('Steady aerobic')
+    // The verifier names the session (week and day) and the mismatch, not the label text.
+    expect(found.some(v => v.week === week.n && v.day === entry[0] && v.message === 'easy label on a quality zone')).toBe(true)
   })
 })
 

@@ -326,7 +326,7 @@ Do one of these, explicitly, before continuing:
 
   1. Invoke the `coaching-board` skill and run the review. A CORRECT ruling must
      produce all three artifacts in one commit — principle (§), numeric
-     (GENERATION_CONFIG), and invariant (validatePlan()).
+     (GENERATION_CONFIG), and invariant (a verifier predicate).
 
   2. State the exemption in one line and proceed. Valid exemptions: a defect fix
      restoring already-documented intent; formatting or typo correction; a

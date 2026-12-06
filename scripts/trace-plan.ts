@@ -17,8 +17,9 @@
 // content — mechanical assertions belong in validatePlan()/invariants, and a
 // tool that quietly doubles as a gate is how you get a gate nobody runs.
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { GENERATION_CONFIG } from '../lib/plan/generationConfig'
+import { judge } from './lib/judge'
 
 // Plan start is PINNED, never `today` — the lesson of SWEEP-VACUOUS-01, where a
 // grid of fixed race dates silently stopped generating once real time passed them.
@@ -169,7 +170,7 @@ console.log('─'.repeat(100))
 console.log(`  ${hard}/${running} running sessions are quality = ${((hard / running) * 100).toFixed(1)}%`)
 
 // ── Invariant status ────────────────────────────────────────────────────────
-const violations = validatePlan(plan, profile.input)
+const violations = judge(plan, profile.input)
 console.log(`\nINVARIANTS`)
 console.log('─'.repeat(100))
 if (!violations.length) console.log('  clean')

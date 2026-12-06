@@ -11,13 +11,13 @@ Zonna already has three governance layers for coaching:
 
 1. **Principle** — `docs/canonical/CoachingPrinciples.md` (80 sections)
 2. **Numeric** — `lib/plan/generationConfig.ts → GENERATION_CONFIG`
-3. **Mechanical check** — `lib/plan/invariants.ts → validatePlan()`
+3. **Mechanical check** — the gate, `lib/engine/gate.ts → gateViolations()` (the verifier's predicates in `lib/engine/verifier/verifyPlan.ts`; `validatePlan()` was deleted in ADR-027 B8)
 
 Those layers guarantee the engine *honours what has already been decided*. None of
-them can tell you whether the decision was **right**. `validatePlan()` will enforce
+them can tell you whether the decision was **right**. the gate will enforce
 a bad principle with perfect fidelity.
 
-**This board is the layer above.** If `validatePlan()` is the judiciary and
+**This board is the layer above.** If the gate is the judiciary and
 `GENERATION_CONFIG` is the statute book, the Coaching Board is the legislature.
 It authors and amends the constitution. It does not re-litigate enforcement —
 that is what the invariants are for.
@@ -57,7 +57,7 @@ small set of named files, the trigger is a file-path match — not a judgement c
 
 ### Soft trigger — convene only if the prescription changes
 
-`lib/plan/ruleEngine.ts`, `lib/plan/invariants.ts`, `lib/coaching/*`.
+`lib/plan/ruleEngine.ts`, `lib/engine/verifier/verifyPlan.ts`, `lib/coaching/*`.
 
 Ask one question: **does this change what the engine prescribes to a runner, in a
 way a coach would notice?** If yes, convene. If it closes a gap between documented
@@ -327,10 +327,10 @@ Every CORRECT ruling must terminate in all three, **in a single commit**:
 |---|---|
 | **Principle** — new or amended section, with the *why* | `docs/canonical/CoachingPrinciples.md` |
 | **Numeric** — the named constant | `lib/plan/generationConfig.ts` (or sibling config) |
-| **Mechanical check** — the invariant | `lib/plan/invariants.ts` + row in `docs/canonical/plan-invariants.md` |
+| **Mechanical check** — the invariant | a predicate in `lib/engine/verifier/verifyPlan.ts`, its row in `lib/engine/catalogue/rules.ts`, its code in `INVARIANT_CODES` (`lib/plan/invariants.ts`) + row in `docs/canonical/plan-invariants.md` |
 
 This is existing doctrine (CLAUDE.md: *"When changing engine behaviour or adding a
-coaching principle: add the invariant to `validatePlan()` in the same commit"*) —
+coaching principle: add the invariant in the same commit"*) —
 the board is the body that produces all three together rather than leaving the third
 to be remembered later.
 

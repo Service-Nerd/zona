@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * ENRICH-ATTRIB-01 / INV-PLAN-MAX-WEEKDAY-MINS — race week honours the runner's
@@ -60,7 +61,7 @@ describe('INV-PLAN-MAX-WEEKDAY-MINS — race week', () => {
     // so a regression fails here first. Asserted explicitly anyway, because the
     // throw is environment-dependent and this contract is not.
     const plan = generateRulePlan(input, 'trial', PINNED_PLAN_START_0907)
-    const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
     expect(errors).toEqual([])
   })
 

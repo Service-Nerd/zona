@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-03 / CD-19 — the declared intensity distribution.
@@ -67,7 +68,7 @@ describe('SC-03 — intensity distribution is a session-share ceiling', () => {
     const plan = generateRulePlan(TENK, 'paid', '2026-09-07')
     const { pct } = share(plan)
     expect(pct).toBeLessThanOrEqual(GENERATION_CONFIG.INTENSITY_DISTRIBUTION['10K'].max_quality_session_pct)
-    expect(validatePlan(plan, TENK).filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')).toHaveLength(0)
+    expect(gateViolations(plan, TENK, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')).toHaveLength(0)
   })
 
   it('the time trial and the race are NOT counted as quality', () => {
@@ -115,8 +116,10 @@ describe('SC-03 — intensity distribution is a session-share ceiling', () => {
         }
       }
     }
-    const found = validatePlan(over, TENK).filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+    const found = gateViolations(over, TENK, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
     expect(found.length).toBeGreaterThan(0)
-    expect(found[0].message).toContain('above the 10K ceiling')
+    // The verifier reports the measured share; it must be the one that broke the 10K ceiling.
+    const pct = Number(/^(\d+(?:\.\d+)?)% quality$/.exec(found[0].message)?.[1])
+    expect(pct).toBeGreaterThan(GENERATION_CONFIG.INTENSITY_DISTRIBUTION['10K'].max_quality_session_pct)
   })
 })

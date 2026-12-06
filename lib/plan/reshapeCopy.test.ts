@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan, refreshWeekCopyIfStale } from './ruleEngine'
-import { validateReshapedPlan } from './invariants'
+import { validateStoredPlan } from './validateStoredPlan'
 import type { GeneratorInput } from '@/types/plan'
 
 // analysis open-Q4 — F4 recurring through the reshape path.
@@ -48,7 +48,7 @@ describe('reshape copy refresh (open-Q4)', () => {
     downgradeQualityToEasy(week)
     refreshWeekCopyIfStale(plan, week.n)
 
-    const copyErrors = validateReshapedPlan(plan)
+    const copyErrors = validateStoredPlan(plan)
       .filter(v => v.severity === 'error' && v.code === 'INV-PLAN-COPY-MATCHES-SESSIONS')
     expect(copyErrors).toEqual([])
   })
@@ -83,7 +83,7 @@ describe('reshape copy refresh (open-Q4)', () => {
     downgradeQualityToEasy(week)
     refreshWeekCopyIfStale(plan, week.n)
 
-    const codes = () => validateReshapedPlan(plan)
+    const codes = () => validateStoredPlan(plan)
       .filter(v => v.severity === 'error' && v.code === 'INV-PLAN-QUALITY-EXPECTED')
 
     // Without the marker this is indistinguishable from a generator defect...
@@ -101,7 +101,7 @@ describe('reshape copy refresh (open-Q4)', () => {
     downgradeQualityToEasy(week)
     refreshWeekCopyIfStale(plan, week.n)
     expect(week.quality_downgraded).toBeUndefined()
-    expect(validateReshapedPlan(plan)
+    expect(validateStoredPlan(plan)
       .filter(v => v.severity === 'error' && v.code === 'INV-PLAN-QUALITY-EXPECTED').length)
       .toBeGreaterThan(0)
   })

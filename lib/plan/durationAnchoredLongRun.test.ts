@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * CoachingPrinciples §80 (HR-MAX-01 part 3, Coaching Board) — a finish-goal peak
@@ -51,6 +52,6 @@ describe('§80 — finish-goal peak long run stays duration-anchored', () => {
   })
 
   it('passes validatePlan (INV-PLAN-DURATION-ANCHORED-KEEPS-MINUTES)', () => {
-    expect(validatePlan(plan, HM_FINISH).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(plan, HM_FINISH, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 })

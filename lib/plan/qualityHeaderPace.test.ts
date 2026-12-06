@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { qualityHeaderPace } from './qualityHeaderPace'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
 import type { DerivedSet } from './resolveMainSet'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * RECAL-PACE-TWO-WRITER-01 Stage 1 — the header owner.
@@ -122,7 +123,7 @@ describe('qualityHeaderPace — is it REACHED?', () => {
       let plan: Plan
       try { plan = generateRulePlan(input, 'paid', PINNED_PLAN_START_0907) } catch { continue }
       generated++
-      for (const v of validatePlan(plan, input)) {
+      for (const v of gateViolations(plan, input, 'saved')) {
         if (v.code === 'INV-PLAN-HEADER-PACE-MATCHES-WORK') violations.push(v.message ?? v.code)
       }
     }

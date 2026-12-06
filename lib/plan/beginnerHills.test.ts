@@ -5,8 +5,9 @@ import { GENERATION_CONFIG } from './generationConfig'
 import { isHillStrideWeek, neuromuscularNote } from './neuromuscular'
 import { resolveLevels } from './fitnessAssessment'
 import { derivedLevelsFor } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // CB-BEGINNER-HILLS-01 / §28 Amendment 1 — the gate on the hills half.
 //
@@ -262,7 +263,7 @@ describe('§28 Am.4 — PRODUCTION SHAPE: hill strides reach a real beginner', (
           n => !(typeof n === 'string' && STRIDE.test(n)))
       }
     }
-    expect(validatePlan(p as never, i).map(v => v.code))
+    expect(gateViolations(p as never, i, 'saved').map(v => v.code))
       .toContain('INV-PLAN-BEGINNER-NEUROMUSCULAR')
   })
 })

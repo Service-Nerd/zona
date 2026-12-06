@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
-import { validatePlan } from './invariants'
+
 import corpus from './__fixtures__/real-inputs.json'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * REAL-CORPUS-01 — replay every plan a real runner has actually generated.
@@ -44,7 +45,7 @@ describe('REAL-CORPUS-01 — real generator inputs', () => {
         return
       }
 
-      const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+      const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
       expect(errors.map(v => `${v.code} w${v.week}${v.day ? ' ' + v.day : ''}`)).toEqual([])
     },
   )

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan, applyRecalibration } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { cohortGrid, targetedGrid, COHORT_PLAN_START } from './cohortGrid'
 import { slowGoalGrid, slowGoalDates } from './slowGoalGrid'
 import { buildPaceFromVDOT } from './paceBands'
@@ -9,6 +9,7 @@ import { buildFallbackPace } from './ruleEngine'
 import { sessionKmOrZero } from './sessionDistance'
 import type { FitnessLevel } from './fitnessAssessment'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * WEEKLY-KM-AFTER-CAP-01 — a week restates its total whenever the final weekday-cap pass
@@ -125,7 +126,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
     // refused — and the slow grid refuses by design (§44/§111/§113).
     let fired = 0
     for (const p of [...slow, ...cohort]) {
-      for (const v of validatePlan(p, inputFor(p))) if (v.code === CODE) fired++
+      for (const v of gateViolations(p, inputFor(p), 'saved')) if (v.code === CODE) fired++
     }
     expect(fired, `${CODE} fired ${fired} times on generated plans`).toBe(0)
   })
@@ -143,7 +144,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
     // A budget deliberately far from what its sessions come to: the FRESH-FLOOR-01 shape.
     w0.weekly_km = (w0.weekly_km ?? 10) + 9
     plan.weeks = [w0, ...plan.weeks]
-    const codes = validatePlan(plan, inputFor(plan)).filter(v => v.code === CODE)
+    const codes = gateViolations(plan, inputFor(plan), 'saved').filter(v => v.code === CODE)
     expect(codes, 'the foundation exemption is not holding').toEqual([])
 
     // And the same week WITHOUT the foundation phase must fire, or the arm above proves only
@@ -151,7 +152,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
     const notFoundation = JSON.parse(JSON.stringify(plan)) as Plan
     notFoundation.weeks[0]!.phase = plan.weeks[1]!.phase
     notFoundation.weeks[0]!.n = plan.weeks[1]!.n
-    const fired = validatePlan(notFoundation, inputFor(notFoundation)).filter(v => v.code === CODE)
+    const fired = gateViolations(notFoundation, inputFor(notFoundation), 'saved').filter(v => v.code === CODE)
     expect(fired.length, 'the same 9km-off week outside a foundation phase must be caught')
       .toBeGreaterThan(0)
   })
@@ -166,7 +167,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
       if (sn && sn.type !== 'rest') { sn.distance_km = null as unknown as number; sn.duration_mins = null as unknown as number; break }
     }
     target.weekly_km = (target.weekly_km ?? 10) + 20
-    expect(validatePlan(plan, inputFor(plan)).filter(v => v.code === CODE), 'an unpriceable week must be skipped, not guessed at').toEqual([])
+    expect(gateViolations(plan, inputFor(plan), 'saved').filter(v => v.code === CODE), 'an unpriceable week must be skipped, not guessed at').toEqual([])
   })
 
   /**
@@ -196,7 +197,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
       let r: Plan
       try { r = applyRecalibration(p, bm as never, 3) } catch { continue }
       recalibrated++
-      fired += validatePlan(r, input).filter(v => v.code === CODE).length
+      fired += gateViolations(r, input, 'saved').filter(v => v.code === CODE).length
     }
     // A FLOOR on the population: an exemption no case reaches is a branch nothing proves, and
     // this one was wrong on its first cut.
@@ -215,7 +216,7 @@ describe('WEEKLY-KM-AFTER-CAP-01 — a week states the week it contains', () => 
     delete meta.vdot
     delete meta.vdot_training_anchor
     meta.fitness_level = 'elite'   // not in the union; a legacy or hand-edited plan
-    expect(() => validatePlan(plan, inputFor(plan)), 'validatePlan must not throw on an unknown level').not.toThrow()
+    expect(() => gateViolations(plan, inputFor(plan), 'saved'), 'validatePlan must not throw on an unknown level').not.toThrow()
   })
 
   it('targetedGrid reaches none of this, which is why parity returned IDENTICAL', () => {

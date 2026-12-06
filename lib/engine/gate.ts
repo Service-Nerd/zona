@@ -14,7 +14,7 @@
 import type { Plan, GeneratorInput } from '@/types/plan'
 import type { Violation } from '@/lib/plan/invariants'
 import { RULES } from '@/lib/engine/catalogue/rules'
-import { verifyPlan, isUnverified, type VerifierPolicy, type VerifierFinding } from '@/lib/engine/verifier/verifyPlan'
+import { verifyPlan, isUnverified, PORTED_RULES, type VerifierPolicy, type VerifierFinding } from '@/lib/engine/verifier/verifyPlan'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { validateStagedRace } from '@/lib/plan/baseBuildValidate'
 
@@ -26,6 +26,12 @@ export const HELD_CHECKS: Record<string, (plan: Plan) => Violation[]> = {
   // checking itself. Base-build plans only, as `validateStoredPlan`'s dispatch ran it.
   'INV-PLAN-STAGED-DOOR-RATIO': plan => plan.meta?.plan_kind === 'base_build'
     ? validateStagedRace(plan).filter(v => v.code === 'INV-PLAN-STAGED-DOOR-RATIO') : [],
+}
+
+/** Every rule the gate can emit: the verifier's ported rules plus the held checks. `verify:invariants` holds the
+ *  registry against this, so a registered code with no emitter fails there. */
+export function gateRuleIds(): string[] {
+  return [...PORTED_RULES, ...Object.keys(HELD_CHECKS)]
 }
 
 /** A verifier finding in the shape every gate caller already reads. `actual`/`expected` are not the

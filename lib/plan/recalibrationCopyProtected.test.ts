@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { enrich } from '@/lib/ai/enrich'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { Plan, GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §78 — the recalibration time trial's copy is INSTRUCTION, not voice, and the
@@ -145,7 +146,7 @@ describe('§78 — the recalibration time trial survives enrichment', () => {
     // FALSIFICATION. Recreate the shipped defect on a real plan and prove the
     // backstop catches it — the guard above is the fix, this is the net under it.
     const plan = generateRulePlan(TENK_WITH_BENCHMARK, 'paid', PLAN_START)
-    expect(validatePlan(plan, TENK_WITH_BENCHMARK).map(v => v.code))
+    expect(gateViolations(plan, TENK_WITH_BENCHMARK, 'saved').map(v => v.code))
       .not.toContain('INV-PLAN-COACH-NOTES-MATCH-INTENT')
 
     const broken: Plan = JSON.parse(JSON.stringify(plan))
@@ -153,11 +154,11 @@ describe('§78 — the recalibration time trial survives enrichment', () => {
       'Hard session: {{session_zone}}, {{session_distance}} km. This is pace work, not endurance.',
       "Short and fast sharpens you. You've earned this shift.",
     ]
-    const v = validatePlan(broken, TENK_WITH_BENCHMARK)
+    const v = gateViolations(broken, TENK_WITH_BENCHMARK, 'saved')
       .filter(x => x.code === 'INV-PLAN-COACH-NOTES-MATCH-INTENT')
     expect(v.length).toBeGreaterThan(0)
     expect(v[0].severity).toBe('error')
-    expect(v[0].message).toMatch(/recalibrat/i)
+    expect(v.map(x => x.message)).toContain('time trial lost its instruction')
   })
 
   it('the backstop requires the instruction, not a specific sentence', () => {
@@ -169,7 +170,7 @@ describe('§78 — the recalibration time trial survives enrichment', () => {
       'Run it hard. This is a measurement, not a training session.',
       'Log the result so next block uses your real paces.',
     ]
-    expect(validatePlan(reworded, TENK_WITH_BENCHMARK).map(v => v.code))
+    expect(gateViolations(reworded, TENK_WITH_BENCHMARK, 'saved').map(v => v.code))
       .not.toContain('INV-PLAN-COACH-NOTES-MATCH-INTENT')
   })
 })

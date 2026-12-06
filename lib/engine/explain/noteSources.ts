@@ -69,9 +69,8 @@ import type { RuleId } from '@/lib/engine/contracts/rule'
  * and the hook suites, arriving here in the file written to hold a coverage claim.
  */
 export type NoteChecker =
-  /** A registered invariant in `lib/plan/invariants.ts` names the note in code. */
-  | 'invariant'
-  /** L5's independent verifier names it. */
+  /** L5's independent verifier names it. (`'invariant'`, the old checker in `lib/plan/invariants.ts`,
+   *  left with that checker in ADR-027 B8.) */
   | 'verifier'
   /** A `NOTE_TRUTH` predicate in `lib/scorecard/predicates/noteTruth.ts` names it. ⚠️ The scorecard
    *  runs as its own CI job (`verify.yml` § scorecard), and its NOTE_TRUTH predicates also run on the
@@ -129,14 +128,14 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'difficulty_note', incidence_pct: 62.8,
     truth: ['NT-DIFFICULTY-WEEKS-WRONG', 'NT-PACE-NOTES-CONTRADICT', 'NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK', 'NT-DEMANDING-WITHOUT-NOTE'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (difficulty classification, not yet extracted)',
     reason: '§31/§34 difficulty is classified at the end of generateRulePlan, outside every L3 module.',
   },
   {
     note: 'hr_assumption_note', incidence_pct: 52.5,
     truth: ['NT-HR-ASSUMPTION-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/profile/ (L1 — it is a fact about the RUNNER, not the plan)',
     reason: 'The only note whose cause is an L1 fact (max HR / year of birth absent), so its decision '
       + 'belongs to the profile layer, not the planner. B2 territory, flagged here so B5 does not look for it in L3.',
@@ -144,7 +143,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'volume_constraint_note', incidence_pct: 38.9,
     truth: ['NT-AT-CEILING-BUT-CUTS', 'NT-SAYS-NOT-BUILD-BUT-BUILDS', 'NT-GAINS-FROM-QUALITY-NONE', 'NT-HOLDS-BUT-CUTS', 'NT-NOT-CHASE-WITH-GOAL-PACE', 'NT-BUILD-CLAIM-WRONG', 'NT-PEAK-FIGURE-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '🥇 THE CLOSEST ROW TO BUILDABLE: its fact is why the curve was capped, and '
       + '`composeWeekVolumes` already emits `week.volume_km` with the binding rule in `bound_by`. '
@@ -173,7 +172,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'intensity_reentry_omission_note', incidence_pct: 28.5,
     truth: ['NT-REENTRY-OMISSION-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/vo2Onset.ts',
     reason: '§79 Am. 2 — the re-entry window withheld VO2max. `vo2Onset.ts` is L3 and owns the gate, '
       + 'but emits no decision yet.',
@@ -181,7 +180,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'long_run_shortfall_note', incidence_pct: 25.5,
     truth: ['NT-LR-SHORTFALL-FIGURE-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/longRunFit.ts',
     reason: '§114 bounded the long run. `fitLongRunToWeek` is the single owner of that bound and '
       + 'returns a number with no record of which rule bound it — the shape a Decision exists to carry.',
@@ -189,7 +188,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'returning_runner_note', incidence_pct: 20.5,
     truth: ['NT-RETURNING-WRONG-CAUSE', 'NT-RETURNING-LR-CAUSE-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
+    checked_by: ['verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: '§2\'s returning-runner allowance. `composeWeekVolumes` takes `returning_runner` as a '
       + 'request field and its effect is already in `bound_by` per week; the note is plan-level.',
@@ -197,7 +196,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'uncovered_runway_note', incidence_pct: 17.6,
     truth: ['NT-UNCOVERED-RUNWAY-WRONG'],
-    checked_by: ['invariant', 'verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/plan/foundationCompose.ts (ADR-020\'s construction boundary, not yet L3)',
     reason: 'Written by the foundation composer, which ADR-020 makes the single owner of post-generation '
       + '`plan.weeks` mutation and which no B4 brick has touched.',
@@ -226,7 +225,7 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'volume_shortfall_note', incidence_pct: 12.2,
     truth: ['NT-TWO-SHORTFALL-CAUSES'],
-    checked_by: ['invariant', 'verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
+    checked_by: ['verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: 'The peak the ramp could not reach. `plan.volume_compressed` is adjacent but is §31\'s '
       + 'CLASSIFICATION, not the shortfall size — a different fact, and conflating them would be a false note.',
@@ -234,14 +233,14 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'peak_shortfall_note', incidence_pct: 9.1,
     truth: ['NT-TWO-SHORTFALL-CAUSES'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/composeWeekVolumes.ts',
     reason: 'Same owner as `volume_shortfall_note` and a distinct fact (§106\'s peak ceiling vs the ramp).',
   },
   {
     note: 'short_opening_block_note', incidence_pct: 7.3,
     truth: ['NT-SHORT-OPENING-WRONG'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/plan/deloadCadence.ts via lib/engine/planner/composeBlocks.ts',
     reason: '§34/§40c — an early recovery week landing before a full block. ⚠️ NOT the same fact as '
       + '`plan.phases.short_on_ramp`, which composeBlocks already emits: that is §97\'s on-ramp floor. '
@@ -250,14 +249,14 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'goal_below_easy_ceiling_note', incidence_pct: 3.3,
     truth: ['NT-PACE-NOTES-CONTRADICT'],
-    checked_by: ['invariant', 'verifier', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (pace derivation, not yet extracted)',
     reason: '§120 — the goal pace sits under the easy ceiling. Pace derivation is not in L3 at all.',
   },
   {
     note: 'terrain_effort_note', incidence_pct: 0,
     truth: ['NT-TERRAIN-EFFORT-WRONG'],
-    checked_by: ['invariant', 'verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
+    checked_by: ['verifier', 'dedicated_suite', 'scorecard'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (terrain emphasis, not yet extracted)',
     reason: '⚠️ ZERO INCIDENCE AND THAT IS A CORPUS GAP, NOT A DEAD NOTE: §40b Am. 2 stamps it when '
       + '`input.terrain` is trail or mixed, and the five corpora contain the string `terrain` ZERO '

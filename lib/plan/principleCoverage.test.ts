@@ -4,6 +4,27 @@ import { join } from 'node:path'
 import { SUBJECTS, NO_SUBJECT } from '../../scripts/lib/liveness-subjects'
 import { PRINCIPLE_COVERAGE, UNVERIFIED_BASELINE, UNPROVEN_INVARIANT_COVERAGE_BASELINE } from './principleCoverage'
 import { INVARIANT_CODES } from './invariants'
+import { RULES } from '@/lib/engine/catalogue/rules'
+
+/**
+ * Every invariant code → the § numbers it cites. ADR-027 B8 deleted the old race checker
+ * (`invariants.ts`), whose `principle_ref` strings this used to parse; the rule catalogue now owns
+ * each verifier rule's `principle_ref` and `related_refs`. `baseBuildValidate.ts` still declares its
+ * own codes and is parsed as before (a principle claiming a code nobody can see is §92's failure).
+ */
+function refsByCode(): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>()
+  const add = (code: string, refs: string) => {
+    const set = out.get(code) ?? new Set<string>()
+    for (const sec of Array.from(refs.matchAll(/§\s*(\d+)/g))) set.add(sec[1])
+    out.set(code, set)
+  }
+  for (const r of RULES) add(r.id, [r.principle_ref, ...((r as { related_refs?: readonly string[] }).related_refs ?? [])].join(' '))
+  const bb = readFileSync(join(process.cwd(), 'lib', 'plan', 'baseBuildValidate.ts'), 'utf8')
+  for (const m of Array.from(bb.matchAll(/code: '(INV-[A-Z0-9-]+)',\s*(?:\n\s*\/\/[^\n]*)*\s*principle_ref: '([^']*)'/g))) add(m[1], m[2])
+  return out
+}
+
 
 /**
  * THE COVERAGE GATE — every coaching principle is accounted for, or the build
@@ -262,23 +283,9 @@ describe('principle coverage — every rule is enforced, tested, exempt, or open
     // eight days while checking nothing.
     //
     // Add the file here when a new validator gets its own module.
-    const INVARIANT_SOURCES = ['invariants.ts', 'baseBuildValidate.ts']
-    const invSrc = INVARIANT_SOURCES
-      .map(f => readFileSync(join(process.cwd(), 'lib', 'plan', f), 'utf8'))
-      .join('\n')
-    const backRefs = new Map<string, Set<string>>()
-    // `Array.from` around every matchAll: this file's tsc target does not allow
-    // iterating a RegExpStringIterator directly, and `npx tsc --noEmit` at the
-    // repo root uses a different target than `npm run verify` does — so it type-
-    // checked clean locally and failed the gate. Match the idiom already used by
-    // `principlesInDoc()` at the top of this file.
-    for (const m of Array.from(invSrc.matchAll(
-      /code: '(INV-[A-Z0-9-]+)',\s*(?:\n\s*\/\/[^\n]*)*\s*principle_ref: '([^']*)'/g))) {
-      const set = backRefs.get(m[1]) ?? new Set<string>()
-      for (const sec of Array.from(m[2].matchAll(/§(\d+)/g))) set.add(sec[1])
-      backRefs.set(m[1], set)
-    }
-
+    // ADR-027 B8: `invariants.ts` held the race checker and is gone; the rule catalogue
+    // (`lib/engine/catalogue/rules.ts`) is where every verifier rule names its principle now.
+    const backRefs = refsByCode()
     const md = readFileSync(PRINCIPLES_MD, 'utf8')
     const sections = md.split(/^## (\d+)\. /m)
     const broken: string[] = []
@@ -303,7 +310,7 @@ describe('principle coverage — every rule is enforced, tested, exempt, or open
       'as enforced for eight days while checking nothing. Either add the § to that invariant\'s ' +
       'principle_ref, or stop claiming it.',
     ).toEqual([])
-  })
+   })
 
   // 🔴 THE OTHER HALF OF THE JOIN (added 2026-10-09). The arm above — "a
   // principle that CLAIMS an invariant enforces it is telling the truth" — walks
@@ -342,11 +349,8 @@ describe('principle coverage — every rule is enforced, tested, exempt, or open
   ]
 
   it('🔴 no invariant names a principle the manifest calls exempt or unverified', () => {
-    const src = readFileSync(join(process.cwd(), 'lib', 'plan', 'invariants.ts'), 'utf8')
-      + readFileSync(join(process.cwd(), 'lib', 'plan', 'planShapeInvariants.ts'), 'utf8')
     const named = new Set<number>()
-    for (const m of Array.from(src.matchAll(/principle_ref:\s*'([^']*)'/g)))
-      for (const sec of Array.from(m[1].matchAll(/§\s*(\d+)/g))) named.add(Number(sec[1]))
+    for (const set of Array.from(refsByCode().values())) for (const n of Array.from(set)) named.add(Number(n))
 
     expect(named.size, 'the principle_ref population stopped matching').toBeGreaterThan(50)
 
@@ -375,11 +379,8 @@ describe('principle coverage — every rule is enforced, tested, exempt, or open
     // §121 was cited by an invariant and absent from the manifest because the
     // doc parser could not see its heading form. This asserts the citation side
     // too, so a typo'd or retired section number cannot sit in a principle_ref.
-    const src = readFileSync(join(process.cwd(), 'lib', 'plan', 'invariants.ts'), 'utf8')
-      + readFileSync(join(process.cwd(), 'lib', 'plan', 'planShapeInvariants.ts'), 'utf8')
     const named = new Set<number>()
-    for (const m of Array.from(src.matchAll(/principle_ref:\s*'([^']*)'/g)))
-      for (const sec of Array.from(m[1].matchAll(/§\s*(\d+)/g))) named.add(Number(sec[1]))
+    for (const set of Array.from(refsByCode().values())) for (const n of Array.from(set)) named.add(Number(n))
     const dangling = Array.from(named).sort((a, b) => a - b).filter(n => !doc.includes(n))
     expect(dangling, 'an invariant cites a section that is not in the constitution').toEqual([])
   })

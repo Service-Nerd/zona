@@ -11,13 +11,14 @@
  * Run: npx tsx scripts/board-evidence-coach-read-1027-followups-01.ts [stride]
  */
 import { generateRulePlan } from '../lib/plan/ruleEngine'
-import { validatePlan } from '../lib/plan/invariants'
+
 import { cohortGrid, targetedGrid, COHORT_PLAN_START } from '../lib/plan/cohortGrid'
 import { PLAN_PERSONAS, charityInput, CHARITY_PLAN_START } from '../lib/plan/charityCohort'
 import { isLongRun } from '../lib/plan/sessionRole'
 import { sessionKmSelfPaced } from '../lib/plan/sessionDistance'
 import { GENERATION_CONFIG as C } from '../lib/plan/generationConfig'
 import type { GeneratorInput, Plan, Week, Session } from '../types/plan'
+import { judge } from './lib/judge'
 
 const STRIDE = Number(process.argv[2] ?? 41)
 const isDeload = (w: Week) => w.type === ('deload' as any) || w.badge === 'deload'
@@ -39,7 +40,7 @@ const blank = (): Tally => ({ plans: 0, c1: 0, c1w: 0, c2inj: 0, c2ramp: 0, c3: 
 function measure(p: Plan, input: GeneratorInput, t: Tally, tag?: string) {
   t.plans++
   const W = p.weeks.filter(w => (w.n ?? 0) >= 1)
-  const v = validatePlan(p as never, input as never) as { code: string }[]
+  const v = judge(p as never, input as never) as { code: string }[]
   // C1 — a badged deload that does not reduce (the ratified detector)
   if (v.some(x => x.code === 'INV-PLAN-DELOAD-IS-A-REDUCTION')) t.c1++
   // C2 — delivered ramps past §2 (the two ratified warn detectors)

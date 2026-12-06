@@ -15,8 +15,9 @@
 
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const BASE = {
   race_date: '2027-04-25',
@@ -94,11 +95,11 @@ describe('INV-PLAN-LR-SHORTFALL-CAUSE — FALSIFICATION: it must be able to go R
           + 'run is sized as a share of the week, and this week cannot carry more.',
       },
     } as Plan
-    const vs = validatePlan(broken, { ...BASE, current_weekly_km: 15, injury_history: ['knee'] } as GeneratorInput)
+    const vs = gateViolations(broken, { ...BASE, current_weekly_km: 15, injury_history: ['knee'] } as GeneratorInput, 'saved')
       .filter(v => v.code === 'INV-PLAN-LR-SHORTFALL-CAUSE')
     expect(vs.length).toBeGreaterThan(0)
     // The INJURY arm specifically, not the pre-existing time-cap arm.
-    expect(vs.some(v => v.message.includes('volume-capped injury history'))).toBe(true)
+    expect(vs.some(v => v.message === 'blames volume for an injury cap')).toBe(true)
     expect(vs.every(v => v.severity === 'error')).toBe(true)
   })
 
@@ -116,15 +117,15 @@ describe('INV-PLAN-LR-SHORTFALL-CAUSE — FALSIFICATION: it must be able to go R
         long_run_shortfall_note: 'x but your weekly volume is what limits it: y',
       },
     } as unknown as Plan
-    const msgs = validatePlan(same, { ...BASE, current_weekly_km: 15 } as GeneratorInput)
+    const msgs = gateViolations(same, { ...BASE, current_weekly_km: 15 } as GeneratorInput, 'saved')
       .filter(v => v.code === 'INV-PLAN-LR-SHORTFALL-CAUSE')
       .map(v => v.message)
-    expect(msgs.some(m => m.includes('volume-capped injury history'))).toBe(false)
+    expect(msgs.some(m => m === 'blames volume for an injury cap')).toBe(false)
   })
 
   it('the LIVE plan is clean — the producer and the checker agree', () => {
     const p = mk(15, ['knee'])
-    const codes = validatePlan(p, { ...BASE, current_weekly_km: 15, injury_history: ['knee'] } as GeneratorInput).map(v => v.code)
+    const codes = gateViolations(p, { ...BASE, current_weekly_km: 15, injury_history: ['knee'] } as GeneratorInput, 'saved').map(v => v.code)
     expect(codes).not.toContain('INV-PLAN-LR-SHORTFALL-CAUSE')
   })
 })

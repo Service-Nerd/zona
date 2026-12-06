@@ -11,11 +11,12 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Session } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0921 } from './__fixtures__/pinnedPlanStart'
+import { gateViolations } from '@/lib/engine/gate'
 
 const mk = (extra: Record<string, unknown> = {}): GeneratorInput => ({
   race_distance_km: 10, race_date: '2027-03-14', goal: 'time_target',
@@ -109,7 +110,7 @@ describe('§110 / §21 — Achilles gets SUBSTITUTION, not removal', () => {
 describe('INV-PLAN-QUALITY-NOT-ZERO — the floor §1 never had', () => {
   it('is silent on a healthy plan', () => {
     const { input, plan } = gen({ hard_session_relationship: 'avoid' })
-    const v = validatePlan(plan as never, input).filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
+    const v = gateViolations(plan as never, input, 'saved').filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
     expect(v).toHaveLength(0)
   })
 
@@ -122,7 +123,7 @@ describe('INV-PLAN-QUALITY-NOT-ZERO — the floor §1 never had', () => {
         if (w.sessions?.[d]?.type === 'quality') delete w.sessions[d]
       }
     }
-    const v = validatePlan(plan as never, input).filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
+    const v = gateViolations(plan as never, input, 'saved').filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
     expect(v).toHaveLength(1)
     expect(v[0].severity).toBe('error')
   })
@@ -131,7 +132,7 @@ describe('INV-PLAN-QUALITY-NOT-ZERO — the floor §1 never had', () => {
     // 2026-08-30 classifier ruling: "A genuine beginner ... still gets no
     // quality sessions, and that remains correct."
     const { input, plan } = gen({ fitness_level: 'beginner', user_declared_level: 'beginner' })
-    const v = validatePlan(plan as never, input).filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
+    const v = gateViolations(plan as never, input, 'saved').filter(x => x.code === 'INV-PLAN-QUALITY-NOT-ZERO')
     expect(v).toHaveLength(0)
   })
 })
@@ -217,7 +218,7 @@ describe('GOAL-COHERENCE-01 — a time goal with no time is not a time goal', ()
     // handing it the RAW input, which is what those callers do.
     const input = incoherent()
     const plan = generateRulePlan(input, 'paid', PINNED_PLAN_START_0921)
-    const errors = validatePlan(plan, input).filter(v => v.severity === 'error')
+    const errors = gateViolations(plan, input, 'saved').filter(v => v.severity === 'error')
     expect(errors).toHaveLength(0)
   })
 

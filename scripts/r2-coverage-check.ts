@@ -1,23 +1,21 @@
 // R2/H-04 — invariant coverage meta-check.
 //
 // Verifies that:
-//   1. Every code in INVARIANT_CODES appears as a `code:` literal in
-//      lib/plan/invariants.ts (defined → declared).
-//   2. Every code referenced inside validatePlan appears in INVARIANT_CODES
-//      (declared → registered).
-//   3. The three canonical review-packet plans pass validatePlan with zero
+//   1. Every code in INVARIANT_CODES is a rule the gate emits (gateRuleIds()).
+//   2. Every rule the gate emits is in INVARIANT_CODES.
+//   3. The three canonical review-packet plans pass the gate with zero
 //      violations under the current engine (regression guard).
 //
 // Run: NODE_ENV=test npx tsx scripts/r2-coverage-check.ts
 //
 // Exits 1 if any check fails.
 
-import fs from 'node:fs'
-import path from 'node:path'
 import { generateRulePlan, type Tier } from '../lib/plan/ruleEngine'
-import { validatePlan, INVARIANT_CODES, formatViolations } from '../lib/plan/invariants'
+import { INVARIANT_CODES, formatViolations } from '../lib/plan/invariants'
 import type { GeneratorInput } from '../types/plan'
 import { nextMonday, formatDate, addDays } from '../lib/plan/length'
+import { gateRuleIds } from '@/lib/engine'
+import { judge } from './lib/judge'
 
 // Dates are computed relative to "today" so the canonical cases never date-rot.
 // (Previously hardcoded 2026-04-27 / 2026-07-20 / 2026-08-03. Once those race
@@ -121,38 +119,15 @@ const cases: Case[] = [
 
 function checkRegistryVsSource(): string[] {
   const errors: string[] = []
-  // ⚠️ EVERY FILE THAT EMITS AN INVARIANT, not just `invariants.ts`.
-  //
-  // §116's three codes live in `baseBuildValidate.ts` — a separate validator on
-  // the `validateMaintenanceBlock` precedent, because a base-build plan is a
-  // different plan kind and the main validator skips its weeks by design.
-  // Reading one file made them read as "registered but never emitted", which
-  // is the opposite of the truth and would have pushed someone to delete a
-  // working check to get the build green.
-  //
-  // ⚠️ THIS IS THE THIRD PLACE THE FILE SPLIT HAD TO BE TAUGHT (after the
-  // liveness probe and principleCoverage's back-ref parser). Add the file here
-  // when a new validator gets its own module — and note that three separate
-  // greps over `invariants.ts` is itself the duplication to watch.
-  const INVARIANT_SOURCES = ['invariants.ts', 'baseBuildValidate.ts']
-  const source = INVARIANT_SOURCES
-    .map(f => fs.readFileSync(path.join(__dirname, '..', 'lib', 'plan', f), 'utf8'))
-    .join('\n')
-  const sourceCodes = new Set<string>()
-  const literalRegex = /code:\s*'(INV-[A-Z0-9-]+)'/g
-  let m: RegExpExecArray | null
-  while ((m = literalRegex.exec(source)) !== null) sourceCodes.add(m[1])
-
+  // Since ADR-027 B8 the emitter is the gate: the verifier's ported rules plus the held checks. Asked of
+  // the module at runtime, not grepped from source, so a rule key in a comment cannot stand in for one.
+  const emitted = new Set<string>(gateRuleIds())
   const registry = new Set<string>(INVARIANT_CODES)
-  sourceCodes.forEach(code => {
-    if (!registry.has(code)) {
-      errors.push(`source code ${code} is not in INVARIANT_CODES`)
-    }
+  emitted.forEach(code => {
+    if (!registry.has(code)) errors.push(`gate rule ${code} is not in INVARIANT_CODES`)
   })
   registry.forEach(code => {
-    if (!sourceCodes.has(code)) {
-      errors.push(`INVARIANT_CODES contains ${code} but no validatePlan branch emits it`)
-    }
+    if (!emitted.has(code)) errors.push(`INVARIANT_CODES contains ${code} but the gate emits no such rule`)
   })
   return errors
 }
@@ -161,7 +136,8 @@ function checkCanonicalCases(): string[] {
   const errors: string[] = []
   for (const c of cases) {
     const plan = generateRulePlan(c.input as GeneratorInput, c.tier)
-    const violations = validatePlan(plan, c.input as GeneratorInput)
+    const violations = judge(plan, c.input as GeneratorInput)
+    // A rule that could not be evaluated throws inside `judge`, so a crashed `warn` rule cannot pass here.
     const errs = violations.filter(v => v.severity === 'error')
     if (errs.length > 0) {
       errors.push(`Case ${c.id} violates ${errs.length} invariants:\n${formatViolations(errs)}`)

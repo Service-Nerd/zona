@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import { classifyStimulus } from './sessionRole'
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * SC-07 / CD-16 + CD-22 — VO2max placement.
@@ -182,7 +183,7 @@ describe('CD-22 — short plans record what they cannot deliver', () => {
     expect(recorded!.resolution).toMatch(/too short/i)
 
     // ...and the invariant must NOT fire, because the window is unreachable.
-    const vs = validatePlan(plan, { ...TENK_12WK, race_date: SHORT_RACE_DATE })
+    const vs = gateViolations(plan, { ...TENK_12WK, race_date: SHORT_RACE_DATE }, 'saved')
       .filter(v => v.code === 'INV-PLAN-VO2MAX-ONSET')
     expect(vs, 'unreachable window is recorded, not an error').toHaveLength(0)
   })
@@ -203,7 +204,7 @@ describe('CD-22 — short plans record what they cannot deliver', () => {
         }
       }
     }
-    const vs = validatePlan(poisoned, input).filter(v => v.code === 'INV-PLAN-VO2MAX-ONSET')
+    const vs = gateViolations(poisoned, input, 'saved').filter(v => v.code === 'INV-PLAN-VO2MAX-ONSET')
     expect(vs.length).toBeGreaterThan(0)
     expect(vs[0].severity).toBe('error')
   })

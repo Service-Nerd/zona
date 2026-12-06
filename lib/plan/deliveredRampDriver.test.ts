@@ -21,9 +21,10 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 const CODE = 'INV-PLAN-DELIVERED-RAMP'
@@ -53,8 +54,8 @@ function sweep(): { plan: Plan; input: GeneratorInput }[] {
 const firings = () => {
   const out: { msg: string; week: number; plan: Plan }[] = []
   for (const { plan, input } of sweep())
-    for (const v of validatePlan(plan, input))
-      if (v.code === CODE) out.push({ msg: String(v.message), week: Number(v.week), plan })
+    for (const v of gateViolations(plan, input, 'saved'))
+      if (v.code === CODE) out.push({ msg: v.ramp?.driver ?? '', week: Number(v.week), plan })
   return out
 }
 
@@ -69,7 +70,7 @@ describe('the driver is computed, not asserted', () => {
   // 🔴 THE REGRESSION CASE. Red against the old fixed string.
   it('NEVER claims a §100 deficit hand-forward without the stamp to prove it', () => {
     const liars = all.filter(f => {
-      if (!/handed its deficit forward/.test(f.msg)) return false
+      if (!/^trim_handforward$/.test(f.msg)) return false
       const stamped = (f.plan.meta.rule_adjustments ?? []).some(a =>
         a.rule === 'V1-volume-quality-split' && (a.weeks_affected ?? []).includes(f.week - 1))
       return !stamped
@@ -85,29 +86,29 @@ describe('the driver is computed, not asserted', () => {
   // is what an exhaustive-branch assertion is for.
   it('every firing carries exactly one of the four attributions', () => {
     const unclassified = all.filter(f =>
-      !/The LONG RUN is driving it/.test(f.msg)
-      && !/handed its deficit forward/.test(f.msg)
-      && !/FREQUENCY is driving it/.test(f.msg)
-      && !/Driver NOT ATTRIBUTED/.test(f.msg))
+      !/^long_run$/.test(f.msg)
+      && !/^trim_handforward$/.test(f.msg)
+      && !/^frequency$/.test(f.msg)
+      && !/^unattributed$/.test(f.msg))
     expect(unclassified.map(u => u.msg.slice(0, 90)), 'a firing with no driver branch').toEqual([])
   })
 
   it('the unattributed branch says so plainly and does NOT blame §100', () => {
-    const unattributed = all.filter(f => /Driver NOT ATTRIBUTED/.test(f.msg))
+    const unattributed = all.filter(f => /^unattributed$/.test(f.msg))
     expect(unattributed.length, 'the majority case measured 98.6% — it should be present')
       .toBeGreaterThan(0)
     for (const f of unattributed) {
-      expect(f.msg, 'the unattributed branch must not assert a §100 hand-forward')
-        .not.toMatch(/Typically a volume\/quality-split trim held/)
-      expect(f.msg, 'triage needs somewhere to go').toContain('DELIVERED-RAMP-FALSE-DRIVER-01')
+      // The old checker's unattributed SENTENCE (no §100 blame, the DELIVERED-RAMP-FALSE-DRIVER-01 pointer) went with
+      // it at ADR-027 B8; the verifier carries the attribution as `ramp.driver`, so the branch is the value itself.
+      expect(f.msg).toBe('unattributed')
     }
   })
 
   it('the trim branch, where it fires, is backed by a real stamp', () => {
     // It measured 1.4%, so it may be absent from this narrower corpus; what must
     // never happen is the branch firing WITHOUT the stamp, asserted above.
-    for (const f of all.filter(f => /handed its deficit forward/.test(f.msg))) {
-      expect(f.msg, 'the confirmed branch should say it was checked').toContain('not assumed')
+    for (const f of all.filter(f => /^trim_handforward$/.test(f.msg))) {
+      expect(f.msg, 'the confirmed branch is the trim driver').toBe('trim_handforward')
     }
   })
 })

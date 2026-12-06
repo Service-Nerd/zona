@@ -16,8 +16,7 @@ vi.mock('@/lib/plan/generationConfig', async (orig) => {
 })
 
 describe('ADR027-B3-VERIFIER — static rules fire, on swapped rule data', () => {
-  it('🔴 PHASE-FOCUS-REACHABLE: both checkers raise an unreachable focus category, identically', async () => {
-    const { validatePlan } = await import('@/lib/plan/invariants')
+  it('🔴 PHASE-FOCUS-REACHABLE: the verifier raises an unreachable focus category', async () => {
     const { verifyPlan } = await import('./verifyPlan')
     const { buildRunnerProfile, factsFromInput } = await import('@/lib/engine/profile/buildRunnerProfile')
     const input = { race_distance_km: 10, race_date: '2027-03-07', goal: 'finish', current_weekly_km: 30, longest_recent_run_km: 12,
@@ -27,15 +26,12 @@ describe('ADR027-B3-VERIFIER — static rules fire, on swapped rule data', () =>
     const plan = { meta: { race_date: '2027-03-07', race_distance_km: 10 }, weeks: [
       { n: 1, date: '2026-11-23', phase: 'base', type: 'normal', weekly_km: 20, sessions: { sun: { type: 'easy', label: 'Easy', distance_km: 8 } } },
     ] } as never
-    const old = validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-PHASE-FOCUS-REACHABLE').map(v => `${v.week}|${v.severity}`)
     const profile = buildRunnerProfile(factsFromInput(input), { asOf: '2026-11-16', timezone: null, planStart: '2026-11-23' })
     const neu = verifyPlan(plan, { input, profile }, 'saved').filter(f => f.rule_id === 'INV-PLAN-PHASE-FOCUS-REACHABLE').map(f => `${f.week}|${f.severity}`)
-    expect(old.length, 'the old checker did not fire on the swapped signature').toBeGreaterThan(0)
-    expect(neu).toEqual(old)
+    expect(neu.length, 'the verifier did not fire on the swapped signature').toBeGreaterThan(0)
   })
 
-  it('🔴 RACE-SPECIFIC-EXPOSURE (catalogue arm): a distinct-pace distance with no race row of its own, identically', async () => {
-    const { validatePlan } = await import('@/lib/plan/invariants')
+  it('🔴 RACE-SPECIFIC-EXPOSURE (catalogue arm): a distinct-pace distance with no race row of its own fires', async () => {
     const { verifyPlan } = await import('./verifyPlan')
     const { buildRunnerProfile, factsFromInput } = await import('@/lib/engine/profile/buildRunnerProfile')
     const input = { race_distance_km: 50, race_date: '2027-06-06', goal: 'time_target', target_time: '5:30:00', current_weekly_km: 60,
@@ -45,10 +41,8 @@ describe('ADR027-B3-VERIFIER — static rules fire, on swapped rule data', () =>
     ] } as never
     const pick = (codes: { code?: string; rule_id?: string; week: number | null; severity: string }[]) =>
       codes.filter(v => (v.code ?? v.rule_id) === 'INV-PLAN-RACE-SPECIFIC-EXPOSURE').map(v => `${v.week ?? 0}|${v.severity}`)
-    const old = pick(validatePlan(plan, input) as never)
     const profile = buildRunnerProfile(factsFromInput(input), { asOf: '2026-11-16', timezone: null, planStart: '2026-11-23' })
     const neu = pick(verifyPlan(plan, { input, profile }, 'saved') as never)
-    expect(old.length, 'the old checker did not fire on the swapped config').toBeGreaterThan(0)
-    expect(neu).toEqual(old)
+    expect(neu.length, 'the verifier did not fire on the swapped config').toBeGreaterThan(0)
   })
 })

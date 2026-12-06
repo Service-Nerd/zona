@@ -37,9 +37,10 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { normaliseDays } from './days'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-09-14'
 const SHORT = ['mon', 'tue', 'wed', 'thu', 'fri']
@@ -69,7 +70,7 @@ function planWithNoQuality(): Plan {
 }
 
 const errorsFor = (plan: Plan, days_cannot_train: string[]) =>
-  validatePlan(plan, { ...CLEAN, days_available: 2, days_cannot_train } as GeneratorInput)
+  gateViolations(plan, { ...CLEAN, days_available: 2, days_cannot_train } as GeneratorInput, 'saved')
     .filter(v => v.severity === 'error')
 
 const codesOf = (vs: ReturnType<typeof errorsFor>) => vs.map(v => `${v.code}@${v.week}`).sort()

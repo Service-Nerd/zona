@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { weekdayOverrunNote, weekdayBudgetFor } from './weekdayOverrunNote'
 import { runEngine } from './engine'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { mergePlan } from '@/lib/ai/enrich'
 import { slowGoalDates, slowGoalGrid } from './slowGoalGrid'
 import type { GeneratorInput, Plan } from '@/types/plan'
@@ -94,14 +94,14 @@ describe('the engine says so on every session that does not fit', () => {
     for (const x of weekdaySessions) if (x.s.duration_mins <= weekdayBudgetFor(SLOW as any, x.d)!.cap) expect(x.s.weekday_overrun_note).toBeUndefined()
   })
   it('🔴 the check is clean on the engine\'s plan, and fires both ways when broken', () => {
-    expect(validatePlan(plan, SLOW).filter(v => v.code === 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED')).toEqual([])
+    expect(gateViolations(plan, SLOW, 'saved').filter(v => v.code === 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED')).toEqual([])
     const broken: Plan = JSON.parse(JSON.stringify(plan))
     const over = broken.weeks.flatMap(w => Object.values(w.sessions)).find((s: any) => s?.weekday_overrun_note) as any
     delete over.weekday_overrun_note
     const fits = broken.weeks.flatMap(w => (['mon'] as const).map(d => (w.sessions as any)[d])).find((s: any) => s && s.duration_mins && s.duration_mins <= 60 && !s.weekday_overrun_note) as any
     fits.weekday_overrun_note = 'About 99 min against the 60 min you set for Mondays.'
-    const v = validatePlan(broken, SLOW).filter(x => x.code === 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED')
-    expect(v.map(x => x.actual).sort()).toEqual(['over the day, no weekday_overrun_note', 'weekday_overrun_note on a session that fits'])
+    const v = gateViolations(broken, SLOW, 'saved').filter(x => x.code === 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED')
+    expect(v.map(x => x.message.split(':')[0]).sort()).toEqual(['note on a run within budget', 'over budget, no note'])
   })
 })
 
@@ -117,7 +117,7 @@ describe('§82 Amendment 2 at the LIVE shape (Mon 60 / Wed 45 / Fri 30, every li
     }
   })
   it('validates clean', () => {
-    expect(validatePlan(live, LIVE).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(live, LIVE, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 })
 
@@ -132,14 +132,15 @@ describe('the STRUCTURED check reads the day\'s own limit (OVERRUN-NOTE-ALL-01 c
     ;(w.sessions as any)[day] = { ...q, duration_mins: mins, weekday_overrun_note: undefined }
     return p
   }
-  const fires = (p: Plan) => validatePlan(p, SLOW).filter(v => v.code === 'INV-PLAN-STRUCTURED-OVERRUN-DECLARED')
+  const fires = (p: Plan) => gateViolations(p, SLOW, 'saved').filter(v => v.code === 'INV-PLAN-STRUCTURED-OVERRUN-DECLARED')
   it('a 70-minute Monday is inside Monday\'s own limit: silent', () => {
     expect(fires(withStructured('mon', 70))).toEqual([])
   })
-  it('🔴 the same 70 minutes on Friday fires, and the message names Friday\'s 30', () => {
+  it('🔴 the same 70 minutes on Friday fires (Friday\'s own 30-minute limit, beside the silent Monday above)', () => {
     const v = fires(withStructured('fri', 70))
     expect(v).toHaveLength(1)
-    expect(v[0].message).toContain('stated 30-min limit')
+    // ADR-027 B8: the verifier names the minutes, not the day's limit (the old checker's message did).
+    expect(v[0].message).toBe('70 min structured session over its weekday')
   })
 })
 
@@ -213,6 +214,7 @@ describe('downstream', () => {
 // ── Code review round 2 (2026-10-26) ──────────────────────────────────────────────────────────────────────────────
 import { overrunNoteApplies, reconcileWeekdayOverrunNotes } from './weekdayOverrunNote'
 import { savePlanForUser } from '@/lib/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 describe('review round 2', () => {
   it('🔴 a moved session does not show its planned day\'s note', () => {

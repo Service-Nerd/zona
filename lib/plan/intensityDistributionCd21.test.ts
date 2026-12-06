@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * §1 / CD-21 — the intensity-distribution ceiling.
@@ -73,7 +74,7 @@ function qualityShare(plan: Plan): { pct: number, hard: number, running: number 
 }
 
 const intensityViolations = (plan: Plan, input: GeneratorInput) =>
-  validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+  gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
 
 beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(FROZEN_NOW) })
 afterAll(() => { vi.useRealTimers() })

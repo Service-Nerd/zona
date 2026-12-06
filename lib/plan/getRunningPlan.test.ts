@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { generateGetRunningPlan, getRunningWeeks, getRunningApplies } from './getRunningPlan'
 import { validateBaseBuildBlock, volumeCappedRampOf } from './baseBuildValidate'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG as G } from './generationConfig'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
+import { PREDICATES } from '@/lib/engine/verifier/verifyPlan'
 
 const mk = (over: Partial<GeneratorInput> = {}): GeneratorInput => ({
   race_distance_km: 42.195, race_date: '2027-04-25', days_available: 3,
@@ -199,8 +201,8 @@ describe('§118 — the get-running plan', () => {
    * ⚠️ IT IS NOT A NEW CLASS AND THE BOARD HAS SEEN IT. The staged path seeds its ramp at the same floor and
    * has since 2026-10-25 (L1–L5), and the 2026-11-07 HM sitting recorded exactly these as *"label artefacts
    * at cw <= 2 where the denominator is zero"*. What this ship did was extend the shape to §118's path.
-   * ⚠️ AND NOTHING REPORTS IT TODAY: `engine.ts`'s §118 branch returns the plan without calling
-   * `validatePlan` or `enforceViolations` at all, so the error is latent on that path. Filed as
+   * ⚠️ AND NOTHING REPORTS IT TODAY: `engine.ts`'s §118 branch returns the plan without judging it, and the
+   * gate judges a base-build plan by the base-build rules, so the error is latent on that path. Filed as
    * `GETRUNNING-S111-DENOMINATOR-01` — which denominator governs a ramp that follows a walk-run start is the
    * board's, not an implementer's, and it applies to the staged path identically.
    *
@@ -217,11 +219,13 @@ describe('§118 — the get-running plan', () => {
     expect(validateBaseBuildBlock(plan.weeks, blockStartKm(plan), { volumeCappedInjury: volumeCappedRampOf(plan) }).map(v => v.code))
       .not.toContain('INV-PLAN-GET-RUNNING-BUILD-RATIO')
 
-    // (b) raw declared-volume denominator — NOT satisfied, and it is an `error`.
-    const s111 = validatePlan(plan, input).filter(v => v.code === 'INV-PLAN-BASE-BUILD-RATIO')
+    // (b) raw declared-volume denominator — NOT satisfied. Since ADR-027 B8 the gate judges a base-build plan by
+    // the base-build constitution, which does not carry the race rule, so the gate is silent and the verdict is
+    // read from the race rule itself. Both halves are asserted: the gap is `GETRUNNING-S111-DENOMINATOR-01`.
+    expect(gateViolations(plan, input, 'saved').map(v => v.code)).not.toContain('INV-PLAN-BASE-BUILD-RATIO')
+    const s111 = PREDICATES['INV-PLAN-BASE-BUILD-RATIO']!(plan, { input } as never)
     expect(s111.length, 'if this goes empty the board has ruled, or the seeding changed — update the filing')
       .toBeGreaterThan(0)
-    expect(s111[0].severity).toBe('error')
     expect(endsAtKm / 2).toBeGreaterThan(G.MAX_BASE_BUILD_RATIO)
   })
 

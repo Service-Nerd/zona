@@ -13,9 +13,10 @@
 // would re-baseline itself every time the grid widened.
 import { describe, it, expect } from 'vitest'
 import { computeDeloadWeeks, shortOpeningBlockWeeks } from './deloadCadence'
-import { validatePlan } from './invariants'
+
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorPhase, Plan } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const MIN = GENERATION_CONFIG.MIN_LOADING_BLOCK_WEEKS
 
@@ -79,13 +80,14 @@ describe('§119 Am. 1 — the placement search reaches a compliant opening block
 })
 
 describe('INV-PLAN-SHORT-OPENING-BLOCK-DECLARED — both directions', () => {
+  // Dated: the gate judges a plan as of its own date and refuses an undated one before any rule runs.
   const base = {
-    meta: { race_distance_km: 10 },
+    meta: { race_distance_km: 10, plan_start: '2026-12-07' },
     weeks: [{ n: 1, phase: 'base', type: 'normal', sessions: {} }],
   } as unknown as Plan
 
   const codes = (p: Plan) =>
-    (validatePlan(p, { race_distance_km: 10 } as never) as { code: string }[])
+    (gateViolations(p, { race_distance_km: 10 } as never, 'saved') as { code: string }[])
       .filter(v => v.code === 'INV-PLAN-SHORT-OPENING-BLOCK-DECLARED')
 
   it('silent when neither stamp nor note is present — the ordinary plan', () => {

@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { buildHRZonesWithFallback } from './hrZones'
 import { mastersCadenceApplies } from './mastersCadence'
 import { computeZones } from './zones'
@@ -23,6 +23,7 @@ import { tanakaMaxHR } from './maxHrGuard'
 import { cohortGrid } from './cohortGrid'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-11-17'
 const BASE = {
@@ -56,7 +57,7 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     const p = gen({ age: undefined })
     expect(p.meta.age, 'the plan invented an age').toBeUndefined()
     expect(p.meta.hr_assumption_note, '§50 closes the SILENCE hole too').toBeTruthy()
-    expect(validatePlan(p, { ...BASE, age: undefined } as GeneratorInput).filter(v => v.severity === 'error')).toEqual([])
+    expect(gateViolations(p, { ...BASE, age: undefined } as GeneratorInput, 'saved').filter(v => v.severity === 'error')).toEqual([])
   })
 
   it('CAN FIRE: a plan that records an age its input never carried', () => {
@@ -65,11 +66,11 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     const p = gen({ age: undefined })
     const forged = JSON.parse(JSON.stringify(p)) as typeof p
     ;(forged.meta as unknown as Record<string, unknown>).age = 30
-    const v = validatePlan(forged, { ...BASE, age: undefined } as GeneratorInput)
+    const v = gateViolations(forged, { ...BASE, age: undefined } as GeneratorInput, 'saved')
       .filter(x => x.code === 'INV-PLAN-NO-INVENTED-AGE')
     expect(v.length).toBeGreaterThan(0)
     expect(v[0].severity).toBe('error')
-    expect(v[0].message).toMatch(/records age 30 but its input carried none/)
+    expect(v.map(x => x.message)).toContain('meta age with no input age')
   })
 
   it('CAN FIRE: meta and input disagreeing about the age — the `?? 40` defect', () => {
@@ -82,12 +83,12 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     const p = gen({ age: 40 })
     const drifted = JSON.parse(JSON.stringify(p)) as typeof p
     ;(drifted.meta as unknown as Record<string, unknown>).age = 99
-    const v = validatePlan(drifted, { ...BASE, age: 40 } as GeneratorInput)
+    const v = gateViolations(drifted, { ...BASE, age: 40 } as GeneratorInput, 'saved')
       .filter(x => x.code === 'INV-PLAN-NO-INVENTED-AGE')
     expect(v.length).toBeGreaterThan(0)
-    expect(v[0].message).toMatch(/records age 99 but its input carried 40/)
+    expect(v.map(x => x.message)).toContain('meta age differs from the input')
     // And it does NOT fire when they agree, or the arm would fire on every plan.
-    expect(validatePlan(p, { ...BASE, age: 40 } as GeneratorInput)
+    expect(gateViolations(p, { ...BASE, age: 40 } as GeneratorInput, 'saved')
       .filter(x => x.code === 'INV-PLAN-NO-INVENTED-AGE')).toEqual([])
   })
 
@@ -95,7 +96,7 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     const p = gen({ age: undefined })
     const silent = JSON.parse(JSON.stringify(p)) as typeof p
     delete (silent.meta as unknown as Record<string, unknown>).hr_assumption_note
-    const v = validatePlan(silent, { ...BASE, age: undefined } as GeneratorInput)
+    const v = gateViolations(silent, { ...BASE, age: undefined } as GeneratorInput, 'saved')
       .filter(x => x.code === 'INV-PLAN-NO-INVENTED-AGE')
     expect(v.length).toBeGreaterThan(0)
   })

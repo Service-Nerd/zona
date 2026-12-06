@@ -21,10 +21,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { computeZones } from './zones'
 import { PlanSchema } from './schema'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 const PLAN_START = '2026-04-27'
 
@@ -82,7 +83,7 @@ describe('PLAN-RESTING-HR-ZERO-01 — zero is absent, not measured', () => {
     // The live consequence: with `resting_hr: 0` in meta the invariant derived its
     // expected band from a zero baseline and disagreed with correct sessions.
     const plan = generateRulePlan(NO_RHR, 'paid', PLAN_START)
-    const v = validatePlan(plan, NO_RHR)
+    const v = gateViolations(plan, NO_RHR, 'saved')
     expect(v.filter(x => x.code === 'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK')).toEqual([])
     expect(v.filter(x => x.severity === 'error')).toEqual([])
   })

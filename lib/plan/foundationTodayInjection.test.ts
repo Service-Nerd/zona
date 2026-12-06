@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { composePlanWithFoundation } from './foundationCompose'
 import { plannedFoundationWeeks } from './foundationBlock'
 import type { GeneratorInput } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 /**
  * `today` is an INPUT to plan generation, not an ambient fact
@@ -89,6 +90,6 @@ describe('the choice band no longer changes the §1 verdict', () => {
     const composed = composePlanWithFoundation(bare, input, TODAY, 'add')
     expect(composed.plan.weeks.some(w => w.n <= 0), 'block must actually be added').toBe(true)
 
-    expect(dist(composed.violations)).toBe(dist(validatePlan(bare, input)))
+    expect(dist(composed.violations)).toBe(dist(gateViolations(bare, input, 'saved')))
   })
 })

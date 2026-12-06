@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { derivedLevelsFor, generateRulePlan } from './ruleEngine'
-import { validatePlan } from './invariants'
+
 import { V1_SESSION_CATALOGUE } from './sessionCatalogueData'
 import { FITNESS_RANK } from './fitnessAssessment'
 import type { Plan, Session } from '@/types/plan'
+import { gateViolations } from '@/lib/engine/gate'
 
 // §104 Amendment — an ALTERNATIVE is one the RUNNER is eligible for, not one the
 // catalogue owns.
@@ -42,7 +43,7 @@ describe('§104 Am. — variety alternatives must be eligible for THIS runner', 
       let plan: Plan
       try { plan = generateRulePlan(g, 'paid', COHORT_PLAN_START, undefined, COHORT_PLAN_START) } catch { continue }
       checked++
-      expect(validatePlan(plan, g).filter(v => v.code === CODE).map(v => v.message?.slice(0, 90)))
+      expect(gateViolations(plan, g, 'saved').filter(v => v.code === CODE).map(v => v.message?.slice(0, 90)))
         .toEqual([])
       if (checked >= 40) break
     }
@@ -86,7 +87,7 @@ describe('§104 Am. — variety alternatives must be eligible for THIS runner', 
           ? { ...w, sessions: { ...w.sessions, wed: donor } }
           : w),
     }
-    const fired = validatePlan(forged, g!).filter(v => v.code === CODE)
+    const fired = gateViolations(forged, g!, 'saved').filter(v => v.code === CODE)
     expect(fired.length, 'repeating one eligible row across peak must still be caught').toBeGreaterThan(0)
     expect(fired[0].message, 'and the named alternative must be one this runner CAN have')
       .toMatch(/tenk_race_simulation|tenk_pace_intervals/)
