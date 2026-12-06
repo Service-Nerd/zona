@@ -141,8 +141,9 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // 🔑 THE SPREAD ORDER WAS IMMATERIAL ON 2026-11-30, MEASURED: compose then added two keys enrich never
     // writes, enrich adds `coach_intro`/`notes`/confidence after compose has run, and compose changed no shared
     // key in 3,406 rows. ⚠️ SINCE 2026-12-06 COMPOSE CHANGES SHARED KEYS: it re-derives the ramp note from the
-    // assembled plan and can remove a runway note. The order is immaterial now ONLY because COMPOSE_OWNED_META
-    // settles those keys after the spread; delete that loop and the rule plan's stale values come back.
+    // assembled plan and can remove a runway note. COMPOSE_OWNED_META settles those keys after the spread.
+    // ⚠️ AND THE ORDER IS LOAD-BEARING FOR `notes`: enrich rewrites it in place on the rule plan's meta, and
+    // `composedRule.meta` holds the copy from before enrichment, so enrich's meta must be spread last.
     // ⚠️ It is written this way round for the case that is NOT measured: if enrich ever
     // writes a key compose also sets, the newer value is enrich's and should win. **A
     // mutation staying green is a fact about the code, not a hole in the test** — but the

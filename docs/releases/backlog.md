@@ -141,6 +141,10 @@ the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which
 were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
 2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
 
+### 🔲 `MAINT-GOAL-PACE-CARRIED-01`: the maintenance block keeps the race plan's goal pace, and the post-run screen can show it as a target *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-JUDGED-01`)* ⚙️ **NO BOARD** (defect fix: a post-race block has no goal)
+
+`createMaintenancePlan` spreads the race plan's meta, so `goal_pace_per_km` (and `goal`, `target_time`) ride along. `DashboardClient` passes `goalPace={plan.meta.goal_pace_per_km}` to the post-run screen, which falls back to it for a session with no `pace_target` that is not easy. Not measured: whether any maintenance session reaches that fallback. Before dropping the key, check every reader (`RaceResultSheet`, post-race coaching) still reads the goal from the archived race plan or `source_*` fields. Left out of B5 on purpose: B5 dropped text and week pointers only, and kept every record whole.
+
 ### 🔲 `TAPER-HELD-AT-PEAK-01`: on 11 golden plans the taper never drops below the peak week *(filed 2026-12-05, `B5-NOTE-TRUTH-BOARD-01`)* 🏃 **COACHING BOARD**
 
 📐 **11 of 663 golden plans** have every taper week within 5% of the peak week (e.g. HM 23/23/23 → race week 4;

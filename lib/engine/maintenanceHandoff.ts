@@ -41,17 +41,13 @@ export type MaintenanceHandoff =
 /** The race plan's notes still true of its maintenance block: they describe the RUNNER, not the race plan. The zones
  *  are the same zones, and an off-road runner is still off-road. */
 const MAINTENANCE_KEEPS_NOTES: readonly string[] = ['hr_assumption_note', 'terrain_effort_note']
-/** Race-plan meta outside the note register that still reaches the runner, or states a fact about the race plan's
- *  weeks or goal: the intros (free and paid), the quality-onset rationale, and the stamps the dropped notes explained. */
+/** Race-plan meta outside the note register, dropped by ONE rule: it is text the runner reads (the two intros, the
+ *  model's prose, the quality-onset rationale the "Why this plan" tiles derive), or it names a week of the race plan,
+ *  which the maintenance block does not have. Every other stamp is a RECORD of how the race plan was built and stays
+ *  whole: dropping one key of a pair leaves a record that contradicts itself (code review, round 3). */
 const RACE_PLAN_ONLY_META: readonly string[] = [
-  'plan_intro', 'coach_intro', 'early_quality_onset', 'onset_yield',
-  'load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks',
-  'difficulty_band', 'hm_goal_anchor_withheld', 'intensity_reentry_weeks',
-  // The race goal's decision record, whole: dropping half a pair leaves a stamp with no record behind it.
-  'goal_pace_reach', 'goal_pace_withheld', 'goal_below_easy_ceiling', 'goal_beyond_measured_fitness',
-  'prep_time_alternatives',
-  // The model's prose and confidence about the RACE plan (ADR-006 enrichment of that plan, not this block).
-  'notes', 'confidence_score', 'confidence_risks',
+  'plan_intro', 'coach_intro', 'notes', 'confidence_risks', 'early_quality_onset', 'onset_yield',
+  'load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks', 'intensity_reentry_weeks',
 ]
 
 const isMaintenanceWeek = (w: Week) => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base'
