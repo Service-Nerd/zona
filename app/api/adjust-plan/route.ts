@@ -398,7 +398,7 @@ export async function POST(req: NextRequest) {
     await recordOpsEvent(
       'reshape_invalid',
       { route: 'adjust-plan', week_n: weekN, trigger: proposed.trigger.type,
-        violations: blockingErrors.map(v => ({ code: v.code, week: v.week, message: v.message })) },
+        violations: blockingErrors.map(v => ({ code: v.code, week: v.week, message: v.message, ...(v.unverified ? { unverified: true } : {}) })) },
       user.id,
     )
     console.error('[adjust-plan] reshape validation failed', blockingErrors)

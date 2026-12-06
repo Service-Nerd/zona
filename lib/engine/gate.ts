@@ -80,5 +80,6 @@ export function gateViolations(plan: Plan, input: GeneratorInput, policy: Verifi
   const held = Object.values(HELD_CHECKS).flatMap(check => check(plan))
   const all = [...found, ...held]
   return opts.reshapedWeekN == null ? all
-    : all.filter(v => !RESHAPE_WEEK_SCOPED.has(v.code) || v.week === opts.reshapedWeekN)
+    // An unverified finding carries week 0 whatever week it concerns, so it is never scoped away (code review).
+    : all.filter(v => !RESHAPE_WEEK_SCOPED.has(v.code) || v.unverified || v.week === opts.reshapedWeekN)
 }

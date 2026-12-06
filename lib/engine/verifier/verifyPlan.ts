@@ -623,7 +623,7 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
       // Name the arm that BOUND (DUNCAN-RESIDUAL-LOAD-01): a small miss over the step-back allowance once read
       // as a +59% spike because the raw week-on-week jump was reported instead.
       const detail = stepBack && before != null
-        ? `long run ${b} km over the step-back allowance of ${(before * tol).toFixed(2)} km by ${(b - before * tol).toFixed(2)} km`
+        ? `long run ${r2(b)} km over the step-back allowance of ${(before * tol).toFixed(2)} km by ${(b - before * tol).toFixed(2)} km`
         : `long run +${(b - a).toFixed(1)} km over an allowed +${allowed.toFixed(1)} km, ${r2(a)} to ${r2(b)} km`
       out.push({ rule_id: 'INV-PLAN-LR-PROGRESSION-CAP', week: curr.n, day: null, detail })
     }
@@ -2665,9 +2665,10 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const opening = s.race_opening_pace ? parsePaceMidpoint(s.race_opening_pace) : null
       const rp = latest != null && s.distance_km ? racePace(latest, s.distance_km) : null
       const beats = rp != null && goal != null && rp <= goal
-      if (notes.some(n => !!n && quotesGoalPace(n, plan.meta.goal_pace_per_km)) || opening == null || rp == null
-        || (beats ? opening < goal! * (1 - rehearse) : Math.abs(opening - rp) / rp > rehearse))
-        push(opening != null && rp != null ? vs('race day opening', opening, beats ? goal! : rp) : 'race day opening', w.n)
+      // One phrase per cause, each with its own measure, so a worsening of any one changes the fingerprint.
+      if (notes.some(n => !!n && quotesGoalPace(n, plan.meta.goal_pace_per_km))) push('race day opening note quotes goal pace', w.n)
+      else if (opening == null || rp == null) push('race day opening: none', w.n)
+      else if (beats ? opening < goal! * (1 - rehearse) : Math.abs(opening - rp) / rp > rehearse) push(vs('race day opening', opening, beats ? goal! : rp), w.n)
     }
     if (!hasGoalGapSentence(plan.meta.difficulty_note)) push('the gap not named')
     return out
@@ -2972,7 +2973,7 @@ const BATCH_35: Partial<Record<RuleId, Predicate>> = {
       else if (r > prev) {
         const l = levels[0]!
         const last = l.run_mins === C.FINISH_GOAL_RUNWALK_RUN_MINS && l.walk_mins === C.FINISH_GOAL_RUNWALK_WALK_MINS
-        if (l.run_mins - prevRun !== 1 || (!last && l.walk_mins !== C.WALK_RUN_START_WALK_MINS)) push(w.n, vs('steps more than one level', l.run_mins - prevRun, 1))
+        if (l.run_mins - prevRun !== 1 || (!last && l.walk_mins !== C.WALK_RUN_START_WALK_MINS)) push(w.n, `steps more than one level: run +${l.run_mins - prevRun}, walk ${l.walk_mins}`)
       }
       prev = r
       prevRun = levels[0]!.run_mins

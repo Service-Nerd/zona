@@ -102,6 +102,8 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
       /detail: (?!vs\()[^,}\n]*?\? '([^']*)' : '([^']*)'/g,
       /(?<![.\w])(?:f|push)\((?:[\w.!\[\] -]+, )?'([^']*)'/g,
       /(?<![.\w])(?:f|push)\([^'\n]*\? '([^']*)' : '([^']*)'/g,
+      /(?<![.\w])(?:f|push)\([^'\n]*\? vs\([^\n]*?\) : '([^']*)'/g,
+      /(?<![.\w])(?:f|push)\([^'\n]*\? '([^']*)' : vs\(/g,
     ]
     const fixed = new Set(shapes.flatMap(re => Array.from(src.matchAll(re), m => m.slice(1).filter((x): x is string => x != null))).flat())
     expect(fixed.size, 'read no phrases: unverified is never a pass').toBeGreaterThan(80)
@@ -145,4 +147,6 @@ const PRESENCE = new Set([
   'no compression_classification', 'note with no stamp', 'shortfall declared, reads comfortable',
   'stamped short block with no note', 'the gap not named', 'warned plan not very demanding',
   'withheld with no decision record',
+  'still rehearses goal pace', 'long-run finish off race pace: no segment pace', 'race day opening note quotes goal pace',
+  'race day opening: none',
 ])
