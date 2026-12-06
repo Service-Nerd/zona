@@ -33,7 +33,7 @@ import { regenRefusalReason } from '../lib/ops/regenEligibility'
 import { hasAiCopy } from '../lib/engine'
 import { regenerateFromStored } from '../lib/plan/storedPlanRegen'
 import { enrichPlanForRunner } from '../lib/ai/enrichEntry'
-import { validateRepairedPlan } from '../lib/plan/validateStoredPlan'
+import { validateRepairedPlan, validateSavedPlan } from '../lib/plan/validateStoredPlan'
 import { savePlanForUser } from '../lib/plan'
 import type { Plan } from '../types/plan'
 import { normalizeDisplayPrefs } from '../lib/userPrefs'
@@ -45,11 +45,17 @@ const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPAB
 /** What the runner is PRESCRIBED, without the copy a rebuild re-writes (session label/coach notes, week
  *  label/theme): every session field (targets, paces, HR, steps), the week's volume and phase, and every
  *  engine note on the plan. Two plans that agree here differ only in copy. */
-const COPY = new Set(['label', 'coach_notes'])
-const sessionView = (x: unknown) => JSON.stringify(Object.fromEntries(Object.entries(x as object).filter(([k]) => !COPY.has(k)).sort()))
-const weekView = (w: Plan['weeks'][number]) => JSON.stringify([w.n, w.date, w.phase, w.type, w.weekly_km,
+const COPY = new Set(['label', 'coach_notes', 'enrichment_reverted'])  // copy, and the marker saying a session's copy was reverted to the rule copy
+/** JSON with every object's keys sorted, at every depth: Postgres `jsonb` does not keep key order, so a plain
+ *  `JSON.stringify` reads a stored plan as different from the identical plan in memory (first --apply,
+ *  2026-12-06: every read-back "did not match" and the three rebuilt plans read as changed again). */
+const stable = (v: unknown): string => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`
+  : JSON.stringify(v) ?? 'undefined'
+const sessionView = (x: unknown) => stable(Object.fromEntries(Object.entries(x as object).filter(([k]) => !COPY.has(k))))
+const weekView = (w: Plan['weeks'][number]) => stable([w.n, w.date, w.phase, w.type, w.weekly_km,
   Object.entries(w.sessions ?? {}).filter(([, x]) => x).map(([d, x]) => `${d}=${sessionView(x)}`).sort()])
-const noteView = (p: Plan) => JSON.stringify(Object.entries(p.meta).filter(([k]) => k.endsWith('_note')).sort())
+const noteView = (p: Plan) => stable(Object.fromEntries(Object.entries(p.meta).filter(([k]) => k.endsWith('_note'))))
 const changedWeeks = (a: Plan, b: Plan) => {
   let n = 0
   for (let i = 0; i < Math.max(a.weeks.length, b.weeks.length); i++) {
@@ -140,8 +146,11 @@ async function main() {
     }
     if (carriesAiCopy(before)) {
       try {
+        // The baseline is the plan being enriched, KEPT weeks included: the engine's own `composed.violations`
+        // describe the unspliced rebuild, so an error in a kept stored week read as the model's and the whole
+        // copy was reverted (02ed8b4b on the first --apply, 2026-12-06).
         after = await enrichPlanForRunner({
-          rulePlan, composedRule: after, composeViolations: composed.violations, input, tier,
+          rulePlan, composedRule: after, composeViolations: validateSavedPlan(after, input), input, tier,
           userId: r.user_id, displayUnits: normalizeDisplayPrefs(settings.get(r.user_id)).units, gapClass: composed.gapClass,
         })
       } catch (e) { console.log(`${id}  REFUSED: AI copy could not be restored (${(e as Error).message})`); continue }
@@ -172,7 +181,7 @@ async function main() {
     const back = data?.plan_json as Plan | undefined
     // The read-back covers the prescription AND the copy and notes this script restores.
     const meta = (p: Plan) => p.meta as unknown as Record<string, unknown>
-    const m = (p: Plan) => JSON.stringify([noteView(p), meta(p).enrichment ?? null, meta(p).coach_intro ?? null, meta(p).plan_intro ?? null,
+    const m = (p: Plan) => stable([noteView(p), meta(p).enrichment ?? null, meta(p).coach_intro ?? null, meta(p).plan_intro ?? null,
       p.weeks.map(w => [w.label, w.theme, Object.values(w.sessions ?? {}).map(x => x && [x.label, x.coach_notes])])])
     if (back && changedWeeks(back, t.after) === 0 && m(back) === m(t.after)) { ok++; console.log(`${id}  WRITTEN and read back`) }
     else console.log(`${id}  WRITTEN but the read-back does not match: check this plan`)
