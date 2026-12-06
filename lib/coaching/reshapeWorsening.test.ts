@@ -147,6 +147,5 @@ const PRESENCE = new Set([
   'no compression_classification', 'note with no stamp', 'shortfall declared, reads comfortable',
   'stamped short block with no note', 'the gap not named', 'warned plan not very demanding',
   'withheld with no decision record',
-  'still rehearses goal pace', 'long-run finish off race pace: no segment pace', 'race day opening note quotes goal pace',
-  'race day opening: none',
+  'still rehearses goal pace: race-pace session', 'long-run finish off race pace: no segment pace',
 ])

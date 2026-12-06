@@ -196,6 +196,12 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01: the gate alone decides presence and 
     expect(split.preexisting).toEqual([at(55)])
   })
 
+  it('a crash that only changed wording is the same crash: rule and week identify it', () => {
+    const crash = (msg: string) => v({ code: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: 0, message: `unverified: ${msg}`, actual: '', expected: '', unverified: true })
+    expect(classifyReshapeViolations([crash('bad 12.4 km')], [crash('bad 11.9 km')]).blocking).toEqual([])
+    expect(classifyReshapeViolations([], [crash('bad 11.9 km')]).blocking).toHaveLength(1)
+  })
+
   it('the adjust path splits the gate findings and no longer asks the old checker', () => {
     const src = readFileSync(join(process.cwd(), 'lib/coaching/adjustmentEngine.ts'), 'utf8')
     expect(src).toMatch(/classifyReshapeViolations\(errs\(plan\), errs\(updatedPlan\)\)/)

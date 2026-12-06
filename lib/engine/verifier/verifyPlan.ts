@@ -2648,7 +2648,7 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     for (const w of plan.weeks) for (const [, s] of Object.entries(w.sessions ?? {})) {
       if (!s || !live(w)) continue
       const m = s.lr_segment_pace ? parsePaceMidpoint(s.lr_segment_pace) : null
-      if (s.stimulus === 'race_pace' || (m != null && goal != null && m <= goal * (1 + rehearse))) push(m != null && goal != null ? vs('still rehearses goal pace', m, goal) : 'still rehearses goal pace', w.n)
+      if (s.stimulus === 'race_pace' || (m != null && goal != null && m <= goal * (1 + rehearse))) push(m != null && goal != null ? vs('still rehearses goal pace', m, goal) : 'still rehearses goal pace: race-pace session', w.n)
     }
     if (reach && goal != null) {
       const rp = racePace(reach.vdot, km)
@@ -2666,9 +2666,14 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const rp = latest != null && s.distance_km ? racePace(latest, s.distance_km) : null
       const beats = rp != null && goal != null && rp <= goal
       // One phrase per cause, each with its own measure, so a worsening of any one changes the fingerprint.
-      if (notes.some(n => !!n && quotesGoalPace(n, plan.meta.goal_pace_per_km))) push('race day opening note quotes goal pace', w.n)
-      else if (opening == null || rp == null) push('race day opening: none', w.n)
-      else if (beats ? opening < goal! * (1 - rehearse) : Math.abs(opening - rp) / rp > rehearse) push(vs('race day opening', opening, beats ? goal! : rp), w.n)
+      // ONE finding per session (as the old checker raises), naming every cause with its own measure, so a quoted goal
+      // pace cannot hide how far off the opening is and a worsening of any cause changes the fingerprint (code review).
+      const causes: string[] = []
+      if (notes.some(n => !!n && quotesGoalPace(n, plan.meta.goal_pace_per_km))) causes.push('note quotes goal pace')
+      if (opening == null) causes.push('no opening pace')
+      else if (rp == null) causes.push('no race pace')
+      else if (beats ? opening < goal! * (1 - rehearse) : Math.abs(opening - rp) / rp > rehearse) causes.push(`${r2(opening)} vs ${r2(beats ? goal! : rp)}`)
+      if (causes.length) push(`race day opening: ${causes.join('; ')}`, w.n)
     }
     if (!hasGoalGapSentence(plan.meta.difficulty_note)) push('the gap not named')
     return out
@@ -2973,7 +2978,9 @@ const BATCH_35: Partial<Record<RuleId, Predicate>> = {
       else if (r > prev) {
         const l = levels[0]!
         const last = l.run_mins === C.FINISH_GOAL_RUNWALK_RUN_MINS && l.walk_mins === C.FINISH_GOAL_RUNWALK_WALK_MINS
-        if (l.run_mins - prevRun !== 1 || (!last && l.walk_mins !== C.WALK_RUN_START_WALK_MINS)) push(w.n, `steps more than one level: run +${l.run_mins - prevRun}, walk ${l.walk_mins}`)
+        // The value names the step and the walk, signed, so a bigger step or a further walk changes the fingerprint.
+        const d = l.run_mins - prevRun, step = d >= 0 ? `+${d}` : `${d}`
+        if (d !== 1 || (!last && l.walk_mins !== C.WALK_RUN_START_WALK_MINS)) push(w.n, `steps more than one level: run ${step}, walk ${l.walk_mins}`)
       }
       prev = r
       prevRun = levels[0]!.run_mins
