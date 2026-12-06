@@ -46,7 +46,12 @@ const MAINTENANCE_KEEPS_NOTES: readonly string[] = ['hr_assumption_note', 'terra
 const RACE_PLAN_ONLY_META: readonly string[] = [
   'plan_intro', 'coach_intro', 'early_quality_onset', 'onset_yield',
   'load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks',
-  'difficulty_band', 'hm_goal_anchor_withheld', 'intensity_reentry_weeks', 'goal_pace_reach',
+  'difficulty_band', 'hm_goal_anchor_withheld', 'intensity_reentry_weeks',
+  // The race goal's decision record, whole: dropping half a pair leaves a stamp with no record behind it.
+  'goal_pace_reach', 'goal_pace_withheld', 'goal_below_easy_ceiling', 'goal_beyond_measured_fitness',
+  'prep_time_alternatives',
+  // The model's prose and confidence about the RACE plan (ADR-006 enrichment of that plan, not this block).
+  'notes', 'confidence_score', 'confidence_risks',
 ]
 
 const isMaintenanceWeek = (w: Week) => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base'

@@ -2359,6 +2359,13 @@ brick `maintenance-block` derived §75's layers from the race plan's weeks and a
 - ⚠️ **`meta.last_updated` is the handoff's instant**, taken before the paid AI enrichment, where the route used to
   stamp it after. Nothing reads `meta.last_updated` (grep, 2026-12-05).
 
+**What the maintenance meta drops (B5-NOTE-TRUTH-JUDGED-01, 2026-12-06).** The race plan's meta is spread in, so its
+notes about the race plan came too. The handoff now deletes every registered plan note (`NOTE_SOURCES`) except the two
+about the runner (`MAINTENANCE_KEEPS_NOTES`: `hr_assumption_note`, `terrain_effort_note`), and the race-plan-only keys
+in `RACE_PLAN_ONLY_META`: `plan_intro`, `coach_intro`, the quality-onset rationale stamps, the stamps the dropped notes
+explained, the race goal's decision record, `prep_time_alternatives`, and the model's `notes`/`confidence_*`. The
+"behaviour unchanged" statement holds for the derivation; this is a deliberate change to what the saved plan carries.
+
 ### `lib/analysis/` is not the engine (`ADR027-B7-ANALYSIS-OUT`, 2026-12-05)
 
 Run analysis, post-run reads and their scoring live in `lib/analysis/`. They read a run that happened; the engine
