@@ -9,7 +9,9 @@
  * A staged case is scored as the COMPOSED plan: the generated base-building weeks, plus the race plan generated from
  * the checkpoint with `current_weekly_km` = the door. **That is the pass case, exactly at the line, and it is the best
  * case** (chair: printed beside the number wherever it is reported). It is clean only if the base-building weeks pass
- * their validators AND the race plan generates, passes `validatePlan` at error severity, and draws no coach objection.
+ * the gate (`gateViolations`: no error, and no rule it could not evaluate) AND the race plan generates, passes the gate
+ * at error severity (`raceBlockVerdict`), and draws no coach objection. (Until 2026-12-06 the base half ran the old §116
+ * validators directly; `B8-BASEBUILD-OLD-VALIDATORS-01` moved it onto the gate, and `measure:envelope` was unchanged.)
  *
  * ⚠️ AMENDED BY THE THIRD SITTING (C1–C3): the race block is generated from `checkpointRaceInput` at the plan's own
  * target with the ramp's longest session, marked observed. The first version used the stated long run and §111's
@@ -21,7 +23,7 @@
 
 import type { GeneratorInput } from '@/types/plan'
 import { generateStagedRacePlan, stagedRaceOf, checkpointRaceInput, longestSessionKm, raceBlockVerdict } from './stagedRacePlan'
-import { validateBaseBuildBlock, validateStagedRace, volumeCappedRampOf } from './baseBuildValidate'
+import { gateViolations } from '@/lib/engine/gate'
 
 export interface StagedScore {
   clean: boolean
@@ -40,10 +42,10 @@ export function scoreStagedCase(input: GeneratorInput, planStart: string, doorKm
   const staged = generateStagedRacePlan(input, planStart, doorKm)
   if (!staged) return null
   const s = stagedRaceOf(staged)!
-  const startKm = Number((staged.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
-  const baseErrs = [...validateBaseBuildBlock(staged.weeks, startKm,
-    { spaced: (staged.meta as unknown as Record<string, unknown>).onramp_spaced === true, blocked: input.days_cannot_train ?? [], volumeCappedInjury: volumeCappedRampOf(staged) }), ...validateStagedRace(staged)]
-    .filter(v => v.severity === 'error').map(v => v.code)
+  // The base-building half is judged by the gate, as every saved plan is (B8-BASEBUILD-OLD-VALIDATORS-01). An
+  // unevaluated rule counts as an error: "could not check" is not "clean".
+  const baseErrs = gateViolations(staged, input, 'saved')
+    .filter(v => v.severity === 'error' || v.unverified).map(v => v.code)
 
   const checkpoint = addWeeks(planStart, s.checkpoint_week)
   // The PASS case, built exactly as `evaluateCheckpoint` builds it: they ran the target (`door_km`, C3) and the
