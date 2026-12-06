@@ -138,9 +138,8 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // and then VANISHED when `final_plan` landed, and the persisted plan carried no record
     // of a declaration the runner had already been shown.
     //
-    // 🔑 THE SPREAD ORDER WAS IMMATERIAL ON 2026-11-30, MEASURED: compose then added two keys enrich never
-    // writes, enrich adds `coach_intro`/`notes`/confidence after compose has run, and compose changed no shared
-    // key in 3,406 rows. ⚠️ SINCE 2026-12-06 COMPOSE CHANGES SHARED KEYS: it re-derives the ramp note from the
+    // 📐 On 2026-11-30 compose added two keys enrich never writes and changed no shared key in 3,406 rows;
+    // enrich adds `coach_intro`/`notes`/confidence after compose has run. ⚠️ SINCE 2026-12-06 COMPOSE CHANGES SHARED KEYS: it re-derives the ramp note from the
     // assembled plan and can remove a runway note. COMPOSE_OWNED_META settles those keys after the spread.
     // ⚠️ AND THE ORDER IS LOAD-BEARING FOR `notes`: enrich rewrites it in place on the rule plan's meta, and
     // `composedRule.meta` holds the copy from before enrichment, so enrich's meta must be spread last.
