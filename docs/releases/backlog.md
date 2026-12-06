@@ -141,9 +141,9 @@ the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which
 were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
 2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
 
-### 🔲 `REENTRY-CUT-NOTE-FOLLOWUPS-01`: what `REENTRY-LABEL-CAUSE-01` left open *(filed 2026-12-06, shipping `REENTRY-LABEL-CAUSE-01`)* 🧭 **DESIGN BOARD** (two tiles, one label), 👤 **FOUNDER** (copy)
+### 🔲 `REENTRY-CUT-NOTE-FOLLOWUPS-01`: what `REENTRY-LABEL-CAUSE-01` left open *(filed 2026-12-06, shipping `REENTRY-LABEL-CAUSE-01`)* 👤 **FOUNDER** (copy), then ⚙️ **NO BOARD**
 
-📐 **Two "Quality timing" tiles on one plan: 18 of 5,678 cohort plans** (`cohortGrid`, stride 7). The onset-yield note (*"Quality starts later here than your training history alone would allow…"*) and an early-start re-entry note (*"…quality starts earlier than standard…"*) now share the label, and read as contradicting each other. Both notes existed before; only the label moved. Needs a ruling on whether the two may show together. Also carried over from the closed item: a cut returning note reads *"No all-out intervals this block. You are coming back."* under "Coming back"; `returning_runner_note` is hidden beside any re-entry note; and the cut runs at generation only, so an adjust is not re-checked.
+Shipped with the label: one label, one tile (a "Quality timing" re-entry note displaces the onset-yield note; measured two such tiles on 18 of 5,678 cohort plans before, 0 after), and a non-returning re-entry note no longer hides `returning_runner_note`. Left: a cut returning note reads *"No all-out intervals this block. You are coming back."* under "Coming back" (the clause repeats the label), which is copy; and the cut runs at generation only, so an adjust that changes the first quality session is not re-checked.
 
 ### 🔲 `MAINT-META-INHERITS-RACE-01`: the maintenance block inherits the race plan's whole meta, so its notes, stamps and goal ride along *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-JUDGED-01`, five rounds)* ⚙️ **NO BOARD** (defect fix: a post-race block has no race)
 

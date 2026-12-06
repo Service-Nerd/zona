@@ -202,7 +202,12 @@ export function planRationaleNotes(
   if (meta.fitness_signal_note)     notes.push({ label: 'Your level',    text: meta.fitness_signal_note })
   if (meta.hard_pref_note)          notes.push({ label: 'Hard sessions', text: meta.hard_pref_note })
   const yielded = onsetYieldNote(meta)
-  if (yielded)                      notes.push({ label: 'Quality timing', text: yielded })
+  // One label, one tile: a non-returning re-entry note now also says "Quality timing", and it names a
+  // change to the prescription, so it wins (REENTRY-LABEL-CAUSE-01; the two read as contradicting).
+  // It takes the yield note's SLOT too, so the cap cannot cut the one "Quality timing" tile the plan had.
+  const reentryLabel = meta.intensity_reentry_omission_note ? reentryNoteLabel(meta) : null
+  if (reentryLabel === 'Quality timing') notes.push({ label: 'Quality timing', text: meta.intensity_reentry_omission_note! })
+  else if (yielded) notes.push({ label: 'Quality timing', text: yielded })
   if (meta.terrain_effort_note)     notes.push({ label: 'Off-road',      text: meta.terrain_effort_note })
   // §79 Amendment 2 — "no intervals this block" is a DECISION, so it is stated.
   // Ranked with the honest-constraint group, not the brag group: the runner is
@@ -210,9 +215,8 @@ export function planRationaleNotes(
   // one renderer for the whole note family, never a second path).
   // REENTRY-LABEL-CAUSE-01 (founder, 2026-12-06): only a returning runner is "coming back". An early start
   // or a raised level is a decision about WHEN quality starts, so it takes the existing "Quality timing" label.
-  // A stored note with no cause gets the neutral label too: it is true whatever the cause was.
-  if (meta.intensity_reentry_omission_note) {
-    notes.push({ label: reentryNoteLabel(meta.intensity_reentry_cause), text: meta.intensity_reentry_omission_note })
+  if (reentryLabel === 'Coming back') {
+    notes.push({ label: reentryLabel, text: meta.intensity_reentry_omission_note! })
   }
 
   // The "shaped for you" line ranks LAST (Wood: never a brag; constraints matter more).
@@ -249,11 +253,11 @@ export function planRationaleNotes(
   // slots while carrying this one. The copy is rewritten at the producer; this wires it.
   //
   // ⚠️ IT REUSES "Coming back" AND ADDS NO THIRTEENTH LABEL. 🎪 Collins' objection to the first
-  // sitting was that twelve claimants for three seats is a queue, not a taxonomy. Same cause,
-  // same label, and rule 1 means only one of them ever shows — so the queue does not grow.
-  // `intensity_reentry_omission_note` wins when both are present: it names a change to the
-  // PRESCRIPTION (no hard sessions yet), which outranks a note about the ramp.
-  if (meta.returning_runner_note && !meta.intensity_reentry_omission_note) {
+  // sitting was that twelve claimants for three seats is a queue, not a taxonomy. One label, one
+  // tile: when the re-entry note is ALSO labelled "Coming back" it wins, because it names a change
+  // to the PRESCRIPTION (no hard sessions yet), which outranks a note about the ramp. A re-entry
+  // note labelled "Quality timing" (REENTRY-LABEL-CAUSE-01) does not claim the label, so this shows.
+  if (meta.returning_runner_note && reentryLabel !== 'Coming back') {
     notes.push({ label: 'Coming back', text: meta.returning_runner_note })
   }
   const fit = levelFitNote(meta)
@@ -296,6 +300,11 @@ export function planRationaleNotes(
 }
 
 /** The tile label for the re-entry note, chosen from its cause (REENTRY-LABEL-CAUSE-01). */
-export function reentryNoteLabel(cause: Plan['meta']['intensity_reentry_cause']): 'Coming back' | 'Quality timing' {
-  return cause === 'returning' ? 'Coming back' : 'Quality timing'
+function reentryNoteLabel(meta: Pick<Plan['meta'], 'intensity_reentry_cause' | 'returning_runner_note' | 'intensity_reentry_omission_note'>): 'Coming back' | 'Quality timing' {
+  const cause = meta.intensity_reentry_cause
+  if (cause === 'returning') return 'Coming back'
+  // A note stored before the cause was stamped (REENTRY-CAUSE-01, 2026-09-19): its own text, or a
+  // returning-runner note beside it, says which cause it was.
+  if (!cause && (meta.returning_runner_note || /coming back/i.test(meta.intensity_reentry_omission_note ?? ''))) return 'Coming back'
+  return 'Quality timing'
 }

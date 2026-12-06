@@ -169,11 +169,13 @@ describe('PLAN-NOTE-DELIVERY-01 — a stamped note reaches the runner', () => {
     if (!present.length) continue
     const out = planRationaleNotes(p.meta)
     const labels = new Set(out.map(x => x.label))
+    const texts = new Set(out.map(x => x.text))
     for (const f of present) {
       const label = LABEL_OF[f]
       const e = byType[f] ??= { stamped: 0, rendered: 0 }
       e.stamped++
-      if (label && labels.has(label)) e.rendered++
+      // The re-entry note's label depends on its cause (REENTRY-LABEL-CAUSE-01), so it is found by its text.
+      if (f === 'intensity_reentry_omission_note' ? texts.has(m[f] as string) : (label && labels.has(label))) e.rendered++
     }
     plans++; stamped += present.length; rendered += out.length
   }
@@ -519,14 +521,34 @@ describe('NOTE-SURFACE — every declared plan note has a reader', () => {
 
 // REENTRY-LABEL-CAUSE-01 (founder, 2026-12-06): only a returning runner's re-entry note says "Coming back".
 describe('REENTRY-LABEL-CAUSE-01 — the re-entry tile is labelled by its cause', () => {
-  const label = (cause?: string) => planRationaleNotes({
-    intensity_reentry_omission_note: 'No all-out intervals this block.', intensity_reentry_cause: cause,
-  } as never, 'km').find(n => n.text.startsWith('No all-out'))!.label
+  const RE = 'No all-out intervals this block.'
+  const notes = (extra: Record<string, unknown>) => planRationaleNotes({ intensity_reentry_omission_note: RE, ...extra } as never, 'km')
+  const label = (cause?: string) => notes({ intensity_reentry_cause: cause }).find(n => n.text === RE)!.label
   it('returning → "Coming back"; early start, raised level or no cause → "Quality timing"', () => {
     expect(label('returning')).toBe('Coming back')
     expect(label('early_onset')).toBe('Quality timing')
     expect(label('user_raised')).toBe('Quality timing')
     expect(label(undefined)).toBe('Quality timing')
+  })
+  it('a stored note with no cause but a returning-runner note beside it keeps "Coming back", one tile', () => {
+    const out = notes({ returning_runner_note: 'Week 1 starts at 12 km.' })
+    expect(out.filter(n => n.label === 'Coming back').map(n => n.text)).toEqual([RE])
+  })
+  it('a stored note with no cause whose own text says "coming back" keeps "Coming back"', () => {
+    const t = 'No all-out intervals this block. You are coming back.'
+    expect(planRationaleNotes({ intensity_reentry_omission_note: t } as never, 'km').find(n => n.text === t)!.label).toBe('Coming back')
+  })
+  it('the "Quality timing" re-entry note takes the yield note\'s slot, so the cap cannot cut it', () => {
+    const out = notes({ intensity_reentry_cause: 'early_onset', onset_yield: true,
+      long_run_shortfall_note: 'a', fitness_signal_note: 'b', terrain_effort_note: 'c' })
+    expect(out.map(n => n.label)).toContain('Quality timing')
+  })
+  it('one label, one tile: the onset-yield note gives way to a "Quality timing" re-entry note', () => {
+    const yieldMeta = { onset_yield: true }
+    const out = notes({ intensity_reentry_cause: 'early_onset', ...yieldMeta })
+    expect(out.filter(n => n.label === 'Quality timing').map(n => n.text)).toEqual([RE])
+    // control: without the re-entry note the yield note does show
+    expect(planRationaleNotes({ onset_yield: true } as never, 'km').map(n => n.label)).toEqual(['Quality timing'])
   })
 })
 

@@ -17,6 +17,10 @@ export interface StoredRegen {
   tier: 'free' | 'trial' | 'paid'
   /** The rule plan today's engine builds from those answers, with the stored foundation runway. */
   fresh: Plan
+  /** The same plan WITHOUT foundation weeks: what enrichment must receive (§57). */
+  rulePlan: Plan
+  /** `fresh`'s own gate findings from composing it, and the runway class; what enrichment needs. */
+  composed: Pick<ReturnType<typeof composePlanWithFoundation>, 'violations' | 'gapClass'>
 }
 
 export function regenerateFromStored(plan: Plan, profile: ProfileHr | null | undefined): StoredRegen {
@@ -39,6 +43,8 @@ export function regenerateFromStored(plan: Plan, profile: ProfileHr | null | und
   // never writes it, so the stamp is harmless there; `rca-1026-regen.ts` rebuild mode writes
   // it, which is the case this exists for. Its PATCH mode clones the stored plan instead and
   // copies three named meta fields, never `enrichment`.
-  const fresh = stampRebuilt(composePlanWithFoundation(generateRulePlan(input, tier, planStart, undefined, planStart), input, composeToday, 'add').plan)
-  return { input, tier, fresh }
+  const rulePlan = generateRulePlan(input, tier, planStart, undefined, planStart)
+  const c = composePlanWithFoundation(rulePlan, input, composeToday, 'add')
+  const fresh = stampRebuilt(c.plan)
+  return { input, tier, fresh, rulePlan, composed: { violations: c.violations, gapClass: c.gapClass } }
 }
