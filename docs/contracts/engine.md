@@ -2245,7 +2245,7 @@ byte-for-byte identical.**
 | `lib/engine/planner/longRunAlternation.ts` | `applyPeakLongRunAlternation` | §47's peak long-run step-backs, a post-pass; returns the weeks it stepped back |
 | `lib/engine/planner/recalibration.ts` | `applyRecalibration`, `repriceWeeksFrom` | §125: re-price a plan's forward weeks from a new benchmark. Re-derivation only, never re-selection |
 | `lib/engine/planner/tier.ts` | `Tier` | The one declaration of the tier union. `longRunPlace` and `qualityPlace` had each written it out again |
-| `lib/engine/planner/reentryCopy.ts` | `REENTRY_OPENER` | The re-entry note's founder-approved opener, `'No all-out intervals this block.'` (B5-NOTE-TRUTH-REENTRY-WORDING-01). Import-free, so the planner's three variants, `reconcilePlanNotes` and the client-side `planRationaleNotes` read one string |
+| `lib/engine/planner/reentryCopy.ts` | `REENTRY_OPENER`, `REENTRY_RETURNING_CAUSE` | The re-entry note's founder-approved opener, `'No all-out intervals this block.'`, and the returning variant's first clause (B5-NOTE-TRUTH-REENTRY-WORDING-01). Import-free, so the planner's three variants, `reconcilePlanNotes` and the NOTE_TRUTH predicate read one string |
 
 ⚠️ **`applyRecalibration` takes `now` as a REQUIRED argument here**, for the reason `vdotFor` does (B4w): `lib/engine`
 reads no clock (ARCH-ENG-005). `ruleEngine.ts`'s `applyRecalibration` passes `wallClock()`, so the recalibrate-zones

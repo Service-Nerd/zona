@@ -4,7 +4,6 @@
 // no generated plan has a withheld goal pace AND the "not to chase a time" opening, or a hard-averse plan with
 // quality work AND a time trial, or no loading week. So the gate cannot hold them. These cases do, on plans built
 // by hand to the shape each fix guards.
-import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
@@ -336,6 +335,7 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Classic VO2max'), input)).toMatch(/1 all-out/)
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Hill reps'), input)).toMatch(/1 all-out/)
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Submaximal effort reps'), input)).toBeNull()
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'VO2max intervals'), input)).toMatch(/1 all-out/)
     for (const label of ['VO2max intervals', '6 x 800m VO2 max'])
       expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', label), input), label).toMatch(/1 all-out/)
     // How the quality OPENS: a plan with none, and one opening on a race-pace row.
@@ -360,10 +360,11 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     const race = plan([week(1, { tue: run({ type: 'quality', label: rp.name, catalogue_id: rp.id }) })], { intensity_reentry_omission_note: NOTE })
     reconcilePlanNotes(race, input)
     expect(race.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
-    // A returning runner cut to the opener keeps its explanation: the returning sentence joins it in one tile.
-    const back = { intensity_reentry_omission_note: 'No all-out intervals this block.', returning_runner_note: 'You are coming back from a break.' } as unknown as Plan['meta']
-    expect(planRationaleNotes(back).filter(n => n.label === 'Coming back').map(n => n.text))
-      .toEqual(['No all-out intervals this block. You are coming back from a break.'])
+    // A returning runner keeps "You are coming back."; the other causes are not coming back.
+    const back = plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE, intensity_reentry_cause: 'returning' })
+    reconcilePlanNotes(back, input)
+    expect(back.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block. You are coming back.')
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(back, input)).toBeNull()
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

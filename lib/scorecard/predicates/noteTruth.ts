@@ -15,6 +15,7 @@
  */
 import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 import { DAY_ORDER } from '@/lib/plan/days'
+import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
@@ -488,7 +489,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     test: p => {
       const n = metaNote(p, 'intensity_reentry_omission_note')
       const block = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).map(r => ({ w: w.n, s: r.s })))
-      if (/^No all-out intervals this block/.test(n)) {
+      if (n.startsWith(REENTRY_OPENER)) {
         // ⚠️ The engine stamps this note only when no week holds a VO2max ROW, so a row test alone restates the stamp
         // and cannot go red on a new plan. The runner reads the NAME: so any session whose label reads as all-out
         // fires too, by the VO2max rows' own names or by plain words, stamped or not (a legacy session carries no id).
@@ -501,7 +502,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         if (/(starts|opens|leads) with tempo and threshold/.test(n)) {
           const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
           if (!first) return 'says how quality opens; the plan has no quality session'
-          const c = CATEGORY.get(first!.catalogue_id ?? '')
+          // An unstamped (legacy) session is judged by its name: one that reads as all-out is not threshold.
+          const c = CATEGORY.get(first!.catalogue_id ?? '') ?? (ALL_OUT_LABEL.test(first!.label ?? '') ? 'all-out by name' : undefined)
           if (c && c !== 'threshold') return `opens with ${first!.label} (${c}), not threshold`
         }
         return null

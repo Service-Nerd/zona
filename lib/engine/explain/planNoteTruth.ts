@@ -20,7 +20,7 @@ import { FITNESS_RANK, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { formatDuration } from '@/lib/format'
 import { appendCoachNote } from '@/lib/engine/planner/coachNotes'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
-import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
+import { REENTRY_OPENER, REENTRY_RETURNING_CAUSE } from '@/lib/engine/planner/reentryCopy'
 
 // ── Facts read from the final weeks ──────────────────────────────────────────────────────────────
 
@@ -194,11 +194,16 @@ export function reconcilePlanNotes(plan: Plan, input: GeneratorInput): void {
   // NT-REENTRY-OMISSION-WRONG: every variant says the quality work opens with tempo and threshold. 13 golden plans
   // carry the note with no quality session, and 34 cohort-grid plans open on goal-pace reps. The opener alone is true
   // there (founder wording, 2026-12-06); nothing is added. An unclassifiable first session is left alone.
-  // Same claim, same reading as the predicate: the catalogue row's category, never a label guess.
+  // Same claim, same reading as the predicate: the catalogue row's category. A generated quality session is always
+  // stamped (INV-PLAN-CATALOGUE-LINK), and this runs on generated plans only.
+  // A returning runner keeps the note's own "You are coming back." (true for that cause, and what the suppressed
+  // returning note would have said); the other causes are not coming back, so they keep the opener alone.
   if (m.intensity_reentry_omission_note && REENTRY_OPENS_CLAIM.test(m.intensity_reentry_omission_note)) {
     const first = plan.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
     const cls = first ? V1_SESSION_CATALOGUE.find(r => r.id === first.catalogue_id)?.category : undefined
-    if (!first || (cls && cls !== 'threshold')) m.intensity_reentry_omission_note = REENTRY_OPENER
+    if (!first || (cls && cls !== 'threshold')) {
+      m.intensity_reentry_omission_note = m.intensity_reentry_cause === 'returning' ? `${REENTRY_OPENER} ${REENTRY_RETURNING_CAUSE}` : REENTRY_OPENER
+    }
   }
 
   // ── NT-TWO-SHORTFALL-CAUSES: one shortfall, two notes naming two causes. ──
