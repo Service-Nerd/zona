@@ -2359,14 +2359,11 @@ brick `maintenance-block` derived §75's layers from the race plan's weeks and a
 - ⚠️ **`meta.last_updated` is the handoff's instant**, taken before the paid AI enrichment, where the route used to
   stamp it after. Nothing reads `meta.last_updated` (grep, 2026-12-05).
 
-**What the maintenance meta drops (B5-NOTE-TRUTH-JUDGED-01, 2026-12-06).** The race plan's meta is spread in, so its
-notes about the race plan came too. The handoff deletes every registered plan note (`NOTE_SOURCES`) except the two
-about the runner (`MAINTENANCE_KEEPS_NOTES`: `hr_assumption_note`, `terrain_effort_note`), and exactly these keys
-(`RACE_PLAN_ONLY_META`): `plan_intro`, `coach_intro`, `notes`, `confidence_risks`, `early_quality_onset`, `onset_yield`
-(text the runner reads, or that the "Why this plan" tiles derive) and `load_residual_week`,
-`short_opening_block_weeks`, `uncovered_runway_weeks`, `intensity_reentry_weeks` (weeks the block does not have).
-Every other race-plan stamp is a record and is kept whole, including `goal_pace_per_km` (`MAINT-GOAL-PACE-CARRIED-01`,
-open). "Behaviour unchanged" holds for the derivation; this is a deliberate change to what the saved plan carries.
+**What the maintenance meta drops (B5-NOTE-TRUTH-JUDGED-01, 2026-12-06).** The race plan's meta is spread in. Three
+notes point at weeks of the race plan the block does not have, so they go with their pointers: `load_residual_note`/
+`_week`, `short_opening_block_note`/`_weeks`, `uncovered_runway_note`/`_weeks`. The HR note loses its time-trial
+promise when the block holds no trial. Everything else is still inherited, including notes and stamps about the race
+plan (`MAINT-META-INHERITS-RACE-01`, open). "Behaviour unchanged" holds for the derivation.
 
 ### `lib/analysis/` is not the engine (`ADR027-B7-ANALYSIS-OUT`, 2026-12-05)
 

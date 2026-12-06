@@ -144,11 +144,9 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // assembled plan and can remove a runway note. COMPOSE_OWNED_META settles those keys after the spread.
     // ⚠️ AND THE ORDER IS LOAD-BEARING FOR `notes`: enrich rewrites it in place on the rule plan's meta, and
     // `composedRule.meta` holds the copy from before enrichment, so enrich's meta must be spread last.
-    // ⚠️ It is written this way round for the case that is NOT measured: if enrich ever
-    // writes a key compose also sets, the newer value is enrich's and should win. **A
-    // mutation staying green is a fact about the code, not a hole in the test** — but the
-    // comment claiming the order was load-bearing was overstating it, and said so until the
-    // mutation proved otherwise.
+    // ⚠️ On 2026-11-30 a mutation reversing the spread stayed green, and this comment then called the order
+    // immaterial. That was a fact about the tests, not the code: no arm here runs a SUCCESSFUL enrichment (no
+    // API key), so none can see `notes` revert. The `notes` claim above is from reading the code, not a test.
     //
     // ⚠️ AND IT MUST BE BOTH BRANCHES. `uncovered_runway_weeks` is set on the `skip`
     // decision too, which has NO foundation weeks — 2,268 adds against 1,515 rows with

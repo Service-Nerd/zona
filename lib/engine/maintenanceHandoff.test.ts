@@ -1,5 +1,3 @@
-import { NOTE_SOURCES } from '@/lib/engine/explain/noteSources'
-import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -191,46 +189,5 @@ describe('B5-NOTE-TRUTH-JUDGED-01 — the maintenance block does not inherit not
     const m = out.plan.meta as any
     for (const k of ['load_residual_note', 'load_residual_week', 'short_opening_block_note', 'short_opening_block_weeks', 'uncovered_runway_note', 'uncovered_runway_weeks']) expect(m[k], k).toBeUndefined()
     expect(m.hr_assumption_note).toMatch(/likely higher\.$/)
-  })
-
-  it('drops every race-plan note but the two about the runner (zones, terrain)', () => {
-    const plan = finished()
-    const notes = NOTE_SOURCES.map(n => n.note)
-    for (const n of notes) (plan.meta as any)[n] = `race-plan ${n}`
-    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
-    if (!out.ok) throw new Error('fixture: handoff refused')
-    const m = out.plan.meta as any
-    expect(notes.filter(n => m[n] !== undefined).sort()).toEqual(['hr_assumption_note', 'terrain_effort_note'])
-  })
-
-  // The drop list restated as a literal, so a key removed from the producer's list goes red here; and the records
-  // that stay are checked WHOLE, because round 3 split the prep-time trio by dropping one key of it.
-  it('drops the runner-facing text and the race-week pointers, and keeps every record whole', () => {
-    const plan = finished()
-    const dropped = ['plan_intro', 'coach_intro', 'notes', 'confidence_risks', 'early_quality_onset', 'onset_yield',
-      'load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks', 'intensity_reentry_weeks']
-    const kept = { prep_time_status: 'warned', prep_time_warning: 'w', prep_time_alternatives: ['a'],
-      goal_pace_withheld: true, goal_pace_reach: { pct: 9 }, difficulty_band: 'demanding', intensity_reentry_active: true }
-    for (const k of dropped) (plan.meta as any)[k] = 'x'
-    Object.assign(plan.meta as any, kept)
-    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
-    if (!out.ok) throw new Error('fixture: handoff refused')
-    const m = out.plan.meta as any
-    expect(dropped.filter(k => k in m)).toEqual([])
-    for (const [k, v] of Object.entries(kept)) expect(m[k], k).toEqual(v)
-  })
-
-  // Judged by what the RUNNER SEES, not by the register the producer iterates (a checker sharing the producer's list is
-  // blind to a note the list leaves out): the "Why this plan" tiles and the two intro cards.
-  it('the runner sees no race-plan rationale or intro on the maintenance block', () => {
-    const plan = finished()
-    for (const n of NOTE_SOURCES.map(n => n.note)) (plan.meta as any)[n] = `race-plan ${n}`
-    Object.assign(plan.meta as any, { early_quality_onset: true, onset_yield: { effective: 6, bound: 4 }, plan_intro: 'race intro', coach_intro: 'race coach intro' })
-    expect(planRationaleNotes(plan.meta).length, 'fixture: the race plan must render rationale').toBeGreaterThan(1)
-    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
-    if (!out.ok) throw new Error('fixture: handoff refused')
-    const m = out.plan.meta as any
-    expect(planRationaleNotes(out.plan.meta).map(n => n.text)).toEqual(['race-plan terrain_effort_note'])
-    expect([m.plan_intro, m.coach_intro]).toEqual([undefined, undefined])
   })
 })
