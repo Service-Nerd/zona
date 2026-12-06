@@ -384,6 +384,12 @@ export function buildPlan(
   // §98 — the ladder's terminal rung regenerates the runner as if ungated.
   const earlyQualityOnset = !suppressEarlyOnset && tissueConditioned
     && intensityFitness === 'experienced'
+    // GATE-INTENSITY-OVERRIDE-01 (2026-12-06) — §89's veto reads the ASSESSED intensity, as the gate does
+    // (`INV-PLAN-EARLY-ONSET-GATED`, Coaching Board sitting B4, Willy binding: a self-declaration must not unlock a
+    // veto). `intensityFitness` lets a declaration bind upward (§79), so on its own it let a declared 'experienced'
+    // unlock onset over an assessed 'beginner'. Reachable only through a supplied `fitness_intensity_level` (a deep
+    // training age, which onset also requires, lifts the native assessment off beginner); parity IDENTICAL.
+    && levels.assessedIntensity !== 'beginner'
     && FITNESS_RANK[fitness] >= FITNESS_RANK['intermediate']
     && !returningRunner && !isFreshReturn
     // §96 (CB-HSR-01) — a runner who says "I overdo it. Rein me in." does not
@@ -3176,6 +3182,11 @@ export function buildPlan(
     // a false `reshape_invalid` in prod. Stamping unconditionally-on-difference
     // is what keeps meta self-consistent.
     ...(intensityFitness !== fitness ? { fitness_intensity_level: intensityFitness } : {}),
+    // GATE-INTENSITY-OVERRIDE-01 (code review) — the ASSESSED intensity, stamped when a declaration moved the built
+    // one. `fitness_intensity_level` above includes the declaration (§79 binds upward), so a stored plan fed back
+    // through `storedPlanInput` read the declaration as the assessment and §89's veto (sitting B4: a declaration must
+    // not unlock it) could no longer see the runner it vetoed. `storedPlanInput` prefers this field.
+    ...(levels.assessedIntensity !== intensityFitness ? { fitness_intensity_assessed: levels.assessedIntensity } : {}),
     // D2 — when VDOT and volume disagree, `fitness_level` is the conservative
     // (structural) answer and intensity is allowed at the higher level. Surface
     // a plain-English note, so a consumer reading `fitness_level: 'beginner'`

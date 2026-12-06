@@ -34,7 +34,9 @@ export function storedPlanInput(plan: Plan): GeneratorInput {
     ? {
         ...persisted,
         fitness_level:           m.fitness_level ?? persisted.fitness_level,
-        fitness_intensity_level: m.fitness_intensity_level ?? persisted.fitness_intensity_level,
+        // GATE-INTENSITY-OVERRIDE-01: the ASSESSED intensity when the plan stamped it; the built level otherwise
+        // (which equals the assessment whenever no declaration moved it).
+        fitness_intensity_level: m.fitness_intensity_assessed ?? m.fitness_intensity_level ?? persisted.fitness_intensity_level,
         user_declared_level:     m.fitness_level_declared ?? persisted.user_declared_level,
       }
     : {
@@ -57,7 +59,7 @@ export function storedPlanInput(plan: Plan): GeneratorInput {
         // round-trip. Without it the quality-per-week ceiling re-derives from
         // the structural level and a legitimately elevated-intensity plan fails
         // validation on every reshape.
-        fitness_intensity_level: m.fitness_intensity_level,
+        fitness_intensity_level: m.fitness_intensity_assessed ?? m.fitness_intensity_level,
         user_declared_level:   m.fitness_level_declared,
         training_age:          m.training_age,
         injury_history:        m.injury_history,

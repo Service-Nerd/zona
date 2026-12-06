@@ -822,6 +822,10 @@ export interface PlanMeta {
   load_residual_week?: number
 
   fitness_intensity_level?: 'beginner' | 'intermediate' | 'experienced'
+  /** GATE-INTENSITY-OVERRIDE-01 (2026-12-06) — §79's ASSESSED intensity, stamped only when the runner's declaration
+   *  moved the built level away from it. `storedPlanInput` feeds it back as the assessment, so a re-judged or rebuilt
+   *  plan applies §89's veto to what was assessed, not to what was declared. */
+  fitness_intensity_assessed?: 'beginner' | 'intermediate' | 'experienced'
   /**
    * CoachingPrinciples §79 — the level the runner selected in the wizard, as
    * distinct from `fitness_level` (the STRUCTURAL level the engine actually

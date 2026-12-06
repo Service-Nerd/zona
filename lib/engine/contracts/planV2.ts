@@ -136,6 +136,7 @@ const META_V2_ADDITIONS = {
   load_residual_note: z.string().optional(),
   load_residual_week: z.number().optional(),
   fitness_intensity_level: Level.optional(),
+  fitness_intensity_assessed: Level.optional(),
   peak_km_target: z.number().optional(),
   quality_pool_sizes: z.array(z.number()).optional(),
   fitness_signal_note: z.string().optional(),
