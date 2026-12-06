@@ -159,6 +159,23 @@ describe('enrichPlanForRunner — L6 behind one door', () => {
       .toBe(composed.uncovered_runway_weeks)
   })
 
+  // B5-NOTE-TRUTH-JUDGED-01 (code review): compose can now REMOVE a runway note the rule plan carried, and the
+  // merge spread enrich's meta (which is the rule plan's) last, so the removed note came back.
+  it('a runway note compose removed stays removed: compose owns those two keys', async () => {
+    const input = runner(raceIn(12))
+    const rulePlan = generateRulePlan(input, 'paid', TODAY, undefined, TODAY)
+    const rm = rulePlan.meta as unknown as Record<string, unknown>
+    rm.uncovered_runway_note = 'stale'; rm.uncovered_runway_weeks = 9
+    const { plan: composedRule, gapClass, violations } = composePlanWithFoundation(rulePlan, input, TODAY, 'add')
+    expect((composedRule.meta as unknown as Record<string, unknown>).uncovered_runway_note,
+      'fixture: compose must have dropped the stale note, or this arm is vacuous').toBeUndefined()
+    const plan = await enrichPlanForRunner({ rulePlan, composedRule, composeViolations: violations,
+      input, tier: 'paid', userId: 'u-test', displayUnits: 'km', gapClass })
+    const meta = plan.meta as unknown as Record<string, unknown>
+    expect(meta.uncovered_runway_note).toBeUndefined()
+    expect(meta.uncovered_runway_weeks).toBeUndefined()
+  })
+
   it('stamps the foundation gap class, which the stream frame depends on', async () => {
     const f = fixture()
     const plan = await call(f)

@@ -1,3 +1,4 @@
+import { NOTE_SOURCES } from '@/lib/engine/explain/noteSources'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -189,5 +190,15 @@ describe('B5-NOTE-TRUTH-JUDGED-01 — the maintenance block does not inherit not
     const m = out.plan.meta as any
     for (const k of ['load_residual_note', 'load_residual_week', 'short_opening_block_note', 'short_opening_block_weeks', 'uncovered_runway_note', 'uncovered_runway_weeks']) expect(m[k], k).toBeUndefined()
     expect(m.hr_assumption_note).toMatch(/likely higher\.$/)
+  })
+
+  it('drops EVERY registered plan note but the zones one: the race plan\'s shortfalls and goal are not the block\'s', () => {
+    const plan = finished()
+    const notes = NOTE_SOURCES.map(n => n.note)
+    for (const n of notes) (plan.meta as any)[n] = `race-plan ${n}`
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    if (!out.ok) throw new Error('fixture: handoff refused')
+    const m = out.plan.meta as any
+    expect(notes.filter(n => m[n] !== undefined)).toEqual(['hr_assumption_note'])
   })
 })

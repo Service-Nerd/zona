@@ -525,12 +525,14 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-TERRAIN-EFFORT-WRONG', section: '§40b', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
-    description: '"Off-road, let effort and HR lead" for a runner who is not off-road, or on a plan with no HR to lead',
+    description: '"Off-road, let effort and HR lead" for a runner who is not off-road, or naming HR on a plan with none (or omitting it on a plan with zones)',
     test: (p, i) => {
       const n = metaNote(p, 'terrain_effort_note')
       if (!/^Off-road, let effort( and HR)? lead/.test(n)) return null
       if (!['trail', 'mixed'].includes(i.terrain ?? '')) return `terrain ${i.terrain ?? 'unset'}`
-      return /and HR lead/.test(n) && p.meta.hr_derived_max == null ? 'no max HR, so HR cannot lead' : null
+      const hr = /and HR lead/.test(n), max = p.meta.hr_derived_max != null
+      if (hr && !max) return 'no max HR, so HR cannot lead'
+      return !hr && max ? 'the plan has HR zones, and the note leaves HR out' : null
     },
   },
 ]

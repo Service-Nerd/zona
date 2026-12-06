@@ -345,6 +345,9 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'trail' } as GeneratorInput)).toBeNull()
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(185), { ...input, terrain: 'road' } as GeneratorInput)).toMatch(/terrain road/)
     expect(pred('NT-TERRAIN-EFFORT-WRONG').test(p(undefined), { ...input, terrain: 'mixed' } as GeneratorInput)).toMatch(/no max HR/)
+    const short = (max?: number) => plan([week(1, {})], { terrain_effort_note: 'Off-road, let effort lead: the pace targets are a road reference, not a number to chase.', hr_derived_max: max })
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(short(undefined), { ...input, terrain: 'trail' } as GeneratorInput)).toBeNull()
+    expect(pred('NT-TERRAIN-EFFORT-WRONG').test(short(185), { ...input, terrain: 'trail' } as GeneratorInput)).toMatch(/leaves HR out/)
   })
 
   it('with no max HR the engine writes the note without "and HR", and the predicate accepts it', () => {
