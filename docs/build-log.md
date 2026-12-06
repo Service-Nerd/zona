@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `W8-RETRO-FIX-01`, `LOAD-NOTE-INFINITY-01`, `REENTRY-LABEL-CAUSE-01`: the founder's three answers
+
+**Dev.** Two wording changes and a rebuild script. I had told the founder the retro-fix was SQL; it is a regeneration through the engine, and the live data said most of the 15 could not use it: seven past races, three mid-plan. The script now rebuilds five plans that start tomorrow, keeps the weeks already under way, and refuses one whose rebuild would add an error.
+
+**Product.** Runners see "big step up" instead of a percentage that could read Infinity, and only returning runners are told they are coming back.
+
+**The honest bit.** Three review rounds. The first found the script's live reads stopped at 1,000 rows, which would have read an active runner as one who never logged a run. The second found it would have changed a warm-up week a runner was in. The push gate then caught three wiring rules I had not run. `--apply` itself has not run: this machine cannot write to production.
+
 ## 2026-12-06 — `ADR027-B8-DELETE-OLD-CHECKER`: the old checker is deleted
 
 **Dev.** The old checker had become a test comparator only, so it went: `validatePlan`, the maintenance validator and the legacy shadow functions. The invariant registry check used to read the old checker's source to find its rules; it now asks the gate for its rule list at runtime. Two tests that compared the two checkers were rewritten to test the verifier alone, keeping every mutation arm.
