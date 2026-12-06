@@ -12,7 +12,7 @@ vi.mock('@/lib/engine/gate', async (orig) => {
     ...real,
     gateViolations: (...args: Parameters<typeof real.gateViolations>) => gate.broken
       ? [{ code: 'INV-PLAN-INTENSITY-DISTRIBUTION', principle_ref: '', severity: 'error' as const, week: 0,
-           message: 'unverified: predicate threw', actual: '', expected: '' }]
+           message: 'unverified: predicate threw', actual: '', expected: '', unverified: true as const }]
       : real.gateViolations(...args),
   }
 })

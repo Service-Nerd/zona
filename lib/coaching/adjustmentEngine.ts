@@ -81,8 +81,8 @@ import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { orderedWeekSessions } from '@/lib/plan/weekSessions'
 import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
 import { type Violation } from '@/lib/plan/invariants'
-import { validateStoredPlan, legacyValidateStoredPlan } from '@/lib/plan/validateStoredPlan'
-import { classifyReshapeAcrossCheckers } from './reshapeIntroduced'
+import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { classifyReshapeViolations } from './reshapeIntroduced'
 import { refreshWeekCopyIfStale } from '@/lib/plan/ruleEngine'
 import type { Plan, Session } from '@/types/plan'
 
@@ -279,12 +279,13 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // one, so the only differences are the ones this reshape authored — including the ones
   // `recordQualityDowngrade` and `refreshWeekCopyIfStale` author on its behalf, which is
   // correct: they are part of the reshape.
+  //
+  // VERIFIER-DETAIL-CARRIES-VALUE-01: the gate alone decides whether a pre-existing breach got WORSE, because a
+  // magnitude finding now carries its value (`reshapeWorsening.test.ts`). The old checker is no longer asked.
+  // A rule that could not be evaluated (`v.unverified`) is split like any finding: the same crash before and after is
+  // tolerated; one the reshape introduced is refused, because the reshaped plan could not be checked.
   const errs = (p: Plan) => validateStoredPlan(p, weekN).filter(v => v.severity === 'error')
-  const legacyErrs = (p: Plan) => legacyValidateStoredPlan(p, weekN).filter(v => v.severity === 'error')
-  const { blocking: blockingErrors, preexisting: toleratedErrors } = classifyReshapeAcrossCheckers(
-    { before: errs(plan), after: errs(updatedPlan) },
-    { before: legacyErrs(plan), after: legacyErrs(updatedPlan) },
-  )
+  const { blocking: blockingErrors, preexisting: toleratedErrors } = classifyReshapeViolations(errs(plan), errs(updatedPlan))
 
   return {
     kind: 'adjustment',

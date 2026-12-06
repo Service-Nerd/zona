@@ -608,7 +608,7 @@ describe('C1 — the runner and the delivered sessions, never the plan\'s label 
           wk(3, 'peak', { sat: run3(20), sun: run3(14) }),          // 34 — 89.5% of 38
         ])
         const f = findings(p, RULE2)
-        expect(f.map(x => x.detail), 'the inversion is already proved without the unknown week').toEqual(['peak phase short of the plan max'])
+        expect(f.map(x => x.detail), 'the inversion is already proved without the unknown week').toEqual(['peak phase short of the plan max: 34 vs 38'])
         expect(f.map(x => x.week)).toEqual([1])
       })
 

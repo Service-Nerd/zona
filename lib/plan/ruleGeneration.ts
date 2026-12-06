@@ -14,7 +14,6 @@ import { validateInputFields, coherentGoal } from './inputs'
 import { V1_SESSION_CATALOGUE, type SessionCatalogueRow } from './sessionCatalogueData'
 import { wallClock } from './wallClock'
 import { gateViolations } from '@/lib/engine/gate'
-import { UNVERIFIED_PREFIX } from '@/lib/engine/verifier/verifyPlan'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 import { buildPlan } from '@/lib/engine/planner/buildPlan'
 import type { Tier } from '@/lib/engine/planner/tier'
@@ -111,7 +110,7 @@ export function generateRulePlan(
   // this does too, so a broken check fails loudly instead of steering construction.
   const judged = (plan: Plan) => {
     const vs = gateViolations(plan, input, 'saved')
-    const broken = vs.find(v => v.message.startsWith(UNVERIFIED_PREFIX))
+    const broken = vs.find(v => v.unverified)
     if (broken) throw new Error(`generateRulePlan: ${broken.code} could not be evaluated (${broken.message})`)
     return vs
   }

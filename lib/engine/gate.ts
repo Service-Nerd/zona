@@ -5,8 +5,8 @@
 // 0 losing one, 0 escalating, 0 unverified. Generation, the save path and the stored-plan path judge plans
 // HERE. ⚠️ Generation is still DOUBLE-gated until B4: `generateRulePlan` ends on `enforceViolations(validatePlan(…))`
 // and `generateMaintenanceBlock` on `validateMaintenanceBlock`, and the planner's yield loops search on
-// `validatePlan`. The adjust path also reads the old checker, for whether a pre-existing breach got WORSE
-// (`adjustmentEngine.ts`), because most findings here carry a fixed phrase where the old one carried the value.
+// `validatePlan`. A magnitude finding carries its measured value, so the adjust path judges WORSENING here too
+// (VERIFIER-DETAIL-CARRIES-VALUE-01).
 //
 // The held set is DERIVED (catalogue INV ids minus `PORTED_RULES`), and `HELD_CHECKS` must cover it
 // exactly: a rule the verifier cannot run and the gate does not borrow would be a rule nobody checks.
@@ -14,7 +14,7 @@
 import type { Plan, GeneratorInput } from '@/types/plan'
 import type { Violation } from '@/lib/plan/invariants'
 import { RULES } from '@/lib/engine/catalogue/rules'
-import { verifyPlan, type VerifierPolicy, type VerifierFinding } from '@/lib/engine/verifier/verifyPlan'
+import { verifyPlan, isUnverified, type VerifierPolicy, type VerifierFinding } from '@/lib/engine/verifier/verifyPlan'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { validateStagedRace } from '@/lib/plan/baseBuildValidate'
 
@@ -35,6 +35,7 @@ function asViolation(f: VerifierFinding): Violation {
     code: f.rule_id, principle_ref: `CoachingPrinciples ${PRINCIPLE.get(f.rule_id) ?? ''}`.trim(),
     severity: f.severity, week: f.week, ...(f.day ? { day: f.day } : {}),
     message: f.detail, actual: '', expected: '',
+    ...(isUnverified(f) ? { unverified: true as const } : {}),
   }
 }
 

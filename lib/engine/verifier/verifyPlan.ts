@@ -269,6 +269,12 @@ const weekdayCap = (input: GeneratorInput, d: VerifierDay) =>
   WEEKDAYS.has(d) ? (input.day_budgets?.[d as 'mon'] ?? input.max_weekday_mins ?? null) : null
 
 /** A plan-local date: `YYYY-MM-DD` read as local midnight, as the plan's own dates are. */
+/** VERIFIER-DETAIL-CARRIES-VALUE-01: a magnitude finding states what it measured and the bound it broke, so the
+ *  reshape fingerprint (which reads the detail) tells a long run at 55% of the week from one at 80%. Two decimals:
+ *  enough to see a change, few enough that float noise is not one. */
+const vs = (phrase: string, actual: number, bound: number) =>
+  `${phrase}: ${Math.round(actual * 100) / 100} vs ${Math.round(bound * 100) / 100}`
+
 const localDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
 
 const BATCH_2: Partial<Record<RuleId, Predicate>> = {
@@ -280,7 +286,7 @@ const BATCH_2: Partial<Record<RuleId, Predicate>> = {
     const r = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
     return placed.filter(x => x.session.type === 'easy' && !isLongRun(x.session) && !isShakeout(x.session))
       .filter(x => x.session.distance_km != null && x.session.distance_km * r > long.session.distance_km! + 0.01)
-      .map(x => ({ rule_id: 'INV-PLAN-LONG-IS-LONGEST', week: w.n, day: x.day, detail: 'easy run inverts the long-vs-easy ratio (km)' }))
+      .map(x => ({ rule_id: 'INV-PLAN-LONG-IS-LONGEST', week: w.n, day: x.day, detail: vs('easy run inverts the long-vs-easy ratio (km)', x.session.distance_km! * r, long.session.distance_km!) }))
   }),
 
   // …and in minutes, for an easy run anchored by duration alone (§9 Am. 2), with half a minute of rounding.
@@ -292,7 +298,7 @@ const BATCH_2: Partial<Record<RuleId, Predicate>> = {
     return placed.filter(x => x.session.type === 'easy' && !isLongRun(x.session) && !isShakeout(x.session))
       .filter(x => x.session.distance_km == null && x.session.duration_mins != null
         && x.session.duration_mins * r > long.session.duration_mins! + 0.5 * r + 0.5)
-      .map(x => ({ rule_id: 'INV-PLAN-LONG-IS-LONGEST-MINS', week: w.n, day: x.day, detail: 'easy run inverts the long-vs-easy ratio (minutes)' }))
+      .map(x => ({ rule_id: 'INV-PLAN-LONG-IS-LONGEST-MINS', week: w.n, day: x.day, detail: vs('easy run inverts the long-vs-easy ratio (minutes)', x.session.duration_mins! * r, long.session.duration_mins!) }))
   }),
 
   // §18: nothing but rest or the race on a day the runner cannot train.
@@ -379,7 +385,7 @@ const BATCH_3: Partial<Record<RuleId, Predicate>> = {
   'INV-INPUT-LONGEST-LE-WEEKLY': (_plan, { input }) => {
     const weekly = input.current_weekly_km ?? 0, longest = input.longest_recent_run_km ?? 0
     return weekly > 0 && longest > weekly
-      ? [{ rule_id: 'INV-INPUT-LONGEST-LE-WEEKLY', week: PLAN, day: null, detail: 'longest run above the weekly total' }] : []
+      ? [{ rule_id: 'INV-INPUT-LONGEST-LE-WEEKLY', week: PLAN, day: null, detail: vs('longest run above the weekly total', longest, weekly) }] : []
   },
 
   // §76: the final main week contains the race date.
@@ -479,7 +485,7 @@ const BATCH_3: Partial<Record<RuleId, Predicate>> = {
       const idx = DAYS.indexOf(day)
       if (idx < 0 || idx >= raceIdx || raceIdx - idx > GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS) return false
       return over(s)
-    }).map(x => ({ rule_id: 'INV-PLAN-NO-RACE-EVE-SESSION', week: w.n, day: x.day, detail: 'over the shakeout cap before the race' }))
+    }).map(x => ({ rule_id: 'INV-PLAN-NO-RACE-EVE-SESSION', week: w.n, day: x.day, detail: vs('over the shakeout cap before the race', minsOf(x.session!) ?? 0, GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS) }))
   }) as Raw[]).concat(plan.weeks.flatMap((w, k) => {
     // Across the week boundary (MONDAY-RACE-EVE-LONG-RUN-01): a race early in the week has race eve in the previous week.
     const race = daysOf(w).find(x => x.session?.type === 'race')
@@ -490,7 +496,7 @@ const BATCH_3: Partial<Record<RuleId, Predicate>> = {
     for (let before = raceIdx + 1; before <= GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS; before++) {
       const day = DAYS[7 + raceIdx - before], s = prev.sessions?.[day]
       if (s && s.type !== 'rest' && s.type !== 'race' && over(s))
-        out.push({ rule_id: 'INV-PLAN-NO-RACE-EVE-SESSION', week: prev.n, day, detail: 'over the shakeout cap the day before a race early in the week' })
+        out.push({ rule_id: 'INV-PLAN-NO-RACE-EVE-SESSION', week: prev.n, day, detail: vs('over the shakeout cap the day before a race early in the week', minsOf(s) ?? 0, GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS) })
     }
     return out
   }))
@@ -557,7 +563,7 @@ const BATCH_4: Partial<Record<RuleId, Predicate>> = {
     return plan.weeks.filter(w => governed(w) && w.n > 0 && w.n <= 2).flatMap(w => {
       const long = running(w).find(x => isLongRun(x.session))
       return long && long.session.distance_km != null && long.session.distance_km > cap + 0.01
-        ? [{ rule_id: 'INV-PLAN-WEEK-1-2-LONG-CAP', week: w.n, day: long.day, detail: `long run over ${cap.toFixed(1)} km` }] : []
+        ? [{ rule_id: 'INV-PLAN-WEEK-1-2-LONG-CAP', week: w.n, day: long.day, detail: vs('long run over the week 1-2 cap', long.session.distance_km, cap) }] : []
     })
   },
 
@@ -576,7 +582,7 @@ const BATCH_4: Partial<Record<RuleId, Predicate>> = {
     if (!(w1 > 0)) return []
     const ratio = Math.max(...deliveredKmAll(peaks, easy)) / w1
     return ratio < GENERATION_CONFIG.PEAK_OVER_BASE_RATIO
-      ? [{ rule_id: 'INV-PLAN-PEAK-OVER-BASE', week: PLAN, day: null, detail: `peak at ${Math.round(ratio * 100)}% of week 1` }] : []
+      ? [{ rule_id: 'INV-PLAN-PEAK-OVER-BASE', week: PLAN, day: null, detail: `peak at ${Math.round(ratio * 100)}% of week 1: ${Math.round(ratio * w1 * 100) / 100} of ${Math.round(w1 * 100) / 100} km` }] : []
   },
 
   // §8/§9: a second quality session needs MIN_TRAINING_DAYS_FOR_SECOND_QUALITY training days.
@@ -618,7 +624,7 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
       // as a +59% spike because the raw week-on-week jump was reported instead.
       const detail = stepBack && before != null
         ? `long run ${b} km over the step-back allowance of ${(before * tol).toFixed(2)} km by ${(b - before * tol).toFixed(2)} km`
-        : `long run +${(b - a).toFixed(1)} km over an allowed +${allowed.toFixed(1)} km`
+        : `long run +${(b - a).toFixed(1)} km over an allowed +${allowed.toFixed(1)} km, ${a} to ${b} km`
       out.push({ rule_id: 'INV-PLAN-LR-PROGRESSION-CAP', week: curr.n, day: null, detail })
     }
     return out
@@ -875,7 +881,7 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
     const binding = easy > 0 && pinned / easy >= GENERATION_CONFIG.VOLUME_SHORTFALL_PINNED_SHARE
     const costly = (plan.meta.volume_shortfall_pct ?? 0) >= GENERATION_CONFIG.VOLUME_SHORTFALL_NOTE_THRESHOLD_PCT
     return binding && costly && !plan.meta.volume_shortfall_note
-      ? [{ rule_id: 'INV-PLAN-VOLUME-SHORTFALL-DECLARED', week: PLAN, day: null, detail: 'binding weekday cap, no shortfall note' }] : []
+      ? [{ rule_id: 'INV-PLAN-VOLUME-SHORTFALL-DECLARED', week: PLAN, day: null, detail: `binding weekday cap, no shortfall note: ${pinned} of ${easy} weekday easy runs pinned` }] : []
   },
 
   // §82: a plan held at the easy floor for enough weeks is a declared maintenance profile with its note.
@@ -1064,7 +1070,7 @@ const BATCH_10: Partial<Record<RuleId, Predicate>> = {
     const peak = Math.max(0, ...weeks.filter(w => w.phase === 'peak').map(longKm))
     if (!(peak > 0)) return []
     return weeks.filter(w => w.phase === 'taper' && longKm(w) > peak + GENERATION_CONFIG.TAPER_LR_VS_PEAK_TOLERANCE_KM)
-      .map(w => ({ rule_id: 'INV-PLAN-TAPER-LR-NOT-ABOVE-PEAK', week: w.n, day: null, detail: 'taper long run above the peak' }))
+      .map(w => ({ rule_id: 'INV-PLAN-TAPER-LR-NOT-ABOVE-PEAK', week: w.n, day: null, detail: vs('taper long run above the peak', longKm(w), peak) }))
   },
 
   // §32: a long enough plan points at a tune-up race somewhere, and §32 Am. 2: never within a week of a time
@@ -1097,7 +1103,7 @@ const BATCH_11: Partial<Record<RuleId, Predicate>> = {
     }
     if (!best || (best.duration_mins ?? 0) < GENERATION_CONFIG.FUELLING_PRACTICE_MIN_SESSION_MINS) return []
     const fuelled = (best.coach_notes ?? []).some(n => !!n && (n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX)))
-    return fuelled ? [] : [{ rule_id: 'INV-PLAN-LONG-SESSION-FUELLING-NOTE', week, day: null, detail: 'peak long session with no fuelling note' }]
+    return fuelled ? [] : [{ rule_id: 'INV-PLAN-LONG-SESSION-FUELLING-NOTE', week, day: null, detail: vs('peak long session with no fuelling note', best.duration_mins ?? 0, GENERATION_CONFIG.FUELLING_PRACTICE_MIN_SESSION_MINS) }]
   },
 
   // §40b: terrain that governs effort is declared with its note.
@@ -1159,7 +1165,7 @@ const BATCH_11: Partial<Record<RuleId, Predicate>> = {
     const km = s.distance_km ?? raceKm(ctx)
     if (!Number.isFinite(stated) || !km) return []
     return Math.abs(stated - km * GENERATION_CONFIG.RACE_OPENING_FRACTION) > 0.5
-      ? [{ rule_id: 'INV-PLAN-RACE-NOTE-SCALES' as RuleId, week: w.n, day: null, detail: `opening note says ${stated} km` }] : []
+      ? [{ rule_id: 'INV-PLAN-RACE-NOTE-SCALES' as RuleId, week: w.n, day: null, detail: `opening note says ${stated} km of a ${km} km race` }] : []
   })),
 }
 Object.assign(PREDICATES, BATCH_11)
@@ -1193,7 +1199,7 @@ const BATCH_12: Partial<Record<RuleId, Predicate>> = {
   'INV-PLAN-DELOAD-IS-A-REDUCTION': plan => plan.weeks.slice(1).flatMap((w, k) => {
     const prev = plan.weeks[k]
     return isDeloadWeek(w) && !isDeloadWeek(prev) && w.weekly_km > prev.weekly_km
-      ? [{ rule_id: 'INV-PLAN-DELOAD-IS-A-REDUCTION' as RuleId, week: w.n, day: null, detail: 'deload above the week before' }] : []
+      ? [{ rule_id: 'INV-PLAN-DELOAD-IS-A-REDUCTION' as RuleId, week: w.n, day: null, detail: vs('deload above the week before', w.weekly_km, prev.weekly_km) }] : []
   }),
 
   // §95: no deload in the second week of the build phase.
@@ -1306,7 +1312,7 @@ const BATCH_13: Partial<Record<RuleId, Predicate>> = {
     for (let i = 2; i < plan.weeks.length; i++) {
       const bounce = plan.weeks[i], dl = plan.weeks[i - 1], pre = plan.weeks[i - 2]
       if (!isDeloadWeek(dl) || isDeloadWeek(bounce) || isDeloadWeek(pre) || bounce.phase === 'taper') continue
-      if (bounce.weekly_km > pre.weekly_km + 0.01) out.push({ rule_id: 'INV-PLAN-BOUNCEBACK-BOUNDED', week: bounce.n, day: null, detail: 'bounce-back above the pre-deload week' })
+      if (bounce.weekly_km > pre.weekly_km + 0.01) out.push({ rule_id: 'INV-PLAN-BOUNCEBACK-BOUNDED', week: bounce.n, day: null, detail: vs('bounce-back above the pre-deload week', bounce.weekly_km, pre.weekly_km) })
     }
     return out
   },
@@ -1423,7 +1429,7 @@ const BATCH_15: Partial<Record<RuleId, Predicate>> = {
     const races = plan.weeks.filter(w => daysOf(w).some(x => x.session?.type === 'race'))
     if (!peaks.length || !races.length) return []
     const max = Math.max(...peaks)
-    return races.filter(w => (w.weekly_km ?? 0) > max + 1).map(w => ({ rule_id: 'INV-PLAN-RACE-NOT-VOLUME', week: w.n, day: null, detail: 'race week above the peak' }))
+    return races.filter(w => (w.weekly_km ?? 0) > max + 1).map(w => ({ rule_id: 'INV-PLAN-RACE-NOT-VOLUME', week: w.n, day: null, detail: vs('race week above the peak', w.weekly_km ?? 0, max) }))
   },
 
   // §42: the applied VDOT discount sits on the staleness ladder, and a dateless benchmark gets only the base rung.
@@ -1563,7 +1569,7 @@ const BATCH_18: Partial<Record<RuleId, Predicate>> = {
       for (const { session: s } of daysOf(w)) if (s && isLongRun(s) && typeof s.duration_mins === 'number') lr = Math.max(lr, s.duration_mins)
     const out: Raw[] = []
     if (hasVolumeCappedInjuryHistory(injuriesOf(ctx))) out.push({ rule_id: 'INV-PLAN-LR-SHORTFALL-CAUSE', week: PLAN, day: null, detail: 'blames volume for an injury cap' })
-    if (cap > 0 && lr > 0 && lr + GENERATION_CONFIG.LONG_RUN_AT_CAP_TOLERANCE_MINS >= cap) out.push({ rule_id: 'INV-PLAN-LR-SHORTFALL-CAUSE', week: PLAN, day: null, detail: 'blames volume at the minute cap' })
+    if (cap > 0 && lr > 0 && lr + GENERATION_CONFIG.LONG_RUN_AT_CAP_TOLERANCE_MINS >= cap) out.push({ rule_id: 'INV-PLAN-LR-SHORTFALL-CAUSE', week: PLAN, day: null, detail: vs('blames volume at the minute cap', lr, cap) })
     return out
   },
 }
@@ -1668,7 +1674,7 @@ const BATCH_20: Partial<Record<RuleId, Predicate>> = {
       return []
     }
     return [{ rule_id: 'INV-PLAN-PEAK-IN-PEAK-PHASE', week: (known.find(x => x.km === max)?.w ?? nd[0]).n, day: null,
-      detail: 'peak phase short of the plan max', severity: plan.meta.volume_profile === 'maintenance' ? 'warn' : 'error' }]
+      detail: vs('peak phase short of the plan max', Math.max(0, ...known.filter(x => x.w.phase === 'peak').map(x => x.km)), max), severity: plan.meta.volume_profile === 'maintenance' ? 'warn' : 'error' }]
   },
 }
 Object.assign(PREDICATES, BATCH_20)
@@ -1685,7 +1691,7 @@ const BATCH_21: Partial<Record<RuleId, Predicate>> = {
         if (!s || s.type === 'strength' || s.type === 'rest') return []
         const km = sessionKmSelfPaced(s)
         return km != null && km / w.weekly_km > cap + 0.005
-          ? [{ rule_id: 'INV-PLAN-LR-MAX-WEEKLY-PCT' as RuleId, week: w.n, day, detail: `a session at ${Math.round((km / w.weekly_km) * 100)}% of the week`, severity }] : []
+          ? [{ rule_id: 'INV-PLAN-LR-MAX-WEEKLY-PCT' as RuleId, week: w.n, day, detail: `a session at ${Math.round((km / w.weekly_km) * 100)}% of the week: ${Math.round(km * 100) / 100} of ${w.weekly_km} km`, severity }] : []
       })
     })
   },
@@ -1707,8 +1713,8 @@ const BATCH_21: Partial<Record<RuleId, Predicate>> = {
       if (easies.every(s => (s.distance_km != null ? s.distance_km <= minEasy + 0.01 : true))) continue
       const floor = lr.distance_km != null && lr.distance_km > 0 ? lr.distance_km / (GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100) : null
       out.push(floor != null && floor > prev.weekly_km + tol
-        ? { rule_id: 'INV-PLAN-PEAK-STEPBACK-VOLUME', week: w.n, day: null, detail: '§52 share floor above the previous week', severity: 'warn' }
-        : { rule_id: 'INV-PLAN-PEAK-STEPBACK-VOLUME', week: w.n, day: null, detail: 'step-back week climbs', severity: 'error' })
+        ? { rule_id: 'INV-PLAN-PEAK-STEPBACK-VOLUME', week: w.n, day: null, detail: vs('§52 share floor above the previous week', w.weekly_km, prev.weekly_km), severity: 'warn' }
+        : { rule_id: 'INV-PLAN-PEAK-STEPBACK-VOLUME', week: w.n, day: null, detail: vs('step-back week climbs', w.weekly_km, prev.weekly_km), severity: 'error' })
     }
     return out
   },
@@ -1998,7 +2004,7 @@ const BATCH_23: Partial<Record<RuleId, Predicate>> = {
     }
     if (!vo2 || !thr || !(thr.mid < vo2.mid * (1 - tol))) return []
     const surfaced = plan.meta.goal_beyond_measured_fitness === true && plan.meta.difficulty_band !== undefined && plan.meta.difficulty_band !== 'comfortable'
-    return surfaced ? [] : [{ rule_id: 'INV-PLAN-INTENSITY-ORDERING', week: thr.week, day: null, detail: 'threshold faster than VO2' }]
+    return surfaced ? [] : [{ rule_id: 'INV-PLAN-INTENSITY-ORDERING', week: thr.week, day: null, detail: vs('threshold faster than VO2', thr.mid, vo2.mid) }]
   },
 }
 Object.assign(PREDICATES, BATCH_23)
@@ -2063,7 +2069,7 @@ const BATCH_24: Partial<Record<RuleId, Predicate>> = {
     }
     const vo2 = max['vo2max']
     return (['tempo', 'race_pace'] as const).flatMap(k => vo2 && max[k] && vo2.mins > max[k].mins + GENERATION_CONFIG.MAIN_SET_ORDERING_TOLERANCE_MINS
-      ? [{ rule_id: 'INV-PLAN-MAIN-SET-ORDERING' as RuleId, week: vo2.week, day: null, detail: `VO2 over ${k}` }] : [])
+      ? [{ rule_id: 'INV-PLAN-MAIN-SET-ORDERING' as RuleId, week: vo2.week, day: null, detail: vs(`VO2 over ${k}`, vo2.mins, max[k].mins) }] : [])
   },
 
   // §8, §88: paced VO2max work sits inside its dose band; a session whose work cannot be counted is held to the legacy
@@ -2076,7 +2082,9 @@ const BATCH_24: Partial<Record<RuleId, Predicate>> = {
       const over = work == null
         ? mainSetMins(s.duration_mins ?? 0) > GENERATION_CONFIG.VO2MAX_MAIN_SET_MAX_MINS + tol
         : work < GENERATION_CONFIG.VO2MAX_WORK_MIN_MINS - tol || work > GENERATION_CONFIG.VO2MAX_WORK_MAX_MINS + tol
-      return over ? [{ rule_id: 'INV-PLAN-VO2MAX-MAIN-SET-CAP' as RuleId, week: w.n, day, detail: work == null ? 'over the legacy ceiling' : 'outside the work band' }] : []
+      return over ? [{ rule_id: 'INV-PLAN-VO2MAX-MAIN-SET-CAP' as RuleId, week: w.n, day, detail: work == null
+        ? vs('over the legacy ceiling', mainSetMins(s.duration_mins ?? 0), GENERATION_CONFIG.VO2MAX_MAIN_SET_MAX_MINS)
+        : vs('outside the work band', work, work < GENERATION_CONFIG.VO2MAX_WORK_MIN_MINS ? GENERATION_CONFIG.VO2MAX_WORK_MIN_MINS : GENERATION_CONFIG.VO2MAX_WORK_MAX_MINS) }] : []
     }))
   },
 }
@@ -2235,7 +2243,7 @@ const BATCH_27: Partial<Record<RuleId, Predicate>> = {
     for (let i = 1; i < peak.length; i++) {
       if (!(level(peak[i - 1]) && level(peak[i]))) continue
       if (eligible && !used) { used = true; continue }
-      out.push({ rule_id: 'INV-PLAN-PEAK-LR-ALTERNATION', week: peak[i].n, day: null, detail: 'two peak-level long runs in a row' })
+      out.push({ rule_id: 'INV-PLAN-PEAK-LR-ALTERNATION', week: peak[i].n, day: null, detail: `two peak-level long runs in a row: ${sessionKmSelfPaced(lrOf(peak[i - 1])!) ?? 0} and ${sessionKmSelfPaced(lrOf(peak[i])!) ?? 0} km` })
     }
     return out
   },
@@ -2325,16 +2333,16 @@ const BATCH_28: Partial<Record<RuleId, Predicate>> = {
       }
       const stated = input.current_weekly_km ?? 0
       const ceiling = stated * (1 + GENERATION_CONFIG.FOUNDATION_WEEKLY_INCREASE_PCT / 100)
-      if (stated > 0 && fw.weekly_km > ceiling + 0.01) out.push({ rule_id: R, week: fw.n, day: null, detail: 'over the stated-volume ceiling' })
+      if (stated > 0 && fw.weekly_km > ceiling + 0.01) out.push({ rule_id: R, week: fw.n, day: null, detail: vs('over the stated-volume ceiling', fw.weekly_km, ceiling) })
       const runs = Object.values(fw.sessions ?? {}).filter(s => s && s.type !== 'rest' && s.type !== 'cross-train').map(s => sessionKmSelfPaced(s) ?? 0)
       const cap = fw.weekly_km * (GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT / 100)
-      if (runs.length >= 3 && fw.weekly_km > 0 && Math.max(0, ...runs) > cap + 0.01) out.push({ rule_id: R, week: fw.n, day: null, detail: 'long run over its share' })
+      if (runs.length >= 3 && fw.weekly_km > 0 && Math.max(0, ...runs) > cap + 0.01) out.push({ rule_id: R, week: fw.n, day: null, detail: vs('long run over its share', Math.max(0, ...runs), cap) })
     }
     for (let i = 1; i < fws.length; i++) {
       const prev = fws[i - 1], curr = fws[i]
       const dl = (w: Week) => w.type === 'deload' || w.badge === 'deload'
       if (dl(curr) || dl(prev) || !(prev.weekly_km > 0)) continue
-      if (curr.weekly_km > prev.weekly_km * FOUNDATION_WEEK_TO_WEEK_CEILING + 0.01) out.push({ rule_id: R, week: curr.n, day: null, detail: 'ramps over the week-to-week ceiling' })
+      if (curr.weekly_km > prev.weekly_km * FOUNDATION_WEEK_TO_WEEK_CEILING + 0.01) out.push({ rule_id: R, week: curr.n, day: null, detail: vs('ramps over the week-to-week ceiling', curr.weekly_km, prev.weekly_km * FOUNDATION_WEEK_TO_WEEK_CEILING) })
     }
     return out
   },
@@ -2534,10 +2542,10 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
         if (says.vo2) {
           const e = danielsPace(plan.meta.vdot, 0.975)
           // ADR-027 B3 D3 — the tolerance is the RULE's parameter; 0.975 is a Daniels fraction (D1, exempt).
-          if (Math.abs(mid - e) / e > checkParam(R, 'vo2_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: 'VO2 pace off vVO2max' })
+          if (Math.abs(mid - e) / e > checkParam(R, 'vo2_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: vs('VO2 pace off vVO2max', mid, e) })
         } else if (says.threshold) {
           const e = danielsPace(plan.meta.vdot_training_anchor ?? plan.meta.vdot, 0.855)
-          if (Math.abs(mid - e) / e > checkParam(R, 'threshold_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: 'threshold pace off T' })
+          if (Math.abs(mid - e) / e > checkParam(R, 'threshold_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: vs('threshold pace off T', mid, e) })
         }
       }
     }
@@ -2596,8 +2604,8 @@ const BATCH_31: Partial<Record<RuleId, Predicate>> = {
     return daysOf(rw).flatMap(({ day, session: s }) => {
       if (!s || !isShakeout(s)) return []
       const out: Raw[] = []
-      if (s.duration_mins != null && s.duration_mins > GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS) out.push({ rule_id: 'INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', week: rw.n, day, detail: 'shakeout over its minutes' })
-      if (s.rpe_target != null && s.rpe_target > RACE_WEEK_SHAKEOUT_MAX_RPE) out.push({ rule_id: 'INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', week: rw.n, day, detail: 'shakeout over its RPE' })
+      if (s.duration_mins != null && s.duration_mins > GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS) out.push({ rule_id: 'INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', week: rw.n, day, detail: vs('shakeout over its minutes', s.duration_mins, GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS) })
+      if (s.rpe_target != null && s.rpe_target > RACE_WEEK_SHAKEOUT_MAX_RPE) out.push({ rule_id: 'INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', week: rw.n, day, detail: vs('shakeout over its RPE', s.rpe_target, RACE_WEEK_SHAKEOUT_MAX_RPE) })
       return out
     })
   },
@@ -2832,7 +2840,7 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
     for (let i = 1; i < build.length; i++) {
       const j = ramp.indexOf(build[i])
       const mayEqual = capped && j > 0 && isDl(ramp[j - 1])
-      if (mayEqual ? rampKm(build[i]) < rampKm(build[i - 1]) : rampKm(build[i]) <= rampKm(build[i - 1])) out.push({ rule_id: R, week: build[i].n, day: null, detail: 'does not climb' })
+      if (mayEqual ? rampKm(build[i]) < rampKm(build[i - 1]) : rampKm(build[i]) <= rampKm(build[i - 1])) out.push({ rule_id: R, week: build[i].n, day: null, detail: vs('does not climb', rampKm(build[i]), rampKm(build[i - 1])) })
     }
     const last = ramp[ramp.length - 1]
     if (isDl(last)) out.push({ rule_id: R, week: last.n, day: null, detail: 'ends on a deload' })
@@ -2842,10 +2850,10 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         if (isDl(w)) continue
         const bounce = isDl(prev) && j >= 2
         const limit = bounce ? rampKm(ramp[j - 2]) : rampKm(prev) * (1 + GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100) + 0.1
-        if (rampKm(w) > limit + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: bounce ? 'returns above its pre-deload week' : 'over the injury cap' })
+        if (rampKm(w) > limit + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs(bounce ? 'returns above its pre-deload week' : 'over the injury cap', rampKm(w), limit) })
       }
       const pre = ramp.filter((w, j) => j + 1 < ramp.length && isDl(ramp[j + 1]) && !isDl(w))
-      for (let j = 1; j < pre.length; j++) if (rampKm(pre[j]) <= rampKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: 'a cycle that does not gain' })
+      for (let j = 1; j < pre.length; j++) if (rampKm(pre[j]) <= rampKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: vs('a cycle that does not gain', rampKm(pre[j]), rampKm(pre[j - 1])) })
     }
     return out
   },
@@ -2859,14 +2867,14 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
     for (let i = 0; i < ramp.length; i++) {
       const w = ramp[i], l = longestRun(w)
       if (i > 0 && !isDl(w) && !isDl(ramp[i - 1]) && prev != null && prev > 0 && 100 * (l - prev) / prev > GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT + 0.5)
-        out.push({ rule_id: R, week: w.n, day: null, detail: 'longest run steps too far' })
+        out.push({ rule_id: R, week: w.n, day: null, detail: vs('longest run steps too far', l, prev) })
       prev = l
     }
     if (bbMeta(plan).onramp_spaced === true) {
       let lastBuild: number | null = null
       for (const w of ramp) {
         const l = longestRun(w)
-        if (isDl(w) && lastBuild != null && l > lastBuild + 0.05) out.push({ rule_id: R, week: w.n, day: null, detail: 'a deload holding a longer run' })
+        if (isDl(w) && lastBuild != null && l > lastBuild + 0.05) out.push({ rule_id: R, week: w.n, day: null, detail: vs('a deload holding a longer run', l, lastBuild) })
         if (!isDl(w)) lastBuild = l
       }
     }
@@ -2904,9 +2912,9 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
     const out: Raw[] = []
     const R = 'INV-PLAN-STAGED-NO-RACE-BLOCK' as RuleId
     for (const w of plan.weeks ?? []) if (w.phase !== 'base_build' && w.phase !== 'walk_run_start') out.push({ rule_id: R, week: w.n, day: null, detail: `a ${w.phase} week` })
-    if ((plan.weeks?.length ?? 0) !== st.checkpoint_week) out.push({ rule_id: R, week: st.checkpoint_week, day: null, detail: 'does not end at the checkpoint' })
+    if ((plan.weeks?.length ?? 0) !== st.checkpoint_week) out.push({ rule_id: R, week: st.checkpoint_week, day: null, detail: vs('does not end at the checkpoint', plan.weeks?.length ?? 0, st.checkpoint_week) })
     const gi = bbMeta(plan).generator_input
-    if (gi && (plan.weeks ?? []).some(w => w.phase === 'base_build') && st.race_weeks < raceBlockWeeks(gi)) out.push({ rule_id: R, week: st.checkpoint_week, day: null, detail: 'race block too short' })
+    if (gi && (plan.weeks ?? []).some(w => w.phase === 'base_build') && st.race_weeks < raceBlockWeeks(gi)) out.push({ rule_id: R, week: st.checkpoint_week, day: null, detail: vs('race block too short', st.race_weeks, raceBlockWeeks(gi)) })
     return out
   },
 }

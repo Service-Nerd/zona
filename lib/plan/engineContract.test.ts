@@ -128,7 +128,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
     expect(ladder.match(/validatePlan\(/g) ?? []).toHaveLength(1)
     expect(ladder).toMatch(/const violations = validatePlan\(plan, input\)/) // finalise's, for v.ramp
     expect(ladder).toMatch(/const judged = \(plan: Plan\) => \{\s*const vs = gateViolations\(plan, input, 'saved'\)/)
-    expect(ladder).toMatch(/startsWith\(UNVERIFIED_PREFIX\)\)\s*if \(broken\) throw/)
+    expect(ladder).toMatch(/vs\.find\(v => v\.unverified\)\s*if \(broken\) throw/)
     expect(ladder).toMatch(/const breachesIntensity = \(plan: Plan\) =>\s*judged\(plan\)/)
     expect(ladder).toMatch(/const errorCount = \(plan: Plan\) =>\s*judged\(plan\)/)
   })

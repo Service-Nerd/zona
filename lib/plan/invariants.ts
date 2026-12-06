@@ -334,6 +334,9 @@ export interface Violation {
   /** Structured numbers for a consumer that must not parse `message` (INJURY-PEAK-JUMP-01:
    *  the load note is written from the ramp checks' own verdict). Set by the ramp checks only. */
   ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long' }
+  /** Set by the gate when the rule could not be evaluated (it threw). Not a breach and not a pass: each caller
+   *  decides what an unchecked rule means for it (VERIFIER-DETAIL-CARRIES-VALUE-01). */
+  unverified?: true
 }
 
 const DAYS = ['mon','tue','wed','thu','fri','sat','sun'] as const
