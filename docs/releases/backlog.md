@@ -222,14 +222,6 @@ measured. Then a founder sentence, the swap, and the scorecard back to 0.
 
 §134's fingerprint includes the measured value so a breach that gets WORSE is refused. It cannot tell worse from better: a Tuesday run 55 min against a 40-min budget, trimmed to 48 min and still over, gets a new fingerprint and is refused. This is not new: the old checker's messages carried the same numbers (`invariants.ts` WEEKDAY-OVERRUN: "is 55 min against the 40 min set"), so it refused improvements the same way since §134 shipped. `VERIFIER-DETAIL-CARRIES-VALUE-01` kept that behaviour, it did not create it. One case it does create: a race-day session's goal-pace finding names every cause in one text (one finding per session, as the old checker raises), so fixing one cause while another remains also changes the fingerprint and is refused. Not measured: how often a live adjustment is refused this way. The fix needs structured value and bound on a finding (not parsing the message) and a board ruling that "smaller, same rule, same week" is tolerated.
 
-### 🔲 `GATE-INTENSITY-OVERRIDE-01`: the gate judges against an intensity override the generator ignores on a fresh generation *(filed 2026-12-06, found by ADR-027 B8)* ⚙️ **NO BOARD** (a disagreement between two owners on a non-product input; no prescription changes)
-
-When `generateRulePlan` began judging through the gate, `inputEffect.test.ts` threw for `fitness_intensity_level: 'beginner'`: the generator ignores that field on a fresh generation (`INERT_BY_DESIGN`), the gate's runner profile reads it, so §89's `INV-PLAN-EARLY-ONSET-GATED` judged early onset against a level the plan was not built at. The old checker read `plan.meta.fitness_intensity_level` and stayed silent. **No product path reaches it:** the wizard never sends the field, and on a stored plan `storedPlanInput` fills it from the plan's own meta, so plan and judge agree. The value is held as `blockedValues` against this item in `inputEffect.test.ts` (the arm fails when it generates cleanly). Measured (`git grep`, 2026-12-06): no script passes it as a generation input; `property-validate-plans.ts` names it only to say so, and the one stored-input regenerate (`regressionVsNewRule`) already judged through the gate since B3. Fix: one owner for "which intensity was this plan built at", read by both. ⚠️ Since B8, `generateRulePlan` throws on it in development and test (production only logs).
-
-### 🔲 `B8-BASEBUILD-OLD-VALIDATORS-01`: the old base-build validators outlive the old checker *(filed 2026-12-06, ADR-027 B8 step 3)* ⚙️ **NO BOARD** (moves a check to its owner; no prescription changes)
-
-B8 step 3 deleted `validatePlan`, `validateReshapedPlan` and the old `validateMaintenanceBlock`. The §116 validators in `lib/plan/baseBuildValidate.ts` (`validateBaseBuildBlock`, `validateBaseBuildZoneLabels`, `validateStagedRace`) are still called: by the gate's one held check (`STAGED-DOOR-RATIO`), by `lib/plan/stagedScore.ts` when it scores a staged plan during generation, by `invariantLiveness.ts`, by `verifierBaseBuild.test.ts` and by `scripts/board-evidence-getrunning-four.ts`. The verifier already runs the base-build rules (8 of 9 ported), so `stagedScore` can ask the gate instead, leaving `validateStagedRace` as the held check's only caller. Re-count the callers before starting.
-
 ### 🔲 `ENGINE-GATE-CLIENT-BUNDLE-01`: the save path pulls the whole verifier into the dashboard bundle, and nothing measured it *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (infrastructure)
 
 `savePlanForUser` (`lib/plan.ts`, imported by `DashboardClient`) → `validateSavedPlan` → `lib/engine/gate.ts` → `verifyPlan.ts` (~3,700 lines) and `buildRunnerProfile`, and every browser save now runs each ported predicate. Before, the same path already pulled `invariants.ts` and the base-build regeneration, so this is an increment, not a new class. Step one is `next build` and the `/dashboard` First Load JS before and after; only then decide between server-side validation on save and a lazy import.
@@ -687,72 +679,6 @@ no live firing, because the re-attach reads a field the engine always populates.
 ⚠️ **Not fixed in the same brick deliberately.** Narrowing that `catch` to the `enrich()` call alone
 changes what a live ops event means and what reaches `waitUntil`, on the core generation path; it is
 its own change with its own falsification, not a rider on a move.
-
-### 🔲 `STRENGTH-MASTERS-ABSENT-AGE-01` — the strength bridge resolves an unknown age the way the Coaching Board forbade *(filed 2026-11-30)* 🏃 **COACHING BOARD** (Blagrove's seat)
-
-**Found measuring ADR-027 B6.** `lib/strength-bridge/runContext.ts` sets
-`masters: typeof age === 'number' && age >= MASTERS_AGE_THRESHOLD`, so **an absent age resolves to
-`false`** — the less protective side.
-
-🔴 **THE BOARD RULED ON EXACTLY THIS PREDICATE ON 2026-11-17** (`MAXHR-AGE-ABSENT-01`), and
-`lib/plan/mastersCadence.ts` is the owner it created. Its own header: *"AN ABSENT AGE RETURNS `true`,
-DELIBERATELY. It is not a guess that the runner is older; it is a refusal to spend their recovery on
-an assumption we never asked them to confirm."* Willy, binding: *"Resolve ignorance to the cautious
-side or decline to resolve it. Do not resolve it to thirty."*
-
-⚠️ **THAT RULING'S COMMENT ENUMERATES THREE SITES — `ruleEngine.ts`, `invariants.ts`,
-`planShapeInvariants.ts` — AND THE STRENGTH BRIDGE IS A FOURTH IT DID NOT NAME.** All three it found
-were wrong in the same direction for the same reason (`undefined >= 45` is `false`); this one is
-wrong the same way.
-
-📐 **Measured: `MASTERS_AGE_THRESHOLD` is 45. 1 of 44 live plans diverges** — `meta.age` absent, so
-the bridge says non-masters where the owner says masters. **Cost: `TAPER_SESSIONS_PER_WEEK` 1 against
-`TAPER_SESSIONS_PER_WEEK_MASTERS` 2**, so a masters runner mis-classified loses a maintenance session
-in every taper week — the detraining direction, which is the whole reason the masters value is higher.
-
-🔑 **WHY THIS IS THE BOARD'S AND NOT A DEFECT FIX:** the ruling was made about §3's recovery cadence.
-Extending it to a strength taper decision is Blagrove's domain, not a restoration of documented
-intent. ⚠️ **And the obvious fix is not obviously right for the one live case:** that runner's
-`user_settings.birth_year` is 1988, so they are 38 and the cautious `true` would over-prescribe,
-while the bridge's `false` is correct **by luck, because it reads a frozen snapshot rather than the
-system of record.** See the item below — resolving the ignorance may matter less than not
-manufacturing it.
-
-🔴 **FOUNDER ANSWERED 2026-11-30 — *“treat as under 40”* — AND IT CONTRADICTS A BINDING BOARD
-RULING, SO IT IS RECORDED AND NOT BUILT PENDING HIS REAFFIRMATION.** Three things he should see
-before it stands: **(a)** the line is **45**, not 40 (`MASTERS_AGE_THRESHOLD`); the option he was
-offered said 40 and that was my wording, not the code's. **(b)** `MAXHR-AGE-ABSENT-01` (2026-11-17)
-ruled the opposite for this exact predicate, and ADR-017 makes an INCORRECT ruling a **veto** —
-Willy, binding: *“Do not resolve it to thirty.”* A founder may overrule a board; a build task may
-not do it silently. **(c)** 🔑 **His answer and the board's agree on the one live case anyway**, and
-that is the useful finding: the runner's `user_settings.birth_year` is 1988, so they are 38. The
-defect is not which way ignorance resolves — it is that the bridge **manufactures** the ignorance by
-reading `plan.meta.age` instead of the system of record. 🔻 **So the cheap resolution is
-`AGE-DERIVATION-SECOND-COPY-01`, not this item**: read `birth_year`, and the population needing a
-rule at all falls to the **3 runners with no birth source**, none of them near 45.
-
-### 🔲 `AGE-DERIVATION-SECOND-COPY-01` — a declared single owner of the runner's age, with a second implementation *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect class)
-
-📐 **`lib/engine/contracts/profile.ts` declares it outright: *"One owner: `user_settings.birth_year`
-(age at `as_of`'s year…), else `date_of_birth`, else the posted `age`."*** That owner is `ageFact` in
-`lib/engine/profile/buildRunnerProfile.ts`, with validity bounds and a source on the fact.
-
-🔴 **`lib/strava.ts:212` holds a second implementation of the same precedence** —
-`ageFromSettings(row, planAge)`, private, one caller — *"`birth_year` first…, then `date_of_birth`,
-then the plan"*. **A single-owner claim with two implementations is the `TIER-OWNER-01` /
-`DELOAD-OWNER-01` shape**, and the two differ: L1 bounds the result by `VALIDITY.age` and records
-whether it was `confirmed` or `stated`; the copy does neither.
-
-🔻 **And the strength bridge reads neither** — it takes `plan.meta.age`, a snapshot frozen at
-generation, so a runner who crosses the threshold mid-plan keeps the old answer until the plan is
-rebuilt. 📐 Measured: 43 of 44 plans carry `meta.age`, **1 has drifted from the runner's real age**,
-3 runners have no birth source at all, and **0 currently cross the masters line** — so it is latent,
-and the mechanism (people age) is a certainty rather than a risk.
-
-**Scope:** point `lib/strava.ts` at the owner, and give the strength route the age from L1 rather
-than from the plan's meta. ⚠️ **Measure before paying for the route change:** wiring L1 into
-`/api/strength/plan` adds a facts read to a hot path and, measured today, **changes 0 outcomes** —
-the value is structural, not a live fix.
 
 ### 🔲 `BENCHMARK-STAMP-NO-REPRICE-01` — a time trial can be marked applied when nothing was re-priced *(filed 2026-12-05)* ⚙️ **NO BOARD** (defect restoring documented intent)
 
@@ -1461,25 +1387,6 @@ recorded precedent for deleting a ratified value because nothing read it.
 
 ---
 
-### 🔲 `PEAK-CEILING-NO-INVARIANT-01` — nothing checks that a week may not EXCEED the peak target *(filed 2026-11-28)* ⚙️ **NO BOARD**
-
-**Found while attributing a Decision in B4b**, which is the kind of place these turn up. §106's only
-catalogue rule, `INV-PLAN-PEAK-NOT-BELOW-START`, is a **floor** check — *"a plan never peaks BELOW
-where the runner already is"*. 📐 **No invariant asserts the opposite bound**, on the figure CLAUDE.md
-calls the single most consequential in a plan (`peakKmByLevel`, §106 / MAINT-PROFILE-01).
-
-**It is latent, not live:** the ramp is clamped with `Math.min(wanted, peak_km)` and the taper only
-ever cuts, so the property holds across the whole 76,032-case equivalence grid. ⚠️ **It held by one
-expression in one pass, checked by nothing** — which is the `--section-gap` / decorative-config shape.
-
-✅ **Half-closed on the way in:** `composeWeekVolumes.test.ts`'s §106 arm asserts it over L3's grid
-and is the first check of it anywhere. 🔻 **What is still open** is a catalogue rule, so the OLD
-engine's gate and the nightly shadow see it too: a new `INV-` code needs a catalogue row, a port into
-the verifier and an agreement run, which is a wave rather than a line. ⚙️ No board: §106 is ratified
-and the numeric exists; only the mechanical check is missing, so this is the third artifact of a trio
-that shipped with two.
-
----
 
 ### ✅ `BLOCK-TAPER-SQUEEZE-01` — **SHIPPED 2026-11-28 as §49 Amendment 1.** A 5- or 6-week 5K had NO actual taper week, and the code claimed the taper was protected 🏃 **COACHING BOARD — CORRECT WITH AMENDMENT**, founder-approved under the ADR-027 freeze
 
@@ -18915,7 +18822,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-06 (latest) — ENGINE V2 DONE; FIVE NOT-STARTED PLANS REBUILT ON TODAY'S ENGINE** (last ship `fb757797`). **904 files / 9,450 tests** (pre-push); CI 47677781916 green on `0bb0fee8`. ✅ `LOAD-NOTE-INFINITY-01` and `REENTRY-LABEL-CAUSE-01` (founder wording). ✅ `W8-RETRO-FIX-01`: a one-off rebuild script, run with `--apply` twice on 2026-12-06 (17:40Z by the founder, 17:59Z from here at the founder's request), then deleted. Rebuilt with AI copy: 0cd29ac3, 98a75482, ba5ae415, 02ed8b4b, b6229904; a dry run after reads all five as the engine's plan. adcf4e28 kept its plan (the rebuild added INV-PLAN-RUNWALK-PRESCRIBED); 9 skipped (past race or started). ⚠️ The script's copy read-back reported a mismatch on the second run's two plans and the cause was not established; the prescription and enrichment stamp were checked. Left for me: `B8-BASEBUILD-OLD-VALIDATORS-01`, `GATE-INTENSITY-OVERRIDE-01`.
+**State at END of 2026-12-06 (latest) — ENGINE V2: THE NO-BOARD ITEMS CLOSED; FIVE ITEMS STILL OPEN** (last ship `654ec507`). **905 files / 9,455 tests** (full suite before commit). ✅ `GATE-INTENSITY-OVERRIDE-01`, `B8-BASEBUILD-OLD-VALIDATORS-01`, `AGE-DERIVATION-SECOND-COPY-01`, `STRENGTH-MASTERS-ABSENT-AGE-01` (board, Blagrove's seat), `PEAK-CEILING-NO-INVARIANT-01` (closed with a reason). 🔴 **The "ENGINE V2 DONE" heading below was wrong**: ADR-027 still has open work. Left: `WEEK-VOLUME-CAPACITY-01` (🏃; measured 2026-12-06: a runner resting both weekend days with weekday budgets exceeds the week's minutes in 43% of weeks, 73% at a 30-minute cap; 0 of 45 live runners have that shape), `BROWSER-PLAN-WRITES-01` (eight browser writes), B7's browser read model (a design job), `TRIGGERS-ON-DATA-ARRIVAL-01` (🏃 then 🧭/💼), and B6's founder phone check.
+
+**Prior — state at END of 2026-12-06 (W8) — ~~ENGINE V2 DONE~~ (wrong, see above); FIVE NOT-STARTED PLANS REBUILT ON TODAY'S ENGINE** (last ship `fb757797`). **904 files / 9,450 tests** (pre-push); CI 47677781916 green on `0bb0fee8`. ✅ `LOAD-NOTE-INFINITY-01` and `REENTRY-LABEL-CAUSE-01` (founder wording). ✅ `W8-RETRO-FIX-01`: a one-off rebuild script, run with `--apply` twice on 2026-12-06 (17:40Z by the founder, 17:59Z from here at the founder's request), then deleted. Rebuilt with AI copy: 0cd29ac3, 98a75482, ba5ae415, 02ed8b4b, b6229904; a dry run after reads all five as the engine's plan. adcf4e28 kept its plan (the rebuild added INV-PLAN-RUNWALK-PRESCRIBED); 9 skipped (past race or started). ⚠️ The script's copy read-back reported a mismatch on the second run's two plans and the cause was not established; the prescription and enrichment stamp were checked. Left for me: `B8-BASEBUILD-OLD-VALIDATORS-01`, `GATE-INTENSITY-OVERRIDE-01`.
 
 **Prior — state at END of 2026-12-06 (B8 step 3) — B8 STEP 3: THE OLD CHECKER IS DELETED; THE GATE IS THE ONLY JUDGE OF A PLAN** (last ship `25365fc4`). **904 files / 9,443 tests** (pre-push); CI 47658958465 green on every job. ✅ **`ADR027-B8-DELETE-OLD-CHECKER`**: `validatePlan`, `validateMaintenanceBlock` and the legacy comparators are gone; `verify:invariants` now holds `INVARIANT_CODES` (173) equal to the gate's own rule list (`gateRuleIds()`), both ways. Scripts judge through `scripts/lib/judge.ts`, which refuses a rule that could not be evaluated. The verifier's own mutation battery and maintenance arms were kept, verifier-only. `check:unused` debt 342 → 331. 🔻 **Engine v2 code is done.** 👤 The live-plan migration waits on the founder's `B8-NO-LOGGED-RUN-POPULATION-01` decision (15 vs 20) and a hand-run production write. Filed `B8-BASEBUILD-OLD-VALIDATORS-01` (⚙️).
 

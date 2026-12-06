@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `GATE-INTENSITY-OVERRIDE-01`, `B8-BASEBUILD-OLD-VALIDATORS-01`, `AGE-DERIVATION-SECOND-COPY-01`, `STRENGTH-MASTERS-ABSENT-AGE-01`, `PEAK-CEILING-NO-INVARIANT-01`: the no-board half of what v2 had left
+
+**Dev.** Five small items. The planner and the gate disagreed about which intensity §89's veto reads; the planner now reads the assessed one, and a plan stamps it so a rebuild still can. The staged scorer asks the gate. The runner's age has one owner, so the strength route reads today's age rather than the one frozen into the run plan. The peak-ceiling item closed with a reason: the plan does not store the curve it is about.
+
+**Product.** A runner who declares a higher level than they were assessed at no longer gets quality two weeks early on the declaration alone. A runner who turns 45 mid-plan gets the masters strength taper. Neither changes any live runner today: 0 of 38 and 0 of 45.
+
+**The honest bit.** My first fix for the intensity item changed `resolveLevels` and broke a test that recorded a deliberate §79 decision, that a declaration binds upward over the stored level. The test was right and the fix was in the wrong place. The review then found the fix only held for a fresh plan, because the stored level carries the declaration, which is how the stamp came in.
+
 ## 2026-12-06 — `W8-RETRO-FIX-01`, `LOAD-NOTE-INFINITY-01`, `REENTRY-LABEL-CAUSE-01`: the founder's three answers
 
 **Dev.** Two wording changes and a rebuild script. I had told the founder the retro-fix was SQL; it is a regeneration through the engine, and the live data said most of the 15 could not use it: seven past races, three mid-plan. The script now rebuilds five plans that start tomorrow, keeps the weeks already under way, and refuses one whose rebuild would add an error.
