@@ -390,7 +390,7 @@ things that are properties of the **response**, not of the plan:
 |---|---|
 | `waitUntil(enrichWork)` and the outer `try`/`catch` | the platform hold, and the never-rejects guarantee it needs. The entry MAY reject — `validatePlan` and the revert helpers are synchronous — and the fallback (`composedRule` stamped `fetch_failed`) is a decision about what to SEND |
 | the `rule_plan` / `final_plan` NDJSON frames | two-phase delivery is ADR-006's response shape |
-| the `ENRICH-SERVER-SAVE-01` backstop write | persistence is ARCH-ENG-016's, and this is the one declared non-owner writer (`planWriterReach.test.ts`) |
+| the `ENRICH-SERVER-SAVE-01` backstop write | persistence is ARCH-ENG-016's: since 2026-12-06 (`BROWSER-PLAN-WRITES-01`) it saves through `savePlanForUser`, and `planWriterReach.test.ts` declares no non-owner writer |
 
 ⚠️ **`generateFreeIntro`, `shouldServerPersist` and `statusForReason` are re-exported from the
 entry, not consolidated into it** — they remain the caller's by § *What this contract does NOT
@@ -555,7 +555,7 @@ the plan it just produced:
 | Row's `meta.generated_at` ≠ this generation's | **skip** — the runner kept an older plan, or generated twice and saved the first |
 | Either timestamp missing or not a string | **skip** — an unstamped row is a legacy plan; guessing is the harm this guard exists to prevent |
 | Row already has a resolved `enrichment` | **skip** — the client's follow-up write got there first |
-| Otherwise | **write**, and record `plan_enrich_server_saved` |
+| Otherwise | **write through `savePlanForUser`** (validate, compare-and-set against the row just read, observe-only; clear cached weekly notes; re-anchor a charity grant), and record `plan_enrich_server_saved` |
 
 The client keeps its own follow-up write as the fast path, so nothing about the UX
 changes. The race degrades correctly in both directions: tap *before* enrichment
@@ -564,7 +564,10 @@ so the server skips and the client — still open — writes it.
 
 A failure here never breaks generation (ADR-006): the runner already holds a
 complete plan and the enriched copy is a nicety. Recorded as
-`plan_enrich_server_save_failed`, never thrown. The SUCCESS event is recorded too,
+`plan_enrich_server_save_failed`, never thrown. ⚠️ Since the write goes through
+`savePlanForUser`, a failure in the writer's follow-up (the weekly-notes clear) after
+the row has landed is also recorded as failed; the event's `detail` names it
+(`weekly-notes invalidation failed`), so the two are separable when reading the rate. The SUCCESS event is recorded too,
 deliberately — it is the only evidence the backstop caught someone who closed the
 app, and a backstop nobody can see firing is one nobody trusts.
 

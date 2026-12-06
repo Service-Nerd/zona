@@ -7,7 +7,9 @@ import { join } from 'path'
 import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
 
 const DIRS = ['lib/engine/planner', 'lib/engine/profile']
-const HAND_ROLLED = /day_budgets\??\.?\[/
+// Indexed (`day_budgets?.[d]`), a named day (`day_budgets?.tue`), or destructured (`{ day_budgets }`,
+// `day_budgets: b`): any of them is a second reading of the precedence.
+const HAND_ROLLED = /day_budgets\??\.?\[|day_budgets\??\.(mon|tue|wed|thu|fri|sat|sun)\b|\{[^}]*\bday_budgets\b[^}]*\}\s*=|day_budgets\s*:\s*[A-Za-z_$]/
 
 function code(src: string): string {
   return src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n')

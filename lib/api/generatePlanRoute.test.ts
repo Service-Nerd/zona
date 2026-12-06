@@ -109,7 +109,7 @@ function fakeTable(name: string) {
   if (S.crashTable === name) throw new Error(`connection reset reading ${name}\nsecond line never stored`)
   const rows = () => (S.store[name] ??= [])
   const filters: [string, unknown][] = []
-  let mode: 'select' | 'insert' | 'update' = 'select'
+  let mode: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select'
   let head = false
   let payload: Record<string, unknown> | null = null
   // NO-RUNNER-TURNED-AWAY-01 — `fetchWeeklyLoad` (the checkpoint's read) narrows with `gte`/`lt` on an ISO date and
@@ -136,6 +136,18 @@ function fakeTable(name: string) {
   }
   const result = () => {
     if (mode === 'insert') { rows().push(payload!); return { data: null, error: null, count: 1 } }
+    // BROWSER-PLAN-WRITES-01 — `savePlanForUser` upserts on `user_id` (its `onConflict`), so the
+    // backstop reaches this now. Replace the runner's row, or add one.
+    if (mode === 'delete') {
+      const hit = new Set(matching())
+      S.store[name] = rows().filter(r => !hit.has(r))
+      return { data: null, error: null, count: hit.size }
+    }
+    if (mode === 'upsert') {
+      const i = rows().findIndex(r => r.user_id === payload!.user_id)
+      if (i >= 0) rows()[i] = { ...rows()[i], ...payload } ; else rows().push(payload!)
+      return { data: null, error: null, count: 1 }
+    }
     if (mode === 'update') {
       const hit = matching()
       for (const r of hit) Object.assign(r, payload)
@@ -149,6 +161,8 @@ function fakeTable(name: string) {
     select: (_cols?: string, opts?: { head?: boolean }) => { mode = 'select'; head = !!opts?.head; return api },
     insert: (row: Record<string, unknown>) => { mode = 'insert'; payload = row; return api },
     update: (row: Record<string, unknown>) => { mode = 'update'; payload = row; return api },
+    upsert: (row: Record<string, unknown>) => { mode = 'upsert'; payload = row; return api },
+    delete: () => { mode = 'delete'; return api },
     eq: (c: string, v: unknown) => { filters.push([c, v]); return api },
     gte: (c: string, v: string) => { ranges.push([c, 'gte', v]); return api },
     lt: (c: string, v: string) => { ranges.push([c, 'lt', v]); return api },
@@ -780,6 +794,8 @@ describe('F — the NDJSON stream, through readPlanStream', () => {
     await it2.next()                          // let the stream close
 
     const stored = S.store.plans[0].plan_json as Plan
+    const failed = (S.store.ops_events ?? []).filter(r => r.kind === 'plan_enrich_server_save_failed')
+    expect(failed.map(r => JSON.stringify(r.detail))).toEqual([])
     expect(stored.meta.enrichment, 'the backstop never wrote: a persistent "pending" is the defect')
       .toBe('applied')
     expect(events()).toContain('plan_enrich_server_saved')

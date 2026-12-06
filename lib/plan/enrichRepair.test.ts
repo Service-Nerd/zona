@@ -98,7 +98,8 @@ describe('repairEnrichedCopy (ENRICH-RESTORE-REPAIR-01)', () => {
     const s = readFileSync(join(__dirname, '..', '..', 'app/api/generate-plan/route.ts'), 'utf8')
     const at = s.indexOf('enrichPlanForRunner(')
     expect(at, 'the route must call the L6 entry').toBeGreaterThan(0)
-    expect(s.indexOf('plan_json: finalPlan'), 'the backstop write comes after it').toBeGreaterThan(at)
+    // The backstop saves through the one writer since BROWSER-PLAN-WRITES-01 (2026-12-06).
+    expect(s.indexOf('savePlanForUser(user.id, finalPlan'), 'the backstop write comes after it').toBeGreaterThan(at)
     // And it must not have grown a second, hand-rolled chain beside the entry.
     expect(s, 'the route must not enrich on its own again').not.toMatch(/await enrich\(/)
     expect(s, 'nor repair on its own again').not.toContain('repairEnrichedCopy(')

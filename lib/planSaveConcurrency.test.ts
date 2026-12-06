@@ -26,7 +26,7 @@ vi.mock('./ops/recordOpsEvent', () => ({
 
 const PLAN = { meta: { race_name: 'R', race_date: '2027-04-25' }, weeks: [{ n: 1, date: '2026-12-07' }] } as unknown as Plan
 
-interface Calls { conditionalUpdates: number; upserts: number; notesDeleted: number }
+interface Calls { conditionalUpdates: number; upserts: number; notesDeleted: number; writtenAt: unknown[] }
 
 /**
  * A `plans` row with a version, and a client that honours the conditional update.
@@ -45,10 +45,10 @@ function makeClient(stored: { version: string } | null, calls: Calls, opts: { pr
         in() { return builder },
         is() { return builder },
         insert() { return Promise.resolve({ error: null }) },
-        update() { ctx.op = 'update'; return builder },
+        update(row: { updated_at?: unknown }) { ctx.op = 'update'; if (ctx.table === 'plans') calls.writtenAt.push(row.updated_at); return builder },
         delete() { ctx.op = 'delete'; return builder },
-        upsert() {
-          if (ctx.table === 'plans') { calls.upserts++; if (stored) stored.version = 'written' }
+        upsert(row: { updated_at?: unknown }) {
+          if (ctx.table === 'plans') { calls.upserts++; calls.writtenAt.push(row.updated_at); if (stored) stored.version = 'written' }
           return Promise.resolve({ error: null })
         },
         maybeSingle() {
@@ -76,7 +76,7 @@ function makeClient(stored: { version: string } | null, calls: Calls, opts: { pr
   } as never
 }
 
-const fresh = (): Calls => ({ conditionalUpdates: 0, upserts: 0, notesDeleted: 0 })
+const fresh = (): Calls => ({ conditionalUpdates: 0, upserts: 0, notesDeleted: 0, writtenAt: [] })
 const conflicts = () => recorded.filter(r => r.kind === 'plan_save_conflict')
 
 describe('ARCH-ENG-016 — savePlanForUser optimistic concurrency', () => {
@@ -88,6 +88,18 @@ describe('ARCH-ENG-016 — savePlanForUser optimistic concurrency', () => {
     expect(calls.conditionalUpdates, 'the probe must run').toBe(1)
     expect(calls.upserts, 'the conditional update IS the write — a second write would be a double save').toBe(0)
     expect(conflicts()).toEqual([])
+  })
+
+  it('🔴 it RETURNS the version it wrote, on both paths (BROWSER-PLAN-WRITES-01)', async () => {
+    // `/api/plan/save` hands this back to the browser. A re-read could return a later writer's
+    // version and hide a lost update on the next save, so it must be the value this call wrote.
+    const probe = fresh()
+    const v1 = await savePlanForUser('u', PLAN, makeClient({ version: 'v1' }, probe), { expect_version: 'v1' })
+    expect(v1).toBe(probe.writtenAt[0])
+    const up = fresh()
+    const v2 = await savePlanForUser('u', PLAN, makeClient({ version: 'other' }, up), { expect_version: 'v1' })
+    expect(up.writtenAt).toHaveLength(2)   // the missed probe, then the upsert
+    expect(v2).toBe(up.writtenAt[1])
   })
 
   it('🔴 a MATCHING version still runs the post-write steps', async () => {

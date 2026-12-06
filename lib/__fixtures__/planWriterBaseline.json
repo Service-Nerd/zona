@@ -1,13 +1,9 @@
 {
- "_why": "ADR-027 B8: the live-plan retro-fix 'runs through adapt/create and the one writer, NEVER a script .update. The operator scripts' direct writes are listed for retirement.' This IS that list. A direct write skips every behaviour savePlanForUser owns \u2014 validate, schema, archive, week-keyed supersede, notes invalidation, charity re-anchor and the ARCH-ENG-016 concurrency probe \u2014 each of which exists because of a measured defect.",
+ "_why": "ADR-027 B8: the live-plan retro-fix 'runs through adapt/create and the one writer, NEVER a script .update. The operator scripts' direct writes are listed for retirement.' This IS that list. A direct write skips every behaviour savePlanForUser owns — validate, schema, archive, week-keyed supersede, notes invalidation, charity re-anchor and the ARCH-ENG-016 concurrency probe — each of which exists because of a measured defect.",
  "owner": "lib/plan.ts",
  "measured": "2026-11-30",
- "app_exceptions": {
-  "app/api/generate-plan/route.ts": 1
- },
- "app_exception_reasons": {
-  "app/api/generate-plan/route.ts": "The enrichment backstop (ARCH-ENG-016 supersedes hotfix 4's 'dropped'). 38 live firings of plan_enrich_server_saved. It exists because the CLIENT may not persist the enriched plan, so its retirement is blocked on BROWSER-PLAN-WRITES-01, not on this gate."
- },
+ "app_exceptions": {},
+ "app_exception_reasons": {},
  "scripts": {
   "scripts/backfill-generator-input.ts": 2,
   "scripts/backfill-maintenance-source-race-date.ts": 1,

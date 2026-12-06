@@ -20,7 +20,7 @@ const DASH_RAW = readFileSync(join(process.cwd(), 'app/dashboard/DashboardClient
 const DASH = strip(DASH_RAW)
 
 describe('P-02 — the save path is the single writer', () => {
-  it('⚠️ applies through savePlanForUser, never a direct plan_json write', () => {
+  it('⚠️ applies through the one writer, never a direct plan_json write', () => {
     // Nine routes once bypassed it and persisted unvalidated plans
     // (SAVE-VALIDATE-01). It is ALSO what supersedes week-keyed rows, so a
     // direct write would skip the collision guard as well.
@@ -38,7 +38,11 @@ describe('P-02 — the save path is the single writer', () => {
     // `BROWSER_WRITE` here because the browser still writes `plan_json`. Matched rather than
     // loosened to `.*`: the point of this arm is that the save goes through the ONE writer with
     // the arguments it actually takes, and a wildcard would stop noticing the next change.
-    expect(fn).toMatch(/await savePlanForUser\(user\.id, [A-Za-z.]+, supabase, BROWSER_WRITE\)/)
+    // BROWSER-PLAN-WRITES-01 (2026-12-06): the browser no longer calls `savePlanForUser`; it posts
+    // to `/api/plan/save` through `persistPlan`, which runs `savePlanForUser` on the server. Matched
+    // on its real arguments for the same reason the old arm was.
+    expect(fn).toMatch(/await persistPlan\(pending\.next, 'modify_accept', versionOf\(before\)\)/)
+    expect(fn).not.toMatch(/savePlanForUser\(/)
     expect(fn).not.toMatch(/from\('plans'\)|plan_json/)
     // 🔴 And the second write — the queued enrichment — must go through it too. That is
     // the write the two-writer race was losing.

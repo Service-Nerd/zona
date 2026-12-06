@@ -12,6 +12,8 @@
 3. **`plan_json`** in `user_settings` — legacy field, auto-migrated to `plans` table (fire-and-forget)
 4. **`EMPTY_PLAN`** — user has no plan; navigate to the plan generator
 
+In the browser the auto-migration save goes through `/api/plan/save` (`saveMigrated`, BROWSER-PLAN-WRITES-01); see `plan-save.md`.
+
 Auto-migration is transparent to the user. After the first load, all subsequent reads come from the `plans` table.
 
 ---

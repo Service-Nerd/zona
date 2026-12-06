@@ -74,7 +74,14 @@ import { readPlanJson, PlanReadError, type PlanVersion } from './planRead'
 export async function fetchPlanWithVersion(
   userId: string,
   supabase: SupabaseClient,
-  opts: { gistUrl?: string | null; legacyPlanJson?: Plan | null } = {}
+  opts: {
+    gistUrl?: string | null
+    legacyPlanJson?: Plan | null
+    /** BROWSER-PLAN-WRITES-01 — how a migrated plan is persisted. Server callers leave it out and
+     *  the write goes straight through `savePlanForUser`; the browser passes its route-backed saver,
+     *  because the browser never writes `plan_json`. */
+    saveMigrated?: (plan: Plan) => Promise<unknown>
+  } = {}
 ): Promise<{ plan: Plan; version: PlanVersion | null }> {
   const { plan: stored, version, error } = await readPlanJson(supabase, userId)
   // 🔴 A FAILED READ IS NOT "NO PLAN". Falling through here would auto-save the runner's
@@ -89,19 +96,20 @@ export async function fetchPlanWithVersion(
   if (opts.gistUrl) {
     const plan = await fetchPlanFromUrl(opts.gistUrl)
     if (plan.weeks.length > 0) {
-      void savePlanForUser(userId, plan, supabase, {
+      void (opts.saveMigrated ? opts.saveMigrated(plan) : savePlanForUser(userId, plan, supabase, {
         // This branch runs only because `readPlanJson` returned no plan, so there is no version to
         // expect: the upsert IS the first write. Not a gap — the absence is the branch condition.
         unchecked: 'migrate-on-read from the legacy gist: this branch only runs when no stored row exists',
-      }).catch((err) => console.error('[fetchPlanForUser] gist auto-save failed', err))
+      })).catch((err) => console.error('[fetchPlanForUser] gist auto-save failed', err))
       return { plan, version: null }
     }
   }
 
   if (opts.legacyPlanJson && (opts.legacyPlanJson as Plan).weeks?.length > 0) {
-    void savePlanForUser(userId, opts.legacyPlanJson, supabase, {
+    const legacy = opts.legacyPlanJson
+    void (opts.saveMigrated ? opts.saveMigrated(legacy) : savePlanForUser(userId, legacy, supabase, {
       unchecked: 'migrate-on-read from user_settings.plan_json: same branch condition as the gist path above',
-    }).catch((err) => console.error('[fetchPlanForUser] legacy auto-save failed', err))
+    })).catch((err) => console.error('[fetchPlanForUser] legacy auto-save failed', err))
     return { plan: opts.legacyPlanJson, version: null }
   }
 
@@ -111,7 +119,7 @@ export async function fetchPlanWithVersion(
 export async function fetchPlanForUser(
   userId: string,
   supabase: SupabaseClient,
-  opts: { gistUrl?: string | null; legacyPlanJson?: Plan | null } = {}
+  opts: Parameters<typeof fetchPlanWithVersion>[2] = {}
 ): Promise<Plan> {
   return (await fetchPlanWithVersion(userId, supabase, opts)).plan
 }
@@ -141,7 +149,7 @@ export async function savePlanForUser(
   plan: Plan,
   supabase: SupabaseClient,
   concurrency: SaveConcurrency,
-): Promise<void> {
+): Promise<PlanVersion> {
   // SAVE-VALIDATE-01 (2026-09-19) — THE LAST GATE BEFORE THE DATABASE.
   //
   // Nine mutation routes call this function and NONE of them validated.
@@ -369,10 +377,15 @@ export async function savePlanForUser(
   // ⚠️ THE CONDITIONAL UPDATE IS NOT THE WRITE. It is the PROBE: it tells us whether the row we are
   // about to overwrite is the one the caller read. On a match it has already done the write and we
   // stop; on a miss we distinguish "no row yet" from "someone else wrote" and then upsert.
+  // BROWSER-PLAN-WRITES-01 — the version this call writes, RETURNED to the caller. A re-read after
+  // the write could return a later writer's version instead, which would make the caller's next
+  // compare-and-set match a row it never saw: a lost update with no event. No trigger touches
+  // `plans.updated_at`, so the instant written is the version stored.
   if ('expect_version' in concurrency) {
+    const probeAt = new Date().toISOString()
     const probe = await supabase
       .from('plans')
-      .update({ plan_json: plan, updated_at: new Date().toISOString() })
+      .update({ plan_json: plan, updated_at: probeAt })
       .eq('user_id', userId)
       .eq('updated_at', concurrency.expect_version)
       .select('user_id')
@@ -384,7 +397,7 @@ export async function savePlanForUser(
     } else if ((probe.data ?? []).length === 1) {
       // The row we read is the row we wrote. This IS the save; there is nothing left to do.
       await invalidateAfterPlanWrite(userId, plan, supabase)
-      return
+      return probeAt
     } else {
       // Zero rows matched: either there is no row at all (a first write) or its version moved.
       // ⚠️ `0 rows` ALONE IS NOT A CONFLICT, and reporting it as one would make every first save
@@ -407,10 +420,11 @@ export async function savePlanForUser(
     }
   }
 
+  const writtenAt = new Date().toISOString()
   const upsertRes = await supabase
     .from('plans')
     .upsert(
-      { user_id: userId, plan_json: plan, updated_at: new Date().toISOString() },
+      { user_id: userId, plan_json: plan, updated_at: writtenAt },
       { onConflict: 'user_id' }
     )
   if (upsertRes.error) {
@@ -418,6 +432,7 @@ export async function savePlanForUser(
   }
 
   await invalidateAfterPlanWrite(userId, plan, supabase)
+  return writtenAt
 }
 
 /**

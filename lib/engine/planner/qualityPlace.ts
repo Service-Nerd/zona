@@ -211,8 +211,8 @@ export function placeQuality(args: PlaceQualityArgs): void {
     // unused, and correctly spaced from the long run (§6/§8/§18) — so it can
     // never place quality adjacent to the long run or drop it.
     if (input.day_budgets && qualDay) {
-      // WEEKDAY-BUDGET-BYPASSERS-01: the day's cap from its one owner. A weekend day has none (Infinity), as before:
-      // `PREF` below holds weekdays only.
+      // WEEKDAY-BUDGET-BYPASSERS-01: the day's cap from its one owner. ⚠️ A weekend day falls back to
+      // `max_weekday_mins` here, exactly as the hand-rolled read did; Infinity only when no cap is set.
       const budgetOf = (d: Day) => weekdayBudgetFor(input, d)?.cap ?? Infinity
       const PREF: Day[] = ['wed', 'thu', 'tue', 'mon', 'fri']
       const eligible = PREF.filter(d =>

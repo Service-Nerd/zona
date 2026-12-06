@@ -16,13 +16,13 @@
 // **Seven behaviours, one `.update`.**
 //
 // 📐 MEASURED 2026-11-30: **18 script files making 35 direct writes**, and only TWO scripts touch
-// `savePlanForUser` at all. The app side is closed but for **one** declared exception.
+// `savePlanForUser` at all. The app side is closed (the one declared exception was removed 2026-12-06).
 //
-// ⚠️ THE APP SIDE IS THE STRONG ARM. Outside `lib/plan.ts` (the owner) and `scripts/`, exactly one
-// file writes `plans` directly: `app/api/generate-plan/route.ts`'s enrichment backstop, with 38 live
-// firings. ARCH-ENG-016 says the one-writer rule supersedes it — but it exists because the CLIENT may
-// not persist the enriched plan, so its retirement is blocked on `BROWSER-PLAN-WRITES-01`. Declared
-// with that reason rather than silently tolerated, and **anything NEW on the app side fails.**
+// ⚠️ THE APP SIDE IS THE STRONG ARM. Outside `lib/plan.ts` (the owner) and `scripts/`, NO file writes
+// `plans` directly (2026-12-06). The last one, `app/api/generate-plan/route.ts`'s enrichment backstop,
+// now saves through `savePlanForUser` (`BROWSER-PLAN-WRITES-01`); the declared exception is empty, and
+// **anything NEW on the app side fails.** The backstop itself stays: it covers a client that has gone
+// away before enrichment lands, which no browser route can.
 //
 // 🔻 It forbids nothing that exists. It is a RATCHET: the script debt may shrink and may not grow,
 // and no new app writer may appear. B8 cannot now be done the way ADR-027 says not to do it.
@@ -78,7 +78,7 @@ describe('ADR-027 B8 — only one writer touches a live plan', () => {
       .toBeGreaterThanOrEqual(2)
   })
 
-  it('🔴 no NEW app-side writer of `plans` — the app side is closed but for its declared exception', () => {
+  it('🔴 no NEW app-side writer of `plans` — the app side is closed ', () => {
     const declared = BASELINE.app_exceptions as Record<string, number>
     const reasons = BASELINE.app_exception_reasons as Record<string, string>
     const bad: string[] = []

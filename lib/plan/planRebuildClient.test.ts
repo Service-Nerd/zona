@@ -23,13 +23,14 @@ describe('a saved plan drops the rows it set aside from the screen', () => {
     // ⚠️ The call carries a FOURTH argument since ADR-027 B4b (`BROWSER_WRITE`, ARCH-ENG-016's
     // required concurrency decision). Pinning the exact text is why this arm caught it rather than
     // passing on a call that no longer exists.
-    const save = b.indexOf('savePlanForUser(user.id, savedPlan, supabase, BROWSER_WRITE)')
+    // BROWSER-PLAN-WRITES-01: the save is the route-backed `persistPlan` since 2026-12-06.
+    const save = b.indexOf("persistPlan(savedPlan, 'wizard_save', versionOf(plan))")
     const refresh = b.indexOf('refreshPlanScopedRows()')
     expect(save).toBeGreaterThan(-1)
     expect(refresh).toBeGreaterThan(save)
   })
   it('🔴 the modify save re-reads after its write', () => {
-    const b = body('await savePlanForUser(user.id, pending.next, supabase, BROWSER_WRITE)', 'clearModify()')
+    const b = body("await persistPlan(pending.next, 'modify_accept', versionOf(before))", 'clearModify()')
     expect(b).toContain('refreshPlanScopedRows()')
   })
   it('the re-read covers completions AND moves, live only', () => {

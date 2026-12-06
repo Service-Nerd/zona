@@ -117,7 +117,12 @@ describe('ARCH-ENG-016 — concurrency reach across every plan write', () => {
     expect(countByFile('checked')).toEqual({
       'app/api/adjust-plan/route.ts': 1,
       'app/api/confirm-adjustment/route.ts': 1,
+      // BROWSER-PLAN-WRITES-01: the enrichment backstop, a direct `.update` until 2026-12-06.
+      'app/api/generate-plan/route.ts': 1,
       'app/api/maintenance-block/route.ts': 1,
+      // BROWSER-PLAN-WRITES-01: the browser's door. Checked when the browser holds the version its
+      // change was derived from, `unchecked` (with the flow named) when it does not; one call site.
+      'app/api/plan/save/route.ts': 1,
       'app/api/post-race-reshape/route.ts': 1,
       'app/api/recalibrate-taper/route.ts': 1,
       'app/api/recalibrate-zones/route.ts': 1,
@@ -132,8 +137,8 @@ describe('ARCH-ENG-016 — concurrency reach across every plan write', () => {
     // a NEW unchecked write is a regression and fails here. ⚠️ Changing a number to go green is the
     // one thing this must never be used for — `cohort:shape`'s rule, one layer up.
     expect(countByFile('unchecked')).toEqual({
-      // ARCH-ENG-016's other half: the browser still writes `plan_json`. One shared constant.
-      'app/dashboard/DashboardClient.tsx': 8,
+      // ARCH-ENG-016's other half CLOSED (BROWSER-PLAN-WRITES-01): DashboardClient's 8 are gone; the
+      // browser posts to `/api/plan/save`, counted above. `browserNeverWritesPlan.test.ts` holds it.
       // Migrate-on-read: these branches run only when no stored row exists.
       'lib/plan.ts': 2,
       // The plan is `reshaped_plan_json`, computed at proposal time; the row is never read.

@@ -69,8 +69,14 @@ export const CLIENT_ACCEPTING_HELPERS: Record<string, {
   modules: string[]
   /** table → operations the helper performs with the caller's client. */
   tables: Record<string, PolicyOp[]>
+  /** Zero-based position of the client argument, when it is positional. A call whose client is
+   *  assigned from `createServiceClient(` in the same source bypasses RLS and is not charged to
+   *  the route (BROWSER-PLAN-WRITES-01: generate-plan's backstop saves with the service role while
+   *  the rest of the route is user-scoped). Unset → every call is charged, the conservative side. */
+  clientArg?: number
 }> = {
   savePlanForUser: {
+    clientArg: 2,
     modules: ['lib/plan.ts', 'lib/charity/reanchor.ts'],
     tables: {
       plans:             ['select', 'insert', 'update'],
@@ -116,11 +122,46 @@ export const CLIENT_ACCEPTING_HELPERS: Record<string, {
   },
 }
 
+/** The top-level arguments of each `helper(` call in `src`. */
+function callArgs(src: string, helper: string): string[][] {
+  const out: string[][] = []
+  for (const m of Array.from(src.matchAll(new RegExp(`\\b${helper}\\s*\\(`, 'g')))) {
+    if (/function\s+$/.test(src.slice(Math.max(0, m.index! - 20), m.index!))) continue
+    const args: string[] = []
+    let depth = 1, cur = '', j = m.index! + m[0].length
+    for (; j < src.length && depth > 0; j++) {
+      const c = src[j]!
+      if ('([{'.includes(c)) depth++
+      else if (')]}'.includes(c)) depth--
+      if (depth === 0) break
+      if (c === ',' && depth === 1) { args.push(cur.trim()); cur = '' } else cur += c
+    }
+    args.push(cur.trim())
+    out.push(args)
+  }
+  return out
+}
+
+/** True when every call passes, at `pos`, an identifier this source assigns from `createServiceClient(`. */
+function everyCallUsesServiceRole(src: string, helper: string, pos: number): boolean {
+  const calls = callArgs(src, helper)
+  return calls.length > 0 && calls.every(a => {
+    const id = a[pos] ?? ''
+    if (!/^[A-Za-z_$][\w$]*$/.test(id)) return false
+    const esc = id.replace(/\$/g, '\\$')
+    // EVERY declaration of the name must be the service client: one shadowing user-scoped
+    // declaration elsewhere in the file and the call is charged, the conservative side.
+    const decls = Array.from(src.matchAll(new RegExp(`(?:const|let|var)\\s+${esc}\\s*=\\s*([\\w$.]+)`, 'g')))
+    return decls.length > 0 && decls.every(d => d[1] === 'createServiceClient')
+  })
+}
+
 /** Merge in the usage of any client-accepting helper this source calls. */
 export function withHelperUsage(src: string, base: RouteTableUsage): RouteTableUsage {
   const usage = new Map(Array.from(base.usage.entries()).map(([k, v]) => [k, new Set(v)]))
   for (const [helper, spec] of Object.entries(CLIENT_ACCEPTING_HELPERS)) {
     if (!new RegExp(`\\b${helper}\\s*\\(`).test(src)) continue
+    if (spec.clientArg !== undefined && everyCallUsesServiceRole(src, helper, spec.clientArg)) continue
     for (const [table, ops] of Object.entries(spec.tables)) {
       if (!usage.has(table)) usage.set(table, new Set())
       for (const op of ops) usage.get(table)!.add(op)

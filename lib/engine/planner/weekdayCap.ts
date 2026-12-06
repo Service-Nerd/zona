@@ -6,7 +6,7 @@
 // and easy runs are floor-protected.
 //
 // 🔴 THIS HEADER SAID "the engine's ONLY capacity reader" AND THAT WAS FALSE. Code review found
-// `ruleEngine.ts` hand-rolls `day_budgets?.[d] ?? max_weekday_mins` in TWO more places — the
+// `ruleEngine.ts` hand-rolled `day_budgets?.[d] ?? max_weekday_mins` in TWO more places — the
 // quality-day selection and the easy-km ceiling — bypassing `weekdayBudgetFor` entirely, plus two
 // further direct reads of the cap. ⚠️ **That duplication has already shipped a defect once**
 // (`SHORTFALL-PINNED-DAY-BUDGET-01`). This module is the TRIM's owner, not capacity's. ✅ Closed by

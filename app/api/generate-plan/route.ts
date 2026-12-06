@@ -1,4 +1,6 @@
 import { readPlanJson } from '@/lib/planRead'
+import { savePlanForUser } from '@/lib/plan'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
@@ -487,28 +489,27 @@ export async function POST(req: NextRequest) {
         // thrown.
         try {
           // Own client: the one above is scoped to the free-tier intro branch,
-          // which this path never enters.
-          const { createClient } = await import('@supabase/supabase-js')
-          const svc = createClient(
+          // which this path never enters. Service role, named as such, because it is
+          // handed to the plan writer (`planRouteClient.test.ts`).
+          const backstopClient = createServiceClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!,
           )
           // PLANS-SINGLE-NOT-MAYBE-01 — through the shared read; same row shape as before.
-          const stored = await readPlanJson(svc, user.id)
+          const stored = await readPlanJson(backstopClient, user.id)
           const storedRow = stored.plan ? { plan_json: stored.plan } : null
 
           if (shouldServerPersist(storedRow, finalPlan)) {
-            const { error: writeErr } = await svc
-              .from('plans')
-              .update({ plan_json: finalPlan, updated_at: new Date().toISOString() })
-              .eq('user_id', user.id)
-            if (writeErr) {
-              await recordOpsEvent('plan_enrich_server_save_failed',
-                { detail: writeErr.message, tier, race_distance_km: input.race_distance_km }, user.id)
-            } else {
-              await recordOpsEvent('plan_enrich_server_saved',
-                { enrichment: finalPlan.meta.enrichment, tier, race_distance_km: input.race_distance_km }, user.id)
-            }
+            // BROWSER-PLAN-WRITES-01 (ARCH-ENG-016): through the one writer, not a direct `.update`.
+            // It validates and compare-and-sets (observe-only) against the row just read; a race
+            // with the client's own follow-up save is recorded as `plan_save_conflict`, never lost.
+            // Same race, so `savePlanForUser` does not archive. It throws on a failed write, which
+            // the catch below records exactly as the old `writeErr` branch did.
+            await savePlanForUser(user.id, finalPlan, backstopClient, stored.version
+              ? { expect_version: stored.version }
+              : { unchecked: 'enrichment backstop: shouldServerPersist requires a stored row, so a missing version means the read-back lost it' })
+            await recordOpsEvent('plan_enrich_server_saved',
+              { enrichment: finalPlan.meta.enrichment, tier, race_distance_km: input.race_distance_km }, user.id)
           }
         } catch (e) {
           // Never let the backstop break the thing it is backing up.

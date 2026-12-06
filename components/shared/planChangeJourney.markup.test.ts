@@ -44,7 +44,8 @@ describe('the run journey lands on Plan with a readback', () => {
     // ⚠️ The call carries a FOURTH argument since ADR-027 B4b (`BROWSER_WRITE`, ARCH-ENG-016's
     // required concurrency decision). Pinning the exact text is why this arm caught it rather than
     // passing on a call that no longer exists.
-    const save = body.indexOf('await savePlanForUser(user.id, pending.next, supabase, BROWSER_WRITE)')
+    // BROWSER-PLAN-WRITES-01: the save is the route-backed `persistPlan` since 2026-12-06.
+    const save = body.indexOf("await persistPlan(pending.next, 'modify_accept', versionOf(before))")
     const read = body.indexOf('setPlanReadback(runPlanReadback(')
     expect(save).toBeGreaterThan(-1)
     expect(read).toBeGreaterThan(save)

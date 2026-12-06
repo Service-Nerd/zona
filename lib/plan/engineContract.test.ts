@@ -738,9 +738,15 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       //    note beside a persistence import.
     ).toEqual(['readPlanJson', 'savePlanForUser'])
 
-    // generate-plan has none, and that is a FACT about it rather than an
-    // accident: it reaches the engine through `lib/plan/engine.ts` only.
-    expect(engineModules('app/api/generate-plan/route.ts')).not.toContain('plan (barrel)')
+    // generate-plan reaches the ENGINE through `lib/plan/engine.ts` only. Since
+    // BROWSER-PLAN-WRITES-01 (2026-12-06) its enrichment backstop saves through the one
+    // writer, so the barrel is back in the route for PERSISTENCE, and for that alone:
+    // the same rule as adjust-plan above, held by symbol.
+    const gen = readFileSync('app/api/generate-plan/route.ts', 'utf8')
+    const genBarrel = Array.from(gen.matchAll(/import\s*\{([^}]*)\}\s*from\s*'@\/lib\/plan'/g))
+    expect(genBarrel.length, 'one barrel import, or none').toBeLessThanOrEqual(1)
+    const genSymbols = genBarrel.flatMap(m => m[1].split(',').map(x => x.trim()).filter(Boolean)).sort()
+    expect(genSymbols, 'generate-plan takes only the writer from the barrel').toEqual(['savePlanForUser'])
   })
 
   it('the entry point is real, callable, and the route does not bypass it', () => {
