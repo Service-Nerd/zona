@@ -124,6 +124,7 @@ describe('ARCH-ENG-016 — concurrency reach across every plan write', () => {
       'app/api/revert-adjustment/route.ts': 1,
       'scripts/recal-live-repair.ts': 2,
       'scripts/repair-adjust-week-coord.ts': 1,
+      'scripts/w8-regen.ts': 1,
     })
   })
 

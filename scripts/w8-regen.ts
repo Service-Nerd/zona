@@ -30,13 +30,12 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { regenRefusalReason } from '../lib/ops/regenEligibility'
-import { hasAiCopy } from '../lib/plan/enrichmentState'
+import { hasAiCopy } from '../lib/engine'
 import { regenerateFromStored } from '../lib/plan/storedPlanRegen'
 import { enrichPlanForRunner } from '../lib/ai/enrichEntry'
-import { gateViolations } from '../lib/engine/gate'
+import { validateRepairedPlan } from '../lib/plan/validateStoredPlan'
 import { savePlanForUser } from '../lib/plan'
 import type { Plan } from '../types/plan'
-import type { ProfileHr } from '../lib/plan/rebuildInput'
 import { normalizeDisplayPrefs } from '../lib/userPrefs'
 
 const APPLY = process.argv.includes('--apply')
@@ -78,7 +77,7 @@ const userIds = async (table: string) => new Set((await allRows<{ user_id: strin
 async function main() {
   console.log(`W8 rebuild · ${APPLY ? 'APPLY (writing)' : 'DRY-RUN (nothing is written)'} · today ${TODAY}\n`)
   type PlanRow = { user_id: string; plan_json: Plan; updated_at: string }
-  type Settings = ProfileHr & { id: string; is_admin?: boolean; preferred_units?: string | null; preferred_metric?: string | null }
+  type Settings = NonNullable<Parameters<typeof regenerateFromStored>[1]> & { id: string; is_admin?: boolean; preferred_units?: string | null; preferred_metric?: string | null }
   const [plans, acts, comps, analyses, settingsRows] = await Promise.all([
     allRows<PlanRow>('plans', 'user_id, plan_json, updated_at', 'user_id'),
     userIds('strava_activities'), userIds('session_completions'), userIds('run_analysis'),
@@ -117,7 +116,8 @@ async function main() {
     // A rebuild may not ADD an error: every error rule it breaks must already be broken by the plan the runner has.
     // An error that comes from the runner's own answers (e.g. a longest run above their weekly total) cannot be
     // removed by any rebuild, so requiring zero would leave them on a plan with more errors, not fewer.
-    const bad = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.severity === 'error' || v.unverified)
+    // Judged as a stored plan is judged: the kind dispatch, the meta-first input and the runner's current HR.
+    const bad = (p: Plan) => validateRepairedPlan(p, { profile: settings.get(r.user_id) }).filter(v => v.severity === 'error' || v.unverified)
     const beforeErrors = bad(before)
     const had = new Set(beforeErrors.map(v => v.code))
     const errors = bad(fresh)
