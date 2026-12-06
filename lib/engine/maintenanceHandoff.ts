@@ -38,8 +38,16 @@ export type MaintenanceHandoff =
    *  `no_race_week`: nothing to hand off from. `no_result`: the race week has no logged result yet. */
   | { ok: false; reason: 'already_maintained' | 'no_race_week' | 'no_result' }
 
-/** The race plan's notes still true of its maintenance block: the zones are the same zones. */
-const MAINTENANCE_KEEPS_NOTES: readonly string[] = ['hr_assumption_note']
+/** The race plan's notes still true of its maintenance block: they describe the RUNNER, not the race plan. The zones
+ *  are the same zones, and an off-road runner is still off-road. */
+const MAINTENANCE_KEEPS_NOTES: readonly string[] = ['hr_assumption_note', 'terrain_effort_note']
+/** Race-plan meta outside the note register that still reaches the runner, or states a fact about the race plan's
+ *  weeks or goal: the intros (free and paid), the quality-onset rationale, and the stamps the dropped notes explained. */
+const RACE_PLAN_ONLY_META: readonly string[] = [
+  'plan_intro', 'coach_intro', 'early_quality_onset', 'onset_yield',
+  'load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks',
+  'difficulty_band', 'hm_goal_anchor_withheld', 'intensity_reentry_weeks', 'goal_pace_reach',
+]
 
 const isMaintenanceWeek = (w: Week) => w.phase === 'maintenance_restoration' || w.phase === 'maintenance_base'
 
@@ -134,12 +142,12 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
   if (!storedPlanHadZones(plan)) stripZonesWithoutAMax(maintenancePlan)
   // The race plan's meta is spread in, so its notes about ITS weeks and ITS race came too: a ramp in week 7, a long run
   // that fell short, a goal pace, the weeks before it started. The maintenance block has none of those (code review,
-  // B5-NOTE-TRUTH-JUDGED-01). Every registered plan note goes except the one about the runner's zones, which the
-  // maintenance block inherits with them. Dropping a true note costs a sentence; keeping a false one tells the runner
+  // B5-NOTE-TRUTH-JUDGED-01). Every registered plan note goes except the two about the runner (zones, terrain), and so
+  // does the race plan's other runner-facing meta. Dropping a true note costs a sentence; keeping a false one tells the runner
   // something untrue about a plan they are no longer on.
   const mm = maintenancePlan.meta as unknown as Record<string, unknown>
   for (const { note } of NOTE_SOURCES) if (!MAINTENANCE_KEEPS_NOTES.includes(note)) delete mm[note]
-  for (const k of ['load_residual_week', 'short_opening_block_weeks', 'uncovered_runway_weeks']) delete mm[k]
+  for (const k of RACE_PLAN_ONLY_META) delete mm[k]
   dropUnplacedTrialPromise(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

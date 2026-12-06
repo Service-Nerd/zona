@@ -12,8 +12,10 @@ import type { DistanceUnits } from '@/lib/format'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { enrich, type EnrichOutcome } from './enrich'
 
-/** The meta keys `composePlanWithFoundation` decides: added, replaced or removed. */
-const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note'] as const
+/** The meta keys `composePlanWithFoundation` decides: added, replaced or removed. The runway pair it writes from
+ *  the runway; the ramp pair it re-derives from the ASSEMBLED plan (`reconcileLoadResidualNote`), so the rule plan's
+ *  copy can name the wrong week once foundation weeks exist. */
+const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note', 'load_residual_note', 'load_residual_week'] as const
 
 // ── L6, behind one door (ENGINE-ENRICH-ENTRY-01, 2026-11-30) ─────────────────
 //
@@ -132,15 +134,16 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     //
     // 📐 Measured over a 3,406-row grid: compose ADDS exactly two keys
     // (`uncovered_runway_weeks` 2,268 rows, `uncovered_runway_note` 2,046) and CHANGED or
-    // DROPPED none, as of 2026-11-30. Since 2026-12-06 it can DROP those two (see below). Both were lost. So `RunwayRevealCard` rendered off the `rule_plan` frame
+    // DROPPED none, as of 2026-11-30. Both were lost. So `RunwayRevealCard` rendered off the `rule_plan` frame
     // and then VANISHED when `final_plan` landed, and the persisted plan carried no record
     // of a declaration the runner had already been shown.
     //
     // 🔑 THE ORDER IS IMMATERIAL TODAY AND THAT IS MEASURED, NOT ASSUMED — reversing it
     // leaves every arm green. The two deltas are DISJOINT: compose adds two keys enrich
     // never writes, enrich adds `coach_intro`/`notes`/confidence after compose has run, and
-    // compose changes no shared key in 3,406 rows. So neither order can revert anything.
-    // ⚠️ Except the two keys compose can now REMOVE: those are settled by COMPOSE_OWNED_META below.
+    // compose changed no shared key in 3,406 rows. So neither order could revert anything THEN.
+    // ⚠️ IT CAN NOW: compose re-derives the ramp note from the assembled plan and can remove a runway note
+    // (2026-12-06). Those keys are not left to the spread order; COMPOSE_OWNED_META settles them below.
     // ⚠️ It is written this way round for the case that is NOT measured: if enrich ever
     // writes a key compose also sets, the newer value is enrich's and should win. **A
     // mutation staying green is a fact about the code, not a hole in the test** — but the
@@ -152,9 +155,9 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // foundation weeks, so the majority are the branch that used to return `result.plan`
     // untouched. **This is FOUNDATION-META-ALIAS-01's fix seen from the other side:** making
     // compose's meta fresh is what stranded these fields on it.
-    // ⚠️ AND COMPOSE NOW DROPS TWO KEYS TOO (B5-NOTE-TRUTH-JUDGED-01): a runway note the rule plan carried
-    // is removed when compose finds no uncovered weeks. Enrich's meta still holds it, so the merge above would
-    // put it back. Compose owns these two keys, so its answer, present or absent, is the one kept.
+    // ⚠️ COMPOSE ALSO CHANGES AND DROPS KEYS NOW (B5-NOTE-TRUTH-JUDGED-01): the ramp note follows the assembled
+    // plan, and a runway note is removed when no weeks are uncovered. Enrich's meta is the rule plan's, so the
+    // spread would put the old values back. For the keys compose owns, its answer, present or absent, is kept.
     const mergedMeta: Record<string, unknown> = { ...composedRule.meta, ...result.plan.meta }
     for (const k of COMPOSE_OWNED_META) {
       if (k in composedRule.meta) mergedMeta[k] = (composedRule.meta as unknown as Record<string, unknown>)[k]

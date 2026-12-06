@@ -1,4 +1,5 @@
 import { NOTE_SOURCES } from '@/lib/engine/explain/noteSources'
+import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -192,13 +193,27 @@ describe('B5-NOTE-TRUTH-JUDGED-01 — the maintenance block does not inherit not
     expect(m.hr_assumption_note).toMatch(/likely higher\.$/)
   })
 
-  it('drops EVERY registered plan note but the zones one: the race plan\'s shortfalls and goal are not the block\'s', () => {
+  it('drops every race-plan note but the two about the runner (zones, terrain)', () => {
     const plan = finished()
     const notes = NOTE_SOURCES.map(n => n.note)
     for (const n of notes) (plan.meta as any)[n] = `race-plan ${n}`
     const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
     if (!out.ok) throw new Error('fixture: handoff refused')
     const m = out.plan.meta as any
-    expect(notes.filter(n => m[n] !== undefined)).toEqual(['hr_assumption_note'])
+    expect(notes.filter(n => m[n] !== undefined).sort()).toEqual(['hr_assumption_note', 'terrain_effort_note'])
+  })
+
+  // Judged by what the RUNNER SEES, not by the register the producer iterates (a checker sharing the producer's list is
+  // blind to a note the list leaves out): the "Why this plan" tiles and the two intro cards.
+  it('the runner sees no race-plan rationale or intro on the maintenance block', () => {
+    const plan = finished()
+    for (const n of NOTE_SOURCES.map(n => n.note)) (plan.meta as any)[n] = `race-plan ${n}`
+    Object.assign(plan.meta as any, { early_quality_onset: true, onset_yield: { effective: 6, bound: 4 }, plan_intro: 'race intro', coach_intro: 'race coach intro' })
+    expect(planRationaleNotes(plan.meta).length, 'fixture: the race plan must render rationale').toBeGreaterThan(1)
+    const out = createMaintenancePlan({ plan, completions: [], recoverySuppressed: false, now: NOW })
+    if (!out.ok) throw new Error('fixture: handoff refused')
+    const m = out.plan.meta as any
+    expect(planRationaleNotes(out.plan.meta).map(n => n.text)).toEqual(['race-plan terrain_effort_note'])
+    expect([m.plan_intro, m.coach_intro]).toEqual([undefined, undefined])
   })
 })
