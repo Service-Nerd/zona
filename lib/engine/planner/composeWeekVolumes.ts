@@ -173,8 +173,8 @@ export function composeWeekVolumes(req: WeekVolumeRequest): WeekVolumePlan {
       // the most-cited binding in a long plan, where every week after the curve reaches peak carries
       // it. That is the §4-for-§91 mistake B4a already paid for, one day later, from the other side.
       // 📐 No catalogue rule asserts that a week may not EXCEED the peak target: filed as
-      // `PEAK-CEILING-NO-INVARIANT-01` (⚙️), and `composeWeekVolumes.test.ts`'s §106 arm is the
-      // first check of the property anywhere. Until a rule exists, the ramp rule is the honest
+      // `PEAK-CEILING-NO-INVARIANT-01`, closed 2026-12-06 with `composeWeekVolumes.test.ts`'s §106 arm as
+      // the check (the curve is not on the plan, so no plan rule can state it). The ramp rule is the honest
       // attribution: §2's allowance is what was computing this week, and it was stopped.
       volumes[i] = Math.round(buildVol)
       lastBuildVol = buildVol

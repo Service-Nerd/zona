@@ -108,8 +108,9 @@ describe('ADR-027 B4b — composeWeekVolumes: the curve', () => {
     // 🔴 NO CATALOGUE RULE ASSERTS THIS. Found while attributing the clamp's Decision: §106's only
     // rule, `INV-PLAN-PEAK-NOT-BELOW-START`, is a FLOOR check ("a plan never peaks BELOW where the
     // runner already is"), and nothing checks the ceiling — on the figure CLAUDE.md calls the single
-    // most consequential in a plan. Filed `PEAK-CEILING-NO-INVARIANT-01` (⚙️). Until a rule exists,
-    // this is the gate, which is why it says so rather than reading as routine.
+    // most consequential in a plan. `PEAK-CEILING-NO-INVARIANT-01` CLOSED 2026-12-06 with this arm as the
+    // gate, by design: the curve is not stored on the plan, and the plan's `weekly_km` is the DELIVERED
+    // sum, which ADR-022 lets run above the curve, so no plan-level rule can state this property.
     for (const req of CASES) {
       const over = planOf(req).volumes.filter(v => v > Math.round(req.peak_km))
       expect(over, `${req.distance_km}km/${req.total_weeks}w peak${req.peak_km}`).toEqual([])
