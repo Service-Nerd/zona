@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `ADR027-B8-DELETE-OLD-CHECKER`: the old checker is deleted
+
+**Dev.** The old checker had become a test comparator only, so it went: `validatePlan`, the maintenance validator and the legacy shadow functions. The invariant registry check used to read the old checker's source to find its rules; it now asks the gate for its rule list at runtime. Two tests that compared the two checkers were rewritten to test the verifier alone, keeping every mutation arm.
+
+**Product.** Nothing a runner sees changes. One judge instead of two.
+
+**The honest bit.** Deleting a checker deletes the tests that leaned on it, and two of those were the only proof some verifier rules could fire. Restoring them verifier-only found a mutation that never landed and a silent case a board ruling had made obsolete. Still unproven: that a finding's value grows as a breach worsens is tested on one case.
+
 ## 2026-12-06 — `ADR027-B8-OLD-CHECKER-OFF-PATHS`: the old checker leaves production, and a crash stops reading as a verdict
 
 **Dev.** Every place that built a plan still asked the old checker in one spot or another: the final judgement in generation, foundation composition, the staged race block, maintenance blocks, and the nightly audit's comparison. All of them now ask the new verifier. The load note needed the ramp numbers, so the two ramp findings carry them. Parity stayed identical on 6,210 plans.
