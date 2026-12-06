@@ -196,13 +196,13 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01: the gate alone decides presence and 
     expect(split.preexisting).toEqual([at(55)])
   })
 
-  it('a crash whose numbers changed is the same crash; a different cause is not', () => {
+  it('a crash is identified by its exact message: the same text is tolerated, any change refuses', () => {
+    // Unverified is never a pass. Normalising the exception text was tried in review and collapsed different crashes
+    // into one in every form (numbers, signs, quoted property names, the week a message names), so a changed crash
+    // refuses: the cost is a refusal, never an unchecked plan saved.
     const crash = (msg: string) => v({ code: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: 0, message: `unverified: ${msg}`, actual: '', expected: '', unverified: true })
-    expect(classifyReshapeViolations([crash('bad 12.4 km')], [crash('bad 11.9 km')]).blocking).toEqual([])
-    expect(classifyReshapeViolations([], [crash('bad 11.9 km')]).blocking).toHaveLength(1)
-    expect(classifyReshapeViolations([crash('bad 12.4 km')], [crash('no such week 3')]).blocking, 'a different cause is a new crash').toHaveLength(1)
-    expect(classifyReshapeViolations([crash("Cannot read properties of undefined (reading 'tue')")], [crash("Cannot read properties of undefined (reading 'wed')")]).blocking, 'a quoted plan value is not a cause').toEqual([])
-    expect(classifyReshapeViolations([crash('DAYS index 2')], [crash('DAYS index -1')]).blocking, 'a sign is not a cause').toEqual([])
+    expect(classifyReshapeViolations([crash('bad 12.4 km')], [crash('bad 12.4 km')]).blocking).toEqual([])
+    expect(classifyReshapeViolations([crash('bad 12.4 km')], [crash('bad 11.9 km')]).blocking).toHaveLength(1)
   })
 
   it('the adjust path splits the gate findings and no longer asks the old checker', () => {
