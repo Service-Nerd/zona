@@ -15,8 +15,6 @@
  */
 import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 import { DAY_ORDER } from '@/lib/plan/days'
-import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
-import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
@@ -26,12 +24,24 @@ import {
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
 
-const VO2MAX = V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max')
-const VO2MAX_ROWS = new Set(VO2MAX.map(r => r.id))
-const CATEGORY = new Map<string, string>(V1_SESSION_CATALOGUE.map(r => [r.id, r.category]))
+/** The re-entry note's opener, restated (the scorecard may not reach further into the engine). `planNoteTruth.test.ts`
+ *  holds it EQUAL to the engine's `REENTRY_OPENER`, so a wording change cannot leave this arm matching nothing. */
+export const REENTRY_OPENER_RESTATED = 'No all-out intervals this block.'
+/** The catalogue's VO2max and threshold rows, restated (the scorecard may not reach further into the engine).
+ *  `planNoteTruth.test.ts` holds both EQUAL to the catalogue, so a new row cannot slip past this check. */
+export const VO2MAX_ROWS_RESTATED: ReadonlyArray<readonly [string, string]> = [
+  ['intervals_classic', 'Classic VO2max'], ['intervals_short', 'Short VO2max'], ['intervals_long', 'Long VO2max'],
+  ['intervals_30_30', 'Thirty-thirty'], ['intervals_rolling', 'Rolling reps'], ['hill_reps', 'Hill reps'],
+]
+export const THRESHOLD_IDS_RESTATED: readonly string[] = [
+  'tempo_continuous', 'tempo_cruise', 'tempo_cruise_short', 'progressive_tempo', 'threshold_ladder',
+  'tempo_over_under', 'threshold_mile_repeats', 'threshold_pyramid', 'cv_intervals',
+]
+const VO2MAX_ROWS = new Set(VO2MAX_ROWS_RESTATED.map(([id]) => id))
+const THRESHOLD_IDS = new Set(THRESHOLD_IDS_RESTATED)
 const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** A session NAME the runner reads as all-out: a VO2max row's own name, or the plain words. */
-const ALL_OUT_LABEL = new RegExp(`\\b(${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2(\\s?max)?|sprints?|all[- ]out|max(imal)? effort)\\b`, 'i')
+const ALL_OUT_LABEL = new RegExp(`\\b(${VO2MAX_ROWS_RESTATED.map(([, n]) => escapeRe(n)).join('|')}|VO2(\\s?max)?|sprints?|all[- ]out|max(imal)? effort)\\b`, 'i')
 
 /** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
  *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
@@ -489,7 +499,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     test: p => {
       const n = metaNote(p, 'intensity_reentry_omission_note')
       const block = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).map(r => ({ w: w.n, s: r.s })))
-      if (n.startsWith(REENTRY_OPENER)) {
+      if (n.startsWith(REENTRY_OPENER_RESTATED)) {
         // ⚠️ The engine stamps this note only when no week holds a VO2max ROW, so a row test alone restates the stamp
         // and cannot go red on a new plan. The runner reads the NAME: so any session whose label reads as all-out
         // fires too, by the VO2max rows' own names or by plain words, stamped or not (a legacy session carries no id).
@@ -502,8 +512,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         if (/(starts|opens|leads) with tempo and threshold/.test(n)) {
           const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions?.[d]).filter(s => !!s && isQualitySession(s)))[0]
           if (!first) return 'says how quality opens; the plan has no quality session'
-          const c = CATEGORY.get(first!.catalogue_id ?? '')
-          if (c && c !== 'threshold') return `opens with ${first!.label} (${c}), not threshold`
+          const id = first!.catalogue_id
+          if (id && !THRESHOLD_IDS.has(id)) return `opens with ${first!.label} (${id}), not threshold`
         }
         return null
       }

@@ -4,6 +4,8 @@
 // no generated plan has a withheld goal pace AND the "not to chase a time" opening, or a hard-averse plan with
 // quality work AND a time trial, or no loading week. So the gate cannot hold them. These cases do, on plans built
 // by hand to the shape each fix guards.
+import { REENTRY_OPENER } from '@/lib/engine/planner/reentryCopy'
+import { REENTRY_OPENER_RESTATED, VO2MAX_ROWS_RESTATED, THRESHOLD_IDS_RESTATED } from '@/lib/scorecard/predicates/noteTruth'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
@@ -322,6 +324,15 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
       const p = plan([week(1, { tue: run({ type: 'quality', label }) })], { intensity_reentry_omission_note: NOTE })
       expect(pred('NT-REENTRY-OMISSION-WRONG').test(p, input), label).toMatch(/named/)
     }
+  })
+
+  it('the predicate\'s restated opener is the engine\'s opener', () => {
+    expect(REENTRY_OPENER_RESTATED).toBe(REENTRY_OPENER)
+  })
+
+  it('the predicate\'s restated VO2max and threshold rows are the catalogue\'s', () => {
+    expect([...VO2MAX_ROWS_RESTATED].sort()).toEqual(V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max').map(r => [r.id, r.name]).sort())
+    expect([...THRESHOLD_IDS_RESTATED].sort()).toEqual(V1_SESSION_CATALOGUE.filter(r => r.category === 'threshold').map(r => r.id).sort())
   })
 
   it('"No all-out intervals" (founder, 2026-12-06) is false only beside VO2max work', () => {
