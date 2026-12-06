@@ -2832,7 +2832,7 @@ construction, which is why `heldRules.test.ts` pins its population to `INV-` onl
 
 **Readers today:** the gate (`lib/engine/gate.ts`), which every runner-facing judgement goes through since the B3
 cut-over, and `generateMaintenanceBlock` through `verifyMaintenanceBlock` (ADR-027 B8). The nightly shadow that
-compared L5 with the old checker (`lib/ops/verifierShadow.ts`) was deleted with the old checker's production paths. Gates: `lib/engine/verifier/verifierStrict.test.ts`,
+compared L5 with the old checker (the `verifierShadow` module) was deleted with the old checker's production paths. Gates: `lib/engine/verifier/verifierStrict.test.ts`,
 `verifierAgreement.test.ts`, `verifierIndependence.test.ts`, `verifierBaseBuild.test.ts`,
 `verifierMaintenance.test.ts`, `verifierStatic.test.ts`, `verifierStrength.test.ts`, `heldRules.test.ts`,
 `formulas.test.ts`, `lib/ops/verifierUnverified.test.ts`. ⚠️ **There is no `verifyPlan.test.ts`** — this line

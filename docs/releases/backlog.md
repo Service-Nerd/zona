@@ -3475,7 +3475,7 @@ Step 1 shipped as `ADR027-B3-CATALOGUE` (221 rules). Remaining, in order:
   **Batch 5 raised (pre-existing, not changed):** `QUALITY-VARIETY-FULL-PLAN` counts no race-week quality but takes
   every `quality_pool_sizes` entry for its pigeonhole bound; if the producer stamps race-week picks, the cap rises.
 - ✅ **Step 3, nightly on every live plan**, observe-only — **SHIPPED 2026-11-25 as `ADR027-B3-SHADOW-01`**
-  (`lib/ops/verifierShadow.ts`, inside `/api/ops/plan-audit`; the summary is in the route's JSON and in a
+  (the `verifierShadow` module, deleted with the old checker by `ADR027-B8-OLD-CHECKER-OFF-PATHS`; inside `/api/ops/plan-audit`; the summary is in the route's JSON and in a
   `plan-audit-verifier-shadow` ops row). **44 live plans, 44 assessed, 0 unassessable; 0 comparable plans would gain a
   code from a held reading, 0 would lose one, 0 rules failed to evaluate.** The two port gaps it found are filed as
   `VERIFIER-RESHAPE-POLICY-01` and `VERIFIER-STORED-LEVEL-01`; full numbers in ADR-027 § B3 step 3.

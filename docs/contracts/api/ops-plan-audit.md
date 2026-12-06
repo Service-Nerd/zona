@@ -172,7 +172,7 @@ than silence.
 ## ADR-027 B8 — rules that could not be evaluated (`verifier`, 2026-12-06)
 
 The old checker is off this route. From 2026-11-25 to B8 it ran beside the gate as a shadow
-(`verifier_shadow`, owner `lib/ops/verifierShadow.ts`, both deleted with the old checker): on the live fleet the two
+(`verifier_shadow`, whose owner module was deleted with the old checker): on the live fleet the two
 gave an identical rule and severity set (45 of 45 plans, 2026-12-04), which is what the B3 cut-over rested on.
 
 What remains needs no second checker: a rule that throws on a live plan reports itself only as a finding tagged
