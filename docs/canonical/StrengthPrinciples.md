@@ -113,6 +113,14 @@ session of at most `MOBILITY_SESSION_MINUTES`. Nothing on race day or the `NO_ST
 opinion **[L/C]**; older adults lose strength faster in reduced training (Spiering 2021) **[L]**.
 **Check:** `S-TAPER-CUTOFF`, `S-RACE-WEEK`, `S-RACE-EVE`.
 
+**Amendment (2026-12-06, `STRENGTH-MASTERS-ABSENT-AGE-01`, Blagrove's seat).** Masters is decided on the runner's age
+**today**, from the system of record (`runnerAge`: `birth_year`, then `date_of_birth`, then the plan's stated age), not
+the age frozen into the run plan. **An unknown age takes the standard taper dose.** §3's ruling that an unknown age
+resolves to the masters recovery cadence (`MAXHR-AGE-ABSENT-01`) does not transfer: that is a recovery question with
+an injury vector, and this is a maintenance dose resting on **[L]** evidence, where neither side is the protective one.
+It is also the founder's answer (2026-11-30). 📐 0 of 45 live runners have no age source.
+**Check:** `runContext.test.ts` (unknown age → standard dose; today's age beats the plan's).
+
 **Defect fix (2026-10-18, PINNED-DAYS-01, restores this section's intent).** The last week before the race is
 mobility only by DATE, whatever the run week calls it. A taper week ending inside that window was safe only because
 placement took the earliest days; chosen days (or a long unavailable list) reached the window and placed strength

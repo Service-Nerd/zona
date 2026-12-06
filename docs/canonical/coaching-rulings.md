@@ -4223,3 +4223,7 @@ generated plans are.
 
 **Artifacts:** §49 Amendment 1 · `GENERATION_CONFIG.MIN_PEAK_WEEKS_FLOOR` ·
 `INV-PLAN-TAPER-WEEKS-FLOOR` (catalogue 221 → 222; ported, so the held list stays 9).
+
+### `STRENGTH-MASTERS-ABSENT-AGE-01` · **CORRECT — no change to the dose; the age is read from the system of record** (2026-12-06, Blagrove's seat)
+
+Conflict scan: `MAXHR-AGE-ABSENT-01` (§3 resolves an unknown age to the masters cadence, Willy binding) and StrengthPrinciples S5. 💪 Blagrove: the masters taper dose rests on **[L]** evidence (older adults lose strength faster in reduced training); one light maintenance session against two over a one-to-three-week taper is not a recovery question and carries no injury vector, so neither side is the protective one. 🩹 Willy: his §3 ruling is about recovery under load and does not reach a strength taper; no objection. 🏃 Hutchinson: the defect was never the default, it was the bridge reading a frozen `meta.age`; `AGE-DERIVATION-SECOND-COPY-01` fixes that in the same change. **Ruling: an unknown age takes the standard taper dose**, which is also the founder's answer of 2026-11-30, so board and founder agree. 📐 Live, 2026-12-06: 45 plans, 2 ages corrected by reading `birth_year`, **0 masters flips, 0 runners with no age source**. 📦 Principle: S5 Amendment. 📦 Numeric: none (`MASTERS_AGE_THRESHOLD` unchanged). 📦 Check: `lib/strength-bridge/runContext.test.ts` (unknown age → standard dose; today's age beats the plan's; falsified both ways).
