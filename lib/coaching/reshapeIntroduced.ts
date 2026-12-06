@@ -55,9 +55,10 @@ export const RESHAPE_BLOCKING_FINGERPRINT_FIELDS = [
  *  contain any printable character, and a separator that can appear inside a field is a
  *  separator that can make two different violations collide. */
 export function violationFingerprint(v: Violation): string {
-  // A rule that could not be evaluated is identified by rule and week alone: its message is the exception text, which
-  // can quote plan values a reshape changes, and a crash that only changed wording is not a new crash (code review).
-  if (v.unverified) return [v.code, v.week, 'unverified'].join('\u0000')
+  // A rule that could not be evaluated keeps its cause, with the numbers taken out: the message is exception text,
+  // which can quote plan values a reshape changes, and the same crash at a new number is not a new crash. A crash
+  // with a different cause is (Willy's condition: never code-and-week alone; code review).
+  if (v.unverified) return [v.code, v.week, 'unverified', v.message.replace(/\d+(\.\d+)?/g, '#')].join('\u0000')
   return RESHAPE_BLOCKING_FINGERPRINT_FIELDS
     .map(f => String((v as unknown as Record<string, unknown>)[f] ?? ''))
     .join('\u0000')

@@ -2665,7 +2665,6 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const opening = s.race_opening_pace ? parsePaceMidpoint(s.race_opening_pace) : null
       const rp = latest != null && s.distance_km ? racePace(latest, s.distance_km) : null
       const beats = rp != null && goal != null && rp <= goal
-      // One phrase per cause, each with its own measure, so a worsening of any one changes the fingerprint.
       // ONE finding per session (as the old checker raises), naming every cause with its own measure, so a quoted goal
       // pace cannot hide how far off the opening is and a worsening of any cause changes the fingerprint (code review).
       const causes: string[] = []

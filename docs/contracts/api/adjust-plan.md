@@ -123,8 +123,9 @@ shape is unchanged and `ReshapeScreen` needs no change.
   check, which returns early.
   A violation the gate could not evaluate carries `unverified: true` in that payload
   (VERIFIER-DETAIL-CARRIES-VALUE-01), so the debt list does not read a crash as a breach.
-  An unverified violation is identified by rule and week alone (its message is exception
-  text), so a crash whose wording changed is not counted as introduced.
+  An unverified violation is identified by rule, week and its message with numbers removed
+  (the message is exception text), so the same crash at a new number is not counted as
+  introduced, and a crash with a new cause is.
 - **`actual` and `expected` are in the identity deliberately**, so a pre-existing breach whose
   number worsens still refuses. Gate violations carry the number in `message` instead (`actual`/`expected` are
   empty), and the split reads the gate alone (VERIFIER-DETAIL-CARRIES-VALUE-01, 2026-12-06).
