@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `VERIFIER-DETAIL-CARRIES-VALUE-01`: measuring the question, not the count
+
+**Dev.** The item said "105 fixed-string details". I counted 114, but the count was never the point. The question was whether the new checker sees a plan get WORSE wherever the old one does, so I measured that: golden plans and their deliberately broken versions, each pushed further four ways, both checkers split before and after. 274 blind cases became 0; a sample four times bigger found the last 3. Stripping the values back out brought 1,237 back.
+
+**Product.** A runner adjusting a plan that already had a problem could, in principle, make it worse and have it saved. That was held only by keeping the old checker around. Now the new checker holds it alone, which is what lets the old one be deleted.
+
+**The honest bit.** Six review rounds. Two were about my own register check, which read only one of four ways a phrase reaches a finding, so three magnitude findings had slipped past it. Two more were me swinging between "a changed crash is the same crash" and "it isn't". Every attempt to normalise the error text merged different crashes. I went back to the exact message: if it changes, refuse.
+
 ## 2026-12-06 — `B5-NOTE-TRUTH-REENTRY-WORDING-01`: the last false sentence, and checking the replacement before using it
 
 **Dev.** Before applying the founder's sentence I listed every session that sits beside the note on the 188 golden plans that carry it: cruise intervals, CV intervals, 5K-pace reps, mile repeats, race-pace reps, hill strides. All threshold or race-pace rows, none VO2max. So "No all-out intervals" is true where "No interval or hill sessions" was not. Then the predicate learned the new sentence, judged against the catalogue's VO2max rows rather than the engine's own classifier.
