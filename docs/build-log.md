@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-06 — `ADR027-B8-OLD-CHECKER-OFF-PATHS`: the old checker leaves production, and a crash stops reading as a verdict
+
+**Dev.** Every place that built a plan still asked the old checker in one spot or another: the final judgement in generation, foundation composition, the staged race block, maintenance blocks, and the nightly audit's comparison. All of them now ask the new verifier. The load note needed the ramp numbers, so the two ramp findings carry them. Parity stayed identical on 6,210 plans.
+
+**Product.** Nothing a runner sees changes. What changes is that a check which crashes can no longer pass quietly: construction refuses, the nightly audit counts it, and a soft rule that did not run is treated as an error, not a warning.
+
+**The honest bit.** Four review rounds, and most findings were the same shape: somewhere I had read "could not evaluate" as "no problem". The scorecard did it after I had fixed `enforceViolations` for exactly that reason. The push was also refused once, because two contracts and a backlog item still named the file I had just deleted.
+
 ## 2026-12-06 — `VERIFIER-DETAIL-CARRIES-VALUE-01`: measuring the question, not the count
 
 **Dev.** The item said "105 fixed-string details". I counted 114, but the count was never the point. The question was whether the new checker sees a plan get WORSE wherever the old one does, so I measured that: golden plans and their deliberately broken versions, each pushed further four ways, both checkers split before and after. 274 blind cases became 0; a sample four times bigger found the last 3. Stripping the values back out brought 1,237 back.
