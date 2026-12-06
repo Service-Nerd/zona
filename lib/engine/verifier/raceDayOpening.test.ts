@@ -1,6 +1,6 @@
 // VERIFIER-DETAIL-CARRIES-VALUE-01, review round 3: a race-day finding names EVERY cause with its measure, so a note
 // quoting goal pace cannot hide how far off the opening pace is, and the finding stays one per session.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
 import { runEngine } from '@/lib/plan/engine'
 import { slowGoalDates, slowGoalGrid } from '@/lib/plan/slowGoalGrid'
 import { verifyPlan } from './verifyPlan'
@@ -22,7 +22,8 @@ function withheldPlan(): { plan: Plan; input: GeneratorInput } | null {
 }
 
 describe('race-day opening: one finding, every cause', () => {
-  const found = withheldPlan()
+  let found: ReturnType<typeof withheldPlan> = null
+  beforeAll(() => { found = withheldPlan() }, 120_000)
   const raceOf = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions ?? {})).find((s): s is Session => !!s && s.type === 'race')!
   const findings = (p: Plan, input: GeneratorInput) => verifyPlan(p, { input, profile: buildRunnerProfile(factsFromInput(input), { asOf: today, timezone: null, planStart }) }, 'saved')
     .filter(f => f.rule_id === 'INV-PLAN-GOAL-PACE-REACHABLE' && f.detail.startsWith('race day opening'))
@@ -33,6 +34,7 @@ describe('race-day opening: one finding, every cause', () => {
   })
 
   it('🔴 a quoted goal pace AND an opening far off race pace both appear, in one finding with the measured opening', () => {
+    expect(found, 'no fixture').toBeTruthy()
     const p = structuredClone(found!.plan)
     const race = raceOf(p)
     race.coach_notes = [...(race.coach_notes ?? []), `Hold ${p.meta.goal_pace_per_km} from the gun.`] as typeof race.coach_notes
@@ -40,5 +42,19 @@ describe('race-day opening: one finding, every cause', () => {
     const f = findings(p, found!.input)
     expect(f).toHaveLength(1)
     expect(f[0].detail).toMatch(/^race day opening: note quotes goal pace; [\d.]+ vs [\d.]+$/)
+  })
+
+  it('no opening pace is its own cause', () => {
+    expect(found, 'no fixture').toBeTruthy()
+    const p = structuredClone(found!.plan)
+    delete raceOf(p).race_opening_pace
+    expect(findings(p, found!.input).map(f => f.detail)).toEqual(['race day opening: no opening pace'])
+  })
+
+  it('no race pace (no distance) is its own cause', () => {
+    expect(found, 'no fixture').toBeTruthy()
+    const p = structuredClone(found!.plan)
+    delete (raceOf(p) as { distance_km?: number }).distance_km
+    expect(findings(p, found!.input).map(f => f.detail)).toEqual(['race day opening: no race pace'])
   })
 })

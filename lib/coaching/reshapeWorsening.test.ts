@@ -104,10 +104,13 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
       /(?<![.\w])(?:f|push)\([^'\n]*\? '([^']*)' : '([^']*)'/g,
       /(?<![.\w])(?:f|push)\([^'\n]*\? vs\([^\n]*?\) : '([^']*)'/g,
       /(?<![.\w])(?:f|push)\([^'\n]*\? '([^']*)' : vs\(/g,
-      /\bcauses\.push\('([^']*)'/g,
+      /\bcauses\.push\('([^']*)'\)/g,
     ]
     const fixed = new Set(shapes.flatMap(re => Array.from(src.matchAll(re), m => m.slice(1).filter((x): x is string => x != null))).flat())
     expect(fixed.size, 'read no phrases: unverified is never a pass').toBeGreaterThan(80)
+    // Every causes.push call is a plain literal or a value-carrying template, so none escapes the shapes above.
+    const causeCalls = Array.from(src.matchAll(/\bcauses\.push\(([^\n]*)\)/g), m => m[1])
+    expect(causeCalls.filter(c => !/^'[^']*'$/.test(c) && !/^`[^`]*\$\{[^`]*`$/.test(c))).toEqual([])
     expect(Array.from(fixed).filter(d => !PRESENCE.has(d)).sort()).toEqual([])
     expect(Array.from(PRESENCE).filter(d => !fixed.has(d)).sort()).toEqual([])
   })
