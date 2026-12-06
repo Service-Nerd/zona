@@ -16,8 +16,8 @@ import type { Violation } from './invariants'
 export const RAMP_RESIDUAL_CODES: readonly string[] = ['INV-PLAN-DELIVERED-RAMP', 'INV-PLAN-INJURY-CAP-DELIVERED']
 
 export function loadResidualNoteFrom(violations: readonly Violation[], input: Pick<GeneratorInput, 'race_distance_km'>): { note: string; week: number } | null {
-  // ⚠️ A rise from a week that prices to 0 km is `Infinity`, and the note would say so: `LOAD-NOTE-INFINITY-01`
-  // (runner wording, the founder's). Skipping it instead would name a smaller rise in another week (code review, B8).
+  // A rise from a week that prices to 0 km is `Infinity`. It is still the biggest jump, so it is still the one named,
+  // in the founder's words rather than as a percentage (`LOAD-NOTE-INFINITY-01`, 2026-12-06).
   const ramp = violations.filter(v => RAMP_RESIDUAL_CODES.includes(v.code) && v.ramp && v.week > 0)
   if (!ramp.length) return null
   // The injury arm is the more specific statement for the runner it applies to; otherwise the largest rise.
@@ -26,7 +26,9 @@ export function loadResidualNoteFrom(violations: readonly Violation[], input: Pi
   const v = pool.reduce((a, b) => (b.ramp!.rise_pct > a.ramp!.rise_pct ? b : a))
   const { rise_pct, cap_pct, scope } = v.ramp!
   const rise = Math.round(rise_pct)
-  const head = scope === 'non_long'
+  const head = !Number.isFinite(rise_pct)
+    ? `Week ${v.week} is a big step up from last week. Ease into it.`
+    : scope === 'non_long'
     ? `In week ${v.week} your easy and quality running rises about ${rise}%, above the ${cap_pct}% weekly ceiling your injury history sets.`
     : `Week ${v.week} rises about ${rise}%, above the ${cap_pct}% weekly growth we normally allow.`
   // D6 — "your race sets the long run" is §24's floor, which exists only above 10K.

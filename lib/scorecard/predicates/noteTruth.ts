@@ -472,6 +472,19 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     test: (p, i) => {
       const n = metaNote(p, 'load_residual_note')
       if (!n) return null
+      type W = (typeof p.weeks)[number]
+      const sess = (w: W) => Object.values(w.sessions ?? {}).filter(Boolean) as NonNullable<W['sessions'][keyof W['sessions']]>[]
+      // LOAD-NOTE-INFINITY-01: the week before prices to 0 km, so there is no percentage to state.
+      const step = /^Week (\d+) is a big step up from last week\./.exec(n)
+      if (step) {
+        const at = p.weeks.findIndex(w => w.n === Number(step[1]))
+        if (at < 1) return `no week ${step[1]}`
+        // Only the whole-week check can reach this: the injury arm skips a week whose base is 0.
+        const prev = sess(p.weeks[at - 1]).reduce((a, x) => a + km(x), 0)
+        if (prev !== 0) return `"big step up" from a ${prev.toFixed(1)} km week`
+        if (/Your race sets the long run/.test(n) !== (i.race_distance_km > 10)) return `race-sets-the-long-run clause on a ${i.race_distance_km} km race`
+        return null
+      }
       const m = /[Ww]eek (\d+)[^%]* rises about (\d+)%, above the (\d+)%/.exec(n)
       if (!m) return 'unparsed'
       const [wn, rise, cap] = [Number(m[1]), Number(m[2]), Number(m[3])]
@@ -482,8 +495,6 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       // is the sum of the sessions placed, which is what §94 measures (the volume the runner received).
       const nonLong = /easy and quality running/.test(n)
       // Read as the checker reads it: the first long run in the sessions object, and every session's km.
-      type W = (typeof p.weeks)[number]
-      const sess = (w: W) => Object.values(w.sessions ?? {}).filter(Boolean) as NonNullable<W['sessions'][keyof W['sessions']]>[]
       const lrKm = (w: W) => km(sess(w).find(x => isLongRun(x)))
       const vol = (w: W) => nonLong ? (w.weekly_km ?? 0) - lrKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
       const prev = vol(p.weeks[at - 1])

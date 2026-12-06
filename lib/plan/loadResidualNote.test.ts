@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
 
 // INJURY-PEAK-JUMP-01 (Coaching Board 2026-10-28): a plan the ramp checks WARN must tell the runner,
 // and a plan they do not warn must not carry the warning. Before this, the note was suppressed by the
@@ -70,6 +71,26 @@ describe('INJURY-PEAK-JUMP-01 — the ramp warning reaches the runner', () => {
     reconcileLoadResidualNote(plan, [v], { race_distance_km: 42.2 })
     expect(plan.meta.load_residual_week).toBe(7)
     expect(plan.meta.load_residual_note).toMatch(/^Week 7 rises about 23%, above the 10% weekly growth/)
+  })
+
+  // LOAD-NOTE-INFINITY-01 (founder wording, 2026-12-06): a rise from a 0 km week is still the biggest jump and
+  // is still the one named, without a percentage. The predicate that judges the note agrees only when the week
+  // before really is empty.
+  it('a rise from a 0 km week says "big step up", never "Infinity%", and the note-truth check holds it to an empty week', () => {
+    const plan = { meta: {}, weeks: [] } as unknown as Plan
+    const inf = { code: 'INV-PLAN-DELIVERED-RAMP', week: 4, severity: 'warn', principle_ref: '', message: '', actual: '', expected: '',
+      ramp: { rise_pct: Infinity, cap_pct: 10, scope: 'week' } } as Violation
+    const small = { ...inf, week: 6, ramp: { rise_pct: 30, cap_pct: 10, scope: 'week' } } as Violation
+    reconcileLoadResidualNote(plan, [small, inf], { race_distance_km: 10 })
+    expect(plan.meta.load_residual_week).toBe(4)
+    expect(plan.meta.load_residual_note).toMatch(/^Week 4 is a big step up from last week\. Ease into it\./)
+    expect(plan.meta.load_residual_note).not.toMatch(/Infinity|NaN/)
+    const truth = NOTE_TRUTH.find(x => x.id === 'NT-LOAD-RESIDUAL-WRONG')!
+    const wk = (n: number, km: number) => ({ n, sessions: km ? { mon: { type: 'easy', distance_km: km } } : {} })
+    const judged = (prevKm: number) => truth.test({ ...plan, weeks: [wk(3, prevKm), wk(4, 12)] } as unknown as Plan,
+      { race_distance_km: 10 } as GeneratorInput)
+    expect(judged(0)).toBeNull()
+    expect(judged(5)).toMatch(/big step up/)
   })
 
   it('composePlanWithFoundation reconciles the note from its own validation of the assembled plan', () => {

@@ -141,11 +141,9 @@ the only plans with the note), replaced by `NT-LR-SHORTFALL-FIGURE-WRONG`, which
 were the check reading plan-level notes only, when the taper's own note is on a session) and `RETURNING-WRONG-CAUSE`
 2 → 0 (the longest recent run, not a break). **Left: the six unjudged notes** (`NOTE_TRUTH_UNJUDGED`), then B8.
 
-### 🔲 `REENTRY-LABEL-CAUSE-01`: the re-entry note's tile is always labelled "Coming back", including for runners who are not *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-REENTRY-WORDING-01`)* 👤 **FOUNDER** (label wording), then ⚙️ **NO BOARD**
+### 🔲 `REENTRY-CUT-NOTE-FOLLOWUPS-01`: what `REENTRY-LABEL-CAUSE-01` left open *(filed 2026-12-06, shipping `REENTRY-LABEL-CAUSE-01`)* 🧭 **DESIGN BOARD** (two tiles, one label), 👤 **FOUNDER** (copy)
 
-`planRationaleNotes` renders `intensity_reentry_omission_note` under `label: 'Coming back'` for all three causes. Two of them (`early_onset`, `user_raised`) are by definition not coming back, and `INV-PLAN-REENTRY-NOTE-MATCHES-CAUSE` already refuses "coming back" in the note's TEXT for them; the label says it anyway. Needs a label for those two causes (an existing one such as "Quality timing" is a candidate), then the label chosen from `meta.intensity_reentry_cause` and the invariant extended to the label.
-
-⚠️ **Sharper since `B5-NOTE-TRUTH-REENTRY-WORDING-01`:** where the rest of the note was false (no quality session, or the plan opens on race-pace reps), the note is cut to the opener, so for these two causes the label is the only reason shown. Two more decisions for the same sitting: a cut returning note reads *"No all-out intervals this block. You are coming back."* under the label "Coming back" (the clause repeats the label), and `planRationaleNotes` still hides `returning_runner_note` beside any re-entry note, so a cut returning plan loses that note's week-1 reason. Also open: the cut runs at generation only; an adjust that changes the first quality session is not re-checked.
+📐 **Two "Quality timing" tiles on one plan: 18 of 5,678 cohort plans** (`cohortGrid`, stride 7). The onset-yield note (*"Quality starts later here than your training history alone would allow…"*) and an early-start re-entry note (*"…quality starts earlier than standard…"*) now share the label, and read as contradicting each other. Both notes existed before; only the label moved. Needs a ruling on whether the two may show together. Also carried over from the closed item: a cut returning note reads *"No all-out intervals this block. You are coming back."* under "Coming back"; `returning_runner_note` is hidden beside any re-entry note; and the cut runs at generation only, so an adjust is not re-checked.
 
 ### 🔲 `MAINT-META-INHERITS-RACE-01`: the maintenance block inherits the race plan's whole meta, so its notes, stamps and goal ride along *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-JUDGED-01`, five rounds)* ⚙️ **NO BOARD** (defect fix: a post-race block has no race)
 
@@ -231,10 +229,6 @@ When `generateRulePlan` began judging through the gate, `inputEffect.test.ts` th
 ### 🔲 `B8-BASEBUILD-OLD-VALIDATORS-01`: the old base-build validators outlive the old checker *(filed 2026-12-06, ADR-027 B8 step 3)* ⚙️ **NO BOARD** (moves a check to its owner; no prescription changes)
 
 B8 step 3 deleted `validatePlan`, `validateReshapedPlan` and the old `validateMaintenanceBlock`. The §116 validators in `lib/plan/baseBuildValidate.ts` (`validateBaseBuildBlock`, `validateBaseBuildZoneLabels`, `validateStagedRace`) are still called: by the gate's one held check (`STAGED-DOOR-RATIO`), by `lib/plan/stagedScore.ts` when it scores a staged plan during generation, by `invariantLiveness.ts`, by `verifierBaseBuild.test.ts` and by `scripts/board-evidence-getrunning-four.ts`. The verifier already runs the base-build rules (8 of 9 ported), so `stagedScore` can ask the gate instead, leaving `validateStagedRace` as the held check's only caller. Re-count the callers before starting.
-
-### 🔲 `LOAD-NOTE-INFINITY-01`: the load note can tell a runner a week "rises about Infinity%" *(filed 2026-12-06, code review of ADR-027 B8)* 👤 **FOUNDER** (runner wording)
-
-`INV-PLAN-DELIVERED-RAMP` divides by the previous week's delivered km unguarded, deliberately (the old checker did too), so a week rising from one that prices to 0 km reads `Infinity`, and `loadResidualNoteFrom` writes it into the sentence. Pre-existing; not measured how often a real plan reaches it. Skipping the finding was tried and rejected: the note would then name a smaller rise in another week and leave the real jump unwarned. Needs a sentence for "this week starts from nothing", which is the founder's to word.
 
 ### 🔲 `ENGINE-GATE-CLIENT-BUNDLE-01`: the save path pulls the whole verifier into the dashboard bundle, and nothing measured it *(filed 2026-12-04, code review of `ADR027-B3-CUTOVER`)* ⚙️ **NO BOARD** (infrastructure)
 

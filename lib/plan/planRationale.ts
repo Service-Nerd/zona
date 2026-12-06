@@ -208,8 +208,11 @@ export function planRationaleNotes(
   // Ranked with the honest-constraint group, not the brag group: the runner is
   // being told what the plan does NOT contain and why (PLAN-NOTE-SURFACE-01 —
   // one renderer for the whole note family, never a second path).
+  // REENTRY-LABEL-CAUSE-01 (founder, 2026-12-06): only a returning runner is "coming back". An early start
+  // or a raised level is a decision about WHEN quality starts, so it takes the existing "Quality timing" label.
+  // A stored note with no cause gets the neutral label too: it is true whatever the cause was.
   if (meta.intensity_reentry_omission_note) {
-    notes.push({ label: 'Coming back', text: meta.intensity_reentry_omission_note })
+    notes.push({ label: reentryNoteLabel(meta.intensity_reentry_cause), text: meta.intensity_reentry_omission_note })
   }
 
   // The "shaped for you" line ranks LAST (Wood: never a brag; constraints matter more).
@@ -290,4 +293,9 @@ export function planRationaleNotes(
     const repaired = currentMetaNote(n.text)
     return { ...n, text: convertDistanceString(repaired, units) ?? repaired }
   })
+}
+
+/** The tile label for the re-entry note, chosen from its cause (REENTRY-LABEL-CAUSE-01). */
+export function reentryNoteLabel(cause: Plan['meta']['intensity_reentry_cause']): 'Coming back' | 'Quality timing' {
+  return cause === 'returning' ? 'Coming back' : 'Quality timing'
 }

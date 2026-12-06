@@ -476,6 +476,7 @@ describe('NOTE-SURFACE — every declared plan note has a reader', () => {
     const out = planRationaleNotes({
       returning_runner_note: 'Week 1 starts at 12 km rather than the 15 km you are running now.',
       intensity_reentry_omission_note: 'No hard sessions in the first three weeks.',
+      intensity_reentry_cause: 'returning',
     } as never, 'km')
     const comingBack = out.filter(n => n.label === 'Coming back')
     expect(comingBack.length, 'two "Coming back" tiles — one cause, one tile').toBe(1)
@@ -513,6 +514,19 @@ describe('NOTE-SURFACE — every declared plan note has a reader', () => {
   it('each named surface still reads its note, and debt that has been wired is removed from the register', () => {
     for (const [k, f] of Object.entries(OTHER_SURFACE)) expect(reads(code(f), k), `${k} in ${f}`).toBe(true)
     for (const k of Object.keys(DEBT)) expect(reads(RATIONALE, `meta\\.${k}`), `${k} is rendered now; remove it from DEBT`).toBe(false)
+  })
+})
+
+// REENTRY-LABEL-CAUSE-01 (founder, 2026-12-06): only a returning runner's re-entry note says "Coming back".
+describe('REENTRY-LABEL-CAUSE-01 — the re-entry tile is labelled by its cause', () => {
+  const label = (cause?: string) => planRationaleNotes({
+    intensity_reentry_omission_note: 'No all-out intervals this block.', intensity_reentry_cause: cause,
+  } as never, 'km').find(n => n.text.startsWith('No all-out'))!.label
+  it('returning → "Coming back"; early start, raised level or no cause → "Quality timing"', () => {
+    expect(label('returning')).toBe('Coming back')
+    expect(label('early_onset')).toBe('Quality timing')
+    expect(label('user_raised')).toBe('Quality timing')
+    expect(label(undefined)).toBe('Quality timing')
   })
 })
 
