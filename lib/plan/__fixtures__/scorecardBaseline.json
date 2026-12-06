@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-REENTRY-WORDING-01 (2026-12-06): founder wording 'No all-out intervals this block.' replaces 'No interval or hill sessions this block.' NT-REENTRY-OMISSION-WRONG 3,271 -> 0 on every corpus (golden 172 -> 0); the predicate now judges the new sentence against VO2max catalogue rows, and every session beside the note is a threshold or race-pace row. A wording change, so a definition move as well as a fix: the old sentence was false, the new one is measured true.",
- "written_at": "2026-12-06T08:49:23.527Z",
- "git_head": "c611a7a2",
+ "reason": "B5-NOTE-TRUTH-REENTRY-WORDING-01 code review (2026-12-06): NT-REENTRY-OMISSION-WRONG now judges what the runner reads (VO2max rows AND all-out session names) and how the quality opens (first quality session must exist and be threshold). It found 13 golden plans with no quality session and 34 cohort-grid plans opening on goal-pace reps; the note keeps only its opener there. 0 on every corpus.",
+ "written_at": "2026-12-06T09:06:23.160Z",
+ "git_head": "40630c4b",
  "modes": {
   "full": {
    "review.round.gate": {

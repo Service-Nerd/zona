@@ -3350,7 +3350,7 @@ export function buildPlan(
             // Saying "you are coming back" to a couch-to-10K first-timer is the
             // copy equivalent of a wrong prescription, and it was live for the
             // length of one measurement before this branch existed.
-            ? 'No all-out intervals this block. You told us you are further on than your recent running shows, so the plan takes you at your word on effort and starts with tempo and threshold. The sharp stuff earns its place once there is a base under it.'
+            ? 'No all-out intervals this block. You told us you are further on than your recent running shows, so the plan takes you at your word on effort and starts with tempo and threshold.'
             // §79 Amendment 5 — the runner qualified for EARLY quality onset
             // (ADR-021 §89), which requires they are NOT returning and NOT
             // fresh. Telling them they are coming back is false about the one

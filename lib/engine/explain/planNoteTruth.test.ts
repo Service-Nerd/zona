@@ -334,8 +334,29 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     // What the runner reads, stamped or not: a legacy session with no catalogue id, and a name with no VO2 word.
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Classic VO2max'), input)).toMatch(/1 all-out/)
     expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Hill reps'), input)).toMatch(/1 all-out/)
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', 'Submaximal effort reps'), input)).toBeNull()
+    // How the quality OPENS: a plan with none, and one opening on a race-pace row.
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE }), input)).toMatch(/no quality session/)
+    const rp = V1_SESSION_CATALOGUE.find(r => r.category === 'race_specific')!
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(at(rp.id, rp.name), input)).toMatch(/not threshold/)
     for (const label of ['5K-pace reps', 'CV intervals', 'Easy run + hill strides — Zone 2'])
       expect(pred('NT-REENTRY-OMISSION-WRONG').test(at('', label), input), label).toBeNull()
+  })
+
+  it('a re-entry note keeps only its opener where the quality does not open on threshold, or there is none', () => {
+    const NOTE = 'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
+    const none = plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE })
+    reconcilePlanNotes(none, input)
+    expect(none.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
+    expect(pred('NT-REENTRY-OMISSION-WRONG').test(none, input)).toBeNull()
+    const thr = V1_SESSION_CATALOGUE.find(r => r.id === 'tempo_cruise')!
+    const some = plan([week(1, { tue: run({ type: 'quality', label: thr.name, catalogue_id: thr.id }) })], { intensity_reentry_omission_note: NOTE })
+    reconcilePlanNotes(some, input)
+    expect(some.meta.intensity_reentry_omission_note).toBe(NOTE)
+    const rp = V1_SESSION_CATALOGUE.find(r => r.category === 'race_specific')!
+    const race = plan([week(1, { tue: run({ type: 'quality', label: rp.name, catalogue_id: rp.id }) })], { intensity_reentry_omission_note: NOTE })
+    reconcilePlanNotes(race, input)
+    expect(race.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

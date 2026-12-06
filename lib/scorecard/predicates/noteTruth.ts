@@ -26,9 +26,11 @@ import type { PlanPredicate } from '../types'
 
 const VO2MAX = V1_SESSION_CATALOGUE.filter(r => r.category === 'vo2max')
 const VO2MAX_ROWS = new Set(VO2MAX.map(r => r.id))
+const CATEGORY = new Map<string, string>(V1_SESSION_CATALOGUE.map(r => [r.id, r.category]))
+const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** A session NAME the runner reads as all-out: a VO2max row's own name, or the plain words. */
-const ALL_OUT_LABEL = new RegExp(`${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2|sprint|all[- ]out|max(imal)? effort`, 'i')
+const ALL_OUT_LABEL = new RegExp(`\\b(${VO2MAX.map(r => escapeRe(r.name)).join('|')}|VO2|sprints?|all[- ]out|max(imal)? effort)\\b`, 'i')
 
 /** Goal-pace work, judged from what the plan RECORDS: nothing on a plan with no recorded goal pace or whose goal pace
  *  was withheld (§120 Am. 2); otherwise a race-pace session, or, on a marathon or HM plan, a long-run segment run at
@@ -482,7 +484,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
   },
   {
     id: 'NT-REENTRY-OMISSION-WRONG', section: '§79', cls: 'NOTE-TRUTH', source: 'B5-NOTE-TRUTH-01',
-    description: 'The re-entry note on a plan that holds what it says is absent: VO2max work for "No all-out intervals" (founder wording, 2026-12-06), or a session NAMED intervals, reps, repeats or hills for the old "No interval or hill sessions" a stored plan may still carry',
+    description: 'The re-entry note on a plan that holds what it says is absent, or opens differently from how it says: for "No all-out intervals" (founder wording, 2026-12-06) a VO2max row or a session NAMED like all-out work, or a first quality session that is not threshold where the note says it opens with tempo and threshold; for the old "No interval or hill sessions" a stored plan may carry, a session NAMED intervals, reps, repeats or hills',
     test: p => {
       const n = metaNote(p, 'intensity_reentry_omission_note')
       const block = p.weeks.filter(w => w.n >= 1).flatMap(w => runsOf(w).map(r => ({ w: w.n, s: r.s })))
@@ -493,7 +495,16 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         // 📐 Decided, not missed: "5K-pace reps", "CV intervals", "Cruise intervals" and hill STRIDES are threshold
         // or race-pace rows and read as hard, not all-out (2026-12-06, every session beside the note on 188 plans).
         const vo2 = block.filter(({ s }) => VO2MAX_ROWS.has(s.catalogue_id ?? '') || ALL_OUT_LABEL.test(s.label ?? ''))
-        return vo2.length ? `${vo2.length} all-out: ${vo2.slice(0, 2).map(({ w, s }) => `W${w} ${s.label}`).join('; ')}` : null
+        if (vo2.length) return `${vo2.length} all-out: ${vo2.slice(0, 2).map(({ w, s }) => `W${w} ${s.label}`).join('; ')}`
+        // "starts / opens / leads with tempo and threshold": a claim about the FIRST quality session, so there must be
+        // one and it must be a threshold row. Unstamped sessions are not judged on this clause.
+        if (/(starts|opens|leads) with tempo and threshold/.test(n)) {
+          const first = p.weeks.filter(w => w.n >= 1).flatMap(w => DAY_ORDER.map(d => w.sessions[d]).filter(s => s?.type === 'quality'))[0]
+          if (!first) return 'says how quality opens; the plan has no quality session'
+          const c = CATEGORY.get(first.catalogue_id ?? '')
+          if (c && c !== 'threshold') return `opens with ${first.label} (${c}), not threshold`
+        }
+        return null
       }
       if (!/No interval or hill sessions this block/.test(n)) return null
       // The runner reads the session's NAME, not its catalogue category.
