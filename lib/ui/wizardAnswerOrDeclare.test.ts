@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { wizardShapeViolations } from '@/lib/plan/wizardShape'
-import { wizardBirthYearOrNull } from '@/lib/plan/wizardOptions'
 
 // BENCHMARK-DATE-REQUIRED-01 + PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): a question the
 // engine prices is answered or declared, and EVERY exit from the step takes the same gate. vitest runs in
@@ -33,7 +32,7 @@ describe('benchmark date: every exit takes the same gate', () => {
     expect(submit).toContain("if (!benchmarkSkipOk) { setAppStep('benchmark'); return }")
   })
   it('the estimate exit is stamped, never silently dateless, and "Let me adjust" asks again', () => {
-    const est = between('if (data.available) {', "setBenchMode('confirm')")
+    const est = between('if (data.available && benchmarkTypeRef.current === null) {', "setBenchMode('confirm')")
     expect(est).toContain('setBenchmarkDateUnknown(BENCHMARK_DATE_UNKNOWN.estimate)')
     const at = SRC.indexOf('Let me adjust →')
     const adjust = SRC.slice(SRC.lastIndexOf('<Button', at), at)
@@ -51,8 +50,12 @@ describe('benchmark date: every exit takes the same gate', () => {
     const change = between('const onBenchmarkChange = ', '/** BENCHMARK-DATE-REQUIRED-01')
     expect(change).toContain('else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate) setBenchmarkDateUnknown(null)')
     // Restored only with its confirm view; a late estimate after the cap is dropped.
-    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain("if (s.benchmarkDateUnknown === 'estimate' && s.benchEstimate?.available === true) {")
-    expect(SRC).toContain('if (cancelled || capFired) return')
+    const restore = between('if (s.benchmarkDate)', 'if (s.weekPlan')
+    expect(restore).toContain("if (s.benchmarkDateUnknown === 'estimate' && e?.available === true && typeof e.distanceKm === 'number'")
+    expect(restore).toContain("setBenchMode('confirm')")
+    expect(SRC).toContain('if (data.available && benchmarkTypeRef.current === null) {')
+    // and the cap never strands the skeleton: the late path still reaches the terminal 'done'
+    expect(SRC).not.toMatch(/capFired\) return/)
     const effect = between("if (appStep !== 'benchmark' || benchEstimateStatus !== 'idle'", 'let cancelled = false')
     expect(effect).toContain("if (benchmarkType !== null) { setBenchEstimateStatus('done'); return }")
   })
@@ -73,17 +76,9 @@ describe('birth year: answered or declined', () => {
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
   })
-  it('a stored year the wheel cannot show starts it empty, from the profile AND from a draft', () => {
-    const now = new Date('2026-06-01T12:00:00')
-    expect(wizardBirthYearOrNull(1986, now)).toBe(1986)
-    expect(wizardBirthYearOrNull(2026 - 14, now)).toBe(2012)
-    expect(wizardBirthYearOrNull(2026 - 90, now)).toBe(1936)
-    expect(wizardBirthYearOrNull(2026 - 95, now), 'guardable but not on the wheel').toBeNull()
-    expect(wizardBirthYearOrNull(2026 - 12, now)).toBeNull()
-    expect(wizardBirthYearOrNull(1900, now)).toBeNull()
-    expect(wizardBirthYearOrNull(null, now)).toBeNull()
-    expect(SRC).toContain('wizardBirthYearOrNull(initialBirthYear, new Date()))')
-    expect(SRC).toContain('if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) setBirthYear(s.birthYear)')
+  it('a stored year outside the guardable window starts the wheel empty, from the profile AND a draft', () => {
+    expect(SRC).toContain('hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)')
+    expect(SRC).toContain("if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) setBirthYear(s.birthYear)")
   })
   it('a restored decline beats the profile year the state starts from', () => {
     expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
