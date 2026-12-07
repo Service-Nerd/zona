@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  WORKOUT_POST_MEMORY_MS, workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory,
+  WORKOUT_POST_MEMORY_MS, workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, workoutPostedKey,
 } from './workoutPostMemory'
 
 const run = { uuid: 'A', totalDistanceMeters: 5012.4, durationSeconds: 1800, hrSamples: [1, 2, 3] }
@@ -51,6 +51,23 @@ describe('RUN-UNMATCHED-RESEND-STORM-01 — an unchanged run is not posted on ev
       expect(parseWorkoutPostMemory(raw)).toEqual({})
     }
     expect(parseWorkoutPostMemory(JSON.stringify({ A: { fp: 'f', at: 5 } }))).toEqual({ A: { fp: 'f', at: 5 } })
+  })
+
+  it('a late value in any field the ingest writes is a new fingerprint (review finding 8)', () => {
+    const base = { ...run, startDate: '2026-12-04T10:00:00Z', endDate: '2026-12-04T10:30:00Z', totalEnergyKcal: null, elevationGainMeters: null }
+    const fp = workoutFingerprint(base)
+    for (const late of [{ totalEnergyKcal: 412 }, { elevationGainMeters: 38 }, { endDate: '2026-12-04T10:31:00Z' }, { startDate: '2026-12-04T09:59:00Z' }]) {
+      expect(workoutFingerprint({ ...base, ...late })).not.toBe(fp)
+    }
+  })
+
+  it('the memory is per signed-in user, and absent without one (review finding 7)', () => {
+    expect(workoutPostedKey('u1')).not.toBe(workoutPostedKey('u2'))
+    expect(workoutPostedKey(null)).toBeNull()
+    expect(workoutPostedKey('')).toBeNull()
+    const src = readFileSync('lib/health/clientSync.ts', 'utf8')
+    expect(src).toContain('workoutPostedKey(')
+    expect(src).not.toMatch(/localStorage\.(get|set)Item\(['"]workout_posted/)
   })
 
   it('the sweep consults the memory before posting and remembers only a successful post', () => {

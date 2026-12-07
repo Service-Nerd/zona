@@ -70,6 +70,14 @@ logging prompt into a verdict on their run before they have said how it felt. Re
 3. Check — `lib/analysis/unmatchedPrompt.test.ts`, falsified before trusted.
 4. Register row — `design-rulings.md`, 2026-12-07.
 
+## Code review amendments (2026-12-07, same day, no new seat question)
+
+The review found the ruling's own words were not yet what the code did. Brought into line: the target reason
+excludes *effort match* (the ruling names day, distance, duration); the day is the runner's local day; a run older
+than `max_age_hours` (48) gets nothing; a run already logged gets nothing; a run that links after a prompt clears it
+and sends no link push, so "one push per run, ever" holds. A unique index makes "never twice for one run" a
+database guarantee rather than a read-then-write.
+
 ## Routing
 
 SLT: should a FREE runner get this prompt? Logging is free ("never gate access"), the match and read are paid.

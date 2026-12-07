@@ -25,7 +25,7 @@ import type { SyncTrigger } from '@/lib/health/syncTrigger'
 import { createClient } from '@/lib/supabase/client'
 import type { HealthKitWorkoutPayload } from './adapter'
 import { decideHrRetryReports, type HrRetryOutcome, type HrRetryReport } from './hrRetryReport'
-import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, type WorkoutPostMemory } from './workoutPostMemory'
+import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, workoutPostedKey, type WorkoutPostMemory } from './workoutPostMemory'
 
 const LAST_SYNC_KEY         = 'vetra_healthkit_last_sync_ts'
 const SAMPLES_LOOKBACK_DAYS = 14
@@ -152,17 +152,22 @@ export async function postSamples(samples: Array<{
   return postJson('/api/health/samples', { samples })
 }
 
-// RUN-UNMATCHED-RESEND-STORM-01 — see `workoutPostMemory.ts`. The in-memory copy holds when storage is unavailable.
-const WORKOUT_POSTED_KEY = 'workout_posted_v1'
-let workoutPostedInMemory: WorkoutPostMemory = {}
-function loadWorkoutPostMemory(): WorkoutPostMemory {
+// RUN-UNMATCHED-RESEND-STORM-01 — see `workoutPostMemory.ts`. Keyed per user, so a second account on
+// the same phone is never told a run was already posted. The in-memory copy holds when storage is
+// unavailable, and is per user for the same reason. No user known → nothing is remembered.
+const workoutPostedInMemory = new Map<string, WorkoutPostMemory>()
+function loadWorkoutPostMemory(userId: string | null): WorkoutPostMemory {
+  const key = workoutPostedKey(userId)
+  if (!key) return {}
   let stored: WorkoutPostMemory = {}
-  try { stored = parseWorkoutPostMemory(localStorage.getItem(WORKOUT_POSTED_KEY)) } catch { /* no storage */ }
-  return { ...stored, ...workoutPostedInMemory }
+  try { stored = parseWorkoutPostMemory(localStorage.getItem(key)) } catch { /* no storage */ }
+  return { ...stored, ...(workoutPostedInMemory.get(key) ?? {}) }
 }
-function saveWorkoutPostMemory(m: WorkoutPostMemory): void {
-  workoutPostedInMemory = m
-  try { localStorage.setItem(WORKOUT_POSTED_KEY, JSON.stringify(m)) } catch {}
+function saveWorkoutPostMemory(userId: string | null, m: WorkoutPostMemory): void {
+  const key = workoutPostedKey(userId)
+  if (!key) return
+  workoutPostedInMemory.set(key, m)
+  try { localStorage.setItem(key, JSON.stringify(m)) } catch {}
 }
 
 const HR_RETRY_REPORTED_KEY = 'hr_retry_reported_v1'
@@ -398,6 +403,9 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
   // Read at the START: by the time the sweep reports, a background wake may have been foregrounded.
   const appState = typeof document !== 'undefined' ? document.visibilityState : null
   const lastSyncIso = getLastSyncIso()
+  // RUN-UNMATCHED-RESEND-STORM-01 — whose memory of posted runs to read. Unknown → remember nothing.
+  let memoryUserId: string | null = null
+  try { memoryUserId = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* post everything */ }
   // Always look back at least 24 h even when a recent watermark exists.
   // The ingest dedup makes re-posting safe (existing rows are patched/skipped).
   // This ensures a run from earlier today is never stranded if the watermark
@@ -501,14 +509,14 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
             sourceName:          workout.sourceName,
           }
           const fp = workoutFingerprint(payload)
-          if (!shouldPostWorkout(payload.uuid, fp, loadWorkoutPostMemory(), Date.now())) {
+          if (!shouldPostWorkout(payload.uuid, fp, loadWorkoutPostMemory(memoryUserId), Date.now())) {
             totalUnchanged++
             continue
           }
           const outcome = await postWorkout(payload)
           if (outcome.ok) {
             totalSynced++
-            saveWorkoutPostMemory(rememberPosted(loadWorkoutPostMemory(), payload.uuid, fp, Date.now()))
+            saveWorkoutPostMemory(memoryUserId, rememberPosted(loadWorkoutPostMemory(memoryUserId), payload.uuid, fp, Date.now()))
           }
           else {
             totalFailed++

@@ -7001,6 +7001,7 @@ lock screen/inbox. Note: `docs/decisions/boards-2026-11-21-triggers-on-run-arriv
 | **One per runner per 24 h, never twice for one run** | 🟢 **SHIP** — honours *one push per run, ever* (2026-11-21) |
 | **Nothing for pre-plan, no-plan, tier-gated runs** | 🟢 **SHIP** — tier-gated routed to the 💼 SLT |
 | **Name what did not match (Collins)** | 🔴 **LOST** — a verdict before the runner says how it felt; reopens if the link rate does not move |
+| **Code review, same day: heart rate alone never qualifies a target; runner's local day; nothing for a run already logged or older than 48 h; a link after a prompt sends no second push** | 🟢 **SHIP** — brings the code in line with the rows above; no new seat question |
 
 Measured on production (read-only, 11-25 → 12-07): 37 runs, 8 runners, 5 linked, 9 real misses (5 off-day, all with a
 session the same day or within 2 days after; 4 same day, distance far off). Pattern `ui-patterns.md` § 28a; constant

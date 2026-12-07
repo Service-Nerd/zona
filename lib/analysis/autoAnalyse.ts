@@ -229,12 +229,18 @@ export async function autoMatchAndAnalyse(
     // Below-threshold only: a run outside the plan's weeks has nothing to be logged against.
     if (withinWeek) {
       const { pickPromptTarget, sendUnmatchedPrompt } = await import('@/lib/analysis/unmatchedPrompt')
-      const target = pickPromptTarget(plannedSessions as any, done, activity as any)
+      const { resolveAsOf, localDateOf } = await import('@/lib/engine/profile/asOf')
+      // The picker works in the runner's local days, so the target is chosen in them too.
+      const { data: tzRow } = await supabase.from('user_settings').select('timezone').eq('user_id', userId).maybeSingle()
+      const frame = resolveAsOf(new Date(), tzRow?.timezone ?? null)
+      const runLocalDate = frame.timezone_known ? localDateOf(activity.start_date, frame) : null
+      const target = pickPromptTarget(plannedSessions as any, done, activity as any, runLocalDate)
       if (target) {
         const startMs = new Date(activity.start_date).getTime()
         const runEndedAt = new Date(startMs + (activity.elapsed_time ?? activity.moving_time ?? 0) * 1000)
         await sendUnmatchedPrompt(supabase, userId, {
           runId: ref.source === 'strava' ? String(ref.stravaActivityId) : ref.appleHealthUuid,
+          source: ref.source === 'strava' ? 'strava' : 'apple_health',
           runEndedAt, weekN: week.n, day: target.day,
         })
       }
@@ -306,6 +312,18 @@ export async function autoMatchAndAnalyse(
   // the user is brought back BEFORE the LLM round-trip — the wait gets covered
   // by RPE entry inside the Post-Run screen instead of a silent 30s gap.
   // Replaces the older post-analysis push (now removed from /api/analyse-run).
+  // RUN-UNMATCHED-PROMPT-01 — one push per run, ever. A run prompted as unmatched that now links (heart
+  // rate arrived, a session moved) clears its stale "which session was it?" row, and if that prompt
+  // existed the link sends no second push; the inbox still gets the run_feedback row.
+  let promptedBefore = false
+  try {
+    const { runUrlPattern } = await import('@/lib/analysis/unmatchedPrompt')
+    const runId = ref.source === 'strava' ? String(ref.stravaActivityId) : ref.appleHealthUuid
+    const { data: cleared } = await supabase.from('notifications').delete()
+      .eq('user_id', userId).eq('type', 'run_unmatched').like('url', runUrlPattern(runId)).select('id')
+    promptedBefore = (cleared ?? []).length > 0
+  } catch { /* a stale prompt row is a smaller harm than a failed link */ }
+
   if (shouldPush) try {
     const { notifyUser }       = await import('@/lib/webpush')
     const { buildLinkPushCopy } = await import('@/lib/ui/voiceLines')
@@ -319,7 +337,7 @@ export async function autoMatchAndAnalyse(
     const matchedSession = week.sessions?.[bestDay as keyof NonNullable<typeof week.sessions>] ?? null
     const { title, body } = buildLinkPushCopy(matchedSession, activity.average_heartrate ?? null)
     const url = `/dashboard?screen=post-run&weekN=${week.n}&sessionDay=${bestDay}`
-    void notifyUser(userId, { title, body, tag: 'run-linked', data: { url } })
+    if (!promptedBefore) void notifyUser(userId, { title, body, tag: 'run-linked', data: { url } })
     // Inbox record (NOTIF-01) — mirrors the push so a missed lock-screen ping
     // is still recoverable from the bell.
     const { recordNotification } = await import('@/lib/notifications')

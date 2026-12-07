@@ -16,7 +16,16 @@ export const UNMATCHED_PROMPT = {
   /** A target session may sit on the run's day or this many days after it, never before: the picker's
    *  link pool holds runs from BEFORE a past session and none after it (`isInLinkPool`). */
   days_after: 2,
+  /** A run older than this gets nothing at all: a reinstall reposts 30 days of runs, and a prompt about a
+   *  session three weeks gone is noise (code review, 2026-12-07). */
+  max_age_hours: 48,
 } as const
+
+/** The reasons that can make a session the target. `effort match` is not one: any easy or long session
+ *  (a long run is typed `easy`) earns it whenever average HR is under 155, so it would make every extra
+ *  run with a watch "plausibly" a session (code review, 2026-12-07; the ruling names day, distance,
+ *  duration). */
+const TARGET_REASONS = new Set(['same day', 'distance match', 'duration match'])
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -38,8 +47,11 @@ export function pickPromptTarget(
   planned: readonly PromptCandidate[],
   done: ReadonlySet<string>,
   run: StravaActivity,
+  /** The run's calendar date in the RUNNER's timezone (`YYYY-MM-DD`), because the picker's link pool
+   *  works in local days. Omitted → the UTC date, which is right for a runner on UTC/GMT only. */
+  runLocalDate?: string | null,
 ): { day: string; sessionDate: Date } | null {
-  const runDay = utcDay(new Date(run.start_date))
+  const runDay = runLocalDate ? Date.parse(`${runLocalDate}T00:00:00Z`) : utcDay(new Date(run.start_date))
   if (!Number.isFinite(runDay)) return null
   const rank = { high: 2, medium: 1, low: 0 } as const
   let best: { day: string; sessionDate: Date; score: number } | null = null
@@ -48,9 +60,10 @@ export function pickPromptTarget(
     const offset = Math.round((utcDay(c.sessionDate) - runDay) / DAY_MS)
     if (offset < 0 || offset > UNMATCHED_PROMPT.days_after) continue
     const cand = findMatchCandidates(c.session, c.sessionDate, [run])[0]
-    if (!cand || cand.reasons.length === 0) continue
+    const agreed = (cand?.reasons ?? []).filter(r => TARGET_REASONS.has(r))
+    if (!cand || agreed.length === 0) continue
     // confidence first, then how many things agreed, then the nearest day
-    const score = rank[cand.confidence] * 100 + cand.reasons.length * 10 - offset
+    const score = rank[cand.confidence] * 100 + agreed.length * 10 - offset
     if (!best || score > best.score) best = { day: c.day, sessionDate: c.sessionDate, score }
   }
   return best && { day: best.day, sessionDate: best.sessionDate }
@@ -67,8 +80,14 @@ export function decidePromptDelivery(args: {
 }): PromptDelivery {
   if (args.priorPrompts > 0) return 'none'
   const ageMs = args.now.getTime() - args.runEndedAt.getTime()
-  if (!Number.isFinite(ageMs)) return 'inbox'
-  return ageMs <= UNMATCHED_PROMPT.fresh_hours * 60 * 60 * 1000 ? 'push' : 'inbox'
+  if (!Number.isFinite(ageMs) || ageMs > UNMATCHED_PROMPT.max_age_hours * 3_600_000) return 'none'
+  return ageMs <= UNMATCHED_PROMPT.fresh_hours * 3_600_000 ? 'push' : 'inbox'
+}
+
+/** A LIKE pattern matching any prompt row for this run. `%` and `_` in the id are escaped: an encoded
+ *  fallback uuid carries `%3A`, which would otherwise be a wildcard. */
+export function runUrlPattern(runId: string): string {
+  return `%&run=${encodeURIComponent(runId).replace(/[\\%_]/g, '\\$&')}`
 }
 
 /** The deep link. Carries the run id so a second ingest of the same run can see it was prompted. */
@@ -79,16 +98,18 @@ export function unmatchedPromptUrl(weekN: number, day: string, runId: string): s
 /**
  * Sends the prompt, at most once. Never throws: a failed prompt must not break the ingest.
  *
- * ⚠️ EXACTLY-ONCE WITHOUT A NEW COLUMN. The same run is ingested several times, sometimes
- * concurrently (`RUN-UNMATCHED-RESEND-STORM-01`), so read-then-write would race exactly as the
- * link push once did ("3× notification"). The inbox row IS the claim: insert it, then re-read this
- * runner's prompts in the window, and if ours is not the earliest, delete ours and stop. Only the
- * earliest row pushes.
+ * ⚠️ EXACTLY-ONCE. The same run is ingested several times, sometimes concurrently
+ * (`RUN-UNMATCHED-RESEND-STORM-01`), so read-then-write would race exactly as the link push once did
+ * ("3× notification"). The inbox row IS the claim, held by a unique index on (user_id, url) for this
+ * type (`20261207_notifications_run_unmatched_unique.sql`): a second insert for the same run fails
+ * with 23505 and sends nothing. The re-read below is the weaker second line, for two DIFFERENT runs
+ * racing inside one window: ordering by `created_at` (transaction start) can let both win, so it
+ * narrows the race and does not close it (code review, 2026-12-07).
  */
 export async function sendUnmatchedPrompt(
   supabase: any,
   userId: string,
-  args: { runId: string; runEndedAt: Date; weekN: number; day: string; now?: Date },
+  args: { runId: string; source: 'strava' | 'apple_health'; runEndedAt: Date; weekN: number; day: string; now?: Date },
 ): Promise<PromptDelivery> {
   try {
     const now = args.now ?? new Date()
@@ -101,8 +122,14 @@ export async function sendUnmatchedPrompt(
       .eq('user_id', userId).eq('type', 'run_unmatched').gte('created_at', since)
     const forRun = await supabase
       .from('notifications').select('id')
-      .eq('user_id', userId).eq('type', 'run_unmatched').like('url', `%&run=${encodeURIComponent(args.runId)}`)
-    if (inWindow.error || forRun.error) return 'none'   // cannot prove it was not sent: fail closed
+      .eq('user_id', userId).eq('type', 'run_unmatched').like('url', runUrlPattern(args.runId))
+    // Already logged by hand (or linked by a concurrent ingest): nothing to ask.
+    const runCol = args.source === 'strava' ? 'strava_activity_id' : 'apple_health_uuid'
+    const logged = await supabase
+      .from('session_completions').select('id')
+      .eq('user_id', userId).eq(runCol, args.runId).is('superseded_at', null)
+    if (inWindow.error || forRun.error || logged.error) return 'none'   // cannot prove it is needed: fail closed
+    if ((logged.data ?? []).length > 0) return 'none'
     const priorPrompts = (inWindow.data ?? []).length + (forRun.data ?? []).length
     const delivery = decidePromptDelivery({ runEndedAt: args.runEndedAt, now, priorPrompts })
     if (delivery === 'none') return 'none'

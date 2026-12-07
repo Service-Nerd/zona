@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  UNMATCHED_PROMPT, pickPromptTarget, decidePromptDelivery, sendUnmatchedPrompt, unmatchedPromptUrl,
+  UNMATCHED_PROMPT, pickPromptTarget, decidePromptDelivery, sendUnmatchedPrompt, unmatchedPromptUrl, runUrlPattern,
 } from './unmatchedPrompt'
 
 vi.mock('@/lib/webpush', () => ({ notifyUser: vi.fn(async () => {}) }))
@@ -10,8 +10,9 @@ vi.mock('@/lib/ops/recordOpsEvent', () => ({ recordOpsEvent: vi.fn(async () => {
 // Week starting Monday 2026-11-30 (UTC). The runner ran Friday 2026-12-04.
 const day = (n: number) => new Date(Date.UTC(2026, 10, 30 + n))
 const easy = (km: number) => ({ type: 'easy', distance_km: km, primary_metric: 'distance' }) as any
-const run = (iso: string, km: number) => ({
+const run = (iso: string, km: number, hr?: number) => ({
   id: 'R1', type: 'Run', sport_type: 'Run', start_date: iso, distance: km * 1000, moving_time: 1800, elapsed_time: 1800,
+  ...(hr ? { average_heartrate: hr } : {}),
 }) as any
 
 describe('RUN-UNMATCHED-PROMPT-01 — which session a prompt opens', () => {
@@ -41,6 +42,19 @@ describe('RUN-UNMATCHED-PROMPT-01 — which session a prompt opens', () => {
     expect(pickPromptTarget(planned, new Set(), run('2026-12-05T08:00:00Z', 3))).toBeNull()
   })
 
+  it('a watch-wearer\'s extra run is not made plausible by heart rate alone (review finding 1)', () => {
+    // 3 km at 135 bpm on Saturday; Sunday's 18.5 km long run is typed easy, so the matcher adds "effort match"
+    const planned = [{ session: easy(18.5), day: 'sun', sessionDate: day(6) }]
+    expect(pickPromptTarget(planned, new Set(), run('2026-12-05T08:00:00Z', 3, 135))).toBeNull()
+  })
+
+  it('chooses in the runner\'s local day (review finding 2): UTC+10 Saturday 07:00 is Friday 21:00 UTC', () => {
+    const planned = [{ session: easy(6), day: 'fri', sessionDate: day(4) }, { session: easy(6), day: 'sat', sessionDate: day(5) }]
+    const r = run('2026-12-04T21:00:00Z', 6)
+    expect(pickPromptTarget(planned, new Set(), r)?.day).toBe('fri')            // UTC frame
+    expect(pickPromptTarget(planned, new Set(), r, '2026-12-05')?.day).toBe('sat') // runner's frame
+  })
+
   it('skips a session already logged, and a non-running session', () => {
     const planned = [
       { session: easy(6), day: 'fri', sessionDate: day(4) },
@@ -58,36 +72,40 @@ describe('RUN-UNMATCHED-PROMPT-01 — how loud', () => {
   it('inbox only once stale', () => {
     expect(decidePromptDelivery({ runEndedAt: ended, now: new Date('2026-12-04T13:01:00Z'), priorPrompts: 0 })).toBe('inbox')
   })
+  it('nothing at all for a run older than max_age_hours (review finding 6: a reinstall reposts 30 days)', () => {
+    expect(decidePromptDelivery({ runEndedAt: ended, now: new Date(ended.getTime() + (UNMATCHED_PROMPT.max_age_hours * 3600 + 60) * 1000), priorPrompts: 0 })).toBe('none')
+  })
   it('nothing when the runner was already prompted', () => {
     expect(decidePromptDelivery({ runEndedAt: ended, now: ended, priorPrompts: 1 })).toBe('none')
   })
 })
 
-/** A fake of the four notifications calls the sender makes. */
-function fakeDb(opts: { prior?: number; earlierRow?: boolean; readError?: boolean }) {
+/** A fake of the reads and writes the sender makes, keyed by table. */
+function fakeDb(opts: { prior?: number; earlierRow?: boolean; readError?: boolean; logged?: boolean; insertError?: boolean }) {
   const inserted: any[] = []; const deleted: string[] = []
   const chain = (result: any) => {
-    const q: any = { eq: () => q, gte: () => q, like: () => q, order: () => q, select: () => q, single: () => q,
+    const q: any = { eq: () => q, gte: () => q, like: () => q, is: () => q, order: () => q, select: () => q, single: () => q,
       then: (r: any) => Promise.resolve(result).then(r) }
     return q
   }
-  let reads = 0
+  let notifReads = 0
   return {
     inserted, deleted,
-    from: () => ({
+    from: (table: string) => ({
       select: () => {
-        reads++
-        if (reads <= 2) return chain(opts.readError ? { data: null, error: { message: 'x' } } : { data: reads === 1 ? Array(opts.prior ?? 0).fill({ id: 'p' }) : [], error: null })
+        if (table === 'session_completions') return chain({ data: opts.logged ? [{ id: 'c' }] : [], error: null })
+        notifReads++
+        if (notifReads <= 2) return chain(opts.readError ? { data: null, error: { message: 'x' } } : { data: notifReads === 1 ? Array(opts.prior ?? 0).fill({ id: 'p' }) : [], error: null })
         return chain({ data: [...(opts.earlierRow ? [{ id: 'other' }] : []), { id: 'mine' }], error: null })
       },
-      insert: (row: any) => { inserted.push(row); return chain({ data: { id: 'mine' }, error: null }) },
+      insert: (row: any) => { inserted.push(row); return chain(opts.insertError ? { data: null, error: { code: '23505' } } : { data: { id: 'mine' }, error: null }) },
       delete: () => ({ eq: (_: string, id: string) => { deleted.push(id); return Promise.resolve({}) } }),
     }),
   }
 }
 
 describe('RUN-UNMATCHED-PROMPT-01 — at most once', () => {
-  const args = { runId: 'R1', runEndedAt: new Date('2026-12-04T10:00:00Z'), weekN: 7, day: 'fri', now: new Date('2026-12-04T10:30:00Z') }
+  const args = { runId: 'R1', source: 'apple_health' as const, runEndedAt: new Date('2026-12-04T10:00:00Z'), weekN: 7, day: 'fri', now: new Date('2026-12-04T10:30:00Z') }
 
   it('pushes and records the inbox row with the deep link', async () => {
     const db = fakeDb({})
@@ -112,6 +130,32 @@ describe('RUN-UNMATCHED-PROMPT-01 — at most once', () => {
     const db = fakeDb({ readError: true })
     expect(await sendUnmatchedPrompt(db, 'u', args)).toBe('none')
     expect(db.inserted).toHaveLength(0)
+  })
+
+  it('sends nothing for a run already logged (review finding 4)', async () => {
+    const db = fakeDb({ logged: true })
+    expect(await sendUnmatchedPrompt(db, 'u', args)).toBe('none')
+    expect(db.inserted).toHaveLength(0)
+  })
+
+  it('sends nothing when the unique index refuses a second row for the run (review finding 5)', async () => {
+    const db = fakeDb({ insertError: true })
+    expect(await sendUnmatchedPrompt(db, 'u', args)).toBe('none')
+    const sql = readFileSync('supabase/migrations/20261207_notifications_run_unmatched_unique.sql', 'utf8')
+    expect(sql).toMatch(/create unique index[\s\S]*\(user_id, url\)[\s\S]*where type = 'run_unmatched'/)
+  })
+
+  it('the per-run pattern escapes LIKE wildcards in the id (review finding 10)', () => {
+    expect(runUrlPattern('2026-12-04T10:00:00.000Z-1800')).toBe('%&run=2026-12-04T10\\%3A00\\%3A00.000Z-1800')
+    expect(runUrlPattern('a_b')).toBe('%&run=a\\_b')
+  })
+
+  it('a run that links after being prompted clears the prompt and sends no second push (review finding 3)', () => {
+    const src = readFileSync('lib/analysis/autoAnalyse.ts', 'utf8')
+    const clear = src.indexOf("eq('type', 'run_unmatched').like('url', runUrlPattern(runId))")
+    const push = src.indexOf("if (!promptedBefore) void notifyUser(userId, { title, body, tag: 'run-linked'")
+    expect(clear).toBeGreaterThan(-1)
+    expect(push).toBeGreaterThan(clear)
   })
 
   it('the matcher calls it on below-threshold only, after recording the reason', () => {

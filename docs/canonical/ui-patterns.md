@@ -4019,8 +4019,12 @@ runner gets **one** prompt that opens that session. The session screen's existin
 No new screen, no new control.
 
 **When:** reason `below_threshold` only, and only when a planned, not-yet-completed session sits on the run's day
-or up to `UNMATCHED_PROMPT.days_after` days after it with any match reason (day, distance or duration). **Not**
-for runs before the plan, without a plan, or for free runners (their runs never reach the matcher).
+or up to `UNMATCHED_PROMPT.days_after` days after it with a match reason of day, distance or duration. Heart rate
+alone (*effort match*) never qualifies: every easy or long session earns it under 155 bpm, so it would make every
+extra run with a watch plausible. The day is the runner's local day. **Not** for runs before the plan, without a
+plan, for a run already logged, for a run older than `UNMATCHED_PROMPT.max_age_hours` (a reinstall reposts 30
+days), or for free runners (their runs never reach the matcher). A run that links after it was prompted clears
+the prompt and gets no second push.
 
 **Why "same day or after", never before:** the picker's link pool holds runs from up to five days before a past
 session and none after it (`isInLinkPool`), so a session earlier than the run could not show it. The prompt opens

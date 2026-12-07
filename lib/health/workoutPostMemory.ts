@@ -12,8 +12,8 @@
 // `WORKOUT_POST_MEMORY_MS` and the run is posted again. That caps a run at about six posts in the
 // 24-hour window instead of one per wake, and keeps the late-link path.
 //
-// ⚠️ A CHANGED workout always posts: the fingerprint carries the distance, the duration and the
-// heart-rate sample count, so heart rate arriving late is a new fingerprint. Only a SUCCESSFUL
+// ⚠️ A CHANGED workout always posts: the fingerprint carries the start and end, distance, duration,
+// heart-rate sample count, energy and elevation, so any of them arriving late is a new fingerprint. Only a SUCCESSFUL
 // post is remembered, so a rejected run is retried on the next wake exactly as before.
 
 export const WORKOUT_POST_MEMORY_MS = 4 * 60 * 60 * 1000
@@ -24,12 +24,20 @@ export interface WorkoutFingerprintInput {
   totalDistanceMeters: number
   durationSeconds: number
   hrSamples?: readonly unknown[]
+  startDate?: string
+  endDate?: string
+  totalEnergyKcal?: number | null
+  elevationGainMeters?: number | null
 }
 
 export type WorkoutPostMemory = Record<string, { fp: string; at: number }>
 
 export function workoutFingerprint(p: WorkoutFingerprintInput): string {
-  return `${Math.round(p.totalDistanceMeters)}|${Math.round(p.durationSeconds)}|${p.hrSamples?.length ?? 0}`
+  // Every field the ingest writes that HealthKit can fill in late, so a late value is a new fingerprint.
+  return [
+    p.startDate ?? '', p.endDate ?? '', Math.round(p.totalDistanceMeters), Math.round(p.durationSeconds),
+    p.hrSamples?.length ?? 0, p.totalEnergyKcal ?? '', p.elevationGainMeters ?? '',
+  ].join('|')
 }
 
 /** True when this workout must be posted: never posted, changed since, or the memory has expired. */
@@ -43,6 +51,11 @@ export function shouldPostWorkout(
   if (!seen) return true
   if (seen.fp !== fp) return true
   return now - seen.at >= WORKOUT_POST_MEMORY_MS
+}
+
+/** The storage key, per signed-in user: a memory keyed by device would skip runs for the next account. */
+export function workoutPostedKey(userId: string | null | undefined): string | null {
+  return userId ? `workout_posted_v1:${userId}` : null
 }
 
 /** The memory after a successful post, with expired entries dropped and the size capped. */
