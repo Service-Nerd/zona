@@ -159,6 +159,7 @@ const workoutPostedInMemory = new Map<string, WorkoutPostMemory>()
 function loadWorkoutPostMemory(userId: string | null): WorkoutPostMemory {
   const key = workoutPostedKey(userId)
   if (!key) return {}
+  try { localStorage.removeItem('workout_posted_v1') } catch { /* the pre-2026-12-07 device-wide key */ }
   let stored: WorkoutPostMemory = {}
   try { stored = parseWorkoutPostMemory(localStorage.getItem(key)) } catch { /* no storage */ }
   return { ...stored, ...(workoutPostedInMemory.get(key) ?? {}) }
@@ -405,7 +406,9 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
   const lastSyncIso = getLastSyncIso()
   // RUN-UNMATCHED-RESEND-STORM-01 — whose memory of posted runs to read. Unknown → remember nothing.
   let memoryUserId: string | null = null
-  try { memoryUserId = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* post everything */ }
+  // getSession reads the stored session locally; getUser asks the auth server, and a failed call on a
+  // weak background wake would switch the memory off and bring the storm back (code review, 2026-12-07).
+  try { memoryUserId = (await createClient().auth.getSession()).data.session?.user?.id ?? null } catch { /* post everything */ }
   // Always look back at least 24 h even when a recent watermark exists.
   // The ingest dedup makes re-posting safe (existing rows are patched/skipped).
   // This ensures a run from earlier today is never stranded if the watermark

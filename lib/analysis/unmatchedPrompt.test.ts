@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  UNMATCHED_PROMPT, pickPromptTarget, decidePromptDelivery, sendUnmatchedPrompt, unmatchedPromptUrl, runUrlPattern,
+  UNMATCHED_PROMPT, pickPromptTarget, decidePromptDelivery, sendUnmatchedPrompt, unmatchedPromptUrl, runUrlPattern, promptWasPushed, tooOldToPrompt,
 } from './unmatchedPrompt'
 
 vi.mock('@/lib/webpush', () => ({ notifyUser: vi.fn(async () => {}) }))
@@ -55,6 +55,20 @@ describe('RUN-UNMATCHED-PROMPT-01 — which session a prompt opens', () => {
     expect(pickPromptTarget(planned, new Set(), r, '2026-12-05')?.day).toBe('sat') // runner's frame
   })
 
+  it('the day is judged only in the local frame (fix round): UTC-8 Friday 18:00 is Saturday 02:00 UTC', () => {
+    // 3 km matches neither 6 km session on distance, so only the day can decide
+    const planned = [{ session: easy(6), day: 'fri', sessionDate: day(4) }, { session: easy(6), day: 'sat', sessionDate: day(5) }]
+    expect(pickPromptTarget(planned, new Set(), run('2026-12-05T02:00:00Z', 3), '2026-12-04')?.day).toBe('fri')
+  })
+
+  it('heart rate does not break a tie either (fix round)', () => {
+    // 3 km at 135 bpm on Saturday: Sat 6 km is the same day, Sun 3 km matches the distance
+    const planned = [{ session: easy(6), day: 'sat', sessionDate: day(5) }, { session: easy(3), day: 'sun', sessionDate: day(6) }]
+    const withHr = pickPromptTarget(planned, new Set(), run('2026-12-05T08:00:00Z', 3, 135))
+    const without = pickPromptTarget(planned, new Set(), run('2026-12-05T08:00:00Z', 3))
+    expect(withHr).toEqual(without)
+  })
+
   it('skips a session already logged, and a non-running session', () => {
     const planned = [
       { session: easy(6), day: 'fri', sessionDate: day(4) },
@@ -75,25 +89,36 @@ describe('RUN-UNMATCHED-PROMPT-01 — how loud', () => {
   it('nothing at all for a run older than max_age_hours (review finding 6: a reinstall reposts 30 days)', () => {
     expect(decidePromptDelivery({ runEndedAt: ended, now: new Date(ended.getTime() + (UNMATCHED_PROMPT.max_age_hours * 3600 + 60) * 1000), priorPrompts: 0 })).toBe('none')
   })
+  it('the early age cut and the pushed-or-inbox test use the same thresholds', () => {
+    const h = 3_600_000
+    expect(tooOldToPrompt(ended, new Date(ended.getTime() + UNMATCHED_PROMPT.max_age_hours * h + 1))).toBe(true)
+    expect(tooOldToPrompt(ended, new Date(ended.getTime() + UNMATCHED_PROMPT.max_age_hours * h))).toBe(false)
+    expect(promptWasPushed(new Date(ended.getTime() + UNMATCHED_PROMPT.fresh_hours * h), ended)).toBe(true)
+    expect(promptWasPushed(new Date(ended.getTime() + UNMATCHED_PROMPT.fresh_hours * h + 1), ended)).toBe(false)
+  })
   it('nothing when the runner was already prompted', () => {
     expect(decidePromptDelivery({ runEndedAt: ended, now: ended, priorPrompts: 1 })).toBe('none')
   })
 })
 
 /** A fake of the reads and writes the sender makes, keyed by table. */
-function fakeDb(opts: { prior?: number; earlierRow?: boolean; readError?: boolean; logged?: boolean; insertError?: boolean }) {
+function fakeDb(opts: { prior?: number; earlierRow?: boolean; readError?: boolean; logged?: boolean; loggedAfterClaim?: boolean; insertError?: boolean }) {
   const inserted: any[] = []; const deleted: string[] = []
   const chain = (result: any) => {
     const q: any = { eq: () => q, gte: () => q, like: () => q, is: () => q, order: () => q, select: () => q, single: () => q,
       then: (r: any) => Promise.resolve(result).then(r) }
     return q
   }
-  let notifReads = 0
+  let notifReads = 0; let completionReads = 0
   return {
     inserted, deleted,
     from: (table: string) => ({
       select: () => {
-        if (table === 'session_completions') return chain({ data: opts.logged ? [{ id: 'c' }] : [], error: null })
+        if (table === 'session_completions') {
+          completionReads++
+          const logged = completionReads === 1 ? opts.logged : (opts.logged || opts.loggedAfterClaim)
+          return chain({ data: logged ? [{ id: 'c' }] : [], error: null })
+        }
         notifReads++
         if (notifReads <= 2) return chain(opts.readError ? { data: null, error: { message: 'x' } } : { data: notifReads === 1 ? Array(opts.prior ?? 0).fill({ id: 'p' }) : [], error: null })
         return chain({ data: [...(opts.earlierRow ? [{ id: 'other' }] : []), { id: 'mine' }], error: null })
@@ -138,6 +163,12 @@ describe('RUN-UNMATCHED-PROMPT-01 — at most once', () => {
     expect(db.inserted).toHaveLength(0)
   })
 
+  it('a run linked by a concurrent ingest after the first check: the claim row is removed, no push (fix round)', async () => {
+    const db = fakeDb({ loggedAfterClaim: true })
+    expect(await sendUnmatchedPrompt(db, 'u', args)).toBe('none')
+    expect(db.deleted).toEqual(['mine'])
+  })
+
   it('sends nothing when the unique index refuses a second row for the run (review finding 5)', async () => {
     const db = fakeDb({ insertError: true })
     expect(await sendUnmatchedPrompt(db, 'u', args)).toBe('none')
@@ -155,6 +186,8 @@ describe('RUN-UNMATCHED-PROMPT-01 — at most once', () => {
     const clear = src.indexOf("eq('type', 'run_unmatched').like('url', runUrlPattern(runId))")
     const push = src.indexOf("if (!promptedBefore) void notifyUser(userId, { title, body, tag: 'run-linked'")
     expect(clear).toBeGreaterThan(-1)
+    // suppressed only when the earlier prompt was actually PUSHED (fix round)
+    expect(src.slice(clear, push)).toContain('promptWasPushed(r.created_at, endedAt)')
     expect(push).toBeGreaterThan(clear)
   })
 
@@ -164,7 +197,7 @@ describe('RUN-UNMATCHED-PROMPT-01 — at most once', () => {
     const reason = src.lastIndexOf("'below_threshold'", at)
     expect(at).toBeGreaterThan(-1)
     expect(reason).toBeGreaterThan(-1)
-    expect(src.slice(reason, at)).toContain('if (withinWeek)')
+    expect(src.slice(reason, at)).toContain('if (withinWeek && !tooOldToPrompt(runEndedAt))')
   })
 
   it('the copy never names a number (Collins LOST)', async () => {

@@ -21,11 +21,14 @@ export const UNMATCHED_PROMPT = {
   max_age_hours: 48,
 } as const
 
-/** The reasons that can make a session the target. `effort match` is not one: any easy or long session
- *  (a long run is typed `easy`) earns it whenever average HR is under 155, so it would make every extra
- *  run with a watch "plausibly" a session (code review, 2026-12-07; the ruling names day, distance,
- *  duration). */
-const TARGET_REASONS = new Set(['same day', 'distance match', 'duration match'])
+/** The matcher reasons that can make a session the target, and their weight. Only distance and duration
+ *  are taken from the matcher. `effort match` is not one: any easy or long session (a long run is typed
+ *  `easy`) earns it under 155 bpm, so it would make every extra run with a watch "plausibly" a session,
+ *  and it must not break ties either. The matcher's `same day` is not used: it compares weekdays in the
+ *  server's clock, so the day is judged here, in the runner's (code review, 2026-12-07). */
+const SHAPE_REASONS = new Set(['distance match', 'duration match'])
+const SAME_DAY_WEIGHT = 40
+const SHAPE_WEIGHT = 30
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -53,17 +56,19 @@ export function pickPromptTarget(
 ): { day: string; sessionDate: Date } | null {
   const runDay = runLocalDate ? Date.parse(`${runLocalDate}T00:00:00Z`) : utcDay(new Date(run.start_date))
   if (!Number.isFinite(runDay)) return null
-  const rank = { high: 2, medium: 1, low: 0 } as const
   let best: { day: string; sessionDate: Date; score: number } | null = null
   for (const c of planned) {
     if (!isRunningSession(c.session) || done.has(c.day)) continue
     const offset = Math.round((utcDay(c.sessionDate) - runDay) / DAY_MS)
     if (offset < 0 || offset > UNMATCHED_PROMPT.days_after) continue
-    const cand = findMatchCandidates(c.session, c.sessionDate, [run])[0]
-    const agreed = (cand?.reasons ?? []).filter(r => TARGET_REASONS.has(r))
-    if (!cand || agreed.length === 0) continue
-    // confidence first, then how many things agreed, then the nearest day
-    const score = rank[cand.confidence] * 100 + agreed.length * 10 - offset
+    // Dated at the run itself so the matcher's own ±2-day window can never drop it; only its shape
+    // reasons are read.
+    const cand = findMatchCandidates(c.session, new Date(run.start_date), [run])[0]
+    const shape = (cand?.reasons ?? []).filter(r => SHAPE_REASONS.has(r)).length
+    const sameDay = offset === 0
+    if (!sameDay && shape === 0) continue
+    // what agreed first, then the nearest day
+    const score = (sameDay ? SAME_DAY_WEIGHT : 0) + shape * SHAPE_WEIGHT - offset
     if (!best || score > best.score) best = { day: c.day, sessionDate: c.sessionDate, score }
   }
   return best && { day: best.day, sessionDate: best.sessionDate }
@@ -82,6 +87,18 @@ export function decidePromptDelivery(args: {
   const ageMs = args.now.getTime() - args.runEndedAt.getTime()
   if (!Number.isFinite(ageMs) || ageMs > UNMATCHED_PROMPT.max_age_hours * 3_600_000) return 'none'
   return ageMs <= UNMATCHED_PROMPT.fresh_hours * 3_600_000 ? 'push' : 'inbox'
+}
+
+/** True when a prompt row created at `createdAt` was pushed, not only put in the inbox: the same rule
+ *  `decidePromptDelivery` used, so the link path can tell without a second record. */
+export function promptWasPushed(createdAt: string | Date, runEndedAt: Date): boolean {
+  const ageMs = new Date(createdAt).getTime() - runEndedAt.getTime()
+  return Number.isFinite(ageMs) && ageMs <= UNMATCHED_PROMPT.fresh_hours * 3_600_000
+}
+
+/** True when a run is too old to prompt at all. Checked before any read. */
+export function tooOldToPrompt(runEndedAt: Date, now: Date = new Date()): boolean {
+  return now.getTime() - runEndedAt.getTime() > UNMATCHED_PROMPT.max_age_hours * 3_600_000
 }
 
 /** A LIKE pattern matching any prompt row for this run. `%` and `_` in the id are escaped: an encoded
@@ -146,6 +163,16 @@ export async function sendUnmatchedPrompt(
       .eq('user_id', userId).eq('type', 'run_unmatched').gte('created_at', since)
       .order('created_at', { ascending: true }).order('id', { ascending: true })
     if (!rows?.length || rows[0].id !== mine.id) {
+      await supabase.from('notifications').delete().eq('id', mine.id)
+      return 'none'
+    }
+    // A concurrent ingest may have linked the run after the first check. The link path clears prompt
+    // rows only after its claim, so checking again AFTER this row exists closes the gap from both sides:
+    // either the link sees this row and removes it, or this sees the link (code review, 2026-12-07).
+    const relogged = await supabase
+      .from('session_completions').select('id')
+      .eq('user_id', userId).eq(runCol, args.runId).is('superseded_at', null)
+    if (relogged.error || (relogged.data ?? []).length > 0) {
       await supabase.from('notifications').delete().eq('id', mine.id)
       return 'none'
     }

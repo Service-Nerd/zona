@@ -227,7 +227,10 @@ export async function autoMatchAndAnalyse(
       ref, activity.start_date, { week_n: week.n, candidates: plannedSessions.length })
     // RUN-UNMATCHED-PROMPT-01 — the runner is told, once, when a session plausibly was this run.
     // Below-threshold only: a run outside the plan's weeks has nothing to be logged against.
-    if (withinWeek) {
+    const startMs = new Date(activity.start_date).getTime()
+    const runEndedAt = new Date(startMs + (activity.elapsed_time ?? activity.moving_time ?? 0) * 1000)
+    const { tooOldToPrompt } = await import('@/lib/analysis/unmatchedPrompt')
+    if (withinWeek && !tooOldToPrompt(runEndedAt)) {
       const { pickPromptTarget, sendUnmatchedPrompt } = await import('@/lib/analysis/unmatchedPrompt')
       const { resolveAsOf, localDateOf } = await import('@/lib/engine/profile/asOf')
       // The picker works in the runner's local days, so the target is chosen in them too.
@@ -236,8 +239,6 @@ export async function autoMatchAndAnalyse(
       const runLocalDate = frame.timezone_known ? localDateOf(activity.start_date, frame) : null
       const target = pickPromptTarget(plannedSessions as any, done, activity as any, runLocalDate)
       if (target) {
-        const startMs = new Date(activity.start_date).getTime()
-        const runEndedAt = new Date(startMs + (activity.elapsed_time ?? activity.moving_time ?? 0) * 1000)
         await sendUnmatchedPrompt(supabase, userId, {
           runId: ref.source === 'strava' ? String(ref.stravaActivityId) : ref.appleHealthUuid,
           source: ref.source === 'strava' ? 'strava' : 'apple_health',
@@ -314,14 +315,16 @@ export async function autoMatchAndAnalyse(
   // Replaces the older post-analysis push (now removed from /api/analyse-run).
   // RUN-UNMATCHED-PROMPT-01 — one push per run, ever. A run prompted as unmatched that now links (heart
   // rate arrived, a session moved) clears its stale "which session was it?" row, and if that prompt
-  // existed the link sends no second push; the inbox still gets the run_feedback row.
+  // was PUSHED the link sends no second push; an inbox-only prompt still lets it push. The inbox
+  // always gets the run_feedback row.
   let promptedBefore = false
   try {
-    const { runUrlPattern } = await import('@/lib/analysis/unmatchedPrompt')
+    const { runUrlPattern, promptWasPushed } = await import('@/lib/analysis/unmatchedPrompt')
     const runId = ref.source === 'strava' ? String(ref.stravaActivityId) : ref.appleHealthUuid
+    const endedAt = new Date(new Date(activity.start_date).getTime() + (activity.elapsed_time ?? activity.moving_time ?? 0) * 1000)
     const { data: cleared } = await supabase.from('notifications').delete()
-      .eq('user_id', userId).eq('type', 'run_unmatched').like('url', runUrlPattern(runId)).select('id')
-    promptedBefore = (cleared ?? []).length > 0
+      .eq('user_id', userId).eq('type', 'run_unmatched').like('url', runUrlPattern(runId)).select('id, created_at')
+    promptedBefore = (cleared ?? []).some((r: { created_at: string }) => promptWasPushed(r.created_at, endedAt))
   } catch { /* a stale prompt row is a smaller harm than a failed link */ }
 
   if (shouldPush) try {
