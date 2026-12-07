@@ -3168,7 +3168,7 @@ No hotfix.
 **Still owed:** a Design Board sitting on the wizard state (placement, the two-choice encoding, showing the
 consequence, iOS only), and mockups to the founder.
 
-### 🔲 `ADR027-B3-REMAINING` — B3 steps 2 to 4 (verifier batches ship as `ADR027-B3-VERIFIER`): the independent checker, the nightly live-plan run, the trigger catalogue *(filed 2026-11-21)* ⚙️ **NO BOARD** (no prescription or visible change; the founder signs off the cut-over)
+### ✅ `ADR027-B3-REMAINING` — **CLOSED 2026-12-07 (stale-open): every step is done per ADR-027 § Build status: 2b, 3, 4a+4b (4c parked as `TRIGGERS-ON-DATA-ARRIVAL-01`), and the cut-over signed off 2026-12-04 (`ADR027-B3-CUTOVER`).** — B3 steps 2 to 4 (verifier batches ship as `ADR027-B3-VERIFIER`): the independent checker, the nightly live-plan run, the trigger catalogue *(filed 2026-11-21)* ⚙️ **NO BOARD** (no prescription or visible change; the founder signs off the cut-over)
 
 ⏸️ **PAUSED 2026-11-22 by the founder at 207 of 221 rules.** Where every phase stands and the pick-up order: ADR-027
 § Build status. **Resumed 2026-11-25**: step 2b is 14 of 14 plus C1, and step 3 is shipped. Next is
@@ -3839,7 +3839,7 @@ they cannot both be the default. ⚠️ **Do not patch it in the ops probe:** `v
 `level_mismatch` and reports `plans_strict_only_level_mismatch` so the figure is attributable, because composing a
 different profile inside the measurement would only make it agree with itself.
 
-### 🟡 `ADR027-B3-STRICT-01` — build the board's checker fixes into the verifier, observe-only first *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`)* ⚙️ **NO BOARD** (ruled)
+### ✅ `ADR027-B3-STRICT-01` — **CLOSED 2026-12-07 (stale-open): the B rows, C1, D2/D3 (`ADR027-B3-STRICT-D23`) and E1 are all shipped or closed per ADR-027 § Build status, B3 step 2b.** — build the board's checker fixes into the verifier, observe-only first *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`)* ⚙️ **NO BOARD** (ruled)
 The sitting's B, C, D2–D3 and E1 rulings: 18 checker fixes, the self-label reads replaced by the runner and the delivered
 sessions, the literals named, `ZONE-LABEL-HAS-PRESCRIPTION` made live in the base-build route. Each is a deliberate
 divergence from `validatePlan`, so it needs a register of intended divergences beside the agreement harness, each with
