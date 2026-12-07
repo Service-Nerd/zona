@@ -388,6 +388,7 @@ export const PlanMetaSchema = z.object({
 
   // R24 — VDOT / zone model fields (these were missing from the schema; added here for completeness)
   age:                z.number().int().positive().optional(),
+  age_declined:       z.boolean().optional(),   // PROFILE-BIRTH-YEAR-REQUIRED-01: a record, never read by prescription
   vdot:               z.number().positive().optional(),
   goal_pace_per_km:   z.string().optional(),
   // §120 Am. 1/2 — the goal-pace withholding and the decision behind it (declared so the schema matches the plans).
@@ -400,6 +401,7 @@ export const PlanMetaSchema = z.object({
                         distance_km: z.number().positive(),
                         time: z.string(),
                         benchmark_date: z.string().optional(),
+                        benchmark_date_unknown: z.enum(['declared', 'estimate']).optional(),
                       }).optional(),
 
   // R23 rebuild — VDOT conservatism + returning runner

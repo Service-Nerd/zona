@@ -30,9 +30,10 @@ export const BenchmarkV2Schema = z.strictObject({
   distance_km: z.number().positive(),
   time: z.string(),
   benchmark_date: z.string().optional(),
+  benchmark_date_unknown: z.enum(['declared', 'estimate']).optional(),
 })
 
-/** The 33 fields of `GeneratorInput` (6 required, 27 optional), strictly. */
+/** The 34 fields of `GeneratorInput` (6 required, 28 optional), strictly. */
 export const GeneratorInputV2Schema = z.strictObject({
   race_date: z.string(),
   race_distance_km: z.number(),
@@ -41,6 +42,7 @@ export const GeneratorInputV2Schema = z.strictObject({
   longest_recent_run_km: z.number(),
   days_available: z.number(),
   age: z.number().optional(),
+  age_declined: z.boolean().optional(),
   fitness_level: Level.optional(),
   user_declared_level: Level.optional(),
   fitness_intensity_level: Level.optional(),

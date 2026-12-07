@@ -34,7 +34,7 @@ generateRulePlan(
 
 ---
 
-## Input — `GeneratorInput`, 33 fields
+## Input — `GeneratorInput`, 34 fields
 
 **6 required**, and the engine cannot run without them:
 
@@ -57,7 +57,7 @@ with a lie in front of it.** 16 of 56 live runners carry no age.
 arm declines, and §3's masters cadence resolves to the cautious side. §55 still rejects a PRESENT
 age outside 13–90 — absent became valid, nonsense did not.
 
-**27 optional.** Full list and semantics in `types/plan.ts`; it is the source and this contract
+**28 optional.** Full list and semantics in `types/plan.ts`; it is the source and this contract
 does not restate it, because a second copy is how `deloadCadence` started.
 
 ⚠️ **Two traps in the optional set, both already paid for:**
@@ -502,7 +502,7 @@ the B-phase that serves them (B4 adapt, B6 strength); their shape is fixed here 
   operation: 'plans.create',
   as_of: 'YYYY-MM-DD',          // REQUIRED. The date the request is evaluated at (ARCH-ENG-005)
   engine_version?: string,      // pin; an unserved version is invalid_input on `engine_version`
-  input: GeneratorInput,        // strict: the 33 fields, nothing else
+  input: GeneratorInput,        // strict: the 34 fields, nothing else
   options: {
     plan_start?: 'YYYY-MM-DD',  // default: the Monday after as_of
     accept_base_build?: boolean,

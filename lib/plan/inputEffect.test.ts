@@ -208,6 +208,7 @@ const SPECS: Record<string, Spec> = {
   injury_history:          { values: [[], ['knee'], ['shin', 'knee']] },
   terrain:                 { values: ['road', 'trail', 'mixed'] },
   athlete_name:            { values: [undefined, 'Alex'] },
+  age_declined:            { values: [undefined, true] },
   foundation_decision:     { values: [undefined, 'add', 'skip', 'start_now'],
                              baseline: { race_date: raceDate(26) },
                              note: 'the choice only exists when the gap exceeds ' +
@@ -222,6 +223,10 @@ const SPECS: Record<string, Spec> = {
  * reason to be on this list — that is debt, below.
  */
 const INERT_BY_DESIGN: Record<string, string> = {
+  age_declined:
+    'A record, not prescription (PROFILE-BIRTH-YEAR-REQUIRED-01, Design Board 2026-11-20): stamped on ' +
+    'meta.age_declined so an absent age can be told from a step never reached. Prescription reads `age`, ' +
+    'whose absence is already priced (§50 case 1, §3 masters cadence).',
   athlete_name:
     'Personalisation copy, not prescription. Consumed by freeIntro.ts:40 (first-name greeting) and ' +
     'the enricher prompt (enrich.ts:315). It should not move a single session.',

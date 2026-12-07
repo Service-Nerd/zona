@@ -70,6 +70,8 @@ export type { TriggerType } from './contracts/triggers'
 export type { BenchmarkEstimate } from '@/lib/plan/aerobicEstimate'
 export { handoverInput, handoverSeenPatch, handoverState } from '@/lib/plan/baseBuildHandover'
 export {
+  BENCHMARK_DATE_UNKNOWN,
+  BENCHMARK_DATE_UNKNOWN_COPY,
   BENCHMARK_DISTANCES,
   BENCHMARK_PROBLEM_COPY,
   benchmarkFromFields,

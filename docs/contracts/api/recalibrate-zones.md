@@ -23,6 +23,8 @@
 
 `benchmark_date` (optional, ISO `YYYY-MM-DD`): when it was run. §42's staleness discount reads it; absent means fresh. Update Paces collects it since `BENCHMARK-INPUT-01` (2026-10-16).
 
+`benchmark_date_unknown` (optional, `"declared"` | `"estimate"`, `BENCHMARK-DATE-REQUIRED-01`, 2026-12-07): the runner said they do not remember the date. `BenchmarkFields` asks for a date OR this, so Update Paces sends one of the two. A record only: it prices exactly as an absent date.
+
 **Plausibility (§55 Amendment 1, `BENCHMARK-IMPOSSIBLE-01`):** the benchmark passes `assertPlausibleBenchmark` **before the plan is read** — the same gate plan generation runs. A raw VDOT above `BENCHMARK_VDOT_MAX` (85; world records 85.3–85.6) or a future `benchmark_date` returns 422 `{ error, field, value, range }`, where `error` is the runner-facing sentence (e.g. *"Bit quick for a human. Enter your finish time."*) and `field` is `benchmark_time` / `benchmark_tt_distance` / `benchmark_date`.
 
 ## Response — 200

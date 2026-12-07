@@ -48,6 +48,7 @@ import {
   volumePairMessage,
   benchmarkFromFields,
   benchmarkProblem,
+  BENCHMARK_DATE_UNKNOWN,
   type BenchmarkFieldValues,
   recommendFitnessLevel,
   FITNESS_RANK,
@@ -115,6 +116,13 @@ type AppStep = WizardSubStep | 'generating' | 'preview' | 'error'
 
 // Legacy key name — preserved to avoid wiping active user state. Future: migrate via key translation layer.
 const WIZARD_KEY = 'zona_wizard_draft'
+
+/** PROFILE-BIRTH-YEAR-REQUIRED-01 — the in-step decline, the only way past the step without a year. Posted as
+ *  `age_declined: true`. Words: founder, 2026-11-20; the claims are §50 case 1 and §3 (noInventedAge.test.ts). */
+export const BIRTH_YEAR_DECLINE = {
+  option: "I'd rather not say",
+  consequence: 'Fine. Your max heart rate is used as you set it, and recovery weeks come more often.',
+} as const
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -320,7 +328,10 @@ const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; option
   // this is past tense.
   'recent-quality':  { title: 'Been doing the hard stuff?', subtitle: 'Last month or two. What you actually did, not what you meant to.', optional: true },
   'your-level':      { title: 'Where are you right now?', subtitle: "Based on what you told us. Overrule it if we've got it wrong." },
-  'birth-year':      { title: 'What year were you born?', subtitle: "Only to estimate your max heart rate, if you haven't set one. Kept private.", optional: true },
+  // PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): answered or declared, so NOT optional. The old
+  // subtitle ("Only to estimate your max heart rate…") was false: the age also checks a max the runner has
+  // set (§50) and sets the recovery-week cadence (§3). Words: founder, 2026-11-20.
+  'birth-year':      { title: 'What year were you born?', subtitle: 'Used to check your max heart rate and how often you get a recovery week. Kept private.' },
   'benchmark':       { title: 'Recent race result?',   subtitle: 'Gives us precise pace targets for every session. Skip if you haven\'t raced lately.', optional: true },
   'teach-easy-day':  { title: 'Easy should feel easy.', subtitle: '', eyebrow: 'The easy day', interstitial: true, cta: 'Continue' },
   'your-week':       { title: 'Which days do you run?',  subtitle: 'Tap the days you train. Tap a weekend day again to make it your long run.' },
@@ -708,8 +719,10 @@ export default function GeneratePlanScreen({
 
   // ── Step 5 — Fitness ─────────────────────────────────────────────────────
   // Year of birth (not full DOB) — App Store Guideline 5.1.1 data minimisation.
-  // Only used for Tanaka max-HR fallback (208 − 0.7 × age) and masters threshold.
+  // Checks a max the runner has set (§50), estimates one when they have not (Tanaka), and sets the masters cadence (§3).
   const [birthYear, setBirthYear] = useState<number | null>(initialBirthYear ?? null)
+  // PROFILE-BIRTH-YEAR-REQUIRED-01 — the runner chose not to say. Moving the wheel clears it.
+  const [ageDeclined, setAgeDeclined] = useState(false)
   const [weeklyKm,   setWeeklyKm]   = useState<number | null>(null)
   const [longestRun, setLongestRun] = useState<number | null>(null)
   const [restingHR,      setRestingHR]      = useState(initialRHR ? String(initialRHR) : '')
@@ -737,12 +750,14 @@ export default function GeneratePlanScreen({
   const [benchSecs,        setBenchSecs]        = useState(0)
   const [benchmarkDate,    setBenchmarkDate]    = useState('')
   const [benchmarkTTDist,  setBenchmarkTTDist]  = useState('')
+  // BENCHMARK-DATE-REQUIRED-01 — why the benchmark has no date, when it has none.
+  const [benchmarkDateUnknown, setBenchmarkDateUnknown] = useState<BenchmarkFieldValues['dateUnknown']>(null)
   // BENCHMARK-INPUT-01 — the shared `BenchmarkFields` reads one value object and
   // writes back a patch. The state stays as separate fields because the draft
   // (`zona_wizard_draft`) persists them by these names.
   const benchmarkValues: BenchmarkFieldValues = {
     type: benchmarkType, distKm: benchmarkDistKm, hours: benchHours, mins: benchMins,
-    secs: benchSecs, ttDistKm: benchmarkTTDist, date: benchmarkDate,
+    secs: benchSecs, ttDistKm: benchmarkTTDist, date: benchmarkDate, dateUnknown: benchmarkDateUnknown,
   }
   const builtBenchmark = benchmarkFromFields(benchmarkValues)
   /** A started benchmark that the server would refuse (§55 Am. 1). */
@@ -755,7 +770,11 @@ export default function GeneratePlanScreen({
     if ('secs' in patch)     setBenchSecs(patch.secs ?? 0)
     if ('ttDistKm' in patch) setBenchmarkTTDist(patch.ttDistKm ?? '')
     if ('date' in patch)     setBenchmarkDate(patch.date ?? '')
+    if ('dateUnknown' in patch) setBenchmarkDateUnknown(patch.dateUnknown ?? null)
   }
+  /** BENCHMARK-DATE-REQUIRED-01 — the one gate for every exit from the benchmark step: no benchmark is
+   *  fine, a started one must build (dated or declared) and be possible. */
+  const benchmarkStepOk = benchmarkType === null || (builtBenchmark !== null && !benchmarkBlocked)
 
   // CI-4 — auto-estimated benchmark from recent runs. `benchMode` flips to
   // 'manual' when the user taps "Let me adjust" (or when no estimate is available).
@@ -822,6 +841,8 @@ export default function GeneratePlanScreen({
       if (typeof s.benchSecs  === 'number') setBenchSecs(s.benchSecs)
       if (s.benchmarkTTDist) setBenchmarkTTDist(s.benchmarkTTDist)
       if (s.benchmarkDate)   setBenchmarkDate(s.benchmarkDate)
+      if (s.benchmarkDateUnknown === 'declared' || s.benchmarkDateUnknown === 'estimate') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
+      if (s.ageDeclined === true) setAgeDeclined(true)
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
       // fields (days-off + long-run day) so a legacy draft doesn't lose the week.
       if (s.weekPlan && typeof s.weekPlan === 'object') setWeekPlan(s.weekPlan as WeekPlan)
@@ -853,6 +874,7 @@ export default function GeneratePlanScreen({
         targetHours, targetMins, targetSecs,
         birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality, fitnessLevel,
         benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
+        benchmarkDateUnknown, ageDeclined,
         weekPlan, maxWeekdayChip, dayBudgets,
         hardSessions, terrain, injuries, strengthChoice,
       }))
@@ -861,6 +883,7 @@ export default function GeneratePlanScreen({
       targetHours, targetMins, targetSecs,
       birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality,
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
+      benchmarkDateUnknown, ageDeclined,
       weekPlan, maxWeekdayChip, dayBudgets,
       hardSessions, terrain, injuries, strengthChoice])
 
@@ -929,6 +952,10 @@ export default function GeneratePlanScreen({
           setBenchmarkDistKm(data.distanceKm)
           setBenchHours(Math.floor(data.timeSeconds / 3600))
           setBenchMins(Math.floor((data.timeSeconds % 3600) / 60))
+          // BENCHMARK-DATE-REQUIRED-01: built from the runner's own runs, so no one was asked a date. Posted
+          // as `estimate`, never silently dateless; "Let me adjust" clears it and asks.
+          setBenchmarkDate('')
+          setBenchmarkDateUnknown(BENCHMARK_DATE_UNKNOWN.estimate)
           setBenchMode('confirm')
         }
       } catch { /* swallow — manual is the fallback */ }
@@ -1009,17 +1036,18 @@ export default function GeneratePlanScreen({
       // the wizard never compared them. `GATE-EVERY-EXIT-FROM-A-STEP` — the gate is here,
       // and it calls the same owner the server does so the two cannot diverge.
       case 'longest-run':    return longestRun !== null && volumePairProblem(weeklyKm, longestRun) === null
-      // training-age + birth-year are optional (App Store 5.1.1 — year of birth
-      // "should be optional"; the engine falls back to age 30 / no training-age).
+      // training-age is optional. Birth year is answered OR declined (PROFILE-BIRTH-YEAR-REQUIRED-01): the
+      // YEAR stays optional for App Store 5.1.1, the ANSWER does not. An untouched wheel shows a year and
+      // records none, so it cannot proceed.
       case 'training-age':   return true
       case 'recent-quality': return true   // optional — unanswered = full base (safe default)
       case 'your-level':     return true  // pre-selected to the recommendation
-      case 'birth-year':     return true
+      case 'birth-year':     return birthYear !== null || ageDeclined
       case 'benchmark':
         // BENCHMARK-INPUT-01 — no benchmark is fine (the step is optional); a started
         // one must be complete AND possible, the same gate the server runs (§55 Am. 1).
-        if (benchmarkType === null) return true
-        return builtBenchmark !== null && !benchmarkBlocked
+        // BENCHMARK-DATE-REQUIRED-01: complete now includes a date or a declared unknown.
+        return benchmarkStepOk
       case 'your-week': {
         // Enough training days for the distance. warn (time goal, below the
         // recommended count) still proceeds — only a hard block stops.
@@ -1122,6 +1150,11 @@ export default function GeneratePlanScreen({
     // BENCHMARK-INPUT-01 — the one builder, shared with Update Paces. It also keeps a
     // seconds-only time, which the hand-written copy here dropped while the step's
     // own gate accepted it.
+    // BENCHMARK-DATE-REQUIRED-01 — submit is an exit too: a restored draft can land past the step with a
+    // started benchmark that is undated and undeclared, or incomplete. Back to the step, never posted.
+    if (!benchmarkStepOk) { setAppStep('benchmark'); return }
+    // PROFILE-BIRTH-YEAR-REQUIRED-01 — the same for the birth-year step: answered or declined, never skipped.
+    if (birthYear === null && !ageDeclined) { setAppStep('birth-year'); return }
     const benchmark = benchmarkFromFields(benchmarkValues) ?? undefined
 
     // Auto-populate HR from Apple Health when values are missing.
@@ -1179,6 +1212,8 @@ export default function GeneratePlanScreen({
       goal:                  goal!,
       target_time:           targetTimeStr,
       age:                   ageYears,
+      // PROFILE-BIRTH-YEAR-REQUIRED-01 — the declaration is recorded so an absent age is never ambiguous.
+      age_declined:          ageYears === undefined && ageDeclined ? true : undefined,
       current_weekly_km:     weeklyKmVal,
       longest_recent_run_km: longestRunVal,
       days_available:        week.daysAvailable,
@@ -1917,7 +1952,7 @@ export default function GeneratePlanScreen({
             incomplete benchmark builds to null and is simply not sent. */}
         {stepMeta.optional && (
           <Button variant="secondary" fullWidth
-            disabled={appStep === 'benchmark' && benchmarkBlocked}
+            disabled={appStep === 'benchmark' && !benchmarkStepOk}
             onClick={skipStep} style={{ marginBottom: 'var(--space-2)' }}>
             Not sure, continue
           </Button>
@@ -2255,13 +2290,19 @@ export default function GeneratePlanScreen({
         // moves it, and an untouched wheel yields no age at all rather than the one on screen.
         const anchor = currentYear - GENERATION_CONFIG.WIZARD_BIRTH_YEAR_WHEEL_ANCHOR_AGE
         return (
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-4)' }}>
             <WheelPicker
               values={years}
               value={birthYear ?? anchor}
-              onChange={setBirthYear}
+              onChange={y => { setBirthYear(y); setAgeDeclined(false) }}
               ariaLabel="Year of birth"
             />
+            <Chip
+              label={BIRTH_YEAR_DECLINE.option}
+              active={ageDeclined}
+              onClick={() => { const next = !ageDeclined; setAgeDeclined(next); if (next) setBirthYear(null) }}
+            />
+            {ageDeclined && <FieldNote>{BIRTH_YEAR_DECLINE.consequence}</FieldNote>}
           </div>
         )
       }
@@ -2283,7 +2324,10 @@ export default function GeneratePlanScreen({
           return (
             <Button variant="quiet"
               type="button"
-              onClick={() => setBenchMode('manual')}>
+              onClick={() => {
+                setBenchMode('manual')
+                if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate) setBenchmarkDateUnknown(null)
+              }}>
               Let me adjust →
             </Button>
           )

@@ -7,6 +7,10 @@ export interface BenchmarkInput {
   distance_km: number    // race distance OR distance covered in 30 min
   time: string           // finish time e.g. "25:30", "1:52:00". For tt_30min always "30:00".
   benchmark_date?: string // ISO date — used to apply stale-benchmark VDOT discount (>6 mo)
+  /** BENCHMARK-DATE-REQUIRED-01 (Design Board 2026-11-20). Why a benchmark carries no date: the runner said
+   *  they do not remember (`declared`), or the app built it from the runner's own recent runs (`estimate`).
+   *  A record only: the engine prices an undated benchmark the same either way (`INV-PLAN-VDOT-DISCOUNT-DATELESS`). */
+  benchmark_date_unknown?: 'declared' | 'estimate'
 }
 
 /**
@@ -74,6 +78,9 @@ export interface GeneratorInput {
    * Zone 3 — §12 breached in fact — and is put on the 4-week deload instead of the 3-week one.
    */
   age?: number                  // used for Tanaka max HR derivation; ABSENT is a real state
+  /** PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): the runner chose not to give a birth year.
+   *  A record only, so an absent age can be told apart from a step never reached; prescription reads `age`. */
+  age_declined?: boolean
 
   // Derived server-side (optional — computed from age + data if absent).
   // API-level STRUCTURAL declaration: when supplied it stands in for the

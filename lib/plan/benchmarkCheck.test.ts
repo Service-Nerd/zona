@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  BENCHMARK_VDOT_MAX, BENCHMARK_PROBLEM_COPY, benchmarkProblem, benchmarkVdot, benchmarkFromFields,
+  BENCHMARK_VDOT_MAX, BENCHMARK_PROBLEM_COPY, benchmarkProblem, benchmarkVdot, benchmarkFromFields, BENCHMARK_DATE_UNKNOWN, BENCHMARK_DATE_UNKNOWN_COPY,
   type BenchmarkFieldValues,
 } from './benchmarkCheck'
 import { assertPlausibleBenchmark, validateInputFields, InputFieldError } from './inputs'
@@ -113,7 +113,7 @@ describe('the move kept one formula', () => {
 })
 
 describe('benchmarkFromFields — the one builder both screens use', () => {
-  const base: BenchmarkFieldValues = { type: null, distKm: null, hours: 0, mins: 0, secs: 0, ttDistKm: '', date: '' }
+  const base: BenchmarkFieldValues = { type: null, distKm: null, hours: 0, mins: 0, secs: 0, ttDistKm: '', date: '2026-09-01' }
 
   it('nothing chosen, or incomplete, is null', () => {
     expect(benchmarkFromFields(base)).toBeNull()
@@ -130,9 +130,32 @@ describe('benchmarkFromFields — the one builder both screens use', () => {
     expect(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm: '7.1' })?.distance_km).toBe(7.1)
   })
 
-  it('carries the run date when given, and only then', () => {
+  it('carries the run date when given', () => {
     expect(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm: '6', date: '2026-09-01' })?.benchmark_date).toBe('2026-09-01')
-    expect(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm: '6' })).not.toHaveProperty('benchmark_date')
+  })
+
+  it('🔴 BENCHMARK-DATE-REQUIRED-01: undated and undeclared is NOT a benchmark, so every exit that gates on it holds', () => {
+    expect(benchmarkFromFields({ ...base, type: 'race', distKm: 10, mins: 50, date: '' })).toBeNull()
+    expect(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm: '6', date: '' })).toBeNull()
+  })
+
+  it('a declared unknown, or the app\'s own estimate, builds with the reason and no date', () => {
+    const d = benchmarkFromFields({ ...base, type: 'race', distKm: 10, mins: 50, date: '', dateUnknown: BENCHMARK_DATE_UNKNOWN.declared })
+    expect(d).toMatchObject({ benchmark_date_unknown: 'declared' })
+    expect(d).not.toHaveProperty('benchmark_date')
+    const e = benchmarkFromFields({ ...base, type: 'race', distKm: 10, mins: 50, date: '', dateUnknown: BENCHMARK_DATE_UNKNOWN.estimate })
+    expect(e?.benchmark_date_unknown).toBe('estimate')
+  })
+
+  it('a date wins over a stale declaration: never both on one benchmark', () => {
+    const b = benchmarkFromFields({ ...base, type: 'race', distKm: 10, mins: 50, dateUnknown: BENCHMARK_DATE_UNKNOWN.declared })
+    expect(b?.benchmark_date).toBe('2026-09-01')
+    expect(b).not.toHaveProperty('benchmark_date_unknown')
+  })
+
+  it('the founder\'s words, with no em dash', () => {
+    expect(BENCHMARK_DATE_UNKNOWN_COPY.option).toBe("I don't remember")
+    expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).toBe('No date, so we treat it as older and set your paces a touch easier.')
   })
 })
 

@@ -737,6 +737,7 @@ const inputs = [
 const COVERAGE_EXEMPTIONS: Record<string, string> = {
   athlete_name: 'Display only — never read by the engine. Redacted from the real-input corpus for the same reason.',
   race_name:    'Display only — never read by the engine. Redacted from the real-input corpus for the same reason.',
+  age_declined: 'A record only (PROFILE-BIRTH-YEAR-REQUIRED-01): stamped on meta, never read by prescription, which reads `age`.',
   // `fitness_intensity_level` is an ENGINE OUTPUT fed back in by
   // validateReshapedPlan, not a wizard input; generation derives it. Varying it
   // here would test a value the generate path never receives.

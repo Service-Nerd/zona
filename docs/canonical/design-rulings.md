@@ -6854,7 +6854,7 @@ Sitting: `docs/decisions/design-2026-11-20-cta-inline-paint-02.md`. 📐 **51 co
 
 **Binding:** paid **per screen**, rendered at 375pt before and after, register lowered in the same commit; a screen batch goes to the founder on a device before the next (he has twice reported the CTAs). Check: `buttonInlineOverride.test.ts` gains a **named-exception list** asserted both ways (the `OVERLIMIT_BY_FILE` shape), so the number counts drift only; falsified by an unnamed `background` override and by a stale exception. ⚡ Collins (re-read row-shaped ghosts for a surface) vs Wroblewski (size only): **split**, neither lost. ⛔ Silvanto named his veto condition (keeping 10/11px on a control); not exercised. ⚠️ Nothing rendered or felt; the C size is conditional on a geometry measurement this sitting did not take; nothing schedules the work.
 
-## 🧭 2026-11-20 — `BENCHMARK-DATE-REQUIRED-01`: a recency field is answered or declared · **SHIP WITH AMENDMENT (4)** · NOT BUILT
+## 🧭 2026-11-20 — `BENCHMARK-DATE-REQUIRED-01`: a recency field is answered or declared · **SHIP WITH AMENDMENT (4)** · BUILT 2026-12-07
 
 📐 **8 of 23 live benchmarked plans carry no date** (re-measured 2026-11-20; 21 on 11-17). 🔴 **Three exits carry a dateless benchmark past the step, and the item named one:** the optional field; `Not sure, continue`, which keeps the answer (S4) and is not gated on the date; and **the native estimate confirm, which never sets a date and never shows the field**. Which exit produced each of the 8 is not determinable from the stored plan.
 
@@ -6867,7 +6867,7 @@ Sitting: `docs/decisions/design-2026-11-20-cta-inline-paint-02.md`. 📐 **51 co
 
 Copy 👤 founder: states the consequence, never reassures. Pattern `ui-patterns.md` § Benchmark entry · constant in `benchmarkCheck.ts` · check: every exit refuses an undated, undeclared benchmark, falsified per exit. Fixes no existing plan. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-11-20-benchmark-date-required-01.md`.
 
-## 🧭 2026-11-20 — `PROFILE-BIRTH-YEAR-REQUIRED-01`: answered or declared, and a wheel records nothing it was not moved to · **SHIP WITH AMENDMENT (4)** · NOT BUILT
+## 🧭 2026-11-20 — `PROFILE-BIRTH-YEAR-REQUIRED-01`: answered or declared, and a wheel records nothing it was not moved to · **SHIP WITH AMENDMENT (4)** · BUILT 2026-12-07
 
 📐 **The item's "16 of 56 live runners have no age" is a count of ACCOUNTS: 13 of the 16 never onboarded and the wizard never asked them.** Every runner with a birth year has a plan; the wizard's blank is **3 of 43 plan-holders (2 external)**. 🔴 **The finding is the subtitle**, false for everyone: the age also checks a SET max (§50) and decides §3's cadence. 🔴 **And a new one:** the wheel rests on 1991 while `birthYear` stays `null`, so `Continue` on an untouched wheel posts no age while the screen shows a year.
 

@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { wizardShapeViolations } from '@/lib/plan/wizardShape'
+
+// BENCHMARK-DATE-REQUIRED-01 + PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): a question the
+// engine prices is answered or declared, and EVERY exit from the step takes the same gate. vitest runs in
+// `node` here (no DOM), so the exit arms read the screen's source, each bounded to the function or step it
+// is about rather than grepping the file.
+const SRC = readFileSync('app/dashboard/GeneratePlanScreen.tsx', 'utf8')
+const between = (from: string, to: string) => {
+  const a = SRC.indexOf(from); const b = SRC.indexOf(to, a + from.length)
+  expect(a, from).toBeGreaterThan(-1); expect(b, to).toBeGreaterThan(a)
+  return SRC.slice(a, b)
+}
+const canProceed = between('function canProceed(): boolean {', "case 'your-week'")
+const footer = between('Not sure, continue', '{ctaLabel}')
+const submit = between('const ageYears      = hrGuardableAge(birthYear)', 'const input: GeneratorInput = {')
+const birthStep = between("case 'birth-year': {", '// ── Benchmark')
+const meta = between("'birth-year':      {", "'benchmark':       {")
+
+describe('benchmark date: every exit takes the same gate', () => {
+  it('Continue', () => { expect(canProceed).toMatch(/case 'benchmark':[\s\S]*?return benchmarkStepOk/) })
+  it('Not sure, continue (it KEEPS the answer, so it gates too)', () => {
+    const btn = SRC.slice(SRC.lastIndexOf('<Button', SRC.indexOf('Not sure, continue')), SRC.indexOf('Not sure, continue'))
+    expect(btn).toContain("disabled={appStep === 'benchmark' && !benchmarkStepOk}")
+    expect(footer).toBeTruthy()
+  })
+  it('submit, so a restored draft cannot land past the step', () => {
+    expect(submit).toContain("if (!benchmarkStepOk) { setAppStep('benchmark'); return }")
+  })
+  it('the estimate exit is stamped, never silently dateless, and "Let me adjust" asks again', () => {
+    const est = between('if (data.available) {', "setBenchMode('confirm')")
+    expect(est).toContain('setBenchmarkDateUnknown(BENCHMARK_DATE_UNKNOWN.estimate)')
+    const at = SRC.indexOf('Let me adjust →')
+    const adjust = SRC.slice(SRC.lastIndexOf('<Button', at), at)
+    expect(adjust).toContain('setBenchmarkDateUnknown(null)')
+  })
+  it('the gate is the one shared builder: complete means dated or declared', () => {
+    expect(SRC).toMatch(/const benchmarkStepOk = benchmarkType === null \|\| \(builtBenchmark !== null && !benchmarkBlocked\)/)
+  })
+})
+
+describe('birth year: answered or declined', () => {
+  it('the step is no longer optional, so the footer skip is gone from it', () => expect(meta).not.toContain('optional: true'))
+  it('the false subtitle is gone and the founder\'s replaces it', () => {
+    expect(meta).not.toContain('Only to estimate')
+    expect(meta).toContain('Used to check your max heart rate and how often you get a recovery week.')
+  })
+  it('Continue waits for a moved wheel or a decline (an untouched wheel shows a year and records none)', () => {
+    expect(canProceed).toContain("case 'birth-year':     return birthYear !== null || ageDeclined")
+  })
+  it('moving the wheel clears a decline; declining clears the year', () => {
+    expect(birthStep).toContain('onChange={y => { setBirthYear(y); setAgeDeclined(false) }}')
+    expect(birthStep).toContain('if (next) setBirthYear(null)')
+    expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
+  })
+  it('submit is an exit too, and the decline is posted', () => {
+    expect(submit).toContain("if (birthYear === null && !ageDeclined) { setAppStep('birth-year'); return }")
+    expect(SRC).toContain('age_declined:          ageYears === undefined && ageDeclined ? true : undefined,')
+  })
+})
+
+describe('the product shape the corpus must match', () => {
+  const base = {
+    race_date: '2027-04-04', race_distance_km: 10, goal: 'finish', current_weekly_km: 30, longest_recent_run_km: 10,
+    days_available: 4, user_declared_level: 'intermediate', preferred_long_run_day: 'sun',
+  }
+  // Derived from today, never a literal (PINNED-CLOCK-01): a pinned benchmark date ages under the engine.
+  const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+  const codes = (x: object) => wizardShapeViolations(x as never).map(v => v.code)
+  it('an age or a decline, never neither, never both', () => {
+    expect(codes({ ...base, age: 40 })).not.toContain('AGE_ANSWER')
+    expect(codes({ ...base, age_declined: true })).not.toContain('AGE_ANSWER')
+    expect(codes(base)).toContain('AGE_ANSWER')
+    expect(codes({ ...base, age: 40, age_declined: true })).toContain('AGE_ANSWER')
+  })
+  it('a benchmark carries a date or a declared unknown, exactly one', () => {
+    const b = { type: 'race', distance_km: 10, time: '0:50:00' }
+    expect(codes({ ...base, age: 40, benchmark: { ...b, benchmark_date: monthAgo } })).not.toContain('BENCHMARK_DATE_ANSWER')
+    expect(codes({ ...base, age: 40, benchmark: { ...b, benchmark_date_unknown: 'declared' } })).not.toContain('BENCHMARK_DATE_ANSWER')
+    expect(codes({ ...base, age: 40, benchmark: b })).toContain('BENCHMARK_DATE_ANSWER')
+    expect(codes({ ...base, age: 40, benchmark: { ...b, benchmark_date_unknown: 'maybe' } })).toContain('BENCHMARK_DATE_UNKNOWN_ENUM')
+  })
+})

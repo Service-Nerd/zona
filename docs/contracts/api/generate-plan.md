@@ -24,7 +24,9 @@ Body: GeneratorInput
   current_weekly_km: number       // 4-week average
   longest_recent_run_km: number   // within last 6 weeks
   days_available: number          // 2–6
-  age: number                     // derived client-side from DOB at generation time; used for Tanaka MaxHR
+  age?: number                    // derived client-side from DOB at generation time; used for Tanaka MaxHR
+  age_declined?: true             // the runner chose "I'd rather not say" (PROFILE-BIRTH-YEAR-REQUIRED-01). A record only:
+                                  // stamped on meta.age_declined, changes no prescription. The wizard sends an age XOR this
 }
 ```
 
@@ -72,6 +74,9 @@ Body: GeneratorInput
     distance_km: number           // race distance OR km covered in 30 min
     time: string                  // finish time e.g. "25:30", "1:52:00". "30:00" for TT.
     benchmark_date?: string       // ISO date — used to apply stale-benchmark VDOT discount (>6 mo)
+    benchmark_date_unknown?: 'declared' | 'estimate'  // BENCHMARK-DATE-REQUIRED-01: no date, and why. 'declared' = the runner
+                                  // chose "I don't remember"; 'estimate' = the native estimate confirm. A record only, stored on
+                                  // meta.benchmark; prices exactly as an absent date. The wizard sends a date XOR this
   }
 
   // Race

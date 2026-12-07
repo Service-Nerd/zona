@@ -179,26 +179,28 @@ const RUNWAY_WEEKS = [3, 6, 9, 12, 16, 20, 26, 34, 52]
 /** Every benchmark the step can post, dated against `asOf`, minus what `benchmarkProblem` refuses. */
 export function wizardBenchmarks(asOf: string, raceDistanceKm: number): (BenchmarkInput | undefined)[] {
   const today = parseIso(asOf)
+  // BENCHMARK-DATE-REQUIRED-01: the step now posts a date or a declared unknown, never a blank, so the
+  // undated arm is the DECLARED one.
   const dates = ['', formatDate(addDays(today, -21)), formatDate(addDays(today, -300))]
   const built: (BenchmarkInput | null)[] = []
   const base = { type: null, distKm: null, hours: 0, mins: 0, secs: 0, ttDistKm: '', date: '' }
   for (const d of BENCHMARK_DISTANCES) {
     for (const [hours, mins, secs] of BENCH_TIMES[d.value]) {
       for (const date of dates) {
-        built.push(benchmarkFromFields({ ...base, type: 'race', distKm: d.value, hours, mins, secs, date }))
+        built.push(benchmarkFromFields({ ...base, type: 'race', distKm: d.value, hours, mins, secs, date, dateUnknown: date ? null : 'declared' }))
       }
     }
   }
   for (const ttDistKm of TT_DISTANCES) {
     for (const date of dates) {
-      built.push(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm, date }))
+      built.push(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm, date, dateUnknown: date ? null : 'declared' }))
     }
   }
   // CI-4's native estimate: pre-fills a RACE at the plan's own distance, hours + minutes only,
-  // no date (GeneratePlanScreen's `setBenchHours`/`setBenchMins` on `data.available`).
+  // no date, stamped `estimate` (GeneratePlanScreen's pre-fill on `data.available`).
   const est = estimateRaceSeconds(38, raceDistanceKm)
   built.push(benchmarkFromFields({ ...base, type: 'race', distKm: raceDistanceKm,
-    hours: Math.floor(est / 3600), mins: Math.floor((est % 3600) / 60) }))
+    hours: Math.floor(est / 3600), mins: Math.floor((est % 3600) / 60), dateUnknown: 'estimate' }))
   // Skipped step first; then every built benchmark the step's own gate accepts.
   return [undefined, ...built.filter((b): b is BenchmarkInput => b !== null && benchmarkProblem(b, today) === null)]
 }
@@ -336,6 +338,8 @@ function decode(s: Stratum, index: bigint, asOf: string, id: string): GoldenRow 
       : undefined,
     age:                    age == null ? undefined
       : (hrGuardableAge(today.getFullYear() - age, today) ?? undefined),
+    // PROFILE-BIRTH-YEAR-REQUIRED-01: an absent age is now always a DECLINE the wizard records.
+    age_declined:           age == null ? true : undefined,
     current_weekly_km:      weekly,
     longest_recent_run_km:  longest,
     days_available:         week.daysAvailable,

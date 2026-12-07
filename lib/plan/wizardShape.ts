@@ -38,7 +38,7 @@ export interface WizardShapeViolation {
 /** Fields `handleGenerate` puts on the payload, plus the two acknowledgement flags a refusal
  *  screen adds on its re-send (`ACK_FIELD`) and P-15's accept flag. */
 const WIZARD_KEYS = new Set<string>([
-  'race_date', 'race_distance_km', 'race_name', 'goal', 'target_time', 'age',
+  'race_date', 'race_distance_km', 'race_name', 'goal', 'target_time', 'age', 'age_declined',
   'current_weekly_km', 'longest_recent_run_km', 'days_available',
   'resting_hr', 'max_hr', 'max_hr_source', 'training_age', 'recent_quality_training',
   'user_declared_level', 'preferred_long_run_day', 'benchmark', 'days_cannot_train',
@@ -195,6 +195,9 @@ export function wizardShapeViolations(
       if (new Set(inj).size !== inj.length) add('INJURY_DUPLICATE', 'a chip toggles, so it appears once')
     }
   }
+  // PROFILE-BIRTH-YEAR-REQUIRED-01: an age or a declared decline, never neither and never both.
+  if ('age' in i === ('age_declined' in i)) add('AGE_ANSWER', 'age' in i ? 'both an age and a decline' : 'neither an age nor a decline')
+  if ('age_declined' in i && i.age_declined !== true) add('FLAG_NOT_TRUE', '`age_declined` is only ever sent as true')
   if ('age' in i && !(typeof i.age === 'number' && Number.isInteger(i.age) && i.age >= 10 && i.age <= 100)) {
     add('AGE_RANGE', `age ${i.age} is outside what hrGuardableAge returns (10–100)`)
   }
@@ -234,7 +237,13 @@ export function wizardShapeViolations(
     if ('benchmark_date' in (b ?? {}) && !(typeof b.benchmark_date === 'string' && ISO_DATE.test(b.benchmark_date))) {
       add('BENCHMARK_DATE_FORMAT', `benchmark_date ${JSON.stringify(b.benchmark_date)}`)
     }
-    const extra = Object.keys(b ?? {}).filter(k => !['type', 'distance_km', 'time', 'benchmark_date'].includes(k))
+    // BENCHMARK-DATE-REQUIRED-01: exactly one of a date and a declared unknown.
+    const hasDate = 'benchmark_date' in (b ?? {}); const hasUnknown = 'benchmark_date_unknown' in (b ?? {})
+    if (hasDate === hasUnknown) add('BENCHMARK_DATE_ANSWER', hasDate ? 'both a date and a declared unknown' : 'neither a date nor a declared unknown')
+    if (hasUnknown && b.benchmark_date_unknown !== 'declared' && b.benchmark_date_unknown !== 'estimate') {
+      add('BENCHMARK_DATE_UNKNOWN_ENUM', `benchmark_date_unknown ${JSON.stringify(b.benchmark_date_unknown)}`)
+    }
+    const extra = Object.keys(b ?? {}).filter(k => !['type', 'distance_km', 'time', 'benchmark_date', 'benchmark_date_unknown'].includes(k))
     if (extra.length) add('BENCHMARK_UNKNOWN_KEY', extra.join(', '))
     if (b && (b.type === 'race' || b.type === 'tt_30min')) {
       const p = benchmarkProblem(b as never, opts.today)

@@ -4134,7 +4134,7 @@ Keep this in sync with `getStepSequence` in `GeneratePlanScreen.tsx`.
 | `training-age` | How long have you been at this? | **Chip** | Ordinal scale, labels self-evident — Q1/Q2/Q3 all "no" |
 | `recent-quality` | Been doing the hard stuff? | **CardSelect** | **Q1 and Q2 both "yes"** — a self-assessment that gates §89/§91 quality onset |
 | `your-level` | Where are you right now? | **CardSelect** | Self-assessment, carries a recommendation and an override warning |
-| `birth-year` | What year were you born? | **WheelPicker** | A bounded number from a long ordered list |
+| `birth-year` | What year were you born? | **WheelPicker** + **Chip** *I'd rather not say* | A bounded number from a long ordered list; answered or declined, never skipped (`PROFILE-BIRTH-YEAR-REQUIRED-01`) |
 | `benchmark` | Recent race result? | **Chip** + **TextField** + **DurationPicker** | Type is a binary pick; the result is typed |
 | `teach-easy-day` | *(interstitial)* | **Interstitial** | Teaching seam |
 | `your-week` | Which days do you run? | **WeekGrid** | A whole week, not a list |
@@ -4231,11 +4231,15 @@ works backwards from here.
 | Race distance | `Chip` row, from `BENCHMARK_DISTANCES` (`lib/plan/benchmarkCheck.ts`) | — |
 | Finish time | `DurationPicker` (hrs : min : sec) | **`5K in 25:20 · 5:04/km`**, then *"Your whole race, start to finish. Not your pace."* |
 | Distance in 30 min | `TextField`, **`inputMode="decimal"`**, `unit="km"` | **`5.4 km in 30 min · 5:33/km`**, the runner's own decimals |
-| When did you run this? (optional) | `TextField type="date"` | — |
+| When did you run this? | `TextField type="date"`, **or** the `Chip` *I don't remember* | the consequence line when declared |
 
 - 🔴 **Why the pace half of the readback.** A runner typed 5:04, their pace, as a 5K finish time; nothing on the screen disagreed and the plan was priced at VDOT 253.7. Read back, that entry says `5K in 5:04 · 1:01/km`. **A runner knows their own pace on sight.** Composed by `formatBenchmarkReadback` (`lib/format.ts`, ADR-015).
 - **An impossible value replaces the readback in the same slot** — `FieldReadback alert`, `--danger`, `role="alert"` — with the §55 Amendment 1 sentence (*"Bit quick for a human. Enter your finish time."*). **No modal, no confirmation step** (`WIZARD-WEEKDAY-CONFIRM-01 (a)` is a permanent kill). Submit is disabled by `benchmarkProblem`, the **same** function the server runs.
 - ⚖️ **Not a Ruler.** Considered at the founder's suggestion and declined: a Ruler snaps to steps, and at 0.1 km over 3–9 km a stop is ~5.7 px wide on a 375 px phone. The founder's own constraint — *7.1 km is not 7 km* — is the reason. A km + tenths **wheel** stays open, pending a device (Collins).
+- **A question the engine prices is answered or declared** *(Design Board 2026-11-20, `BENCHMARK-DATE-REQUIRED-01` + `PROFILE-BIRTH-YEAR-REQUIRED-01`, built 2026-12-07)*. The field offers an in-place decline (`Chip`, never a modal), and the decline shows its cost on the step in one quiet line. A typed answer and a decline clear each other. The decline is **recorded** (`benchmark_date_unknown`, `age_declined`), so every blank in a new plan is one the runner chose. Copy lives in `BENCHMARK_DATE_UNKNOWN_COPY` (`benchmarkCheck.ts`) and `BIRTH_YEAR_DECLINE` (`GeneratePlanScreen.tsx`).
+  - **Every exit from the step takes the same gate**, not only the field: `Continue`, *Not sure, continue* (it keeps the answer, so it gates too), submit (a restored draft can land past the step), and the native estimate confirm, which posts `estimate` rather than a silent blank.
+  - **A wheel records nothing it was not moved to.** An untouched `WheelPicker` shows a year and has recorded none; `Continue` waits for the wheel to move or the decline.
+  - **Check:** `lib/ui/wizardAnswerOrDeclare.test.ts` (each exit, bounded to its own function or step) and `lib/plan/wizardShape.ts` rules `AGE_ANSWER` / `BENCHMARK_DATE_ANSWER`, which hold the golden corpus to the same shape.
 - **The host builds nothing by hand.** `benchmarkFromFields` is the one builder; the hand-written copies had drifted (the wizard dropped a seconds-only time its own gate accepted).
 - **Check:** `lib/plan/benchmarkCheck.test.ts` — both screens render `<BenchmarkFields>` and define no distance list, label or benchmark of their own; the TT field is `decimal`; the readback cases including the live typo. Falsified: `inputMode="numeric"`, removing the Update Paces gate, and a hand-built benchmark each go red.
 

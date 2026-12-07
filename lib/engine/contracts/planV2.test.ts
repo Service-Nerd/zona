@@ -42,7 +42,7 @@ describe('ADR027-B1-CONTRACTS — Plan v2 key sets', () => {
     expect(interfaceKeys('PlanMeta').length).toBeGreaterThanOrEqual(118)
     expect(interfaceKeys('Session').length).toBeGreaterThanOrEqual(28)
     expect(interfaceKeys('Week').length).toBeGreaterThanOrEqual(18)
-    expect(interfaceKeys('GeneratorInput')).toHaveLength(33)
+    expect(interfaceKeys('GeneratorInput')).toHaveLength(34)
   })
 
   it('every PlanMeta / Session / Week / RaceResult / GeneratorInput field is declared in v2', () => {

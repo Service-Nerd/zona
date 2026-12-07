@@ -36,6 +36,18 @@ export const BENCHMARK_PROBLEM_COPY: Record<BenchmarkProblem, string> = {
   date_in_future: "That date hasn't happened yet.",
 }
 
+/**
+ * BENCHMARK-DATE-REQUIRED-01 (Design Board 2026-11-20). A started benchmark is DATED or the unknown date is
+ * DECLARED, never blank by omission. `declared`: the runner chose *I don't remember*. `estimate`: the app built
+ * the benchmark from the runner's own recent runs, so no one was asked. Words: founder, 2026-11-20.
+ */
+export const BENCHMARK_DATE_UNKNOWN = { declared: 'declared', estimate: 'estimate' } as const
+export type BenchmarkDateUnknown = typeof BENCHMARK_DATE_UNKNOWN[keyof typeof BENCHMARK_DATE_UNKNOWN]
+export const BENCHMARK_DATE_UNKNOWN_COPY = {
+  option: "I don't remember",
+  consequence: 'No date, so we treat it as older and set your paces a touch easier.',
+} as const
+
 /** Today as a local `YYYY-MM-DD`, so an ISO date string compares lexically. */
 function localIsoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -86,6 +98,8 @@ export interface BenchmarkFieldValues {
   ttDistKm: string
   /** ISO `YYYY-MM-DD`, or '' when not given. */
   date: string
+  /** Why there is no date, when there is none. Without a date or this, the benchmark is not complete. */
+  dateUnknown?: BenchmarkDateUnknown | null
 }
 
 /**
@@ -95,7 +109,12 @@ export interface BenchmarkFieldValues {
  * gate accepted. Null means "not a complete benchmark yet".
  */
 export function benchmarkFromFields(v: BenchmarkFieldValues): BenchmarkInput | null {
-  const date = v.date ? { benchmark_date: v.date } : {}
+  // BENCHMARK-DATE-REQUIRED-01: dated, or the unknown declared. Neither means "not complete yet", so
+  // every exit that gates on a built benchmark (both footer buttons, submit, Update Paces) gates on this.
+  const date = v.date ? { benchmark_date: v.date }
+    : v.dateUnknown ? { benchmark_date_unknown: v.dateUnknown }
+    : null
+  if (date === null) return null
   if (v.type === 'race') {
     if (!v.distKm || (v.hours <= 0 && v.mins <= 0 && v.secs <= 0)) return null
     const time = `${v.hours}:${String(v.mins).padStart(2, '0')}:${String(v.secs).padStart(2, '0')}`

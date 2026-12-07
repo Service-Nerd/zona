@@ -6,6 +6,8 @@ import { Chip } from './Chip'
 import { FieldLabel, FieldNote, FieldReadback } from './FieldText'
 import { formatBenchmarkReadback, type DistanceUnits } from '@/lib/format'
 import {
+  BENCHMARK_DATE_UNKNOWN,
+  BENCHMARK_DATE_UNKNOWN_COPY,
   BENCHMARK_DISTANCES,
   BENCHMARK_PROBLEM_COPY,
   benchmarkFromFields,
@@ -125,13 +127,28 @@ export function BenchmarkFields({ values, onChange, units = 'km' }: BenchmarkFie
 
       {values.type !== null && (
         <div>
-          <FieldLabel optional>When did you run this?</FieldLabel>
-          <TextField type="date" value={values.date} onChange={v => onChange({ date: v })} ariaLabel="Date you ran this" />
+          {/* BENCHMARK-DATE-REQUIRED-01 (Design Board 2026-11-20): answered or declared, never blank by
+              omission. The in-field chip is the honest way through for a runner who cannot remember; a
+              date typed afterwards clears it, and choosing it clears the date. No modal, no step. */}
+          <FieldLabel>When did you run this?</FieldLabel>
+          <TextField type="date" value={values.date}
+            onChange={v => onChange({ date: v, dateUnknown: v ? null : values.dateUnknown ?? null })}
+            ariaLabel="Date you ran this" />
+          <div style={{ display: 'flex', marginTop: 'var(--space-2)' }}>
+            <Chip
+              label={BENCHMARK_DATE_UNKNOWN_COPY.option}
+              active={values.dateUnknown === BENCHMARK_DATE_UNKNOWN.declared}
+              onClick={() => onChange(values.dateUnknown === BENCHMARK_DATE_UNKNOWN.declared
+                ? { dateUnknown: null }
+                : { dateUnknown: BENCHMARK_DATE_UNKNOWN.declared, date: '' })}
+            />
+          </div>
           {problem === 'date_in_future' && <FieldReadback alert>{BENCHMARK_PROBLEM_COPY.date_in_future}</FieldReadback>}
-          {/* §42: the staleness ramp starts after FOUR weeks. This line used to say
-              "Older than 6 months?", which was the 6-month cliff §42 replaced and
-              which was deleted from config on 2026-09-07. */}
-          <FieldNote>Older than a month? We&rsquo;ll set your paces a little more conservatively.</FieldNote>
+          {/* §42: the staleness ramp starts after FOUR weeks. Silvanto's condition: the reason stays beside the
+              choice, so when the date is declared unknown the note says what that costs. */}
+          {values.dateUnknown === BENCHMARK_DATE_UNKNOWN.declared
+            ? <FieldNote>{BENCHMARK_DATE_UNKNOWN_COPY.consequence}</FieldNote>
+            : <FieldNote>Older than a month? We&rsquo;ll set your paces a little more conservatively.</FieldNote>}
         </div>
       )}
     </div>
