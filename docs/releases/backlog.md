@@ -20622,7 +20622,7 @@ and check had disagreed three ways for months, and both docs are corrected.
 `lib/marketing/noEmDashApp.test.ts` guards every string literal under `components/` and
 `app/dashboard/`, each exemption carrying its reason.
 
-🔺 **Residual, filed and NOT counted done: `BRAND-EMDASH-LIB-01`.** `ruleEngine` mixes
+✅ **Residual `BRAND-EMDASH-LIB-01`, closed 2026-12-07** (`lib/plan` and `app/api` guarded; model answers repaired in `callAnthropic`). Filed then as: `ruleEngine` mixes
 runner-facing notes with dev-only invariant text **in one file**, so a path-based rule would be
 wrong in both directions; and push-notification bodies — the *spoken word* half of the founder's
 own sentence — are untouched.
