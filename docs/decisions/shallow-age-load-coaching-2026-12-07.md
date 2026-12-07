@@ -1,6 +1,6 @@
 # Coaching Board packet: load for runners under two years (`SHALLOW-AGE-LOAD-01`, `RAMP-SILENT-BAND-01`)
 
-**Status:** prepared 2026-12-07, **sat 2026-12-07** (ruling in `docs/canonical/coaching-rulings.md`): A and B CORRECT WITH AMENDMENT, C INCORRECT (vetoed on the readiness below; HM-only variant INSUFFICIENT EVIDENCE), D CORRECT WITH AMENDMENT. Ruled, not built. Founder approved taking it to the board
+**Status:** prepared 2026-12-07, **sat 2026-12-07, re-sat 2026-12-07** (C for half marathons at every training age: INCORRECT; A as prototyped: fails its condition) (ruling in `docs/canonical/coaching-rulings.md`): A and B CORRECT WITH AMENDMENT, C INCORRECT (vetoed on the readiness below; HM-only variant INSUFFICIENT EVIDENCE), D CORRECT WITH AMENDMENT. Ruled, not built. Founder approved taking it to the board
 (*"Yes"*, 2026-12-07), as a fact about the runner rather than outcome data (`DELIVERED-TAIL-LEVERS-01`'s closure
 said *"reopen as a new item"*).
 
@@ -93,7 +93,7 @@ The `2-5yr` control is the same shape (10-week marathon 29.5 → 20.7 km). Enoch
 12.4 km instead of 14.5.
 
 **What it says for the sitting:**
-- **C is cheap for half marathons**: at most about 2 km off the peak long run, usually nothing.
+- **C is cheap for half marathons**: at most about 2 km off the peak long run, usually nothing. ⚠️ **Withdrawn at the re-sitting below:** "cheap" measured the cut in km, not whether the cut lands below the race-specific floor, and it often does.
 - **C as written breaks short-runway marathons.** On 10 weeks it removes about 10 km from the peak long
   run, leaving a first marathoner with 17 km. It would need a runway floor, a marathon exclusion, or a
   refusal path, and that is a board question, not a build detail.
@@ -108,3 +108,52 @@ The `2-5yr` control is the same shape (10-week marathon 29.5 → 20.7 km). Enoch
 `verify:parity` (now varies training age: 432 rows, falsified) · `cohort:shape` incl. this grid ·
 `measure:fitness` · `review:coaching` · `deliveredRampTail.test.ts` · `invariant:liveness` for any new rule ·
 code review. New plans only (live-plan policy).
+
+## Re-sitting: C for half marathons at every training age, and A's worse rows (measured 2026-12-07)
+
+The board asked for the long-run step measured for every training age. Constructed set: half marathon only,
+`<6mo` · `6-18mo` · `2-5yr` · `5yr+`, runways 8/9/10/12/14/18 weeks, 15/20/30/40 km/week, longest run
+6/8/12/16 km (no more than 60% of the week), finish and time goals, 3–5 days. C is again a projection on
+the real long-run sequence (no step over 20% of the previous long run), not generated. Throwaway script, not committed.
+
+⚠️ **Settled ground the first packet missed:** §45 Amendment 2 (`LR-ABS-CAP-LOWVOL-01`, 2026-09-17) already
+narrowed the 5 km allowance: a step may not exceed 50% of the current long run
+(`LONG_RUN_ABS_STEP_MAX_PCT_OF_LR`). Enoch's 9 → 13.5 km is exactly that limit. C would reverse a ruling
+whose costs were measured and accepted.
+
+| age | runway | plans | with a step over 20% | long run shortened | peak long run, median now → C | warned weeks now → C | silent weeks now → C | time goal: below 17.9 km under C | finish goal: below 14.5 km under C |
+|---|---|---|---|---|---|---|---|---|---|
+| `<6mo` | ≤10 wk | 117 | 117 | 54 | 15.0 → 14.5 | 164 → 86 | 75 → 155 | 0 | **30** |
+| `<6mo` | 12–14 wk | 156 | 156 | 95 | 16.5 → 16.2 | 255 → 156 | 211 → 285 | **36** | 19 |
+| `<6mo` | 18 wk | 78 | 78 | 17 | 17.5 → 17.5 | 107 → 64 | 157 → 165 | 4 | 0 |
+| `6-18mo` | ≤10 wk | 117 | 117 | 49 | 15.5 → 15.0 | 149 → 77 | 70 → 146 | 0 | 29 |
+| `6-18mo` | 12–14 wk | 156 | 156 | 93 | 16.5 → 16.0 | 279 → 174 | 182 → 267 | 36 | 19 |
+| `6-18mo` | 18 wk | 78 | 78 | 17 | 17.5 → 17.5 | 119 → 72 | 144 → 152 | 4 | 0 |
+| `2-5yr` | ≤10 wk | 117 | 117 | 48 | 15.5 → 15.0 | 143 → 84 | 79 → 137 | 0 | 21 |
+| `2-5yr` | 12–14 wk | 156 | 156 | 92 | 16.5 → 16.0 | 294 → 189 | 182 → 241 | 35 | 12 |
+| `2-5yr` | 18 wk | 78 | 78 | 17 | 17.5 → 17.5 | 129 → 101 | 142 → 120 | 5 | 0 |
+
+`5yr+` is identical to `2-5yr` on every column. Plans split evenly by goal, so a cell's floor count is out of
+about half its plans (78 time-goal plans at 12–14 weeks; about 58 finish plans at ≤10 weeks). The time-goal
+floor is §24's HM long run (0.85 × 21.1 = 17.9 km); the finish floor is §80's 70% of race duration, which is
+14.8 km for a half at any pace, counted below 14.5 because long runs round to 0.5 km.
+
+Enoch-shaped row (`<6mo`, 9 weeks, 20 km, longest 8, finish, 4 days): long runs 6 · 7 · 6 · 9 · 13.5 · 14.5 ·
+14.5 · 10 → 6 · 7 · 6 · 7.2 · 8.6 · 10.4 · 12.4 · 10; weeks 18 · 19 · 18 · 24 · 29 · 32 · 29 · 24 · 14 →
+18 · 19 · 18 · 22.2 · 24.1 · 27.9 · 26.9 · 24 · 14. His peak long run would be 12.4 km against a 14.8 km floor.
+
+**What it says:**
+- **Every half-marathon plan, at every training age, has a long-run step over 20%.** It is §45's design, not a
+  shallow-age pattern.
+- **C cuts warned weeks by 35–50% and moves most of them into the silent band** (+10 to +20%). The climb gets
+  smaller; it does not go away.
+- **C puts many plans below their race-specific long run.** Time goals at 12–14 weeks: 35–36 of 78 (about 45%).
+  Finish goals at ≤10 weeks: 30 of about 58 at `<6mo` (about half), Enoch included.
+
+### A's worse rows
+
+A was prototyped (the fresh-return start reduction and re-entry window extended to `<6mo` and `6-18mo`,
+producer and verifier both) on the shallow grid, compared per row, then reverted. **334 plans better,
+160 worse, 5,182 unchanged, 0 change in refusals.** Every worse row is at 20 km/week: 5K/10K 27 worse against
+118 better, HM 34 against 40, marathon 19 against 9. The mechanism is cause 2 again: a lower start with the
+same destination is a steeper climb. The board's condition was *"without adding warned weeks anywhere"*.

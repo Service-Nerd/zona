@@ -73,6 +73,8 @@ the exemption register carries a reason per entry.
 
 ### 🔲 `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
 
+🏃 **RE-SAT 2026-12-07:** C for half marathons at every training age **INCORRECT** (every HM plan at every age steps over 20%; under C ~45% of 12–14 wk time-goal plans and ~half of ≤10 wk `<6mo` finish plans fall below their race-specific long run; it reverses §45 Am. 2). A as prototyped failed its condition (334 better, 160 worse, all at 20 km) and is now ruled to ship only **composed with B's peak bound**. No engine change here reshapes Enoch's plan; the remaining lever for him is D (disclosure, Design Board first). Packet re-sitting section.
+
 **The case.** Enoch: half marathon, finish, 4 days, 20 km/week, 8 km longest run, `<6mo`, declared `intermediate`, 9-week runway. Volume alone assesses him `intermediate` (his declaration is not upward, so §79 Am. 3's re-entry window does not open), and training age reaches only CD-6's 30 km start cap, which does not bind at 20. Delivered: 20, 17, 22, **26 (+21%, warned)**, **31 (+19%, silent)**, 32; long run 7.5 → **11 → 14.5** under `LONG_RUN_PROGRESSION_CAP_ABS_KM` 5. His input is the shape §94 Am. 4 names as the delivered-ramp worst case (`cwk=20 / longest=8 / 4-5 days`).
 
 **Measured 2026-12-07** (`scripts/.tmp`, not kept): the same 1,892 `cohortGrid` rows (stride 7 over the unset-age rows) run at three training ages, everything else identical:
