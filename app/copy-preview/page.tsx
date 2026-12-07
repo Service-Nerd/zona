@@ -19,6 +19,7 @@
 
 'use client'
 
+import { BRAND } from '@/lib/brand'
 import { useState } from 'react'
 import { notFound } from 'next/navigation'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
@@ -244,7 +245,7 @@ export default function CopyPreview() {
 
         <Case
           title="AppleHealthConnectionRow — 1 rewrite"
-          note={'"Zonna reads your runs from Apple Health to coach you. Read-only: Zonna never writes to Apple Health."'}
+          note={`"${BRAND.name} reads your runs from Apple Health to coach you. Read-only: ${BRAND.name} never writes to Apple Health."`}
         >
           <AppleHealthConnectionRow />
         </Case>

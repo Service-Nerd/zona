@@ -319,3 +319,5 @@ noun can be wrong even when the request is the right one. See
 `docs/contracts/api/coaching-prerun-band.md` § `PRERUN-BAND-TYPE-UNUSED-01`.
 
 > 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.
+
+> 2026-12-07 `BRAND-HARDCODE-01`: the race-result line reads `BRAND.name` instead of a hardcoded name. No prop, state or behaviour change.

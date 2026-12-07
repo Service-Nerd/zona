@@ -1673,7 +1673,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                           <AIMark
                             size={11}
                             color="var(--moss)"
-                            label={isHigh ? 'Run matched by Zonna' : 'Possible match'}
+                            label={isHigh ? `Run matched by ${BRAND.name}` : 'Possible match'}
                           />
                           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {subline}

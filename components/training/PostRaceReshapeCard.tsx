@@ -15,6 +15,7 @@
 
 'use client'
 
+import { BRAND } from '@/lib/brand'
 import { useState } from 'react'
 import CoachByline from '@/components/shared/CoachByline'
 import { authedFetch } from '@/lib/supabase/authedFetch'
@@ -92,7 +93,7 @@ function Locked({ onUpgrade, onDismiss }: { onUpgrade: () => void; onDismiss: ()
       </div>
 
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.55, marginBottom: '16px' }}>
-        Log your race result and Zonna will reshape your training plan around your recovery, adjusting the next few weeks so you don't come back too fast.
+        Log your race result and {BRAND.name} will reshape your training plan around your recovery, adjusting the next few weeks so you don't come back too fast.
       </div>
 
       <Button variant="primary" fullWidth

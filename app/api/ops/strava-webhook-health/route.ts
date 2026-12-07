@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
       ...(subscription.reason === 'wrong_callback' ? { actual_callback: subscription.actual } : {}),
       ...(subscription.reason === 'app_inactive' ? { http_status: subscription.status } : {}),
       remedy: subscription.reason === 'app_inactive'
-        ? 'Reactivate the Strava application in the Strava developer settings — this cannot be fixed from the repo.'
+        ? 'Reactivate the Strava application in the Strava developer settings. This cannot be fixed from the repo.'
         : 'npx tsx scripts/strava-webhook-subscription.ts register',
     })
   }

@@ -85,3 +85,24 @@ The founder: *"Use heavier, keep the coach line, build it"* (the mockups, `docs/
 | `non_long` | not drawn | *Bigger week than your injury history would normally allow. Keep the easy days easy, and if the week goes badly, move the long run rather than shorten it.* |
 
 Also: the multi-week plan tile sentence (`LOAD_RESIDUAL_MULTI_NOTE`) gained its injury-scope twin, *A few weeks rise more than your injury history would normally allow. Each one is marked on its week.* **Checked:** no `%`, no em dash, no week number (`heavierWeek.markup.test.ts`).
+
+## The founder's queue, 2026-12-07 (assistant as architect, on the founder's delegation)
+
+The founder: *"act as architect to answer any product level questions. Anything else park."* Each line below is a
+product call, not new voice. Nothing here adds a sentence; every change removes a false or repeated half, or swaps
+a hardcoded name for `BRAND.name`.
+
+| Item | Before | Shipped | Why |
+|---|---|---|---|
+| `BRAND-HARDCODE-01` | *"…is part of Zonna Plus."* / *See what Plus changes →* | *"…is part of the paid plan."* / *See the paid plan →* | There is no product called Plus: this tile was the only surface naming one. *"the paid plan"* is the house phrase (`MeScreen`: *"Run pings are part of the paid plan."*) |
+| `BRAND-HARDCODE-01` | seven sentences naming *Zonna* | the same sentences, reading `BRAND.name` | No visible change today; a rename now reaches them |
+| `GUIDES-HUB-PROMISE-01` | *…how slow easy should feel, and whether you are overtraining or just tired.* | *…starting with how slow easy should feel.* | One guide is live and it answers the first half only. Restore the second half when `RUNKED-GUIDES-01` ships the guide |
+| `REENTRY-CUT-NOTE-FOLLOWUPS-01` | *No all-out intervals this block. You are coming back.* | *No all-out intervals this block.* | The tile is labelled *Coming back*; the second sentence said the label again |
+| `BRAND-EMDASH-LIB-01` | *{coach} can reach you — notifications are working.* · *From 2 aerobic runs — add more to improve accuracy* | *{coach} can reach you. Notifications are working.* · *From 2 aerobic runs. Add more to improve accuracy* | Punctuation only |
+
+**Decided, nothing built:**
+- `B8-NO-LOGGED-RUN-POPULATION-01`: W8 retro-fixes **15**, not 20: no activity-log row **and** no completions. The 5 between have ticked sessions off by hand; regenerating takes away a plan someone is using. Written into W8's row in `coaching-build-plan-2026-11-20.md`.
+- `STRENGTH-MEDIA-01`: **follow the SLT, do not buy yet.** Measured 2026-12-07: 40 `strength_exercise_opened` events from **1** runner, and strength is not on sale (`STRENGTH-RELEASE-01` open). Buy RepDB Standard + female ($598) when strength is released and row opens come from runners other than the founder. The condition now lives on `STRENGTH-RELEASE-01`.
+- `ENGINE-COPY-SHARPEN-01`: **leave it.** One AI-enriched label (*"Taper — sharpen"*) on one plan, over a week whose strides ARE a sharpening stimulus (§28), so the copy is true. Fixing the check means a signature change on a shared predicate and a generation diff on injury weeks, for one warn in the daily audit.
+
+**Parked for the founder (his words, not a product call):** `RUNKED-EFFORT-MESSAGE-01`, the *"effort, not pace"* line in our voice.

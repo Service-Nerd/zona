@@ -1233,7 +1233,7 @@ export const GUIDE_HUB = {
   slug: 'guides',
   metaTitle: `Running guides for people who go too hard`,
   metaDescription:
-    `Straight answers to what runners actually ask at 10pm: how slow easy should feel, and whether you are overtraining or just tired.`,
+    `Straight answers to what runners actually ask at 10pm, starting with how slow easy should feel.`,
   eyebrow: 'Guides',
   h1: `The questions you are actually asking.`,
   sub: `Not a library of tempo-run explainers. The specific things that go wrong when you are trying hard and it is not working, answered plainly.`,

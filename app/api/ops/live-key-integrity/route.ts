@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         healthy: null,
-        error: 'week_key_uniqueness() unavailable — health could not be observed',
+        error: 'week_key_uniqueness() unavailable; health could not be observed',
         detail: error.message,
         remedy: 'apply supabase/migrations/20261103_live_key_rpc.sql',
       },

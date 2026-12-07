@@ -52,7 +52,7 @@ const EM = '—'
 // 6 plan captions, 3 bare placeholders.
 // `lib/analysis` ADDED 2026-12-05 (ADR027-B7-ANALYSIS-OUT): the run-analysis and post-run read modules left
 // `lib/coaching` for it, and they write runner-facing sentences, so the population follows them.
-const SURFACES = ['components', 'app/dashboard', 'lib/ui', 'lib/coaching', 'lib/plan', 'lib/analysis']
+const SURFACES = ['components', 'app/dashboard', 'lib/ui', 'lib/coaching', 'lib/plan', 'lib/analysis', 'app/api']
 // 🔴 `SKIP_DIRS` IS GONE, AND SO ARE THREE `lib/ai/*` EXEMPTIONS
 // (`ADR027-B7-PROMPTS-OUT`, 2026-12-01). It held `lib/coaching/prompts` for a
 // good reason -- prompt text is model INPUT, never rendered, and its exemplars are
@@ -105,6 +105,9 @@ const DEV_FACING: Record<string, string> = {
   // are what a stored plan is matched against. Rewriting a key would silently
   // stop the repair it exists to perform.
   'lib/plan/supersededNotes.ts': 'the map KEYS are the old copy by construction; changing one breaks the repair of a stored plan',
+  // BRAND-EMDASH-LIB-01 (2026-12-07): `app/api` joined SURFACES so push bodies and API copy a runner reads
+  // are guarded. The trial-email preview is an admin page; its em dashes are in case LABELS, not sentences.
+  'app/api/email/preview/route.ts': 'admin-only email preview; the em dashes are in the case labels listing which email is shown',
 }
 
 /** Not a sentence the runner reads, so out of scope by the founder's own words.
@@ -415,7 +418,7 @@ describe('BRAND-EMDASH-APP-01 — no em dash in a sentence the runner reads', ()
     // Raise this WITH THE REASON IN THE COMMIT. It may rise; it must not rise
     // silently, and it must not fall silently either (a removed entry means a
     // file became runner-facing or was deleted, and both want a look).
-    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(10)
+    expect(Object.keys(DEV_FACING).length, 'DEV_FACING entries').toBe(11)
   })
 
   it('the JSX pass reads a real corpus, and a separator is NOT a sentence', () => {

@@ -452,7 +452,7 @@ export async function GET(req: NextRequest) {
       const confidence = runCount >= HIGH_CONFIDENCE_MIN_RUNS ? 'moderate' : 'low'
       const label = runCount >= HIGH_CONFIDENCE_MIN_RUNS
         ? 'From your aerobic runs'
-        : `From ${runCount} aerobic run${runCount > 1 ? 's' : ''} — add more to improve accuracy`
+        : `From ${runCount} aerobic run${runCount > 1 ? 's' : ''}. Add more to improve accuracy`
 
       // R31: target race delta
       const target = raceDistKm > 0

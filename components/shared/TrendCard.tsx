@@ -11,6 +11,7 @@
 //
 // ui-patterns.md §29 — see docs/canonical/ui-patterns.md for full spec.
 
+import { BRAND } from '@/lib/brand'
 import { useState, useEffect, useRef } from 'react'
 import CoachByline from './CoachByline'
 import Sheet from './Sheet'
@@ -263,7 +264,7 @@ function ExplanationSheet({
           {state === 'pending' ? (
             <>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 400, color: 'var(--ink-2)', lineHeight: 1.55 }}>
-                Zonna compares your average heart rate on {`${runNoun}s`} of a similar distance, month by month. When you have enough comparable runs across multiple months, the trend becomes visible.
+                {BRAND.name} compares your average heart rate on {`${runNoun}s`} of a similar distance, month by month. When you have enough comparable runs across multiple months, the trend becomes visible.
               </div>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 400, color: 'var(--ink-2)', lineHeight: 1.55 }}>
                 Keep logging runs. The signal lands when there are at least two months of comparable data.
@@ -278,7 +279,7 @@ function ExplanationSheet({
                 This is what zone discipline produces. Not faster runs. Lower heart rate for the same running.
               </div>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 400, color: 'var(--ink-2)', lineHeight: 1.55 }}>
-                Zonna requires at least a 4 bpm shift across 2 or more months before surfacing a trend, so when you see a number here, there&apos;s enough data to mean something.
+                {BRAND.name} requires at least a 4 bpm shift across 2 or more months before surfacing a trend, so when you see a number here, there&apos;s enough data to mean something.
               </div>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 400, color: 'var(--ink-2)', lineHeight: 1.55 }}>
                 Pace is not held fixed, so it is shown alongside. If you were running

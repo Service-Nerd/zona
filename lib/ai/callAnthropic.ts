@@ -59,7 +59,32 @@ export interface AnthropicCall {
   apiKey?: string
   /** Recorded on the ops event so spend can be attributed. Never a name. */
   userId?: string | null
+  /** MAINT-ENRICH-EMDASH-01: `text` comes back with every em dash repaired (the founder's rule: no em
+   *  dash in a sentence the runner reads). Set only by a caller that repairs the PARSED output itself
+   *  because some of its fields are exempt (`label`, `detail`); the plan enricher is the one. */
+  keepEmDashes?: boolean
 }
+
+/** The model's text with every em dash repaired, touching nothing but the dash and the comma it becomes.
+ *  `withoutEmDashes` (the prose owner) trims, collapses whitespace and drops a trailing comma, which is right for one
+ *  sentence and wrong for a model answer: it would join a weekly report's lines and strip pretty-printed JSON's commas.
+ *  Each dash (with the spaces around it) becomes a marker first, so the tidy-up can only ever touch commas this
+ *  inserted, never one the model wrote (code review, 2026-12-07). The marker becomes `, ` (the prose owner's choice
+ *  of mark, for its reason) except: after other punctuation, doubled, or at the edge of a line or of a JSON string
+ *  value, where it goes. Text with no em dash comes back unchanged. En dashes stay. */
+export function modelTextWithoutEmDashes(text: string): string {
+  if (!text.includes(EM_DASH)) return text
+  return text
+    .replace(/[ \t]*—+[ \t]*/g, MARK)
+    .replace(/\u0000(?:\u0000)+/g, MARK)
+    .replace(/(^|\n)\u0000/g, '$1')
+    .replace(/((?:^|[:[{,(\s])")\u0000/g, '$1')
+    .replace(/\u0000(?=\n|$|"\s*(?:[,}\]\n]|$))/g, '')
+    .replace(/([.,;:!?])\u0000/g, '$1 ')
+    .replace(/\u0000/g, ', ')
+}
+const EM_DASH = '—'
+const MARK = '\u0000'
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
 
@@ -189,5 +214,6 @@ export async function callAnthropic(call: AnthropicCall): Promise<AnthropicResul
     userId,
   )
 
-  return { ok: true, text: data?.content?.[0]?.text ?? '', data, usage: usage ?? ZERO_USAGE }
+  const raw: string = data?.content?.[0]?.text ?? ''
+  return { ok: true, text: call.keepEmDashes ? raw : modelTextWithoutEmDashes(raw), data, usage: usage ?? ZERO_USAGE }
 }

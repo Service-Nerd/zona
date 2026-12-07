@@ -72,3 +72,5 @@ reshape-integrity (07:30), plan-audit (07:45), the email cron (08:00), onboardin
 (08:05) and strava-webhook-health (08:10). Needs `CRON_SECRET` and `VERCEL_URL`, both already set
 for the existing ops crons. The workflow fails the run on `healthy:false`, on a 503, and on any
 non-200 — silence is not success.
+
+> 2026-12-07 `BRAND-EMDASH-LIB-01`: the unavailable `error` string is repunctuated (a semicolon for the em dash). Shape unchanged.

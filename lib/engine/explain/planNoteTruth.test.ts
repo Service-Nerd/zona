@@ -10,6 +10,8 @@ import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { describe, it, expect } from 'vitest'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import { reconcilePlanNotes } from './planNoteTruth'
+import { applyAdjustmentToPlan } from '@/lib/coaching/adjustmentEngine'
+import { planRationaleNotes } from '@/lib/plan/planRationale'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { NOTE_TRUTH } from '@/lib/scorecard/predicates/noteTruth'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
@@ -370,16 +372,41 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
     const race = plan([week(1, { tue: run({ type: 'quality', label: rp.name, catalogue_id: rp.id }) })], { intensity_reentry_omission_note: NOTE })
     reconcilePlanNotes(race, input)
     expect(race.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
-    // A returning runner keeps "You are coming back."; the other causes are not coming back.
-    const back = plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE, intensity_reentry_cause: 'returning' })
-    reconcilePlanNotes(back, input)
-    expect(back.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block. You are coming back.')
-    expect(pred('NT-REENTRY-OMISSION-WRONG').test(back, input)).toBeNull()
-    for (const cause of ['early_onset', 'user_raised']) {
+    // REENTRY-CUT-NOTE-FOLLOWUPS-01: every cause, returning included, keeps the opener alone. A returning
+    // runner's tile is labelled "Coming back", so "You are coming back." under it repeated the label.
+    for (const cause of ['returning', 'early_onset', 'user_raised']) {
       const ahead = plan([week(1, { tue: run({ label: 'Easy run' }) })], { intensity_reentry_omission_note: NOTE, intensity_reentry_cause: cause })
       reconcilePlanNotes(ahead, input)
       expect(ahead.meta.intensity_reentry_omission_note, cause).toBe('No all-out intervals this block.')
     }
+  })
+
+  it('🔴 REENTRY-CUT-NOTE-FOLLOWUPS-01: a reshape that downgrades the first threshold session cuts the note too', () => {
+    const NOTE = 'No all-out intervals this block. Your base is solid enough that quality starts earlier than standard, so it opens with tempo and threshold.'
+    const thr = V1_SESSION_CATALOGUE.find(r => r.id === 'tempo_cruise')!
+    const rp = V1_SESSION_CATALOGUE.find(r => r.category === 'race_specific')!
+    const stored = plan([
+      week(1, { tue: run({ type: 'quality', label: thr.name, catalogue_id: thr.id }) }),
+      week(2, { tue: run({ type: 'quality', label: rp.name, catalogue_id: rp.id }) }),
+    ], { intensity_reentry_omission_note: NOTE, intensity_reentry_cause: 'early_onset' })
+    // Week 1's threshold session eased to an easy run: the first quality session is now race pace.
+    const eased = [undefined, run({ label: 'Easy run' }), undefined, undefined, undefined, undefined, undefined] as unknown as Session[]
+    const after = applyAdjustmentToPlan(stored, 1, eased, 'recovery', '2026-12-07T12:00:00Z')
+    expect(after.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
+    expect(stored.meta.intensity_reentry_omission_note, 'the stored plan is untouched').toBe(NOTE)
+    // And an adjustment that leaves threshold first leaves the note whole.
+    const same = applyAdjustmentToPlan(stored, 2, [], 'recovery', '2026-12-07T12:00:00Z')
+    expect(same.meta.intensity_reentry_omission_note).toBe(NOTE)
+  })
+
+  it('a stored note with no cause stamp keeps its "Coming back" tile when the cut removes the words', () => {
+    const NOTE = 'No all-out intervals this block. You are coming back, so the quality work leads with tempo and threshold.'
+    const rp = V1_SESSION_CATALOGUE.find(r => r.category === 'race_specific')!
+    const old = plan([week(1, { tue: run({ type: 'quality', label: rp.name, catalogue_id: rp.id }) })], { intensity_reentry_omission_note: NOTE })
+    const after = applyAdjustmentToPlan(old, 1, [], 'recovery', '2026-12-07T12:00:00Z')
+    expect(after.meta.intensity_reentry_omission_note).toBe('No all-out intervals this block.')
+    expect(after.meta.intensity_reentry_cause).toBe('returning')
+    expect(planRationaleNotes(after.meta as never).find(n => n.text === 'No all-out intervals this block.')?.label).toBe('Coming back')
   })
 
   it('the runway note\'s count is the plan\'s stamp, and it names foundation weeks only where there are some', () => {

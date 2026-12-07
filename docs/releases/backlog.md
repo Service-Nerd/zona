@@ -145,10 +145,6 @@ were the check reading plan-level notes only, when the taper's own note is on a 
 
 ADR-027 B7's exit is met: the app reaches the engine only through its two gated doors. What remains is ADR-027 § 3's unspecified redesign: screens import engine LOGIC (`sessionRole`, `resolveMainSet`, `weekVolume`, zone rules) through `client.ts`, and the B1 read model covers none of it. **Next version, not v2.** First step is a count, not a read: re-derive what `client.ts` exports and which screens use each symbol before scoping.
 
-### 🔲 `REENTRY-CUT-NOTE-FOLLOWUPS-01`: what `REENTRY-LABEL-CAUSE-01` left open *(filed 2026-12-06, shipping `REENTRY-LABEL-CAUSE-01`)* 👤 **FOUNDER** (copy), then ⚙️ **NO BOARD**
-
-Shipped with the label: one label, one tile (a "Quality timing" re-entry note displaces the onset-yield note; measured two such tiles on 18 of 5,678 cohort plans before, 0 after), and a non-returning re-entry note no longer hides `returning_runner_note`. Left: a cut returning note reads *"No all-out intervals this block. You are coming back."* under "Coming back" (the clause repeats the label), which is copy; and the cut runs at generation only, so an adjust that changes the first quality session is not re-checked.
-
 ### 🔲 `MAINT-META-INHERITS-RACE-01`: the maintenance block inherits the race plan's whole meta, so its notes, stamps and goal ride along *(filed 2026-12-06, code review of `B5-NOTE-TRUTH-JUDGED-01`, five rounds)* ⚙️ **NO BOARD** (defect fix: a post-race block has no race)
 
 `createMaintenancePlan` builds the new meta as `{ ...plan.meta, ... }`. B5 dropped only the three notes that point at race-plan weeks (and their pointers) and the HR note's time-trial promise. Everything else is still inherited: the other race notes (shortfalls, goal, re-entry, returning, constraints), the intros (`plan_intro`, `coach_intro`), the model's `notes`/`confidence_*`, the onset rationale stamps that feed "Why this plan" (so the race plan's intro card and rationale tiles render on the maintenance block), week pointers such as `intensity_reentry_weeks` and `recalibration_weeks`, the goal pace (`goal_pace_per_km`, which `DashboardClient` passes to the post-run screen as a fallback target) and the decision records (`goal_pace_withheld`, `difficulty_band`, `prep_time_*`, which `summariseGoalGap` in `/api/ops/plan-audit` counts).
@@ -517,53 +513,6 @@ been needed.
 🏃 **COACHING BOARD** territory under the W-03 precedent. Measure the incidence of manual rows
 first: the answer may be that there are none and the decision can wait.
 
-### 🔲 `MAINT-ENRICH-EMDASH-01` — the maintenance enricher has neither the prompt ban nor the strip, and its output renders raw *(filed 2026-12-01, found by code review of `ADR027-B7-PROMPTS-OUT`)* 👤 **FOUNDER** (the em-dash rule is his), ⚙️ **NO BOARD** to apply it
-
-`BRAND-EMDASH-APP-01`, settled by the founder on 2026-09-22: *"No em dash in text or spoken word."*
-Model output a runner reads is text a runner reads, and `lib/ai/enrich.ts` carries **both**
-defences — `buildVoiceHeader`'s *"Never use an em dash"* in the prompt, and
-`withoutEmDashesDeep(parsed)` at line 438 after parsing. Its own comment says why the second one
-exists: **the prompt already forbade it and the model did it anyway.**
-
-🔴 **`lib/ai/enrichMaintenance.ts` HAS NEITHER.** Measured 2026-12-01: 0 references to
-`buildVoiceHeader`, `VOICE_RULES` or any em-dash instruction, and 0 to `withoutEmDashesDeep`. It
-writes `coach_debrief` (one sentence per maintenance week) and per-session `coach_notes`, and
-`components/dashboard/TodayScreen.tsx:786` renders `currentWeek.coach_debrief` **raw**. So a
-maintenance debrief can carry an em dash to the runner with nothing in the way.
-
-🔑 **The catalogued class, exactly: the remedy was applied to ONE TWIN.** `enrich.ts` and
-`enrichMaintenance.ts` are two enrichers of the same kind, parsing the same shape of model JSON
-into fields the runner reads; the fix went to the one in front of whoever wrote it.
-
-⚠️ **AND NO GATE COVERS THE AI LAYER AT ALL NOW, WHICH IS WHAT SURFACED THIS.**
-`noEmDashApp.test.ts`'s `SURFACES` is `components`, `app/dashboard`, `lib/ui`, `lib/coaching`,
-`lib/plan` — `lib/ai` is not in it, and after `ENGINE-AI-LAYER-01` and `ADR027-B7-PROMPTS-OUT` the
-whole AI layer lives there. The exemptions the first of those left behind were deleted rather than
-widened, deliberately: they were skips in a scan that never reached the files, so they covered
-nothing either way. **Removing a dead exemption does not create this gap; it makes it visible.**
-
-📐 **What widening costs, measured:** adding `lib/ai` to `SURFACES` fires on **8 non-prompt
-files** (`enrich` 121 em-dash lines, `enrichEntry` 26, `enrichMaintenance` 26, `freeIntro` 12,
-`limits` 18, `callAnthropic` 10, `models` 3, `rateLimit`/`guardAiRequest`/`surfaces` 1–2 each) plus
-every prompt builder, which contains them by construction as model input. So it needs `SKIP_DIRS`
-back for `lib/ai/prompts` and ~8 declared `DEV_FACING` entries, each read before it is written.
-That is this item's work, not a line.
-
-**Scope, in order:** (1) the strip — `withoutEmDashesDeep` on `enrichMaintenance`'s parsed output,
-the same line `enrich.ts:438` has, with the arm that fails if either enricher loses it; (2) the
-prompt ban, so the model is told as well as corrected; (3) the guard population, which is where the
-8 exemptions get argued. ⚠️ **Founder-owned because (2) edits prompt copy and the rule is his** —
-(1) and (3) are a defect fix restoring documented intent and need no board.
-
-📐 **MEASURED IN PRODUCTION, 2026-12-01: LATENT, 0 LIVE INSTANCES.** 44 plans; `meta.plan_kind`
-is `null` on 39 and `base_build` on 5, so **no maintenance plan exists yet** — and the stronger
-figure, which does not depend on classifying a plan at all: **`coach_debrief` appears 0 times across
-all 44.** ⚠️ **So the hazard is not a runner reading one today; it is that this is the live path
-the FIRST maintenance plan takes**, with no prompt ban and no strip, and nothing that would say so.
-
----
-
-
 ### 🔲 `CORPUS-TERRAIN-UNSET-01` — no corpus sets `input.terrain`, so §40b Am. 2's note and its invariant are unreachable by every harness *(filed 2026-11-30)* ⚙️ **NO BOARD** (corpus change only)
 
 📐 **`terrain_effort_note` appeared on 0 of 13,709 generated corpus plans.** §40b Amendment 2 stamps
@@ -635,30 +584,6 @@ gate is a grep arm asserting no second pace parser exists outside `paceParse.ts`
 half that stops it coming back. ⚠️ **Not done inside B4u on purpose:** B4u is a move with a
 byte-identical body and `verify:parity` IDENTICAL as its evidence, and folding in a parser swap
 would have put a behaviour question inside that claim.
-
-### 🔲 `B8-NO-LOGGED-RUN-POPULATION-01` — "runners with no logged runs" has two readings, differing by a quarter of the population *(filed 2026-11-30)* 👤 **FOUNDER**
-
-**The founder's W8 instruction (2026-11-20) is *"retro fix those that haven't logged runs"*.** That
-phrase resolves two ways and the difference is material.
-
-📐 **Measured 2026-11-30, of 44 live plans:**
-
-| reading | population |
-|---|---|
-| no row in the activity log | **20** |
-| …and no `session_completions` either | **15** |
-
-🔑 **The 5 in between have marked sessions complete without an ingested activity.** They have
-*engaged with the plan* — a runner on an iPhone with no watch, or one ticking sessions off by hand.
-**Regenerating their plan discards what they have been following**, which is the outcome the
-2026-08-20 policy exists to prevent.
-
-⚠️ **The safer reading is 15.** The looser one treats "no HealthKit/Strava row" as "has not started",
-and `ARCH-ENG-022`'s own measurement says why that is unsafe: **27 of 176 completion rows carry a run
-link — 15.3%** — so an absent activity row is weak evidence about engagement.
-
-**Needs:** one line from the founder — 20 or 15. ⚠️ **Do not pick the larger population by default:**
-it is the one that can take a plan away from someone using it.
 
 ### 🔲 `ENRICH-REATTACH-MISATTRIB-01` — a §57 re-attach failure is recorded as a MODEL failure *(filed 2026-11-30)* ⚙️ **NO BOARD** (defect fix; changes what one ops event means)
 
@@ -6133,6 +6058,8 @@ interlink; no new guide repeats page 6.** Guides carry `principleRefs` (SLT 2026
 
 ### 🔲 `RUNKED-EFFORT-MESSAGE-01` — "effort, not pace" said in our voice 👤 **FOUNDER**
 
+⏸️ **PARKED 2026-12-07 for the founder.** He handed his queue over to be answered as architect; this one is not a product call, it is a new line in his voice, so it waits for his words.
+
 Runked scores *"effort relative to your own fitness"*. Our version: an easy run does not need to be fast, it needs to be
 easy. **Crossover:** the locked taglines (`lib/brand.ts`) and `brand.md` voice. **Default: a line inside existing copy,
 never a new tagline** (taglines are locked). Founder's words. Plan gate applies.
@@ -6156,6 +6083,8 @@ can run 30 minutes and starts the marathon page's week 1 takes the acute jump §
 `docs/decisions/coaching-2026-10-29-page7-claims.md`.
 
 ### 🔲 `STRENGTH-RELEASE-01` — open strength to paid and trial runners, behind four conditions 💼 **SLT** ruled 2026-10-29 → 🧭 **DESIGN BOARD** (lapsed trial, locked rows) → 🏃 **COACHING BOARD** (pricing words) → 👤 **FOUNDER** (phone check, charity cohort)
+
+🎞️ **Demo media rides on this release (`STRENGTH-MEDIA-01` decided 2026-12-07: follow the SLT, do not buy yet).** Buy RepDB Standard + female ($598) once strength is on sale AND `strength_exercise_opened` shows row opens from runners other than the founder. Measured 2026-12-07: 40 opens, **1** runner. Everything needed to pick it up: `docs/decisions/strength-media-repdb-2026-10-21.md`, `strength-media-placement-2026-10-21.md`, `scripts/strength-media/README.md`.
 📐 **VALIDITY SWEEP 2026-11-20** — REWRITE. Production: 1 strength plan, **8** completions, **4** lift logs (not 2 / 2). The guided session HAS run on the founder's phone (`STRENGTH-GUIDED-DEVICE-01`, 11-04), but all 8 completions have `started_at` null, so the checklist run in (1) is not evidenced. **Condition (2) is MET** (`started_at`, `ended_at`, `reps` exist in production). Open: (1) phone checklist, (3) `STRENGTH-ENTRY-01` item 6 (merged here), (4) lapsed-trial state. `STRENGTH_RELEASE` is still `'admin'`.
 📐 **VALIDITY SWEEP 2026-11-20** — absorbs `STRENGTH-ENTRY-01` (merged 2026-11-20): item 6 is still unbuilt (`strength_sessions_tailored` still in `OMITTED_FROM_PRICING`, no Upgrade line, no locked rows) and is word for word condition (3) of `STRENGTH-RELEASE-01`. One item tracks the release.
 
@@ -7595,8 +7524,8 @@ What actually arrives is a different shape: one headline zone %, a score, and th
 > reachable only on the `firstName` branch. **Composing the real header beat scanning one
 > file's source.**
 >
-> 🔺 **RESIDUAL, still open:** `BRAND-EMDASH-LIB-01` owns the `ruleEngine.ts`
-> + push-notification half.
+> ✅ The `ruleEngine.ts` + push-notification half **closed 2026-12-07** under `BRAND-EMDASH-LIB-01`: `lib/plan`
+> and `app/api` are in the guard's surfaces, and every model answer is repaired in `callAnthropic`.
 > ✅ The plan-JSON population half **shipped 2026-10-08** under READ-EM-DASH-02.
 > *(The `🔺` named both until 2026-11-09, when § 7 of `backlog:verify` read the wrapped
 > clause and found one of its two trackers had been closed for a month.)*
@@ -8425,13 +8354,6 @@ exists because a zero-importer surface reads identically to a drop-out and to a 
 comparison pages, the guide or the 9 plan pages is read.** Fried's 2026-09-21 "one guide, then wait a fortnight" rule
 taught nothing for that reason, and `SITE-SCROLL-DEPTH-01` is blocked on the same absence. ⚠️ Any analytics must
 respect the SLT's no-consent-screen ruling (cookieless only) — that is part of the SLT's question.
-
-### 🔲 `GUIDES-HUB-PROMISE-01` — `/guides` promises a guide that does not exist 👤 **FOUNDER** (the words, if they change)
-
-📐 `GUIDE_HUB` in `lib/marketing/articles.ts:1236` publishes *"…how slow easy should feel, and whether you are
-overtraining or just tired."* **No page answers the second half** (1 guide live). Two ways to close it: the guide the SLT
-authorised today under `RUNKED-GUIDES-01` ships, or the description stops promising it until then. Measured by the
-`RUNKED-GUIDES-01` sitting.
 
 ### ✅ `REG-GTM08-STALE-01` — **CLOSED 2026-11-20, MERGED into `WAITLIST-UNREACHABLE-01`** ⚙️ **NO BOARD**
 📐 **VALIDITY SWEEP 2026-11-20** — merged. the GTM-08 row (`feature-registry.md:326`) is still stale, and today's SLT ruling (point 4) already puts its correction in the waitlist retirement change.
@@ -11008,34 +10930,6 @@ could now state real load progress (Sierra's "do not fake it before Phase 4" is 
 question, not filed as a build.
 **Tags:** 🏃 ruled → 🧭 ruled → ⚙️ built.
 
-#### `STRENGTH-MEDIA-01` — exercise demo media (Phase 3): supplier decision *(filed 2026-10-18, OPEN, 👤 FOUNDER)*
-🧭 **Design Board ruled placement 2026-10-21 (SHIP WITH AMENDMENT, conditional):** media only in an opened row, height
-capped, loaded on open, highlight recoloured to a token (Silvanto's veto on the supplied orange). A supplier must
-allow recolouring. `docs/decisions/strength-media-placement-2026-10-21.md`. Still open: the supplier and spend (👤), then price (💼).
-💼 **SLT 2026-10-21: NOT YET.** £0 revenue, 0 paying subscribers, 1 strength user; break-even ~70 paid subscriber-months.
-Release strength without media; the strength seat checks the free preview's form now; at release, record exercise-row
-opens; buy RepDB Standard (+ female) once strength is on sale and row opens show demand. The 17 gaps are a separate
-decision. `docs/decisions/strength-media-slt-2026-10-21.md`.
-✅ Demand measure built 2026-10-21 (`STRENGTH-ROW-OPEN-01`). Free preview evaluated the same day (form check, recolour, sizes, a local prototype of placement B): `docs/decisions/strength-media-repdb-2026-10-21.md`.
-
-**⏸️ PARKED 2026-10-21. Pick up here:**
-- **Founder, on seeing placement B on his phone (Safari, local prototype):** *"hmmmm i like that"*. No buy decision.
-- **The decision waiting:** follow the SLT (release strength without media, buy once `strength_exercise_opened`
-  shows runners opening rows), or overrule it and buy before launch. Founder's call either way.
-- **If buying:** RepDB Standard $499 + female $99, licensee in the company's name (email support after checkout).
-  Then: strength seat checks every clip we use in motion (the reverse lunge's sideways step first); MP4 export at
-  512 px (needs ffmpeg; RepDB quotes ~71 KB); recolour (`scripts/strength-media/recolour.py`); build placement B for
-  real (Design Board ruling: height-cap constant, still under reduced motion, load on open, the markup check); decide
-  what the 17 uncovered exercises get (none, or Custom from $999).
-- **Rebuild the evaluation from scratch:** `scripts/strength-media/README.md` (the preview files and the running
-  prototype lived in a session scratchpad and are gone with it).
-- **Records:** suppliers `strength-media-suppliers-2026-10-18.md` · RepDB in full `strength-media-repdb-2026-10-21.md` ·
-  placement `strength-media-placement-2026-10-21.md` · SLT `strength-media-slt-2026-10-21.md`.
-Researched 2026-10-18 (`docs/decisions/strength-media-suppliers-2026-10-18.md`): **no free source is shippable** as the
-main one (provenance or coverage); best value paid is RepDB Standard ($499 one-time, ~60% of our list). Nothing built:
-the player and slots wait on the decision so no unused plumbing ships. **Tags:** 👤 FOUNDER (supplier, spend) → 💼 SLT
-(price) → 🧭 DESIGN BOARD (how media sits on the row).
-
 #### ✅ `STRENGTH-FULLBODY-NO-UPPER-01` — **SHIPPED 2026-10-19.** "Full body" sessions with no upper-body work *(Coaching Board ruled and re-sat 2026-10-19; title by content, `STRENGTH-SESSION-TITLE-01`)*
 Measured on the standalone grid (no run plan): **running-focus "Full body" sessions hold no upper-body work in 100% of
 30-minute and 75% of 45-minute plans** (0% at 60 minutes, 0% for general focus). The session clock (S10) drops the
@@ -11546,47 +11440,6 @@ baseline entry moves** — re-baseline with the declared reason, per `cohort:sha
 to turn something green. 🔻 **P3: the gate is load-invariant since `SUITE-CONTENTION-01`, so nothing
 is broken while this waits** — it is a speed and fidelity question, not a correctness one.
 
-
-### 🔴 `BRAND-HARDCODE-01` — 12 hardcoded brand names in live runner-facing copy, and CLAUDE.md's first rule has no gate *(filed 2026-11-08, P2)* 👤 **FOUNDER** (locked brand strings) → ⚙️ **NO BOARD** to build the gate
-
-Found 2026-11-08 by code review of W4's contracts: `wordmark.md` cited the pre-commit hook as
-enforcing *"brand strings must come from `BRAND`"*. **It does not** — the hook checks palette,
-fonts, `setProperty` and direct `strava_activities` writes — **and no test enforces it either.**
-
-🔴 **`CLAUDE.md`'s FIRST RULE, verbatim:** *"never hardcode any brand name in code — always
-reference `BRAND.name` from `lib/brand.ts`"*, with the reason stated: the product launched as
-**Zona**, became **Vetra** in early 2026, became **Zonna** in May 2026, and *"may rename again"*.
-
-📐 **Measured, comments stripped, across `app/` and `components/`: 12 literals.** Runner-facing
-first:
-
-| file | what the runner reads |
-|---|---|
-| `components/shared/TrendCard.tsx` ×2 | *"Zonna compares your average heart rate…"*, *"Zonna requires at least a 4 bpm shift…"* |
-| `components/training/PostRaceReshapeCard.tsx` | *"Log your race result and Zonna will reshape your training plan…"* |
-| `components/dashboard/TodayScreen.tsx` | *"Log your result · Zonna will adjust your plan"* |
-| `components/dashboard/SessionPopupInner.tsx` | *"Run matched by Zonna"* |
-| `components/shared/AttributionRow.tsx` | *"How did you hear about Zonna?"* |
-| `app/dashboard/RecalibrationTile.tsx` | *"…is part of Zonna Plus."* ⚠️ also a **product name** |
-| `app/copy-preview`, `app/post-run-preview`, `app/refusal-preview` ×3 | fixture copy |
-
-⚠️ **This is NOT cosmetic debt.** A rename has happened twice; at the next one these twelve
-strings say the old name to a runner while every other surface says the new one, and **nothing
-fails**. The three brand strings in `lib/brand.ts` are locked and parameterised precisely so
-that cannot happen.
-
-**Two parts, in order.**
-1. 👤 **FOUNDER / brand:** interpolating `BRAND.name` into runner-facing copy is a copy edit on
-   seven live surfaces. The strings are not changing today — `BRAND.name` is `'Zonna'` — so the
-   visible delta is **zero**, but the sentences are locked strings and the founder owns them.
-   ⚠️ **`Zonna Plus` is a separate question:** it is a product name, not `BRAND.name`, and there
-   is no `BRAND` constant for it. Decide whether one exists before interpolating.
-2. ⚙️ **NO BOARD, then:** the gate. A tree-wide arm in the pattern of `npm run sweep:colours` —
-   comment-stripped, `app/` + `components/`, with `zonna.run` / `app.zonna.ios` /
-   `group.app.zonna.ios` / widget target names exempted by name, since those are **identifiers,
-   not brand prose**. 🔻 **Build it AFTER the twelve are converted**, or it ships needing twelve
-   exemptions, which is a guard that proves nothing — the same reasoning that deferred
-   `GUARD-COLOUR-KEYWORD-01`.
 
 ### 🔴 `WAITLIST-UNREACHABLE-01` — the waitlist form has NO render site; the route and the table are live *(filed 2026-11-08, P2)* 💼 **SLT** (is the waitlist a live surface?) → 🧭 **DESIGN BOARD** (where it renders)
 📐 **VALIDITY SWEEP 2026-11-20** — absorbs `REG-GTM08-STALE-01` (merged 2026-11-20): the GTM-08 row (`feature-registry.md:326`) is still stale, and today's SLT ruling (point 4) already puts its correction in the waitlist retirement change.
@@ -12742,66 +12595,6 @@ refusal events, 10 runners, `training_age` from `<6mo` to `5yr+`, one refused at
 with five years behind them. Do not build a tier argument on it.
 
 Decision note: `docs/decisions/slt-2026-10-10-basebuild-enrichment.md`.
-
----
-
-### `ENGINE-COPY-SHARPEN-01` — the engine's own taper copy trips the engine's own check
-📐 **VALIDITY SWEEP 2026-11-20** — REWRITE. Still 20 stored weeks across 7 of 43 plans (`74bb33ef` wk 18 still among them). **Corrected premise: it is AI-enriched copy, not engine copy.** That plan's `meta.enrichment` is `"applied"`; the literal `'Taper — sharpen'` has never existed in the repo (pickaxe: 0 commits); the engine emits only `'Taper — sharpening'`, from `withQuality` (`ruleEngine.ts:4366`). The open question, whether a stride satisfies "sharpen", is still the founder's.
-👤 **FOUNDER** — ⚠️ **TAG CORRECTED 2026-11-12 to follow the 2026-10-10 RE-ROUTE.** The body has
-said 👤 FOUNDER since then and the leading glyph still said 🏃, so `open_item_boards` — which takes the
-**earliest** glyph in the line — counted it against the coaching queue for a month. Coaching Board sitting
-2026-11-12: *"already re-routed 👤 FOUNDER; the tag should follow."* Originally filed as
-"NO BOARD, defect fix"; the honest fix **changes generated plans**, so it is not mine to ship
-
-Found while measuring `COPY-CLAIM-CROSS-WEEK-01`. `INV-PLAN-COPY-MATCHES-SESSIONS` fires
-on **20 stored weeks across 7 plans**, and they are NOT the cross-week class — 0 of 20
-carry a prior-attribution token. By plan creation month: **2026-04: 5 · 05: 5 · 06: 9 ·
-10: 1.**
-
-⚠️ **19 of 20 are April–June legacy and are expected** — the live-plan policy means an
-old plan breaches a newer constitution by design. **The single October case is the
-finding:** plan `74bb33ef`, week 18, `label: "Taper — sharpen"` over three easy sessions
-and strides. The label matches `COPY_CLAIMS_INTENSITY_IMPLIED` (`sharpen`), and strides
-are not typed `quality`, so **engine-authored copy fails the engine's own check**. In
-production `validatePlan` only logs, so the plan ships.
-
-🔴 **MEASURED, AND THERE IS NO RUNNER HARM AT ALL.** The week is week 18 of plan
-`74bb33ef`: label `"Taper — sharpen"`, three easy sessions, and the theme itself says
-*"Strides on Wednesday keep you sharp."* **§28's own invariant message is the doctrine** —
-a week with no stride carrier *"carries no neuromuscular stimulus"* — so strides ARE a
-sharpening stimulus and the copy is **honest**. A runner reading it is not misled. The cost
-of leaving this is one recurring `warn` in the daily audit; the plan ships either way,
-because `validatePlan` only logs in production.
-
-🔴 **AND THE ONE-LINE FIX IS NOT ONE LINE. This is why it is no longer "NO BOARD":**
-
-1. `COPY_CLAIMS_INTENSITY_IMPLIED = /sharpen|raising the ceiling|intensity stays/` **bundles
-   three phrases**, and strides satisfy only the first. *"Raising the ceiling"* is VO2max
-   language and *"intensity stays"* promises a continuing quality session. Loosening the arm
-   wholesale would let two real overclaims through, so `sharpen` has to be split out.
-2. ⚠️ **The same predicate drives the ENGINE'S COPY REWRITE.** `copyClaimsIntensity` is read
-   by §90's injury yield (`ruleEngine.ts:8888`) to decide whether to overwrite a week's label
-   and theme with generic *"Easy week"* copy. Its own comment records **84 plans** from the
-   last time producer and checker diverged, and warns that a checker-only fix means *"the
-   engine would go on rewriting a week whose copy already says no quality work — correct
-   copy, replaced for nothing."*
-3. `copyClaimsIntensity(label, theme)` **takes no week**, so it cannot see strides. Teaching
-   it means a signature change at every call site.
-4. **Therefore the correct fix reduces the number of weeks §90 rewrites, which CHANGES
-   GENERATED PLANS** — `verify:parity` would show a diff, and the founder's standing rule is
-   that coaching-logic changes are proposed, not built.
-
-**Recommended disposition: LEAVE IT, and say so rather than carrying it as an open defect.**
-One warn, no runner harm, against a signature change on a shared predicate plus a generation
-diff on injury weeks. If it is ever picked up, the board should rule on the question
-underneath it: **does a stride satisfy a claim to "sharpen"?** §28 says it is a stimulus;
-§27 asks whether the copy is true of the week. Both point the same way, which is why this is
-a cheap ruling and an expensive build.
-
-**Two candidate reads, and they need different fixes:** either the copy overclaims (fix
-the template) or strides genuinely satisfy "sharpen" and `weekIntensityFlags` should say
-so (fix the predicate — ⚠️ that one is coaching-adjacent). **Measure which before
-choosing**; do not assume the check is wrong because the last one was.
 
 ---
 
@@ -22378,41 +22171,6 @@ repeated paced block, which is true whatever the sizing does — reinstating the
 green. Tracing why is what found the false premise. Bounding the replacement took **three attempts**
 (`segmentPricedDistance` appears four times in `ruleEngine.ts`). `lib/plan/sessionSizingAnchor.test.ts`
 now goes red on the real swap.
-
-### 👤 `BRAND-EMDASH-LIB-01` — the half the app guard cannot reach
-📐 **VALIDITY SWEEP 2026-11-20** — REWRITE. Arm 1 is closed elsewhere: `lib/plan` joined `noEmDashApp.test.ts`'s `SURFACES` in `c1ed1256` (SITE-ENGINE-EMDASH-01), and `47c2e5c0` (EMDASH-LIB-COPY-01) fixed the regex that swallowed 43 ruleEngine offenders; the test passes 11/11. Push bodies come from guarded producers (`voiceLines.ts`, `doubles.ts`). **Corrected premise: the one unguarded runner-adjacent population is the payload literals in `app/api/push/*` routes**, which hold 1 em dash, in the admin-only `?test=1` body (`send-daily/route.ts:305`).
-
-> 🔻 **PART OF ARM 1 IS NOW DONE, and the rest is unchanged (2026-10-08,
-> `READ-EM-DASH-01`).** `manualSessionFeedback.ts` was found emitting em dashes into
-> **live `run_analysis.feedback_text`** — `"5km — right on the number."` repeated verbatim
-> in production — so 8 of its runner-facing literals were repunctuated with **no words
-> changed**, gated **behaviourally** by `lib/analysis/runnerProse.test.ts` (every
-> type × rpe × fatigue and HR × distance × units branch walked, not sampled).
->
-> ✅ **AND IT WAS DONE THE WAY THIS ITEM ASKED** — *"needs the strings separated by where
-> they SURFACE, not by where they live"* — by gating the FUNCTION'S OUTPUT rather than
-> adding `lib/` to the guard's roots, which this item explicitly forbids.
->
-> 🔻 **STILL OPEN, both named here and unchanged:** `ruleEngine.ts`'s 79 literals (mixed
-> runner-facing and dev-only in one file) and **push notification bodies** — literally the
-> *"spoken word"* half of the rule, and the one a phone reads aloud. See also
-> `READ-EM-DASH-02` for the plan-JSON population, which is a scope question first.
-**Board: FOUNDER** (his rule) / ⚙️ no board to implement. Residual from
-`BRAND-EMDASH-APP-01`, filed rather than silently left.
-
-`noEmDashApp.test.ts` guards `components/` and `app/dashboard/`. **Two runner-facing
-surfaces sit outside it:**
-
-1. **Coach copy in `lib/`.** `ruleEngine.ts` alone holds 79 em-dash literals, and they are a
-   mix of **runner-facing coach notes** and **dev-only invariant text in the same file** — so
-   a path-based rule would be wrong in both directions. Needs the strings separated by where
-   they SURFACE, not by where they live.
-2. **Push notification bodies** — literally the "spoken word" half of the founder's rule, and
-   the one a phone reads aloud.
-
-⚠️ **Do not extend the guard by adding `lib/` to its roots.** It would fire on 250 literals,
-most of which no runner ever sees, and a guard that fires on ordinary work gets switched off
-— which this repo has twice recorded as equivalent to having no guard.
 
 ### ✅ `GTM-REDEEM-PLACEMENT-01` — **SLT RULED 2026-09-22: DON'T BUILD.**
 **Two premises false, queried against production.** *"No charity code has EVER been redeemed"* —

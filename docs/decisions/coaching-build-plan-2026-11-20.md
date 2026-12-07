@@ -107,7 +107,7 @@ Note copy for these items is written by the assistant, on the founder's standing
 | **W5 what the runner is told** | LOPSIDED-ALWAYS-DECLARED · PLAN-NOTE-HEAVIER + CP-90 → MULTIWEEK → TUNE-UP | These read what W1–W4 settle |
 | **W6 inputs** | BENCHMARK-DATE · PROFILE-BIRTH-YEAR · ANCHOR-BAND notice · ADR012 · API-WEEKLY-KM | They move real runners onto a settled engine |
 | **W7 strength (parallel)** | PAIR-STRIDE → CARRY → RELEASE | Separate engine |
-| **W8 live-plan retro-fix** | Regenerate the plans of runners with no logged run (founder 2026-11-20) | After W1–W6 |
+| **W8 live-plan retro-fix** | Regenerate the plans of runners with no logged run (founder 2026-11-20). **Population: no activity-log row AND no `session_completions`** (15 of 44 on 2026-11-30, not 20): a runner ticking sessions off by hand is using the plan (`B8-NO-LOGGED-RUN-POPULATION-01`, decided 2026-12-07 by the assistant as architect on the founder's delegation) | After W1–W6 |
 
 **End state:**
 - `audit:plans` has **0 findings in every FIX class**, and every REDEFINE/ACCEPT class is watched with its written reason.

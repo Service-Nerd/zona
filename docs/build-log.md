@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `BRAND-HARDCODE-01`, `MAINT-ENRICH-EMDASH-01`, `BRAND-EMDASH-LIB-01`, `GUIDES-HUB-PROMISE-01`, `REENTRY-CUT-NOTE-FOLLOWUPS-01`: the founder's queue, answered as architect
+
+**Dev.** The founder handed over his queue: answer the product questions, park anything that needs his own words. Twelve hardcoded brand names now read `BRAND.name`, with a sweep that holds it. The em-dash rule reached the maintenance enricher, then turned out to be missing on 12 of 15 model callers, so the repair moved into `callAnthropic`, the one function they all go through, with the plan enricher as the single declared opt-out. Push and API copy joined the em-dash check.
+
+**Product.** Four decisions with nothing to build: W8 retro-fixes 15 runners, not 20 (five tick sessions off by hand and are using their plan); strength demo media waits, because one person has opened a strength row; the "Taper — sharpen" label stays, because strides do sharpen; and the "effort, not pace" line is parked for the founder. A tile that sold "Zonna Plus", a product that does not exist, now says "the paid plan".
+
+**The honest bit.** My first repair ran the sentence cleaner over whole model answers. It would have joined the lines of every weekly report and stripped the commas off pretty-printed JSON, so the maintenance enricher would have quietly fallen back to rule copy. The test I wrote for the JSON case caught that. Code review then caught two more: the repair left a comma dangling at the end of a JSON string, and on an old stored plan the cut note would have moved a returning runner's tile from "Coming back" to "Quality timing". Both fixed and falsified before the push.
+
 ## 2026-12-07 — `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`, `PLAN-NOTE-MULTIWEEK-RAMP-01`, `TUNE-UP-CALLOUT-INERT-01`, `CP-90-AM3-CITATION-01`: the warning sits on its week, and the tune-up stays off it
 
 **Dev.** The engine already knew which weeks rise past the ramp; it stamped one of them. Now `meta.load_residual_weeks` records every warned week with its scope (whole week, or the injury cap), and one accessor answers "is week n heavier, and why" for the calendar, Today and the coach note. §32 Am. 1 moves the tune-up offer off any warned week, inside each generation candidate so the §95/§98 ladders never count a callout the plan will not ship with. Sessions identical across 5,184 plans; the offer moved on 231 long plans and was dropped on 2.

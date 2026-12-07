@@ -45,7 +45,7 @@ export function RecalibrationReadyTile({
         <p style={{ margin: 0, font: '400 15px/1.5 var(--font-ui)', color: 'var(--ink-2)' }}>
           {isPaid
             ? 'Enter the time and every pace from here on updates to match it.'
-            : 'Rewriting the rest of your paces around it is part of Zonna Plus.'}
+            : 'Rewriting the rest of your paces around it is part of the paid plan.'}
         </p>
       </div>
       {/* BUTTON-MIGRATION-02 batch 7a. 🔴 I FIRST KEPT `minHeight: 52px` INLINE to
@@ -56,7 +56,7 @@ export function RecalibrationReadyTile({
           register that is meant to be frozen. All three CTAs here join the scale:
           52 -> 47, declared in `buttonGeometry`'s baseline rather than hidden. */}
       <Button variant="primary" fullWidth onClick={onEnter}>
-        {isPaid ? 'Enter your time →' : 'See what Plus changes →'}
+        {isPaid ? 'Enter your time →' : 'See the paid plan →'}
       </Button>
     </section>
   )

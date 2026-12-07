@@ -1586,7 +1586,7 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
                     How did it go?
                   </div>
                   <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', marginTop: '2px' }}>
-                    Log your result · Zonna will adjust your plan
+                    Log your result · {BRAND.name} will adjust your plan
                   </div>
                 </div>
                 <span style={{ fontFamily: 'var(--font-ui)', fontSize: '18px', color: 'var(--moss)', flexShrink: 0 }}>→</span>

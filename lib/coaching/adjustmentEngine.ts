@@ -83,6 +83,7 @@ import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
 import { type Violation } from '@/lib/plan/invariants'
 import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
 import { placeTuneUpClearOfRamp } from '@/lib/plan/tuneUpPlacement'
+import { reconcileReentryNote } from '@/lib/engine/explain/planNoteTruth'
 import { classifyReshapeViolations } from './reshapeIntroduced'
 import { refreshWeekCopyIfStale } from '@/lib/plan/ruleEngine'
 import type { Plan, Session } from '@/types/plan'
@@ -543,6 +544,9 @@ export function applyAdjustmentToPlan(
   // must not then sit on it (code review, 2026-12-07). Read from the ramp checks' verdict on THIS plan, as generation
   // and compose do; `updated` is a deep copy, so the stored plan the caller diffs against is untouched.
   if (updated.weeks.some(w => !!w.tune_up_callout)) placeTuneUpClearOfRamp(updated, validateStoredPlan(updated))
+  // REENTRY-CUT-NOTE-FOLLOWUPS-01: a downgrade can move the first quality session off threshold, which makes the
+  // re-entry note's "leads with tempo and threshold" false. The same cut generation applies, re-run on the result.
+  reconcileReentryNote(updated)
 
   return updated
 }

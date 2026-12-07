@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   // request" — that let anyone forge a subscription for any user_id. Reject
   // unless the secret is configured AND the Authorization header matches it.
   if (!REVENUECAT_WEBHOOK_SECRET) {
-    console.error('[revenuecat webhook] REVENUECAT_WEBHOOK_SECRET not set — rejecting request')
+    console.error('[revenuecat webhook] REVENUECAT_WEBHOOK_SECRET not set; rejecting request')
     return NextResponse.json({ error: 'Webhook not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('Authorization'), REVENUECAT_WEBHOOK_SECRET)) {

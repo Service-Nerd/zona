@@ -210,4 +210,21 @@ describe('MAINT-ENRICH-VALIDATE-01 — coach_debrief is token-checked at the bou
     expect(src, 'the owner is CALLED, not merely named').toMatch(/\bfirstPlaceholder\(/)
     expect(src, 'no second definition of "this copy carries a token"').not.toMatch(/\{\{\[\^}\]\*\}\}/)
   })
+
+  it('🔴 MAINT-ENRICH-EMDASH-01: an em dash the model writes never reaches the runner', async () => {
+    // The prompt forbids it; the race enricher's prompt forbade it too and the model wrote them
+    // anyway. This holds the COMPOSED path: the model answer through `callAnthropic`'s repair, into
+    // the merge. It goes red if this enricher opts out of the repair. Every runner-facing field the
+    // merge writes: the debrief and the session notes.
+    const payload = JSON.stringify({
+      weeks: [{ n: 13, coach_debrief: 'Recovery first \u2014', sessions: { mon: { coach_notes: ['Easy \u2014 Zone 2 only.'] } } }],
+    })
+    global.fetch = mockAnthropic(payload) as unknown as typeof fetch
+    const out = await enrichMaintenanceBlock(MAINT_WEEKS, CTX, 'key')
+    expect(out[0].coach_debrief, 'the debrief was merged').toBeTruthy()
+    expect(out[0].coach_debrief, 'no dash and no comma left dangling').toBe('Recovery first')
+    expect(out[0].sessions.mon?.coach_notes?.[0]).toBeTruthy()
+    expect(out[0].sessions.mon?.coach_notes?.join(' ')).not.toContain('\u2014')
+  })
+
 })

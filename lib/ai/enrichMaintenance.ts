@@ -78,6 +78,7 @@ VOICE REGISTER (CoachingPrinciples §75) — this is the whole job:
 - coach_notes: plain and specific. Max 2 for a maintenance session — restraint is the point. Easy runs are Zone 2 only; the note reinforces holding back, not pushing.
 - NEVER: "great job", "well done", "crushed it", celebration of the race, motivational-poster language, exclamation marks, emojis, or any "you've earned this" framing. The race happened. This is what comes after.
 - Honest, quiet, a little dry. One good sentence beats two.
+- Never use an em dash. Use a colon, comma, semicolon or full stop.
 
 PLACEHOLDER (optional): if a coach_note refers to the Zone 2 HR ceiling, write the token {{zone2_ceiling}} instead of a number — the render layer substitutes the live value. Use ONLY this exact token, only in coach_notes, only when it fits. No other tokens.
 
@@ -145,6 +146,9 @@ export async function enrichMaintenanceBlock(
     return weeks
   }
 
+  // MAINT-ENRICH-EMDASH-01: em dashes are repaired in `callAnthropic`'s returned text, the one owner for every model
+  // answer; the prompt asks as well, because the race enricher's prompt asked and the model wrote them anyway. This
+  // enricher has no exempt `label`/`detail` field, so it needs no post-parse repair of its own.
   const result = MaintEnrichmentSchema.safeParse(parsed)
   if (!result.success) {
     console.error('[enrichMaintenance] schema validation failed', result.error.issues.slice(0, 5))

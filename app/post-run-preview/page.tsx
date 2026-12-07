@@ -14,6 +14,7 @@
 
 'use client'
 
+import { BRAND } from '@/lib/brand'
 import { notFound } from 'next/navigation'
 import { RunFeedbackCard, SessionScreen } from '../dashboard/DashboardClient'
 import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
@@ -128,7 +129,7 @@ const CASES: Case[] = [
   },
   {
     title: 'Zone drifted — the case the product exists for',
-    note: 'Amber. This is the grey-zone run Zonna is built to name, and it is now the loudest thing on the card rather than one of four columns.',
+    note: 'Amber. This is the grey-zone run ' + BRAND.name + ' is built to name, and it is now the loudest thing on the card rather than one of four columns.',
     paceTarget: '7:00–7:45 /km',
     analysis: {
       source: 'strava', verdict: 'off_target', total_score: 41,

@@ -283,6 +283,8 @@ export async function enrich(
   const askTheModel = async () => {
     const response = await callAnthropic({
       surface:   'enrich-plan',
+      // Repaired after parsing instead (`withoutEmDashesDeep`), which keeps the exempt label/detail fields.
+      keepEmDashes: true,
       model:     ANTHROPIC_MODEL,
       maxTokens: plan.weeks.length <= 12 ? 6000 : plan.weeks.length <= 20 ? 10000 : 14000,
       beta:      'prompt-caching-2024-07-31',

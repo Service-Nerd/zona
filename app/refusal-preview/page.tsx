@@ -14,6 +14,7 @@
 
 'use client'
 
+import { BRAND } from '@/lib/brand'
 import { notFound } from 'next/navigation'
 import RefusalView from '@/components/shared/RefusalView'
 
@@ -69,7 +70,7 @@ export default function RefusalPreviewPage() {
           offer={{
             title: 'Base building',
             line: '15 weeks of base building takes you to 26 km a week, and a race plan opens up at the end of it.',
-            why: 'Zonna will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
+            why: BRAND.name + ' will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
           }}
           offerFailed={false}
           onAccept={noop}
@@ -88,7 +89,7 @@ export default function RefusalPreviewPage() {
           offer={{
             title: 'Base building',
             line: '15 weeks of base building takes you to 7.5 km a week, at a rate your body can absorb.',
-            why: 'Zonna will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
+            why: BRAND.name + ' will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
           }}
           offerFailed={false}
           onAccept={noop}
@@ -122,7 +123,7 @@ export default function RefusalPreviewPage() {
           offer={{
             title: 'Base building',
             line: '15 weeks of base building takes you to 26 km a week, and a race plan opens up at the end of it.',
-            why: 'Zonna will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
+            why: BRAND.name + ' will not sell you a race plan you cannot safely do yet. This is the one that gets you there.',
           }}
           offerFailed
           onAccept={noop}

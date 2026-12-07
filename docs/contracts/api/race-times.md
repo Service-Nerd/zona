@@ -218,3 +218,5 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+> 2026-12-07 `BRAND-EMDASH-LIB-01`: the low-confidence `label` is repunctuated, *"From N aerobic runs. Add more to improve accuracy"* (no em dash in a sentence the runner reads). Shape unchanged.

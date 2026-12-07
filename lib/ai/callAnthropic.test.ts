@@ -7,7 +7,7 @@ vi.mock('@/lib/ops/recordOpsEvent', () => ({
   recordOpsEvent: (...a: any[]) => recordOpsEvent(...a),
 }))
 
-import { callAnthropic } from './callAnthropic'
+import { callAnthropic, modelTextWithoutEmDashes } from './callAnthropic'
 import { AI_SURFACES, isAiSurface } from './surfaces'
 import { AI_ROUTE_LIMITS } from './limits'
 import { usageCostUsd, MODEL_PRICING_USD_PER_MTOK } from './pricing'
@@ -290,5 +290,57 @@ describe('callAnthropic — the timeout covers the BODY read too', () => {
     const res = await callAnthropic({ surface: 'trend', model: ANTHROPIC_MODEL, maxTokens: 10, messages: [] })
     expect(res.ok === false && res.reason).toBe('api_error')
     expect(res.ok === false && res.status).toBe(200)
+  })
+})
+
+
+describe('MAINT-ENRICH-EMDASH-01: model text reaches every caller with its em dashes repaired', () => {
+  const EM = '\u2014'
+  it('🔴 the returned text carries no em dash, on every surface by default', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okBody(`Held the zone ${EM} that was the job.`)))
+    const r = await callAnthropic({ surface: 'daily-coach-note', model: ANTHROPIC_MODEL, maxTokens: 80, messages: [] })
+    expect(r.ok && r.text).toBe('Held the zone, that was the job.')
+  })
+
+  it('a caller that repairs its own parsed output opts out and gets the raw text', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okBody(`Base ${EM} Zone 2`)))
+    const r = await callAnthropic({ surface: 'enrich-plan', model: ANTHROPIC_MODEL, maxTokens: 80, messages: [], keepEmDashes: true })
+    expect(r.ok && r.text).toBe(`Base ${EM} Zone 2`)
+  })
+
+  it('keeps lines, en dashes and pretty-printed JSON intact', () => {
+    const report = `Headline: Steady ${EM} hold it.\n\nBody: 6:30\u20137:30 /km all week.`
+    expect(modelTextWithoutEmDashes(report)).toBe('Headline: Steady, hold it.\n\nBody: 6:30\u20137:30 /km all week.')
+    const json = `{\n  "weeks": [\n    {\n      "n": 1,\n      "coach_debrief": "Recover ${EM} slowly.",\n      "x": "${EM}lead"\n    }\n  ]\n}`
+    const out = modelTextWithoutEmDashes(json)
+    expect(JSON.parse(out).weeks[0]).toEqual({ n: 1, coach_debrief: 'Recover, slowly.', x: 'lead' })
+    // A dash at either end of a JSON string value leaves no comma behind (code review, 2026-12-07).
+    expect(JSON.parse(modelTextWithoutEmDashes(`{"a":"Recovery first ${EM}","b":["${EM} x","y ${EM}"],"c":"Done. ${EM}"}`))).toEqual({ a: 'Recovery first', b: ['x', 'y'], c: 'Done.' })
+    expect(modelTextWithoutEmDashes('No dash here.\n')).toBe('No dash here.\n')
+  })
+
+  it('tidies only the commas it inserted', () => {
+    // The model's own commas survive, even after punctuation and beside a repaired dash.
+    expect(modelTextWithoutEmDashes(`Keep it easy, e.g., 6:30/km ${EM} no faster.`)).toBe('Keep it easy, e.g., 6:30/km, no faster.')
+    expect(modelTextWithoutEmDashes(`He said ${EM} "go"`)).toBe('He said, "go"')
+    expect(modelTextWithoutEmDashes(`"Hold it" ${EM} then ease.`)).toBe('"Hold it", then ease.')
+    expect(modelTextWithoutEmDashes(`Done. ${EM} next.`)).toBe('Done. next.')
+    expect(modelTextWithoutEmDashes(`a ${EM}${EM} b`)).toBe('a, b')
+    expect(modelTextWithoutEmDashes(`${EM} opener\nend ${EM}`)).toBe('opener\nend')
+  })
+
+  it('🔴 every model caller in the tree goes through the repair: only the plan enricher opts out', () => {
+    // A new caller is repaired by default; this holds the one exception to the one file that
+    // repairs its parsed output itself, so an opt-out cannot spread quietly.
+    const root = join(__dirname, '..', '..')
+    const walk = (d: string): string[] => readdirSync(d).flatMap(n => {
+      const p = join(d, n)
+      return statSync(p).isDirectory() ? (n === 'node_modules' || n.startsWith('.') ? [] : walk(p)) : /\.tsx?$/.test(n) && !/\.test\./.test(n) ? [p] : []
+    })
+    const optOuts = ['lib', 'app'].flatMap(r => walk(join(root, r)))
+      .filter(f => /\bkeepEmDashes:\s*true/.test(readFileSync(f, 'utf8')))
+      .map(f => f.slice(root.length + 1))
+    expect(optOuts).toEqual(['lib/ai/enrich.ts'])
+    expect(readFileSync(join(root, 'lib/ai/enrich.ts'), 'utf8')).toMatch(/withoutEmDashesDeep\(/)
   })
 })

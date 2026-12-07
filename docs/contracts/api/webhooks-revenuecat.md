@@ -270,3 +270,5 @@ populated for this provider at all.
 
 **Found while writing this contract.** Reading the route closely enough to write down what it
 promises is what surfaced it.
+
+> 2026-12-07 `BRAND-EMDASH-LIB-01`: one console message repunctuated. No behaviour change.

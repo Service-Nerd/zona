@@ -312,7 +312,7 @@ export async function POST(req: NextRequest) {
           }
         : {
             title: 'Test push',
-            body:  `${BRAND.coachName} can reach you — notifications are working.`,
+            body:  `${BRAND.coachName} can reach you. Notifications are working.`,
             tag:   `daily-push-test-${clock.isoDate}`,
             data:  { url: '/dashboard?screen=today' },
           }

@@ -35,6 +35,7 @@
 // **40% of new accounts answer within 30 days.** Below that, this row taught us
 // nothing and cost a screen.
 
+import { BRAND } from '@/lib/brand'
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -72,7 +73,7 @@ export default function AttributionRow({ supabase, userId, onResolved }: {
         color: 'var(--ink-2)',
         letterSpacing: '-0.005em',
       }}>
-        How did you hear about Zonna?
+        How did you hear about {BRAND.name}?
       </div>
 
       {/* The honest half. It says what this is for, which is us. */}
