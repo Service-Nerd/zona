@@ -119,13 +119,6 @@ type AppStep = WizardSubStep | 'generating' | 'preview' | 'error'
 // Legacy key name — preserved to avoid wiping active user state. Future: migrate via key translation layer.
 const WIZARD_KEY = 'zona_wizard_draft'
 
-/** A stored year generation accepts that the birth-year wheel cannot list, or null (PROFILE-BIRTH-YEAR-REQUIRED-01). */
-function outsideWheel(year: number | null | undefined): number | null {
-  const y = wizardBirthYearOrNull(year, new Date())
-  if (y === null) return null
-  const age = new Date().getFullYear() - y
-  return age < WIZARD_BIRTH_YEAR_AGE_MIN || age > WIZARD_BIRTH_YEAR_AGE_MAX ? y : null
-}
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -725,13 +718,8 @@ export default function GeneratePlanScreen({
   // Year of birth (not full DOB) — App Store Guideline 5.1.1 data minimisation.
   // Checks a max the runner has set (§50), estimates one when they have not (Tanaka), and sets the masters cadence (§3).
   const [birthYear, setBirthYear] = useState<number | null>(
-    // A stored year generation would refuse is not an answer: start with none.
+    // A stored year the wheel cannot list is not an answer: start with none (wizardBirthYearOrNull).
     wizardBirthYearOrNull(initialBirthYear, new Date()))
-  /** A stored year generation accepts (13–90) but the wheel's 14–90 list does not hold. Shown on the wheel
-   *  as one extra row so the year on screen is the year posted (the wheel clamps a value it cannot show to
-   *  its nearest end). Fixed at mount and on restore, never on scroll, so the list does not shift under the
-   *  runner's thumb. */
-  const [wheelExtraYear, setWheelExtraYear] = useState<number | null>(() => outsideWheel(initialBirthYear))
   // PROFILE-BIRTH-YEAR-REQUIRED-01 — the runner chose not to say. Moving the wheel clears it.
   const [ageDeclined, setAgeDeclined] = useState(false)
   const [weeklyKm,   setWeeklyKm]   = useState<number | null>(null)
@@ -853,7 +841,7 @@ export default function GeneratePlanScreen({
       if (typeof s.targetHours === 'number') setTargetHours(s.targetHours)
       if (typeof s.targetMins  === 'number') setTargetMins(s.targetMins)
       if (typeof s.targetSecs  === 'number') setTargetSecs(s.targetSecs)
-      if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }
+      if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) setBirthYear(s.birthYear)
       // New numeric form (Ruler); fall back to the pre-Ruler label bucket so a
       // draft saved mid-wizard before this shipped still restores its value.
       if (typeof s.weeklyKm === 'number')   setWeeklyKm(s.weeklyKm)
@@ -871,6 +859,8 @@ export default function GeneratePlanScreen({
       if (typeof s.benchSecs  === 'number') setBenchSecs(s.benchSecs)
       if (s.benchmarkTTDist) setBenchmarkTTDist(s.benchmarkTTDist)
       if (s.benchmarkDate)   setBenchmarkDate(s.benchmarkDate)
+      // Anything the runner had entered comes back as theirs: a late estimate must not land on it.
+      if (s.benchmarkType || s.benchmarkDistKm || s.benchHours || s.benchMins || s.benchSecs || s.benchmarkTTDist || s.benchmarkDate) benchmarkTouchedRef.current = true
       if (s.benchmarkDateUnknown === 'declared') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
       // An 'estimate' comes back only WITH its confirm view, so the runner sees it as the app's estimate.
       // Without the estimate itself (an older draft), the stamp is dropped and the date is asked.
@@ -883,7 +873,7 @@ export default function GeneratePlanScreen({
         setBenchEstimateStatus('done')
       }
       // A decline beats a profile year: the year state starts from the profile, so restore both halves.
-      if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null); setWheelExtraYear(null) }
+      if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
       // fields (days-off + long-run day) so a legacy draft doesn't lose the week.
       if (s.weekPlan && typeof s.weekPlan === 'object') setWeekPlan(s.weekPlan as WeekPlan)
@@ -2336,10 +2326,6 @@ export default function GeneratePlanScreen({
           { length: WIZARD_BIRTH_YEAR_AGE_MAX - WIZARD_BIRTH_YEAR_AGE_MIN + 1 },
           (_, i) => currentYear - WIZARD_BIRTH_YEAR_AGE_MIN - i,
         )
-        // A stored year outside the list joins it at its own end, so the wheel shows what will be posted.
-        if (wheelExtraYear !== null && !years.includes(wheelExtraYear)) {
-          years.push(wheelExtraYear); years.sort((a, b) => b - a)
-        }
         // ⚠️ A THIRD INVENTED AGE LIVED HERE AND THE RUNNER WAS THE ONLY ONE WHO SAW IT. The
         // wheel rested at ~35 while a skipped step was priced at 30 (Tanaka 184 vs 187), so
         // the screen showed one age and the plan was built on another. The wheel's resting

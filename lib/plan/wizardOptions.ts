@@ -1,7 +1,6 @@
 import type { TrainingAge, GeneratorInput } from '@/types/plan'
 import type { FitnessLevel } from './fitnessAssessment'
 import { isPaidDistance } from './paidDistance'
-import { INPUT_FIELD_RANGES } from './inputs'
 /**
  * ADR027-B0-GOLDEN-CORPUS — THE OPTION LISTS THE PLAN WIZARD OFFERS, with one owner.
  *
@@ -70,13 +69,15 @@ export const WIZARD_LEVELS: readonly FitnessLevel[] = ['beginner', 'intermediate
 export const WIZARD_BIRTH_YEAR_AGE_MIN = 14
 export const WIZARD_BIRTH_YEAR_AGE_MAX = 90
 
-/** PROFILE-BIRTH-YEAR-REQUIRED-01 — a stored birth year the wizard may carry forward, or null: one whose age
- *  generation ACCEPTS (`INPUT_FIELD_RANGES.age`, 13–90, the window `validateInputFields` refuses outside).
- *  Not `hrGuardableAge`'s 10–100: a 95 passed that, posted, and the plan was refused at the very end.
- *  `now` is an argument (ARCH-ENG-005). */
+/** PROFILE-BIRTH-YEAR-REQUIRED-01 — a stored birth year the wizard may carry forward, or null: one the
+ *  wheel LISTS (14–90). The wheel clamps a value it cannot list to its nearest end, so any other year
+ *  would be shown as one age and posted as another. 14–90 sits inside the ages generation accepts
+ *  (`INPUT_FIELD_RANGES.age`, 13–90; asserted in wizardAnswerOrDeclare.test.ts), so a carried year is
+ *  never refused at the end either, which `hrGuardableAge`'s 10–100 allowed (a stored 95 passed every
+ *  gate and the plan was refused). `now` is an argument (ARCH-ENG-005). */
 export function wizardBirthYearOrNull(year: number | null | undefined, now: Date): number | null {
   if (typeof year !== 'number' || !Number.isFinite(year)) return null
   const age = now.getFullYear() - year
-  return age >= INPUT_FIELD_RANGES.age.min && age <= INPUT_FIELD_RANGES.age.max ? year : null
+  return age >= WIZARD_BIRTH_YEAR_AGE_MIN && age <= WIZARD_BIRTH_YEAR_AGE_MAX ? year : null
 }
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { wizardShapeViolations } from '@/lib/plan/wizardShape'
-import { wizardBirthYearOrNull } from '@/lib/plan/wizardOptions'
+import { wizardBirthYearOrNull, WIZARD_BIRTH_YEAR_AGE_MIN, WIZARD_BIRTH_YEAR_AGE_MAX } from '@/lib/plan/wizardOptions'
 import { INPUT_FIELD_RANGES } from '@/lib/plan/inputs'
 
 // BENCHMARK-DATE-REQUIRED-01 + PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): a question the
@@ -51,6 +51,7 @@ describe('benchmark date: every exit takes the same gate', () => {
     // A hand edit clears it, so a restored estimate edited by hand must answer the date.
     const change = between('const onBenchmarkChange = ', '/** BENCHMARK-DATE-REQUIRED-01')
     expect(change).toContain('else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate) setBenchmarkDateUnknown(null)')
+    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('benchmarkTouchedRef.current = true')
     // Restored only with its confirm view; a late estimate after the cap is dropped.
     const restore = between('if (s.benchmarkDate)', 'if (s.weekPlan')
     expect(restore).toContain("if (s.benchmarkDateUnknown === 'estimate' && e?.available === true && typeof e.distanceKm === 'number'")
@@ -72,7 +73,8 @@ describe('birth year: answered or declined', () => {
     expect(meta).toContain('Used to check your max heart rate and how often you get a recovery week.')
   })
   it('Continue waits for a moved wheel or a decline (an untouched wheel shows a year and records none)', () => {
-    // Gated on the age the payload posts, so an out-of-range stored year is not an answer either.
+    // Gated on a year the wheel lists (wizardBirthYearOrNull). Submit runs the same gate before the payload
+    // is built, so `hrGuardableAge(birthYear)` there only ever sees a wheel year (14–90, inside its 10–100).
     expect(canProceed).toContain("case 'birth-year':     return wizardBirthYearOrNull(birthYear, new Date()) !== null || ageDeclined")
   })
   it('moving the wheel clears a decline; declining clears the year', () => {
@@ -80,22 +82,21 @@ describe('birth year: answered or declined', () => {
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
   })
-  it('a stored year is carried only if generation accepts its age (13–90), from the profile, a draft, and every exit', () => {
+  it('a stored year is carried only if the wheel lists it (14–90), which is inside what generation accepts', () => {
     const now = new Date('2026-06-01T12:00:00')
     const at = (age: number) => wizardBirthYearOrNull(2026 - age, now)
-    expect(at(12)).toBeNull(); expect(at(13)).toBe(2013); expect(at(14)).toBe(2012)
-    expect(at(90)).toBe(1936); expect(at(91), 'hrGuardableAge accepts 91; generation refuses it').toBeNull()
-    expect(at(95)).toBeNull(); expect(wizardBirthYearOrNull(null, now)).toBeNull()
-    expect(at(13)).not.toBeNull(); expect(INPUT_FIELD_RANGES.age).toEqual({ min: 13, max: 90 })
+    expect(at(13), 'accepted by generation, but the wheel cannot show it').toBeNull()
+    expect(at(14)).toBe(2012); expect(at(90)).toBe(1936)
+    expect(at(91), 'hrGuardableAge accepts 91; generation refuses it').toBeNull()
+    expect(wizardBirthYearOrNull(null, now)).toBeNull()
+    // The wheel window must stay inside the engine's, or a carried year is refused at the very end.
+    expect(WIZARD_BIRTH_YEAR_AGE_MIN).toBeGreaterThanOrEqual(INPUT_FIELD_RANGES.age.min)
+    expect(WIZARD_BIRTH_YEAR_AGE_MAX).toBeLessThanOrEqual(INPUT_FIELD_RANGES.age.max)
     expect(SRC).toContain('wizardBirthYearOrNull(initialBirthYear, new Date()))')
-    expect(SRC).toContain("if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }")
-  })
-  it('an accepted year the wheel cannot list (age 13) is added to it, so the year on screen is the year posted', () => {
-    expect(SRC).toContain('const [wheelExtraYear, setWheelExtraYear] = useState<number | null>(() => outsideWheel(initialBirthYear))')
-    expect(birthStep).toContain('if (wheelExtraYear !== null && !years.includes(wheelExtraYear)) {')
+    expect(SRC).toContain("if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) setBirthYear(s.birthYear)")
   })
   it('a restored decline beats the profile year the state starts from', () => {
-    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null); setWheelExtraYear(null) }')
+    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
   })
   it('submit is an exit too, and the decline is posted', () => {
     expect(submit).toContain("if (wizardBirthYearOrNull(birthYear, new Date()) === null && !ageDeclined) { setAppStep('birth-year'); return }")
