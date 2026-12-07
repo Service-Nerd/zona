@@ -5097,29 +5097,6 @@ arm: **observed below the runner's own recorded peak is reconciled upward, promp
 
 ---
 
-### 🔲 `ANCHOR-BAND-MIGRATION-NOTICE-01` — the 23 live plans keep an incoherent band until they are asked 🧭 **DESIGN BOARD** ruled (ADR-026 §9 / `ui-patterns.md` §10a) → ⚙️ build
-
-**`ANCHOR-BAND-FLIP-01` shipped FORWARD-ONLY on 2026-11-17 and this is the half it did not close.**
-`plan.meta.hr_band_source = 'anchor'` is stamped at generation and `applyHrToPlan` derives a band only for a plan
-that carries it, so a pre-release plan keeps the band it has always had — including through an unrelated HR
-correction, which is the one path that would otherwise have migrated it in silence (ADR-012 has no intensity term
-and cannot see a band move: no day, no session swap, no volume).
-
-🔻 **So the residual is real and it is not the one ADR-026 §8 expected: those plans now keep an INCOHERENT band
-indefinitely** rather than receiving a coherent one unasked. Safer of the two, and still a runner whose threshold
-floor is their easy ceiling.
-
-**The pattern is already ruled** — `ui-patterns.md` § 10a, the band-change notice as a `PendingAdjustmentBanner`
-variant: reuse the banner, never block the session, **once per runner not once per card**, lead with the new number,
-inset with no new ground, old and new side by side, no celebration. Declining leaves the plan as it is (ADR-014's
-precedent, not ADR-012's magnitude test).
-
-⚠️ **RE-MEASURE THE POPULATION BEFORE BUILDING.** The *"164 sessions across 23 plans"* figure is from 2026-11-16.
-**56 of 159 live threshold sessions (35.2%) cannot take the new band at all** (no HR reserve, or no VDOT), so the
-set the notice addresses is smaller than the set carrying threshold work — and the same session's zone depends on the
-runner's own numbers. 🔬 **Wood's condition stands:** a runner holding 144–158 has a habit built on that number, so
-show both and explain why; an unexplained cue change produces abandonment, not a new habit.
-
 ### 🔴 `BEGINNER-THRESHOLD-ELIGIBILITY-01` — CLOSED 2026-11-16, FALSE PREMISE, filed by me the same day 🏃 **COACHING BOARD** ruled
 
 🔴 **I read the wrong level field. Second false premise of the day, same error class.** 📐 The item said *"13 of 25
@@ -5145,19 +5122,6 @@ them the band change is the **largest relative** move. The finding the Coaching 
 
 ---
 
-### 🔲 `DECLINE-STORED-AGE-01` — "I'd rather not say" leaves the stored birth year in place 👤 **FOUNDER** (privacy) → 🧭 **DESIGN BOARD** (if the answer is a surface)
-
-Filed 2026-12-07 by the whole-wave code review of `PROFILE-BIRTH-YEAR-REQUIRED-01`. The wizard's decline changes
-the PLAN only (no age, `meta.age_declined: true`). A birth year already in `user_settings` stays, and two readers
-use it first: `getUserHRZones` (`lib/strava.ts`, run zone bucketing) and the strength plan route, both through
-`runnerAge(settings, …)`. So a runner who declines gets a plan with no age while those surfaces still apply §50's
-age guard to the stored year. The decline's line is about the plan and stays true for it.
-
-**Three options:** erase the stored year on a submitted decline (destructive, the runner may not expect it);
-have the readers honour `meta.age_declined`; or leave it and say so. Not measured: how many runners have a stored
-year and would decline (the wheel pre-fills a stored year, so a decline there is a deliberate act).
-
----
 
 ### 🔲 `GOALPACE-UNBENCHMARKED-MARATHON-01` — an unbenchmarked marathon runner has no goal-pace bound at all 🏃 **COACHING BOARD** (own sitting; the comparator is the open question)
 

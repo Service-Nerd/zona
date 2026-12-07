@@ -1476,8 +1476,9 @@ forward-only arm, which strips the stamp and asserts nothing moves.
 
 🔻 **SO THE RESIDUAL IS REAL AND IT IS NOT THE ONE THE ADR EXPECTED: those live plans now keep an incoherent band
 indefinitely**, rather than receiving a coherent one without being asked. That is the safer of the two, and it is
-still a runner whose threshold floor is their easy ceiling. The notice is what closes it, this pattern is already
-ruled, and it is filed as **`ANCHOR-BAND-MIGRATION-NOTICE-01`**.
+still a runner whose threshold floor is their easy ceiling. **`ANCHOR-BAND-MIGRATION-NOTICE-01` is NOT being built
+(founder decision 2026-12-07; 5 active plans, 35 upcoming sessions re-measured)**; those plans keep their band until
+regenerated. The pattern below stands for any future band change.
 
 ⚠️ **The 164-sessions-across-23-plans figure in the "once per runner" row above is from 2026-11-16 and was measured
 on live data then.** Re-measure before building the notice: the same session's zone depends on the runner's VDOT and

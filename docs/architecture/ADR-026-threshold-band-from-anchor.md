@@ -12,7 +12,8 @@
 >
 > 🔻 **FORWARD-ONLY, and the migration notice is NOT built.** `plan.meta.hr_band_source` keeps the change off
 > existing plans, including through an unrelated HR correction — so nothing is silent, and those plans keep an
-> incoherent band until the notice ships (`ANCHOR-BAND-MIGRATION-NOTICE-01`, pattern already ruled).
+> incoherent band. **The notice will not ship: founder decision 2026-12-07** (`ANCHOR-BAND-MIGRATION-NOTICE-01`, re-measured
+> at 5 active plans / 35 upcoming sessions). Those plans keep their band until they are regenerated.
 >
 > ⚠️ **Two consequences this document did not predict, both measured while building it:** the interval band's LABEL
 > moves from `Zone 4–5` to `Zone 5` for a runner with a VDOT (§4's before/after table does not show it, and `Z5`'s
