@@ -5145,68 +5145,17 @@ them the band change is the **largest relative** move. The finding the Coaching 
 
 ---
 
-### 🔲 `BENCHMARK-DATE-REQUIRED-01` — the wizard asks when the race was and does not require it 🧭 **DESIGN BOARD** → 👤 **FOUNDER** (copy)
+### 🔲 `DECLINE-STORED-AGE-01` — "I'd rather not say" leaves the stored birth year in place 👤 **FOUNDER** (privacy) → 🧭 **DESIGN BOARD** (if the answer is a surface)
 
-⚖️ **SAT 2026-11-20** (🧭 Design Board) — **SHIP WITH AMENDMENT (4).** A started benchmark takes a date or an in-field `I don't remember`; all three exits gated — including the native estimate confirm, which posts no date today; the declaration is stored. Re-measured 8 of 23 dateless. Copy → 👤 founder. `docs/decisions/design-2026-11-20-benchmark-date-required-01.md`.
-👤 **COPY APPROVED 2026-11-20** by the founder — the words are in `docs/decisions/founder-2026-11-20-copy-approvals.md`; they land with the build.
+Filed 2026-12-07 by the whole-wave code review of `PROFILE-BIRTH-YEAR-REQUIRED-01`. The wizard's decline changes
+the PLAN only (no age, `meta.age_declined: true`). A birth year already in `user_settings` stays, and two readers
+use it first: `getUserHRZones` (`lib/strava.ts`, run zone bucketing) and the strength plan route, both through
+`runnerAge(settings, …)`. So a runner who declines gets a plan with no age while those surfaces still apply §50's
+age guard to the stored year. The decline's line is about the plan and stays true for it.
 
-**The upstream remedy the Coaching Board routed out of its own gift, 2026-11-16.** `benchmarkFromFields`
-does `const date = v.date ? { benchmark_date: v.date } : {}` — the date is optional inside a step that
-is already optional (*"Recent race result? … Skip if you haven't raced lately."*). 📐 **8 of 21 (23 when filed; re-measured 2026-11-17) live
-benchmark plans carry no date**, the founder's 2026 plan on a 2024 10K among them, and §10's whole
-staleness ramp is therefore unreachable for them.
-
-⚕️ Sims, at the sitting: *"what is not defensible is asking the question, accepting a blank, and then
-pricing the blank. Require the date."* ⚠️ **And a runner who genuinely cannot remember must have an
-honest way through** — which is why this is interaction and copy rather than coaching. The engine side
-is already done: the unknown is declared by `INV-PLAN-VDOT-DISCOUNT-DATELESS`.
-
----
-
-### 🔲 `PROFILE-BIRTH-YEAR-REQUIRED-01` — the wizard asks for the year, marks it optional, and told the runner it does not matter 🧭 **DESIGN BOARD** then 👤 **FOUNDER**
-
-⚖️ **SAT 2026-11-20** (🧭 Design Board) — **SHIP WITH AMENDMENT (4).** The step is answered or declared (in-step decline; `Continue` waits for the wheel to move), the false subtitle goes, the declaration is stored. Re-measured: **13 of the 16 ageless accounts never onboarded**; the wizard's blank is 3 of 43 plan-holders. New: an untouched wheel shows 1991 and records nothing. Copy and the App Store 5.1.1 reading → 👤 founder. `docs/decisions/design-2026-11-20-profile-birth-year-required-01.md`.
-👤 **COPY APPROVED 2026-11-20** by the founder — the words are in `docs/decisions/founder-2026-11-20-copy-approvals.md`; they land with the build.
-
-**Filed from the `MAXHR-AGE-ABSENT-01` sitting (Coaching Board 2026-11-17), by the seam rule: the engine's
-treatment of a blank is MEANING and was fixed there; whether the wizard may accept one is ENCODING.**
-
-⚕️ **Sims, and it is her own objection on `BENCHMARK-DATE-REQUIRED-01` one field over:** *"What is not
-defensible is asking the question, accepting a blank, and then pricing the blank."* 🏃 The chair declined to
-rule it here: *"we can fix ours today without waiting for theirs, and we should, because requiring the field
-fixes nobody who has already generated."*
-
-**Three things to decide, and the first is a copy defect that is already measured:**
-
-1. 🔴 **The subtitle is FALSE.** *"Only to estimate your max heart rate, if you haven't set one."* The age is
-   what **checks** a max the runner HAS set (§50's asymmetry floors a sub-estimate `observed` max and rejects
-   an implausibly high one), and it sets §3's masters cadence. 📐 **6 of 6 ageless runners with a stored max
-   would get a different effective max depending on their age.** The copy tells them the question is
-   irrelevant precisely when it is most relevant.
-2. `optional: true` and `canProceed` returning `true` unconditionally (`GeneratePlanScreen.tsx:282`, `:976`) —
-   skipping is a supported path, not an edge case. 📐 **16 of 56 live runners have no age.**
-3. A runner who will not say must still have an honest way through, which is what makes this design and not a
-   `required` flag.
-
-⚠️ **The engine half is SHIPPED and this item is no longer a correctness risk** — absence propagates, so a
-blank now costs the runner their HR zones rather than giving them someone else's. That is the trade to put in
-front of the founder: require the field, or accept that these runners train by feel.
-
-### ✅ `CORPUS-DATELESS-BENCHMARK-01` — **CLOSED 2026-11-20, premise false at filing** — `targetedGridExtra` has carried 4 undated-benchmark rows since `4be556ad` (2026-11-07) ⚙️ **NO BOARD**
-📐 **VALIDITY SWEEP 2026-11-20** — 10K time-target rows (49:30, 49:00 against a 50:00 benchmark, 40 and 55 km/week) left undated on purpose (`cohortGrid.ts:455`): 4 of 4 generate and **4 of 4 fire `INV-PLAN-VDOT-DISCOUNT-DATELESS`**, reaching `invariantLiveness` and `measure-plan-fitness`. ⚠️ `cohortGrid` is still 0 undated of 20,736 benchmarked inputs, so `cohort:shape` cannot see the shape; one cell only (intermediate 10K).
-
-**Found 2026-11-16 while shipping `BENCHMARK-DATELESS-FRESH-01`.** 📐 **`cohortGrid`: 19,872
-benchmarked plans, 0 of them dateless** (`BENCHMARKS = [undefined, { … benchmark_date: '2026-04-01' }]`),
-against **8 of 21 live benchmark plans with no date** (23 when filed; re-measured 2026-11-17). So `INV-PLAN-VDOT-DISCOUNT-DATELESS` fires on
-**0 of 39,744** corpus plans while being the live state of a third of benchmarked runners.
-
-🔑 This is `COHORT-GRID-UNSET-LEVEL-01`'s class — **a corpus that cannot build the shape the wizard
-posts** — and the wizard can post a dateless benchmark, because the field is optional. ⚠️ Adding a
-third `BENCHMARKS` variant takes the grid 41,472 → 62,208 and **moves every baseline**, so price it
-before taking it; a constructed cell or a `targetedGrid` row may be enough. ⚠️ **Not a defect in the
-shipped invariant** — its own gate generates a dateless-benchmark plan directly and asserts both
-directions. ⚠️ `invariant:liveness` reports the code WOKEN and **which corpus wakes it was not
-traced**, so that is stated rather than claimed.
+**Three options:** erase the stored year on a submitted decline (destructive, the runner may not expect it);
+have the readers honour `meta.age_declined`; or leave it and say so. Not measured: how many runners have a stored
+year and would decline (the wheel pre-fills a stored year, so a decline there is a deliberate act).
 
 ---
 
@@ -18694,7 +18643,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-07 (latest) — RUN MATCHING: THE RUNNER IS TOLD WHEN A RUN DID NOT LINK** (last ship `5ed7c68b`). ✅ `RUN-UNMATCHED-RESEND-STORM-01` (the app no longer reposts an unchanged run on every wake) and `RUN-UNMATCHED-PROMPT-01` (one prompt opening the plausible session; Design Board, two code-review rounds). `STEP4-RUNS-NO-COMPLETIONS-01` stays open for the link-rate read on or after 2026-12-21. 🔻 Founder: migration applied and confirmed; wording approved 2026-12-07; still open: the SLT question of free runners. Engine v2 unchanged: one item left, the founder's phone check. Not proven: nothing has run on a device.
+**State at END of 2026-12-07 (latest) — WIZARD: A PRICED QUESTION IS ANSWERED OR DECLARED** (last ship `3e680ebb`). ✅ `BENCHMARK-DATE-REQUIRED-01` (a started benchmark needs a date or "I don't remember"; every exit gated; the native estimate is stamped) and `PROFILE-BIRTH-YEAR-REQUIRED-01` (the birth year is chosen or declined; a stored year is carried only if the wheel lists it). Both records only: parity IDENTICAL. Seven code-review rounds; two approved copy lines were false against the engine and were rewritten. Filed: `DECLINE-STORED-AGE-01`. Earlier today: run matching (`5ed7c68b`), link-rate read on or after 2026-12-21; SLT question of free runners still open. Not proven: nothing has run on a device.
 
 **Prior — State at END of 2026-12-06 — ENGINE V2: ONE ITEM LEFT, THE FOUNDER'S PHONE CHECK** (last ship `145c0f23`). By founder decision 2026-12-06, B7's browser read model (`BROWSER-READ-MODEL-NEXT-01`) and `TRIGGERS-ON-DATA-ARRIVAL-01` move to the next version. Measured the same day: `review:coaching --fast` every step green (envelope 94.6%, 0 error violations on generated plans); `audit:stored` 27 of 45 live plans carry an error-severity violation of today's rules, 14 of them only in weeks already run. 🔻 Not proven: nothing has run on a device.
 

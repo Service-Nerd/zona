@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `BENCHMARK-DATE-REQUIRED-01`, `PROFILE-BIRTH-YEAR-REQUIRED-01`: a question the engine prices is answered or declared
+
+**Dev.** Two wizard questions the engine prices, a race's date and the runner's birth year, could be left blank by omission. Now each is answered or declined on the step, and the decline is recorded (`benchmark_date_unknown`, `age_declined`) so every blank in a new plan is one the runner chose. Both are records only: parity came back identical on 6,210 plans. The gate sits on every exit, not just the field: Continue, "Not sure, continue", submit after a restored draft, and the native estimate, which is now stamped rather than silently undated.
+
+**Product.** "I don't remember" and "I'd rather not say" each sit on the step with one quiet line saying what the choice costs. An untouched year wheel says "Scroll to your year to choose it." instead of leaving a dead button.
+
+**The honest bit.** Both consequence lines the founder approved were false against the engine, and the first build shipped them. An undated race is priced as recent, not older, and "your max is used as you set it" is wrong for a runner with no max. The approvals file had already said to re-check each line against the code; I didn't until code review did. It took seven review rounds. Two of them went back and forth over the birth-year window (what the wheel shows, what gets posted, what the engine accepts) until one rule covered all three. One round's fix could freeze the step on a loading skeleton. Not proven: nothing has run on a device.
+
 ## 2026-12-07 — `RUN-UNMATCHED-RESEND-STORM-01`, `RUN-UNMATCHED-PROMPT-01`: the runner is told when a run did not link
 
 **Dev.** The matcher was not broken. Most unlinked runs had no plan to link to, and the nine real misses were off-plan days or a distance far from the session. The gap was silence: the server knew and said nothing. Now a below-threshold run with a plausible session gets one push that opens it, where the existing one-tap match does the logging. Separately, the app had been reposting the same run on every background wake, about 42 times a run; it now remembers what it posted.
