@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockups: heavier week + tune-up line (2026-12-07)</title>
+<style>
+  /* Values copied from app/globals.css and components/shared/microLabels.ts so the frames read like the app. */
+  :root {
+    --bg:#F3F0EB; --card:#FFFFFF; --ink:#1A1A1A; --ink-2:#3D3A36; --mute:#6D6963; --mute-2:#B5B0A7;
+    --line:rgba(26,26,26,0.08); --line-strong:rgba(26,26,26,0.15);
+    --moss:#6B8E6B; --moss-soft:rgba(107,142,107,0.1); --moss-strong:#557055;
+    --s-easy:#3D6FB0; --s-long:#5E4FB0; --s-quality:#B8853A; --s-recov:#4E8068;
+    --radius-lg:18px; --font:Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#E4E0D8; font-family:var(--font); color:var(--ink); padding:32px 24px 64px; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--ink-2); font-size:14px; max-width:760px; line-height:1.5; margin:0 0 28px; }
+  h2 { font-size:15px; margin:40px 0 4px; }
+  .note { color:var(--mute); font-size:13px; max-width:760px; line-height:1.5; margin:0 0 16px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .frame { background:var(--bg); border-radius:28px; padding:18px 0 22px; box-shadow:0 1px 0 rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.08); }
+  .w375 { width:375px; } .w320 { width:320px; }
+  .cap { font-size:11px; color:var(--mute); text-align:center; margin-top:8px; }
+  .stack { padding:0 16px; display:flex; flex-direction:column; gap:12px; }
+  .section { font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--mute); padding:4px 16px 2px; }
+
+  .eyebrow { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; }
+  .sectionLabel { font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; }
+
+  /* WeekCard */
+  .wc { background:var(--card); border-radius:var(--radius-lg); border:1px solid var(--line); overflow:hidden; }
+  .wc.current { border-color:var(--line-strong); border-left:3px solid var(--moss); }
+  .wc .hd { display:flex; justify-content:space-between; align-items:flex-end; padding:12px 14px 10px; border-bottom:1px solid var(--line); }
+  .wc.current .hd { padding:14px 16px 12px; background:var(--moss-soft); }
+  .wc .hd .eyebrow { color:var(--mute); margin-bottom:2px; }
+  .wc.current .hd .eyebrow { color:var(--moss-strong); }
+  .suffix { color:var(--mute); }
+  .wlabel { font-size:13px; font-weight:500; letter-spacing:-0.005em; color:var(--ink); }
+  .km { font-size:22px; font-weight:800; letter-spacing:-0.02em; text-align:right; font-variant-numeric:tabular-nums; }
+  .wc:not(.current) .km { font-size:16px; font-weight:600; color:var(--mute); letter-spacing:normal; }
+  .kmsub { color:var(--mute); margin-top:4px; text-align:right; }
+  /* THE NEW LINE: one line of guidance under the label. --ink-2, the weight of week.label, no colour/icon/chip. */
+  .guide { font-size:13px; font-weight:400; line-height:1.4; color:var(--ink-2); margin-top:6px; max-width:100%; }
+  .new { outline:1.5px dashed #C9772B; outline-offset:3px; border-radius:3px; }
+  .day { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  .day:last-child { border-bottom:none; }
+  .dname { width:34px; color:var(--mute); font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; }
+  .bar { width:3px; height:26px; border-radius:2px; }
+  .sname { flex:1; color:var(--ink); font-weight:500; }
+  .sdist { color:var(--mute); font-variant-numeric:tabular-nums; }
+  .rest { color:var(--mute-2); }
+
+  /* WeekStripCard */
+  .ws { background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:14px 16px; }
+  .ws .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .ws .top .sectionLabel { color:var(--ink-2); }
+  .ws .wkm { font-size:14px; font-weight:700; color:var(--ink-2); letter-spacing:-0.01em; }
+  .chev { color:var(--mute); font-size:12px; margin-left:8px; }
+  .dots { display:flex; justify-content:space-between; }
+  .dot { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; }
+  .dot b { font-size:9px; font-weight:700; letter-spacing:0.1em; color:var(--mute); }
+  .o { width:8px; height:8px; border-radius:50%; border:1px solid var(--mute-2); }
+  .r { width:6px; height:1.5px; background:var(--mute-2); opacity:0.5; margin:3px 0; }
+
+  /* Today */
+  .today { padding:4px 16px 0; }
+  .ctx { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .ctx .hair { flex:1; height:1px; background:var(--line); }
+  .pill { font-size:11px; font-weight:600; color:var(--moss-strong); letter-spacing:0.04em; background:var(--moss-soft); border-radius:20px; padding:3px 9px; white-space:nowrap; }
+  .herolabel { font-size:15px; font-weight:600; color:var(--mute); margin-bottom:4px; }
+  .hero { font-size:34px; font-weight:800; letter-spacing:-0.03em; line-height:1.05; margin-bottom:6px; }
+  .heromet { color:var(--ink-2); font-size:14px; margin-bottom:16px; }
+  .coach { background:var(--card); border-radius:var(--radius-lg); border:1px solid var(--line); padding:14px 16px; }
+  .coach .eyebrow { color:var(--mute); margin-bottom:6px; }
+  .coach p { margin:0; font-size:14px; line-height:1.45; color:var(--ink-2); }
+
+  .legend { display:inline-block; font-size:12px; color:var(--ink-2); background:#fff; border-radius:8px; padding:6px 10px; margin-bottom:18px; }
+  .legend span { outline:1.5px dashed #C9772B; outline-offset:2px; padding:0 4px; border-radius:3px; }
+  .q { background:#fff; border-radius:12px; padding:14px 16px; max-width:760px; font-size:14px; line-height:1.5; color:var(--ink-2); }
+  .q b { color:var(--ink); }
+</style>
+</head>
+<body>
+
+<h1>Heavier week and tune-up line: mockups</h1>
+<p class="lede">For your look before anything is built. Two Design Board rulings from 2026-11-20 share one slot: a line of guidance on the week card. The heavier-week line wins when both fall on the same week. Everything below uses the app's real colours, type sizes and card shapes. Nothing new is invented: the mark copies how a deload week is already marked.</p>
+<div class="legend">New in these mockups: <span>dashed outline</span> (not part of the design)</div>
+
+<!-- ───────────────────────────── 1. PLAN SCREEN ───────────────────────────── -->
+<h2>1. Plan screen: the heavier week is Now, the tune-up week is Next</h2>
+<p class="note">The heavier week gets a small muted word in its header (same treatment as "· deload") and one line under the week name. The tune-up week gets one line, as an offer. Neither line uses colour, an icon or a chip.</p>
+
+<div class="row">
+  <div>
+    <div class="frame w375">
+      <div class="section">Now</div>
+      <div class="stack">
+        <div class="wc current">
+          <div class="hd">
+            <div style="min-width:0">
+              <div class="eyebrow">W7 · 2–8 Mar<span class="suffix new"> · heavier week</span></div>
+              <div class="wlabel">Build</div>
+              <div class="guide new">This week rises more than we normally allow. Keep the easy days easy, and move the long run rather than shorten it if the week goes badly.</div>
+            </div>
+            <div><div class="km">46</div><div class="eyebrow kmsub">km planned</div></div>
+          </div>
+          <div class="day"><span class="dname">Mon</span><span class="rest">Rest</span></div>
+          <div class="day"><span class="dname">Tue</span><span class="bar" style="background:var(--s-easy)"></span><span class="sname">Easy run</span><span class="sdist">8 km</span></div>
+          <div class="day"><span class="dname">Wed</span><span class="bar" style="background:var(--s-quality)"></span><span class="sname">Cruise intervals</span><span class="sdist">10 km</span></div>
+          <div class="day"><span class="dname">Thu</span><span class="bar" style="background:var(--s-easy)"></span><span class="sname">Easy run</span><span class="sdist">7 km</span></div>
+          <div class="day"><span class="dname">Sun</span><span class="bar" style="background:var(--s-long)"></span><span class="sname">Long run</span><span class="sdist">21 km</span></div>
+        </div>
+      </div>
+      <div class="section" style="margin-top:14px">Next</div>
+      <div class="stack">
+        <div class="wc">
+          <div class="hd">
+            <div style="min-width:0">
+              <div class="eyebrow">W8 · 9–15 Mar</div>
+              <div class="wlabel">Build</div>
+              <div class="guide new">Optional: a parkrun this week. Run it as a check, not a race.</div>
+            </div>
+            <div><div class="km">41</div><div class="eyebrow kmsub">km planned</div></div>
+          </div>
+          <div class="day"><span class="dname">Tue</span><span class="bar" style="background:var(--s-easy)"></span><span class="sname">Easy run</span><span class="sdist">8 km</span></div>
+          <div class="day"><span class="dname">Sat</span><span class="bar" style="background:var(--s-easy)"></span><span class="sname">Easy run</span><span class="sdist">5 km</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">375 pt (iPhone 15/16)</div>
+  </div>
+
+  <div>
+    <div class="frame w320">
+      <div class="section">Now</div>
+      <div class="stack">
+        <div class="wc current">
+          <div class="hd">
+            <div style="min-width:0">
+              <div class="eyebrow">W12 · 16–22 Mar<span class="suffix new"> · heavier week</span></div>
+              <div class="wlabel">Build</div>
+              <div class="guide new">This week rises more than we normally allow. Keep the easy days easy, and move the long run rather than shorten it if the week goes badly.</div>
+            </div>
+            <div><div class="km">46</div><div class="eyebrow kmsub">km planned</div></div>
+          </div>
+          <div class="day"><span class="dname">Tue</span><span class="bar" style="background:var(--s-easy)"></span><span class="sname">Easy run</span><span class="sdist">8 km</span></div>
+        </div>
+      </div>
+      <div class="section" style="margin-top:14px">Next</div>
+      <div class="stack">
+        <div class="wc">
+          <div class="hd">
+            <div style="min-width:0">
+              <div class="eyebrow">W13 · 23–29 Mar</div>
+              <div class="wlabel">Build</div>
+              <div class="guide new">Optional: a parkrun this week. Run it as a check, not a race.</div>
+            </div>
+            <div><div class="km">41</div><div class="eyebrow kmsub">km planned</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">320 pt (iPhone SE, smallest). Two-digit week and long date: the header must not wrap.</div>
+  </div>
+</div>
+
+<!-- ───────────────────────────── 2. LATER STRIPS ───────────────────────────── -->
+<h2>2. Later weeks (the collapsed strips)</h2>
+<p class="note">Only the heavier week travels to the strips, as a warning you can see coming. The tune-up offer does not appear here. When a week is both peak and heavier, "heavier week" replaces "peak" so the strip stays one line.</p>
+<div class="row">
+  <div>
+    <div class="frame w375">
+      <div class="section">Later</div>
+      <div class="stack">
+        <div class="ws"><div class="top"><div class="sectionLabel">W9 · 16–22 Mar<span class="suffix new"> · heavier week</span></div><div><span class="wkm">48 km</span><span class="chev">⌄</span></div></div>
+          <div class="dots"><div class="dot"><b>M</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>W</b><div class="o"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>F</b><div class="r"></div></div><div class="dot"><b>S</b><div class="o"></div></div><div class="dot"><b>S</b><div class="o"></div></div></div></div>
+        <div class="ws"><div class="top"><div class="sectionLabel">W10 · 23–29 Mar<span class="suffix"> · deload</span></div><div><span class="wkm">34 km</span><span class="chev">⌄</span></div></div>
+          <div class="dots"><div class="dot"><b>M</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>W</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>F</b><div class="r"></div></div><div class="dot"><b>S</b><div class="r"></div></div><div class="dot"><b>S</b><div class="o"></div></div></div></div>
+        <div class="ws"><div class="top"><div class="sectionLabel">W11 · 30 Mar–5 Apr<span class="suffix"> · peak</span></div><div><span class="wkm">52 km</span><span class="chev">⌄</span></div></div>
+          <div class="dots"><div class="dot"><b>M</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>W</b><div class="o"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>F</b><div class="r"></div></div><div class="dot"><b>S</b><div class="o"></div></div><div class="dot"><b>S</b><div class="o"></div></div></div></div>
+      </div>
+    </div>
+    <div class="cap">375 pt: heavier, then an existing deload and peak for comparison</div>
+  </div>
+  <div>
+    <div class="frame w320">
+      <div class="section">Later</div>
+      <div class="stack">
+        <div class="ws"><div class="top"><div class="sectionLabel">W12 · 30 Mar–5 Apr<span class="suffix new"> · heavier week</span></div><div><span class="wkm">52 km</span><span class="chev">⌄</span></div></div>
+          <div class="dots"><div class="dot"><b>M</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>W</b><div class="o"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>F</b><div class="r"></div></div><div class="dot"><b>S</b><div class="o"></div></div><div class="dot"><b>S</b><div class="o"></div></div></div></div>
+        <div class="ws"><div class="top"><div class="sectionLabel">W12 · 30 Mar–5 Apr<span class="suffix new"> · heavier</span></div><div><span class="wkm">52 km</span><span class="chev">⌄</span></div></div>
+          <div class="dots"><div class="dot"><b>M</b><div class="r"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>W</b><div class="o"></div></div><div class="dot"><b>T</b><div class="o"></div></div><div class="dot"><b>F</b><div class="r"></div></div><div class="dot"><b>S</b><div class="o"></div></div><div class="dot"><b>S</b><div class="o"></div></div></div></div>
+      </div>
+    </div>
+    <div class="cap">320 pt, worst case (a date across two months). Both wrap.<br>Measured: today's "· deload" and "· taper" wrap here too.<br>On a normal date, "heavier" fits and "heavier week" wraps.</div>
+  </div>
+</div>
+
+<!-- ───────────────────────────── 3. SAME WEEK ───────────────────────────── -->
+<h2>3. When both land on the same week</h2>
+<p class="note">The heavier-week line wins and the tune-up offer is not shown. The Coaching Board has also ruled the engine should move the tune-up a week earlier in this case, so this should be rare. The precedence rule covers it if it ever happens.</p>
+<div class="row">
+  <div>
+    <div class="frame w375">
+      <div class="section">Next</div>
+      <div class="stack">
+        <div class="wc">
+          <div class="hd">
+            <div style="min-width:0">
+              <div class="eyebrow">W8 · 9–15 Mar<span class="suffix new"> · heavier week</span></div>
+              <div class="wlabel">Build</div>
+              <div class="guide new">This week rises more than we normally allow. Keep the easy days easy, and move the long run rather than shorten it if the week goes badly.</div>
+            </div>
+            <div><div class="km">44</div><div class="eyebrow kmsub">km planned</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">One line only. No tune-up offer on this card.</div>
+  </div>
+</div>
+
+<!-- ───────────────────────────── 4. TODAY ───────────────────────────── -->
+<h2>4. Today, during the heavier week</h2>
+<p class="note">The week name at the top says "Heavier week" in dark ink, like a deload week does, for every runner including free. No new colour on the thin line beside it. Paid and trial runners also get the action in their coach note. Free runners see only the top line.</p>
+<div class="row">
+  <div>
+    <div class="frame w375">
+      <div class="today">
+        <div class="ctx"><span class="eyebrow new" style="color:var(--ink)">Heavier week · Week 7</span><div class="hair"></div><span class="pill">10 weeks out</span></div>
+        <div class="herolabel">Today</div>
+        <div class="hero">Easy run</div>
+        <div class="heromet">8 km · Zone 2 · under 148 bpm</div>
+        <div class="coach">
+          <div class="eyebrow">Coach</div>
+          <p class="new">Bigger week than usual. Keep today easy, and if the week goes badly, move the long run rather than shorten it.</p>
+        </div>
+      </div>
+    </div>
+    <div class="cap">Paid / trial. Coach line wording is a draft (yours to approve).</div>
+  </div>
+  <div>
+    <div class="frame w320">
+      <div class="today">
+        <div class="ctx"><span class="eyebrow new" style="color:var(--ink)">Heavier week · Week 12</span><div class="hair"></div><span class="pill">6 weeks out</span></div>
+        <div class="herolabel">Today</div>
+        <div class="hero">Easy run</div>
+        <div class="heromet">8 km · Zone 2 · under 148 bpm</div>
+      </div>
+    </div>
+    <div class="cap">Free, at 320 pt. Top line only.</div>
+  </div>
+</div>
+
+<h2>What I need from you</h2>
+<div class="q">
+  <b>1. The short word on the strips.</b> At 320 pt "heavier week" wraps on an ordinary date. "heavier" fits wherever "· deload" fits today. Use <b>"heavier"</b> on the small headers and keep "Heavier week" on Today? The board's rule is one vocabulary, so a shortened word is your call.<br><br>
+  <b>2. The Today coach line</b> (section 4, paid only) is a draft: <i>"Bigger week than usual. Keep today easy, and if the week goes badly, move the long run rather than shorten it."</i> Keep it, or reuse the week card's sentence word for word?<br><br>
+  <b>3. Anything you'd change</b> on the week card lines themselves. Their wording was already approved on 2026-11-20.<br><br>
+  After this, the build still needs a look on the simulator or a phone before it merges (the board's condition).
+</div>
+
+</body>
+</html>

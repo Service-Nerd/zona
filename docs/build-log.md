@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`, `PLAN-NOTE-MULTIWEEK-RAMP-01`, `TUNE-UP-CALLOUT-INERT-01`, `CP-90-AM3-CITATION-01`: the warning sits on its week, and the tune-up stays off it
+
+**Dev.** The engine already knew which weeks rise past the ramp; it stamped one of them. Now `meta.load_residual_weeks` records every warned week with its scope (whole week, or the injury cap), and one accessor answers "is week n heavier, and why" for the calendar, Today and the coach note. §32 Am. 1 moves the tune-up offer off any warned week, inside each generation candidate so the §95/§98 ladders never count a callout the plan will not ship with. Sessions identical across 5,184 plans; the offer moved on 231 long plans and was dropped on 2.
+
+**Product.** A heavier week says so on its own week: ` · heavier` on the card and the strip, one line saying keep the easy days easy and move the long run rather than shorten it, and on Today the week's name in ink. Paid runners get the coach line. The tune-up offer finally renders, one line, never on a heavier week or beside a time trial.
+
+**The honest bit.** The approved coach line said "Keep today easy", which is false on the quality day most of these weeks carry; it now repeats the card's action. The code review then found three things my tests could not: a reshape could be refused over the optional parkrun line, live plans would show the offer on the very week the plan warns about, and the enriched-plan merge put a moved callout back. A second review of those fixes found two more: a reshape could itself push the offer's week over the ramp, and the placement only looked at the first callout. Both fixed the same way. Not seen on a device yet, which the ruling requires before merge.
+
 ## 2026-12-07 — `BENCHMARK-DATE-REQUIRED-01`, `PROFILE-BIRTH-YEAR-REQUIRED-01`: a question the engine prices is answered or declared
 
 **Dev.** Two wizard questions the engine prices, a race's date and the runner's birth year, could be left blank by omission. Now each is answered or declined on the step, and the decline is recorded (`benchmark_date_unknown`, `age_declined`) so every blank in a new plan is one the runner chose. Both are records only: parity came back identical on 6,210 plans. The gate sits on every exit, not just the field: Continue, "Not sure, continue", submit after a restored draft, and the native estimate, which is now stamped rather than silently undated.

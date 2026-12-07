@@ -5264,37 +5264,6 @@ silently too.
 
 ---
 
-### 🔲 `TUNE-UP-CALLOUT-INERT-01` — a tune-up race suggestion on 33 live plans that no runner can see 🧭 **DESIGN BOARD** → 💼 **SLT**
-
-⚠️ **2026-12-05: §32 Amendment 2 shipped (`TUNE-UP-BESIDE-TT-01`)** and moves the callout week: it now stays 2 weeks from any placed §78 trial, or is not offered (606 → 593 of 617 long golden plans). Amendment 1 (the ramp rule, ruled 2026-11-20) is still unbuilt and composes with it; re-measure the 33 and the collision counts before building the surface.
-📐 **AMENDED 2026-11-20** by the `PLAN-NOTE-MULTIWEEK-RAMP-01` Design ruling: the tune-up line yields on ANY stamped week (`load_residual_weeks`), not only `load_residual_week`; its check reads the same.
-
-⚖️ **SAT 2026-11-20** (🧭 Design Board) — **SHIP WITH AMENDMENT (4), conditional on 💼 SLT.** One `--ink-2` line on the tune-up week's WeekCard (Now/Next only); not on strips or Today; the ramp warning wins when both fall in one week (13 of 58 engine plans → 🏃); copy → 👤. If the SLT declines, §32 and the invariant are amended. `docs/decisions/design-2026-11-20-tune-up-callout-inert-01.md`.
-👤 **COPY APPROVED 2026-11-20** by the founder — the words are in `docs/decisions/founder-2026-11-20-copy-approvals.md`; they land with the build.
-⚖️ **FOLLOW-UP SAT 2026-11-20** (💼 SLT) — **BUILD, FREE: the one line only; no result-entry follow-up** (a *check, not a race* effort is not a recalibration input; applying a result stays PAID per ADR-014; `TT-FREE-BENCHMARK-01` not reopened). Build with or after `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` (one slot, one precedence constant). §32 amendment (b) not triggered. `docs/decisions/slt-2026-11-20-tune-up-callout-inert-01-followup.md`.
-⚖️ **FOLLOW-UP SAT 2026-11-20** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT:** the tune-up is never offered on a ramp-flagged week; it moves to the latest clean non-deload build week (one week earlier on 26 of 26 collisions) or is omitted. 13 of 58 reproduces; the wider set is 18 of 304; 0 live. Conditions: measure the injury grid; parity shows sessions identical. §32 Am. 1 + invariant arm land with the build. `docs/decisions/coaching-2026-11-20-tune-up-callout-inert-01-followup.md`.
-
-📐 **Found 2026-11-16 measuring `RACE-NOTES-INERT-01`; it is the sibling field in the same `weeks.push` block.**
-`week.tune_up_callout` (*"Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a
-race effort."*) is stamped on the latest non-deload build week of any plan at or over `TUNE_UP_MIN_PLAN_WEEKS`.
-**33 of 43 live plans carry it. It has 0 readers in `app/`, `components/` or the marketing site.**
-
-🔴 **AND AN INVARIANT CLAIMS IT IS SURFACED.** `INV-PLAN-TUNE-UP-CALLOUT` (§32, `warn`) fires when a long plan
-*"offers no tune-up race callout anywhere"*, and its own comment says it reads *"the WEEK field the generator actually
-stamps … Checking the wrong field is how a rule reads as enforced and is not."* **It reads the right field and the
-field reaches nobody** — the rule is enforced on a value with no consumer. Same shape as §92's claimed enforcement.
-
-⚠️ **THIS IS NOT `RACE-NOTES-INERT-01` AND MUST NOT BE CLOSED THE SAME WAY.** That field was retired because the race
-session already said everything it said, better. **Nothing anywhere else suggests a tune-up race**, so retiring this
-deletes a capability rather than a duplicate. §32 exists and the Coaching Board ratified the idea.
-
-**For the boards:** 🧭 where a mid-build week's optional suggestion sits, given *"one job per screen"* and the standing
-hostility to decoration on a week card — and whether an *optional* suggestion survives the restraint rules at all.
-💼 whether it is worth the surface. ⚠️ If it is **not** built, the invariant and §32's claim must say so, because an
-unenforceable rule recorded as enforced is worse than no rule.
-
----
-
 ### ✅ `RECAL-GOAL-REACH-01` — **CLOSED 2026-11-20 by the founder: blocked on data that does not exist** 🏃 **COACHING BOARD**
 🔒 **CLOSED 2026-11-20** (founder: *"If the data doesn't exist, why is it in backlog? Let's close them out."*) — no plan has ever been recalibrated (0 of 43 live, 0 of 80 archived), so there is nothing to measure. **Reopen as a new item** when the first recalibration is applied in production; the 2026-11-20 sitting note keeps the question.
 
@@ -5788,55 +5757,6 @@ Gate: `lib/plan/noteLeverInjuryCap.test.ts` — 5 arms, including one asserting 
 the constructed corpus fails loudly rather than becoming silently redundant. Plus 4 arms on `reportStaleVerdict` in
 `lib/ops/testDurationGate.test.ts`, one of which reads the SCRIPT's branch so a verdict it treats as a pass cannot
 reinstate the hole.
-
-
-### 🔲 `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` — **MEASURED AND RULED 2026-11-14; STILL OPEN, AND THE SEQUENCE IS NOW FIXED** 🧭 **DESIGN BOARD** (encoding), then build
-
-⚖️ **SAT 2026-11-20** (🧭 Design Board) — encoding **SHIP WITH AMENDMENT (5)**: a muted eyebrow mark on both calendar renderings, a one-line action on the WeekCard, the week identity on Today through `weekIdentity` (free tier included). **The rank is still not ruled.** Mockups → 👤 founder, then a device. `docs/decisions/design-2026-11-20-plan-note-heavier-week-placement-01.md`.
-⚖️ **FOLLOW-UP SAT 2026-11-20** (🏃 Coaching Board) — **(1) CORRECT WITH AMENDMENT:** week N discharges the 10-28 binding for every tier, FREE included, if the WeekCard line declares the residual in words (injury scope names the injury history; words 👤 founder's). **(2)** After the ship, the tile may not displace an untold fact, which leaves dead last or goes; that choice is 🧭 Design's, post-ship. `docs/decisions/coaching-2026-11-20-plan-note-heavier-week-placement-01-followup.md`.
-👤 **COPY DECIDED 2026-11-20** (founder delegated the words) — in `docs/decisions/founder-2026-11-20-copy-approvals.md` § Follow-up copy; lands with the build.
-
-🧭 **Sitting:** `docs/decisions/design-2026-11-14-heavier-week-placement.md`.
-
-📐 **Measured on the engine through the real producer** (`cohortGrid` stride 23, 1,728 plans, `planRationaleNotes` called
-rather than reimplemented):
-
-| | ahead of `Long run` (today) | last among constraints | dead last |
-|---|---|---|---|
-| carriers | 322 | 322 | 322 |
-| **`load_residual_week` set** | **322 — all of them** | 322 | 322 |
-| shown | 322 (100%) | 176 (55%) | 136 (42%) |
-| displacing something | **182 (56.5%)** | 40 (12.4%) | 0 |
-| of which `Long run` | **24** | **0** | 0 |
-
-🔑 **The dominant cost is NOT `Long run`** — 24 of 322, behind `Coming back` 55 and `Your level` 47. §6ak accepted a
-`Long run` loss; that is not mainly what it bought. **Second occurrence of the pattern `NOTE-SURFACE-INERT-01` found:
-the tile a board accepts losing is rarely the tile it actually loses.**
-
-🔴 **I RULED THE RE-RANK, BUILT IT, AND TWO EXISTING ARMS STOPPED IT — BOTH RIGHT.**
-**(1)** Dead last lets `Your peak` and `Your days` displace the warning, and `NOTE-SURFACE-INERT-01` admitted those two
-five days earlier **on the explicit basis that they displace nothing**; `planRationale.test.ts`'s *"BOTH RANK LOW"* arm
-refused it. **(2)** Even at last-among-constraints, `loadResidualNote.test.ts` fails: **104 warned plans stop showing
-the note**, and §6ak's own row records *"Coaching Board 2026-10-28 binds: a warned plan tells the runner."* **A design
-board cannot overrule that on presentation grounds.**
-
-🔑 **AND §6ak HAD SAID SO: *"WHEN IT SHIPS, decide on a measurement."*** The rank change was conditional on the week-N
-surface existing. I read it as a request for the measurement now; the measurement was worth taking and acting on it was
-not. **Reverted — the engine files are untouched.**
-
-🔻 **WHY THE PLACEMENT ITSELF IS NOT BUILT:** it is **two new visible surfaces**, not a move. `PlanCalendar` renders
-**no week-level prose at all** (no `week.theme`, nothing) and Today does not render these notes either — `planRationaleNotes`
-has exactly **one** render site, on the Plan screen. 📱 Wroblewski blocked a same-day build: two of this board's open
-items are surfaces that looked right in a browser and were wrong on a phone, and nothing has run on a device today.
-
-**The sequence is now fixed and recorded: the week-N surface first, the rank second.** Next sitting rules the encoding —
-what the calendar row shows, where in the week header it sits, what Today does when that week is current — starting from
-the numbers above rather than re-deriving them.
-
-Design Board 2026-10-28 (§6ak): the `Heavier week` note ranks ahead of `Long run` in the plan-level stack as an interim,
-costing `Long run` on 469 of 844 plans that carry both. Its home is week N: the plan calendar row for that week and Today
-when that week is current (`meta.load_residual_week` already names it). When it ships, decide on a measurement whether the
-plan-level tile drops behind `Long run` or goes (Collins: goes; Sierra: a short mention stays).
 
 
 ### ✅ `NOTE-SURFACE-INERT-01` — **SHIPPED 2026-11-09. All THREE placed; the refusal was of the copy and the copy was rewritten** ⚙️ measured; 🧭 **DESIGN BOARD** ruled
@@ -8358,23 +8278,6 @@ observations"*. ⚠️ Each was measured once; re-derive before planning against
 ADR-014 makes *applying* a result PAID; that is not in question. What is missing is the free state: the runner is told
 after the work, in an API string, with no route to Upgrade. ⚠️ **Not seen on a device**, and how many free runners have
 reached it is not measured. Found by the `TUNE-UP-CALLOUT-INERT-01` SLT follow-up.
-
-### 🔲 `PLAN-NOTE-MULTIWEEK-RAMP-01` — about 29% of warned plans exceed the ramp in more than one week; the mark names one 🏃 **COACHING BOARD** (whether more than one week must be told) → 🧭 **DESIGN BOARD** (how)
-⚖️ **RULED 2026-11-20** (🏃 Coaching Board) — **CORRECT**: every warned week is declared on that week, each with its own scope (29.2% / 29.7% reproduced; the left-out weeks average 0.86 of the named rise; 23 Achilles plans name the smaller week). Producer stamps `load_residual_weeks`; §90 Am.3 + set-equality test; no numeric; builds with PLACEMENT-01. Coaching side READY TO BUILD; 🧭 Design Board rules the multi-mark encoding first. `docs/decisions/coaching-2026-11-20-plan-note-multiweek-ramp-01.md`.
-⚖️ **SAT 2026-11-20** (🧭 Design Board): **SHIP WITH AMENDMENT (6)**, NOT BUILT. Every stamped week gets its own muted suffix (past and future), and its own WeekCard line in that week's scope (14.9% of Achilles plans mix scopes; healthy 0). Today marks whichever stamped week is current; one accessor owns the stamp; tune-up yields on every stamped week (81 of 426 collide). Artifact 3 becomes "exactly the stamped weeks carry it", falsified on an Achilles overlay. Mockups M1–M8 to 👤 founder before build (shared with PLACEMENT-01). Multi-week tile sentence decided (copy approvals file). Rank not ruled. **READY TO BUILD after the mockups.** `docs/decisions/design-2026-11-20-plan-note-multiweek-ramp-01.md`.
-
-📐 Willy, recorded in `coaching-2026-11-20-plan-note-heavier-week-placement-01-followup.md`: **29% of warned healthy
-plans and 30% of Achilles plans** breach the ramp in more than one week. The producer names the largest rise, and the
-2026-10-28 ruling was per plan, so this is **not a defect against the ruling**. But once the calendar marks one week, the
-unmarked ones read as fine, which is a stronger implied claim than the plan tile made. Sitting sample only (cohortGrid
-stride 131); not measured on the injury grid or in production.
-
-### 🔲 `CP-90-AM3-CITATION-01` — §90 Amendment 3 cites §34 for a rule §34 does not hold ⚙️ **NO BOARD** (citation correction, no behavioural delta)
-
-`CoachingPrinciples.md` § *"§90 Amendment 3 / §34"* says *"§34 requires an accepted residual to be declared"*. §34 is
-the invariant registry clause (declared and exercised), not a residual-declaration rule. The Coaching Board's
-`PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` follow-up made fixing it a condition of that build's §90 edit, so it closes with
-that build; filed so it is visible until then.
 
 ---
 
@@ -18607,7 +18510,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-07 (latest) — WIZARD: A PRICED QUESTION IS ANSWERED OR DECLARED** (last ship `3e680ebb`). ✅ `BENCHMARK-DATE-REQUIRED-01` (a started benchmark needs a date or "I don't remember"; every exit gated; the native estimate is stamped) and `PROFILE-BIRTH-YEAR-REQUIRED-01` (the birth year is chosen or declined; a stored year is carried only if the wheel lists it). Both records only: parity IDENTICAL. Seven code-review rounds; two approved copy lines were false against the engine and were rewritten. Filed: `DECLINE-STORED-AGE-01`. Earlier today: run matching (`5ed7c68b`), link-rate read on or after 2026-12-21; SLT question of free runners still open. Not proven: nothing has run on a device.
+**State at END of 2026-12-07 (latest) — THE HEAVIER WEEK IS MARKED ON ITS OWN WEEK; THE TUNE-UP STAYS OFF IT** (last ship `57ac0631`). ✅ `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`, `PLAN-NOTE-MULTIWEEK-RAMP-01`, `TUNE-UP-CALLOUT-INERT-01`, `CP-90-AM3-CITATION-01`: every ramp-warned week is stamped with its scope and marked ` · heavier` on card, strip and Today; the tune-up line finally renders, and §32 Am. 1 moves it off warned weeks in generation, compose and reshape. 912 files / 9,549 tests green. ⚠️ Owed: a simulator or device look before merge (the ruling's condition); the multi-week states were not in the mockups.
+
+**Prior — 12-07 — WIZARD: A PRICED QUESTION IS ANSWERED OR DECLARED** (last ship `3e680ebb`). ✅ `BENCHMARK-DATE-REQUIRED-01` (a started benchmark needs a date or "I don't remember"; every exit gated; the native estimate is stamped) and `PROFILE-BIRTH-YEAR-REQUIRED-01` (the birth year is chosen or declined; a stored year is carried only if the wheel lists it). Both records only: parity IDENTICAL. Seven code-review rounds; two approved copy lines were false against the engine and were rewritten. Filed: `DECLINE-STORED-AGE-01`. Earlier today: run matching (`5ed7c68b`), link-rate read on or after 2026-12-21; SLT question of free runners still open. Not proven: nothing has run on a device.
 
 **Prior — State at END of 2026-12-06 — ENGINE V2: ONE ITEM LEFT, THE FOUNDER'S PHONE CHECK** (last ship `145c0f23`). By founder decision 2026-12-06, B7's browser read model (`BROWSER-READ-MODEL-NEXT-01`) and `TRIGGERS-ON-DATA-ARRIVAL-01` move to the next version. Measured the same day: `review:coaching --fast` every step green (envelope 94.6%, 0 error violations on generated plans); `audit:stored` 27 of 45 live plans carry an error-severity violation of today's rules, 14 of them only in weeks already run. 🔻 Not proven: nothing has run on a device.
 
