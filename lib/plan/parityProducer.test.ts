@@ -93,14 +93,14 @@ describe('verify-parity.ts has exactly one producer, and it is runEngine', () =>
   })
 
   it('emits every row through the single `emit` owner', () => {
-    // ⚠️ THE SIX BLOCKS, NAMED FROM THE FILE AND NOT FROM MEMORY: the main cartesian,
-    // HSR_EXTRA, INJURY_EXTRA, LOWVOL_EXTRA, BENCHMARK_EXTRA and the DST block. The first
+    // ⚠️ THE SEVEN BLOCKS, NAMED FROM THE FILE AND NOT FROM MEMORY: the main cartesian,
+    // HSR_EXTRA, INJURY_EXTRA, LOWVOL_EXTRA, TRAINING_AGE_EXTRA (2026-12-07), BENCHMARK_EXTRA and the DST block. The first
     // cut of this comment named a `GOALS_EXTRA` that does not exist and omitted
     // INJURY_EXTRA, which is one of the six (`/code-review`, 2026-11-10) — the count was
     // right and the explanation was not, which is the harder of the two to notice.
     // A new block that writes its own producer fails the two arms above; one that forgets
     // `emit` fails this count.
-    expect((CODE.match(/\bemit\(key,/g) ?? []).length).toBe(6)
+    expect((CODE.match(/\bemit\(key,/g) ?? []).length).toBe(7)
   })
 
   it('pins `today` to the block\'s planStart inside emit, never the wall clock', () => {

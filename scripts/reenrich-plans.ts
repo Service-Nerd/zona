@@ -6,7 +6,7 @@
 // ── WHY A SCRIPT AND NOT A BACKFILL ──────────────────────────────────────────
 // The 2026-08-20 live-plan policy is that engine fixes apply to NEW plans only.
 // This is deliberately NOT an engine fix: `mergePlan` can write only
-// `meta.notes`, `coach_intro`, `confidence_*`, `week.label`, `week.theme`,
+// `coach_intro`, `confidence_*`, `week.label`, `week.theme`,
 // `session.label` and `session.coach_notes` — every one of them COPY, enforced by
 // `EnrichedPlanSchema` rather than by convention. No prescription field is
 // reachable. What is restored is the thing a paying runner was promised.

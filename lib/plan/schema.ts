@@ -502,7 +502,6 @@ export const EnrichedMetaSchema = PlanMetaSchema.pick({
   confidence_score: true,
   confidence_risks: true,
   coach_intro:      true,
-  notes:            true,
 }).partial()
 
 export const EnrichedPlanSchema = z.object({

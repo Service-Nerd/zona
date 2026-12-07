@@ -84,10 +84,8 @@ describe('ENRICH-META-TOKEN-01 — plan-level prose is token-checked too', () =>
 
   it('1. voice WITHOUT a token is accepted — the vacuity arm', () => {
     const { plan, rejected } = mergeMeta({
-      notes: 'Four days a week. The long run is the one that matters.',
       coach_intro: 'You are not short of fitness. You are short of patience.',
     })
-    expect(plan.meta.notes).toBe('Four days a week. The long run is the one that matters.')
     expect(plan.meta.coach_intro).toBe('You are not short of fitness. You are short of patience.')
     expect(rejected).toEqual([])
   })
@@ -124,16 +122,14 @@ describe('ENRICH-META-TOKEN-01 — plan-level prose is token-checked too', () =>
     expect(rejected[0].token).toBe('{{session_zone}}')
   })
 
-  it('3. 🔴 `meta.notes` is guarded TOO, and it is the more dangerous half', () => {
-    // `coach_intro` resolves at render via `planProse`; `renderGuidance.ts` has
-    // measured `meta.notes` as having "no consumer at all", so a token there would
-    // never resolve and never be seen to be wrong. Zero observed defects is not
-    // safety — it is the absence of a witness.
-    // ⚠️ REJECTED EVEN THOUGH the plan HOLDS zone2_ceiling — unlike coach_intro,
-    // nothing renders this field, so the value being available changes nothing.
-    const { plan, rejected } = mergeMeta({ notes: 'Easy under {{zone2_ceiling}} bpm.' })
-    expect(plan.meta.notes).toBe('engine notes')
-    expect(rejected.map(r => r.field)).toEqual(['notes'])
+  it('3. 🔴 `meta.notes` from the model is never merged, token or not (ENRICH-NOTES-UNREAD-01)', () => {
+    // Nothing renders `meta.notes`, so the model's summary could only be wrong unseen. The
+    // engine's own string stays, and there is nothing to reject because nothing is taken.
+    for (const notes of ['Easy under {{zone2_ceiling}} bpm.', 'Holds intensity right into race week.']) {
+      const { plan, rejected } = mergeMeta({ notes })
+      expect(plan.meta.notes).toBe('engine notes')
+      expect(rejected).toEqual([])
+    }
   })
 
   it('4. ⚠️ the week number is NULL for meta, never the 0 sentinel', () => {
@@ -146,11 +142,12 @@ describe('ENRICH-META-TOKEN-01 — plan-level prose is token-checked too', () =>
   })
 
   it('5. one token in one field does not discard the other field', () => {
+    // `notes` was the other field until ENRICH-NOTES-UNREAD-01; `confidence_risks` is the remaining twin.
     const { plan, rejected } = mergeMeta({
-      notes: 'Clean prose, no tokens.',
+      confidence_risks: ['Clean prose, no tokens.'],
       coach_intro: LIVE_INTRO,
     })
-    expect(plan.meta.notes, 'a clean field must still merge').toBe('Clean prose, no tokens.')
+    expect(plan.meta.confidence_risks, 'a clean field must still merge').toEqual(['Clean prose, no tokens.'])
     expect(plan.meta.coach_intro).toBe('engine intro')
     expect(rejected).toHaveLength(1)
   })

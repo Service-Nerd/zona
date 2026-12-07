@@ -214,7 +214,7 @@ describe('MAINT-ENRICH-VALIDATE-01 — the rejection is attributed, and reachabl
     const boundaryAt = route.indexOf('boundary: {')
     const meaning = route.slice(route.indexOf('meaning:', boundaryAt), route.indexOf('})', boundaryAt))
     expect(meaning.length, 'the meaning string really was read').toBeGreaterThan(50)
-    for (const field of ['notes', 'coach_intro', 'confidence_risks', 'label', 'theme']) {
+    for (const field of ['coach_intro', 'confidence_risks', 'label', 'theme']) {   // `notes` left with ENRICH-NOTES-UNREAD-01
       expect(union, `${field} must be in the rejection union for this arm to mean anything`)
         .toContain(`'${field}'`)
     }

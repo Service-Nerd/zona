@@ -117,12 +117,13 @@ export async function POST(req: NextRequest) {
     // could not be read, which is not the same as none.
     boundary: {
       weekCopyRejected30d,
-      // 🔴 THIS STRING SAID "week label/theme" AND THE UNION BEHIND IT NOW CARRIES SEVEN
+      // 🔴 THIS STRING SAID "week label/theme" AND THE UNION BEHIND IT CARRIED SEVEN
       // FIELDS (code review, 2026-11-08). `ENRICH-META-TOKEN-01` added `notes` and
       // `coach_intro`; `ENRICH-RISK-TOKEN-01` added `confidence_risks` and `session_label`.
+      // ENRICH-NOTES-UNREAD-01 (2026-12-07) removed `notes`: six now.
       // A reader's stated MEANING going stale against the thing it counts mis-attributes
       // which prompt rule broke — which is the whole and only use of this number.
-      meaning: 'model-authored plan prose (meta.notes, meta.coach_intro, meta.confidence_risks, '
+      meaning: 'model-authored plan prose (meta.coach_intro, meta.confidence_risks, '
         + 'week label/theme, session label) carrying a {{placeholder}}, refused by the merge; '
         + 'engine copy kept. session.coach_notes is the designed carrier and is never counted',
       maintCopyRejected30d,

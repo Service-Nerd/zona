@@ -71,6 +71,32 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
+
+**The case.** Enoch: half marathon, finish, 4 days, 20 km/week, 8 km longest run, `<6mo`, declared `intermediate`, 9-week runway. Volume alone assesses him `intermediate` (his declaration is not upward, so §79 Am. 3's re-entry window does not open), and training age reaches only CD-6's 30 km start cap, which does not bind at 20. Delivered: 20, 17, 22, **26 (+21%, warned)**, **31 (+19%, silent)**, 32; long run 7.5 → **11 → 14.5** under `LONG_RUN_PROGRESSION_CAP_ABS_KM` 5. His input is the shape §94 Am. 4 names as the delivered-ramp worst case (`cwk=20 / longest=8 / 4-5 days`).
+
+**Measured 2026-12-07** (`scripts/.tmp`, not kept): the same 1,892 `cohortGrid` rows (stride 7 over the unset-age rows) run at three training ages, everything else identical:
+
+| training_age | weeks +10-20% (silent) | weeks >20% (warned) | plans with 2+ big weeks in a row | long-run steps over 20% |
+|---|---|---|---|---|
+| `<6mo` | 1,026 | 635 | **159** | 2,103 |
+| `6-18mo` | 1,058 | 544 | 133 | 1,810 |
+| `2-5yr` | 895 | 445 | 89 | 1,902 |
+
+**The shallowest runners get the steepest ramps.** Cause not yet localised: that is the first job. ⚠️ `DELIVERED-TAIL-LEVERS-01` was closed 2026-11-20 as blocked on outcome data; this is a fact about the runner (§111/§113's refusal precedent), not a corpus percentile, so it may be ruled without that data. Founder decision whether it reopens.
+
+**Proposed for the sitting (not ruled):** an L1 fact "shallow training history" read by L3 to (a) open §79 Am. 3's window for any `<6mo` intermediate, (b) bound the long-run absolute allowance, (c) hold the weekly build to §2's 10% without the delivered allowance. **Level classification unchanged** (reclassifying to beginner removes all quality for the cohort). ⚠️ (b) and (c) can collide with a short runway's race-specific long run (§52): measure readiness with `measure:fitness` before the ruling.
+
+**Prerequisites:** `COHORT-GRID-TRAINING-AGE-01`, and `PARITY-TRAINING-AGE-01` (shipped 2026-12-07).
+
+### 🔲 `RAMP-SILENT-BAND-01`: the delivered-ramp check's "rounding" tolerance is 10 points on a 10% cap, so a +19% week is silent *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
+
+`INV-PLAN-DELIVERED-RAMP` fires at `risePct > MAX_WEEKLY_VOLUME_INCREASE_PCT + delivered_rounding_tolerance_pct` = 10 + **10**. The parameter is labelled *"slack, the same rounding allowance as §90's"* (`checkParams.ts`); session rounding to 0.5 km moves a 25 km week by about 2%, not 10. Measured above: **895-1,058 weeks per 1,892 plans sit in the silent 10-20% band**, against 445-635 warned. Enoch's week 5 (+19%) is one of them, right after his warned week 4. Changes what is DISCLOSED, not what is prescribed, so `verify:parity` is identical by construction; `load_residual_weeks` and the heavier-week mark would cover more weeks (Design Board for the volume of marks). ⚠️ §2 Am. 2's predicate is *"frozen until we hold adherence or injury data"*: tightening a disclosure is not a relaxation, but the board decides that, not me.
+
+### 🔲 `COHORT-GRID-TRAINING-AGE-01`: `cohortGrid` holds no runner under two years *(filed 2026-12-07)* ⚙️ **NO BOARD** (tooling)
+
+Measured: 41,472 rows, `training_age` unset 13,824 · `2-5yr` 13,824 · `5yr+` 13,824 · **`<6mo` 0 · `6-18mo` 0.** So `cohort:shape` and every gate built on this grid cannot show a training-age change's blast radius, which is exactly what `SHALLOW-AGE-LOAD-01` needs. Same class as `COHORT-GRID-UNSET-LEVEL-01`. Widening moves the committed baseline: re-baseline with the reason in the commit.
+
 ### ✅ `B5-NOTE-TRUTH-01`: every note is judged and true on 663 of 663 golden plans (closed 2026-12-06 by `B5-NOTE-TRUTH-REENTRY-WORDING-01`; was 172 false, the re-entry sentence) *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
 **2026-12-06, the six unjudged notes judged (`B5-NOTE-TRUTH-JUDGED-01`).** `NOTE_TRUTH_UNJUDGED` is empty. Each note has a

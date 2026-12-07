@@ -214,6 +214,20 @@ const BENCHMARK_EXTRA: ReadonlyArray<{ tag: string; benchmark: Record<string, un
     benchmark: { type: 'race', distance_km: 10, time: '45:00', benchmark_date: '2024-01-07' } },
 ]
 
+// PARITY-TRAINING-AGE-01 (2026-12-07) — `training_age` was never set (grepped: 0 occurrences), so a
+// change keyed on it (§79's re-entry window, CD-6's start cap, the fresh-return heuristic) would read
+// IDENTICAL without one affected row in the grid. Found preparing the Enoch fixes: a half-marathon
+// runner on 20 km/week, 8 km longest run, `<6mo`, `regular` quality, an 8-9 week runway. That shape
+// is §94 Am. 4's named worst case. Appended, per PARITY-HSR-01: 4 ages x 3 shapes x 2 runways x 6
+// distances x 3 levels = 432 rows.
+const TRAINING_AGE_EXTRA = ['<6mo', '6-18mo', '2-5yr', '5yr+'] as const
+const TRAINING_AGE_SHAPES: ReadonlyArray<{ tag: string; cw: number; lr: number; rq: 'regular' | 'none' }> = [
+  { tag: 'enoch', cw: 20, lr: 8,  rq: 'regular' },
+  { tag: 'low',   cw: 20, lr: 8,  rq: 'none' },
+  { tag: 'mid',   cw: 30, lr: 12, rq: 'none' },
+]
+const TRAINING_AGE_RACE_DATES = ['2026-11-15', '2027-03-28']   // a 9-week runway, and the longest
+
 /**
  * The key's field order, in one place. Both the axis-coverage guard and the
  * changed-by-axis report read positions out of the key, and until now each
@@ -235,6 +249,8 @@ const EXPECTED_ROWS =
   + DISTANCES.length * LEVELS.length * INJURY_EXTRA.length            // PARITY-GRID-PRODUCT-VALUES-01
   + DISTANCES.length * LEVELS.length * BENCHMARK_EXTRA.length        // PARITY-NO-BENCHMARK-01
   + DISTANCES.length * LEVELS.length * LOWVOL_EXTRA.length           // PARITY-GRID-VOLUME-FLOOR-01
+  + DISTANCES.length * LEVELS.length * TRAINING_AGE_EXTRA.length
+    * TRAINING_AGE_SHAPES.length * TRAINING_AGE_RACE_DATES.length   // PARITY-TRAINING-AGE-01
 
 /** Wall-clock / run-scoped fields. Present on both sides, different every run. */
 // 🔴 `last_updated` ADDED 2026-11-07, AND IT WAS FOUND BY A FALSIFICATION THAT FAILED.
@@ -464,6 +480,25 @@ async function probe(): Promise<void> {
         emit(key, input, tier, PLAN_START)
       }
 
+  // ── PARITY-TRAINING-AGE-01 block — see TRAINING_AGE_EXTRA above.
+  for (const race_distance_km of DISTANCES)
+    for (const user_declared_level of LEVELS)
+      for (const training_age of TRAINING_AGE_EXTRA)
+        for (const sh of TRAINING_AGE_SHAPES)
+          for (const race_date of TRAINING_AGE_RACE_DATES) {
+            const days_available = 4, tier = 'trial', goal = 'finish'
+            const input = {
+              goal, age: 19, preferred_long_run_day: 'sat',
+              race_date, race_distance_km, current_weekly_km: sh.cw, longest_recent_run_km: sh.lr,
+              days_available, user_declared_level, injury_history: [], training_age,
+              recent_quality_training: sh.rq,
+              acknowledged_days_warning: true, acknowledged_prep_warning: true,
+            }
+            const key = [race_distance_km, race_date, user_declared_level, days_available,
+              'none', sh.cw, tier, goal, `ta-${training_age}-${sh.tag}`].join('|')
+            emit(key, input, tier, PLAN_START)
+          }
+
   // ── PARITY-NO-BENCHMARK-01 block — see BENCHMARK_EXTRA above. Appended rather
   // than multiplied into the cartesian product: every distance x level x the two
   // clock-stable benchmark variants, at one race date / day count / volume.
@@ -563,6 +598,15 @@ function parse(out: string, side: string): Map<string, string> {
       console.error(`\n✗ ${side} produced no \`${h}\` rows.`)
       console.error('  Refusing to compare — hard_session_relationship drives §35, §47, §96 and §110,')
       console.error('  and a grid that pins it cannot prove parity for the runners those rules govern.')
+      process.exit(2)
+    }
+  }
+
+  // PARITY-TRAINING-AGE-01 — the same, so trimming the training-age block cannot restore the blind spot.
+  for (const ta of TRAINING_AGE_EXTRA) {
+    if (!Array.from(m.keys()).some(k => (keyField(k, 'hsr') ?? '').startsWith(`ta-${ta}-`))) {
+      console.error(`\n✗ ${side} produced no \`training_age: ${ta}\` rows.`)
+      console.error('  Refusing to compare — a grid without this age cannot prove parity for a change keyed on it.')
       process.exit(2)
     }
   }

@@ -102,7 +102,8 @@ describe('enrich — outcome reporting (GEN-FIX-02)', () => {
 
   it('reports applied and merges the enriched copy on success', async () => {
     const payload = JSON.stringify({
-      meta: { notes: 'Fourteen weeks. Mostly easy.' },
+      // ENRICH-NOTES-UNREAD-01: a model that still returns `notes` is ignored, never merged.
+      meta: { notes: 'Holds intensity right into race week.' },
       weeks: [{ n: 1, label: 'Base — hold the zone', theme: 'Slower than feels right.' }],
     })
     global.fetch = mockAnthropic(payload) as unknown as typeof fetch
@@ -111,7 +112,7 @@ describe('enrich — outcome reporting (GEN-FIX-02)', () => {
 
     expect(outcome).toEqual({ status: 'applied' })
     expect(plan.weeks[0].label).toBe('Base — hold the zone')
-    expect(plan.meta.notes).toBe('Fourteen weeks. Mostly easy.')
+    expect(plan.meta.notes).toBe(RULE_PLAN.meta.notes)
     // Original must not be mutated — mergePlan deep-clones.
     expect(RULE_PLAN.weeks[0].label).toBe('Base — easy start')
   })

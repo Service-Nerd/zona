@@ -139,13 +139,12 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // of a declaration the runner had already been shown.
     //
     // 📐 On 2026-11-30 compose added two keys enrich never writes and changed no shared key in 3,406 rows;
-    // enrich adds `coach_intro`/`notes`/confidence after compose has run. ⚠️ SINCE 2026-12-06 COMPOSE CHANGES SHARED KEYS: it re-derives the ramp note from the
+    // enrich adds `coach_intro`/confidence after compose has run (not `notes` since ENRICH-NOTES-UNREAD-01). ⚠️ SINCE 2026-12-06 COMPOSE CHANGES SHARED KEYS: it re-derives the ramp note from the
     // assembled plan and can remove a runway note. COMPOSE_OWNED_META settles those keys after the spread.
-    // ⚠️ AND THE ORDER IS LOAD-BEARING FOR `notes`: enrich rewrites it in place on the rule plan's meta, and
-    // `composedRule.meta` holds the copy from before enrichment, so enrich's meta must be spread last.
-    // ⚠️ On 2026-11-30 a mutation reversing the spread stayed green, and this comment then called the order
-    // immaterial. That was a fact about the tests, not the code: no arm here runs a SUCCESSFUL enrichment (no
-    // API key), so none can see `notes` revert. The `notes` claim above is from reading the code, not a test.
+    // ⚠️ THE ORDER IS LOAD-BEARING FOR `coach_intro` and confidence: enrich writes them on the rule plan's meta and
+    // `composedRule.meta` holds the copy from before enrichment, so enrich's meta must be spread last. (It was
+    // stated for `notes` until ENRICH-NOTES-UNREAD-01.) No arm here runs a SUCCESSFUL enrichment (no API key), so
+    // a mutation reversing the spread stays green: this is from reading the code, not a test.
     //
     // ⚠️ AND IT MUST BE BOTH BRANCHES. `uncovered_runway_weeks` is set on the `skip`
     // decision too, which has NO foundation weeks — 2,268 adds against 1,515 rows with

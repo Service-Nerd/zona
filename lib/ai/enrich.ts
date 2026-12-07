@@ -46,7 +46,6 @@ OUTPUT RULES — non-negotiable:
 RETURN SCHEMA:
 {
   "meta": {
-    "notes": string,
     "coach_intro"?: string,
     "confidence_score"?: number,
     "confidence_risks"?: string[]
@@ -716,7 +715,7 @@ export interface WeekCopyRejection {
    * left out are the two the merge never checked: `confidence_risks` and `session.label`.
    * The union is the list, so widening it is what makes the omission visible.
    */
-  field: 'label' | 'theme' | 'coach_intro' | 'notes' | 'coach_notes' | 'confidence_risks' | 'session_label'
+  field: 'label' | 'theme' | 'coach_intro' | 'coach_notes' | 'confidence_risks' | 'session_label'
   /** The offending placeholder, for the ops event. Never the whole sentence. */
   token: string
 }
@@ -752,13 +751,8 @@ export function mergePlan(
   // plan on the day this was found (`a1a1b638`, `meta.coach_intro` carrying
   // `{{zone2_ceiling}}`).
   //
-  // ⚠️ `coach_intro` RESOLVES AT RENDER and `notes` DOES NOT, which is why both are
-  // guarded rather than just the one that was caught. `GeneratePlanScreen` renders
-  // the intro through `planProse`, so the runner saw a number; `renderGuidance.ts`
-  // has measured `meta.notes` as having **"no consumer at all"**, so a token there
-  // would never resolve and never be seen to be wrong. **The unguarded field with no
-  // observed defect is the more dangerous half** — the same shape as
-  // `week.label` vs `week.theme`.
+  // `GeneratePlanScreen` renders the intro through `planProse`, so the runner saw a number.
+  // (`meta.notes` was guarded here too until ENRICH-NOTES-UNREAD-01 stopped merging it.)
   //
   // Same owner as the week path (`firstPlaceholder`) and the same ops event, so there
   // is one definition of "this copy carries a token" and one place it is reported.
@@ -783,23 +777,20 @@ export function mergePlan(
   // rejector for `label` and `theme` and left the meta merge saying "text fields
   // always allowed". The remedy applied to one twin, again.
   //
-  // ⚠️ `coach_intro` RESOLVES AT RENDER and `notes` DOES NOT (`renderGuidance.ts`
-  // has measured it as having "no consumer at all"), so the field with NO observed
-  // defect is the more dangerous half — the same shape as `week.label` vs
-  // `week.theme`. Both guarded.
-  //
   // Same owner as the week path (`firstPlaceholder`) and the same ops event, so
   // there is one definition of "this copy carries a token" and one place it lands.
-  for (const field of ['notes', 'coach_intro'] as const) {
-    const incoming = enriched.meta[field]
-    if (!incoming) continue
-    // `coach_intro` is paid-only (INV-PLAN-008); the gate below enforces that. A
-    // rejection here is about the TOKEN, never the tier.
-    if (field === 'coach_intro' && tier !== 'paid') continue
-    const token = firstPlaceholder(incoming)
-    if (token) { onRejectWeekCopy?.({ weekN: null, field, token }); continue }
-    if (field === 'notes') plan.meta.notes = incoming
-    else plan.meta.coach_intro = incoming
+  //
+  // ENRICH-NOTES-UNREAD-01 (2026-12-07): `meta.notes` is no longer asked for or merged. Nothing
+  // renders it and no prompt reads it, so the model's summary could only ever be wrong unseen
+  // (a live plan's said intensity "holds right into race week" over a taper that drops it).
+  // The engine's own `meta.notes` stays. `aiFieldReaders.test.ts` holds every field the
+  // enricher may return to a reader on a runner surface.
+  const intro = enriched.meta.coach_intro
+  // `coach_intro` is paid-only (INV-PLAN-008). A rejection here is about the TOKEN, never the tier.
+  if (intro && tier === 'paid') {
+    const token = firstPlaceholder(intro)
+    if (token) onRejectWeekCopy?.({ weekN: null, field: 'coach_intro', token })
+    else plan.meta.coach_intro = intro
   }
 
   // Paid-only meta fields (INV-PLAN-008)

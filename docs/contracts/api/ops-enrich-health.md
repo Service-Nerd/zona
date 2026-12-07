@@ -39,7 +39,7 @@ names runners is not public. `GET` delegates to `POST`.
   },
   "boundary": {                     // WEEK-THEME-TOKEN-ENRICH-01, 2026-10-10
     "weekCopyRejected30d": 0,       // null when the count could NOT be read
-    "meaning": "model-authored plan prose (meta.notes, meta.coach_intro, meta.confidence_risks, week label/theme, session label) carrying a {{placeholder}}, refused by the merge; engine copy kept. session.coach_notes is the designed carrier and is never counted",
+    "meaning": "model-authored plan prose (meta.coach_intro, meta.confidence_risks, week label/theme, session label) carrying a {{placeholder}}, refused by the merge; engine copy kept. session.coach_notes is the designed carrier and is never counted",
     "maintCopyRejected30d": 0,      // MAINT-ENRICH-VALIDATE-01, 2026-11-08; null as above
     "maintMeaning": "a maintenance week coach_debrief carrying a {{placeholder}}, refused by the merge; the week keeps no debrief. Separate prompt, so separate counter"
   }
@@ -105,3 +105,6 @@ unread, which is the condition it was built to end.
 
 Why an enrichment failed (`ops_events.plan_enrich_failed` carries the codes and messages), and
 remediation — `scripts/reenrich-plans.ts`, dry-run by default.
+
+> 2026-12-07 `ENRICH-NOTES-UNREAD-01`: `meta.notes` left the meaning string; the enricher no longer
+> returns it, so a `notes` rejection can only appear in rows older than that date.

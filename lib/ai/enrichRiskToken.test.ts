@@ -201,7 +201,7 @@ describe('ENRICH-RISK-TOKEN-01 — the POPULATION, because a list is blind to wh
     // `session.coach_notes` (1,115 live tokens, resolved at render by `renderGuidance`), and
     // `week.n` / `confidence_score` are numbers. Anything else the schema declares must appear
     // in `WeekCopyRejection`'s field union, which is what the merge can actually report.
-    const PROSE = ['notes', 'coach_intro', 'confidence_risks', 'label', 'theme']
+    const PROSE = ['coach_intro', 'confidence_risks', 'label', 'theme']
     const union = ENRICH_SRC.slice(ENRICH_SRC.indexOf('  field:'), ENRICH_SRC.indexOf('  /** The offending placeholder'))
     for (const f of PROSE) {
       expect(schema, `${f} must be in the enricher's RETURN SCHEMA for this arm to mean anything`)
@@ -221,7 +221,7 @@ describe('ENRICH-RISK-TOKEN-01 — the POPULATION, because a list is blind to wh
     // not a token check. (`HOOK-RGBA-COMMENTS-01`, and three more on 2026-10-01.)
     const from = ENRICH_SRC.indexOf('export function mergePlan(')
     const body = ENRICH_SRC.slice(from).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
-    // One `firstPlaceholder` call per guarded surface: meta text loop (notes + coach_intro),
+    // One `firstPlaceholder` call per guarded surface: coach_intro,
     // confidence_risks, week label/theme loop, session label.
     expect((body.match(/firstPlaceholder\(/g) ?? []).length).toBeGreaterThanOrEqual(4)
     for (const field of ["'confidence_risks'", "'session_label'"]) {

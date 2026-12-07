@@ -134,7 +134,8 @@ export interface PlanMeta {
   // Plan metadata
   version?: string           // ⚠️ legacy, ZERO readers
   last_updated: string
-  notes?: string             // written by the enricher; no render consumer
+  notes?: string             // the engine's one-line summary; no render consumer. The enricher no longer
+                             // writes it (ENRICH-NOTES-UNREAD-01, 2026-12-07): unread model prose is wrong unseen
   primary_metric?: 'distance' | 'duration'  // 'distance' assumed if absent (legacy compat)
 
 > 🔴 **§ Ceremony fields — `handle`, `charity`, `quit_date`, `version`, `notes`**
@@ -173,6 +174,11 @@ export interface PlanMeta {
   // Generator metadata
   generated_at?: string        // ISO timestamp of generation
   generator_version?: string   // e.g. "1.0"
+  peak_km_target?: number      // the LEVEL's peak band for the distance (§106, GENERATION_CONFIG.PEAK_KM_BY_LEVEL),
+                               // a construction record. NOT the plan's peak: that is max(week.weekly_km), which is
+                               // what every runner surface shows. A finish goal declares no shortfall against it
+                               // (§40c). Read by the planner and one verifier rule (§79), never rendered
+                               // (PEAK-TARGET-CONTRACT-01, 2026-12-07)
 
   // R18 — confidence score produced at generation time
   confidence_score?: number    // 1–10 — PAID plans only (INV-PLAN-008)

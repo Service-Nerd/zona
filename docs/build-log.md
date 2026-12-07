@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `ENRICH-NOTES-UNREAD-01`, `PEAK-TARGET-CONTRACT-01`, `PARITY-TRAINING-AGE-01`: Enoch's plan, the safe half
+
+**Dev.** A founder read of one plan raised four concerns. One was AI copy claiming intensity "holds right into race week" over a taper that drops it: the field it lived in is rendered nowhere and read by no prompt, so the model now stops writing it, and a gate holds every meta field the enricher returns to a real reader. The parity grid had never set `training_age`, so it now carries 432 rows shaped like this runner, proved able to go red.
+
+**Product.** Nothing a runner sees changes. The two concerns that change prescription (a sub-6-month runner on an intermediate ramp, and a +19% week the check stays quiet about) are filed for the Coaching Board with numbers: on identical inputs, runners under 6 months get more back-to-back big weeks than 2-5 year runners (159 plans against 89 of 1,892).
+
+**The honest bit.** The cohort grid that every shape gate runs on holds no runner under two years old. I only found it because my first measurement printed three rows where I expected five.
+
 ## 2026-12-07 — `BRAND-HARDCODE-01`, `MAINT-ENRICH-EMDASH-01`, `BRAND-EMDASH-LIB-01`, `GUIDES-HUB-PROMISE-01`, `REENTRY-CUT-NOTE-FOLLOWUPS-01`: the founder's queue, answered as architect
 
 **Dev.** The founder handed over his queue: answer the product questions, park anything that needs his own words. Twelve hardcoded brand names now read `BRAND.name`, with a sweep that holds it. The em-dash rule reached the maintenance enricher, then turned out to be missing on 12 of 15 model callers, so the repair moved into `callAnthropic`, the one function they all go through, with the plan enricher as the single declared opt-out. Push and API copy joined the em-dash check.
