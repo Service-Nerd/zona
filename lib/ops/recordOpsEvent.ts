@@ -584,6 +584,11 @@ export type OpsEventKind =
   // ⚠️ 'sent' means ACCEPTED BY APNs/the web push service, never delivered to a device. Delivery
   // cannot be observed from the server and needs a TestFlight build.
   | 'push_attempted'
+  // RUN-UNMATCHED-PROMPT-01 — a runner was prompted to log an unmatched run. `detail`:
+  // `{ activity_id, delivery: 'push' | 'inbox', week_n, session_day }`. One row per prompt, so it is the
+  // numerator of the board's success condition: of prompted runs, how many end up in `run_linked`
+  // (or a completion carrying the run) within 48 hours.
+  | 'run_unmatched_prompted'
 
 /**
  * Record an internal ops event. Fire-and-forget by nature but awaitable, so a

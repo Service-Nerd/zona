@@ -31,6 +31,7 @@ const EYEBROW: Record<string, string> = {
   trial_insight:   `${BRAND.coachName} noticed`,
   run_feedback:    'Run logged',
   plan_adjustment: 'Plan adjusted',
+  run_unmatched:   'Run to log',
 }
 
 export function NotificationRow({ item, relativeTime, onClick }: {

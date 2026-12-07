@@ -174,6 +174,12 @@ const CONTROLLED_ZONE_TYPES = new Set(['easy', 'long', 'recovery', 'run'])
  * warning. Severity (drift/overload) is still caught by the in-app gate on the
  * very screen this push opens.
  */
+/** RUN-UNMATCHED-PROMPT-01 — the prompt for a run that could not be linked. 👤 Wording is the founder's;
+ *  it must never name what did not match (Design Board 2026-12-07, Collins LOST). */
+export function buildUnmatchedPushCopy(): { title: string; body: string } {
+  return { title: 'Run saved.', body: 'Which session was it? Tap to log it.' }
+}
+
 export function buildLinkPushCopy(
   session: Pick<Session, 'type' | 'hr_target'> | null | undefined,
   avgHr: number | null | undefined,

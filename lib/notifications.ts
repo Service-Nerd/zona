@@ -12,6 +12,7 @@ export type NotificationType =
   | 'run_feedback'
   | 'plan_adjustment'
   | 'plan_rebuilt'
+  | 'run_unmatched'
 
 export interface NotificationInput {
   type:  NotificationType

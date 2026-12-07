@@ -6991,3 +6991,18 @@ Measured on production (read-only): 87% of posting sweeps run with the app hidde
 2.62 runs per active runner-week; 16 of 21 recent runners can be pushed. Constant `NOTIFICATION_BUDGET`; check
 `adjustmentDelivery.test.ts` (to be falsified before trusted). Mockups owed: post-run line ×3 states, Today banner,
 lock screen/inbox. Note: `docs/decisions/boards-2026-11-21-triggers-on-run-arrival.md`. Not felt on a device.
+
+## 2026-12-07 — `RUN-UNMATCHED-PROMPT-01` · 🟢 SHIP WITH AMENDMENT. An unmatched run that plausibly belongs to a session gets one prompt that opens it
+
+| Ruling | |
+|---|---|
+| **Prompt only on `below_threshold`, only when a not-yet-completed session sits on the run's day or up to 2 days after it with any match reason** | 🟢 **SHIP** — Sierra: an extra run is not a missed log |
+| **Push + inbox while fresh (run ended within 3 h); inbox only after** | 🟢 **SHIP WITH AMENDMENT** — Wroblewski: freshness replaces clock quiet hours for this kind; 22 of 56 runners have no timezone |
+| **One per runner per 24 h, never twice for one run** | 🟢 **SHIP** — honours *one push per run, ever* (2026-11-21) |
+| **Nothing for pre-plan, no-plan, tier-gated runs** | 🟢 **SHIP** — tier-gated routed to the 💼 SLT |
+| **Name what did not match (Collins)** | 🔴 **LOST** — a verdict before the runner says how it felt; reopens if the link rate does not move |
+
+Measured on production (read-only, 11-25 → 12-07): 37 runs, 8 runners, 5 linked, 9 real misses (5 off-day, all with a
+session the same day or within 2 days after; 4 same day, distance far off). Pattern `ui-patterns.md` § 28a; constant
+`UNMATCHED_PROMPT`; check `lib/analysis/unmatchedPrompt.test.ts`. Wording 👤 founder. ⛔ Veto: none. ⚠️ Not seen on a
+device; delivery not measurable from the server. Note: `docs/decisions/design-2026-12-07-run-unmatched-prompt-01.md`.

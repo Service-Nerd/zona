@@ -32,6 +32,7 @@ Index: `notifications_user_created (user_id, created_at desc)` — the only read
 | `trial_insight` | one-shot mid-trial nudge | `app/api/push/send-trial-insight/route.ts` |
 | `run_feedback` | auto-linked run | `lib/analysis/autoAnalyse.ts` (`notifyUser` path) |
 | `plan_adjustment` | engine auto-applied tweak | `app/api/adjust-plan/route.ts` (non-manual `auto_applied` only) |
+| `run_unmatched` | a run the matcher could not link, when a session plausibly was it (`RUN-UNMATCHED-PROMPT-01`) | `lib/analysis/unmatchedPrompt.ts` → `sendUnmatchedPrompt`, called from `autoAnalyse.ts` on `below_threshold`. **Written directly, not through `recordNotification`**: the row is the exactly-once claim (insert, re-read, the earliest row wins and a loser deletes its own). `url` carries `&run=<id>`. Push only while the run is fresh, else this row alone |
 
 ---
 
@@ -52,7 +53,7 @@ update  using (auth.uid() = user_id)   -- mark read_at
 ```ts
 export type NotificationType =
   | 'daily_training' | 'weekly_report' | 'trial_insight'
-  | 'run_feedback'   | 'plan_adjustment'
+  | 'run_feedback'   | 'plan_adjustment' | 'plan_rebuilt' | 'run_unmatched'
 
 export async function recordNotification(userId: string, n: {
   type: NotificationType

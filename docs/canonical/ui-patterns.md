@@ -4012,6 +4012,32 @@ Reference: `components/shared/NotificationRow.tsx`; `DashboardClient.tsx` → `N
 
 ---
 
+### 28a. The unmatched-run prompt (`RUN-UNMATCHED-PROMPT-01`, Design Board 2026-12-07)
+
+When a run reaches the matcher and cannot be linked, but a session sat close enough to be the plausible one, the
+runner gets **one** prompt that opens that session. The session screen's existing one-tap match does the logging.
+No new screen, no new control.
+
+**When:** reason `below_threshold` only, and only when a planned, not-yet-completed session sits on the run's day
+or up to `UNMATCHED_PROMPT.days_after` days after it with any match reason (day, distance or duration). **Not**
+for runs before the plan, without a plan, or for free runners (their runs never reach the matcher).
+
+**Why "same day or after", never before:** the picker's link pool holds runs from up to five days before a past
+session and none after it (`isInLinkPool`), so a session earlier than the run could not show it. The prompt opens
+only a screen that can finish the job.
+
+**How loud:** push + inbox row (eyebrow *"Run to log"*, `--moss` rail) while the run is fresh (ended within
+`UNMATCHED_PROMPT.fresh_hours`); inbox row only after that. At most one per runner per
+`UNMATCHED_PROMPT.per_runner_window_hours`, never twice for one run. Freshness, not clock-time quiet hours: a run
+that syncs hours later is no longer a moment, and it keeps prompts out of the night without a timezone.
+
+**Never** name what did not match (*"longer than Friday's 6 km"*): it judges the run before the runner has said how
+it felt (Collins, LOST; reopens if the link rate does not move).
+
+Reference: `lib/analysis/unmatchedPrompt.ts`; `docs/decisions/design-2026-12-07-run-unmatched-prompt-01.md`.
+
+---
+
 ### 30. PullToRefresh
 
 The dashboard's manual refresh gesture (PTR-01). Wraps the single dashboard scroll container so all four primary screens (Today / Plan / Coach / Me) share one implementation. Honest use case: the post-run window — pull to force a HealthKit sync + re-fetch so a just-finished run's verdict appears without backgrounding the app.

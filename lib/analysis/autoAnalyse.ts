@@ -225,6 +225,20 @@ export async function autoMatchAndAnalyse(
     // a day the plan did not expect, or one whose distance or duration missed its band.
     await noteRunUnmatched(userId, withinWeek ? 'below_threshold' : 'outside_plan_weeks',
       ref, activity.start_date, { week_n: week.n, candidates: plannedSessions.length })
+    // RUN-UNMATCHED-PROMPT-01 — the runner is told, once, when a session plausibly was this run.
+    // Below-threshold only: a run outside the plan's weeks has nothing to be logged against.
+    if (withinWeek) {
+      const { pickPromptTarget, sendUnmatchedPrompt } = await import('@/lib/analysis/unmatchedPrompt')
+      const target = pickPromptTarget(plannedSessions as any, done, activity as any)
+      if (target) {
+        const startMs = new Date(activity.start_date).getTime()
+        const runEndedAt = new Date(startMs + (activity.elapsed_time ?? activity.moving_time ?? 0) * 1000)
+        await sendUnmatchedPrompt(supabase, userId, {
+          runId: ref.source === 'strava' ? String(ref.stravaActivityId) : ref.appleHealthUuid,
+          runEndedAt, weekN: week.n, day: target.day,
+        })
+      }
+    }
     return
   }
 
