@@ -36,7 +36,7 @@ interface AnthropicCall {
 
 type AnthropicResult =
   | { ok: true;  text: string; data: any; usage: AiUsage }
-  | { ok: false; reason: 'api_error' | 'fetch_failed'; status: number | null; detail: string }
+  | { ok: false; reason: 'api_error' | 'fetch_failed' | 'timeout' | 'refusal'; status: number | null; detail: string }
 ```
 
 - **Never throws.** Every failure is a result, not an exception.
@@ -60,8 +60,8 @@ surface has no call site.
 
 | Kind | When | `detail` |
 |---|---|---|
-| `ai_call` | every successful call | `{ surface, model, ms, inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens, cost_usd }` |
-| `ai_call_failed` | non-2xx, transport throw, or non-JSON 2xx | `{ surface, model, reason, status?, detail }` (detail truncated to 200 chars) |
+| `ai_call` | every successful call | `{ surface, model, ms, inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens, cost_usd, served_model? }` (`served_model` only when a server-side fallback answered on another model) |
+| `ai_call_failed` | non-2xx, transport throw, timeout, non-JSON 2xx, or a 2xx with `stop_reason: 'refusal'` (one row only: a refusal also carries `inputTokens`…`cost_usd`, because a decline can be billed, and `aiSpend` adds that cost to spend without counting the row as a call; `detail` is the refusal category) | `{ surface, model, reason, status?, detail }` (detail truncated to 200 chars) |
 
 `user_id` carries the runner where the caller has one. **No PII beyond that** — never prompt text,
 never a name.
@@ -106,3 +106,9 @@ Surfaces are ordered most-expensive first.
   job. `ai_call` is the highest-volume kind yet added — order 500–2,000 rows/day at cohort scale,
   a few MB/month — so it makes an existing question more pressing. It interacts with
   `OPS-SUPABASE-PLAN-01` and belongs with that decision.
+
+> 2026-12-07 `AI-MODEL-RETIRED-01`: `refusal` added. `ANTHROPIC_MODEL_DEEP` moved from the retired
+> Sonnet 4.5 to Sonnet 5.5, whose per-model request fields (`thinking: between_tools`,
+> `fallbacks: 'default'` + its beta header) live in `MODEL_REQUEST_EXTRAS` in `lib/ai/models.ts`;
+> `callAnthropic` now reads text blocks by type. The union above also gains `timeout`, which
+> `OPS-FN-DURATION-01` added without updating this line.

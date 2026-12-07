@@ -63,19 +63,7 @@ export function summariseAiSpend(rows: AiCallRow[]): AiSpendSummary {
     return e
   }
 
-  for (const row of rows) {
-    const d = row.detail ?? {}
-    const e = surfaceOf(str(d.surface, 'unknown'))
-    if (row.user_id) users.add(row.user_id)
-
-    if (row.kind === 'ai_call_failed') {
-      e.failures++
-      const reason = str(d.reason, 'unknown')
-      failuresByReason[reason] = (failuresByReason[reason] ?? 0) + 1
-      continue
-    }
-
-    e.calls++
+  const accrue = (e: ReturnType<typeof surfaceOf>, d: Record<string, unknown>) => {
     const usage = {
       inputTokens: num(d.inputTokens),
       outputTokens: num(d.outputTokens),
@@ -105,6 +93,25 @@ export function summariseAiSpend(rows: AiCallRow[]): AiSpendSummary {
     } else if (e.estimatedCostUsd !== null) {
       e.estimatedCostUsd += cost
     }
+  }
+
+  for (const row of rows) {
+    const d = row.detail ?? {}
+    const e = surfaceOf(str(d.surface, 'unknown'))
+    if (row.user_id) users.add(row.user_id)
+
+    if (row.kind === 'ai_call_failed') {
+      e.failures++
+      const reason = str(d.reason, 'unknown')
+      failuresByReason[reason] = (failuresByReason[reason] ?? 0) + 1
+      // AI-MODEL-RETIRED-01 — a refusal can be billed, so its row carries `cost_usd`; count the spend,
+      // never the call. A failure without the field (transport, timeout, non-2xx) cost nothing.
+      if ('cost_usd' in d) accrue(e, d)
+      continue
+    }
+
+    e.calls++
+    accrue(e, d)
   }
 
   const surfaces = Array.from(bySurface.values()).sort(

@@ -47,6 +47,19 @@ describe('summariseAiSpend', () => {
     expect(s.failuresByReason).toEqual({ api_error: 2, fetch_failed: 1 })
   })
 
+  it('🔴 a refusal is one failure whose billed cost still reaches the spend (AI-MODEL-RETIRED-01)', () => {
+    const refused: AiCallRow = {
+      kind: 'ai_call_failed', user_id: 'u1', created_at: '2026-12-07T10:00:00Z',
+      detail: { surface: 'weekly-report', reason: 'refusal', inputTokens: 1000, outputTokens: 20, cost_usd: 0.0022 },
+    }
+    const s = summariseAiSpend([refused, refused])
+    expect(s.totals.calls).toBe(0)
+    expect(s.totals.failures).toBe(2)
+    expect(s.totals.failureRatePct).toBe(100)
+    expect(s.totals.estimatedCostUsd).toBeCloseTo(0.0044, 6)
+    expect(s.bySurface[0].inputTokens).toBe(2000)
+  })
+
   it('reports cost per user across distinct users', () => {
     const s = summariseAiSpend([
       call('enrich-plan', { cost_usd: 0.4 }, 'a'),

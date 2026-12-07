@@ -11,7 +11,7 @@ import { callAnthropic, modelTextWithoutEmDashes } from './callAnthropic'
 import { AI_SURFACES, isAiSurface } from './surfaces'
 import { AI_ROUTE_LIMITS } from './limits'
 import { usageCostUsd, MODEL_PRICING_USD_PER_MTOK } from './pricing'
-import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_DEEP } from './models'
+import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_DEEP, MODEL_REQUEST_EXTRAS } from './models'
 
 const okBody = (text: string, usage: Record<string, number> = {}) => ({
   ok: true,
@@ -145,6 +145,56 @@ describe('callAnthropic — what it records (OPS-AI-SPEND-01 / OPS-AI-FAILURE-AL
     // the try/catch in `record()` this test fails with "supabase down".
     const res = await callAnthropic({ surface: 'trend', model: ANTHROPIC_MODEL, maxTokens: 1, messages: [] })
     expect(res).toMatchObject({ ok: true, text: 'still fine' })
+  })
+})
+
+describe('AI-MODEL-RETIRED-01 — the DEEP model and what a newer model sends back', () => {
+  it('sends the DEEP model its own request fields, and merges its beta with the caller\'s', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okBody('hi'))
+    vi.stubGlobal('fetch', fetchMock)
+    await callAnthropic({ surface: 'weekly-report', model: ANTHROPIC_MODEL_DEEP, maxTokens: 300, messages: [], beta: 'some-beta' })
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers['anthropic-beta']).toBe(['some-beta', ...MODEL_REQUEST_EXTRAS[ANTHROPIC_MODEL_DEEP].betas].join(','))
+    expect(JSON.parse(init.body)).toMatchObject({
+      model: ANTHROPIC_MODEL_DEEP, max_tokens: 300,
+      thinking: { type: 'between_tools' }, fallbacks: 'default',
+    })
+  })
+
+  it('🔴 the DEEP model is not a retired one (measured 404 on 2026-12-06 for 26 weekly reports)', () => {
+    expect(ANTHROPIC_MODEL_DEEP).not.toBe('claude-sonnet-4-5-20250929')
+    expect(MODEL_PRICING_USD_PER_MTOK[ANTHROPIC_MODEL_DEEP]).toEqual({ input: 2, output: 10 })
+  })
+
+  it('🔴 reads the TEXT blocks, never a thinking block in position 0', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      json: async () => ({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'the report' }], usage: {} }),
+    }))
+    const res = await callAnthropic({ surface: 'weekly-report', model: ANTHROPIC_MODEL_DEEP, maxTokens: 300, messages: [] })
+    expect(res).toMatchObject({ ok: true, text: 'the report' })
+  })
+
+  it('🔴 a refusal is a failure with its category, not an empty success', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      json: async () => ({ content: [], stop_reason: 'refusal', stop_details: { category: 'general_harms' }, usage: {} }),
+    }))
+    const res = await callAnthropic({ surface: 'weekly-report', model: ANTHROPIC_MODEL_DEEP, maxTokens: 300, messages: [] })
+    expect(res).toMatchObject({ ok: false, reason: 'refusal', detail: 'general_harms' })
+    expect(recordOpsEvent).toHaveBeenCalledWith(
+      'ai_call_failed', expect.objectContaining({ surface: 'weekly-report', reason: 'refusal' }), null,
+    )
+    // ONE row: an `ai_call` as well would count the refusal as a delivered call (code review).
+    expect(recordOpsEvent.mock.calls.map(c => c[0])).toEqual(['ai_call_failed'])
+  })
+
+  it('records which model answered when a server-side fallback served the reply', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200, json: async () => ({ model: 'claude-sonnet-5', content: [{ type: 'text', text: 'x' }], usage: {} }),
+    }))
+    await callAnthropic({ surface: 'weekly-report', model: ANTHROPIC_MODEL_DEEP, maxTokens: 300, messages: [] })
+    expect(recordOpsEvent.mock.calls[0][1]).toMatchObject({ model: ANTHROPIC_MODEL_DEEP, served_model: 'claude-sonnet-5' })
   })
 })
 

@@ -2,6 +2,7 @@ import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { callTimeoutMsFor, AI_LIMITS } from './limits'
 import { usageCostUsd, ZERO_USAGE, type AiUsage } from './pricing'
 import type { AiSurface } from './surfaces'
+import { MODEL_REQUEST_EXTRAS } from './models'
 
 /**
  * OPS-AI-OWNER-01 — the single owner of every call to Anthropic.
@@ -39,7 +40,9 @@ import type { AiSurface } from './surfaces'
 // would have worked and told us nothing: "Anthropic refused us" and "we gave up waiting" need
 // different fixes, and `aiSpend` already groups failures BY REASON, so a shared name would
 // have hidden the new one inside a count that already exists.
-export type AiFailureReason = 'api_error' | 'fetch_failed' | 'timeout'
+// AI-MODEL-RETIRED-01 — `refusal`: a 200 whose `stop_reason` is `refusal` carries no answer. Read as
+// a success it returned empty text, which every caller treats as the model's reply.
+export type AiFailureReason = 'api_error' | 'fetch_failed' | 'timeout' | 'refusal'
 
 export type AnthropicResult =
   | { ok: true; text: string; data: any; usage: AiUsage }
@@ -124,9 +127,11 @@ export async function callAnthropic(call: AnthropicCall): Promise<AnthropicResul
     'x-api-key':         apiKey,
     'anthropic-version': '2023-06-01',
   }
-  if (beta) headers['anthropic-beta'] = beta
+  const extras = MODEL_REQUEST_EXTRAS[model]
+  const betas = [...(beta ? [beta] : []), ...(extras?.betas ?? [])]
+  if (betas.length > 0) headers['anthropic-beta'] = betas.join(',')
 
-  const body: Record<string, unknown> = { model, max_tokens: maxTokens, messages }
+  const body: Record<string, unknown> = { model, max_tokens: maxTokens, messages, ...(extras?.body ?? {}) }
   if (system !== undefined) body.system = system
 
   let res: Response
@@ -201,6 +206,22 @@ export async function callAnthropic(call: AnthropicCall): Promise<AnthropicResul
 
   const usage = readUsage(data?.usage)
   const costUsd = usageCostUsd(model, usage)
+  const costField = costUsd === null ? null : Number(costUsd.toFixed(6))
+
+  // AI-MODEL-RETIRED-01 — a refusal is ONE `ai_call_failed` row that carries its tokens and cost (a
+  // decline can be billed). Writing an `ai_call` as well counted it as a call and a failure, which
+  // halved the failure rate `aiSpend` reports (code review, 2026-12-07).
+  if (data?.stop_reason === 'refusal') {
+    const detail = String(data?.stop_details?.category ?? 'unknown')
+    console.error(`[ai:${surface}] model declined`, detail)
+    await record(
+      'ai_call_failed',
+      { surface, model, reason: 'refusal', status: res.status, detail, ...usage, cost_usd: costField },
+      userId,
+    )
+    return { ok: false, reason: 'refusal', status: res.status, detail }
+  }
+
   await record(
     'ai_call',
     {
@@ -209,11 +230,20 @@ export async function callAnthropic(call: AnthropicCall): Promise<AnthropicResul
       ms: Date.now() - startedAt,
       ...usage,
       // `null` when the model has no price entry — never 0. See pricing.ts.
-      cost_usd: costUsd === null ? null : Number(costUsd.toFixed(6)),
+      cost_usd: costField,
+      // AI-MODEL-RETIRED-01 — set only when a server-side fallback answered on another model.
+      ...(typeof data?.model === 'string' && data.model !== model ? { served_model: data.model } : {}),
     },
     userId,
   )
 
-  const raw: string = data?.content?.[0]?.text ?? ''
+  // AI-MODEL-RETIRED-01 — read TEXT blocks by type. A model that thinks returns `thinking` blocks
+  // first, and the old `content[0].text` read one of those as an empty answer.
+  const raw: string = Array.isArray(data?.content)
+    ? data.content
+        .filter((b: any) => typeof b?.text === 'string' && (b.type === undefined || b.type === 'text'))
+        .map((b: any) => b.text)
+        .join('')
+    : ''
   return { ok: true, text: call.keepEmDashes ? raw : modelTextWithoutEmDashes(raw), data, usage: usage ?? ZERO_USAGE }
 }

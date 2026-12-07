@@ -85,7 +85,7 @@ Give 3-4 sentences of direct coaching feedback. Flag if HR was too high. Note on
       const res = await authedFetch('/api/claude', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ max_tokens: 1000, messages: [{ role: 'user', content: prompt }] }),
       })
       const data = await res.json()
       setAnalysis(data.content?.map((b: { text?: string }) => b.text || '').join('') || 'Analysis unavailable.')

@@ -46,4 +46,22 @@ describe('no raw Anthropic calls outside the single owner', () => {
       `spend and their failures are invisible:\n  ${offenders.join('\n  ')}`,
     ).toEqual([])
   })
+
+  // AI-MODEL-RETIRED-01 — a model ID outside `lib/ai/models.ts` is a model nobody bumps. Sonnet 4
+  // was retired on 2026-06-15 and `components/strava/StravaPanel.tsx` still named it in December.
+  it('names a Claude model ID only in lib/ai/models.ts', () => {
+    const MODELS = 'lib/ai/models.ts'
+    // Both shapes: `claude-sonnet-5-5` and the legacy `claude-3-5-sonnet-20241022`.
+    const ID = /claude-(?:(?:opus|sonnet|haiku|fable|mythos)-)?\d/
+    const offenders: string[] = []
+    for (const root of [...ROOTS, 'packages']) {
+      for (const file of sourceFiles(join(process.cwd(), root))) {
+        const rel = relative(process.cwd(), file)
+        if (rel === MODELS || rel.startsWith('scripts/.tmp/')) continue
+        if (rel.endsWith('.test.ts') || rel.endsWith('.test.tsx')) continue
+        if (ID.test(readFileSync(file, 'utf8'))) offenders.push(rel)
+      }
+    }
+    expect(offenders, `import the model from ${MODELS} instead:\n  ${offenders.join('\n  ')}`).toEqual([])
+  })
 })

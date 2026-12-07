@@ -36,6 +36,8 @@ export type EnrichFailureReason =
   // `judgeEnrichHealth`, `/api/ops/enrich-health` and the digest SQL mirror — a far larger
   // change than this item, for a distinction the ledger already carries.
   | 'timeout'
+  // AI-MODEL-RETIRED-01 — the model declined (`stop_reason: 'refusal'`). Same bucket as `timeout`, same reason.
+  | 'refusal'
   | 'parse_error'    // response was not JSON after fence-stripping
   | 'schema_invalid' // JSON parsed but failed EnrichedPlanSchema
 

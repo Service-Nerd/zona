@@ -78,7 +78,7 @@ describe('statusForReason', () => {
   })
 
   it('never returns the legacy bare "failed"', () => {
-    const all = ['no_api_key', 'api_error', 'fetch_failed', 'parse_error', 'schema_invalid'] as const
+    const all = ['no_api_key', 'api_error', 'fetch_failed', 'timeout', 'refusal', 'parse_error', 'schema_invalid'] as const
     for (const r of all) expect(statusForReason(r)).not.toBe('failed')
   })
 })

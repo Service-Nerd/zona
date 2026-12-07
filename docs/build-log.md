@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `AI-MODEL-RETIRED-01`: a retired model, found by the vendor's email
+
+**Dev.** Sonnet 4.5 went on 2026-11-30 and every DEEP call 404ed from then on. The ops ledger had it the whole time: 26 `ai_call_failed` rows for the weekly report on 12-06, two for adjust-plan. The first anyone here heard of it was Anthropic's email. The swap was not one string: the new Sonnet thinks by default and puts thinking blocks first, and `content[0].text` would have read every report as empty, which is the same silent fallback again with a 200 on it.
+
+**Product.** 21 runners got rule copy instead of their weekly coach read on 6 December. Nothing told them, by design.
+
+**AI-building.** A one-line model bump is a request-shape change. A tiny live probe of the new body took a minute and would have caught a 400 the mocked suite never could.
+
+**The honest bit.** The failure telemetry recorded every one of the 28. Recording a failure is not the same as anyone being told about it.
+
+---
+
 ## 2026-12-07 — `COHORT-GRID-TRAINING-AGE-01`: the runners the shape gate never held
 
 **Dev.** `cohortGrid` sweeps training age over unset, 2-5 years and 5+ years, so no gate built on it could see a runner under two years. Widening the axis would have re-shuffled 30-odd tests that sample it, so the new grid is a sibling: the same rows, each run at under 6 months, 6-18 months and a 2-5 year control. `cohort:shape` now prints and gates it.

@@ -84,7 +84,8 @@ export function statusForReason(reason: EnrichFailureReason): EnrichmentStatus {
     case 'fetch_failed':
     // OPS-FN-DURATION-01 — a timeout is the transport bucket. The precise name lives in
     // `ai_call_failed.reason`, which is what `aiSpend` groups by; see `EnrichFailureReason`.
-    case 'timeout':        return 'failed_api_error'
+    case 'timeout':
+    case 'refusal':        return 'failed_api_error'
     case 'parse_error':
     case 'schema_invalid': return 'failed_unparseable'
   }

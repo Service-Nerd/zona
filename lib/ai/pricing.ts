@@ -18,7 +18,7 @@ import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_DEEP } from './models'
  */
 export const MODEL_PRICING_USD_PER_MTOK: Record<string, { input: number; output: number }> = {
   [ANTHROPIC_MODEL]:      { input: 1,  output: 5 },   // Haiku 4.5
-  [ANTHROPIC_MODEL_DEEP]: { input: 3,  output: 15 },  // Sonnet 4.5
+  [ANTHROPIC_MODEL_DEEP]: { input: 2,  output: 10 },  // Sonnet 5.5 (cache reads are $0.10, i.e. 0.05x: CACHE_READ_MULTIPLIER over-states them; no DEEP surface caches today)
 }
 
 export const CACHE_WRITE_MULTIPLIER = 1.25
