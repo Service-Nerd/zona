@@ -8,12 +8,13 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 import { nextMonday, formatDate } from './length'
 import { GENERATION_CONFIG } from './generationConfig'
 import { enforceViolations } from './invariants'
-import { reconcileLoadResidualNote } from './loadResidualNote'
+import { reconcileLoadResidualNote, RAMP_RESIDUAL_CODES } from './loadResidualNote'
+import { placeTuneUpClearOfRamp } from './tuneUpPlacement'
 import { assessBaseBuild, baseVolumeRefusal, BaseVolumeError } from './baseVolume'
 import { validateInputFields, coherentGoal } from './inputs'
 import { V1_SESSION_CATALOGUE, type SessionCatalogueRow } from './sessionCatalogueData'
 import { wallClock } from './wallClock'
-import { judgeForConstruction } from '@/lib/engine/gate'
+import { judgeForConstruction, judgeRulesForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
 import { buildPlan } from '@/lib/engine/planner/buildPlan'
 import type { Tier } from '@/lib/engine/planner/tier'
@@ -304,6 +305,12 @@ function buildRulePlanOnce(
 
   const plan = buildPlan(input, tier, planStartIso, catalogue, today, now, now.toISOString(),
     onsetRelax, suppressEarlyOnset, deloadAvoidPosition2)
+
+  // §32 Am. 1 — the tune-up leaves a ramp-warned week BEFORE anything judges this candidate, so the §95/§98 searches
+  // never count a callout the plan will not ship with. Only a plan that carries one pays for the ramp verdict.
+  if (plan.weeks.some(w => !!w.tune_up_callout)) {
+    placeTuneUpClearOfRamp(plan, judgeRulesForConstruction(plan, input, 'generateRulePlan', RAMP_RESIDUAL_CODES))
+  }
 
   // Constitutional review — verify the plan honours its own coaching principles. In dev and test, throw on errors so
   // the matrix / property tests fail loudly; in prod, log + return the plan. A rule that could not be evaluated

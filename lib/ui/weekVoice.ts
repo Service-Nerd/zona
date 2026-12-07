@@ -1,4 +1,4 @@
-import { isLongRun, isHardEffort } from '@/lib/engine/client'
+import { isLongRun, isHardEffort, HEAVIER_WEEK_LABEL } from '@/lib/engine/client'
 import { weeksUntilRace } from '@/lib/format'
 import type { Plan, Week } from '@/types/plan'
 
@@ -105,18 +105,22 @@ export const DELOAD_WEEK_NOTE = 'Deload week. Less running. This is where the wo
 export const DELOAD_WEEK_NOTE_WITH_STRENGTH = 'Deload week. Less running, fewer sets. This is where the work lands.'
 export const STRENGTH_DELOAD_LINE = 'Lighter week. Fewer sets, on purpose.'
 
-export type WeekIdentity = { label: string | null; kind: 'race' | 'deload' | 'taper' | 'phase' | 'none' }
+export type WeekIdentity = { label: string | null; kind: 'race' | 'deload' | 'taper' | 'heavier' | 'phase' | 'none' }
 
 /**
  * What kind of week this is, as the runner should read it. The single owner: race week, then deload, then taper,
- * then the phase name through `PHASE_LABELS`. A week's badge outranks its phase because it changes what today means;
- * `phase` alone said "Build" through a deload week.
+ * then a heavier week, then the phase name through `PHASE_LABELS`. A week's badge outranks its phase because it changes
+ * what today means; `phase` alone said "Build" through a deload week.
+ *
+ * `heavier` is the week's ramp stamp, read by the caller through `loadResidualWeekScope` (the one accessor,
+ * PLAN-NOTE-MULTIWEEK-RAMP-01). Ranked race › deload › taper › heavier › phase (Design Board 2026-11-20).
  */
-export function weekIdentity(week: { badge?: string | null; phase?: string | null } | null | undefined): WeekIdentity {
+export function weekIdentity(week: { badge?: string | null; phase?: string | null } | null | undefined, heavier: boolean): WeekIdentity {
   if (!week) return { label: null, kind: 'none' }
   if (week.badge === 'race') return { label: RACE_WEEK_LABEL, kind: 'race' }
   if (week.badge === 'deload') return { label: DELOAD_LABEL, kind: 'deload' }
   if (week.phase === 'taper') return { label: phaseDisplayLabel('taper'), kind: 'taper' }
+  if (heavier) return { label: HEAVIER_WEEK_LABEL, kind: 'heavier' }
   const label = phaseDisplayLabel(week.phase ?? null)
   return label ? { label, kind: 'phase' } : { label: null, kind: 'none' }
 }

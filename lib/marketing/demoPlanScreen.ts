@@ -4,7 +4,7 @@ import type { DemoBlockView } from '@/components/marketing/phoneBlock'
 import { generateRulePlan, getCurrentWeekIndex, planArcSeries } from '@/lib/engine'
 import { buildWeekVoiceContext, getWeekVoiceHeadline, getWeekVoiceItems, PHASE_LABELS } from '@/lib/ui/weekVoice'
 import { sumRoundedDistance, formatDistance } from '@/lib/format'
-import type { Week } from '@/types/plan'
+import type { Plan, Week } from '@/types/plan'
 
 /**
  * DESIGN-V3 — the plan behind the marketing phone's Plan tab.
@@ -38,6 +38,8 @@ const WEEKS_ELAPSED = DEMO_BLOCK.weekN - 1
 
 export type DemoPlanScreen = {
   weeks: Week[]
+  /** The per-week ramp stamp, so the homepage marks a heavier week exactly as the Plan screen does. */
+  planMeta: Pick<Plan['meta'], 'load_residual_weeks'>
   /** Array index of the week `PlanCalendar` will label "Now". */
   currentWeekIndex: number
   totalWeeks: number
@@ -100,6 +102,7 @@ export function buildDemoPlanScreen(): DemoPlanScreen | null {
 
   return {
     weeks: plan.weeks,
+    planMeta: { load_residual_weeks: plan.meta.load_residual_weeks },
     currentWeekIndex,
     totalWeeks: plan.weeks.length,
     arc: planArcSeries(plan.weeks),

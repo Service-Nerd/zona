@@ -182,6 +182,22 @@ describe('enrichPlanForRunner — L6 behind one door', () => {
     expect(meta.load_residual_week).toBe(cm.load_residual_week)
   })
 
+  // §32 Am. 1 (code review, 2026-12-07): compose can MOVE the tune-up offer, writing copies of the weeks it touches.
+  // The merge rebuilt the weeks from the rule plan, so the callout went back to the week compose's verdict warned.
+  it('a tune-up compose moved stays where compose put it', async () => {
+    const f = fixture()
+    const from = f.composedRule.weeks.find(w => !!w.tune_up_callout)
+    expect(from, 'fixture: the plan must carry a tune-up offer').toBeTruthy()
+    const to = f.composedRule.weeks.find(w => w.n >= 1 && w.phase === 'build' && w.n !== from!.n)!
+    // As compose does it: copies of the two weeks, the rule plan's own weeks untouched.
+    const composedRule = { ...f.composedRule, weeks: f.composedRule.weeks.map(w =>
+      w === from ? { ...w, tune_up_callout: undefined } : w === to ? { ...w, tune_up_callout: from!.tune_up_callout } : w) }
+    const plan = await call({ ...f, composedRule })
+    const at = (p: { weeks: { n: number; tune_up_callout?: string }[] }) => p.weeks.filter(w => !!w.tune_up_callout).map(w => w.n)
+    expect(at(f.rulePlan), 'fixture: the rule plan still holds the original placement').toEqual([from!.n])
+    expect(at(plan)).toEqual([to.n])
+  })
+
   it('stamps the foundation gap class, which the stream frame depends on', async () => {
     const f = fixture()
     const plan = await call(f)

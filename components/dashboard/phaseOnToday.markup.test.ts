@@ -35,15 +35,15 @@ const esc = (s: string) => s.replace(/'/g, '&#x27;')
 
 describe('weekIdentity — what kind of week this is, one owner', () => {
   it('a badge outranks the phase: race, then deload, then taper, then the phase name', () => {
-    expect(weekIdentity({ badge: 'race', phase: 'taper' }).kind).toBe('race')
-    expect(weekIdentity({ badge: 'deload', phase: 'build' })).toEqual({ label: 'Deload', kind: 'deload' })
-    expect(weekIdentity({ phase: 'taper' }).kind).toBe('taper')
-    expect(weekIdentity({ phase: 'build' })).toEqual({ label: 'Build', kind: 'phase' })
-    expect(weekIdentity(null).kind).toBe('none')
+    expect(weekIdentity({ badge: 'race', phase: 'taper' }, false).kind).toBe('race')
+    expect(weekIdentity({ badge: 'deload', phase: 'build' }, false)).toEqual({ label: 'Deload', kind: 'deload' })
+    expect(weekIdentity({ phase: 'taper' }, false).kind).toBe('taper')
+    expect(weekIdentity({ phase: 'build' }, false)).toEqual({ label: 'Build', kind: 'phase' })
+    expect(weekIdentity(null, false).kind).toBe('none')
   })
   it('🔴 every phase the engine emits has a name (the local map knew four)', () => {
     for (const p of ['base_build', 'walk_run_start', 'foundation', 'maintenance_restoration', 'maintenance_base']) {
-      expect(weekIdentity({ phase: p }).label).toBe(PHASE_LABELS[p])
+      expect(weekIdentity({ phase: p }, false).label).toBe(PHASE_LABELS[p])
     }
   })
   it('🔴 Today has no phase map of its own', () => {

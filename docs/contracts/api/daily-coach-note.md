@@ -145,6 +145,14 @@ Request and response unchanged. `promptInput.deloadWeek = week.badge === 'deload
 adds one fact: a planned deload week, volume and any strength sets cut on purpose, say so, never suggest adding work.
 Before this, a deload week reached the model as its phase only (e.g. "build").
 
+## 2026-12-07 — PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01: the prompt is told about a heavier week
+
+Request and response unchanged. `promptInput.heavierWeek = loadResidualWeekScope(plan.meta, week.n)` (`'week'`,
+`'non_long'` or `null`; read through the server door, never off the note string), and `buildDailyCoachNotePrompt`
+adds one fact while it is set: the week rises more than the plan, or the runner's injury history, would normally
+allow; keep the easy days easy and move the long run rather than shorten it. The prompt is told never to state a
+percentage. A plan stored with only `load_residual_week` sends `null`.
+
 ## Execution ceiling
 
 `export const maxDuration = 300` — this route can reach the model, so it states its own ceiling

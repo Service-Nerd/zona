@@ -219,6 +219,14 @@ local map. `data-week-identity` carries the kind (`race` | `deload` | `taper` | 
 
 ---
 
+## Heavier week — PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 + MULTIWEEK (2026-12-07)
+
+No prop change. `heavierScope = loadResidualWeekScope(plan.meta, weekNum)` (through `lib/engine/client.ts`) feeds
+`weekIdentity(currentWeek, heavierScope !== null)`, whose `heavier` argument is now REQUIRED. Ranked race › deload ›
+taper › heavier › phase; the eyebrow is ink, no new hue. On the paid coach-note card, after deload,
+`HEAVIER_WEEK_COACH_LINE[scope]`. A plan stored with only `load_residual_week` reads `null`. Held by
+`components/training/heavierWeek.markup.test.ts` (free: identity, no coach line; paid: the scope's line).
+
 ## The missing-RPE nudge (`NUDGE-EFFECTIVE-DAY-01`, 2026-11-04)
 
 Resolution is **not** in this component. It lives in `lib/plan/rpeNudges.ts → missingRpeNudges()`, a pure

@@ -58,10 +58,12 @@ export function metaNotes(plan: AnyPlan): Partial<Record<MetaNoteField, string>>
 /** §34's accepted load residual. Only a note written from the ramp checks' verdict
  *  (`load_residual_week` set) counts; an older stored note without a week
  *  over-declared, and `planRationaleNotes` does not show it either. */
-export function loadResidual(plan: AnyPlan): { note: string; week: number } | null {
+export function loadResidual(plan: AnyPlan): { note: string; week: number; weeks: { week: number; scope: 'week' | 'non_long' }[] } | null {
   const meta = metaOf(plan)
   if (!meta.load_residual_note || meta.load_residual_week == null) return null
-  return { note: meta.load_residual_note, week: meta.load_residual_week }
+  // `week` is the week a single-week note names. With more than one stamped the note names none, so a consumer reads
+  // `weeks` (PLAN-NOTE-MULTIWEEK-RAMP-01; empty on a plan stored before it).
+  return { note: meta.load_residual_note, week: meta.load_residual_week, weeks: meta.load_residual_weeks ?? [] }
 }
 
 export interface PlanStamps {

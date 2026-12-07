@@ -278,6 +278,7 @@ export {
 } from '@/lib/plan/invariants'
 export type { Violation } from '@/lib/plan/invariants'
 export { addDays, formatDate, parseDateLocal } from '@/lib/plan/length'
+export { loadResidualWeekScope } from '@/lib/plan/loadResidualNote'
 export { velocityAtFraction } from '@/lib/plan/paceBands'
 export { isPaidDistance } from '@/lib/plan/paidDistance'
 export { planRationaleNotes } from '@/lib/plan/planRationale'

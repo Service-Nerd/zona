@@ -74,3 +74,14 @@ The "Conditions carried" rule above fired: *a copy claim that stops being true i
 **Checked:** the benchmark line is now held to `applyVdotDiscount` by `benchmarkCheck.test.ts` (it must say *recent*, never *older* or *easier*, while an undated benchmark prices at the base). The birth-year line is true in both §50 cases, and §3's masters cadence is asserted by `noInventedAge.test.ts`. No em dashes.
 
 **Added at the same build (whole-wave review):** `PROFILE-BIRTH-YEAR-REQUIRED-01`, the line under an untouched wheel, where Continue is off because the year shown has not been recorded: *Scroll to your year to choose it.* (`BIRTH_YEAR_DECLINE.prompt`). No em dash; claims nothing.
+
+## Today's coach line for a heavier week, 2026-12-07 (assistant, on the founder's delegation)
+
+The founder: *"Use heavier, keep the coach line, build it"* (the mockups, `docs/decisions/mockups-2026-12-07-heavier-week-and-tune-up.html`). The mockup's line said *"Keep today easy"*, which is false on the week's quality day, and most heavier weeks carry one. Shipped with the week card's own action half, so the two surfaces give the same instruction.
+
+| Scope | Mockup | Shipped (`HEAVIER_WEEK_COACH_LINE`) |
+|---|---|---|
+| `week` | *Bigger week than usual. Keep today easy…* | *Bigger week than usual. Keep the easy days easy, and if the week goes badly, move the long run rather than shorten it.* |
+| `non_long` | not drawn | *Bigger week than your injury history would normally allow. Keep the easy days easy, and if the week goes badly, move the long run rather than shorten it.* |
+
+Also: the multi-week plan tile sentence (`LOAD_RESIDUAL_MULTI_NOTE`) gained its injury-scope twin, *A few weeks rise more than your injury history would normally allow. Each one is marked on its week.* **Checked:** no `%`, no em dash, no week number (`heavierWeek.markup.test.ts`).

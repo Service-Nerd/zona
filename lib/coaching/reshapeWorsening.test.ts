@@ -65,7 +65,7 @@ const PRESENCE = new Set([
   'segment on a finish goal', 'split flags not both stated', 'strides for an injured runner', 'strides the day after quality',
   'strides the day before the long run', 'strides with injury history', 'strides without the readiness gate',
   'three segment long runs in a row', 'threshold label, no threshold zone', 'time trial beside the long run',
-  'time trial lost its instruction', 'tune-up beside a time trial', 'warned without its alternatives',
+  'time trial lost its instruction', 'tune-up beside a time trial', 'tune-up on a ramp-warned week', 'warned without its alternatives',
   'warned without its warning', 'withheld anchor reads comfortable', 'withheld anchor with no note',
   'zero distance and zero duration', 'zone against the pace',
   // Through a predicate's helper or a ternary (code review, 2026-12-06):

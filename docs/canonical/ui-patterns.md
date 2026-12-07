@@ -1512,6 +1512,20 @@ Inline row appended to a `WeekCard` after the user taps the move icon on a sessi
 
 **Voice rule:** copy describes the move in concrete terms — *what* moves, *from* where, *to* where. Never abstract ("apply change"). Never invents structure not in the diff. Aligns with brand voice — *honest, slightly sarcastic, self-aware, encouraging without cringe*.
 
+### 10g. Week guidance line + heavier-week mark (PlanCalendar, Today)
+
+Built 2026-12-07 from the Design Board's 2026-11-20 rulings (`PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`, `PLAN-NOTE-MULTIWEEK-RAMP-01`, `TUNE-UP-CALLOUT-INERT-01`).
+
+**The line.** At most one line under a `WeekCard`'s label (Now, Next, expanded Later), never on a strip: Card secondary **12/400, line-height 1.45, `--ink-2`**, `marginTop 6px` (`WEEK_LINE`). Not amber: `--warn` is `--s-quality`'s hex and a quality session sits on most of these weeks. It says what no session on the card says, or it does not exist.
+
+**Precedence: heavier › tune-up.** A stamped week shows its heavier line in **that week's scope** (`HEAVIER_WEEK_LINE.week` / `.non_long`) and never the tune-up offer. Since §32 Am. 1 the engine does not put the tune-up on a warned week; the precedence stays for plans stored before it.
+
+**The mark.** Every stamped week carries a muted ` · heavier` suffix on both renderings (the `· deload` suffix pattern), replacing `· peak`. On Today the identity is `weekIdentity(week, heavier)`, ranked race › deload › taper › **heavier** › phase, in ink with no new hue. The paid coach line (`HEAVIER_WEEK_COACH_LINE[scope]`) carries the action; free gets the identity only.
+
+**One accessor.** `loadResidualWeekScope(meta, n)` answers "is week n stamped, with what scope" for every surface. Nothing marks a week from `load_residual_week` or reads scope off a note string; a plan stored with only the single field marks no week.
+
+**Copy** lives in `lib/engine/explain/weekLines.ts` and is rendered verbatim: no `%`, no em dash, no "in week N". Held by `components/training/heavierWeek.markup.test.ts`.
+
 ### FatigueChips — the Fresh / Fine / Heavy / Wrecked row (`FATIGUE-CHIP-DUPLICATE-01`)
 
 `components/shared/FatigueChips.tsx`. One control, four surfaces (`SessionPopupInner` ×2, `DashboardClient`, `ManualRunModal`), and `FATIGUE_HUE` is the single owner of the scale — read also by `SessionCompleteCard` and mirrored, under test, by its OG route.

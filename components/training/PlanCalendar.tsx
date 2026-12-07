@@ -2,7 +2,7 @@
 
 import { SectionLabel } from '@/components/shared/SectionLabel'
 import React, { useState } from 'react'
-import type { Week, Session, DerivedSet } from '@/types/plan'
+import type { Plan, Week, Session, DerivedSet } from '@/types/plan'
 import {
   getCurrentWeekIndex,
   parseLocalDate,
@@ -13,6 +13,11 @@ import {
   SLOT_LABEL,
   moveChoices,
   resolveEffectiveDay,
+  loadResidualWeekScope,
+  HEAVIER_SUFFIX,
+  HEAVIER_WEEK_LINE,
+  TUNE_UP_LINE,
+  tuneUpOfferedOn,
   sessionDisplayLabel,
 } from '@/lib/engine/client'
 import { getSessionColor } from '@/lib/session-types'
@@ -156,6 +161,13 @@ const loadMoreStyle: React.CSSProperties = {
 // pair and the word it looks for, invented a label that does not exist, and the register read 18
 // again — **green by accident.** Same class as `HOOK-RGBA-COMMENTS-01`: searching for the thing
 // finds the comment about the thing. Describe a guard's pattern; never spell it.
+/** The week card's one guidance line (PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01, TUNE-UP-CALLOUT-INERT-01): Card secondary
+ *  (12/400, the app type scale's level for a supporting line; 13px is converging out), --ink-2. Prose, so it wraps;
+ *  the header's flex row keeps the km column beside it. */
+const WEEK_LINE: React.CSSProperties = {
+  fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 400, lineHeight: 1.45, color: 'var(--ink-2)', marginTop: '6px',
+}
+
 const MOVE_MODE_LINE: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 400,
 }
@@ -173,9 +185,12 @@ interface Props {
   /** Per-session metric overrides from SessionScreen toggle, keyed `${weekN}_${sessionKey}`. */
   sessionMetricOverrides?: SessionMetricOverrides
   strength?: PlanStrength | null
+  /** The plan's meta, for the per-week ramp stamp (`loadResidualWeekScope`, PLAN-NOTE-MULTIWEEK-RAMP-01). Required:
+   *  a caller with no meta passes `null` and marks no week, which is a decision rather than a forgotten prop. */
+  planMeta: Pick<Plan['meta'], 'load_residual_weeks' | 'load_residual_week'> | null
 }
 
-export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOverrideChange, onSessionTap, overridesReady = true, units = 'km', preferredMetric = 'distance', sessionMetricOverrides = {}, strength = null }: Props) {
+export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOverrideChange, onSessionTap, overridesReady = true, units = 'km', preferredMetric = 'distance', sessionMetricOverrides = {}, strength = null, planMeta }: Props) {
   const [showPast, setShowPast] = useState(false)
   // SESSION-SLOTS-01 — a move or swap that failed to save, said once, beside the plan (InlineError).
   const [moveError, setMoveError] = useState<string | null>(null)
@@ -332,6 +347,8 @@ export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOv
         units={units}
         preferredMetric={preferredMetric}
         sessionMetricOverrides={sessionMetricOverrides}
+        heavier={loadResidualWeekScope(planMeta, weekNum)}
+        tuneUp={tuneUpOfferedOn(weeks, planMeta, weekNum)}
       />
     )
   }
@@ -345,6 +362,7 @@ export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOv
         completions={Object.values(allCompletions[weekNum] ?? {})}
         units={units}
         isPast={isPast}
+        heavier={loadResidualWeekScope(planMeta, weekNum) !== null}
       />
     )
   }
@@ -448,6 +466,7 @@ export default function PlanCalendar({ weeks, allOverrides, allCompletions, onOv
                   completions={Object.values(allCompletions[w.weekNum] ?? {})}
                   units={units}
                   isPast={false}
+                  heavier={loadResidualWeekScope(planMeta, w.weekNum) !== null}
                   onTap={() => setExpandedLaterWeek(prev => prev === w.weekNum ? null : w.weekNum)}
                 />
               </React.Fragment>
@@ -494,7 +513,7 @@ function MaintSeam() {
 // This is a convergence the ruling asked for, not an accident.
 
 
-function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove, onSwap, units, preferredMetric, sessionMetricOverrides, strength = null }: {
+function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove, onSwap, units, preferredMetric, sessionMetricOverrides, strength = null, heavier, tuneUp }: {
   strength?: PlanStrength | null
   week: Week; weekNum: number; completions: Completion[]; overrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
   onSessionTap: (session: SessionTapPayload, weekN: number) => void
@@ -504,6 +523,10 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
   units: DistanceUnits
   preferredMetric: SessionMetric
   sessionMetricOverrides: SessionMetricOverrides
+  /** This week's ramp stamp, read by the caller through `loadResidualWeekScope`; null on an ordinary week. */
+  heavier: 'week' | 'non_long' | null
+  /** §32: the card offers the tune-up (`tuneUpOfferedOn`), never read off the stored field. */
+  tuneUp: boolean
 }) {
   const ws = week.sessions ?? {}
   const weekStartDate = parseLocalDate(week.date)
@@ -679,7 +702,7 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
   const metricUnitSize = isCurrent ? 18 : 12
 
   return (
-    <div style={{
+    <div data-week-card={weekNum} style={{
       background: 'var(--card)',
       borderRadius: 'var(--radius-lg)',
       border: `1px solid ${isCurrent ? 'var(--line-strong)' : 'var(--line)'}`,
@@ -695,8 +718,9 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
         padding: isCurrent ? '14px 16px 12px' : '12px 14px 10px',
         borderBottom: '1px solid var(--line)',
         background: isCurrent ? 'var(--moss-soft)' : 'transparent',
+        gap: '12px',
       }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{
             fontFamily: 'var(--font-ui)',
             ...MICRO_LABELS.eyebrow,
@@ -717,11 +741,22 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
                 *"a planned easy week marked by its label"* — and the same `--mute` suffix the strip
                 already uses is the encoding, so nothing new is invented. */}
             {!isRace && !isMaint && (week as any).type === 'deload' && <span style={{ color: 'var(--mute)' }}> · deload</span>}
+            {/* PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 — the same muted suffix, on every stamped week (MULTIWEEK ruling 1). */}
+            {!isRace && !isMaint && heavier && <span data-heavier-mark style={{ color: 'var(--mute)' }}> · {HEAVIER_SUFFIX}</span>}
             {movingDay && <span style={{ color: 'var(--moss-strong)', marginLeft: '8px', textTransform: 'none', letterSpacing: 'normal', fontWeight: 500 }}>· Tap where you want it.</span>}
           </div>
           <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', fontWeight: 500, color: isCompleted ? 'var(--mute)' : 'var(--ink)', letterSpacing: '-0.005em' }}>
             {week.label ?? ''}
           </div>
+          {/* ONE line of guidance under the label (Design Board 2026-11-20): --ink-2, the weight of the label, no colour,
+              icon or chip. A heavier week's action, in that week's scope, wins the slot; otherwise the §32 tune-up offer.
+              The words are the constant, so a plan stored with the retired tune-up sentence shows the approved one.
+              This card renders Now, Next and an expanded Later week only; past weeks are strips and never carry it. */}
+          {!isRace && !isMaint && (heavier
+            ? <div data-week-line="heavier" style={WEEK_LINE}>{HEAVIER_WEEK_LINE[heavier]}</div>
+            : tuneUp
+            ? <div data-week-line="tune-up" style={WEEK_LINE}>{TUNE_UP_LINE}</div>
+            : null)}
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px', justifyContent: 'flex-end' }}>
@@ -1228,7 +1263,9 @@ function DayRow({ dayKey, session, date, isToday, isPast, isFuture, completion, 
  *   ─ dash            — rest day (or empty)
  *   ⊘ dashed circle   — skipped
  */
-function WeekStripCard({ week, weekNum, completions, units, isPast = false, onTap }: {
+function WeekStripCard({ week, weekNum, completions, units, isPast = false, onTap, heavier }: {
+  /** The week carries a ramp stamp (`loadResidualWeekScope`): its suffix replaces `· peak`. */
+  heavier: boolean
   week: Week; weekNum: number
   completions: Completion[]
   units: DistanceUnits
@@ -1255,6 +1292,7 @@ function WeekStripCard({ week, weekNum, completions, units, isPast = false, onTa
 
   return (
     <div
+      data-week-strip={weekNum}
       onClick={onTap}
       style={{
         background: 'var(--card)',
@@ -1277,7 +1315,8 @@ function WeekStripCard({ week, weekNum, completions, units, isPast = false, onTa
             : `W${weekNum} · ${formatDateRange(weekStartDate)}`}
           {!isRace && !isMaint && phase === 'taper' && <span style={{ color: 'var(--mute)' }}> · taper</span>}
           {!isRace && !isMaint && (week as any).type === 'deload' && <span style={{ color: 'var(--mute)' }}> · deload</span>}
-          {!isRace && !isMaint && week.label && phase === 'peak' && <span style={{ color: 'var(--mute)' }}> · peak</span>}
+          {!isRace && !isMaint && heavier && <span data-heavier-mark style={{ color: 'var(--mute)' }}> · {HEAVIER_SUFFIX}</span>}
+          {!isRace && !isMaint && !heavier && week.label && phase === 'peak' && <span style={{ color: 'var(--mute)' }}> · peak</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
           {headerKm > 0 && (

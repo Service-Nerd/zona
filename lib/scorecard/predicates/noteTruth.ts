@@ -474,6 +474,20 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!n) return null
       type W = (typeof p.weeks)[number]
       const sess = (w: W) => Object.values(w.sessions ?? {}).filter(Boolean) as NonNullable<W['sessions'][keyof W['sessions']]>[]
+      // PLAN-NOTE-MULTIWEEK-RAMP-01: the tile names no week when more than one is stamped. True only if more than one IS
+      // stamped, each of those weeks rises in its own scope's measure, and the injury wording matches the scopes.
+      if (/^A few weeks rise more than /.test(n)) {
+        const stamped = (p.meta as { load_residual_weeks?: { week: number; scope: 'week' | 'non_long' }[] }).load_residual_weeks ?? []
+        if (stamped.length < 2) return `"a few weeks" with ${stamped.length} stamped`
+        if (/injury history/.test(n) !== stamped.every(x => x.scope === 'non_long')) return 'injury wording does not match the stamped scopes'
+        for (const { week, scope } of stamped) {
+          const at = p.weeks.findIndex(w => w.n === week)
+          if (at < 1) return `no week ${week}`
+          const v = (w: W) => scope === 'non_long' ? (w.weekly_km ?? 0) - km(sess(w).find(x => isLongRun(x))) : sess(w).reduce((a, x) => a + km(x), 0)
+          if (!(v(p.weeks[at]) > v(p.weeks[at - 1]))) return `W${week} does not rise`
+        }
+        return null
+      }
       // LOAD-NOTE-INFINITY-01: the week before prices to 0 km, so there is no percentage to state.
       const step = /^Week (\d+) is a big step up from last week\./.exec(n)
       if (step) {

@@ -11,6 +11,7 @@ import { GENERATION_CONFIG } from './generationConfig'
 import { isTimeTrial } from './sessionRole'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 
 const add = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 864e5).toISOString().slice(0, 10)
 const PS = add(new Date().toISOString().slice(0, 10), 7 - new Date().getUTCDay() + 1)
@@ -27,7 +28,9 @@ const ttWeeks = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race'
   && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
 const tuneUp = (p: Plan) => p.weeks.filter(w => !!w.tune_up_callout).map(w => w.n)
 const validateFlags = (p: Plan) => gateViolations(p, INPUT, 'saved').filter(v => v.code === 'INV-PLAN-TUNE-UP-CALLOUT')
-const verifierFlags = (p: Plan) => PREDICATES['INV-PLAN-TUNE-UP-CALLOUT']!(p, {} as never)
+// §32 Am. 1 reads the ramp checks' own findings, so the predicate needs the runner it judges.
+const verifierFlags = (p: Plan) => PREDICATES['INV-PLAN-TUNE-UP-CALLOUT']!(p,
+  { input: INPUT, profile: buildRunnerProfile(factsFromInput(INPUT), { asOf: PS, timezone: null }) })
 const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
 
 describe('§32 Am. 2 — the tune-up is never beside a time trial', () => {

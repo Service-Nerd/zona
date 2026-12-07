@@ -176,6 +176,7 @@ function PlanStill({ plan, block }: { plan: DemoPlanScreen; block: DemoBlockView
       <div style={{ paddingTop: 12 }} />
       <PlanCalendar
         weeks={plan.weeks}
+        planMeta={plan.planMeta}
         allOverrides={[]}
         allCompletions={{}}
         onOverrideChange={() => {}}

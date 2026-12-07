@@ -828,6 +828,9 @@ export interface PlanMeta {
    *  checks' verdict (from 2026-10-28); the plan screen shows the note only when it is set, so an older
    *  stored note, written by the predicate that over-declared, stays unshown as it always was. */
   load_residual_week?: number
+  /** PLAN-NOTE-MULTIWEEK-RAMP-01 — EVERY week the ramp checks warn, each with the scope its declaration speaks to.
+   *  Read only through `loadResidualWeekScope` (lib/plan/loadResidualNote.ts). Absent on plans stored before it. */
+  load_residual_weeks?: { week: number; scope: 'week' | 'non_long' }[]
 
   fitness_intensity_level?: 'beginner' | 'intermediate' | 'experienced'
   /** GATE-INTENSITY-OVERRIDE-01 (2026-12-06) — §79's ASSESSED intensity, stamped only when the runner's declaration

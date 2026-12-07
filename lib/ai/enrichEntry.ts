@@ -15,7 +15,7 @@ import { enrich, type EnrichOutcome } from './enrich'
 /** The meta keys `composePlanWithFoundation` decides: added, replaced or removed. The runway pair it writes from
  *  the runway; the ramp pair it re-derives from the ASSEMBLED plan (`reconcileLoadResidualNote`), so the rule plan's
  *  copy can name the wrong week once foundation weeks exist. */
-const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note', 'load_residual_note', 'load_residual_week'] as const
+const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note', 'load_residual_note', 'load_residual_week', 'load_residual_weeks'] as const
 
 // ── L6, behind one door (ENGINE-ENRICH-ENTRY-01, 2026-11-30) ─────────────────
 //
@@ -160,9 +160,17 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
       if (k in composedRule.meta) mergedMeta[k] = (composedRule.meta as unknown as Record<string, unknown>)[k]
       else delete mergedMeta[k]
     }
-    finalPlan = foundationWeeks.length
-      ? { ...result.plan, meta: mergedMeta as unknown as Plan['meta'], weeks: [...foundationWeeks, ...result.plan.weeks] }
-      : { ...result.plan, meta: mergedMeta as unknown as Plan['meta'] }
+    // §32 Am. 1 — compose may have MOVED the tune-up offer off a week its verdict warns, writing copies of the weeks
+    // it touched (never `rulePlan`'s). Enrich never writes the field, so compose's placement is the answer, as for
+    // COMPOSE_OWNED_META (code review, 2026-12-07: without this the callout went back to the warned week).
+    const composedCallout = new Map(composedRule.weeks.map(w => [w.n, w.tune_up_callout]))
+    const mainWeeks = result.plan.weeks.map(w => {
+      const c = composedCallout.get(w.n)
+      if (c === w.tune_up_callout) return w
+      const { tune_up_callout: _dropped, ...rest } = w
+      return (c ? { ...rest, tune_up_callout: c } : rest) as typeof w
+    })
+    finalPlan = { ...result.plan, meta: mergedMeta as unknown as Plan['meta'], weeks: [...foundationWeeks, ...mainWeeks] }
     outcome = result.outcome
   } catch (e) {
     // enrich() is written not to throw; this is the backstop.

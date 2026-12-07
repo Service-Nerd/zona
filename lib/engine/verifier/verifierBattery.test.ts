@@ -1003,6 +1003,9 @@ const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'err
   'INV-PLAN-WALKRUN-START-PROGRESSION': { why: 'warn when the walk-run route is not ratified, error otherwise', branches: ['warn', 'error'] },
   'INV-PLAN-HEADER-PACE-MATCHES-WORK': { why: 'warn when the header reads the goal pace, error otherwise', branches: ['warn', 'error'] },
   'INV-PLAN-PEAK-STEPBACK-VOLUME': { why: 'warn when the §52 share floor sits above the previous week, error otherwise', branches: ['warn', 'error'] },
+  // §32 Am. 1 (2026-11-20, built 2026-12-07): the presence and time-trial arms warn; a callout on a ramp-warned week is an
+  // error, because the producer can always move or omit it.
+  'INV-PLAN-TUNE-UP-CALLOUT': { why: 'warn on the presence and §32 Am. 2 arms, error on the §32 Am. 1 ramp-week arm', branches: ['warn', 'error'] },
 }
 const hits = new Map<string, number>()
 /** Breakages that sit exactly where a rule must STAY silent; each has a loud twin that fires the rule. */

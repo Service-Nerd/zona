@@ -15,6 +15,7 @@ import { longRunTimeCapMins, longRunTimeCap, INJURY_CAP_LABEL } from '@/lib/plan
 import { LR_SHORTFALL_UNREHEARSED_FUELLING, FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import { runWalkApplies, runWalkPrescriptionApplies, runWalkPeakKm, applyRunWalk } from '@/lib/plan/runWalkPlan'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
+import { TUNE_UP_LINE } from '@/lib/engine/explain/weekLines'
 import { formatDuration } from '@/lib/format'
 import { fitnessFromVdot, fitnessFromVolume, FITNESS_RANK, resolveLevels, type FitnessLevel } from '@/lib/plan/fitnessAssessment'
 import { assessBaseBuild, runWalkInadequateRefusal, BaseVolumeError } from '@/lib/plan/baseVolume'
@@ -882,6 +883,8 @@ export function buildPlan(
   // trial. The trial is already the fitness check, and two maximal efforts a few days apart is load nobody
   // prescribed. Stamped after the loop because the trial in week N+1 does not exist when week N is pushed; it
   // reads the trials actually placed (`recalibrationWeeks`), never the intent. No eligible week, no callout.
+  // §32 Am. 1 (2026-11-20): the ramp verdict does not exist yet here, so a callout on a warned week is moved off it by
+  // `placeTuneUpClearOfRamp` (lib/plan/tuneUpPlacement.ts) before the plan is judged.
   if (totalWeeks >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS) {
     const buildPhase = phases.find(p => p.name === 'build')
     const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
@@ -890,7 +893,7 @@ export function buildPlan(
         if (deloadWeeks.has(wn)) continue
         if (recalibrationWeeks.some(tt => Math.abs(tt - wn) < gap)) continue
         const w = weeks.find(x => x.n === wn)
-        if (w) w.tune_up_callout = 'Optional: drop a parkrun PB or local 5K this week. Use the result as a fitness check, not a race effort.'
+        if (w) w.tune_up_callout = TUNE_UP_LINE
         break
       }
     }

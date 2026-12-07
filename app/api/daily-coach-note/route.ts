@@ -22,6 +22,7 @@ import {
   resolveEffectiveDay,
   slotForOriginalDay,
   type SessionOverride,
+  loadResidualWeekScope,
   SESSION_OVERRIDE_COLUMNS,
 } from '@/lib/engine'
 import { isVerifiedCompletion } from '@/lib/supabase/completionVerification'
@@ -325,6 +326,7 @@ export async function GET(req: NextRequest) {
     lastSession,
     weekPhase: (week as any).phase as string | null,
     deloadWeek: (week as any).badge === 'deload',
+    heavierWeek: loadResidualWeekScope(plan.meta as any, (week as any).n),
     weekN: weekOrdinal,
     totalWeeks: plan.weeks.length,
     planComplete,

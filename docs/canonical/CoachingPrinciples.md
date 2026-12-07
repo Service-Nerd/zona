@@ -3811,11 +3811,31 @@ Implemented in `generateRulePlan()` (`lib/plan/ruleEngine.ts`) where `startKm` i
 
 ## 32. Tune-up race callout
 
-**Principle.** Plans of `TUNE_UP_MIN_PLAN_WEEKS` (10 weeks) or longer surface an optional tune-up race callout on the latest non-deload build week — the week immediately before peak phase begins. The callout suggests a parkrun PB or local 5K with explicit framing: "use the result as a fitness check, not a race effort." Optional — no session is added; the runner can ignore it.
+**Principle.** Plans of `TUNE_UP_MIN_PLAN_WEEKS` (10 weeks) or longer surface an optional tune-up race callout on the latest non-deload build week — the week immediately before peak phase begins. The callout reads, in the founder-approved words (2026-11-20): *"Optional: a parkrun this week. Run it as a check, not a race."* Optional — no session is added; the runner can ignore it. *(The original "parkrun PB … not a race effort" sentence is retired by Amendment 1: a PB and "not a race" contradicted each other.)*
 
 **Why.** A mid-build benchmark gives the runner a fitness data point at the right moment: enough training has accumulated to feel the gains, but enough plan remains to act on the result (peak still ahead, taper to follow). It also gives the runner a competitive outlet that doesn't disrupt the plan — without this offer, motivated runners often add their own race that derails the build. Surfacing the callout in-plan defuses the "should I race this weekend?" question.
 
-**Config.** `GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS = 10`. Implemented as `Week.tune_up_callout?: string` set on the latest non-deload build week. UI consumers render this as an opt-in suggestion alongside the week's existing content; the engine never treats it as a session.
+**Config.** `GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS = 10`. Implemented as `Week.tune_up_callout?: string` set on the latest non-deload build week. The Plan screen's week card renders it as one `--ink-2` line while that week is Now, Next or an expanded Later week (Design Board + SLT 2026-11-20, FREE; built 2026-12-07); it yields to a heavier-week line on the same card. The card renders the approved constant (`TUNE_UP_LINE`, `lib/plan/weekLines.ts`) whenever the field is set, so a plan stored with the retired sentence shows the approved one. The engine never treats it as a session.
+
+### Amendment 1 — never on a ramp-warned week (Coaching Board 2026-11-20, TUNE-UP-CALLOUT-INERT-01; built 2026-12-07)
+
+**Principle.** The callout never sits on a week a ramp check warns (`RAMP_RESIDUAL_CODES`: `INV-PLAN-DELIVERED-RAMP`,
+`INV-PLAN-INJURY-CAP-DELIVERED`), read from the checks' own verdict. It moves to the latest non-deload build week that is
+clear of every warned week and of every placed trial (Amendment 2), or it is not offered.
+
+**Why.** A heavier week already asks the runner to hold back (§90 Am. 3); an optional race effort the same week asks the
+opposite, on the one week the load is already over the line. 🩹 Willy's condition, measured on the injury overlay: the
+callout sat on an injury-cap week in **67 Achilles and 4 knee plans** of 1,728 each; every one now finds a clear week
+or is omitted.
+
+**Measured, declared** (cohortGrid stride 23 × healthy / Achilles / knee, 5,184 generated plans): sessions **byte-identical**,
+refusals unchanged; the callout moves on **231 of 4,840** long plans (4.8%), **224 one week earlier**, 5 further, **2
+omitted**.
+
+**Config.** No new numeric: `TUNE_UP_MIN_PLAN_WEEKS` and the ramp codes are unchanged. Placed by
+`placeTuneUpClearOfRamp` (`lib/plan/tuneUpPlacement.ts`) inside each generation candidate before anything judges it, and
+again after `composePlanWithFoundation` on that plan's verdict. **Enforced by** `INV-PLAN-TUNE-UP-CALLOUT`'s third arm
+(severity **error**: the producer can always comply by moving or omitting) and `loadResidualNote.test.ts`.
 
 ### Amendment 2 — never within a week of a time trial (Coaching Board 2026-12-05, TUNE-UP-BESIDE-TT-01)
 
@@ -3836,8 +3856,8 @@ callout's own words ("use the result as a fitness check") promise a reading the 
 every build week beside a trial); 33 have it moved a week or more earlier. ⚠️ **No runner reads the field today**
 (`TUNE-UP-CALLOUT-INERT-01`: stamped, 0 readers), so this is fixed ahead of the surface, not after a runner saw it.
 
-**Relation to Amendment 1** (2026-11-20, ruled, NOT BUILT: no tune-up on a ramp-flagged week). The two compose: an
-eligible week is non-deload, build-phase, clear of every trial, and (once Amendment 1 builds) clear of ramp violations.
+**Relation to Amendment 1** (2026-11-20, built 2026-12-07: no tune-up on a ramp-flagged week). The two compose: an
+eligible week is non-deload, build-phase, clear of every trial, and clear of ramp violations.
 Amendment 1's numbering was taken first, in `docs/decisions/coaching-2026-11-20-tune-up-callout-inert-01-followup.md`,
 which is why this one is the second.
 
@@ -8349,17 +8369,31 @@ Six sensible base weeks, then the build and peak phases become **a long run with
 ### §90 Amendment 3 / §34 — the accepted ramp residual is STATED to the runner *(Coaching Board 2026-10-28, INJURY-PEAK-JUMP-01)*
 
 **Principle.** When `INV-PLAN-DELIVERED-RAMP` or `INV-PLAN-INJURY-CAP-DELIVERED` warns, the plan carries
-`load_residual_note` and the plan screen shows it; when neither warns, it carries none. §90 Amendment 2's split (the
-producer cap stays knee/shin, the checker covers the load-bearing injuries) is unchanged.
+`load_residual_note` and **every warned week shows it on that week**: a muted `heavier` mark on that week in both
+calendar renderings, past and future; one line on its week card while it is Now, Next or an expanded Later week, in
+**that week's** scope (the injury scope names the injury history); and Today names it while it is current. Every tier,
+FREE included. When neither check warns, the plan carries none. §90 Amendment 2's split (the producer cap stays
+knee/shin, the checker covers the load-bearing injuries) is unchanged.
 
-**Why.** §34 requires an accepted residual to be declared. Measured on 4,500 cohort inputs run healthy, with Achilles
+**Amended 2026-11-20, built 2026-12-07** (Coaching Board, PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 follow-up and
+PLAN-NOTE-MULTIWEEK-RAMP-01, both CORRECT). *"Shows it"* used to mean the plan-level tile. It now means **each warned
+week**, stamped as `meta.load_residual_weeks: { week, scope }[]` from the checks' own verdict (`non_long` where that week
+carries the injury-cap finding) and read through one accessor, `loadResidualWeekScope`. Measured: **29.2%** of warned
+healthy plans and **29.7%** of Achilles plans warn on more than one week; 66 Achilles plans mix scopes. The plan tile
+stays (its rank is the Design Board's, not ruled); on a multi-week plan it names no week, so it cannot disagree with the
+calendar. No new numeric.
+
+**Why.** The declared-residual rule is this amendment itself, not §34 (§34 is the invariant registry; the earlier
+citation was wrong, `CP-90-AM3-CITATION-01`). Measured on 4,500 cohort inputs run healthy, with Achilles
 and with knee: the note was suppressed by the maintenance note on 331 / 626 / 508 of the 874 / 1,328 / 677 warned plans,
 and **the plan screen never read it at all**, so the runners told were **0 of all of them**. It also over-declared,
 stamped on 78% of healthy plans against the 20% the checks warn. It now reads the checks' own verdict at the engine's
 single exit, so it reaches 100% of warned plans and no others. Sessions are unchanged (13,500 plans, 0 differences
 outside the note).
 
-**Enforced by** `lib/plan/loadResidualNote.test.ts` (warned ⇒ stamped and shown; unwarned ⇒ absent), and the
+**Enforced by** `lib/plan/loadResidualNote.test.ts` (warned ⇒ stamped and shown; unwarned ⇒ absent; the stamped weeks
+EQUAL the warned weeks, each in its own scope), `components/training/heavierWeek.markup.test.ts` (the marked weeks equal
+the stamped weeks on both renderings, each card's line is its scope's, Today names it; FREE tier), and the
 type-driven reader gate in `planRationale.test.ts` (every declared `*_note` has a reader or a registered item). No new
 numeric: the note keeps `MAX_WEEKLY_VOLUME_INCREASE_PCT` / `INJURY_WEEKLY_INCREASE_CAP_PCT`.
 ## 91. The on-ramp is counted in weeks the runner runs, not weeks in an array

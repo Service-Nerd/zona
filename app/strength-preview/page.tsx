@@ -105,7 +105,7 @@ export default function StrengthPreviewPage() {
             onLog: async (id, kg, feel) => { setLiftLogs(x => [...x.filter(l => !(l.date === todayS.date && l.exercise_id === id)), { date: todayS.date!, exercise_id: id, load_kg: kg, feel, counts: true }]); return true } }} />
       )}
       {c === 'plan' && (
-        <PlanCalendar weeks={run.weeks} allOverrides={[]} allCompletions={{}} onOverrideChange={() => {}} onSessionTap={() => {}}
+        <PlanCalendar weeks={run.weeks} planMeta={null} allOverrides={[]} allCompletions={{}} onOverrideChange={() => {}} onSessionTap={() => {}}
           strength={{ sessionsByDate: byDate, completions, onOpen: () => setC('session') }} />
       )}
       {/* STRENGTH-ENTRY-01 — a runner WITHOUT strength: the rest card's line shows on the
@@ -133,7 +133,7 @@ export default function StrengthPreviewPage() {
           zone2Ceiling={148} firstName="Sam" />
       )}
       {c === 'double-plan' && (
-        <PlanCalendar weeks={run.weeks} allOverrides={doubleRows} allCompletions={{}} onOverrideChange={() => {}} onSessionTap={() => {}} />
+        <PlanCalendar weeks={run.weeks} planMeta={null} allOverrides={doubleRows} allCompletions={{}} onOverrideChange={() => {}} onSessionTap={() => {}} />
       )}
       {/* SAVE-PATTERN-01 — the strength consent step: the fixture plan moved to chosen days Tue / Fri. */}
       {c === 'strength-change' && (

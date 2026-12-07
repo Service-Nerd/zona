@@ -92,6 +92,22 @@ export function gateViolations(plan: Plan, input: GeneratorInput, policy: Verifi
 }
 
 /**
+ * Only these verifier rules, for a construction step that reads nothing else (§32 Am. 1's placement reads the two ramp
+ * checks). The whole gate costs about a quarter of a generation per call, and the placement runs inside every §95/§98
+ * candidate (measured 2026-12-07: 1.30s → 1.62s on `anchorBandFlip`'s threshold case with the full gate). Held checks
+ * are not run; a requested rule that could not be evaluated throws, as `judgeForConstruction` does.
+ */
+export function judgeRulesForConstruction(plan: Plan, input: GeneratorInput, where: string, rules: readonly string[]): Violation[] {
+  const asOf = planAsOf(plan)
+  if (asOf == null) throw new Error(`${where}: the plan carries no date to judge it as of, so no rule was evaluated`)
+  const profile = buildRunnerProfile(factsFromInput(input), { asOf, timezone: null, planStart: plan.meta?.plan_start })
+  const vs = verifyPlan(plan, { input, profile }, 'saved', rules).map(asViolation)
+  const broken = vs.find(v => v.unverified)
+  if (broken) throw new Error(`${where}: ${broken.code} could not be evaluated (${broken.message})`)
+  return vs
+}
+
+/**
  * The gate, for CONSTRUCTION: the planner deciding what to build and what to tell the runner from the verdict.
  * A rule that could not be evaluated THROWS here, in every environment. Read as a verdict it would steer the
  * build (a crashing §1 check makes every rung "breach") or silently drop the load note it feeds (a crashed ramp

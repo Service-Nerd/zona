@@ -137,6 +137,7 @@ const META_V2_ADDITIONS = {
   peak_shortfall_note: z.string().optional(),
   load_residual_note: z.string().optional(),
   load_residual_week: z.number().optional(),
+  load_residual_weeks: z.array(z.object({ week: z.number(), scope: z.enum(['week', 'non_long']) })).optional(),
   fitness_intensity_level: Level.optional(),
   fitness_intensity_assessed: Level.optional(),
   peak_km_target: z.number().optional(),

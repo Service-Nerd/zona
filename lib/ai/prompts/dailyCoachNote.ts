@@ -46,6 +46,9 @@ export interface DailyCoachNoteInput {
   weekPhase: string | null          // 'base' / 'build' / 'peak' / 'taper'
   /** PHASE-ON-TODAY-01 — the week is a planned deload (badge). The note must not read it as a normal week. */
   deloadWeek?: boolean
+  /** PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 — this week is a stamped heavier week, in its scope (`non_long`: the injury
+   *  history sets the ceiling it rises past). Null on an ordinary week. Read through `loadResidualWeekScope`. */
+  heavierWeek?: 'week' | 'non_long' | null
   weekN: number
   totalWeeks: number
   /** True when today is past the end of the plan's final week — the plan is over. */
@@ -269,6 +272,7 @@ Output: one or two short sentences in the voice described above. No quotes. No p
   // Plan context
   if (input.weekPhase) facts.push(`Phase: ${input.weekPhase} (week ${input.weekN}/${input.totalWeeks})`)
   if (input.deloadWeek) facts.push('This is a planned deload week: running volume (and strength sets, if any) are cut on purpose so the training settles. Say so plainly; never suggest adding work')
+  if (input.heavierWeek) facts.push(`This week rises more than ${input.heavierWeek === 'non_long' ? "the runner's injury history" : 'the plan'} would normally allow. Advise keeping the easy days easy, and moving the long run rather than shortening it if the week goes badly. Never state a percentage`)
   if (input.weeksToRace !== null && input.weeksToRace >= 0) {
     facts.push(`Race: ${input.raceName ?? 'target race'}${input.raceDistanceKm ? ` (${fmtRace(input.raceDistanceKm)})` : ''}, ${input.weeksToRace} weeks away`)
   }

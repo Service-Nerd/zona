@@ -55,7 +55,7 @@ describe('ADR027-B1-CONTRACTS — read model', () => {
     for (const p of plans) if (shown(p)) expect(loadResidual(p)).not.toBeNull()
     const withWeek = fixture({ load_residual_note: 'Week 6 is heavier.', load_residual_week: 6 })
     const noWeek = fixture({ load_residual_note: 'Week 6 is heavier.' })
-    expect(loadResidual(withWeek)).toEqual({ note: 'Week 6 is heavier.', week: 6 })
+    expect(loadResidual(withWeek)).toEqual({ note: 'Week 6 is heavier.', week: 6, weeks: [] })
     expect(shown(withWeek)).toBe(true)
     expect(loadResidual(noWeek)).toBeNull()
     expect(shown(noWeek)).toBe(false)

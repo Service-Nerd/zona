@@ -45,8 +45,19 @@ interface Props {
   // quiet "Strength" text mark, never a second row. STRENGTH-PLAN-GLYPH-01 (2026-10-17): both
   // carry the dumbbell Glyph (the row title "Full body" never says strength). Run rows carry none.
   strength?: PlanStrength | null                    // { sessionsByDate, completions, onOpen }
+  // PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 + PLAN-NOTE-MULTIWEEK-RAMP-01 (2026-12-07). REQUIRED, so every
+  // caller answers it: the app passes plan.meta, the marketing phone its demo meta, strength-preview null.
+  // Read ONLY through loadResidualWeekScope(meta, n); null marks no week.
+  planMeta: Pick<Plan['meta'], 'load_residual_weeks'> | null
 }
 ```
+
+**Week guidance line + heavier mark (`ui-patterns.md` § 10g).** A stamped week renders a muted
+` · heavier` suffix on its card and strip header (replacing ` · peak`), and its `WeekCard` one line in
+that week's scope (`data-week-line="heavier"`). An unstamped week with `tune_up_callout` renders
+`TUNE_UP_LINE` verbatim, whatever sentence was stored (`data-week-line="tune-up"`). At most one line;
+heavier wins. Never on race or maintenance weeks, never on a strip. Week roots carry
+`data-week-card={n}` / `data-week-strip={n}` for the markup test.
 
 **Any free day is a move target (`MOVE-ANY-FREE-DAY-01`, Design Board 2026-11-30; supersedes
 `REORDER-BLOCKED-DAY-01`).** While a move is staged, `moveDayRole()` in

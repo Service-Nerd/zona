@@ -5362,6 +5362,7 @@ function PlanScreen({ plan, stravaRuns, allOverrides, allCompletions, onOverride
       <div style={{ paddingTop: 'var(--space-3)' }}>
         <PlanCalendar
           weeks={plan.weeks}
+          planMeta={plan.meta}
           allOverrides={allOverrides}
           allCompletions={allCompletions}
           onOverrideChange={onOverrideChange}

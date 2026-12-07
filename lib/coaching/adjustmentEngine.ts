@@ -82,6 +82,7 @@ import { orderedWeekSessions } from '@/lib/plan/weekSessions'
 import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
 import { type Violation } from '@/lib/plan/invariants'
 import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
+import { placeTuneUpClearOfRamp } from '@/lib/plan/tuneUpPlacement'
 import { classifyReshapeViolations } from './reshapeIntroduced'
 import { refreshWeekCopyIfStale } from '@/lib/plan/ruleEngine'
 import type { Plan, Session } from '@/types/plan'
@@ -507,7 +508,8 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
  * which makes it the kind of thing ADR-020 insists has exactly one owner — and it
  * had one, in a route handler, where nothing could call it.
  */
-function applyAdjustmentToPlan(
+/** Exported for its tests only; `runAdjustmentEngine` is the caller. */
+export function applyAdjustmentToPlan(
   plan: Plan,
   weekN: number,
   sessionsAfter: Session[],
@@ -536,6 +538,11 @@ function applyAdjustmentToPlan(
   // has become false; enriched copy is a paid deliverable and must not be
   // blanket-reverted to rule-engine strings.
   refreshWeekCopyIfStale(updated, weekN)
+
+  // §32 Am. 1 — the reshape is a producer too. Trimming a week can make the next one rise past the ramp, and the offer
+  // must not then sit on it (code review, 2026-12-07). Read from the ramp checks' verdict on THIS plan, as generation
+  // and compose do; `updated` is a deep copy, so the stored plan the caller diffs against is untouched.
+  if (updated.weeks.some(w => !!w.tune_up_callout)) placeTuneUpClearOfRamp(updated, validateStoredPlan(updated))
 
   return updated
 }

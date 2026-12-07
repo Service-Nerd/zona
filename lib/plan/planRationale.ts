@@ -1,6 +1,7 @@
 import type { Plan } from '@/types/plan'
 import { convertDistanceString, type DistanceUnits } from '@/lib/format'
 import { currentMetaNote } from './supersededNotes'
+import { HEAVIER_WEEK_LABEL, HEAVIER_WEEKS_LABEL } from '@/lib/engine/explain/weekLines'
 
 /**
  * PLAN-NOTE-SURFACE-01 — the single owner of "why this plan is shaped this way".
@@ -182,7 +183,10 @@ export function planRationaleNotes(
   // this list never read it, so no runner was ever told. Ranked with the constraints, ahead of
   // the long-run note: it names the one week to be careful with. Only a note written from the checks'
   // verdict (`load_residual_week` set) is shown; an older stored one over-declared.
-  if (meta.load_residual_note && meta.load_residual_week != null) notes.push({ label: 'Heavier week', text: meta.load_residual_note })
+  if (meta.load_residual_note && meta.load_residual_week != null) {
+    // The multi-week sentence names no week, so its label is plural (code review, 2026-12-07).
+    notes.push({ label: (meta.load_residual_weeks?.length ?? 0) > 1 ? HEAVIER_WEEKS_LABEL : HEAVIER_WEEK_LABEL, text: meta.load_residual_note })
+  }
   if (meta.long_run_shortfall_note) notes.push({ label: 'Long run',      text: meta.long_run_shortfall_note })
   // §44 Am. 3 (PROGRESSION-GOAL-INVERTED-01) — ranked ABOVE `Your level`, which
   // is the same family of signal and fires on a different trigger (VDOT vs

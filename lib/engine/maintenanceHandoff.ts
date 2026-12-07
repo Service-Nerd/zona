@@ -131,7 +131,7 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
   // The race plan's meta is spread in, so its notes about ITS weeks came too: a ramp in week 7, an early recovery week,
   // the weeks before it started. The maintenance block has none of those weeks (code review, B5-NOTE-TRUTH-JUDGED-01).
   const mm = maintenancePlan.meta as unknown as Record<string, unknown>
-  for (const k of ['load_residual_note', 'load_residual_week', 'short_opening_block_note', 'short_opening_block_weeks',
+  for (const k of ['load_residual_note', 'load_residual_week', 'load_residual_weeks', 'short_opening_block_note', 'short_opening_block_weeks',
     'uncovered_runway_note', 'uncovered_runway_weeks']) delete mm[k]
   dropUnplacedTrialPromise(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }

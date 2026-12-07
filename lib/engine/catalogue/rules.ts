@@ -114,7 +114,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-PHASE-FOCUS-REACHABLE', principle_ref: '§17', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PHASE-STRUCTURE', principle_ref: '§4', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-EASY-RUN-ZONE-CAP', principle_ref: '§12', scope: 'session', kind: 'hard', config_key: null, explain: null },
-  { id: 'INV-PLAN-TUNE-UP-CALLOUT', principle_ref: '§32', scope: 'week', kind: 'soft', config_key: null, explain: null },
+  { id: 'INV-PLAN-TUNE-UP-CALLOUT', principle_ref: '§32', related_refs: ['§32 Am. 1', '§32 Am. 2'], scope: 'week', kind: 'soft', config_key: null, explain: null, severity_note: 'warn, OR error on the §32 Am. 1 arm: a callout on a ramp-warned week (the producer can always move or omit it); that arm warns under the stored policy, where nothing can move it' },
   { id: 'INV-PLAN-MARATHON-RACE-PACE-NOT-ONLY-LONG-RUN', principle_ref: '§105', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-FRESH-RETURN-GATE', principle_ref: '§29', related_refs: ['§37'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-COMPRESSION-CLASSIFICATION', principle_ref: '§31', related_refs: ['§44'], scope: 'week', kind: 'hard', config_key: null, explain: null },

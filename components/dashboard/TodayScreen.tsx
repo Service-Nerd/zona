@@ -19,6 +19,8 @@ import {
   isFatigueTag,
   isLongRun,
   isHardEffort,
+  loadResidualWeekScope,
+  HEAVIER_WEEK_COACH_LINE,
   parseLocalDate,
 } from '@/lib/engine/client'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
@@ -1070,9 +1072,12 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
   const weeklyKm = (currentWeek as any).weekly_km as number | undefined
   // PHASE-ON-TODAY-01 — through the one owner. This was a local four-name map (base/build/peak/taper), so base
   // building, walk-run start, foundation and maintenance read just "Week N", and a deload week read as its phase.
-  const weekId = weekIdentity(currentWeek as any)
+  // PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01 / MULTIWEEK-RAMP-01 — the week's ramp stamp, through the one accessor.
+  const heavierScope = loadResidualWeekScope(plan.meta as any, weekNum)
+  const weekId = weekIdentity(currentWeek as any, heavierScope !== null)
   const weekPhaseLabel = weekId.label
   const isDeloadWeek = weekId.kind === 'deload'
+  const isHeavierWeek = weekId.kind === 'heavier'
   // "Fewer sets" only for a runner with strength in THIS calendar week (strength weeks count from their own start).
   const weekStartIso = String((currentWeek as any).date ?? '').slice(0, 10)
   const weekEndIso = weekStartIso ? new Date(Date.parse(`${weekStartIso}T00:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10) : ''
@@ -1163,6 +1168,8 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
 
     let base: string
     if (isDeloadWeek) base = strengthThisWeek ? DELOAD_WEEK_NOTE_WITH_STRENGTH : DELOAD_WEEK_NOTE
+    // A heavier week carries its action ahead of the phase lines, in that week's scope (Design Board 2026-11-20).
+    else if (isHeavierWeek && heavierScope) base = HEAVIER_WEEK_COACH_LINE[heavierScope]
     else if (phase === 'taper') base = "Taper week. Back off and trust the work."
     else if (phase === 'peak')  base = "Peak week. You're sharp. Don't add more."
     else if (hasQuality && hasLong) base = "Quality and long run this week. Hard stuff first, long stuff rested."
@@ -1263,10 +1270,11 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
           marginBottom: 'var(--space-3)',
         }}>
           {/* PHASE-ON-TODAY-01 — an exceptional week (deload) is named in ink and marks the hairline with the
-              recovery hue: colour on the mark, ink on the words. Ordinary phases keep --mute and --line. */}
+              recovery hue: colour on the mark, ink on the words. Ordinary phases keep --mute and --line.
+              A heavier week is named in ink too, with NO new hue on the hairline (Design Board 2026-11-20). */}
           <span data-week-identity={weekId.kind} style={{
             fontFamily: 'var(--font-ui)',
-            color: isDeloadWeek ? 'var(--ink)' : 'var(--mute)',
+            color: isDeloadWeek || isHeavierWeek ? 'var(--ink)' : 'var(--mute)',
              ...MICRO_LABELS.eyebrow,
           }}>
             {weekPhaseLabel ? `${weekPhaseLabel} · ` : ''}Week {weekOrdinal}

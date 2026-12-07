@@ -600,6 +600,13 @@ export const MUTATIONS: Mutation[] = [
     const before = tt && p.weeks.find(w => w.n === tt.n - 1)
     if (before) (before as unknown as Poke).tune_up_callout = 'Optional: drop a parkrun PB.'
   } },
+  // §32 Am. 1 (2026-11-20): the third arm, an ERROR — the callout on a week the ramp checks warn (the producer's own stamp
+  // names them). Wakes only on a warned plan, which is the point: the other two arms never could.
+  { name: 'tune-up on a ramp-warned week', apply: p => {
+    const n = (p.meta as { load_residual_weeks?: { week: number }[] }).load_residual_weeks?.[0]?.week
+    const w = n != null ? p.weeks.find(x => x.n === n) : undefined
+    if (w) (w as unknown as Poke).tune_up_callout = 'Optional: a parkrun this week.'
+  } },
   // §47 / INV-PLAN-PEAK-LR-ALTERNATION — added 2026-09-13 with
   // PEAK-LR-STEPBACK-MINUTES-01, and the reason is worth recording because it is
   // the harness working exactly as intended.

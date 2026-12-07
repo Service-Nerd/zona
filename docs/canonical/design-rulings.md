@@ -6880,7 +6880,7 @@ Copy 👤 founder: states the consequence, never reassures. Pattern `ui-patterns
 
 Copy 👤 founder (and the 5.1.1 reading is his). Pattern shared with `BENCHMARK-DATE-REQUIRED-01` · declined value a named constant · check: an untouched wheel cannot proceed, the decline records, the "Only to estimate" claim is gone; falsified by restoring `optional: true`. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-11-20-profile-birth-year-required-01.md`.
 
-## 🧭 2026-11-20 — `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`: the week-N encoding · **SHIP WITH AMENDMENT (5)**. The rank is still NOT ruled · NOT BUILT
+## 🧭 2026-11-20 — `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01`: the week-N encoding · **SHIP WITH AMENDMENT (5)**. The rank is still NOT ruled · ✅ BUILT 2026-12-07 (as amended by `PLAN-NOTE-MULTIWEEK-RAMP-01`)
 
 The sitting the 2026-11-14 sequence asked for: *"the week-N surface first, the rank second."* 📐 Re-measured on the engine (stride 131, 304 plans): **58 carriers (19.1%)**, `load_residual_week` on 58 of 58; week N is **build 36 · peak 12 · base 10, never a deload or taper**, median 39% through the plan. **Production: 1 of 43 live plans, week N ahead.** 🔑 Today's rule coach line is paid-gated (`hasPaidAccess`), so it cannot be the only place a free runner is told.
 
@@ -6904,7 +6904,7 @@ Mockups to 👤 founder before build; device/simulator before merge (Wroblewski'
 
 ⚡ **🎪 Collins LOST, recorded** (third time on this question). His measurement stands: the default setting leads in its metric on two rows in three on this corpus. **Returns only with** a measured runner complaint about the toggle, or a shift in the duration-anchored share of plans, and must name its reading. No artifacts; E's arms stand. Note: `docs/decisions/design-2026-11-20-metric-toggle-scope-01.md`.
 
-## 🧭 2026-11-20 — `TUNE-UP-CALLOUT-INERT-01`: an optional offer, one line, on its own week · **SHIP WITH AMENDMENT (4), conditional on the SLT** · NOT BUILT
+## 🧭 2026-11-20 — `TUNE-UP-CALLOUT-INERT-01`: an optional offer, one line, on its own week · **SHIP WITH AMENDMENT (4), conditional on the SLT** · ✅ BUILT 2026-12-07
 
 📐 **33 of 43 live plans carry `week.tune_up_callout`** (still ahead on 20) and **0 readers** (grep: schema, invariant, stamp, config comment, fixture). The engine stamps it on **304 of 304** generated plans. 🔴 **13 of 58** engine plans carrying the ramp warning place the tune-up **in that same week**.
 
@@ -6961,7 +6961,7 @@ Amends **only the visibility row** of this morning's `INJURY-RECENCY-01` (follow
 
 Check (build), added to the morning's: expectations derived from `longRunTimeCap`; arm (a) both chips at the marathon shows both; arm (b) Back shown at HM ⇔ `back < LONG_RUN_CAP_MINUTES.HM`. Falsified by a full-input predicate (a red) and a hardcoded "HM and longer" (b red once back = 135). ⛔ Veto: none. Sierra's optional dissent stands, not reopened. ⚠️ Not rendered or seen on a device; marathon/ultra Back share actually reaching 135 not measured; 50K/100K and maintenance paths not measured. Note: `docs/decisions/design-2026-11-20-injury-recency-01-scope-amendment.md`.
 
-## 🧭 2026-11-20 — `PLAN-NOTE-MULTIWEEK-RAMP-01`: every heavier week is marked on its own week, in its own scope · **SHIP WITH AMENDMENT (6)** · NOT BUILT
+## 🧭 2026-11-20 — `PLAN-NOTE-MULTIWEEK-RAMP-01`: every heavier week is marked on its own week, in its own scope · **SHIP WITH AMENDMENT (6)** · ✅ BUILT 2026-12-07
 
 Amends this morning's `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` on the Coaching Board's CORRECT (every warned week declared, own scope, no cap; producer stamps `meta.load_residual_weeks: {week, scope}[]`). 📐 Re-derived (cohortGrid stride 23, 1,728 plans): marks per warned plan **1: 228 · 2: 84 · 3: 10** healthy (1.32 per plan), **4+ on 4 of 444** Achilles; back-to-back stamped weeks **1.9% / 4.5% / 3.9%** (healthy / Achilles / knee); 🔑 **mixed scope in one plan 0 healthy, 14.9% Achilles, 9.7% knee** (the healthy grid cannot falsify a scope check); stamped week is also the tune-up week on **81 of 426**; never a deload, taper, race or first week. Production multi-week reach not measurable (stamp not shipped).
 
@@ -7007,3 +7007,15 @@ Measured on production (read-only, 11-25 → 12-07): 37 runs, 8 runners, 5 linke
 session the same day or within 2 days after; 4 same day, distance far off). Pattern `ui-patterns.md` § 28a; constant
 `UNMATCHED_PROMPT`; check `lib/analysis/unmatchedPrompt.test.ts`. Wording 👤 founder. ⛔ Veto: none. ⚠️ Not seen on a
 device; delivery not measurable from the server. Note: `docs/decisions/design-2026-12-07-run-unmatched-prompt-01.md`.
+
+## 🧭 2026-12-07 — `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` + `PLAN-NOTE-MULTIWEEK-RAMP-01` + `TUNE-UP-CALLOUT-INERT-01`: built as ruled · no new ruling
+
+The three 2026-11-20 rulings, built in one wave after 👤 the founder approved the mockups (*"Use heavier, keep the coach line, build it"*). Pattern `ui-patterns.md` § 10g. Three deltas from the mockups, all to 👤:
+
+| | |
+|---|---|
+| **Line size 12/400, not the mockup's 13** | The type-scale gate converges 13px out; Card secondary is the existing step |
+| **Coach line: "Keep the easy days easy"**, not "Keep today easy" | The approved line is false on a quality day, which most of these weeks carry. Wording changed under delegation, recorded in the copy approvals |
+| **Multi-week states (M1/M2/M4) were not in the mockups** | Built to the ruling; seen only in the markup test |
+
+Check: `components/training/heavierWeek.markup.test.ts` (FREE, healthy + Achilles, mark set = stamped set on both renderings, per-week scope line, precedence, Today free/paid). Falsified three ways (single-field marks, one scope, no yield). ⚠️ **Not seen on a device or simulator; that is the ruling's condition before merge and it is still owed.**

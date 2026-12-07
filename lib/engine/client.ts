@@ -108,6 +108,8 @@ export { FITNESS_RANK, recommendFitnessLevel } from '@/lib/plan/fitnessAssessmen
 export type { FitnessLevel } from '@/lib/plan/fitnessAssessment'
 export { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 export { hrGuardableAge, resolveHrSave, BIRTH_YEAR_DECLINE } from '@/lib/plan/hrSaveResolution'
+export { loadResidualWeekScope } from '@/lib/plan/loadResidualNote'
+export { tuneUpOfferedOn } from '@/lib/plan/tuneUpPlacement'
 export { isReengagementWeek } from '@/lib/plan/maintenance'
 export { resolveMaxHr } from '@/lib/plan/maxHrGuard'
 export {
@@ -183,6 +185,7 @@ export { VO2_CATALOGUE_IDS } from '@/lib/plan/vo2CatalogueIds'
 export { volumePairMessage, volumePairProblem } from '@/lib/plan/volumeConsistency'
 export { ACK_FIELD, ACK_LABEL, warnKindOf, withAcknowledgement } from '@/lib/plan/warnAcknowledgement'
 export type { WarnKind } from '@/lib/plan/warnAcknowledgement'
+export { HEAVIER_SUFFIX, HEAVIER_WEEK_COACH_LINE, HEAVIER_WEEK_LABEL, HEAVIER_WEEK_LINE, TUNE_UP_LINE } from '@/lib/engine/explain/weekLines'
 export { overrunNoteApplies, reconcileWeekdayOverrunNotes } from '@/lib/plan/weekdayOverrunNote'
 export {
   getCurrentWeek,

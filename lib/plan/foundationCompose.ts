@@ -16,6 +16,7 @@
 // in `violations`, tagged, and `enforceViolations` treats it as an error.
 
 import { reconcileLoadResidualNote, RAMP_RESIDUAL_CODES } from './loadResidualNote'
+import { placeTuneUpClearOfRamp, rampWarnedWeeks } from './tuneUpPlacement'
 import { reconcileWeekdayOverrunNotes } from './weekdayOverrunNote'
 import {
   generateFoundationBlock, classifyGap, gapDays, plannedFoundationWeeks, type GapClass,
@@ -187,7 +188,16 @@ export function composePlanWithFoundation(
   // ADR-027 B8: the note reads the gate's ramp findings, which carry the rise and the cap as numbers. Through
   // `judgeForConstruction`, so a crashed RAMP check throws instead of writing no note; any other unevaluated rule
   // reaches the caller in `violations` below, as before.
-  reconcileLoadResidualNote(assembled, judgeForConstruction(assembled, input, 'composePlanWithFoundation', RAMP_RESIDUAL_CODES), input)
+  const rampVerdict = judgeForConstruction(assembled, input, 'composePlanWithFoundation', RAMP_RESIDUAL_CODES)
+  reconcileLoadResidualNote(assembled, rampVerdict, input)
+  // §32 Am. 1 — and the tune-up follows the same verdict. `weeks` is shared with the caller's plan, so a move copies
+  // the two weeks it touches rather than writing into the plan it was handed.
+  // Only when it must move: a plan the verdict leaves alone keeps the caller's own `weeks` array.
+  const warned = rampWarnedWeeks(rampVerdict)
+  if (assembled.weeks.some(w => !!w.tune_up_callout && warned.has(w.n))) {
+    assembled = { ...assembled, weeks: assembled.weeks.map(w => w.tune_up_callout || w.phase === 'build' ? { ...w } : w) }
+    placeTuneUpClearOfRamp(assembled, rampVerdict)
+  }
   // ADR-027 B3 exit (founder sign-off 2026-12-04): THE GATE is the verifier plus its held checks, judged
   // as of the plan's own dates, after the note so it sees the plan the runner receives. L6 baselines on these.
   const violations = gateViolations(assembled, input, 'saved')

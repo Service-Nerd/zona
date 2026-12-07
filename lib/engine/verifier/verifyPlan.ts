@@ -1082,17 +1082,30 @@ const BATCH_10: Partial<Record<RuleId, Predicate>> = {
   },
 
   // §32: a long enough plan points at a tune-up race somewhere, and §32 Am. 2: never within a week of a time
-  // trial. Where every build week is a deload or beside a trial, the amendment says none, so absence is right.
-  'INV-PLAN-TUNE-UP-CALLOUT': plan => {
+  // trial. Where every build week is a deload, beside a trial or ramp-warned (Am. 1), the amendments say none, so
+  // absence is right. CONDITIONAL severity: the two Am. 2 / presence arms warn, the Am. 1 arm is an error.
+  'INV-PLAN-TUNE-UP-CALLOUT': (plan, ctx) => {
     const main = plan.weeks.filter(w => w.n >= 1)
     const gap = GENERATION_CONFIG.TUNE_UP_MIN_WEEKS_FROM_TIME_TRIAL
     const tt = main.filter(w => w.type !== 'race' && Object.values(w.sessions).some(s => !!s && isTimeTrial(s))).map(w => w.n)
     const beside = (n: number) => tt.some(t => Math.abs(t - n) < gap)
     const out: Raw[] = main.filter(w => !!w.tune_up_callout && beside(w.n))
-      .map(w => ({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: w.n, day: null, detail: 'tune-up beside a time trial' }))
-    const eligible = main.some(w => w.phase === 'build' && w.type !== 'deload' && w.badge !== 'deload' && !beside(w.n))
+      .map(w => ({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: w.n, day: null, severity: 'warn' as const, detail: 'tune-up beside a time trial' }))
+    // §32 Am. 1 (Coaching Board 2026-11-20): never on a week a ramp check warns. An ERROR, because the producer can
+    // always comply by moving it or omitting it (`placeTuneUpClearOfRamp`). The warned weeks are the ramp checks'
+    // own findings on THIS plan, never a second reading of the volumes.
+    // A crashed ramp check is reported UNVERIFIED by its own rule; it must not make this one unverified too, so the
+    // Am. 1 arm is skipped rather than guessed (code review, 2026-12-07).
+    let warned = new Set<number>()
+    try {
+      warned = new Set([...PREDICATES['INV-PLAN-DELIVERED-RAMP']!(plan, ctx), ...PREDICATES['INV-PLAN-INJURY-CAP-DELIVERED']!(plan, ctx)]
+        .filter(f => f.week > 0).map(f => f.week))
+    } catch { /* the ramp rule reports its own crash */ }
+    out.push(...main.filter(w => !!w.tune_up_callout && warned.has(w.n))
+      .map(w => ({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT' as const, week: w.n, day: null, severity: 'error' as const, detail: 'tune-up on a ramp-warned week' })))
+    const eligible = main.some(w => w.phase === 'build' && w.type !== 'deload' && w.badge !== 'deload' && !beside(w.n) && !warned.has(w.n))
     if (main.length >= GENERATION_CONFIG.TUNE_UP_MIN_PLAN_WEEKS && eligible && !main.some(w => !!w.tune_up_callout))
-      out.push({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: PLAN, day: null, detail: 'no tune-up callout' })
+      out.push({ rule_id: 'INV-PLAN-TUNE-UP-CALLOUT', week: PLAN, day: null, severity: 'warn', detail: 'no tune-up callout' })
     return out
   },
 }
@@ -3734,15 +3747,22 @@ export const UNVERIFIED_PREFIX = 'unverified: '
 /** Did this finding come from a predicate that could not evaluate, rather than from a breach? */
 export const isUnverified = (f: Pick<VerifierFinding, 'detail'>): boolean => f.detail.startsWith(UNVERIFIED_PREFIX)
 
-export function verifyPlan(plan: Plan, ctx: VerifyContext, policy: VerifierPolicy): VerifierFinding[] {
+export function verifyPlan(plan: Plan, ctx: VerifyContext, policy: VerifierPolicy, only?: readonly string[]): VerifierFinding[] {
   // Each predicate is isolated (code review): one that cannot evaluate returns an UNVERIFIED finding for
   // its own rule, rather than ending the run and losing every other rule's findings. Never a silent pass.
-  const judged = new Set(rulesFor(plan, policy))
+  // `only`: a construction step that reads a few rules' findings judges just those (`judgeRulesForConstruction`).
+  const judged = new Set(rulesFor(plan, policy).filter(r => !only || only.includes(r)))
   return (Object.entries(PREDICATES) as [RuleId, Predicate][]).filter(([id]) => judged.has(id)).flatMap(([id, p]) => {
     try { return p(plan, ctx) } catch (e) {
       return [{ rule_id: id, week: PLAN, day: null, detail: `${UNVERIFIED_PREFIX}${e instanceof Error ? e.message : String(e)}` }]
     }
-  }).map(f => ({ ...f, severity: (CONDITIONAL.has(f.rule_id) ? f.severity : undefined) ?? SEVERITY.get(f.rule_id) ?? 'error' }))
+  }).map(f => {
+    const severity = (CONDITIONAL.has(f.rule_id) ? f.severity : undefined) ?? SEVERITY.get(f.rule_id) ?? 'error'
+    // §32 Am. 1 binds the PRODUCER, which can always move or drop the offer. A plan already stored cannot, so under
+    // `stored` (the adjust path and the daily audit) that arm warns: a reshape is never refused over an optional
+    // line, and a plan built before Am. 1 is not reported as broken (live-plan policy: new plans only).
+    return { ...f, severity: policy === 'stored' && f.rule_id === 'INV-PLAN-TUNE-UP-CALLOUT' && severity === 'error' ? 'warn' as const : severity }
+  })
 }
 
 export const PORTED_RULES = Object.keys(PREDICATES) as RuleId[]
