@@ -38,6 +38,7 @@ import {
   WIZARD_LEVELS,
   WIZARD_BIRTH_YEAR_AGE_MIN,
   WIZARD_BIRTH_YEAR_AGE_MAX,
+  wizardBirthYearOrNull,
   type RecentQuality,
   type HardSessionRelationship,
   type WizardTerrain,
@@ -716,8 +717,8 @@ export default function GeneratePlanScreen({
   // Year of birth (not full DOB) — App Store Guideline 5.1.1 data minimisation.
   // Checks a max the runner has set (§50), estimates one when they have not (Tanaka), and sets the masters cadence (§3).
   const [birthYear, setBirthYear] = useState<number | null>(
-    // A stored year outside the guardable window is not an answer: start the wheel from its anchor.
-    hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)
+    // A stored year the wheel cannot show is not an answer: start the wheel from its anchor.
+    wizardBirthYearOrNull(initialBirthYear, new Date()))
   // PROFILE-BIRTH-YEAR-REQUIRED-01 — the runner chose not to say. Moving the wheel clears it.
   const [ageDeclined, setAgeDeclined] = useState(false)
   const [weeklyKm,   setWeeklyKm]   = useState<number | null>(null)
@@ -770,9 +771,9 @@ export default function GeneratePlanScreen({
     if ('dateUnknown' in patch) setBenchmarkDateUnknown(patch.dateUnknown ?? null)
     // An 'estimate' stamp describes the app's numbers. Any hand edit makes them the runner's, so the
     // stamp goes and the date is asked (a restored draft shows the estimate in the manual fields).
-    else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate && !('date' in patch)) setBenchmarkDateUnknown(null)
+    else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate) setBenchmarkDateUnknown(null)
   }
-  /** BENCHMARK-DATE-REQUIRED-01 — the strict gate (Continue and submit): no benchmark is fine, a started
+  /** BENCHMARK-DATE-REQUIRED-01 — the strict gate (Continue only): no benchmark is fine, a started
    *  one must build (dated or declared) and be possible. */
   const benchmarkStepOk = benchmarkType === null || (builtBenchmark !== null && !benchmarkBlocked)
   /** Complete in every field but the date: the one shape the skip exits must not carry past the step. */
@@ -832,7 +833,7 @@ export default function GeneratePlanScreen({
       if (typeof s.targetHours === 'number') setTargetHours(s.targetHours)
       if (typeof s.targetMins  === 'number') setTargetMins(s.targetMins)
       if (typeof s.targetSecs  === 'number') setTargetSecs(s.targetSecs)
-      if (typeof s.birthYear === 'number') setBirthYear(s.birthYear)
+      if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) setBirthYear(s.birthYear)
       // New numeric form (Ruler); fall back to the pre-Ruler label bucket so a
       // draft saved mid-wizard before this shipped still restores its value.
       if (typeof s.weeklyKm === 'number')   setWeeklyKm(s.weeklyKm)
@@ -850,9 +851,15 @@ export default function GeneratePlanScreen({
       if (typeof s.benchSecs  === 'number') setBenchSecs(s.benchSecs)
       if (s.benchmarkTTDist) setBenchmarkTTDist(s.benchmarkTTDist)
       if (s.benchmarkDate)   setBenchmarkDate(s.benchmarkDate)
-      // Restored with the stamp: the confirm view is not in the draft, so the estimate comes back in the
-      // manual fields, still truthfully 'estimate'. A hand edit clears it (onBenchmarkChange).
-      if (s.benchmarkDateUnknown === 'declared' || s.benchmarkDateUnknown === 'estimate') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
+      if (s.benchmarkDateUnknown === 'declared') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
+      // An 'estimate' comes back only WITH its confirm view, so the runner sees it as the app's estimate.
+      // Without the estimate itself (an older draft), the stamp is dropped and the date is asked.
+      if (s.benchmarkDateUnknown === 'estimate' && s.benchEstimate?.available === true) {
+        setBenchmarkDateUnknown(BENCHMARK_DATE_UNKNOWN.estimate)
+        setBenchEstimate(s.benchEstimate as BenchmarkEstimate)
+        setBenchMode(s.benchMode === 'manual' ? 'manual' : 'confirm')
+        setBenchEstimateStatus('done')
+      }
       // A decline beats a profile year: the year state starts from the profile, so restore both halves.
       if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
@@ -886,7 +893,7 @@ export default function GeneratePlanScreen({
         targetHours, targetMins, targetSecs,
         birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality, fitnessLevel,
         benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
-        benchmarkDateUnknown, ageDeclined,
+        benchmarkDateUnknown, ageDeclined, benchEstimate, benchMode,
         weekPlan, maxWeekdayChip, dayBudgets,
         hardSessions, terrain, injuries, strengthChoice,
       }))
@@ -895,7 +902,7 @@ export default function GeneratePlanScreen({
       targetHours, targetMins, targetSecs,
       birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality,
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
-      benchmarkDateUnknown, ageDeclined,
+      benchmarkDateUnknown, ageDeclined, benchEstimate, benchMode,
       weekPlan, maxWeekdayChip, dayBudgets,
       hardSessions, terrain, injuries, strengthChoice])
 
@@ -920,7 +927,10 @@ export default function GeneratePlanScreen({
     // three awaits could hang with no timeout, stranding the user on a grey
     // skeleton forever.) `withTimeout` bounds each step; this bounds the whole.
     const capMs = 6000
-    const capId = setTimeout(() => { if (!cancelled) setBenchEstimateStatus('done') }, capMs)
+    // Once the cap has fired the manual fields are the runner's: a late estimate is dropped, never applied
+    // over what they may have typed meanwhile.
+    let capFired = false
+    const capId = setTimeout(() => { capFired = true; if (!cancelled) setBenchEstimateStatus('done') }, capMs)
 
     // BOOT-STALL-DIAGNOSE-01 — this was a local copy. The reasoning in the comment above was correct and was
     // never carried across to `DashboardClient`'s boot, which had no bound at all; two copies of a bound is a
@@ -958,7 +968,7 @@ export default function GeneratePlanScreen({
           if (res.ok) data = await res.json()
         } catch { /* aborted / network — manual is the fallback */ }
         clearTimeout(fetchTimer)
-        if (cancelled) return
+        if (cancelled || capFired) return
         setBenchEstimate(data)
         if (data.available) {
           // Pre-fill so "That's about right" (the sticky CTA) proceeds, and so a

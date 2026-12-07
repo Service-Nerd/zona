@@ -68,3 +68,14 @@ export const WIZARD_LEVELS: readonly FitnessLevel[] = ['beginner', 'intermediate
 /** The birth-year wheel: ages 14–90 inclusive (`years = currentYear − 14 … currentYear − 90`). */
 export const WIZARD_BIRTH_YEAR_AGE_MIN = 14
 export const WIZARD_BIRTH_YEAR_AGE_MAX = 90
+
+/** PROFILE-BIRTH-YEAR-REQUIRED-01 — a stored year the wheel can SHOW, or null. The wheel clamps a value
+ *  outside its list to its nearest end, so a year it cannot show would be displayed as one year and
+ *  posted as another (or, outside `hrGuardableAge`'s 10–100, leave Continue dead with no reason).
+ *  Used for the profile year and for a restored draft. 14–90 sits inside 10–100, so a year this keeps
+ *  is always guardable. `now` is an argument: the engine never reads the clock (ARCH-ENG-005). */
+export function wizardBirthYearOrNull(year: number | null | undefined, now: Date): number | null {
+  if (typeof year !== 'number' || !Number.isFinite(year)) return null
+  const age = now.getFullYear() - year
+  return age >= WIZARD_BIRTH_YEAR_AGE_MIN && age <= WIZARD_BIRTH_YEAR_AGE_MAX ? year : null
+}
