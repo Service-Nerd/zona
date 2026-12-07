@@ -25,6 +25,7 @@ import type { SyncTrigger } from '@/lib/health/syncTrigger'
 import { createClient } from '@/lib/supabase/client'
 import type { HealthKitWorkoutPayload } from './adapter'
 import { decideHrRetryReports, type HrRetryOutcome, type HrRetryReport } from './hrRetryReport'
+import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, type WorkoutPostMemory } from './workoutPostMemory'
 
 const LAST_SYNC_KEY         = 'vetra_healthkit_last_sync_ts'
 const SAMPLES_LOOKBACK_DAYS = 14
@@ -151,6 +152,19 @@ export async function postSamples(samples: Array<{
   return postJson('/api/health/samples', { samples })
 }
 
+// RUN-UNMATCHED-RESEND-STORM-01 — see `workoutPostMemory.ts`. The in-memory copy holds when storage is unavailable.
+const WORKOUT_POSTED_KEY = 'workout_posted_v1'
+let workoutPostedInMemory: WorkoutPostMemory = {}
+function loadWorkoutPostMemory(): WorkoutPostMemory {
+  let stored: WorkoutPostMemory = {}
+  try { stored = parseWorkoutPostMemory(localStorage.getItem(WORKOUT_POSTED_KEY)) } catch { /* no storage */ }
+  return { ...stored, ...workoutPostedInMemory }
+}
+function saveWorkoutPostMemory(m: WorkoutPostMemory): void {
+  workoutPostedInMemory = m
+  try { localStorage.setItem(WORKOUT_POSTED_KEY, JSON.stringify(m)) } catch {}
+}
+
 const HR_RETRY_REPORTED_KEY = 'hr_retry_reported_v1'
 const HR_RETRY_REPORTED_CAP = 200
 const hrRetryReportedInMemory = new Set<string>()
@@ -199,6 +213,7 @@ async function reportSweep(report: {
   workoutsFound: number
   posted:        number
   failed:        number
+  unchanged:     number
   lookbackFrom:  string
   error?:        string
   failures?:     string
@@ -400,6 +415,8 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
   // refused". Both report zero synced and they need different fixes.
   let totalFound  = 0
   let totalFailed = 0
+  /** RUN-UNMATCHED-RESEND-STORM-01 — runs skipped because they were posted unchanged within the memory window. */
+  let totalUnchanged = 0
 
   let sweepError: unknown
   /** HK-INGEST-REASON-01 — reason -> count, so the sweep event says WHY. */
@@ -483,8 +500,16 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
             workoutType:         'running',
             sourceName:          workout.sourceName,
           }
+          const fp = workoutFingerprint(payload)
+          if (!shouldPostWorkout(payload.uuid, fp, loadWorkoutPostMemory(), Date.now())) {
+            totalUnchanged++
+            continue
+          }
           const outcome = await postWorkout(payload)
-          if (outcome.ok) totalSynced++
+          if (outcome.ok) {
+            totalSynced++
+            saveWorkoutPostMemory(rememberPosted(loadWorkoutPostMemory(), payload.uuid, fp, Date.now()))
+          }
           else {
             totalFailed++
             // HK-INGEST-REASON-01 — the reason now REACHES the sweep event. This branch
@@ -525,6 +550,7 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
     workoutsFound: totalFound,
     posted:        totalSynced,
     failed:        totalFailed,
+    unchanged:     totalUnchanged,
     lookbackFrom:  startDate,
     ...(sweepError ? { error: sweepError instanceof Error ? sweepError.message : String(sweepError) } : {}),
     // HK-INGEST-REASON-01 — distinct from `error`, which is the sweep THROWING.
