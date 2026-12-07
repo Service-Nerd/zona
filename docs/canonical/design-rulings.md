@@ -7019,3 +7019,13 @@ The three 2026-11-20 rulings, built in one wave after 👤 the founder approved 
 | **Multi-week states (M1/M2/M4) were not in the mockups** | Built to the ruling; seen only in the markup test |
 
 Check: `components/training/heavierWeek.markup.test.ts` (FREE, healthy + Achilles, mark set = stamped set on both renderings, per-week scope line, precedence, Today free/paid). Falsified three ways (single-field marks, one scope, no yield). ⚠️ **Not seen on a device or simulator; that is the ruling's condition before merge and it is still owed.**
+
+## 2026-12-07 — `WIZARD-ANSWERS-READBACK-01` · 🟢 SHIP WITH AMENDMENT (readback on the plan preview + one-step edit) · 🔴 DON'T SHIP a new last step · RULED, NOT BUILT (founder's words owed)
+
+| Ruling | |
+|---|---|
+| **A: a new "before we build" step (Runna's shape)** | 🔴 **DON'T SHIP** — Wroblewski: `WIZARD-WEEKDAY-CONFIRM-01 (a)` at a 100% fire rate. Collins **lost** arguing for it as ceremony |
+| **B: one closed disclosure on the plan preview, opening to grouped value-led rows** | 🟢 **SHIP WITH AMENDMENT** — Silvanto: disclosure on the preview (one optional thing), density once opened; rows only for steps in the runner's sequence; skipped shows "Skipped" plus its consequence |
+| **C: a row opens that one step; its CTA rebuilds and returns to the preview** | 🟢 **SHIP** — replaces a ~17-step re-walk with one tap; "Adjust inputs" unchanged |
+
+Pattern: `ui-patterns.md` § 20 (`ActionRow`) + § Disclosure vs density. Check owed: every sequence step has a row targeting itself, free and paid. Wording 👤 founder. ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-07-wizard-answers-readback-01.md`.
