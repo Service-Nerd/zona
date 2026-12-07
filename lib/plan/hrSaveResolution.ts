@@ -103,6 +103,9 @@ export function hrGuardableAge(birthYear: number | null | undefined, now: Date =
  *  `hrGuardableAge` so the test holding its claims can import it without a client component. */
 export const BIRTH_YEAR_DECLINE = {
   option: "I'd rather not say",
+  // Shown while neither is chosen: the wheel rests on a year it has NOT recorded, so a disabled Continue
+  // needs a reason on screen (whole-wave review, 2026-12-07; words on the founder's copy delegation).
+  prompt: 'Scroll to your year to choose it.',
   // Was "Your max heart rate is used as you set it": true only for §50 case 1. With no max as well (case 2),
   // there is NO heart rate number at all, and the max is not known until submit reads HealthKit. This line
   // is true in both cases (noInventedAge.test.ts ties this string to both cases and to §3's masters cadence).

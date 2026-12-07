@@ -2,6 +2,7 @@ import type { GeneratorInput } from '@/types/plan'
 import {
   WIZARD_DISTANCES, WIZARD_INJURY_WIRE, MAX_WEEKDAY_CHIPS, WIZARD_DAY_BUDGET_MINS,
   WIZARD_TRAINING_AGES, WIZARD_RECENT_QUALITY, WIZARD_HARD_SESSIONS, WIZARD_TERRAINS, WIZARD_LEVELS,
+  WIZARD_BIRTH_YEAR_AGE_MIN, WIZARD_BIRTH_YEAR_AGE_MAX,
 } from './wizardOptions'
 import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
 import { volumePairProblem } from './volumeConsistency'
@@ -198,8 +199,10 @@ export function wizardShapeViolations(
   // PROFILE-BIRTH-YEAR-REQUIRED-01: an age or a declared decline, never neither and never both.
   if ('age' in i === ('age_declined' in i)) add('AGE_ANSWER', 'age' in i ? 'both an age and a decline' : 'neither an age nor a decline')
   if ('age_declined' in i && i.age_declined !== true) add('FLAG_NOT_TRUE', '`age_declined` is only ever sent as true')
-  if ('age' in i && !(typeof i.age === 'number' && Number.isInteger(i.age) && i.age >= 10 && i.age <= 100)) {
-    add('AGE_RANGE', `age ${i.age} is outside what hrGuardableAge returns (10–100)`)
+  // The wizard posts only a year its wheel lists (wizardBirthYearOrNull, PROFILE-BIRTH-YEAR-REQUIRED-01).
+  if ('age' in i && !(typeof i.age === 'number' && Number.isInteger(i.age)
+      && i.age >= WIZARD_BIRTH_YEAR_AGE_MIN && i.age <= WIZARD_BIRTH_YEAR_AGE_MAX)) {
+    add('AGE_RANGE', `age ${i.age} is outside the birth-year wheel (${WIZARD_BIRTH_YEAR_AGE_MIN}–${WIZARD_BIRTH_YEAR_AGE_MAX})`)
   }
   const enumCheck = (k: string, allowed: readonly unknown[], code: string) => {
     if (k in i && !allowed.includes(i[k])) add(code, `${k} ${JSON.stringify(i[k])}`)

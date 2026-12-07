@@ -196,11 +196,11 @@ export function wizardBenchmarks(asOf: string, raceDistanceKm: number): (Benchma
       built.push(benchmarkFromFields({ ...base, type: 'tt_30min', ttDistKm, date, dateUnknown: date ? null : 'declared' }))
     }
   }
-  // CI-4's native estimate: pre-fills a RACE at the plan's own distance, hours + minutes only,
-  // no date, stamped `estimate` (GeneratePlanScreen's pre-fill on `data.available`).
+  // CI-4's native estimate: pre-fills a RACE at the plan's own distance, hours, minutes AND seconds
+  // (since 2026-12-07 the pre-fill sets seconds too), no date, stamped `estimate`.
   const est = estimateRaceSeconds(38, raceDistanceKm)
   built.push(benchmarkFromFields({ ...base, type: 'race', distKm: raceDistanceKm,
-    hours: Math.floor(est / 3600), mins: Math.floor((est % 3600) / 60), dateUnknown: 'estimate' }))
+    hours: Math.floor(est / 3600), mins: Math.floor((est % 3600) / 60), secs: Math.round(est % 60), dateUnknown: 'estimate' }))
   // Skipped step first; then every built benchmark the step's own gate accepts.
   return [undefined, ...built.filter((b): b is BenchmarkInput => b !== null && benchmarkProblem(b, today) === null)]
 }

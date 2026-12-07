@@ -72,3 +72,5 @@ The "Conditions carried" rule above fired: *a copy claim that stops being true i
 | `PROFILE-BIRTH-YEAR-REQUIRED-01` | *Fine. Your max heart rate is used as you set it, and recovery weeks come more often.* | True for §50 case 1 only. A runner with no max either (case 2) gets no heart rate number at all, and the wizard does not know which case until submit reads HealthKit. | *Fine. Heart rate targets then come only from a max you set or your watch recorded, and recovery weeks come more often.* |
 
 **Checked:** the benchmark line is now held to `applyVdotDiscount` by `benchmarkCheck.test.ts` (it must say *recent*, never *older* or *easier*, while an undated benchmark prices at the base). The birth-year line is true in both §50 cases, and §3's masters cadence is asserted by `noInventedAge.test.ts`. No em dashes.
+
+**Added at the same build (whole-wave review):** `PROFILE-BIRTH-YEAR-REQUIRED-01`, the line under an untouched wheel, where Continue is off because the year shown has not been recorded: *Scroll to your year to choose it.* (`BIRTH_YEAR_DECLINE.prompt`). No em dash; claims nothing.

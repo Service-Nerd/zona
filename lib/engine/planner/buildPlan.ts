@@ -3472,7 +3472,7 @@ export function buildPlan(
     // `vdot_training_anchor` is the conservatism-discounted value used to derive
     // training paces. The gap is `vdot_discount_applied_pct`.
     age: input.age,
-    ...(input.age_declined ? { age_declined: true } : {}),
+    ...(input.age == null && input.age_declined ? { age_declined: true } : {}),
     // ── PLAN-VDOT-ROUNDTRIP-01 (2026-11-08) — STAMPED AT FULL PRECISION ──────────
     //
     // 🔴 These were `Math.round(x * 10) / 10`, and generation prices every band from the

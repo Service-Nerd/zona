@@ -1190,13 +1190,13 @@ export default function GeneratePlanScreen({
     // BENCHMARK-INPUT-01 — the one builder, shared with Update Paces. It also keeps a
     // seconds-only time, which the hand-written copy here dropped while the step's
     // own gate accepted it.
-    // BENCHMARK-DATE-REQUIRED-01 — submit is an exit too: a restored draft can land past the step with a
-    // complete benchmark that is undated and undeclared, or impossible. Back to the step, never posted. A
-    // half-entered one builds to null and is not sent, the same as the skip it arrived by.
-    if (!benchmarkSkipOk) { setAppStep('benchmark'); return }
-    // PROFILE-BIRTH-YEAR-REQUIRED-01 — the same for the birth-year step: answered or declined, never skipped.
-    // Gated on an age generation accepts, so a stored year it would refuse is not an answer.
+    // PROFILE-BIRTH-YEAR-REQUIRED-01 — submit is an exit too: answered or declined, never skipped. Checked
+    // before the benchmark because birth-year comes first in the step order.
     if (wizardBirthYearOrNull(birthYear, new Date()) === null && !ageDeclined) { setAppStep('birth-year'); return }
+    // BENCHMARK-DATE-REQUIRED-01 — a restored draft can land past the step with a complete benchmark that is
+    // undated and undeclared, or impossible. Back to the step, never posted. A half-entered one builds to
+    // null and is not sent, the same as the skip it arrived by.
+    if (!benchmarkSkipOk) { setAppStep('benchmark'); return }
     const benchmark = benchmarkFromFields(benchmarkValues) ?? undefined
 
     // Auto-populate HR from Apple Health when values are missing.
@@ -2345,7 +2345,9 @@ export default function GeneratePlanScreen({
               active={ageDeclined}
               onClick={() => { const next = !ageDeclined; setAgeDeclined(next); if (next) setBirthYear(null) }}
             />
-            {ageDeclined && <FieldNote>{BIRTH_YEAR_DECLINE.consequence}</FieldNote>}
+            {ageDeclined
+              ? <FieldNote>{BIRTH_YEAR_DECLINE.consequence}</FieldNote>
+              : birthYear === null && <FieldNote>{BIRTH_YEAR_DECLINE.prompt}</FieldNote>}
           </div>
         )
       }

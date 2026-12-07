@@ -159,6 +159,12 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     expect(line).not.toContain('\u2014')
   })
 
+  it('meta.age_declined records a decline only where no age was posted (never both on one plan)', () => {
+    expect(gen({ age: undefined, age_declined: true } as Partial<GeneratorInput>).meta.age_declined).toBe(true)
+    expect(gen({ age: 40, age_declined: true } as Partial<GeneratorInput>).meta.age_declined).toBeUndefined()
+    expect(gen({ age: 40 }).meta.age_declined).toBeUndefined()
+  })
+
   it('the cost the fabrication carried, asserted so the number cannot quietly change', () => {
     // A 60-year-old priced at 30 was told easy <= 150 bpm when 150 is ABOVE the top of their own
     // Zone 3 — §12 breached in fact, and §1's grey zone arriving through the easy cap.

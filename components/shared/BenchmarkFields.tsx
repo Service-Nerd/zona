@@ -42,7 +42,10 @@ export interface BenchmarkFieldsProps {
 }
 
 export function BenchmarkFields({ values, onChange, units = 'km' }: BenchmarkFieldsProps) {
-  const built = benchmarkFromFields(values)
+  // The refusal is about the TIME, so it shows as soon as the time is impossible, before the date is
+  // answered (BENCHMARK-DATE-REQUIRED-01 made the strict build wait for one). Display only: the hosts'
+  // gates still use the strict build.
+  const built = benchmarkFromFields({ ...values, dateUnknown: values.dateUnknown ?? BENCHMARK_DATE_UNKNOWN.declared })
   const problem = built ? benchmarkProblem(built) : null
   const timeOrDistanceProblem = problem === 'too_fast_race' || problem === 'too_fast_tt'
 

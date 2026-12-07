@@ -81,6 +81,8 @@ describe('birth year: answered or declined', () => {
     expect(birthStep).toContain('onChange={y => { setBirthYear(y); setAgeDeclined(false) }}')
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
+    // An untouched wheel shows a year it has not recorded, so the disabled Continue gets a reason.
+    expect(birthStep).toContain(': birthYear === null && <FieldNote>{BIRTH_YEAR_DECLINE.prompt}</FieldNote>}')
   })
   it('a stored year is carried only if the wheel lists it (14–90), which is inside what generation accepts', () => {
     const now = new Date('2026-06-01T12:00:00')
@@ -97,6 +99,14 @@ describe('birth year: answered or declined', () => {
   })
   it('a restored decline beats the profile year the state starts from', () => {
     expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
+  })
+  it('submit checks the steps in their own order: birth-year before benchmark', () => {
+    expect(submit.indexOf("setAppStep('birth-year')")).toBeGreaterThan(-1)
+    expect(submit.indexOf("setAppStep('birth-year')")).toBeLessThan(submit.indexOf("setAppStep('benchmark')"))
+  })
+  it('the impossible-time alert does not wait for the date', () => {
+    const comp = readFileSync('components/shared/BenchmarkFields.tsx', 'utf8')
+    expect(comp).toContain('const built = benchmarkFromFields({ ...values, dateUnknown: values.dateUnknown ?? BENCHMARK_DATE_UNKNOWN.declared })')
   })
   it('submit is an exit too, and the decline is posted', () => {
     expect(submit).toContain("if (wizardBirthYearOrNull(birthYear, new Date()) === null && !ageDeclined) { setAppStep('birth-year'); return }")
@@ -117,6 +127,12 @@ describe('the product shape the corpus must match', () => {
     expect(codes({ ...base, age_declined: true })).not.toContain('AGE_ANSWER')
     expect(codes(base)).toContain('AGE_ANSWER')
     expect(codes({ ...base, age: 40, age_declined: true })).toContain('AGE_ANSWER')
+  })
+  it('an age is one the wheel can post (14–90), so a corpus row the product cannot send is off-shape', () => {
+    expect(codes({ ...base, age: 14 })).not.toContain('AGE_RANGE')
+    expect(codes({ ...base, age: 90 })).not.toContain('AGE_RANGE')
+    expect(codes({ ...base, age: 13 })).toContain('AGE_RANGE')
+    expect(codes({ ...base, age: 95 })).toContain('AGE_RANGE')
   })
   it('a benchmark carries a date or a declared unknown, exactly one', () => {
     const b = { type: 'race', distance_km: 10, time: '0:50:00' }
