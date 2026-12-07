@@ -77,25 +77,27 @@ the exemption register carries a reason per entry.
 
 **Measured 2026-12-07** (`scripts/.tmp`, not kept): the same 1,892 `cohortGrid` rows (stride 7 over the unset-age rows) run at three training ages, everything else identical:
 
-| training_age | weeks +10-20% (silent) | weeks >20% (warned) | plans with 2+ big weeks in a row | long-run steps over 20% |
+| training_age | weeks +10-20% (silent) | weeks >20% (warned) | plans with 2+ big weeks in a row | long-run steps over 20%, inside the 5 km allowance |
 |---|---|---|---|---|
-| `<6mo` | 1,026 | 635 | **159** | 2,103 |
-| `6-18mo` | 1,058 | 544 | 133 | 1,810 |
-| `2-5yr` | 895 | 445 | 89 | 1,902 |
+| `<6mo` | 1,026 | 635 | **159** | 2,716 |
+| `6-18mo` | 1,058 | 544 | 133 | 2,331 |
+| `2-5yr` | 895 | 445 | 89 | 2,399 |
 
-**The shallowest runners get the steepest ramps.** Cause not yet localised: that is the first job. ⚠️ `DELIVERED-TAIL-LEVERS-01` was closed 2026-11-20 as blocked on outcome data; this is a fact about the runner (§111/§113's refusal precedent), not a corpus percentile, so it may be ruled without that data. Founder decision whether it reopens.
+(Long-run column re-measured by the gated tally after code review: the first cut read a duration-anchored long run as 0 km.)
+
+**The shallowest runners get the steepest ramps.** ✅ **Localised 2026-12-07, two causes** (packet: `docs/decisions/shallow-age-load-coaching-2026-12-07.md`): at 20 km every `2-5yr` row (494 of 494) is read as a fresh return and gets a reduced start, which a runner under two years never can; at 35 km and above CD-6's 30 km start cap lowers the start but not the peak, so `<6mo` runners leave maintenance and climb. Measured on `shallowAgeGrid` (gated). ⚠️ `DELIVERED-TAIL-LEVERS-01` was closed 2026-11-20 as blocked on outcome data; this is a fact about the runner (§111/§113's refusal precedent), not a corpus percentile, so it may be ruled without that data. ✅ **Founder 2026-12-07: reopened as this item** (the closed one said *"reopen as a new item"*).
 
 **Proposed for the sitting (not ruled):** an L1 fact "shallow training history" read by L3 to (a) open §79 Am. 3's window for any `<6mo` intermediate, (b) bound the long-run absolute allowance, (c) hold the weekly build to §2's 10% without the delivered allowance. **Level classification unchanged** (reclassifying to beginner removes all quality for the cohort). ⚠️ (b) and (c) can collide with a short runway's race-specific long run (§52): measure readiness with `measure:fitness` before the ruling.
 
-**Prerequisites:** `COHORT-GRID-TRAINING-AGE-01`, and `PARITY-TRAINING-AGE-01` (shipped 2026-12-07).
+**Prerequisites:** ✅ both shipped 2026-12-07 (`COHORT-GRID-TRAINING-AGE-01`, `PARITY-TRAINING-AGE-01`). **Ready for the sitting.**
 
 ### 🔲 `RAMP-SILENT-BAND-01`: the delivered-ramp check's "rounding" tolerance is 10 points on a 10% cap, so a +19% week is silent *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
 
 `INV-PLAN-DELIVERED-RAMP` fires at `risePct > MAX_WEEKLY_VOLUME_INCREASE_PCT + delivered_rounding_tolerance_pct` = 10 + **10**. The parameter is labelled *"slack, the same rounding allowance as §90's"* (`checkParams.ts`); session rounding to 0.5 km moves a 25 km week by about 2%, not 10. Measured above: **895-1,058 weeks per 1,892 plans sit in the silent 10-20% band**, against 445-635 warned. Enoch's week 5 (+19%) is one of them, right after his warned week 4. Changes what is DISCLOSED, not what is prescribed, so `verify:parity` is identical by construction; `load_residual_weeks` and the heavier-week mark would cover more weeks (Design Board for the volume of marks). ⚠️ §2 Am. 2's predicate is *"frozen until we hold adherence or injury data"*: tightening a disclosure is not a relaxation, but the board decides that, not me.
 
-### 🔲 `COHORT-GRID-TRAINING-AGE-01`: `cohortGrid` holds no runner under two years *(filed 2026-12-07)* ⚙️ **NO BOARD** (tooling)
+### ✅ `COHORT-GRID-TRAINING-AGE-01`: `cohortGrid` holds no runner under two years *(filed and shipped 2026-12-07: a paired sibling grid, not a wider axis)* ⚙️ **NO BOARD** (tooling)
 
-Measured: 41,472 rows, `training_age` unset 13,824 · `2-5yr` 13,824 · `5yr+` 13,824 · **`<6mo` 0 · `6-18mo` 0.** So `cohort:shape` and every gate built on this grid cannot show a training-age change's blast radius, which is exactly what `SHALLOW-AGE-LOAD-01` needs. Same class as `COHORT-GRID-UNSET-LEVEL-01`. Widening moves the committed baseline: re-baseline with the reason in the commit.
+Measured: 41,472 rows, `training_age` unset 13,824 · `2-5yr` 13,824 · `5yr+` 13,824 · **`<6mo` 0 · `6-18mo` 0.** So `cohort:shape` and every gate built on this grid cannot show a training-age change's blast radius, which is exactly what `SHALLOW-AGE-LOAD-01` needs. Same class as `COHORT-GRID-UNSET-LEVEL-01`. ✅ **Shipped as `shallowAgeGrid` in `lib/plan/cohortGrid.ts`** rather than a wider axis: `cohortGrid` has 30+ stride-sampled consumers whose samples a new axis would re-permute. Every 7th unset-age row at `<6mo` / `6-18mo` / `2-5yr` control (5,925 inputs), reduced by `cohortShape.ts`, gated by `shallowAgeShape.test.ts` against `shallowAgeShapeBaseline.json`, printed by `cohort:shape`. `cohortShapeBaseline.json` unchanged. Falsified: CD-6's cap mutated to 18 turned exactly the two `<6mo` arms red.
 
 ### ✅ `B5-NOTE-TRUTH-01`: every note is judged and true on 663 of 663 golden plans (closed 2026-12-06 by `B5-NOTE-TRUTH-REENTRY-WORDING-01`; was 172 false, the re-entry sentence) *(filed 2026-12-05, measured by `ADR027-B5-NOTE-TRUTH-GATE`)* ⚙️ **NO BOARD** for a note stamped when its condition is false; 👤 **FOUNDER** for any class whose fix needs new wording
 
@@ -20844,7 +20846,7 @@ The magnitude of a delivered-ramp breach is now a **reported, segmented, non-gro
 ---
 
 ### ✅ `DELIVERED-TAIL-LEVERS-01` — **CLOSED 2026-11-20 by the founder: blocked on data that does not exist** 🏃 **COACHING BOARD**
-🔒 **CLOSED 2026-11-20** (founder: *"If the data doesn't exist, why is it in backlog? Let's close them out."*) — §2 Am. 2 forbids new prescription here without outcome data, and Zonna holds none. Today's figures (achilles 42% · healthy masters 88% · healthy standard 75%; knee/shin 0 of 401) are recorded above. **Reopen as a new item** if outcome data is ever collected.
+🔒 **CLOSED 2026-11-20** (founder: *"If the data doesn't exist, why is it in backlog? Let's close them out."*) — §2 Am. 2 forbids new prescription here without outcome data, and Zonna holds none. Today's figures (achilles 42% · healthy masters 88% · healthy standard 75%; knee/shin 0 of 401) are recorded above. **Reopen as a new item** if outcome data is ever collected. ➡️ **Reopened in substance 2026-12-07 by the founder (*"Yes"*) as `SHALLOW-AGE-LOAD-01`**, scoped to runners under 6 months: a fact about the runner (§111/§113's refusal precedent), not a corpus percentile, so it does not wait on outcome data. This item's wider healthy-tail scope stays closed.
 📐 **VALIDITY SWEEP 2026-11-20** — REWRITE. Figures and attribution are out of date. Same corpus and parse as `deliveredRampTail.test.ts`: worst non-long delivered rise **injured (achilles only) 42% · healthy masters 88% · healthy standard 75%**; knee/shin fire **0 of 401**. §94 Am. 5 (2026-11-04) withdrew "that is a lever count": the injured tail is entirely achilles runners, who get no levers. **Corrected premise: the healthy and achilles tails have no lever that can act on them, while the knee/shin cohort that has ADR-022's levers fires 0 times.** Still blocked by §2 Am. 2 on outcome data.
 
 **Filed by the board 2026-10-10, deliberately not built.** ADR-022 gave injury-history runners three levers (deload re-anchored to the POST-CAP prior week; the injury peak week yields its 2nd quality to §12; easy runs trim while §52's long run never does). §94/§100 left the healthy with §100's re-anchor and §52's floor, **and those two cannot reach the floor-dominated case.**

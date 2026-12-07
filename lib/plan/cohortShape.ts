@@ -22,6 +22,9 @@
 import type { Plan, GeneratorInput, Week } from '@/types/plan'
 import { sessionKmSelfPaced } from './sessionDistance'
 import { isLongRun } from './sessionRole'
+import { isDeloadWeekObject } from './deloadCadence'
+import { GENERATION_CONFIG } from './generationConfig'
+import { checkParam } from '@/lib/engine/catalogue/checkParams'
 
 export interface CohortShape {
   /** Inputs attempted, and how they resolved. A drop in `generated` is itself a
@@ -165,4 +168,71 @@ export function longRunShareOfPeak(plan: Plan): number {
   // this harness understate delivered peak by 30% on its first cut.
   const lr = sessionKmSelfPaced(Object.values(peak.sessions).find(s => s && isLongRun(s))) ?? 0
   return total > 0 ? +(lr / total * 100).toFixed(1) : 0
+}
+
+// COHORT-GRID-TRAINING-AGE-01 (2026-12-07) — the shallow-age grid, reduced to what a load ruling needs.
+//
+// Per training age: the cohort shape (`summariseCohort`, the same reduction `cohort:shape` gates) and a ramp
+// tally on the DELIVERED weeks, by `INV-PLAN-DELIVERED-RAMP`'s own definitions read from config and the
+// catalogue rather than retyped: a week counts when it rises past §2's cap and the absolute floor, and is
+// "warned" when it also clears the check's tolerance. "Silent" is the band between, which the check does not
+// report (RAMP-SILENT-BAND-01). Like the check, there is no `before > 0` guard: a rise from a zero-priced week
+// reads Infinity% and is warned once it clears the floor. Long-run steps over `LONG_RUN_PROGRESSION_CAP_PCT` are
+// split by whether `LONG_RUN_PROGRESSION_CAP_ABS_KM` allowed them. Distances are `sessionKmSelfPaced`, so a
+// duration-anchored (beginner) long run is priced, never read as 0. Pure.
+export interface RampTally {
+  plans: number
+  /** Weeks over §2's cap but inside the check's tolerance: not reported to the runner. */
+  silentWeeks: number
+  /** Weeks the delivered-ramp check warns. */
+  warnedWeeks: number
+  /** Plans with two or more consecutive weeks over §2's cap. */
+  plansBackToBack: number
+  /** Long-run steps above the percentage cap that the absolute allowance permits. */
+  longRunStepsAbsAllowed: number
+  /** Long-run steps above BOTH caps. */
+  longRunStepsOverBoth: number
+}
+
+const weekKm = (w: Week) => Object.values(w.sessions ?? {}).reduce((a, s) => a + (s ? (sessionKmSelfPaced(s) ?? 0) : 0), 0)
+const longRunKm = (w: Week) => Math.max(0, ...Object.values(w.sessions ?? {}).filter(s => !!s && isLongRun(s)).map(s => sessionKmSelfPaced(s) ?? 0))
+
+export function rampTally(cases: CohortCase[]): RampTally {
+  const cap = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
+  const tol = checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')
+  const floorKm = GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM
+  const lrPct = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT
+  const lrAbs = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
+  const t: RampTally = { plans: 0, silentWeeks: 0, warnedWeeks: 0, plansBackToBack: 0, longRunStepsAbsAllowed: 0, longRunStepsOverBoth: 0 }
+  for (const { input, plan } of cases) {
+    if (!plan) continue
+    t.plans++
+    const W = plan.weeks.filter(w => w.n >= 1)
+    let run = 0, backToBack = false
+    for (let j = 1; j < W.length; j++) {
+      const w = W[j]!, prev = W[j - 1]!
+      if (isDeloadWeekObject(w) || isDeloadWeekObject(prev) || w.phase === 'taper' || w.type === 'race') { run = 0; continue }
+      const now = weekKm(w), before = weekKm(prev)
+      const over = now > (input.current_weekly_km ?? 0)
+        && (now - before) / before * 100 > cap && now - before > floorKm
+      if (over) {
+        if ((now - before) / before * 100 > cap + tol) t.warnedWeeks++; else t.silentWeeks++
+        if (++run >= 2) backToBack = true
+      } else run = 0
+      const a = longRunKm(prev), b = longRunKm(w)
+      if (a > 0 && (b - a) / a * 100 > lrPct) {
+        if (b - a <= lrAbs) t.longRunStepsAbsAllowed++; else t.longRunStepsOverBoth++
+      }
+    }
+    if (backToBack) t.plansBackToBack++
+  }
+  return t
+}
+
+export type ShallowAgeShape = Record<string, { shape: CohortShape; ramp: RampTally }>
+
+export function summariseShallowAge(cases: CohortCase[]): ShallowAgeShape {
+  const by: Record<string, CohortCase[]> = {}
+  for (const c of cases) (by[String(c.input.training_age)] ??= []).push(c)
+  return Object.fromEntries(Object.entries(by).map(([age, cs]) => [age, { shape: summariseCohort(cs), ramp: rampTally(cs) }]))
 }

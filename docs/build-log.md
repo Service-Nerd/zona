@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-07 — `COHORT-GRID-TRAINING-AGE-01`: the runners the shape gate never held
+
+**Dev.** `cohortGrid` sweeps training age over unset, 2-5 years and 5+ years, so no gate built on it could see a runner under two years. Widening the axis would have re-shuffled 30-odd tests that sample it, so the new grid is a sibling: the same rows, each run at under 6 months, 6-18 months and a 2-5 year control. `cohort:shape` now prints and gates it.
+
+**Product.** It found both causes behind Enoch's ramp. At 20 km a week every 2-5 year runner is treated as returning from a break and gets a gentler start; a novice with the same numbers cannot be, so the runner with no tissue history gets less protection. And above 30 km the under-6-month start cap lowers the start but not the peak, so those runners climb further. Both go to the Coaching Board with a packet.
+
+**The honest bit.** The control I chose was not neutral. At 20 km the 2-5 year runner is itself a special case, and I only saw it because the under-6-month and 6-18-month rows came out identical, which a training-age effect would not do.
+
 ## 2026-12-07 — `ENRICH-NOTES-UNREAD-01`, `PEAK-TARGET-CONTRACT-01`, `PARITY-TRAINING-AGE-01`: Enoch's plan, the safe half
 
 **Dev.** A founder read of one plan raised four concerns. One was AI copy claiming intensity "holds right into race week" over a taper that drops it: the field it lived in is rendered nowhere and read by no prompt, so the model now stops writing it, and a gate holds every meta field the enricher returns to a real reader. The parity grid had never set `training_age`, so it now carries 432 rows shaped like this runner, proved able to go red.

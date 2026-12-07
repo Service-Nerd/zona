@@ -595,3 +595,24 @@ export function targetedGridExtra(): GeneratorInput[] {
 
   return out
 }
+
+// COHORT-GRID-TRAINING-AGE-01 (2026-12-07) — the runners under two years that `cohortGrid` never holds.
+//
+// `cohortGrid` sweeps `training_age` over unset · `2-5yr` · `5yr+` and nothing else, so `<6mo` and `6-18mo`
+// (the wizard's first two answers, and Enoch's) were outside every gate built on it. Widening that axis would
+// re-permute the dozens of tests that stride-sample it, so this is a SIBLING grid, paired by construction:
+// each sampled unset-age row is emitted three times, at `<6mo`, `6-18mo` and the `2-5yr` control, everything
+// else identical. A difference between the three is training age and nothing else.
+//
+// Lives here, not in its own module, so `cohort-shape.ts` reaches no further into the engine (B7's ratchet).
+export const SHALLOW_TRAINING_AGES = ['<6mo', '6-18mo', '2-5yr'] as const
+/** Coprime with every axis length in `cohortGrid`, so the sample spreads (an even stride aliases a grid). */
+export const SHALLOW_AGE_STRIDE = 7
+
+export function shallowAgeGrid(): GeneratorInput[] {
+  const unset = cohortGrid().filter(i => i.training_age === undefined)
+  const out: GeneratorInput[] = []
+  for (let i = 0; i < unset.length; i += SHALLOW_AGE_STRIDE)
+    for (const training_age of SHALLOW_TRAINING_AGES) out.push({ ...unset[i]!, training_age } as GeneratorInput)
+  return out
+}
