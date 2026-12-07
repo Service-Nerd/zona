@@ -8532,32 +8532,11 @@ catalogue can see an unmatched run; the prompt is deliberately NOT folded in, be
 itself). The `no_plan` 10 belong to the activation programme. ⚠️ **Push DELIVERY is still not measurable** from the
 server and needs a TestFlight build.
 
-### 🔲 `RUN-UNMATCHED-PROMPT-01` — tell the runner when a run could not be matched *(filed 2026-11-25; the fix for `STEP4-RUNS-NO-COMPLETIONS-01`, not a new finding)* 🧭 **DESIGN BOARD** (a new prompt: copy, surface, frequency) → 👤 **FOUNDER** if the words carry voice
-
-🔑 **THE GAP IS SILENCE, NOT THE THRESHOLD, AND THAT IS THE WHOLE POINT OF THIS ITEM.** Verified in the
-code 2026-11-25: when the server cannot match a run, `autoMatchAndAnalyse` records `run_unmatched` and
-**`return`s before the push block** (`lib/analysis/autoAnalyse.ts`) — so no push, no inbox row, nothing.
-Meanwhile **the app already accepts a MEDIUM-confidence match as a one-tap log** (`resolveAutoMatch`:
-*"tapping is consent"*, AUTO-MATCH-02). So the match the server refused is one the runner could clear in a
-single tap — they are simply never told there is anything to clear.
-
-📐 Measured: **39 distinct unmatched runs in 14 days**; **27 of 176 live completions carry a run link, 15.3%**;
-runner `cf9f51f9` has **38 runs, 20 completions, 0 linked** — they tap every time and the run never attaches.
-
-**Scope:** a push + inbox item on an unmatched run ("You ran Tuesday. Which session was that?") opening the
-picker that already exists. ⚠️ **Reuse, do not build:** `notifyUser`, `recordNotification` and the picker are
-all live; this is a trigger and copy, not new machinery.
-
-⚠️ **Why it is NOT folded into ADR-027** (founder, 2026-11-25): it needs no engine, and folding it in parks it
-behind B3 2b/3/4, the cut-over sign-off and B4. ARCH-ENG-022 (the `run_arrived` event) IS folded in, so the
-catalogue can condition on an unmatched run later; this item is the runner-facing half and ships on its own.
-
-⚠️ **Not a trigger-evaluation event.** §124 Am. 1 ruled *"the evaluation event is `run_analysed`, never raw
-ingest"*. This prompt is a notification about a missing link, not an adjustment trigger, and must not become one.
-
-🔻 **Do NOT reach for the threshold first.** Lowering `MIN_AUTO_LINK_CONFIDENCE` to medium server-side reopens
-POST-RUN-01 (*"a wrong link is worse than a picker tap"*) and is 🏃 Coaching Board. Build this, read
-`run_linked` / `run_unmatched` for two weeks, and only take the threshold to the board if the rate has not moved.
+✅ **BOTH HALVES OF THE PLAN'S FIRST STEP SHIPPED 2026-12-07** (`RUN-UNMATCHED-PROMPT-01`, `RUN-UNMATCHED-RESEND-STORM-01`,
+see feature-registry). 🔻 **This item stays open for the read:** on or after **2026-12-21**, measure the share of
+prompted runs (`run_unmatched_prompted`) linked within 48 h. If it has not moved, the threshold goes to the 🏃 Coaching
+Board as above. ⚠️ The prompt's one-per-run guarantee needs migration `20261207_notifications_run_unmatched_unique.sql`
+applied (founder, SQL editor).
 
 ### 🔲 `PREPUSH-RUNNER-UNRESOLVED-01` — the pre-push gate says "THE TEST SUITE IS RED" when it could not run the suite at all *(filed 2026-11-25, hit on a real push)* ⚙️ **NO BOARD** (the gate's own message)
 
@@ -8607,23 +8586,6 @@ not substitute a command.
 ⚠️ **Pre-dates `CONFIRM-REVERT-WRITE-ERRORS-01` and was deliberately not "fixed" there.** Telling the two apart from the caller means reading the thrown message, and this repo forbids matching a failure by its message (`feedback-never-match-a-refusal-by-its-message`). The fix belongs to the owner that throws: `savePlanForUser` should return a typed result naming which stage failed, so a caller can distinguish *the plan did not change* from *the plan changed and a follow-up write did not*. That is the same shape ADR-027 ARCH-ENG-006 requires of the engine (a refusal is a result, never a throw).
 
 📐 `plan_save_failed` carries the message, so the existing ledger can be read for which path a given failure took: **3 rows ever, all `route: 'adjust-plan'`, all RLS on the `plans` upsert** — i.e. the genuine-non-save path, and the partial-throw path has never been observed.
-
-### 🔲 `RUN-UNMATCHED-RESEND-STORM-01` — one run is ingested 46 times, and each attempt writes an ops row *(filed 2026-11-25, from `STEP4-RUNS-NO-COMPLETIONS-01`'s diagnosis)* ⚙️ **NO BOARD** (cost and signal-to-noise)
-
-📐 Measured 2026-11-25: `run_unmatched` holds **1,793 rows for 39 DISTINCT runs** over 14 days — **46 ingest attempts
-per run** — because `clientSync` re-posts recent workouts on every sweep and the route documents concurrent app-open
-ingests. That is **1,793 of 39,545 `ops_events` rows (4.5%) in two weeks**, on 27 users.
-
-⚠️ **The duplication is KNOWN AND DELIBERATE at the read side, which is why this is a cost item and not a defect.**
-`noteRunUnmatched`'s own comment explains that it carries `activity_id` precisely so a count can be taken DISTINCT,
-and `v_activation_funnel.unmatched_runs` does exactly that (`count(distinct detail->>'activity_id')`).
-
-🔴 **AND THE OBVIOUS FIX IS THE ONE TO AVOID.** Deduping at the WRITE side changes
-`v_activation_funnel.last_unmatched_reason`, which reads the **newest row** — it would silently become "the reason of
-the most recently first-seen run" rather than "the most recent attempt", in a view the trial activation programme
-reads. **Dedupe the INGEST, not the telemetry**: the same workout being posted 46 times is the thing worth fixing, and
-it would take the row count down with it. ⚠️ `run_linked` (2026-11-25) inherits the same multiplier by construction and
-is documented as counting distinct for the same reason.
 
 ### 🔲 `POSTRACE-REVERT-UNREACHABLE-01` — `/api/post-race-reshape/revert` has no caller *(filed 2026-11-25, found fixing `CONFIRM-REVERT-WRITE-ERRORS-01`)* ⚙️ **NO BOARD** (dead surface) → 💼 **SLT** only if the answer is "build the control"
 
@@ -18733,7 +18695,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-06 (latest) — ENGINE V2: ONE ITEM LEFT, THE FOUNDER'S PHONE CHECK** (last ship `145c0f23`). By founder decision 2026-12-06, B7's browser read model (`BROWSER-READ-MODEL-NEXT-01`) and `TRIGGERS-ON-DATA-ARRIVAL-01` move to the next version. Measured the same day: `review:coaching --fast` every step green (envelope 94.6%, 0 error violations on generated plans); `audit:stored` 27 of 45 live plans carry an error-severity violation of today's rules, 14 of them only in weeks already run. 🔻 Not proven: nothing has run on a device.
+**State at END of 2026-12-07 (latest) — RUN MATCHING: THE RUNNER IS TOLD WHEN A RUN DID NOT LINK** (last ship `5276de36`). ✅ `RUN-UNMATCHED-RESEND-STORM-01` (the app no longer reposts an unchanged run on every wake) and `RUN-UNMATCHED-PROMPT-01` (one prompt opening the plausible session; Design Board, two code-review rounds). `STEP4-RUNS-NO-COMPLETIONS-01` stays open for the link-rate read on or after 2026-12-21. 🔻 Founder: apply migration `20261207_notifications_run_unmatched_unique.sql`; approve the push wording; the SLT question of free runners. Engine v2 unchanged: one item left, the founder's phone check. Not proven: nothing has run on a device.
+
+**Prior — State at END of 2026-12-06 — ENGINE V2: ONE ITEM LEFT, THE FOUNDER'S PHONE CHECK** (last ship `145c0f23`). By founder decision 2026-12-06, B7's browser read model (`BROWSER-READ-MODEL-NEXT-01`) and `TRIGGERS-ON-DATA-ARRIVAL-01` move to the next version. Measured the same day: `review:coaching --fast` every step green (envelope 94.6%, 0 error violations on generated plans); `audit:stored` 27 of 45 live plans carry an error-severity violation of today's rules, 14 of them only in weeks already run. 🔻 Not proven: nothing has run on a device.
 
 **Prior — State at END of 2026-12-06 — ENGINE V2: THREE MORE CLOSED; THREE ITEMS STILL OPEN** (last ship `145c0f23`). **908 files / 9,472 tests** (full suite before commit). ✅ `WEEKDAY-BUDGET-BYPASSERS-01` (one owner of a weekday cap in the producer), `WEEK-VOLUME-CAPACITY-01` (🏃 ruled: no week cap, §81 Am. 3), `BROWSER-PLAN-WRITES-01` (the browser never writes `plan_json`; nine browser writes and the generate-plan backstop's direct `.update` now go through the one writer on the server). Left: B7's browser read model (a design job), `TRIGGERS-ON-DATA-ARRIVAL-01` (🏃 then 🧭/💼), and B6's founder phone check. 🔻 Not proven: the new save route has not been exercised on a device.
 
