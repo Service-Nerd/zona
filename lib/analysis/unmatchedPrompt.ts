@@ -5,7 +5,7 @@
 // Pure: no I/O. `autoAnalyse.ts` calls `pickPromptTarget` on the sessions it already resolved and
 // `decidePromptDelivery` with what it read; `sendUnmatchedPrompt` (below) does the writes.
 import { findMatchCandidates } from './sessionMatch'
-import { isRunningSession } from '@/lib/plan/qualityCounts'
+import { isRunningSession } from '@/lib/engine'
 import type { Session, StravaActivity } from '@/types/plan'
 
 export const UNMATCHED_PROMPT = {

@@ -47,7 +47,7 @@ import type { RunUnmatchedReason } from '@/lib/engine'
 // STATIC, unlike this module's other dependencies (ADR027-B7-DOORS): the engine's door is marked
 // side-effect free so webpack keeps only these five names, and a dynamic import of a barrel cannot
 // be pruned. Measured: the three lazy imports this replaced cost `health/ingest` +68 kB.
-import { getWeekIndexForDate, isDateWithinWeek, resolveEffectiveDay, DAY_KEYS, SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
+import { getWeekIndexForDate, isDateWithinWeek, resolveEffectiveDay, DAY_KEYS, SESSION_OVERRIDE_COLUMNS, resolveAsOf, localDateOf } from '@/lib/engine'
 
 /**
  * Record why a run produced no read. Never throws and never blocks the path it watches —
@@ -232,7 +232,6 @@ export async function autoMatchAndAnalyse(
     const { tooOldToPrompt } = await import('@/lib/analysis/unmatchedPrompt')
     if (withinWeek && !tooOldToPrompt(runEndedAt)) {
       const { pickPromptTarget, sendUnmatchedPrompt } = await import('@/lib/analysis/unmatchedPrompt')
-      const { resolveAsOf, localDateOf } = await import('@/lib/engine/profile/asOf')
       // The picker works in the runner's local days, so the target is chosen in them too.
       const { data: tzRow } = await supabase.from('user_settings').select('timezone').eq('user_id', userId).maybeSingle()
       const frame = resolveAsOf(new Date(), tzRow?.timezone ?? null)
