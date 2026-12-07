@@ -27,7 +27,7 @@ own `package.json` line: not `verify`, not `verify:ci`, none of the workflows.
 ```
 200 { healthy: true,  live_scoped: 6, findings: [], out_of_scope: ["plan_weekly_notes.plan_weekly_notes_pkey"] }
 200 { healthy: false, live_scoped: 5, findings: ["session_overrides.session_overrides_user_id_week_n_original_day_key (constraint) on (user_id,week_n,original_day) — predicate NONE"], … }
-503 { healthy: null,  error: "week_key_uniqueness() unavailable — health could not be observed", remedy: "apply supabase/migrations/20261103_live_key_rpc.sql" }
+503 { healthy: null,  error: "week_key_uniqueness() unavailable; health could not be observed", remedy: "apply supabase/migrations/20261103_live_key_rpc.sql" }
 ```
 
 ⚠️ **The 503 refuses rather than reassuring.** A probe returning `healthy: true` because it could

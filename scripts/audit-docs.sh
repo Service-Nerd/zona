@@ -989,7 +989,7 @@ say "  standing debt: ${uncontracted} of ${total} API routes have no contract (C
 # falling-only discipline as `UNCONTRACTED_BASELINE` and `UNCONTRACTED_ANY_BASELINE` above, and
 # the same obligation beside the number: say whether a fall was a contract WRITTEN or a route
 # DELETED, because only the first is progress.
-API_UNCONTRACTED_BASELINE=5   # 6 -> 5 on 2026-12-05: a contract was WRITTEN (wizard-benchmark-estimate, ADR027-B7-DOORS). 7 -> 6 on 2026-12-03: a contract was WRITTEN, not a route deleted —
+API_UNCONTRACTED_BASELINE=4   # 5 -> 4 on 2026-12-07: a contract was WRITTEN (ops-strava-webhook-health, BRAND-EMDASH-LIB-01). 6 -> 5 on 2026-12-05: a contract was WRITTEN (wizard-benchmark-estimate, ADR027-B7-DOORS). 7 -> 6 on 2026-12-03: a contract was WRITTEN, not a route deleted —
                                   # docs/contracts/api/health-samples.md, for POST /api/health/samples.
                                   # Paid because ENGINE-TIER-GATE-PLACEMENT-01 repointed that route's tier
                                   # import, and this arm's rule is "touch one of them and you write its
