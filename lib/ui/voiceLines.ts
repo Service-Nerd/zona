@@ -199,7 +199,7 @@ export function buildLinkPushCopy(
   return { title: "That one's in.", body: `${BRAND.coachName}'s reading it. How did it feel?` }
 }
 
-/** RUN-UNMATCHED-PROMPT-01 — the prompt for a run that could not be linked. 👤 Wording is the founder's;
+/** RUN-UNMATCHED-PROMPT-01 — the prompt for a run that could not be linked. 👤 Wording is the founder's, approved 2026-12-07;
  *  it must never name what did not match (Design Board 2026-12-07, Collins LOST). */
 export function buildUnmatchedPushCopy(): { title: string; body: string } {
   return { title: 'Run saved.', body: 'Which session was it? Tap to log it.' }

@@ -10,7 +10,7 @@ it specific, no polish. The content system adds the voice.
 
 **Dev.** The matcher was not broken. Most unlinked runs had no plan to link to, and the nine real misses were off-plan days or a distance far from the session. The gap was silence: the server knew and said nothing. Now a below-threshold run with a plausible session gets one push that opens it, where the existing one-tap match does the logging. Separately, the app had been reposting the same run on every background wake, about 42 times a run; it now remembers what it posted.
 
-**Product.** One push, "Run saved. Which session was it?", only while the run is fresh, never more than one a day, never for an extra run nothing resembles. The wording is a draft for the founder.
+**Product.** One push, "Run saved. Which session was it?", only while the run is fresh, never more than one a day, never for an extra run nothing resembles. The founder approved the wording as drafted.
 
 **The honest bit.** Two review rounds found that my first version did not do what the board ruled: heart rate alone made any watch-run "plausible", the day was judged in the server's clock, and a run that linked after a prompt sent a second push. Each was a sentence in the ruling that the code did not yet obey. Whether runners open the push is not measurable from the server.
 

@@ -61,7 +61,7 @@ logging prompt into a verdict on their run before they have said how it felt. Re
 | Nothing for pre-plan, no-plan or tier-gated runs | 🟢 SHIP (tier-gated routed to the SLT) |
 | Name what did not match in the copy (Collins) | 🔴 LOST |
 
-**Wording** is the founder's. Draft for approval: title *"Run saved."*, body *"Which session was it? Tap to log it."*
+**Wording** is the founder's, approved 2026-12-07 as drafted: title *"Run saved."*, body *"Which session was it? Tap to log it."*
 
 ## Artifacts
 
