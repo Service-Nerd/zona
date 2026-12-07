@@ -167,6 +167,9 @@ describe('benchmarkFromFields — the one builder both screens use', () => {
     const undated = applyVdotDiscount(50, b, new Date()).discountPct
     expect(undated).toBe(GENERATION_CONFIG.VDOT_CONSERVATIVE_DISCOUNT_PCT)
     expect(applyVdotDiscount(50, { ...b, benchmark_date_unknown: undefined }, new Date()).discountPct).toBe(undated)
+    // "read it as recent" means: priced exactly as a race run today.
+    const today = new Date().toISOString().slice(0, 10)
+    expect(applyVdotDiscount(50, { type: 'race', distance_km: 10, time: '0:50:00', benchmark_date: today }, new Date()).discountPct).toBe(undated)
     expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).toMatch(/recent/)
     expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).not.toMatch(/older|easier/)
   })

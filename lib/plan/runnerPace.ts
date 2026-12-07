@@ -73,9 +73,10 @@ export function applyVdotDiscount(rawVdot: number, b: BenchmarkInput, today: Dat
   //
   // 🔑 The engine has no information about this race's age. The honest act is to DECLARE the unknown
   // (`INV-PLAN-VDOT-DISCOUNT-DATELESS`, `warn`) and to ASK — since `BENCHMARK-DATE-REQUIRED-01`
-  // (built 2026-12-07) `benchmarkFromFields` builds nothing without a date OR a declared
-  // `benchmark_date_unknown`, so every dateless benchmark is one the runner chose. The declaration is a
-  // record: it prices exactly as an absent date, here. Not to invent a figure.
+  // (built 2026-12-07) `benchmarkFromFields` builds nothing without a date OR a `benchmark_date_unknown`
+  // stamp, so a NEW wizard plan's dateless benchmark is either declared by the runner ('declared') or the
+  // app's own HealthKit estimate ('estimate'). Plans stored before that carry no stamp and are still read
+  // here (e.g. /api/race-times). Every case prices exactly as an absent date. Not to invent a figure.
   return { vdot: rawVdot * (1 - discountPct / 100), discountPct }
 }
 

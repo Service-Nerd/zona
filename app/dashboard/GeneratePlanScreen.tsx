@@ -24,6 +24,7 @@ import {
   GENERATION_CONFIG,
   raceDistanceKey,
   hrGuardableAge,
+  BIRTH_YEAR_DECLINE,
   renderPlanProse,
   planProseContext,
   WIZARD_DISTANCES,
@@ -117,15 +118,6 @@ type AppStep = WizardSubStep | 'generating' | 'preview' | 'error'
 // Legacy key name — preserved to avoid wiping active user state. Future: migrate via key translation layer.
 const WIZARD_KEY = 'zona_wizard_draft'
 
-/** PROFILE-BIRTH-YEAR-REQUIRED-01 — the in-step decline, the only way past the step without a year. Posted as
- *  `age_declined: true`. Words: founder, 2026-11-20; the claims are §50 case 1 and §3 (noInventedAge.test.ts). */
-export const BIRTH_YEAR_DECLINE = {
-  option: "I'd rather not say",
-  // Was "Your max heart rate is used as you set it": true only for §50 case 1. With no max as well (case 2),
-  // there is NO heart rate number at all, and the max is not known until submit reads HealthKit. This line
-  // is true in both cases (noInventedAge.test.ts holds both, plus §3's masters cadence).
-  consequence: 'Fine. Heart rate targets then come only from a max you set or your watch recorded, and recovery weeks come more often.',
-} as const
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -723,7 +715,9 @@ export default function GeneratePlanScreen({
   // ── Step 5 — Fitness ─────────────────────────────────────────────────────
   // Year of birth (not full DOB) — App Store Guideline 5.1.1 data minimisation.
   // Checks a max the runner has set (§50), estimates one when they have not (Tanaka), and sets the masters cadence (§3).
-  const [birthYear, setBirthYear] = useState<number | null>(initialBirthYear ?? null)
+  const [birthYear, setBirthYear] = useState<number | null>(
+    // A stored year outside the guardable window is not an answer: start the wheel from its anchor.
+    hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)
   // PROFILE-BIRTH-YEAR-REQUIRED-01 — the runner chose not to say. Moving the wheel clears it.
   const [ageDeclined, setAgeDeclined] = useState(false)
   const [weeklyKm,   setWeeklyKm]   = useState<number | null>(null)
@@ -774,16 +768,21 @@ export default function GeneratePlanScreen({
     if ('ttDistKm' in patch) setBenchmarkTTDist(patch.ttDistKm ?? '')
     if ('date' in patch)     setBenchmarkDate(patch.date ?? '')
     if ('dateUnknown' in patch) setBenchmarkDateUnknown(patch.dateUnknown ?? null)
+    // An 'estimate' stamp describes the app's numbers. Any hand edit makes them the runner's, so the
+    // stamp goes and the date is asked (a restored draft shows the estimate in the manual fields).
+    else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate && !('date' in patch)) setBenchmarkDateUnknown(null)
   }
-  /** BENCHMARK-DATE-REQUIRED-01 — the one gate for every exit from the benchmark step: no benchmark is
-   *  fine, a started one must build (dated or declared) and be possible. */
+  /** BENCHMARK-DATE-REQUIRED-01 — the strict gate (Continue and submit): no benchmark is fine, a started
+   *  one must build (dated or declared) and be possible. */
   const benchmarkStepOk = benchmarkType === null || (builtBenchmark !== null && !benchmarkBlocked)
   /** Complete in every field but the date: the one shape the skip exits must not carry past the step. */
   const benchmarkUndated = builtBenchmark === null && benchmarkType !== null
     && benchmarkFromFields({ ...benchmarkValues, dateUnknown: BENCHMARK_DATE_UNKNOWN.declared }) !== null
   /** The gate for the exits that KEEP the answer ("Not sure, continue", submit): nothing impossible and nothing
    *  undated is sent. A half-entered benchmark builds to null and is simply not sent, as before, so the
-   *  runner who started one and wants out is never left on a dead button. Continue keeps the stricter gate. */
+   *  runner who started one and wants out is never left on a dead button. That is BENCHMARK-INPUT-01's
+   *  documented behaviour, and skipping clears nothing (S4), so submit takes this gate too. Continue keeps
+   *  the strict one. */
   const benchmarkSkipOk = !benchmarkBlocked && !benchmarkUndated
 
   // CI-4 — auto-estimated benchmark from recent runs. `benchMode` flips to
@@ -851,9 +850,9 @@ export default function GeneratePlanScreen({
       if (typeof s.benchSecs  === 'number') setBenchSecs(s.benchSecs)
       if (s.benchmarkTTDist) setBenchmarkTTDist(s.benchmarkTTDist)
       if (s.benchmarkDate)   setBenchmarkDate(s.benchmarkDate)
-      // 'estimate' is NOT restored: the confirm mode it belongs to is not in the draft, so the runner comes
-      // back to the manual fields and answers the date, rather than a stale stamp carrying an edited time.
-      if (s.benchmarkDateUnknown === 'declared') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
+      // Restored with the stamp: the confirm view is not in the draft, so the estimate comes back in the
+      // manual fields, still truthfully 'estimate'. A hand edit clears it (onBenchmarkChange).
+      if (s.benchmarkDateUnknown === 'declared' || s.benchmarkDateUnknown === 'estimate') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
       // A decline beats a profile year: the year state starts from the profile, so restore both halves.
       if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
@@ -1167,7 +1166,8 @@ export default function GeneratePlanScreen({
     // seconds-only time, which the hand-written copy here dropped while the step's
     // own gate accepted it.
     // BENCHMARK-DATE-REQUIRED-01 — submit is an exit too: a restored draft can land past the step with a
-    // started benchmark that is undated and undeclared, or incomplete. Back to the step, never posted.
+    // complete benchmark that is undated and undeclared, or impossible. Back to the step, never posted. A
+    // half-entered one builds to null and is not sent, the same as the skip it arrived by.
     if (!benchmarkSkipOk) { setAppStep('benchmark'); return }
     // PROFILE-BIRTH-YEAR-REQUIRED-01 — the same for the birth-year step: answered or declined, never skipped.
     // Gated on the age the payload will post, so a stored year outside the guardable range is not an answer.

@@ -24,6 +24,7 @@ import { cohortGrid } from './cohortGrid'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Session } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+import { BIRTH_YEAR_DECLINE } from './hrSaveResolution'
 
 const PLAN_START = '2026-11-17'
 const BASE = {
@@ -144,6 +145,18 @@ describe('MAXHR-AGE-ABSENT-01 — the engine does not invent an age', () => {
     // ⚠️ `undefined >= 45` is FALSE in JavaScript, so the old code did not choose the standard
     // cadence — it fell into it. This asserts a choice was made.
     expect(((undefined as unknown as number) >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD)).toBe(false)
+  })
+
+  it('🔴 the decline line says what the engine does in BOTH §50 cases, and §3 (PROFILE-BIRTH-YEAR-REQUIRED-01)', () => {
+    // Its first approved wording ("used as you set it") was true for case 1 only. Held here, beside the
+    // assertions it rests on, so a change to either case or the cadence turns this red with them.
+    const line = BIRTH_YEAR_DECLINE.consequence
+    expect(buildHRZonesWithFallback({ ...BASE, age: undefined, max_hr: 176 } as GeneratorInput).derived_max).toBe(176)
+    expect(buildHRZonesWithFallback({ ...BASE, age: undefined, resting_hr: undefined } as GeneratorInput).derived_max).toBeNull()
+    expect(line).toMatch(/only from a max you set or your watch recorded/)
+    expect(mastersCadenceApplies(undefined)).toBe(true)
+    expect(line).toMatch(/recovery weeks come more often/)
+    expect(line).not.toContain('\u2014')
   })
 
   it('the cost the fabrication carried, asserted so the number cannot quietly change', () => {

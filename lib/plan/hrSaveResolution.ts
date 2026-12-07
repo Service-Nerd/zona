@@ -97,3 +97,14 @@ export function hrGuardableAge(birthYear: number | null | undefined, now: Date =
   const age = now.getFullYear() - birthYear
   return age >= 10 && age <= 100 ? age : null
 }
+
+/** PROFILE-BIRTH-YEAR-REQUIRED-01 — the in-step decline, the only way past the step without a year. Posted as
+ *  `age_declined: true`. Words: founder, 2026-11-20, consequence rewritten 2026-12-07 (copy-approvals file). Lives beside
+ *  `hrGuardableAge` so the test holding its claims can import it without a client component. */
+export const BIRTH_YEAR_DECLINE = {
+  option: "I'd rather not say",
+  // Was "Your max heart rate is used as you set it": true only for §50 case 1. With no max as well (case 2),
+  // there is NO heart rate number at all, and the max is not known until submit reads HealthKit. This line
+  // is true in both cases (noInventedAge.test.ts ties this string to both cases and to §3's masters cadence).
+  consequence: 'Fine. Heart rate targets then come only from a max you set or your watch recorded, and recovery weeks come more often.',
+} as const

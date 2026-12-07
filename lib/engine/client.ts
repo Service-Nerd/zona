@@ -107,7 +107,7 @@ export type { FirstRun } from '@/lib/plan/firstRun'
 export { FITNESS_RANK, recommendFitnessLevel } from '@/lib/plan/fitnessAssessment'
 export type { FitnessLevel } from '@/lib/plan/fitnessAssessment'
 export { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
-export { hrGuardableAge, resolveHrSave } from '@/lib/plan/hrSaveResolution'
+export { hrGuardableAge, resolveHrSave, BIRTH_YEAR_DECLINE } from '@/lib/plan/hrSaveResolution'
 export { isReengagementWeek } from '@/lib/plan/maintenance'
 export { resolveMaxHr } from '@/lib/plan/maxHrGuard'
 export {

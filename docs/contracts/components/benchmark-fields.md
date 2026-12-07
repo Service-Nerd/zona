@@ -28,7 +28,8 @@ interface BenchmarkFieldsProps {
 - **Disable submit on `benchmarkProblem(built) !== null`.** The component shows the refusal; it
   cannot stop the host's button. The server refuses the same thing (§55 Am. 1), so a host that
   forgets gets a 422, not a wrong plan.
-- On the wizard, **"Not sure, continue" takes the same gate**, because it keeps the answer.
+- On the wizard, two gates (`BENCHMARK-DATE-REQUIRED-01`): **Continue** takes the strict one (none, or complete, possible and dated or declared). **"Not sure, continue"** and **submit** refuse an impossible or a complete-but-undated benchmark; a half-entered one builds to null and is not sent (BENCHMARK-INPUT-01, unchanged; skipping clears nothing, S4).
+- An `'estimate'` stamp is cleared by any hand edit of the fields, so it only ever describes the app's own numbers.
 
 ## What it renders
 

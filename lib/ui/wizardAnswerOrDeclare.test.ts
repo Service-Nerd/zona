@@ -45,9 +45,10 @@ describe('benchmark date: every exit takes the same gate', () => {
     expect(SRC).toContain('const benchmarkSkipOk = !benchmarkBlocked && !benchmarkUndated')
     expect(SRC).toMatch(/const benchmarkUndated = builtBenchmark === null && benchmarkType !== null\s*&& benchmarkFromFields\(\{ \.\.\.benchmarkValues, dateUnknown: BENCHMARK_DATE_UNKNOWN\.declared \}\) !== null/)
   })
-  it('a restored draft never revives an estimate stamp, and the estimate never overwrites an entered benchmark', () => {
-    const restore = between('if (s.benchmarkDate)', 'if (s.weekPlan')
-    expect(restore).not.toMatch(/setBenchmarkDateUnknown\(s\.benchmarkDateUnknown\)[^\n]*estimate|=== 'estimate'/)
+  it('an estimate stamp only ever describes the app\'s numbers, and the estimate never overwrites an entered benchmark', () => {
+    // A hand edit clears it, so a restored estimate edited by hand must answer the date.
+    const change = between('const onBenchmarkChange = ', '/** BENCHMARK-DATE-REQUIRED-01')
+    expect(change).toContain("else if (benchmarkDateUnknown === BENCHMARK_DATE_UNKNOWN.estimate && !('date' in patch)) setBenchmarkDateUnknown(null)")
     const effect = between("if (appStep !== 'benchmark' || benchEstimateStatus !== 'idle'", 'let cancelled = false')
     expect(effect).toContain("if (benchmarkType !== null) { setBenchEstimateStatus('done'); return }")
   })
@@ -67,6 +68,9 @@ describe('birth year: answered or declined', () => {
     expect(birthStep).toContain('onChange={y => { setBirthYear(y); setAgeDeclined(false) }}')
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
+  })
+  it('a stored year outside the guardable window starts the wheel empty, never a dead Continue', () => {
+    expect(SRC).toContain('hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)')
   })
   it('a restored decline beats the profile year the state starts from', () => {
     expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
