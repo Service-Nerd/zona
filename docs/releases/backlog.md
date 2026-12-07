@@ -8535,8 +8535,7 @@ server and needs a TestFlight build.
 ✅ **BOTH HALVES OF THE PLAN'S FIRST STEP SHIPPED 2026-12-07** (`RUN-UNMATCHED-PROMPT-01`, `RUN-UNMATCHED-RESEND-STORM-01`,
 see feature-registry). 🔻 **This item stays open for the read:** on or after **2026-12-21**, measure the share of
 prompted runs (`run_unmatched_prompted`) linked within 48 h. If it has not moved, the threshold goes to the 🏃 Coaching
-Board as above. ⚠️ The prompt's one-per-run guarantee needs migration `20261207_notifications_run_unmatched_unique.sql`
-applied (founder, SQL editor).
+Board as above. The prompt's one-per-run index (`20261207_notifications_run_unmatched_unique.sql`) is applied, confirmed in `pg_indexes` 2026-12-07.
 
 ### 🔲 `PREPUSH-RUNNER-UNRESOLVED-01` — the pre-push gate says "THE TEST SUITE IS RED" when it could not run the suite at all *(filed 2026-11-25, hit on a real push)* ⚙️ **NO BOARD** (the gate's own message)
 
@@ -18695,7 +18694,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-07 (latest) — RUN MATCHING: THE RUNNER IS TOLD WHEN A RUN DID NOT LINK** (last ship `5ed7c68b`). ✅ `RUN-UNMATCHED-RESEND-STORM-01` (the app no longer reposts an unchanged run on every wake) and `RUN-UNMATCHED-PROMPT-01` (one prompt opening the plausible session; Design Board, two code-review rounds). `STEP4-RUNS-NO-COMPLETIONS-01` stays open for the link-rate read on or after 2026-12-21. 🔻 Founder: apply migration `20261207_notifications_run_unmatched_unique.sql`; approve the push wording; the SLT question of free runners. Engine v2 unchanged: one item left, the founder's phone check. Not proven: nothing has run on a device.
+**State at END of 2026-12-07 (latest) — RUN MATCHING: THE RUNNER IS TOLD WHEN A RUN DID NOT LINK** (last ship `5ed7c68b`). ✅ `RUN-UNMATCHED-RESEND-STORM-01` (the app no longer reposts an unchanged run on every wake) and `RUN-UNMATCHED-PROMPT-01` (one prompt opening the plausible session; Design Board, two code-review rounds). `STEP4-RUNS-NO-COMPLETIONS-01` stays open for the link-rate read on or after 2026-12-21. 🔻 Founder: migration applied and confirmed; still to do: approve the push wording; the SLT question of free runners. Engine v2 unchanged: one item left, the founder's phone check. Not proven: nothing has run on a device.
 
 **Prior — State at END of 2026-12-06 — ENGINE V2: ONE ITEM LEFT, THE FOUNDER'S PHONE CHECK** (last ship `145c0f23`). By founder decision 2026-12-06, B7's browser read model (`BROWSER-READ-MODEL-NEXT-01`) and `TRIGGERS-ON-DATA-ARRIVAL-01` move to the next version. Measured the same day: `review:coaching --fast` every step green (envelope 94.6%, 0 error violations on generated plans); `audit:stored` 27 of 45 live plans carry an error-severity violation of today's rules, 14 of them only in weeks already run. 🔻 Not proven: nothing has run on a device.
 
