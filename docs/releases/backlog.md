@@ -71,6 +71,22 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `WIZARD-ANSWERS-READBACK-01`: one screen that reads back every wizard answer before the plan is generated *(filed 2026-12-07, Runna review, founder: "Yes I love this")* 🧭 **DESIGN BOARD**
+
+Runna's last step lists every answer (*"Your plan is customised based on these details"*) above "Generate my plan". **Crossover, from the code:** ~20 wizard steps (`GeneratePlanScreen.tsx`), each with its own `FieldReadback`, and no screen that shows them together; the last step's CTA is `'Generate my plan'`. **Extends:** the readbacks already exist per step, so the summary reads the same values and each line links back to its step. Why: a wrong input caught here is a wrong plan never built (the benchmark and longest-run errors in this repo's history were all input-side), and seeing your own answers listed is what makes the plan feel personal. Questions for the board: one screen or the last step, how many lines before it is a wall, edit-in-place or jump back. Copy is the founder's.
+
+### 🔲 `WIZARD-ADJUSTED-FOR-YOU-01`: tell the runner, specifically, what the plan changed because of them *(filed 2026-12-07, Runna review)* 🏃 **COACHING BOARD** (what each line may claim), then 🧭 **DESIGN BOARD** (where it sits)
+
+Runna shows *"Adjusted for your age"* and then "Custom" for both volume and difficulty: a badge with no content. **We hold the content:** the engine already records why it changed a plan (injury long-run caps, §29 fresh-return start, masters recovery, `volume_constraint_note`, the difficulty band, staged/foundation blocks). **Crossover:** some of this already reaches the reveal as notes and phase cards; nothing lists it as "because of you". **Extends:** one short list at the reveal, one line per real adjustment, each traceable to the rule that made it (*"Long runs held back because of your knee."*). ⚠️ Every line is a claim about the body, so the Coaching Board rules on meaning first (W-03 precedent). An adjustment the engine did not make must never be listed (the AIMark rule's logic: provenance shown only where it is real).
+
+### 🔲 `PLAN-REVEAL-RACE-RANGE-01`: show an estimated finish range when the plan is revealed *(filed 2026-12-07, Runna review)* 💼 **SLT** (free or paid at reveal), 🏃 **COACHING BOARD** (the claim), 🧭 **DESIGN BOARD** (placement)
+
+Runna's reveal carries *"Estimated Race Time 3:41:00 – 4:07:00"*. **Crossover, from the code:** we already estimate race times (`race_time_estimates` in `lib/featureGates.ts`, PAID; `components/shared/RaceTimesCard.tsx`; `app/api/race-times/route.ts`; honesty guarded by `lib/coaching/raceProjectionHonesty.test.ts`). **Extends:** the same estimate, shown as a range at the reveal. Order: SLT first (a free range at reveal is an adoption hook against a paid feature), then the Coaching Board on whether a range from a self-reported benchmark is defensible and how wide, then design.
+
+### 🔲 `BENCHMARK-CURRENT-NUDGE-01`: one line on the benchmark step asking for current fitness, not an old PB or a goal *(filed 2026-12-07, Runna review)* 👤 **FOUNDER** (copy)
+
+Runna: *"Choose a time reflective of your current fitness level, don't use an out of date PB or goal time."* **Crossover:** our `benchmark` step already asks when the benchmark was run (`BENCHMARK_DATE_UNKNOWN`) and §10 ages a stale benchmark; nothing tells the runner BEFORE they type a number. One `FieldNote` line. The wording is the founder's; no board.
+
 ### 🔲 `SHORT-RUNWAY-HANDLING-01`: a plan that is too short for the runner reaches them with no warning *(filed 2026-12-07, founder: "We need to think about how we handle plans that are too short in future")* 🏃 **COACHING BOARD** first (what counts as too short, for whom), then 🧭 **DESIGN BOARD** (how the runner is told and what choices they get)
 
 **The case.** Enoch: first half marathon, finish goal, `<6mo`, 20 km/week, longest run 8 km, 9 weeks to race day (one lead-in week plus 9, race week included). His heavy weeks (+21%, +19%) are the cost of the runway, not a broken rule (`SHALLOW-AGE-LOAD-01` re-sitting).
@@ -84,7 +100,9 @@ the exemption register carries a reason per entry.
 2. Should a finish goal keep the warn band when the starting point is far from the race?
 3. What does the runner get at warn: the existing difficulty band (§44 Am., `very_demanding`), a later-race suggestion, a shorter distance, or a plan built for a later date?
 
-**Measure first.** How many production plans and how much of `shallowAgeGrid` / the cohort grid sit in an HM/marathon finish-goal warn band today, and their delivered ramp. Founder decision for Enoch (2026-12-07): **leave his plan as it is.** New plans only.
+**Measure first.** How many production plans and how much of `shallowAgeGrid` / the cohort grid sit in an HM/marathon finish-goal warn band today, and their delivered ramp.
+
+**The screen half (founder approved the direction 2026-12-07, from Runna's start-date screen).** Runna turns the runway into a visible choice: start dates listed as plan lengths (21 / 20 / 16 / 12 weeks), each with a one-line reason. **Crossover, from the code:** our `race-details` step says only *"Date locks the plan length"* (`GeneratePlanScreen.tsx`); §44's verdict reaches the runner only after generation (`DifficultyCard`, and only under an acknowledged `warn`); the long-runway case already has its own decision (`POST /api/generate-plan/foundation`, the >28-day gap). **Extends, not new:** at the race date, read back the plan length with an honest verdict, and when it is short offer the real alternatives (later race, shorter distance, finish goal); for a long runway, ask the foundation question there. Coaching Board first (the thresholds), then Design Board (the step). Founder decision for Enoch (2026-12-07): **leave his plan as it is.** New plans only.
 
 ### 🔲 `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
 
