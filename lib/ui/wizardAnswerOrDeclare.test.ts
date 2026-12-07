@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { wizardShapeViolations } from '@/lib/plan/wizardShape'
+import { wizardBirthYearOrNull } from '@/lib/plan/wizardOptions'
+import { INPUT_FIELD_RANGES } from '@/lib/plan/inputs'
 
 // BENCHMARK-DATE-REQUIRED-01 + PROFILE-BIRTH-YEAR-REQUIRED-01 (Design Board 2026-11-20): a question the
 // engine prices is answered or declared, and EVERY exit from the step takes the same gate. vitest runs in
@@ -32,7 +34,7 @@ describe('benchmark date: every exit takes the same gate', () => {
     expect(submit).toContain("if (!benchmarkSkipOk) { setAppStep('benchmark'); return }")
   })
   it('the estimate exit is stamped, never silently dateless, and "Let me adjust" asks again', () => {
-    const est = between('if (data.available && benchmarkTypeRef.current === null) {', "setBenchMode('confirm')")
+    const est = between('if (data.available && benchmarkTypeRef.current === null && !benchmarkTouchedRef.current) {', "setBenchMode('confirm')")
     expect(est).toContain('setBenchmarkDateUnknown(BENCHMARK_DATE_UNKNOWN.estimate)')
     const at = SRC.indexOf('Let me adjust →')
     const adjust = SRC.slice(SRC.lastIndexOf('<Button', at), at)
@@ -53,7 +55,7 @@ describe('benchmark date: every exit takes the same gate', () => {
     const restore = between('if (s.benchmarkDate)', 'if (s.weekPlan')
     expect(restore).toContain("if (s.benchmarkDateUnknown === 'estimate' && e?.available === true && typeof e.distanceKm === 'number'")
     expect(restore).toContain("setBenchMode('confirm')")
-    expect(SRC).toContain('if (data.available && benchmarkTypeRef.current === null) {')
+    expect(SRC).toContain('if (data.available && benchmarkTypeRef.current === null && !benchmarkTouchedRef.current) {')
     // ⚠️ Source assertions, not behaviour (vitest runs in node here, no DOM): the late path reaches the
     // terminal 'done', and a late read never re-hides the manual fields. Verified by reading, not by running.
     expect(SRC).toContain("setBenchEstimateStatus(st => st === 'idle' ? 'loading' : st)")
@@ -71,26 +73,32 @@ describe('birth year: answered or declined', () => {
   })
   it('Continue waits for a moved wheel or a decline (an untouched wheel shows a year and records none)', () => {
     // Gated on the age the payload posts, so an out-of-range stored year is not an answer either.
-    expect(canProceed).toContain("case 'birth-year':     return hrGuardableAge(birthYear) !== null || ageDeclined")
+    expect(canProceed).toContain("case 'birth-year':     return wizardBirthYearOrNull(birthYear, new Date()) !== null || ageDeclined")
   })
   it('moving the wheel clears a decline; declining clears the year', () => {
     expect(birthStep).toContain('onChange={y => { setBirthYear(y); setAgeDeclined(false) }}')
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
   })
-  it('birthYear starts null when the stored year is not guardable (10–100), from the profile AND a draft', () => {
-    expect(SRC).toContain('hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)')
-    expect(SRC).toContain("if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }")
+  it('a stored year is carried only if generation accepts its age (13–90), from the profile, a draft, and every exit', () => {
+    const now = new Date('2026-06-01T12:00:00')
+    const at = (age: number) => wizardBirthYearOrNull(2026 - age, now)
+    expect(at(12)).toBeNull(); expect(at(13)).toBe(2013); expect(at(14)).toBe(2012)
+    expect(at(90)).toBe(1936); expect(at(91), 'hrGuardableAge accepts 91; generation refuses it').toBeNull()
+    expect(at(95)).toBeNull(); expect(wizardBirthYearOrNull(null, now)).toBeNull()
+    expect(at(13)).not.toBeNull(); expect(INPUT_FIELD_RANGES.age).toEqual({ min: 13, max: 90 })
+    expect(SRC).toContain('wizardBirthYearOrNull(initialBirthYear, new Date()))')
+    expect(SRC).toContain("if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }")
   })
-  it('a guardable year the wheel cannot list is added to it, so the year on screen is the year posted', () => {
+  it('an accepted year the wheel cannot list (age 13) is added to it, so the year on screen is the year posted', () => {
     expect(SRC).toContain('const [wheelExtraYear, setWheelExtraYear] = useState<number | null>(() => outsideWheel(initialBirthYear))')
     expect(birthStep).toContain('if (wheelExtraYear !== null && !years.includes(wheelExtraYear)) {')
   })
   it('a restored decline beats the profile year the state starts from', () => {
-    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
+    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null); setWheelExtraYear(null) }')
   })
   it('submit is an exit too, and the decline is posted', () => {
-    expect(submit).toContain("if (hrGuardableAge(birthYear) === null && !ageDeclined) { setAppStep('birth-year'); return }")
+    expect(submit).toContain("if (wizardBirthYearOrNull(birthYear, new Date()) === null && !ageDeclined) { setAppStep('birth-year'); return }")
     expect(SRC).toContain('age_declined:          ageYears === undefined && ageDeclined ? true : undefined,')
   })
 })

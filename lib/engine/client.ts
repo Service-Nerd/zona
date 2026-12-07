@@ -198,7 +198,7 @@ export {
 export { planArcSeries, weekVolumeLabel } from '@/lib/plan/weekVolume'
 export {
   MAX_WEEKDAY_CHIPS,
-  WIZARD_BIRTH_YEAR_AGE_MAX,
+  WIZARD_BIRTH_YEAR_AGE_MAX, wizardBirthYearOrNull,
   WIZARD_BIRTH_YEAR_AGE_MIN,
   WIZARD_DAY_BUDGET_MINS,
   WIZARD_DISTANCES,

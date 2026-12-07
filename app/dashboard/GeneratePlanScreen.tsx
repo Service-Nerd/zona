@@ -38,6 +38,7 @@ import {
   WIZARD_LEVELS,
   WIZARD_BIRTH_YEAR_AGE_MIN,
   WIZARD_BIRTH_YEAR_AGE_MAX,
+  wizardBirthYearOrNull,
   type RecentQuality,
   type HardSessionRelationship,
   type WizardTerrain,
@@ -118,10 +119,12 @@ type AppStep = WizardSubStep | 'generating' | 'preview' | 'error'
 // Legacy key name — preserved to avoid wiping active user state. Future: migrate via key translation layer.
 const WIZARD_KEY = 'zona_wizard_draft'
 
-/** A guardable stored year the birth-year wheel cannot list, or null (PROFILE-BIRTH-YEAR-REQUIRED-01). */
+/** A stored year generation accepts that the birth-year wheel cannot list, or null (PROFILE-BIRTH-YEAR-REQUIRED-01). */
 function outsideWheel(year: number | null | undefined): number | null {
-  const age = hrGuardableAge(year)
-  return age !== null && (age < WIZARD_BIRTH_YEAR_AGE_MIN || age > WIZARD_BIRTH_YEAR_AGE_MAX) ? (year ?? null) : null
+  const y = wizardBirthYearOrNull(year, new Date())
+  if (y === null) return null
+  const age = new Date().getFullYear() - y
+  return age < WIZARD_BIRTH_YEAR_AGE_MIN || age > WIZARD_BIRTH_YEAR_AGE_MAX ? y : null
 }
 
 
@@ -722,9 +725,9 @@ export default function GeneratePlanScreen({
   // Year of birth (not full DOB) — App Store Guideline 5.1.1 data minimisation.
   // Checks a max the runner has set (§50), estimates one when they have not (Tanaka), and sets the masters cadence (§3).
   const [birthYear, setBirthYear] = useState<number | null>(
-    // A stored year outside the guardable window is not an answer (Continue would be dead): start empty.
-    hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)
-  /** A stored year the engine accepts (10–100) but the wheel's 14–90 list does not hold. Shown on the wheel
+    // A stored year generation would refuse is not an answer: start with none.
+    wizardBirthYearOrNull(initialBirthYear, new Date()))
+  /** A stored year generation accepts (13–90) but the wheel's 14–90 list does not hold. Shown on the wheel
    *  as one extra row so the year on screen is the year posted (the wheel clamps a value it cannot show to
    *  its nearest end). Fixed at mount and on restore, never on scroll, so the list does not shift under the
    *  runner's thumb. */
@@ -771,6 +774,7 @@ export default function GeneratePlanScreen({
   /** A started benchmark that the server would refuse (§55 Am. 1). */
   const benchmarkBlocked = builtBenchmark !== null && benchmarkProblem(builtBenchmark) !== null
   const onBenchmarkChange = (patch: Partial<BenchmarkFieldValues>) => {
+    benchmarkTouchedRef.current = true
     if ('type' in patch)     { setBenchmarkType(patch.type ?? null); benchmarkTypeRef.current = patch.type ?? null }
     if ('distKm' in patch)   setBenchmarkDistKm(patch.distKm ?? null)
     if ('hours' in patch)    setBenchHours(patch.hours ?? 0)
@@ -805,6 +809,8 @@ export default function GeneratePlanScreen({
   // render, so a tap is seen the moment it happens; the effect keeps it in step with every other writer.
   const benchmarkTypeRef = useRef(benchmarkType)
   useEffect(() => { benchmarkTypeRef.current = benchmarkType }, [benchmarkType])
+  /** Any hand edit of the benchmark fields, ever, in this mount: a late estimate never lands on top of one. */
+  const benchmarkTouchedRef = useRef(false)
 
   // ── Your week — the keystone grid (Option A). One WeekPlan owns which days
   //    are Rest/Run/Long; days_available, days_cannot_train and
@@ -847,7 +853,7 @@ export default function GeneratePlanScreen({
       if (typeof s.targetHours === 'number') setTargetHours(s.targetHours)
       if (typeof s.targetMins  === 'number') setTargetMins(s.targetMins)
       if (typeof s.targetSecs  === 'number') setTargetSecs(s.targetSecs)
-      if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }
+      if (wizardBirthYearOrNull(s.birthYear, new Date()) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }
       // New numeric form (Ruler); fall back to the pre-Ruler label bucket so a
       // draft saved mid-wizard before this shipped still restores its value.
       if (typeof s.weeklyKm === 'number')   setWeeklyKm(s.weeklyKm)
@@ -877,7 +883,7 @@ export default function GeneratePlanScreen({
         setBenchEstimateStatus('done')
       }
       // A decline beats a profile year: the year state starts from the profile, so restore both halves.
-      if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }
+      if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null); setWheelExtraYear(null) }
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
       // fields (days-off + long-run day) so a legacy draft doesn't lose the week.
       if (s.weekPlan && typeof s.weekPlan === 'object') setWeekPlan(s.weekPlan as WeekPlan)
@@ -987,7 +993,7 @@ export default function GeneratePlanScreen({
         // After the cap the manual fields are live: a late estimate is applied only if the runner has not
         // started a benchmark meanwhile, never over what they typed. Read through a ref (the effect's
         // closure is from its start). The terminal 'done' below still runs either way.
-        if (data.available && benchmarkTypeRef.current === null) {
+        if (data.available && benchmarkTypeRef.current === null && !benchmarkTouchedRef.current) {
           // Pre-fill so "That's about right" (the sticky CTA) proceeds, and so a
           // later "Let me adjust" shows the estimate in the editable controls.
           setBenchmarkType('race')
@@ -1086,7 +1092,7 @@ export default function GeneratePlanScreen({
       case 'training-age':   return true
       case 'recent-quality': return true   // optional — unanswered = full base (safe default)
       case 'your-level':     return true  // pre-selected to the recommendation
-      case 'birth-year':     return hrGuardableAge(birthYear) !== null || ageDeclined
+      case 'birth-year':     return wizardBirthYearOrNull(birthYear, new Date()) !== null || ageDeclined
       case 'benchmark':
         // BENCHMARK-INPUT-01 — no benchmark is fine (the step is optional); a started
         // one must be complete AND possible, the same gate the server runs (§55 Am. 1).
@@ -1199,8 +1205,8 @@ export default function GeneratePlanScreen({
     // half-entered one builds to null and is not sent, the same as the skip it arrived by.
     if (!benchmarkSkipOk) { setAppStep('benchmark'); return }
     // PROFILE-BIRTH-YEAR-REQUIRED-01 — the same for the birth-year step: answered or declined, never skipped.
-    // Gated on the age the payload will post, so a stored year outside the guardable range is not an answer.
-    if (hrGuardableAge(birthYear) === null && !ageDeclined) { setAppStep('birth-year'); return }
+    // Gated on an age generation accepts, so a stored year it would refuse is not an answer.
+    if (wizardBirthYearOrNull(birthYear, new Date()) === null && !ageDeclined) { setAppStep('birth-year'); return }
     const benchmark = benchmarkFromFields(benchmarkValues) ?? undefined
 
     // Auto-populate HR from Apple Health when values are missing.
