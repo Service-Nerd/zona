@@ -21,12 +21,15 @@ const meta = between("'birth-year':      {", "'benchmark':       {")
 describe('benchmark date: every exit takes the same gate', () => {
   it('Continue', () => { expect(canProceed).toMatch(/case 'benchmark':[\s\S]*?return benchmarkStepOk/) })
   it('Not sure, continue (it KEEPS the answer, so it gates too)', () => {
-    const btn = SRC.slice(SRC.lastIndexOf('<Button', SRC.indexOf('Not sure, continue')), SRC.indexOf('Not sure, continue'))
-    expect(btn).toContain("disabled={appStep === 'benchmark' && !benchmarkStepOk}")
+    // Anchored on the button's own text node, not the first mention (comments name it too).
+    const at = SRC.indexOf('Not sure, continue\n          </Button>')
+    expect(at).toBeGreaterThan(-1)
+    const btn = SRC.slice(SRC.lastIndexOf('<Button', at), at)
+    expect(btn).toContain("disabled={appStep === 'benchmark' && !benchmarkSkipOk}")
     expect(footer).toBeTruthy()
   })
   it('submit, so a restored draft cannot land past the step', () => {
-    expect(submit).toContain("if (!benchmarkStepOk) { setAppStep('benchmark'); return }")
+    expect(submit).toContain("if (!benchmarkSkipOk) { setAppStep('benchmark'); return }")
   })
   it('the estimate exit is stamped, never silently dateless, and "Let me adjust" asks again', () => {
     const est = between('if (data.available) {', "setBenchMode('confirm')")
@@ -38,6 +41,16 @@ describe('benchmark date: every exit takes the same gate', () => {
   it('the gate is the one shared builder: complete means dated or declared', () => {
     expect(SRC).toMatch(/const benchmarkStepOk = benchmarkType === null \|\| \(builtBenchmark !== null && !benchmarkBlocked\)/)
   })
+  it('the skip exits refuse an impossible OR complete-but-undated benchmark, and let a half-entered one go unsent', () => {
+    expect(SRC).toContain('const benchmarkSkipOk = !benchmarkBlocked && !benchmarkUndated')
+    expect(SRC).toMatch(/const benchmarkUndated = builtBenchmark === null && benchmarkType !== null\s*&& benchmarkFromFields\(\{ \.\.\.benchmarkValues, dateUnknown: BENCHMARK_DATE_UNKNOWN\.declared \}\) !== null/)
+  })
+  it('a restored draft never revives an estimate stamp, and the estimate never overwrites an entered benchmark', () => {
+    const restore = between('if (s.benchmarkDate)', 'if (s.weekPlan')
+    expect(restore).not.toMatch(/setBenchmarkDateUnknown\(s\.benchmarkDateUnknown\)[^\n]*estimate|=== 'estimate'/)
+    const effect = between("if (appStep !== 'benchmark' || benchEstimateStatus !== 'idle'", 'let cancelled = false')
+    expect(effect).toContain("if (benchmarkType !== null) { setBenchEstimateStatus('done'); return }")
+  })
 })
 
 describe('birth year: answered or declined', () => {
@@ -47,15 +60,19 @@ describe('birth year: answered or declined', () => {
     expect(meta).toContain('Used to check your max heart rate and how often you get a recovery week.')
   })
   it('Continue waits for a moved wheel or a decline (an untouched wheel shows a year and records none)', () => {
-    expect(canProceed).toContain("case 'birth-year':     return birthYear !== null || ageDeclined")
+    // Gated on the age the payload posts, so an out-of-range stored year is not an answer either.
+    expect(canProceed).toContain("case 'birth-year':     return hrGuardableAge(birthYear) !== null || ageDeclined")
   })
   it('moving the wheel clears a decline; declining clears the year', () => {
     expect(birthStep).toContain('onChange={y => { setBirthYear(y); setAgeDeclined(false) }}')
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
   })
+  it('a restored decline beats the profile year the state starts from', () => {
+    expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
+  })
   it('submit is an exit too, and the decline is posted', () => {
-    expect(submit).toContain("if (birthYear === null && !ageDeclined) { setAppStep('birth-year'); return }")
+    expect(submit).toContain("if (hrGuardableAge(birthYear) === null && !ageDeclined) { setAppStep('birth-year'); return }")
     expect(SRC).toContain('age_declined:          ageYears === undefined && ageDeclined ? true : undefined,')
   })
 })

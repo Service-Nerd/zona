@@ -13,6 +13,8 @@ import { generateRulePlan } from './ruleEngine'
 import { PINNED_PLAN_START } from './__fixtures__/pinnedPlanStart'
 import type { GeneratorInput, BenchmarkInput } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+import { applyVdotDiscount } from './runnerPace'
+import { GENERATION_CONFIG } from './generationConfig'
 
 /**
  * BENCHMARK-IMPOSSIBLE-01 (§55 Amendment 1) + BENCHMARK-INPUT-01 (Design Board), 2026-10-16.
@@ -155,7 +157,18 @@ describe('benchmarkFromFields — the one builder both screens use', () => {
 
   it('the founder\'s words, with no em dash', () => {
     expect(BENCHMARK_DATE_UNKNOWN_COPY.option).toBe("I don't remember")
-    expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).toBe('No date, so we treat it as older and set your paces a touch easier.')
+    expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).not.toContain('\u2014')
+  })
+
+  it('🔴 the consequence line says what the ENGINE does: an undated benchmark prices at the base, as recent', () => {
+    // The first approved line promised "older ... a touch easier"; the engine prices it as the freshest
+    // evidence (§10 Am., BENCHMARK-DATELESS-FRESH-01). Read the engine, then the line.
+    const b: BenchmarkInput = { type: 'race', distance_km: 10, time: '0:50:00', benchmark_date_unknown: 'declared' }
+    const undated = applyVdotDiscount(50, b, new Date()).discountPct
+    expect(undated).toBe(GENERATION_CONFIG.VDOT_CONSERVATIVE_DISCOUNT_PCT)
+    expect(applyVdotDiscount(50, { ...b, benchmark_date_unknown: undefined }, new Date()).discountPct).toBe(undated)
+    expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).toMatch(/recent/)
+    expect(BENCHMARK_DATE_UNKNOWN_COPY.consequence).not.toMatch(/older|easier/)
   })
 })
 

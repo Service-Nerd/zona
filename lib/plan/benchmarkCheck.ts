@@ -45,7 +45,11 @@ export const BENCHMARK_DATE_UNKNOWN = { declared: 'declared', estimate: 'estimat
 export type BenchmarkDateUnknown = typeof BENCHMARK_DATE_UNKNOWN[keyof typeof BENCHMARK_DATE_UNKNOWN]
 export const BENCHMARK_DATE_UNKNOWN_COPY = {
   option: "I don't remember",
-  consequence: 'No date, so we treat it as older and set your paces a touch easier.',
+  // Was "...we treat it as older and set your paces a touch easier", approved 2026-11-20 and FALSE: §10 Am.
+  // (BENCHMARK-DATELESS-FRESH-01) prices an undated benchmark at the 3% base, the freshest figure, and a
+  // declaration changes nothing. Rewritten on the founder's copy delegation; benchmarkCheck.test.ts ties it
+  // to applyVdotDiscount, so the line cannot drift from the engine again.
+  consequence: 'No date, so we read it as recent. If it was a while back, the paces may run a touch quick.',
 } as const
 
 /** Today as a local `YYYY-MM-DD`, so an ISO date string compares lexically. */

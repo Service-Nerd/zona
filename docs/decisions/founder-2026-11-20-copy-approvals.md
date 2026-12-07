@@ -61,3 +61,14 @@ tile give the same instruction. The injury line names the injury history, the Co
 | Same, when any stamped week carries the injury scope | *A few weeks rise more than your injury history would normally allow. Each one is marked on its week.* |
 
 **Checked:** no numbers, no em dash; never names one week, so it cannot disagree with the calendar (Collins).
+
+## Two lines rewritten at build, 2026-12-07 — both approved lines were false (assistant, on the founder's delegation)
+
+The "Conditions carried" rule above fired: *a copy claim that stops being true is a defect.* Code review of the build found both.
+
+| Item | Approved 2026-11-20 | Why it was false | Shipped |
+|---|---|---|---|
+| `BENCHMARK-DATE-REQUIRED-01` | *No date, so we treat it as older and set your paces a touch easier.* | §10 Am. (`BENCHMARK-DATELESS-FRESH-01`, 2026-11-16) prices an undated benchmark at the 3% base, the **freshest** figure; the ceiling was built and reverted. The "Checked before filing" note above cited the reverted behaviour. | *No date, so we read it as recent. If it was a while back, the paces may run a touch quick.* |
+| `PROFILE-BIRTH-YEAR-REQUIRED-01` | *Fine. Your max heart rate is used as you set it, and recovery weeks come more often.* | True for §50 case 1 only. A runner with no max either (case 2) gets no heart rate number at all, and the wizard does not know which case until submit reads HealthKit. | *Fine. Heart rate targets then come only from a max you set or your watch recorded, and recovery weeks come more often.* |
+
+**Checked:** the benchmark line is now held to `applyVdotDiscount` by `benchmarkCheck.test.ts` (it must say *recent*, never *older* or *easier*, while an undated benchmark prices at the base). The birth-year line is true in both §50 cases, and §3's masters cadence is asserted by `noInventedAge.test.ts`. No em dashes.

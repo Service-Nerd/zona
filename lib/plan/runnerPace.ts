@@ -72,9 +72,10 @@ export function applyVdotDiscount(rawVdot: number, b: BenchmarkInput, today: Dat
   //   · And the plan's own build date bounds the age only from BELOW, so it cannot price it either.
   //
   // 🔑 The engine has no information about this race's age. The honest act is to DECLARE the unknown
-  // (`INV-PLAN-VDOT-DISCOUNT-DATELESS`, `warn`) and to ASK — `benchmarkFromFields` does
-  // `v.date ? { benchmark_date: v.date } : {}`, so the wizard asks for the date and does not require
-  // it (`BENCHMARK-DATE-REQUIRED-01`, Design Board then founder). Not to invent a figure here.
+  // (`INV-PLAN-VDOT-DISCOUNT-DATELESS`, `warn`) and to ASK — since `BENCHMARK-DATE-REQUIRED-01`
+  // (built 2026-12-07) `benchmarkFromFields` builds nothing without a date OR a declared
+  // `benchmark_date_unknown`, so every dateless benchmark is one the runner chose. The declaration is a
+  // record: it prices exactly as an absent date, here. Not to invent a figure.
   return { vdot: rawVdot * (1 - discountPct / 100), discountPct }
 }
 

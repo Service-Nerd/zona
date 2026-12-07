@@ -121,7 +121,10 @@ const WIZARD_KEY = 'zona_wizard_draft'
  *  `age_declined: true`. Words: founder, 2026-11-20; the claims are §50 case 1 and §3 (noInventedAge.test.ts). */
 export const BIRTH_YEAR_DECLINE = {
   option: "I'd rather not say",
-  consequence: 'Fine. Your max heart rate is used as you set it, and recovery weeks come more often.',
+  // Was "Your max heart rate is used as you set it": true only for §50 case 1. With no max as well (case 2),
+  // there is NO heart rate number at all, and the max is not known until submit reads HealthKit. This line
+  // is true in both cases (noInventedAge.test.ts holds both, plus §3's masters cadence).
+  consequence: 'Fine. Heart rate targets then come only from a max you set or your watch recorded, and recovery weeks come more often.',
 } as const
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -775,6 +778,13 @@ export default function GeneratePlanScreen({
   /** BENCHMARK-DATE-REQUIRED-01 — the one gate for every exit from the benchmark step: no benchmark is
    *  fine, a started one must build (dated or declared) and be possible. */
   const benchmarkStepOk = benchmarkType === null || (builtBenchmark !== null && !benchmarkBlocked)
+  /** Complete in every field but the date: the one shape the skip exits must not carry past the step. */
+  const benchmarkUndated = builtBenchmark === null && benchmarkType !== null
+    && benchmarkFromFields({ ...benchmarkValues, dateUnknown: BENCHMARK_DATE_UNKNOWN.declared }) !== null
+  /** The gate for the exits that KEEP the answer ("Not sure, continue", submit): nothing impossible and nothing
+   *  undated is sent. A half-entered benchmark builds to null and is simply not sent, as before, so the
+   *  runner who started one and wants out is never left on a dead button. Continue keeps the stricter gate. */
+  const benchmarkSkipOk = !benchmarkBlocked && !benchmarkUndated
 
   // CI-4 — auto-estimated benchmark from recent runs. `benchMode` flips to
   // 'manual' when the user taps "Let me adjust" (or when no estimate is available).
@@ -841,8 +851,11 @@ export default function GeneratePlanScreen({
       if (typeof s.benchSecs  === 'number') setBenchSecs(s.benchSecs)
       if (s.benchmarkTTDist) setBenchmarkTTDist(s.benchmarkTTDist)
       if (s.benchmarkDate)   setBenchmarkDate(s.benchmarkDate)
-      if (s.benchmarkDateUnknown === 'declared' || s.benchmarkDateUnknown === 'estimate') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
-      if (s.ageDeclined === true) setAgeDeclined(true)
+      // 'estimate' is NOT restored: the confirm mode it belongs to is not in the draft, so the runner comes
+      // back to the manual fields and answers the date, rather than a stale stamp carrying an edited time.
+      if (s.benchmarkDateUnknown === 'declared') setBenchmarkDateUnknown(s.benchmarkDateUnknown)
+      // A decline beats a profile year: the year state starts from the profile, so restore both halves.
+      if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }
       // New: single weekPlan. Back-compat: rebuild it from the pre-grid separate
       // fields (days-off + long-run day) so a legacy draft doesn't lose the week.
       if (s.weekPlan && typeof s.weekPlan === 'object') setWeekPlan(s.weekPlan as WeekPlan)
@@ -897,6 +910,9 @@ export default function GeneratePlanScreen({
   // failure or no-data resolves to the manual ask — never a dead end.
   useEffect(() => {
     if (appStep !== 'benchmark' || benchEstimateStatus !== 'idle' || distanceKm == null) return
+    // A benchmark already entered (a restored draft, a remount) is the runner's: never overwrite it with
+    // the estimate. benchEstimateStatus resets on remount, so this is the only thing protecting it.
+    if (benchmarkType !== null) { setBenchEstimateStatus('done'); return }
     let cancelled = false
 
     // Hard cap: the estimate is a nicety, never a gate. Whatever happens — a
@@ -1042,7 +1058,7 @@ export default function GeneratePlanScreen({
       case 'training-age':   return true
       case 'recent-quality': return true   // optional — unanswered = full base (safe default)
       case 'your-level':     return true  // pre-selected to the recommendation
-      case 'birth-year':     return birthYear !== null || ageDeclined
+      case 'birth-year':     return hrGuardableAge(birthYear) !== null || ageDeclined
       case 'benchmark':
         // BENCHMARK-INPUT-01 — no benchmark is fine (the step is optional); a started
         // one must be complete AND possible, the same gate the server runs (§55 Am. 1).
@@ -1152,9 +1168,10 @@ export default function GeneratePlanScreen({
     // own gate accepted it.
     // BENCHMARK-DATE-REQUIRED-01 — submit is an exit too: a restored draft can land past the step with a
     // started benchmark that is undated and undeclared, or incomplete. Back to the step, never posted.
-    if (!benchmarkStepOk) { setAppStep('benchmark'); return }
+    if (!benchmarkSkipOk) { setAppStep('benchmark'); return }
     // PROFILE-BIRTH-YEAR-REQUIRED-01 — the same for the birth-year step: answered or declined, never skipped.
-    if (birthYear === null && !ageDeclined) { setAppStep('birth-year'); return }
+    // Gated on the age the payload will post, so a stored year outside the guardable range is not an answer.
+    if (hrGuardableAge(birthYear) === null && !ageDeclined) { setAppStep('birth-year'); return }
     const benchmark = benchmarkFromFields(benchmarkValues) ?? undefined
 
     // Auto-populate HR from Apple Health when values are missing.
@@ -1948,11 +1965,12 @@ export default function GeneratePlanScreen({
             not exist in that section. A comma. */}
         {/* BENCHMARK-INPUT-01 — this button KEEPS the answer (S4a/b above), so on the
             benchmark step it would carry an impossible time past the field to a server
-            refusal at the very end. It takes the same gate as Continue there; an
-            incomplete benchmark builds to null and is simply not sent. */}
+            refusal at the very end. BENCHMARK-DATE-REQUIRED-01: it also refuses a benchmark that
+            is complete but undated and undeclared. An incomplete one builds to null and is
+            simply not sent, so a runner who started one can still skip. */}
         {stepMeta.optional && (
           <Button variant="secondary" fullWidth
-            disabled={appStep === 'benchmark' && !benchmarkStepOk}
+            disabled={appStep === 'benchmark' && !benchmarkSkipOk}
             onClick={skipStep} style={{ marginBottom: 'var(--space-2)' }}>
             Not sure, continue
           </Button>
