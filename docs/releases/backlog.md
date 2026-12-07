@@ -71,6 +71,21 @@ the exemption register carries a reason per entry.
 
 ---
 
+### 🔲 `SHORT-RUNWAY-HANDLING-01`: a plan that is too short for the runner reaches them with no warning *(filed 2026-12-07, founder: "We need to think about how we handle plans that are too short in future")* 🏃 **COACHING BOARD** first (what counts as too short, for whom), then 🧭 **DESIGN BOARD** (how the runner is told and what choices they get)
+
+**The case.** Enoch: first half marathon, finish goal, `<6mo`, 20 km/week, longest run 8 km, 9 weeks to race day (one lead-in week plus 9, race week included). His heavy weeks (+21%, +19%) are the cost of the runway, not a broken rule (`SHALLOW-AGE-LOAD-01` re-sitting).
+
+**Why he saw nothing.** §44's half-marathon thresholds are block <8, warn 8–11, ok ≥12 weeks. Two parts of §44 let his plan through silently:
+- **A finish goal treats the warn band as ok** (*"Finish goals are achievable on shorter timelines"*). True for whether he can finish; it says nothing about how steep the build has to be to get there.
+- **The +2 week shift applies to returning runners only.** A runner with under six months of history gets no shift. That is the same inversion `SHALLOW-AGE-LOAD-01` found for load and §79 Am. 3 for intensity: the runner with least tissue history gets least protection.
+
+**Questions for the board** (none ruled):
+1. Should the runway thresholds depend on the runner's starting point (longest run against the race's long-run floor, training age), not only the race distance?
+2. Should a finish goal keep the warn band when the starting point is far from the race?
+3. What does the runner get at warn: the existing difficulty band (§44 Am., `very_demanding`), a later-race suggestion, a shorter distance, or a plan built for a later date?
+
+**Measure first.** How many production plans and how much of `shallowAgeGrid` / the cohort grid sit in an HM/marathon finish-goal warn band today, and their delivered ramp. Founder decision for Enoch (2026-12-07): **leave his plan as it is.** New plans only.
+
 ### 🔲 `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
 
 🏃 **RE-SAT 2026-12-07:** C for half marathons at every training age **INCORRECT** (every HM plan at every age steps over 20%; under C ~45% of 12–14 wk time-goal plans and ~half of ≤10 wk `<6mo` finish plans fall below their race-specific long run; it reverses §45 Am. 2). A as prototyped failed its condition (334 better, 160 worse, all at 20 km) and is now ruled to ship only **composed with B's peak bound**. No engine change here reshapes Enoch's plan; the remaining lever for him is D (disclosure, Design Board first). Packet re-sitting section.
