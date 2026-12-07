@@ -118,6 +118,12 @@ type AppStep = WizardSubStep | 'generating' | 'preview' | 'error'
 // Legacy key name — preserved to avoid wiping active user state. Future: migrate via key translation layer.
 const WIZARD_KEY = 'zona_wizard_draft'
 
+/** A guardable stored year the birth-year wheel cannot list, or null (PROFILE-BIRTH-YEAR-REQUIRED-01). */
+function outsideWheel(year: number | null | undefined): number | null {
+  const age = hrGuardableAge(year)
+  return age !== null && (age < WIZARD_BIRTH_YEAR_AGE_MIN || age > WIZARD_BIRTH_YEAR_AGE_MAX) ? (year ?? null) : null
+}
+
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -718,6 +724,11 @@ export default function GeneratePlanScreen({
   const [birthYear, setBirthYear] = useState<number | null>(
     // A stored year outside the guardable window is not an answer (Continue would be dead): start empty.
     hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)
+  /** A stored year the engine accepts (10–100) but the wheel's 14–90 list does not hold. Shown on the wheel
+   *  as one extra row so the year on screen is the year posted (the wheel clamps a value it cannot show to
+   *  its nearest end). Fixed at mount and on restore, never on scroll, so the list does not shift under the
+   *  runner's thumb. */
+  const [wheelExtraYear, setWheelExtraYear] = useState<number | null>(() => outsideWheel(initialBirthYear))
   // PROFILE-BIRTH-YEAR-REQUIRED-01 — the runner chose not to say. Moving the wheel clears it.
   const [ageDeclined, setAgeDeclined] = useState(false)
   const [weeklyKm,   setWeeklyKm]   = useState<number | null>(null)
@@ -760,7 +771,7 @@ export default function GeneratePlanScreen({
   /** A started benchmark that the server would refuse (§55 Am. 1). */
   const benchmarkBlocked = builtBenchmark !== null && benchmarkProblem(builtBenchmark) !== null
   const onBenchmarkChange = (patch: Partial<BenchmarkFieldValues>) => {
-    if ('type' in patch)     setBenchmarkType(patch.type ?? null)
+    if ('type' in patch)     { setBenchmarkType(patch.type ?? null); benchmarkTypeRef.current = patch.type ?? null }
     if ('distKm' in patch)   setBenchmarkDistKm(patch.distKm ?? null)
     if ('hours' in patch)    setBenchHours(patch.hours ?? 0)
     if ('mins' in patch)     setBenchMins(patch.mins ?? 0)
@@ -790,8 +801,10 @@ export default function GeneratePlanScreen({
   const [benchEstimate,       setBenchEstimate]       = useState<BenchmarkEstimate | null>(null)
   const [benchEstimateStatus, setBenchEstimateStatus] = useState<'idle' | 'loading' | 'done'>('idle')
   const [benchMode,           setBenchMode]           = useState<'confirm' | 'manual'>('manual')
+  // Read by the late estimate apply. Set where the type changes by hand (onBenchmarkChange), not during
+  // render, so a tap is seen the moment it happens; the effect keeps it in step with every other writer.
   const benchmarkTypeRef = useRef(benchmarkType)
-  benchmarkTypeRef.current = benchmarkType
+  useEffect(() => { benchmarkTypeRef.current = benchmarkType }, [benchmarkType])
 
   // ── Your week — the keystone grid (Option A). One WeekPlan owns which days
   //    are Rest/Run/Long; days_available, days_cannot_train and
@@ -834,7 +847,7 @@ export default function GeneratePlanScreen({
       if (typeof s.targetHours === 'number') setTargetHours(s.targetHours)
       if (typeof s.targetMins  === 'number') setTargetMins(s.targetMins)
       if (typeof s.targetSecs  === 'number') setTargetSecs(s.targetSecs)
-      if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) setBirthYear(s.birthYear)
+      if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }
       // New numeric form (Ruler); fall back to the pre-Ruler label bucket so a
       // draft saved mid-wizard before this shipped still restores its value.
       if (typeof s.weeklyKm === 'number')   setWeeklyKm(s.weeklyKm)
@@ -949,7 +962,8 @@ export default function GeneratePlanScreen({
             mhr = mhr ?? snap?.maxHR ?? null
           } catch { /* HR unavailable → route answers no_hr → manual */ }
         }
-        if (!cancelled) setBenchEstimateStatus('loading')
+        // idle → loading only: once the cap has shown the manual fields, a late read never hides them again.
+        if (!cancelled) setBenchEstimateStatus(st => st === 'idle' ? 'loading' : st)
         const supabase = createClient()
         const { data: { session } } = await withTimeoutFallback(
           supabase.auth.getSession(), 3500, { data: { session: null } } as any,
@@ -980,6 +994,8 @@ export default function GeneratePlanScreen({
           setBenchmarkDistKm(data.distanceKm)
           setBenchHours(Math.floor(data.timeSeconds / 3600))
           setBenchMins(Math.floor((data.timeSeconds % 3600) / 60))
+          setBenchSecs(Math.round(data.timeSeconds % 60))   // the posted time is the time the card shows
+          setBenchmarkTTDist('')
           // BENCHMARK-DATE-REQUIRED-01: built from the runner's own runs, so no one was asked a date. Posted
           // as `estimate`, never silently dateless; "Let me adjust" clears it and asks.
           setBenchmarkDate('')
@@ -2314,6 +2330,10 @@ export default function GeneratePlanScreen({
           { length: WIZARD_BIRTH_YEAR_AGE_MAX - WIZARD_BIRTH_YEAR_AGE_MIN + 1 },
           (_, i) => currentYear - WIZARD_BIRTH_YEAR_AGE_MIN - i,
         )
+        // A stored year outside the list joins it at its own end, so the wheel shows what will be posted.
+        if (wheelExtraYear !== null && !years.includes(wheelExtraYear)) {
+          years.push(wheelExtraYear); years.sort((a, b) => b - a)
+        }
         // ⚠️ A THIRD INVENTED AGE LIVED HERE AND THE RUNNER WAS THE ONLY ONE WHO SAW IT. The
         // wheel rested at ~35 while a skipped step was priced at 30 (Tanaka 184 vs 187), so
         // the screen showed one age and the plan was built on another. The wheel's resting

@@ -54,8 +54,10 @@ describe('benchmark date: every exit takes the same gate', () => {
     expect(restore).toContain("if (s.benchmarkDateUnknown === 'estimate' && e?.available === true && typeof e.distanceKm === 'number'")
     expect(restore).toContain("setBenchMode('confirm')")
     expect(SRC).toContain('if (data.available && benchmarkTypeRef.current === null) {')
-    // and the cap never strands the skeleton: the late path still reaches the terminal 'done'
-    expect(SRC).not.toMatch(/capFired\) return/)
+    // ⚠️ Source assertions, not behaviour (vitest runs in node here, no DOM): the late path reaches the
+    // terminal 'done', and a late read never re-hides the manual fields. Verified by reading, not by running.
+    expect(SRC).toContain("setBenchEstimateStatus(st => st === 'idle' ? 'loading' : st)")
+    expect(SRC).toMatch(/if \(!cancelled\) setBenchEstimateStatus\('done'\)\n\s*\}\)\(\)/)
     const effect = between("if (appStep !== 'benchmark' || benchEstimateStatus !== 'idle'", 'let cancelled = false')
     expect(effect).toContain("if (benchmarkType !== null) { setBenchEstimateStatus('done'); return }")
   })
@@ -76,9 +78,13 @@ describe('birth year: answered or declined', () => {
     expect(birthStep).toContain('if (next) setBirthYear(null)')
     expect(birthStep).toContain('BIRTH_YEAR_DECLINE.consequence')
   })
-  it('a stored year outside the guardable window starts the wheel empty, from the profile AND a draft', () => {
+  it('birthYear starts null when the stored year is not guardable (10–100), from the profile AND a draft', () => {
     expect(SRC).toContain('hrGuardableAge(initialBirthYear) !== null ? (initialBirthYear ?? null) : null)')
-    expect(SRC).toContain("if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) setBirthYear(s.birthYear)")
+    expect(SRC).toContain("if (typeof s.birthYear === 'number' && hrGuardableAge(s.birthYear) !== null) { setBirthYear(s.birthYear); setWheelExtraYear(outsideWheel(s.birthYear)) }")
+  })
+  it('a guardable year the wheel cannot list is added to it, so the year on screen is the year posted', () => {
+    expect(SRC).toContain('const [wheelExtraYear, setWheelExtraYear] = useState<number | null>(() => outsideWheel(initialBirthYear))')
+    expect(birthStep).toContain('if (wheelExtraYear !== null && !years.includes(wheelExtraYear)) {')
   })
   it('a restored decline beats the profile year the state starts from', () => {
     expect(between('if (s.benchmarkDate)', 'if (s.weekPlan')).toContain('if (s.ageDeclined === true) { setAgeDeclined(true); setBirthYear(null) }')
