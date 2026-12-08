@@ -1503,7 +1503,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 - ⚙️ `TYPE-18PX-CONVERGE-01` — **LATER, low.** The 8 remaining 18px headline-species sites adopt
   `.section-headline` (20/700). The role and class are already ruled; no board. Registered as
   falling debt so it cannot grow. From `FOUNDER-TYPE-18PX-01`. `backlog.md`.
-- 🧭 `CTA-INLINE-PAINT-02` — **LATER.** 56 inline overrides of a `Button`-owned property across
+- 🧭 `CTA-INLINE-PAINT-02` — **NOW, wave 1 shipped 2026-12-08 (51 → 46; next batch after the founder's device check).** Was 56 inline overrides of a `Button`-owned property across
   23 files, frozen in `buttonInlineOverride.test.ts`. 🔑 **The number is honest for the first
   time**: the register's reader stopped at the `>` inside `=>` and had been blind to 25 of 57.
   ⚠️ **Not a sweep** — three species, and only one is a defect: redundant restatements (a `ghost`

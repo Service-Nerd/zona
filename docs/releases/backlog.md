@@ -6949,7 +6949,9 @@ checks the rows that exist, deliberately not that every token has one.
 visual sweep is not what was asked and is exactly what the register exists to avoid — but the
 number is honest for the first time. See `CTA-INLINE-PAINT-02` below.
 
-### 🔲 `CTA-INLINE-PAINT-02` — **RE-MEASURED 2026-11-14: 51, and ZERO are free** 🧭 **DESIGN BOARD**
+### 🔲 `CTA-INLINE-PAINT-02` — **WAVE 1 SHIPPED 2026-12-08: 51 → 46, paid per screen** 🧭 **DESIGN BOARD**
+
+🟡 **Wave 1, 2026-12-08: 46 remain.** Named exceptions in the gate (Strava, Apple paint, `BackButton` `padding: 0`), HR save by variant with a busy state (B), wizard footer + `Use this plan` on `regular` (D), teaser link 13 → 14px. 📐 **The 30 C sites share no geometry** (commonest padding `6px 0`, 6 of 30), so the ruling's one text-control size class is **not authored**: a C site is paid only when its screen is. ⏸️ **Next batch waits on the founder's device check** of the wizard and HR save (ruling's binding condition). Remaining D sites to take screen by screen; read the per-file figures from the gate's baseline.
 
 ⚖️ **SAT 2026-11-20** (🧭 Design Board) — **SHIP WITH AMENDMENT, a policy per species**: A named paint 2 (exempt by name) · B state paint 1 (defect fix) · C ghost/quiet geometry 30 (at most one text-control size with a 44px hit area, only if measured shared) · D filled CTAs off-scale 18 (conform to `regular`/`compact`, no new size). Paid per screen with a 375pt render. Re-measured 51 sites / 21 files. `docs/decisions/design-2026-11-20-cta-inline-paint-02.md`.
 

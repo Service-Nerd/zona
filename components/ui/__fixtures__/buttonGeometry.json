@@ -250,17 +250,17 @@
   "app/dashboard/GeneratePlanScreen.tsx#Button1": {
     "floor": 44,
     "padY": null,
-    "font": 13,
+    "font": 14,
     "radius": null,
-    "height": 46,
+    "height": 47,
     "width": "auto"
   },
   "app/dashboard/GeneratePlanScreen.tsx#Button2": {
     "floor": 44,
-    "padY": 15,
-    "font": 15,
-    "radius": "var(--radius-md)",
-    "height": 48,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
     "width": "full"
   },
   "app/dashboard/GeneratePlanScreen.tsx#Button3": {
@@ -289,10 +289,10 @@
   },
   "app/dashboard/GeneratePlanScreen.tsx#Button6": {
     "floor": 44,
-    "padY": 15,
-    "font": 15,
-    "radius": "var(--radius-md)",
-    "height": 48,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
     "width": "full"
   },
   "app/dashboard/GeneratePlanScreen.tsx#Button7": {
@@ -441,10 +441,10 @@
   },
   "components/dashboard/HRZonesSection.tsx#Button2": {
     "floor": 44,
-    "padY": 11,
-    "font": 12,
-    "radius": "8px",
-    "height": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
     "width": "full"
   },
   "components/dashboard/LockedCoachingPreview.tsx#Button1": {

@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-08 — `CTA-INLINE-PAINT-02`: five buttons stop dressing themselves
+
+**Dev.** The board allowed one new text-button size if most of the 30 text buttons shared a shape. I counted before writing it: the commonest padding is on 6 of 30. So no size. A rule that says "only if measured" is only worth something if the measurement is allowed to say no.
+
+**Product.** The HR save button had three hand-painted colours, one of them from a palette retired months ago. It is a normal button now that softens once saved.
+
+**The honest bit.** 51 → 46 is five sites out of 51. The rest are decisions per screen, and the founder sees each batch on a phone before the next.
+
+---
+
 ## 2026-12-08 — `WIZARD-ANSWERS-READBACK-01`: your answers, under your plan, one tap from fixing
 
 **Dev.** Runna lists every answer on a last step before "Generate". We put it on the plan preview instead, closed by default, because a step every runner must pass to be told they got it right is the confirm screen the board banned in October. The rows are derived from the step sequence the runner actually walked, so a new wizard question that nobody adds to the readback throws rather than vanishing. The edit was the interesting half: changing one answer can make another one due (switch to "Hit a time" and there is no target yet), so `canProceed` became `canProceedFor(step)` and the edit walks to the first step that cannot pass before it rebuilds.

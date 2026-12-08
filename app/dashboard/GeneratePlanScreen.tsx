@@ -545,7 +545,7 @@ function TeaserCard({ onUpgrade }: { onUpgrade?: () => void }) {
         Add terrain, hard session preferences, and training style. Your plan adapts to you, not a template.
       </div>
       <Button variant="ghost" 
-        onClick={onUpgrade} style={{ fontSize: '13px', fontWeight: 600, color: 'var(--warn-strong)', background: 'none', padding: 0 }}>
+        onClick={onUpgrade} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--warn-strong)', padding: 0 }}>
         Upgrade to personalise →
       </Button>
     </div>
@@ -1946,7 +1946,6 @@ export default function GeneratePlanScreen({
               busy={isSaving}
               busyLabel="Saving…"
               fullWidth
-              style={{ padding: '15px', borderRadius: 'var(--radius-md)', fontSize: '15px' }}
             >
               Use this plan
             </Button>
@@ -2141,7 +2140,6 @@ export default function GeneratePlanScreen({
           onClick={goNext}
           disabled={!canProceed()}
           fullWidth
-          style={{ padding: '15px', borderRadius: 'var(--radius-md)', fontSize: '15px' }}
         >
           {ctaLabel}
         </Button>

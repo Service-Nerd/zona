@@ -6048,6 +6048,28 @@ cleared first.**
 ⚠️ **This does NOT hold at 320pt** — still 62px and two lines. Reported as `ACTION-ROW-320-01`
 rather than claimed fixed; every currently supported iPhone is 375pt or wider.
 
+#### 📐 An inline override on a `Button` is one of four species *(CTA-INLINE-PAINT-02, Design Board 2026-11-20)*
+
+A `<Button>` whose `style={{…}}` sets `background`, `borderRadius`, `fontSize`, `padding`, `minHeight`
+or `height` (the gate's `OWNED` list) is counted per call site by `buttonInlineOverride.test.ts`, which
+may only fall. ⚠️ `color` and `fontWeight` are not counted. Each site is one of four kinds, and each kind has one answer:
+
+| Species | Answer |
+|---|---|
+| **A. Named off-palette paint** (Strava orange, Apple's black sign-in) | Stays. Listed in the gate's `NAMED_EXCEPTIONS` by **file + property + value + reason**, so only that paint is exempt. Apple's geometry is still counted |
+| **B. State painted inline** | Switch variant (`soft` once saved, `primary` before), never paint the state |
+| **C. `ghost`/`quiet` carrying their own geometry** | Variant stays. Off-scale type moves onto the scale, a `background` the class already sets is deleted |
+| **D. A filled CTA off the scale** | `regular`, or `compact` only in a side-by-side row. No new size |
+
+📐 **No text-control size exists, on a measurement.** The ruling allowed at most one, only if a majority
+of the 30 C sites shared a geometry. They do not: the commonest padding, `6px 0`, is on **6 of 30**. So
+a C site's own geometry and type stay inline, as counted debt, until its screen is paid, and paying it means a design
+decision about that screen, not a sweep.
+
+**Named exceptions** (the gate fails if one is no longer on a `<Button>` in its file): `MeScreen.tsx`
+`background: var(--strava)` · `app/auth/login/page.tsx` `background: var(--ink)` · `BackButton.tsx`
+`padding: 0` (the arrow sits on the screen's content edge).
+
 ### 39. IconButton — a control whose whole label is a glyph *(Design Board 2026-09-25, `ICON-BUTTON-01`)*
 
 `components/ui/IconButton.tsx` + `.icon-btn` in `globals.css`. `BackButton` is a **thin wrapper**

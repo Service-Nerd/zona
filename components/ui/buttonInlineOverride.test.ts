@@ -80,7 +80,8 @@ const BASELINE: Record<string, number> = {
   // renders a 68px control where every other back arrow in the app is 44px.
   // 🥇 The gate caught its own author within hours of shipping, which is the
   // most useful thing it has done so far.
-  'components/shared/BackButton.tsx': 1,
+  // CTA-INLINE-PAINT-02: 1 → 0, NAMED, not paid: its zero padding is in NAMED_EXCEPTIONS.
+  'components/shared/BackButton.tsx': 0,
   // 1 -> 3 (reader fix). Apple's black sign-in button plus two padding/font-size sites.
   'app/auth/login/page.tsx': 3,
   'app/dashboard/BenchmarkUpdateScreen.tsx': 1,
@@ -123,15 +124,19 @@ const BASELINE: Record<string, number> = {
   // **Removing three of four overrides on a button moves this number by zero.**
   // The check caught the wrong figure immediately, which is the register working.
   // 2 -> 4 (reader fix). The two new ones are ghosts restating `background: none`.
-  'components/dashboard/MeScreen.tsx': 4,
+  // CTA-INLINE-PAINT-02: 4 → 3, NAMED, not paid: the Strava paint is in NAMED_EXCEPTIONS.
+  'components/dashboard/MeScreen.tsx': 3,
   'components/dashboard/AppleHealthConnectionRow.tsx': 0,
   'components/dashboard/CoachTeaser.tsx': 0,  // 2 → 0 COACH-KIT-CAUGHT-01: both upsell buttons went with the stale teaser (2026-10-31)
-  'components/dashboard/HRZonesSection.tsx': 1,
+  'components/dashboard/HRZonesSection.tsx': 0,  // CTA-INLINE-PAINT-02 (B, paid): state by variant, not inline fill
   'components/dashboard/ManualRunModal.tsx': 2,
   // CHARITY-CODE-CONTROL-01 (2026-09-28): 4 -> 3. The step-one redeem door was deleted
   // and its replacement is `RedeemCodeLink`, which carries its own treatment, so one
   // hand-styled inline Button left this file for good.
-  'app/dashboard/GeneratePlanScreen.tsx': 3,
+  // CTA-INLINE-PAINT-02 (D, paid): 3 → 1. Continue and Use this plan are plain `regular` now; the free
+  // teaser link keeps an inline `padding: 0` and `fontSize: '14px'` (species C: the 30 share no geometry,
+  // so no text-control SIZE CLASS was authored, and the site stays counted).
+  'app/dashboard/GeneratePlanScreen.tsx': 1,
   'components/shared/NotificationBell.tsx': 1,
   'components/shared/PendingAdjustmentBanner.tsx': 1,
   'components/training/PostRaceReshapeCard.tsx': 1,
@@ -149,6 +154,65 @@ const BASELINE: Record<string, number> = {
   // the freeze and 1 until today, invisible the whole time; the founder saw it on a
   // device before this gate ever could. Paid in the same commit as the reader fix,
   // so it enters the register at 0 and must stay there.
+}
+
+/**
+ * CTA-INLINE-PAINT-02 (Design Board 2026-11-20) — NAMED EXCEPTIONS, not debt.
+ *
+ * An override listed here is a decision with a reason, so it leaves the debt count. Matched by
+ * FILE + PROPERTY + VALUE (the value as written in source), so the same property with any other
+ * value is still debt. A call site counts as debt if ANY of its owned overrides is unnamed: the
+ * Apple button's paint is named, its radius / type / padding are not, so it still counts.
+ *
+ * Asserted both ways: every entry must still be found in its file (a deleted call site leaves a
+ * stale exception, which fails), and an unnamed override counts as debt as before.
+ */
+export const NAMED_EXCEPTIONS: { file: string; property: (typeof OWNED)[number]; value: string; reason: string }[] = [
+  { file: 'components/dashboard/MeScreen.tsx', property: 'background', value: "'var(--strava)'",
+    reason: "Strava's own orange on its connect button: a partner's door, recorded in design-rulings.md (Connections sitting)" },
+  { file: 'app/auth/login/page.tsx', property: 'background', value: "'var(--ink)'",
+    reason: "Sign in with Apple is black by Apple's guidelines; only the paint is exempt, the geometry is debt" },
+  { file: 'components/shared/BackButton.tsx', property: 'padding', value: "'0'",
+    reason: "the captioned back button is one button holding the 44px circle; .btn--compact's padding would make it 68px" },
+]
+
+/**
+ * `prop: value` pairs for the owned properties in one style object's source. Values stop at a
+ * depth-0 comma. A property name inside a string (`transition: 'x, padding: 0'`) is not a key, so
+ * one scan tracks quotes, honouring `\\` escapes, and only reads keys outside them.
+ */
+export function ownedEntries(style: string): { property: string; value: string }[] {
+  const out: { property: string; value: string }[] = []
+  const keyRe = new RegExp(`^(${OWNED.join('|')})\\s*:`)
+  let quote = ''
+  for (let k = 0; k < style.length; k++) {
+    const c = style[k]
+    if (quote) {
+      if (c === '\\') k++
+      else if (c === quote) quote = ''
+      continue
+    }
+    if (c === '"' || c === "'" || c === '`') { quote = c; continue }
+    if (k > 0 && !/[\s,{]/.test(style[k - 1])) continue
+    const m = style.slice(k).match(keyRe)
+    if (!m) continue
+    let i = k + m[0].length
+    const start = i
+    let depth = 0
+    let q = ''
+    while (i < style.length) {
+      const ch = style[i]
+      if (q) { if (ch === '\\') i++; else if (ch === q) q = '' }
+      else if (ch === '"' || ch === "'" || ch === '`') q = ch
+      else if (ch === '(' || ch === '{' || ch === '[') depth++
+      else if (ch === ')' || ch === '}' || ch === ']') { if (depth === 0) break; depth-- }
+      else if (ch === ',' && depth === 0) break
+      i++
+    }
+    out.push({ property: m[1], value: style.slice(start, i).trim() })
+    k = i - 1
+  }
+  return out
 }
 
 function tsxFiles(): string[] {
@@ -190,8 +254,9 @@ function tsxFiles(): string[] {
  * fixed class recurs in the next reader somebody writes: **bound the region, never
  * stop at a character that appears inside it.**
  */
-export function countOverrides(src: string): number {
-  let n = 0
+/** The inline `style={{…}}` source of every `<Button>` in `src`, one entry per Button carrying one. */
+export function buttonStyles(src: string): string[] {
+  const out: string[] = []
   for (const m of Array.from(src.matchAll(/<Button\b/g))) {
     let i = m.index! + '<Button'.length
     let depth = 0
@@ -210,17 +275,22 @@ export function countOverrides(src: string): number {
       i++
     }
     const style = src.slice(m.index!, i).match(/(?:^|\s)style=\{\{([\s\S]*)$/)?.[1]
-    if (!style) continue
-    if (OWNED.some(p => new RegExp(`(^|[\\s,{])${p}\\s*:`).test(style))) n++
+    if (style) out.push(style)
   }
-  return n
+  return out
+}
+
+export function countOverrides(src: string, file?: string): number {
+  const named = NAMED_EXCEPTIONS.filter(e => e.file === file)
+  return buttonStyles(src).filter(style => ownedEntries(style)
+    .some(e => !named.some(x => x.property === e.property && x.value === e.value))).length
 }
 
 describe('BUTTON-INLINE-OVERRIDE-01', () => {
   it('🔴 no file gains a NEW inline override of a Button-owned property', () => {
     const grew: string[] = []
     for (const rel of tsxFiles()) {
-      const n = countOverrides(strip(fs.readFileSync(path.join(ROOT, rel), 'utf8')))
+      const n = countOverrides(strip(fs.readFileSync(path.join(ROOT, rel), 'utf8')), rel)
       const allowed = BASELINE[rel] ?? 0
       if (n > allowed) {
         grew.push(`${rel}: ${n} inline overrides, baseline ${allowed}. ` +
@@ -239,10 +309,54 @@ describe('BUTTON-INLINE-OVERRIDE-01', () => {
     for (const [rel, allowed] of Object.entries(BASELINE)) {
       const full = path.join(ROOT, rel)
       if (!fs.existsSync(full)) { stale.push(`${rel}: baselined but gone — drop the entry`); continue }
-      const n = countOverrides(strip(fs.readFileSync(full, 'utf8')))
+      const n = countOverrides(strip(fs.readFileSync(full, 'utf8')), rel)
       if (n < allowed) stale.push(`${rel}: now ${n}, baseline still ${allowed} — lower it to ${n}`)
     }
     expect(stale, stale.join('\n')).toEqual([])
+  })
+
+  it('🔴 every named exception is still at its call site (a stale exception fails)', () => {
+    const stale = NAMED_EXCEPTIONS.filter(e => {
+      const full = path.join(ROOT, e.file)
+      if (!fs.existsSync(full)) return true
+      const src = strip(fs.readFileSync(full, 'utf8'))
+      // Read through the same <Button> reader the count uses: MeScreen also paints a status dot
+      // `var(--strava)`, so a file-wide style scan would keep this arm green after the button went.
+      return !buttonStyles(src).some(st => ownedEntries(st).some(o => o.property === e.property && o.value === e.value))
+    })
+    expect(stale.map(e => `${e.file} ${e.property}: ${e.value}`)).toEqual([])
+  })
+
+  it('🔴 a named exception covers only its own file, property and value', () => {
+    const strava = `<Button variant="primary" style={{ background: 'var(--strava)' }}>Connect</Button>`
+    expect(countOverrides(strava, 'components/dashboard/MeScreen.tsx')).toBe(0)
+    expect(countOverrides(strava, 'components/dashboard/TodayScreen.tsx')).toBe(1)
+    expect(countOverrides(`<Button style={{ background: 'var(--moss)' }}>X</Button>`, 'components/dashboard/MeScreen.tsx')).toBe(1)
+    // Apple: named paint plus unnamed geometry is still debt.
+    expect(countOverrides(`<Button style={{ background: 'var(--ink)', borderRadius: '10px' }}>Apple</Button>`, 'app/auth/login/page.tsx')).toBe(1)
+    expect(countOverrides(`<Button style={{ background: 'var(--ink)' }}>Apple</Button>`, 'app/auth/login/page.tsx')).toBe(0)
+  })
+
+  it('reads a value up to its depth-0 comma, ternaries and template strings included', () => {
+    expect(ownedEntries(`padding: '11px', background: saved ? 'a' : f('b', 'c'), fontSize: '12px'`)).toEqual([
+      { property: 'padding', value: "'11px'" },
+      { property: 'background', value: "saved ? 'a' : f('b', 'c')" },
+      { property: 'fontSize', value: "'12px'" },
+    ])
+  })
+
+  it('a property name inside a string is not a key, and an escaped quote does not end the value', () => {
+    expect(ownedEntries(`transition: 'x, padding: 0'`)).toEqual([])
+    expect(ownedEntries(`background: 'it\\'s', padding: '0'`)).toEqual([
+      { property: 'background', value: "'it\\'s'" },
+      { property: 'padding', value: "'0'" },
+    ])
+  })
+
+  it('🔴 the stale-exception arm reads Buttons only: a div with the same paint is not the exception', () => {
+    // MeScreen paints a status dot `var(--strava)`. A file-wide scan let the exception outlive its button.
+    expect(buttonStyles(`<div style={{ background: 'var(--strava)' }} />`)).toEqual([])
+    expect(buttonStyles(`<Button style={{ background: 'var(--strava)' }}>Connect</Button>`)).toEqual([" background: 'var(--strava)' }}"])
   })
 
   it('🔴 the detector actually fires on the wizard-Continue shape', () => {

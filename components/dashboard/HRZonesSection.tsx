@@ -19,7 +19,7 @@ import { resolveMaxHr, hrGuardableAge } from '@/lib/engine/client'
 import { useIsNative } from '@/lib/useIsNative'
 import { Capacitor } from '@capacitor/core'
 import dynamic from 'next/dynamic'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export const HR_CARD_ANCHOR_ID = 'me-hr-card'
 
@@ -139,6 +139,9 @@ export default function HRZonesSection({ restingHR, maxHR, maxHrSource, birthYea
   // holds the estimate (user hasn't typed their own tested value over it).
   const showEstHint = !maxHR && estMaxHr != null && parseInt(mhr) === estMaxHr
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
   const [saveError, setSaveError] = useState<string | null>(null)
   /* ⚠️ `openZone` WAS HERE AND WAS DEAD (ZONES-ZONE-SHEET-GONE-01). It was the handle for
      a sheet `ZONES-SURFACE-01` deleted without re-creating: state whose only job was to
@@ -181,11 +184,14 @@ export default function HRZonesSection({ restingHR, maxHR, maxHrSource, birthYea
     // while this screen reads React state. Before this it was `severity: 'log'`: correct on
     // screen, absent from the row, with nothing able to say so (USER-SETTINGS-TELL-THE-RUNNER-01).
     setSaveError(null)
-    const ok = await onSave(rhrNum, mhrNum)
+    setSaving(true)
+    let ok: void | boolean
+    try { ok = await onSave(rhrNum, mhrNum) } finally { setSaving(false) }
     // ⚠️ `undefined` from a void handler is NOT a failure; only an explicit false is.
     if (ok === false) { setSaveError(settingsWriteFailureMessage('heart rate')); return }
     setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    if (savedTimer.current) clearTimeout(savedTimer.current)
+    savedTimer.current = setTimeout(() => setSaved(false), 2000)
   }
 
   const labelStyle: React.CSSProperties = {
@@ -228,7 +234,10 @@ export default function HRZonesSection({ restingHR, maxHR, maxHrSource, birthYea
             {mhrNum} bpm is below the age estimate ({guardedMax} bpm), usually the highest your device happened to record, not your true max. Zones use {guardedMax}. If {mhrNum} really is your max, tap Save to confirm it.
           </div>
         )}
-        <Button variant="secondary" fullWidth  onClick={handleSave} disabled={!valid} style={{ padding: '11px', background: saved ? 'var(--teal-dim)' : valid ? 'var(--accent-soft)' : 'var(--bg)', border: `0.5px solid ${saved ? 'var(--moss-mid)' : valid ? 'var(--accent-mid)' : 'var(--border-col)'}`, borderRadius: '8px', cursor: valid ? 'pointer' : 'not-allowed', fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase', color: saved ? 'var(--moss-strong)' : valid ? 'var(--moss-strong)' : 'var(--text-muted)' }}>
+        {/* CTA-INLINE-PAINT-02 (B) — state by VARIANT, not by hand-painted fill: primary until saved, soft
+            for the two seconds after, busy while the write is in flight, `.btn:disabled` when invalid.
+            It painted three fills inline, one of them the retired System-B `--teal-dim`. */}
+        <Button variant={saved ? 'soft' : 'primary'} fullWidth onClick={handleSave} disabled={!valid} busy={saving}>
           {saved ? 'Saved' : 'Save HR data'}
         </Button>
         <SettingsWriteError message={saveError} />
