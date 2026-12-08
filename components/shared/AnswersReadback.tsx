@@ -45,7 +45,7 @@ export default function AnswersReadback<S extends string>({ groups, summary, onE
         }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', fontWeight: 500, color: 'var(--ink)', lineHeight: 1.4 }}>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.4 }}>
             {READBACK_TITLE}
           </div>
           {!open && (
@@ -90,7 +90,7 @@ export function ReadbackRows<S extends string>({ groups, onEdit }: { groups: Rea
             >
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{
-                  fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: r.value === null ? 500 : 600,
+                  fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: r.value === null ? 400 : 600,
                   color: r.value === null ? 'var(--mute)' : 'var(--ink)', lineHeight: 1.4,
                 }}>
                   {r.value ?? (r.skipNote ? `${READBACK_SKIPPED}, ${r.skipNote}` : READBACK_SKIPPED)}
