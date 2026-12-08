@@ -72,7 +72,9 @@ import { createClient } from '@/lib/supabase/client'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import SignOutLink from '@/components/shared/SignOutLink'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
-import { convertDistanceString, formatDate, formatDistance, formatDuration } from '@/lib/format'
+import { convertDistanceString, formatBenchmarkReadback, formatClockTime, formatDate, formatDistance, formatDuration } from '@/lib/format'
+import AnswersReadback from '@/components/shared/AnswersReadback'
+import { readbackGroups, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
 import FirstRunCard from '@/components/shared/FirstRunCard'
@@ -822,6 +824,13 @@ export default function GeneratePlanScreen({
   const [injuries, setInjuries] = useState<string[]>([])
   // STRENGTH-ENTRY-01 — null and 'no' both mean no strength.
   const [strengthChoice, setStrengthChoice] = useState<StrengthWizardChoice | null>(null)
+  // WIZARD-ANSWERS-READBACK-01 (C) — one question opened from the preview's readback. Its CTA
+  // rebuilds and returns to the preview; back returns to the preview unchanged.
+  const [editOne, setEditOne] = useState(false)
+  // The answers as they were when the edit opened. Back restores them, so the readback, the
+  // draft and the saved plan never disagree (code review: backing out of the Strength row kept
+  // "Yes, at a gym" over a plan built without strength, and Use this plan then set strength up).
+  const editRestoreRef = useRef<(() => void) | null>(null)
 
   // BACK-ARROW-FLOAT-03 — the wizard step header pins as a group. The hook owns finding
   // the REAL scroller; the naive "nearest ancestor with overflow-y: auto" walk once
@@ -1027,6 +1036,14 @@ export default function GeneratePlanScreen({
     if (appStep === 'generating' || appStep === 'preview' || appStep === 'error') return
     const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
     const idx      = sequence.indexOf(appStep as WizardSubStep)
+    if (editOne) {
+      // One answer can make another one due: "Hit a time." needs a target, a shorter
+      // distance can need more days. Walk to the first unanswerable step, else rebuild.
+      const due = editDueStep()
+      if (due) navigateTo(due, 'fwd')
+      else void handleGenerate()
+      return
+    }
     if (idx === sequence.length - 1) {
       void handleGenerate()
     } else {
@@ -1051,9 +1068,52 @@ export default function GeneratePlanScreen({
       return
     }
     if (appStep === 'generating') { onBack(); return }
+    // WIZARD-ANSWERS-READBACK-01 (C) — back from a one-question edit returns to the plan as it was.
+    if (editOne && plan) {
+      editRestoreRef.current?.()
+      editRestoreRef.current = null
+      setEditOne(false)
+      navigateTo('preview', 'back')
+      return
+    }
     const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
     const idx      = sequence.indexOf(appStep as WizardSubStep)
     if (idx <= 0) { onBack() } else { navigateTo(sequence[idx - 1], 'back') }
+  }
+
+  /** WIZARD-ANSWERS-READBACK-01 — open one question from the preview, remembering every answer. */
+  function beginEdit(step: WizardSubStep) {
+    const snap = {
+      distanceKm, raceName, raceDate, goal, targetHours, targetMins, targetSecs,
+      birthYear, ageDeclined, weeklyKm, longestRun, trainingAge, recentQuality, fitnessLevel,
+      benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
+      benchmarkDateUnknown, benchEstimate, benchMode,
+      weekPlan, maxWeekdayChip, dayBudgets, hardSessions, terrain, injuries, strengthChoice,
+    }
+    editRestoreRef.current = () => {
+      setDistanceKm(snap.distanceKm); setRaceName(snap.raceName); setRaceDate(snap.raceDate); setGoal(snap.goal)
+      setTargetHours(snap.targetHours); setTargetMins(snap.targetMins); setTargetSecs(snap.targetSecs)
+      setBirthYear(snap.birthYear); setAgeDeclined(snap.ageDeclined)
+      setWeeklyKm(snap.weeklyKm); setLongestRun(snap.longestRun); setTrainingAge(snap.trainingAge)
+      setRecentQuality(snap.recentQuality); setFitnessLevel(snap.fitnessLevel)
+      setBenchmarkType(snap.benchmarkType); setBenchmarkDistKm(snap.benchmarkDistKm)
+      setBenchHours(snap.benchHours); setBenchMins(snap.benchMins); setBenchSecs(snap.benchSecs)
+      setBenchmarkTTDist(snap.benchmarkTTDist); setBenchmarkDate(snap.benchmarkDate)
+      setBenchmarkDateUnknown(snap.benchmarkDateUnknown); setBenchEstimate(snap.benchEstimate); setBenchMode(snap.benchMode)
+      setWeekPlan(snap.weekPlan); setMaxWeekdayChip(snap.maxWeekdayChip); setDayBudgets(snap.dayBudgets)
+      setHardSessions(snap.hardSessions); setTerrain(snap.terrain); setInjuries(snap.injuries); setStrengthChoice(snap.strengthChoice)
+    }
+    setEditOne(true)
+    navigateTo(step, 'fwd')
+  }
+
+  /** In a one-question edit, the first REQUIRED step the new answer left unanswerable. Optional
+   *  steps the runner skipped are never due (code review: a half-started benchmark, skipped with
+   *  "Not sure, continue", hijacked an unrelated Terrain edit). */
+  function editDueStep(): WizardSubStep | undefined {
+    if (!editOne) return undefined
+    return getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+      .find(s => s !== appStep && !STEP_META[s]?.optional && !canProceedFor(s))
   }
 
   function getLastWizardStep(): WizardSubStep {
@@ -1061,10 +1121,69 @@ export default function GeneratePlanScreen({
     return sequence[sequence.length - 1]
   }
 
+  // ── Answers readback (WIZARD-ANSWERS-READBACK-01) ────────────────────────
+  // Each value through the copy the step itself shows and the ADR-015 format owners.
+  // `null` = skipped. A step with no entry here reads back as skipped, which the
+  // readback test would not catch, so every answered step is listed.
+
+  const daysLabel = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+
+  function answerValues(): Partial<Record<WizardSubStep, string | null>> {
+    const units = preferredUnits
+    const stripStop = (t: string) => t.replace(/\.$/, '')
+    const distLabel = DISTANCES.find(d => d.value === distanceKm)?.label ?? null
+    const raceDay = formatDate(raceDate || null, 'long')
+    const targetSecsTotal = targetHours * 3600 + targetMins * 60 + targetSecs
+    const rec = recommendFitnessLevel(weeklyKm ?? 0, longestRun ?? 0, trainingAge === '2-5yr' || trainingAge === '5yr+')
+    const wi = weekPlanToInputs(weekPlan)
+    const longDay = wi.longDay === 'sat' ? 'Saturday' : wi.longDay === 'sun' ? 'Sunday' : null
+    const chipMins = maxWeekdayChip ? MAX_WEEKDAY_CHIPS.find(c => c.key === maxWeekdayChip)?.mins : undefined
+    // The cap the plan is BUILT from: the lowest across running weekdays, per-day budgets included.
+    const builtCap = weekPlanToInputs(weekPlan, chipMins, dayBudgets).maxWeekdayMins
+    const bench = builtBenchmark === null ? null
+      : benchmarkType === 'tt_30min'
+        ? formatBenchmarkReadback({ kind: 'tt', distanceKmText: benchmarkTTDist }, units)
+        : benchmarkDistKm
+          ? formatBenchmarkReadback({
+              kind: 'race', distanceKm: benchmarkDistKm,
+              distanceLabel: DISTANCES.find(d => d.value === benchmarkDistKm)?.label ?? formatDistance(benchmarkDistKm, units, { exact: true }) ?? '',
+              totalSeconds: benchHours * 3600 + benchMins * 60 + benchSecs,
+            }, units)
+          : null
+    return {
+      'distance': distLabel,
+      'race-details': raceDay ? (raceName.trim() ? `${raceName.trim()} · ${raceDay}` : raceDay) : null,
+      'goal': goal === 'finish' ? 'Just finish' : goal === 'time_target' ? 'Hit a time' : null,
+      'target-time': targetSecsTotal > 0 ? formatClockTime(targetSecsTotal) : null,
+      'weekly-volume': weeklyKm != null ? `${formatDistance(weeklyKm, units)} a week` : null,
+      'longest-run': longestRun != null ? formatDistance(longestRun, units) : null,
+      'training-age': trainingAge ? TRAINING_AGE_LABEL[trainingAge] : null,
+      'recent-quality': recentQuality ? stripStop(RECENT_QUALITY_COPY[recentQuality].label) : null,
+      'your-level': stripStop(LEVEL_COPY[fitnessLevel ?? rec.level].label),
+      'birth-year': ageDeclined ? BIRTH_YEAR_DECLINE.option : birthYear != null ? String(birthYear) : null,
+      'benchmark': bench,
+      'your-week': `${daysLabel(wi.daysAvailable)}${longDay ? `, long run ${longDay}` : ''}`,
+      'weekday-ceiling': weekdayChipLabel(builtCap),
+      'hard-sessions': hardSessions ? stripStop(HARD_SESSION_COPY[hardSessions].label) : null,
+      'terrain': terrain ? stripStop(TERRAIN_COPY[terrain].label) : null,
+      'injuries': injuries.length ? injuries.join(', ') : 'None',
+      'strength': STRENGTH_WIZARD.options.find(o => o.value === (strengthChoice ?? 'no'))?.label ?? null,
+    }
+  }
+
+  /** The closed line: distance · weekly volume · days. Parts with no answer drop out. */
+  function answerSummary(): string {
+    const v = answerValues()
+    return [v['distance'], v['weekly-volume'], daysLabel(weekPlanToInputs(weekPlan).daysAvailable)]
+      .filter(Boolean).join(' · ')
+  }
+
   // ── Validation ────────────────────────────────────────────────────────────
 
-  function canProceed(): boolean {
-    switch (appStep) {
+  function canProceed(): boolean { return canProceedFor(appStep) }
+
+  function canProceedFor(step: AppStep): boolean {
+    switch (step) {
       case 'distance':       return distanceKm !== null
       case 'race-details':   return raceDate !== ''
       case 'goal':           return goal !== null
@@ -1118,6 +1237,8 @@ export default function GeneratePlanScreen({
    * would pass a MouseEvent as `opts`. Both call sites pass explicitly.
    */
   async function handleGenerate(opts?: { acceptBaseBuild?: boolean; acknowledge?: WarnKind }) {
+    setEditOne(false)
+    editRestoreRef.current = null
     setRevealComplete(false)
     setRulePlanReady(false)
     setAppStep('generating')
@@ -1672,6 +1793,15 @@ export default function GeneratePlanScreen({
               outline={staged && stagedRace ? { weeks: staged.raceWeeks, label: raceBlockTitle(stagedRace) } : undefined}
             />
           </div>
+          {/* WIZARD-ANSWERS-READBACK-01 (Design Board 2026-12-07, B) — what the plan was built
+              from, closed by default, directly under the shape it explains. */}
+          <div style={{ marginTop: 'var(--space-4)' }}>
+            <AnswersReadback
+              groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues())}
+              summary={answerSummary()}
+              onEdit={beginEdit}
+            />
+          </div>
         </div>
 
         {/* Content scrolls internally (flex:1 + overflow); the CTA below is a
@@ -1877,7 +2007,9 @@ export default function GeneratePlanScreen({
   // `Continue →`, `Got it →`, `Skip this →` — with the arrow on some and not
   // others. A button in a fixed position doing a fixed job does not need to
   // announce direction differently on different screens.
-  const ctaLabel       = benchConfirm
+  const ctaLabel       = editOne
+    ? (editDueStep() ? 'Continue' : READBACK_REBUILD_CTA)
+    : benchConfirm
     ? "That's about right"
     : (stepMeta.cta ?? (isLastStep ? 'Generate my plan' : 'Continue'))
 
@@ -1923,7 +2055,7 @@ export default function GeneratePlanScreen({
           .filter(Boolean).join(' ')}
         style={{ padding: '16px 20px 0', flexShrink: 0, zIndex: Z_LAYERS.screenHeader }}
       >
-        {!(isOnboarding && currentIdx === 0) && <BackButton onClick={goBack} />}
+        {(editOne || !(isOnboarding && currentIdx === 0)) && <BackButton onClick={goBack} />}
         <ProgressLine total={realSteps.length} current={Math.max(0, realDone - 1)} />
         <div style={{ marginBottom: stepMeta.interstitial ? '20px' : '28px', marginTop: stepMeta.interstitial ? '28px' : 0 }}>
           {stepMeta.eyebrow && (
@@ -1940,6 +2072,11 @@ export default function GeneratePlanScreen({
           {subtitle && (
             <p style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--mute)', lineHeight: 1.55, margin: 0 }}>
               {subtitle}
+            </p>
+          )}
+          {editOne && (
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.55, margin: '8px 0 0' }}>
+              {READBACK_EDIT_NOTE}
             </p>
           )}
         </div>
@@ -2025,7 +2162,7 @@ export default function GeneratePlanScreen({
 
             Hidden for an established paid runner: neither onboarding nor gated, so it
             would be noise. */}
-        {isLastStep && onRecheckEntitlement && (isOnboarding || !hasPaidAccess) && (
+        {isLastStep && !editOne && onRecheckEntitlement && (isOnboarding || !hasPaidAccess) && (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'var(--space-3)' }}>
             <RedeemCodeLink onAfterSheet={onRecheckEntitlement} />
           </div>

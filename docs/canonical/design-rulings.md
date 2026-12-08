@@ -7020,7 +7020,7 @@ The three 2026-11-20 rulings, built in one wave after 👤 the founder approved 
 
 Check: `components/training/heavierWeek.markup.test.ts` (FREE, healthy + Achilles, mark set = stamped set on both renderings, per-week scope line, precedence, Today free/paid). Falsified three ways (single-field marks, one scope, no yield). ⚠️ **Not seen on a device or simulator; that is the ruling's condition before merge and it is still owed.**
 
-## 2026-12-07 — `WIZARD-ANSWERS-READBACK-01` · 🟢 SHIP WITH AMENDMENT (readback on the plan preview + one-step edit) · 🔴 DON'T SHIP a new last step · RULED, NOT BUILT (founder's words owed)
+## 2026-12-07 — `WIZARD-ANSWERS-READBACK-01` · 🟢 SHIP WITH AMENDMENT (readback on the plan preview + one-step edit) · 🔴 DON'T SHIP a new last step · ✅ BUILT 2026-12-08
 
 | Ruling | |
 |---|---|
@@ -7029,3 +7029,5 @@ Check: `components/training/heavierWeek.markup.test.ts` (FREE, healthy + Achille
 | **C: a row opens that one step; its CTA rebuilds and returns to the preview** | 🟢 **SHIP** — replaces a ~17-step re-walk with one tap; "Adjust inputs" unchanged |
 
 Pattern: `ui-patterns.md` § 20 (`ActionRow`) + § Disclosure vs density. Check owed: every sequence step has a row targeting itself, free and paid. Wording 👤 founder. ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-07-wizard-answers-readback-01.md`.
+
+✅ **Built 2026-12-08** with the founder's words kept as drafted (*"Keep"*). Check: `components/shared/answersReadback.markup.test.ts`, every row clicked, falsified six ways. Pattern: `ui-patterns.md` § Answers readback. ⚠️ Not seen on a device; walked in the local wizard harness with a stubbed generation reply.

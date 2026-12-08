@@ -6632,6 +6632,30 @@ Nor may it merchandise — the SLT killed *"a settings screen that merchandises"
 (Me is the lowest-frequency surface, so the worst place for a conversion moment). No tier
 language, no CTA. Enforced by `lib/analysis/watchedSignals.test.ts`.
 
+### Answers readback: both halves of that table on one surface
+
+*(Design Board, 2026-12-07, `WIZARD-ANSWERS-READBACK-01`. Built 2026-12-08.)*
+
+`components/shared/AnswersReadback.tsx`, on the plan preview under the plan arc. **Closed, it is
+one optional thing** (most runners trust the plan, so it costs them nothing): title, the
+summary line, a chevron that turns down when open, `aria-expanded`. **Opened, it is density**:
+every answer, grouped by `lib/ui/wizardReadback.ts` (the race, you now, your week), **value
+first and label under it**, which `ActionRow`'s title-first layout cannot express, so the rows
+are ActionRow-shaped but not ActionRow. Each row is a 44px button back to **its own** question.
+
+- **Rows come from the runner's step sequence, never a list.** A step neither grouped nor
+  declared as having no answer throws. Teaching screens have no row.
+- **Skipped reads "Skipped"**, plus its consequence where the founder has written one.
+- **One-question edit:** the step's CTA becomes "Rebuild my plan"; if the new answer makes
+  another required step due (a time goal needs a target), it walks there first, and the button
+  reads "Continue" until the tap will rebuild. Back restores every answer as it was and returns
+  to the plan, with no rebuild.
+
+Check: `components/shared/answersReadback.markup.test.ts`, every sequence at free and paid, with
+and without strength, each row clicked for real; falsified by dropping a rendered row, ungrouping
+a step, pointing a row at another step, dropping a value from the wizard, and dropping a field
+from the back-restore.
+
 ---
 
 ## Run the engine on the page — the proof pattern

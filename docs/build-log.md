@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-08 — `WIZARD-ANSWERS-READBACK-01`: your answers, under your plan, one tap from fixing
+
+**Dev.** Runna lists every answer on a last step before "Generate". We put it on the plan preview instead, closed by default, because a step every runner must pass to be told they got it right is the confirm screen the board banned in October. The rows are derived from the step sequence the runner actually walked, so a new wizard question that nobody adds to the readback throws rather than vanishing. The edit was the interesting half: changing one answer can make another one due (switch to "Hit a time" and there is no target yet), so `canProceed` became `canProceedFor(step)` and the edit walks to the first step that cannot pass before it rebuilds.
+
+**Product.** Before this, fixing one answer from the preview meant "Adjust inputs", back to question 1, and paging through seventeen. Now it is one tap and one rebuild. Whether anyone uses it is not measured.
+
+**AI-building.** The test was written against the board's sentence ("every sequence step has a row targeting itself"), then broken six ways to prove it bites. The browser walk needed a stubbed generation reply, because the harness has no session.
+
+**The honest bit.** My first cut let back keep the new answer over the old plan: back out of the Strength row after picking "gym" and "Use this plan" would have set strength up on a plan built without it. The code review found it, not me; the edit now snapshots every answer and back restores them. Only the benchmark has a written consequence for being skipped. The other skipped rows say "Skipped" and nothing more until there are words for them.
+
+---
+
 ## 2026-12-07 — `AI-MODEL-RETIRED-01`: a retired model, found by the vendor's email
 
 **Dev.** Sonnet 4.5 went on 2026-11-30 and every DEEP call 404ed from then on. The ops ledger had it the whole time: 26 `ai_call_failed` rows for the weekly report on 12-06, two for adjust-plan. The first anyone here heard of it was Anthropic's email. The swap was not one string: the new Sonnet thinks by default and puts thinking blocks first, and `content[0].text` would have read every report as empty, which is the same silent fallback again with a 200 on it.
