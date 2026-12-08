@@ -1,7 +1,7 @@
 {
- "reason": "B5-NOTE-TRUTH-REENTRY-WORDING-01 code review (2026-12-06): NT-REENTRY-OMISSION-WRONG now judges what the runner reads (VO2max rows AND all-out session names) and how the quality opens (first quality session must exist and be threshold). It found 13 golden plans with no quality session and 34 cohort-grid plans opening on goal-pace reps; the note keeps only its opener there. 0 on every corpus.",
- "written_at": "2026-12-06T09:06:23.160Z",
- "git_head": "40630c4b",
+ "reason": "RACE-WEEK-EASY-PLACE-01: §39 scope restored (finish-goal race-week run 3880 -> 0) and §39 Am. 2 order (race-week run longer than taper 3687 -> 480); no other line moved",
+ "written_at": "2026-12-08T15:24:01.903Z",
+ "git_head": "655efb6b",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -589,11 +589,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@cohortGrid": {
-    "value": 518,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@cohortGrid": {
-    "value": 663,
+    "value": 318,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@cohortGrid": {
@@ -873,11 +873,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@targetedGrid": {
-    "value": 1004,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@targetedGrid": {
-    "value": 504,
+    "value": 0,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@targetedGrid": {
@@ -1725,11 +1725,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@beginnerMarathon": {
-    "value": 2351,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@beginnerMarathon": {
-    "value": 2351,
+    "value": 0,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@beginnerMarathon": {
@@ -2009,11 +2009,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@personas": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@personas": {
-    "value": 9,
+    "value": 2,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@personas": {
@@ -2269,11 +2269,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {
-    "value": 3880,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER": {
-    "value": 3687,
+    "value": 480,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN": {
@@ -2607,11 +2607,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@cohortGrid": {
-    "value": 16,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@cohortGrid": {
-    "value": 23,
+    "value": 7,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@cohortGrid": {
@@ -2891,11 +2891,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@targetedGrid": {
-    "value": 32,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@targetedGrid": {
-    "value": 19,
+    "value": 0,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@targetedGrid": {
@@ -3743,11 +3743,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@beginnerMarathon": {
-    "value": 52,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@beginnerMarathon": {
-    "value": 52,
+    "value": 0,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@beginnerMarathon": {
@@ -4027,11 +4027,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@personas": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER@personas": {
-    "value": 9,
+    "value": 2,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@personas": {
@@ -4287,11 +4287,11 @@
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {
-    "value": 107,
+    "value": 0,
     "better": "lower"
    },
    "planread.RACE-WEEK-EASY-LONGER-THAN-TAPER": {
-    "value": 109,
+    "value": 15,
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN": {

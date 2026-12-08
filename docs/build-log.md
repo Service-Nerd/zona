@@ -6,6 +6,17 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-08 — `RACE-WEEK-EASY-PLACE-01`: the longest run of race week stops landing two days out
+
+**Dev.** Two rules, each correct alone: §30 puts shakeouts five and three days out, §39 Am. 1 puts the extra easy run on the earliest free day. Block Monday, Wednesday and Saturday and the earliest free day is Friday. The fix re-seats the same three sessions on the same three days, so no rule about which days are legal had to change.
+
+**Product.** Found by generating the founder's own London plan before they did. The same afternoon, the other finding (the long run opens at 10 km when they run 16) went to the board and was rejected in all five forms I tried.
+
+**AI-building.** The regression test first came back green on a broken plan. It filtered on `rule_id`; the gate's output calls the field `code`. Only the "make it fire" cases caught it. The code review then found two things I had not tested: the same reorder fires on an ordinary Saturday race with no blocked days, and moving the run onto a day with a tighter time limit would have cut it from 9 km to 4.5. The first is what the board asked for; the second is now refused, by the producer and the check.
+
+**The honest bit.** The bigger problem in their plan is the long run, and it is not fixed. The board ruled it needs the week and the long run sized together, which is a larger piece of engine work.
+
+
 ## 2026-12-08 — `CTA-INLINE-PAINT-02`: five buttons stop dressing themselves
 
 **Dev.** The board allowed one new text-button size if most of the 30 text buttons shared a shape. I counted before writing it: the commonest padding is on 6 of 30. So no size. A rule that says "only if measured" is only worth something if the measurement is allowed to say no.

@@ -4228,6 +4228,16 @@ This section is titled *"Race-week **mid-week** easy run"* and §77 refers to it
 
 **Config.** `GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS = 1`, expressed as days-before-race in §77's vocabulary so it generalises to any race weekday. Enforced by `INV-PLAN-NO-RACE-EVE-SESSION`.
 
+### Amendment 2 — the mid-week run comes before the shakeouts, and only time-targeted plans carry it (Coaching Board 2026-12-08, RACE-WEEK-EASY-PLACE-01)
+
+**Principle.** When the earliest legal day for this run falls after a §30 shakeout, the run takes the earliest of those days and the shakeouts follow it in their own order: the stride shakeout first, the minimal one last. A plan that is not time-targeted carries no such run; this section's scope was always *time-targeted*, and the engine ignored it.
+
+**Two limits, from the same sitting.** The order applies wherever Amendment 1's day falls after a shakeout, not only where blocked days put it there: an unconstrained Saturday race (shakeouts Mon and Wed, the run Tue) becomes Mon run, Tue and Wed shakeouts, and a Thursday race's run moves from two days out to three. **Length comes before order:** the re-seat is skipped when the earlier day's own weekday budget is tighter than the day Amendment 1 chose, because the cap would then cut the run to shakeout size, and the board ruled below that shortening this run defeats it.
+
+**Why.** A runner who cannot train on Monday, Wednesday or Saturday has Tuesday, Thursday and Friday before a Sunday race. §30's offsets took Tuesday and Thursday, so Amendment 1's earliest legal day was Friday: the longest run of race week landed two days out, after a session labelled "pre-race shakeout", and longer than any weekday run of the taper week before. Each placement followed its own rule; together they were the wrong week. Coaches write it the other way round: the longer run early, the legs woken up late. Measured across the corpora: finish-goal plans carrying the run **3,880 → 0**; race-week run longer than the taper's weekday runs **3,687 → 480**. The 480 that remain are this section's 9 km against a short taper week, and the board ruled the length stands, because shortening it to match the plan's lightest week defeats its purpose.
+
+**Config.** No new numeric. A rule over `RACE_WEEK_SHAKEOUT_DAYS_BEFORE_RACE` and `RACE_EVE_PROTECTED_DAYS`. Enforced by `INV-PLAN-RACE-WEEK-EASY-ORDER`. Sitting: `docs/decisions/coaching-2026-12-08-london-plan-sitting.md`.
+
 ---
 
 ## 40. 5K finish-goal long-run cap

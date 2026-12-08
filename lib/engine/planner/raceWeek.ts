@@ -32,6 +32,7 @@ import { DAY_ORDER, firstAvailableDay, normaliseDays, type Day } from '@/lib/pla
 import { roundDistance } from '@/lib/plan/sessionDistance'
 import { parseDateLocal } from '@/lib/plan/length'
 import { applyWeekdayMinsCap } from '@/lib/engine/planner/weekdayCap'
+import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
 import { easySession, shakeoutSession } from './easySessionBuild'
 import { raceSession } from './raceSessionBuild'
 import type { PaceGuide } from '@/lib/plan/paceBands'
@@ -131,7 +132,9 @@ export function buildRaceWeekSessions(
   // 8 km of total non-race volume is too deep a taper; add one slightly
   // longer easy run on a remaining available day.
   const raceWeekEasyKm = (GENERATION_CONFIG.RACE_WEEK_EASY_KM as Record<string, number>)[distKey]
-  if (raceWeekEasyKm != null && input.days_available >= 4) {
+  // §39's own scope is TIME-TARGETED plans; the engine used to check only the day count, so every
+  // finish-goal HM/marathon carried it (3,880 corpus plans). §39 Am. 2 (RACE-WEEK-EASY-PLACE-01).
+  if (raceWeekEasyKm != null && input.days_available >= 4 && input.goal === 'time_target') {
     const used: Day[] = [raceDay]
     if (shakeout1) used.push(shakeout1)
     if (sessions[shakeout2 as Day]) used.push(shakeout2 as Day)
@@ -167,6 +170,8 @@ export function buildRaceWeekSessions(
       sessions[easyDay] = easySession(weekN, easyDay, raceWeekEasyKm, 'distance', zones, pace,
         'Race-week easy', 4,
         ['Conversational. Keep the legs moving without adding fatigue.'])
+      runEasyBeforeShakeouts(sessions, weekN, easyDay,
+        [shakeout1, sessions[shakeout2 as Day] ? shakeout2 : undefined], input)
     }
   }
 
@@ -181,3 +186,38 @@ export function buildRaceWeekSessions(
 
   return sessions
 }
+
+/**
+ * §39 Amendment 2 (Coaching Board 2026-12-08, RACE-WEEK-EASY-PLACE-01) — the mid-week run comes
+ * before the shakeouts.
+ *
+ * Amendment 1 puts §39's run on the earliest legal day that §30's shakeouts left free. Whenever that
+ * day falls after a shakeout the run is re-seated first. Blocked days are one way there (no
+ * Mon/Wed/Sat before a Sunday race: shakeouts Tue and Thu, the run Fri, two days out after the
+ * "pre-race shakeout"); a Saturday or Thursday race is another, with no blocked days at all
+ * (Saturday: Mon shakeout, Tue run, Wed shakeout becomes Mon run, Tue, Wed shakeouts). This re-seats the same three sessions on the same three days in the order a
+ * coach writes them: the run first, then the stride shakeout, then the minimal one. No day changes
+ * hands with the runner's choices and none moves closer than Amendment 1 already allowed, because
+ * the set of days is unchanged. A session's `id` carries its day, so it is rewritten with it.
+ */
+function runEasyBeforeShakeouts(
+  sessions: Partial<Record<Day, Session>>,
+  weekN: number,
+  easyDay: Day,
+  shakeoutDays: readonly (Day | undefined)[],
+  input: GeneratorInput,
+): void {
+  const shakeouts = shakeoutDays.filter((d): d is Day => d != null && sessions[d] != null)
+  const days = [easyDay, ...shakeouts].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b))
+  if (days[0] === easyDay) return
+  // Never trade the run's length for its order (code review, 2026-12-08): the weekday cap runs after this, so a
+  // re-seat onto a day with a tighter budget than the one Amendment 1 chose would cut §39's run to shakeout size
+  // while a roomier day carried a 3 km shakeout. Weekend days carry no weekday budget.
+  const budget = (d: Day) => (d === 'sat' || d === 'sun' ? Infinity : weekdayBudgetFor(input, d)?.cap ?? Infinity)
+  if (budget(days[0]) < budget(easyDay)) return
+  // In §30's order (stride shakeout first): `shakeoutDays` is index-aligned with the offsets.
+  const moving = [sessions[easyDay]!, ...shakeouts.map(d => sessions[d]!)]
+  for (const d of days) delete sessions[d]
+  days.forEach((d, i) => { sessions[d] = { ...moving[i], id: `w${weekN}-${d}` } })
+}
+

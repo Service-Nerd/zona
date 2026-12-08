@@ -10205,22 +10205,6 @@ exports[`golden plans > P6-experienced-5d-marathon-finish — full plan snapshot
       "n": 16,
       "phase": "taper",
       "sessions": {
-        "mon": {
-          "coach_notes": [
-            "Conversational. Keep the legs moving without adding fatigue.",
-          ],
-          "detail": null,
-          "distance_km": 9,
-          "duration_mins": 51,
-          "hr_target": "< 148 bpm",
-          "id": "w16-mon",
-          "label": "Race-week easy",
-          "pace_target": "5:11–6:12 /km",
-          "primary_metric": "distance",
-          "rpe_target": 4,
-          "type": "easy",
-          "zone": "Zone 2",
-        },
         "tue": {
           "coach_notes": [
             "Short and relaxed. Wake the legs, nothing more.",
@@ -10254,7 +10238,7 @@ exports[`golden plans > P6-experienced-5d-marathon-finish — full plan snapshot
       },
       "theme": "The work is done. Arrive rested.",
       "type": "race",
-      "weekly_km": 14,
+      "weekly_km": 5,
     },
   ],
 }

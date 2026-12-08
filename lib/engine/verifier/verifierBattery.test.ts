@@ -889,6 +889,16 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       p.weeks[k - 1].sessions.sun = { type: 'easy', role: 'long_run', label: 'Long run', duration_mins: 70, distance_km: 10 } as Session
       return true
     }],
+    // RACE-WEEK-EASY-PLACE-01 (§39 Am. 2): the last race-week shakeout loses its role, so a non-shakeout run
+    // sits after a shakeout (or, on a plan that is not time-targeted, exists at all).
+    ['a race-week run after a shakeout', (p: Plan) => {
+      const w = p.weeks.find(x => x.type === 'race')
+      const order = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+      const shake = w ? order.map(d => w.sessions[d]).filter(s => s?.role === 'shakeout') : []
+      if (shake.length < 2) return false
+      delete (shake[shake.length - 1] as { role?: unknown }).role
+      return true
+    }],
     ['meta age differing from the input', (p: Plan, i: GeneratorInput) => {
       if (typeof i.age !== 'number') return false
       ;(p.meta as unknown as Record<string, unknown>).age = i.age + 1; return true
@@ -943,6 +953,7 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
  *  changed" would pass without the target being reached (code review, batch 14). */
 const TARGETS: Record<string, string[]> = {
   'a Monday race with a long run on the Sunday before': ['INV-PLAN-NO-RACE-EVE-SESSION'],
+  'a race-week run after a shakeout': ['INV-PLAN-RACE-WEEK-EASY-ORDER'],
   'a progression step off every band': ['INV-PLAN-STEP-PACE-FROM-GUIDE'],
   'a goal one point past the stretch line, not withheld': ['INV-PLAN-GOAL-PACE-REACHABLE'],
   'a withheld plan whose race-pace long run finishes just off race pace': ['INV-PLAN-GOAL-PACE-REACHABLE'],

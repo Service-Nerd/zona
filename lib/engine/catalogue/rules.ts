@@ -95,6 +95,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-LONG-RUN-HAS-AN-AXIS', principle_ref: '§66 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VDOT-PLAUSIBLE', principle_ref: '§55 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-NO-RACE-EVE-SESSION', principle_ref: '§39 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-RACE-WEEK-EASY-ORDER', principle_ref: '§39 Am. 2', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RACE-NOTE-SCALES', principle_ref: '§80 Am. 1', scope: 'note', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-OVER-BASE', principle_ref: '§23', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-BASE-BUILD-RATIO', principle_ref: '§111', scope: 'week', kind: 'hard', config_key: null, explain: null },

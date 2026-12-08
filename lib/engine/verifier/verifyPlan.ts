@@ -510,6 +510,39 @@ const BATCH_3: Partial<Record<RuleId, Predicate>> = {
   }))
   },
 
+  // §39 Am. 2 (RACE-WEEK-EASY-PLACE-01): in race week, a run that is neither a shakeout nor the race
+  // comes BEFORE every shakeout, and only a time-targeted plan carries one at all.
+  //
+  // ⚠️ Reads `role === 'shakeout'` and day order, never a label: the enricher rewrites labels
+  // (D-17), and "Race-week easy" is exactly the kind of string it would. Scoped to the plan's RACE
+  // week (`type === 'race'`), so a tune-up callout elsewhere is not read as a race week.
+  'INV-PLAN-RACE-WEEK-EASY-ORDER': (plan, { input }) => plan.weeks.flatMap((w): Raw[] => {
+    if (w.type !== 'race') return []
+    const entries = daysOf(w)
+    const race = entries.find(x => x.session?.type === 'race')
+    const raceIdx = race ? DAYS.indexOf(race.day) : -1
+    if (raceIdx < 0) return []
+    const runs = entries.filter(x => {
+      const s = x.session
+      return s != null && s.type !== 'rest' && s.type !== 'race' && s.type !== 'strength'
+        && s.type !== 'cross-train' && DAYS.indexOf(x.day) >= 0 && DAYS.indexOf(x.day) < raceIdx
+    })
+    const shakeoutIdx = runs.filter(x => x.session!.role === 'shakeout').map(x => DAYS.indexOf(x.day))
+    const firstShakeout = shakeoutIdx.length ? Math.min(...shakeoutIdx) : Infinity
+    return runs.filter(x => x.session!.role !== 'shakeout').flatMap((x): Raw[] => {
+      if (input.goal !== 'time_target')
+        return [{ rule_id: 'INV-PLAN-RACE-WEEK-EASY-ORDER', week: w.n, day: x.day,
+          detail: 'a race-week run beyond the shakeouts on a plan that is not time-targeted (§39 scope)' }]
+      // Length before order: an earlier day whose own weekday budget is tighter would cut the run to shakeout size,
+      // so the run may stay after a shakeout on that day (§39 Am. 2, the same sitting's ruling on length).
+      const room = (d: VerifierDay) => weekdayCap(input, d) ?? Infinity
+      if (DAYS.indexOf(x.day) > firstShakeout && room(DAYS[firstShakeout]) >= room(x.day))
+        return [{ rule_id: 'INV-PLAN-RACE-WEEK-EASY-ORDER', week: w.n, day: x.day,
+          detail: 'the race-week easy run falls after a shakeout (§39 Am. 2)' }]
+      return []
+    })
+  }),
+
   // §4: main-week phases each form one block, in the order base, build, peak, taper.
   'INV-PLAN-PHASE-STRUCTURE': plan => {
     const blocks: string[] = []
