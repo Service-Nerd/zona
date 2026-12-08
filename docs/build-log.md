@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-08 — `LONGRUN-SEED-01`: the plan stops cutting a long run the runner already does
+
+**Dev.** The first clean build moved the hold out of the prototype's env flags and into the engine, and the new invariant fired on 61 plans before the commit existed. A pass three files away raised the third identical long run in a row by a kilometre, past the runner's own longest run. Fixing that one interaction would have been the obvious move. Measuring held against unheld instead showed the real problem: deciding the hold while the weeks were being built let every later pass react to it, so weeks nobody meant to touch moved in both directions. The hold is now the last thing that happens to a week, and moves kilometres between that week's own sessions. Every other week is byte-identical across 41,472 inputs.
+
+**Product.** The founder's London plan now opens 16, 16 instead of 10, 11. 3,816 grid plans change, every one of them only in its base weeks, and no week's total moves.
+
+**AI-building.** The board's ruling rested on a sentence, *"every week delivers what it delivered before"*, that I had written from the shape of the code and never measured. The scorecard was green throughout, because no line on it measures that. The invariant I wrote for the ruling is what found it.
+
+**The honest bit.** It took three designs in one evening. The first two each passed every gate I had at the time; the third passes because it cannot reach the weeks the others leaked into, which is a property of where the code runs, not of how carefully I bounded it.
+
+---
+
 ## 2026-12-08 — `RACE-WEEK-EASY-PLACE-01`: the longest run of race week stops landing two days out
 
 **Dev.** Two rules, each correct alone: §30 puts shakeouts five and three days out, §39 Am. 1 puts the extra easy run on the earliest free day. Block Monday, Wednesday and Saturday and the earliest free day is Friday. The fix re-seats the same three sessions on the same three days, so no rule about which days are legal had to change.

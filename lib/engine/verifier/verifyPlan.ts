@@ -933,6 +933,47 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
       ? [{ rule_id: 'INV-PLAN-EASY-FLOOR-PROTECTION-DECLARED', week: PLAN, day: null, detail: `${held} floor-held weeks, not declared` }] : []
   },
 
+  // §9 Am. 4: a HELD long run (stamped `long_run_held`) sits in a base loading week of an eligible plan, is no
+  // longer than the runner's demonstrated run, no more than LONG_RUN_HOLD_MAX_SHARE_PCT of its week, and no
+  // longer than the plan's longest build/peak long run; the deload after it is not longer. Reads the stamp,
+  // the input and config, never the producer.
+  'INV-PLAN-HELD-LONG-RUN-BOUNDED': (plan, ctx) => {
+    const { input } = ctx
+    const out: Raw[] = []
+    const prec = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    const eligible = plan.meta.fresh_return_active !== true && injuriesOf(ctx).length === 0
+      // Re-derived from the input and config, never imported from the producer (ADR-027 B3 independence).
+      && ['HM', 'MARATHON'].includes(raceDistanceKey(raceKm(ctx)))
+      && input.longest_recent_run_km - input.current_weekly_km * GENERATION_CONFIG.LONG_RUN_PCT_OF_WEEKLY_VOLUME.base / 100
+        >= GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
+    const deload = (w: Week | undefined) => !!w && (w.type === 'deload' || w.badge === 'deload')
+    const longOf = (w: Week) => daysOf(w).map(x => x.session).find((x): x is Session => !!x && isLongRun(x))
+    const laterPeak = Math.max(0, ...plan.weeks
+      .filter(w => (w.phase === 'build' || w.phase === 'peak') && !deload(w))
+      .map(w => longOf(w)?.distance_km ?? 0))
+    plan.weeks.forEach((w, i) => {
+      for (const { day, session } of daysOf(w)) {
+        if (!session?.long_run_held) continue
+        const km = session.distance_km
+        const why = !eligible ? 'plan not eligible (fresh return, injury history, distance or gap)'
+          : w.n < 1 || (w.phase ?? 'base') !== 'base' || deload(w) ? `not a base loading week (${w.phase ?? 'base'})`
+          : km == null ? 'held long run has no distance (a duration-anchored plan is never held)'
+          : km > input.longest_recent_run_km + 1e-9 ? `${km} km above the demonstrated ${input.longest_recent_run_km} km`
+          : km > w.weekly_km * GENERATION_CONFIG.LONG_RUN_HOLD_MAX_SHARE_PCT / 100 + prec
+            ? `${km} km is over ${GENERATION_CONFIG.LONG_RUN_HOLD_MAX_SHARE_PCT}% of a ${w.weekly_km} km week`
+          : km > laterPeak + 1e-9 ? `${km} km is longer than the plan's build/peak long run (${laterPeak} km)`
+          : null
+        if (why) { out.push({ rule_id: 'INV-PLAN-HELD-LONG-RUN-BOUNDED', week: w.n, day: day as VerifierDay, detail: why }); continue }
+        const next = plan.weeks[i + 1]
+        const nextKm = next && deload(next) ? longOf(next)?.distance_km : null
+        if (nextKm != null && nextKm > km! + 1e-9)
+          out.push({ rule_id: 'INV-PLAN-HELD-LONG-RUN-BOUNDED', week: next.n, day: null,
+            detail: `the deload's long run (${nextKm} km) is longer than the held run (${km} km) before it` })
+      }
+    })
+    return out
+  },
+
   // §29 / §37: the plan declares a fresh return exactly when the input says so (explicitly, or by the deep-
   // training-age, low-volume heuristic).
   'INV-PLAN-FRESH-RETURN-GATE': (plan, { input }) => {

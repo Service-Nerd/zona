@@ -29,6 +29,7 @@ import { weeksBetweenLocal } from '@/lib/plan/length'
 import { enforcePrepTime, enforceDaysAvailable, type PrepTimeAwareInput, type PrepTimeResult, type DaysAvailableResult } from '@/lib/plan/inputs'
 import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from '@/lib/plan/days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+import { holdsDemonstratedLongRun, applyDemonstratedLongRunHold } from '@/lib/engine/planner/longRunHold'
 import { isLongRun, isShakeout, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from '@/lib/plan/sessionRole'
 import { computeDeloadWeeks, shortOpeningBlockWeeks } from '@/lib/plan/deloadCadence'
 import { computeIntensityReentry } from '@/lib/plan/intensityReentry'
@@ -432,6 +433,9 @@ export function buildPlan(
   const metric: 'distance' | 'duration' =
     intensityFitness === 'beginner' || input.race_distance_km >= GENERATION_CONFIG.ULTRA_MIN_RACE_KM
       ? 'duration' : 'distance'
+  // §9 Am. 4 (LONGRUN-SEED-01) — plan-level eligibility to hold the demonstrated long run in base
+  // weeks. §29's fresh-return verdict is this file's, so it is decided here and passed down.
+  const holdLongRun = holdsDemonstratedLongRun(input, metric, isFreshReturn)
 
   // CoachingPrinciples §29 — fresh-from-layoff detection. Two paths:
   //  1. Explicit: weeks_at_current_volume < threshold (the input the wizard
@@ -1176,6 +1180,14 @@ export function buildPlan(
   // survived §47's step-back rewrite (which strips `lr_segment_pace`) and every
   // cap that could still move the distance.
   applyRacePaceSegmentDuration(weeks, pace)
+
+  // §9 Am. 4 (LONGRUN-SEED-01) — the runner's demonstrated long run, held in base loading weeks.
+  // ⚠️ LAST of the long-run passes, ON PURPOSE: decided during construction, every cross-week pass
+  // after it (§45, the deload raise, §4's repeat ceiling) reacted to the longer run, so weeks the
+  // ruling never touched moved both ways (measured: a build week 64 → 77 km; the published sub-4
+  // marathon page gained an I3 peak violation). Here it only moves km from that week's easy runs
+  // into its long run, so every other week is the plan the runner would have had.
+  if (holdLongRun) applyDemonstratedLongRunHold(weeks, input, pace)
 
   // §24e AMENDMENT (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01) — a long
   // run long enough to need fuel says so. THE GATE IS DURATION, NOT THE RACE'S

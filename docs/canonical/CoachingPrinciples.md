@@ -1678,6 +1678,40 @@ raised long run, back and plantar separately, and on injury recency, which `inju
 
 **Enforced by** `INV-PLAN-LONG-CAP-MINS`, which reads the injury ceiling from config itself rather than through the
 producer's owner. Tests: `lib/plan/injuryLongRunCap.test.ts`.
+
+### §9 Amendment 4 — a demonstrated long run is held in base weeks, and the easy runs pay for it *(Coaching Board 2026-12-08, second sitting, LONGRUN-SEED-01; CORRECT WITH AMENDMENT)*
+
+**Principle.** In a base loading week (not a deload, not a foundation week, `n ≥ 1`) of a half or marathon plan, a
+runner whose `longest_recent_run_km` exceeds §9's base share of `current_weekly_km` by at least one §45 absolute step
+(`LONG_RUN_PROGRESSION_CAP_ABS_KM`) keeps that long run instead of being cut to §9's share. Kilometres move from
+**that week's** easy runs into its long run, so **the week's total is unchanged**. The held run is the smallest of: the
+demonstrated run; `LONG_RUN_HOLD_MAX_SHARE_PCT` (50%) of the week; the longest long run the plan reaches in build or
+peak (base never becomes the plan's longest phase); §9/§40's absolute cap; §45's step from the previous week's long
+run; and what the easy runs can give above their floor. A weekday easy run already over its day's budget is not a
+donor. Not applied to injury-history runners (§9 Am. 3, §12), to §29 fresh-return runners (a "longest recent run" can
+be a memory rather than a load), or to duration-anchored plans. The held session is stamped `long_run_held`.
+
+**It is the LAST long-run pass, and that is part of the ruling.** Decided during construction (the first build), the
+longer run fed every cross-week pass after it (§45, the deload raise, §4's repeat ceiling), and weeks the hold never
+touched moved both ways: a build week 64 → 77 km, §4 raising a held 12 km run to 13, a published `/plans` page gaining
+a "peaks before its peak phase" finding, 8 of 600 plans putting their longest run in base. As a final pass it cannot
+reach any other week.
+
+**Why.** §9's ">35% is a binge" is a claim about acute load. A run the athlete has done every week for two months is
+chronic load. Cutting a 30 km/week marathoner from 16 km to 10 km and rebuilding to 16 by week 8 is a dip the tissue
+did not need (Willy), and one long run with short runs around it is the runner's own week shape (McMillan).
+
+**Measured, held against the same plan unheld.** Every corpus behind the scorecard: 0 weeks grew, 0 non-held weeks
+changed, 0 peaks moved, 0 unheld plans changed. Full `cohortGrid` (41,472): 3,816 plans hold (HM 2,064, marathon
+1,752), 0 non-held weeks and 0 held-week totals change. `audit:plans`,
+`measure:fitness` and `cohort:shape` rates unchanged; the scorecard never worse on any line.
+
+**What it does not do.** It does not close §9's recorded structural finding (long run and week sized together at
+construction); it is a narrow, cohort-scoped step that changes no week's load. A held block can be followed by a
+shorter long run in the first build week (the plan's own size there); that is the unheld plan, not a new dip.
+**Recorded disagreement:** Willy would hold the share at 45% until adherence data exists.
+
+**Enforced by** `INV-PLAN-HELD-LONG-RUN-BOUNDED`. Tests: `lib/engine/planner/longRunHold.test.ts`.
 ## 10. VDOT conservatism — protect users from themselves (selectively)
 
 **Principle.** Training paces derived from a benchmark are discounted by 3% by default for **easy** and **threshold** paces. A benchmark older than `VDOT_STALENESS_FRESH_WEEKS` (**4 weeks**) is discounted a further 1% per additional 4-week block, capped at 7% in total. **Interval (VO2max) paces use the raw benchmark VDOT** — no conservatism discount — because under-stimulating VO2max sessions undermines the adaptation they exist to produce.

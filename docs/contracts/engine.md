@@ -446,7 +446,8 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/composeBlocks.ts` | **L3: the block planner** — `composeBlocks`, the single owner of a race plan's phase table and of §97's `shortOnRamp` predicate (B4a; § L3 below) and `getPhaseForWeek`, the phase table's reader, moved in B4b |
 | `lib/engine/planner/coachNotes.ts` | **L3: the coach-note writer** — `appendCoachNote`, `firstActiveSession`, V3's estimated-HR propagation, V7's taper rationale (B4h; § L3 below) |
 | `lib/engine/planner/peakStepBacks.ts` | **L3: the peak step-back passes** — §47's step-back re-clamp, §80's delivered-volume step-back (B4g; § L3 below) |
-| `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f), and §4's repeat ceiling, **the only pass that can RAISE a long run** (B4i); § L3 below |
+| `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap, §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f), and §4's repeat ceiling, the only CAP pass that can raise a long run (B4i); § L3 below |
+| `lib/engine/planner/longRunHold.ts` | **L3: §9 Am. 4's demonstrated long-run hold** (`LONGRUN-SEED-01`) — `holdsDemonstratedLongRun` (plan-level eligibility) and `applyDemonstratedLongRunHold`, a FINAL pass that moves km from a base week's easy runs into its long run and stamps `long_run_held`. Runs after every cap pass, so no cross-week pass reacts to it: every other week is unchanged and the held week's total is the same. Bounded by the demonstrated run, `LONG_RUN_HOLD_MAX_SHARE_PCT`, the plan's later build/peak long run, §9/§40's cap and §45 from the previous week |
 | `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below) |
 | `lib/engine/planner/segmentPricing.ts` | **L3: §25/§24b's race-pace segment pricing** — a segmented long run is priced at the paces it prescribes (B4j); § L3 below |
 | `lib/engine/planner/vo2Onset.ts` | **L3: §5's VO2max adaptation-window onset** (CD-16/CD-22/V2-SWAP-*), and `vo2MaxOnsetDeadlineWeekN`, the **single owner of §5's deadline arithmetic** — `vo2MustOpenBuild` used to recompute it (B4j); § L3 below |
@@ -707,7 +708,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **224 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **225 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -733,7 +734,9 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **224 = 174 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **225 = 175 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **224 → 225 on 2026-12-08:** `INV-PLAN-HELD-LONG-RUN-BOUNDED`, §9 Amendment 4's third artifact
+(`LONGRUN-SEED-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **223 → 224 on 2026-12-08:** `INV-PLAN-RACE-WEEK-EASY-ORDER` is a NEW rule, §39 Amendment 2's third
 artifact (`RACE-WEEK-EASY-PLACE-01`). It shipped ported, so the held list is unchanged at 1.
 ⚠️ **221 → 222 on 2026-11-28:** `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
@@ -745,10 +748,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-08, after `RACE-WEEK-EASY-PLACE-01`. **`PORTED_RULES` is 173, all `INV-`** — the 50 strength rules are named in
+Measured 2026-12-08, after `LONGRUN-SEED-01`. **`PORTED_RULES` is 174, all `INV-`** — the 50 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 173 + 50), and the 1 held rule is
-`174 − 173`, not `224 − 223` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 224
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 174 + 50), and the 1 held rule is
+`175 − 174`, not `225 − 224` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 225
 denominator gives **51 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2802,7 +2805,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **173 of 174 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **174 of 175 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

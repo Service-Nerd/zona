@@ -356,6 +356,11 @@ export interface Session {
    *  applyWeekdayMinsCap; read by the plan-level maintenance trigger and
    *  INV-PLAN-EASY-FLOOR-PROTECTION-DECLARED. Generator-internal — not shown in UI. */
   floor_protected?: boolean
+  /** §9 Am. 4 (LONGRUN-SEED-01) — this base-week long run was held at the runner's demonstrated
+   *  long run (`longest_recent_run_km`) rather than §9's share of the week; that week's easy runs paid
+   *  for it, so the week's total is unchanged. Set by `applyDemonstratedLongRunHold`, a final pass in
+   *  buildPlan; read by INV-PLAN-HELD-LONG-RUN-BOUNDED. Generator-internal. */
+  long_run_held?: boolean
   zone?: string                           // e.g. "Zone 2" | "Zone 3–4"
   hr_target?: string                      // e.g. "< 145 bpm" | "155–165 bpm"
   pace_target?: string                    // e.g. "6:30–7:00 /km"

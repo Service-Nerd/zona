@@ -28,7 +28,7 @@
       "silentWeeks": 1026,
       "warnedWeeks": 635,
       "plansBackToBack": 159,
-      "longRunStepsAbsAllowed": 2716,
+      "longRunStepsAbsAllowed": 2701,
       "longRunStepsOverBoth": 31
     }
   },
@@ -61,7 +61,7 @@
       "silentWeeks": 1058,
       "warnedWeeks": 544,
       "plansBackToBack": 133,
-      "longRunStepsAbsAllowed": 2331,
+      "longRunStepsAbsAllowed": 2322,
       "longRunStepsOverBoth": 37
     }
   },
@@ -94,7 +94,7 @@
       "silentWeeks": 895,
       "warnedWeeks": 445,
       "plansBackToBack": 89,
-      "longRunStepsAbsAllowed": 2399,
+      "longRunStepsAbsAllowed": 2390,
       "longRunStepsOverBoth": 44
     }
   }

@@ -94,7 +94,7 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     // ⚠️ THIS COUNTS THE INGREDIENT, NOT THE SHAPE, AND SAYS SO. Parsing "first `isLongRun` match
     // over a week's sessions" needs a parser. So it pins every `isLongRun(` use across the engine
     // instead; a new one is not automatically a duplicate, it is a prompt to say which question it
-    // asks. 📐 The **20** survivors as of 2026-11-28, measured with comments stripped:
+    // asks. 📐 The **20** survivors as of 2026-11-28 (22 from 2026-12-08, below), measured with comments stripped:
     //   · `ruleEngine.ts` **16** — 11 predicates ("is this a long run / not one"), 2 "EVERY long run
     //     in the week" loops (`:4251` takes a max; `applyRacePaceSegmentDuration` processes each),
     //     2 `.filter(isLongRun)` collections, and 1 PLAN-level first-day finder across all weeks.
@@ -103,6 +103,8 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     // moved the cap passes into L3 and the population now spans the whole engine rather than one file
     // — the third time in a day a one-file pin could not tell a move from a deletion, which is why
     // `__enginePopulation.ts` exists.
+    //   · `longRunHold.ts` **2** (§9 Am. 4, 2026-12-08) — both are "NOT a long run" predicates in the
+    //     donor filter and the trimmed-away sum; the week's long run itself is found by `longRunOf`.
     // 🔻 One of the 16 is an unclassified nested loop (`:7924`) that accumulates under a
     // SESSION-KM-01 note. Left alone rather than folded on a guess, and named so it is a known gap.
     const uses = (engineCode(root).match(/isLongRun\(/g) ?? []).length
@@ -112,6 +114,6 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
       'finder, route it through `longRunOf` / `longRunSessionOf`. If it asks a different question ' +
       '(every long run, a predicate, a filter, plan-level), add it to the breakdown in this arm ' +
       'with the question it asks. Do not just update the number.',
-    ).toBe(20)
+    ).toBe(22)
   })
 })

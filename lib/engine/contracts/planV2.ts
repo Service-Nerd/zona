@@ -252,6 +252,7 @@ export const SessionV2Schema = SessionSchema.extend({
   displaced_by_adaptation_window: z.literal(true).optional(),
   duration_anchored: z.boolean().optional(),
   floor_protected: z.boolean().optional(),
+  long_run_held: z.literal(true).optional(),
 }).strict()
 
 export const WeekV2ObjectSchema = WeekSchema.extend({

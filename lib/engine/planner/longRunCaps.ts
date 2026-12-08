@@ -379,7 +379,7 @@ export function applyLongRunProgressionCap(weeks: Week[], pace: PaceGuide, floor
 // ─── ADR-027 B4i (ADR027-B4I-TAPER-DEPTH) ────────────────────────────────────────────────────────
 // §4's long-run repeat ceiling joins the four cap passes above, because it IS one: it is the only
 // pass that can RAISE a long run, and §6 Am. 1 / §52 are the two ceilings it must not cross — both
-// already owned here. 📐 It fires on **1,030 of 9,182 generated plans (11.2%)**, so parity means
+// already owned here. (§9 Am. 4's hold in `longRunHold.ts` also raises a long run, and runs after this file.) 📐 It fires on **1,030 of 9,182 generated plans (11.2%)**, so parity means
 // something for it. Keeping it in a module of its own would have put the §52 ratio cap and the §6
 // Am. 1 taper ceiling in two places, which is the defect this layer exists to remove.
 //

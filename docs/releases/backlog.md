@@ -132,7 +132,14 @@ Runna: *"Choose a time reflective of your current fitness level, don't use an ou
 
 ⚖️ **INSUFFICIENT EVIDENCE, every training age.** Delivered shape: deload, a partial return, then a jump (39 → 27 → 32 → 40). §2 lets the first week back return to pre-deload, *"growth resumes from there the following week"*; the jump week is the second one, and often lands above the runner's best week by more than 10%. Measured on `shallowAgeGrid` with `INV-PLAN-DELIVERED-RAMP`'s thresholds: `<6mo`@35 64 such weeks (`2-5yr` 20), `<6mo`@50 26 (0), `2-5yr`@20 276. ⚠️ Settled ground: the healthy FIRST-week bounceback cap was measured and rejected 2026-09-06; this is the second week. **To settle:** prototype the producer change §2's delivered-ramp section deferred (the return lands on the pre-deload week, growth ≤10% after), measure warned rises, maintenance rate, delivered peak and `measure:fitness` readiness at every training age, then sit. `SHALLOW-AGE-LOAD-01` A returns with it.
 
-### 🔲 `LONGRUN-SEED-01`: the opening long run ignores the long run the runner already does *(filed 2026-12-08, founder's London plan)* 🏃 **COACHING BOARD**
+### ✅ `LONGRUN-SEED-01`: the opening long run ignores the long run the runner already does *(filed and shipped 2026-12-08, founder's London plan)* 🏃 **COACHING BOARD**
+
+✅ **SHIPPED 2026-12-08 as §9 Amendment 4** (second sitting + re-sitting, `coaching-rulings.md`). A final pass holds the demonstrated long run in base loading weeks, the same week's easy runs paying: full `cohortGrid` 3,816 plans hold, 0 non-held weeks and 0 week totals change. The founder's plan opens 16, 16 (was 10, 11). `INV-PLAN-HELD-LONG-RUN-BOUNDED`. Follow-on filed: `LONGRUN-HOLD-BUILD-01`.
+
+### 🔲 `LONGRUN-HOLD-BUILD-01`: after a held base block, the first build week's long run can step back below the held run *(filed 2026-12-08, the LONGRUN-SEED-01 re-sitting)* 🏃 **COACHING BOARD**
+
+📐 The founder's plan: 16, 16, 8 (deload), 16, 16, 9 (deload), then **13.5** in the first build week before 18.5. That is the unheld plan's own build week, which §9 Am. 4 deliberately does not touch. McMillan would rather the hold carried on until the plan's long run catches up; that is a new question for build weeks (quality present, §1 unchanged), not a defect. Measure first: how many held plans have a build long run below their last held run, and by how much.
+
 
 ⚖️ **RULED 2026-12-08: INCORRECT as prototyped, the question stands** (`coaching-rulings.md`). Five versions, each trading one defect for another (v1 never-builds 35.0% → 46.4%; v4 leap 0 but never-builds +41 and binge +7/+12). §9 calls >35% of the week a binge and this runner's 16 km is 47% of a 34 km week. **Next is not another post-hoc bound:** it is §9's named remedy, sizing the long run and the week together at construction (`buildWeekSessions`), an architecture change. McMillan: *the fix is a fuller week, not a starved one.*
 

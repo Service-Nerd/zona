@@ -899,6 +899,15 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       delete (shake[shake.length - 1] as { role?: unknown }).role
       return true
     }],
+    // LONGRUN-SEED-01 (§9 Am. 4): a build/peak long run stamped as held, which the hold never produces.
+    ['a held long run outside base', (p: Plan) => {
+      const w = p.weeks.find(x => x.n >= 1 && x.phase !== 'base' && x.type !== 'deload' && x.type !== 'race'
+        && Object.values(x.sessions).some(s => s?.role === 'long_run'))
+      const lr = w && Object.values(w.sessions).find(s => s?.role === 'long_run')
+      if (!lr) return false
+      lr.long_run_held = true
+      return true
+    }],
     ['meta age differing from the input', (p: Plan, i: GeneratorInput) => {
       if (typeof i.age !== 'number') return false
       ;(p.meta as unknown as Record<string, unknown>).age = i.age + 1; return true
@@ -954,6 +963,7 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
 const TARGETS: Record<string, string[]> = {
   'a Monday race with a long run on the Sunday before': ['INV-PLAN-NO-RACE-EVE-SESSION'],
   'a race-week run after a shakeout': ['INV-PLAN-RACE-WEEK-EASY-ORDER'],
+  'a held long run outside base': ['INV-PLAN-HELD-LONG-RUN-BOUNDED'],
   'a progression step off every band': ['INV-PLAN-STEP-PACE-FROM-GUIDE'],
   'a goal one point past the stretch line, not withheld': ['INV-PLAN-GOAL-PACE-REACHABLE'],
   'a withheld plan whose race-pace long run finishes just off race pace': ['INV-PLAN-GOAL-PACE-REACHABLE'],

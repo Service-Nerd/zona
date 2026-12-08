@@ -1783,6 +1783,16 @@ export const GENERATION_CONFIG = {
   LONG_RUN_PROGRESSION_CAP_PCT:           20,
   LONG_RUN_PROGRESSION_CAP_ABS_KM:         5,
 
+  // ── Demonstrated long-run hold (CoachingPrinciples §9 Amendment 4) ─────────
+  // LONGRUN-SEED-01 (Coaching Board 2026-12-08, second sitting). In a base loading
+  // week, a half/marathon runner whose demonstrated long run exceeds §9's base share
+  // of their declared volume by at least one §45 absolute step keeps that long run;
+  // the easy runs pay for it, so the week delivers no more than before. This is the
+  // ceiling on the held run's share of its week: above §9's 35% "binge" line by
+  // design, below §52's 60% backstop. Willy dissented at 45%; 45% would exclude the
+  // runner the item was filed for (47%). Settled by outcome data when it exists.
+  LONG_RUN_HOLD_MAX_SHARE_PCT:            50,
+
   // ── Week-1 absolute step ────────────────────────────────────────────────────
   // WEEK1-FLOOR-SHORT-DIST-01 (Coaching Board 2026-09-20). Week 1 has no prior
   // week, so §2's week-on-week ramp cap does not govern it — the gap §111's own
