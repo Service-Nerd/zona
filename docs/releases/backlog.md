@@ -122,7 +122,13 @@ Runna: *"Choose a time reflective of your current fitness level, don't use an ou
 
 **Prerequisites:** ✅ both shipped 2026-12-07 (`COHORT-GRID-TRAINING-AGE-01`, `PARITY-TRAINING-AGE-01`).
 
+🏃 **THIRD SITTING 2026-12-08: B VACATED (inert), A SUSPENDED, no engine change.** The build stopped at analysis: B's bound is `PEAK_KM_BY_LEVEL[level]` and the level is `intermediate` at 30 and at 35–50 km, so it moves nothing. ⚠️ **My first report said cause 2 was wrong in mechanism; it is not.** Capped runners start ~5 km lower and reach the same peak (median 35 vs 36), and the climb lands on the second step after a deload: `<6mo`@35 has 64 rises more than 10% above its best week against 20 for `2-5yr`; @50, 26 against 0. That shape exists at every age (`2-5yr`@20: 276), so it is filed as `DELOAD-SECOND-STEP-01`. Holding a capped runner at 30 km: vetoed. A returns only with that item.
+
 ⚖️ **RULED 2026-12-07, not built** (`coaching-rulings.md`): **A** (start reduction + re-entry window for `<6mo`/`6-18mo` at low volume) and **B** (peak bounded by §106 from the CD-6-capped start) CORRECT WITH AMENDMENT; **C** (no 5 km long-run allowance for `<6mo`) INCORRECT, vetoed on readiness (10-week marathon peak long run 27.0 → 16.6 km, projected); HM-only C INSUFFICIENT EVIDENCE (Willy dissent). **Next: build A and B**, measured on the shallow grid first.
+
+### 🔲 `DELOAD-SECOND-STEP-01`: the second week after a deload can jump more than 10% above anything the runner has done *(filed 2026-12-08, `SHALLOW-AGE-LOAD-01` third sitting)* 🏃 **COACHING BOARD**
+
+⚖️ **INSUFFICIENT EVIDENCE, every training age.** Delivered shape: deload, a partial return, then a jump (39 → 27 → 32 → 40). §2 lets the first week back return to pre-deload, *"growth resumes from there the following week"*; the jump week is the second one, and often lands above the runner's best week by more than 10%. Measured on `shallowAgeGrid` with `INV-PLAN-DELIVERED-RAMP`'s thresholds: `<6mo`@35 64 such weeks (`2-5yr` 20), `<6mo`@50 26 (0), `2-5yr`@20 276. ⚠️ Settled ground: the healthy FIRST-week bounceback cap was measured and rejected 2026-09-06; this is the second week. **To settle:** prototype the producer change §2's delivered-ramp section deferred (the return lands on the pre-deload week, growth ≤10% after), measure warned rises, maintenance rate, delivered peak and `measure:fitness` readiness at every training age, then sit. `SHALLOW-AGE-LOAD-01` A returns with it.
 
 ### 🔲 `RAMP-SILENT-BAND-01`: the delivered-ramp check's "rounding" tolerance is 10 points on a 10% cap, so a +19% week is silent *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (the added marks)
 

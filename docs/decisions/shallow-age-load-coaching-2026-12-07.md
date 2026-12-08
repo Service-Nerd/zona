@@ -1,6 +1,6 @@
 # Coaching Board packet: load for runners under two years (`SHALLOW-AGE-LOAD-01`, `RAMP-SILENT-BAND-01`)
 
-**Status:** prepared 2026-12-07, **sat 2026-12-07, re-sat 2026-12-07** (C for half marathons at every training age: INCORRECT; A as prototyped: fails its condition) (ruling in `docs/canonical/coaching-rulings.md`): A and B CORRECT WITH AMENDMENT, C INCORRECT (vetoed on the readiness below; HM-only variant INSUFFICIENT EVIDENCE), D CORRECT WITH AMENDMENT. Ruled, not built. Founder approved taking it to the board
+**Status:** prepared 2026-12-07, **sat 2026-12-07, re-sat 2026-12-07, third sitting 2026-12-08 (B vacated as inert, A suspended, the second step after a deload filed as `DELOAD-SECOND-STEP-01`)** (C for half marathons at every training age: INCORRECT; A as prototyped: fails its condition) (ruling in `docs/canonical/coaching-rulings.md`): A and B CORRECT WITH AMENDMENT, C INCORRECT (vetoed on the readiness below; HM-only variant INSUFFICIENT EVIDENCE), D CORRECT WITH AMENDMENT. Ruled, not built. Founder approved taking it to the board
 (*"Yes"*, 2026-12-07), as a fact about the runner rather than outcome data (`DELIVERED-TAIL-LEVERS-01`'s closure
 said *"reopen as a new item"*).
 
@@ -157,3 +157,17 @@ producer and verifier both) on the shallow grid, compared per row, then reverted
 160 worse, 5,182 unchanged, 0 change in refusals.** Every worse row is at 20 km/week: 5K/10K 27 worse against
 118 better, HM 34 against 40, marathon 19 against 9. The mechanism is cause 2 again: a lower start with the
 same destination is a steeper climb. The board's condition was *"without adding warned weeks anywhere"*.
+
+## Third sitting (2026-12-08): B is inert, the cause is the second step after a deload
+
+B's bound is `PEAK_KM_BY_LEVEL[level]`; the level is `intermediate` at 30 km and at 35–50 km, so it changes nothing. Re-measured where the extra warned rises sit (same grid, the invariant's own thresholds):
+
+| age @ km/wk | warned | 2 weeks after a deload | >10% above best week so far |
+|---|---|---|---|
+| `<6mo` @35 | 127 | 106 | 64 |
+| `2-5yr` @35 | 59 | 45 | 20 |
+| `<6mo` @50 | 31 | 25 | 26 |
+| `2-5yr` @50 | 4 | 2 | 0 |
+| `2-5yr` @20 | 313 | 246 | 276 |
+
+Shape: deload, partial return, jump (39 → 27 → 32 → 40). The capped runners start ~5 km lower and reach the same peak, so they climb; the climb lands there. Ruling in `coaching-rulings.md`.
