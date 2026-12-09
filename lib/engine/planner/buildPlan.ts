@@ -29,7 +29,7 @@ import { weeksBetweenLocal } from '@/lib/plan/length'
 import { enforcePrepTime, enforceDaysAvailable, type PrepTimeAwareInput, type PrepTimeResult, type DaysAvailableResult } from '@/lib/plan/inputs'
 import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from '@/lib/plan/days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
-import { holdsDemonstratedLongRun, applyDemonstratedLongRunHold } from '@/lib/engine/planner/longRunHold'
+import { holdsDemonstratedLongRun, applyDemonstratedLongRunHold, minsBeforeHold } from '@/lib/engine/planner/longRunHold'
 import { isLongRun, isShakeout, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from '@/lib/plan/sessionRole'
 import { computeDeloadWeeks, shortOpeningBlockWeeks } from '@/lib/plan/deloadCadence'
 import { computeIntensityReentry } from '@/lib/plan/intensityReentry'
@@ -1181,7 +1181,8 @@ export function buildPlan(
   // cap that could still move the distance.
   applyRacePaceSegmentDuration(weeks, pace)
 
-  // §9 Am. 4 (LONGRUN-SEED-01) — the runner's demonstrated long run, held in base loading weeks.
+  // §9 Am. 4–5 (LONGRUN-SEED-01, LONGRUN-HOLD-BUILD-01) — the runner's demonstrated long run, held in
+  // base and build loading weeks (`LONG_RUN_HOLD_PHASES`) until the plan's own long run reaches it.
   // ⚠️ LAST of the long-run passes, ON PURPOSE: decided during construction, every cross-week pass
   // after it (§45, the deload raise, §4's repeat ceiling) reacted to the longer run, so weeks the
   // ruling never touched moved both ways (measured: a build week 64 → 77 km; the published sub-4
@@ -1878,7 +1879,10 @@ export function buildPlan(
         // `weekdayBudgetFor` is the owner `OVERRUN-NOTE-ALL-01` built; the sibling §81 note has
         // read it since `STRUCTURAL-NOTE-DAY-BUDGET-01`, and this producer had not caught up.
         const dayCap = weekdayBudgetFor(input, d)?.cap ?? input.max_weekday_mins
-        if ((sn.duration_mins ?? 0) >= dayCap - 1) pinned++
+        // §9 Am. 4–5: an easy run the hold shortened to pay for a long run is read at its length
+        // BEFORE the hold — the cap shaped it, the hold then moved km out of it. Read after, 40
+        // cohortGrid plans lost this note while their loss to the cap was unchanged.
+        if ((minsBeforeHold(sn) ?? sn.duration_mins ?? 0) >= dayCap - 1) pinned++
       }
     }
     // Not materially binding → the cap is not what shaped this plan, and naming

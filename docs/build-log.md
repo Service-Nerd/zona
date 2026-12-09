@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-09 — `LONGRUN-HOLD-BUILD-01`: the long run stops dropping when build starts
+
+**Dev.** Widening the hold from base to build was a one-word change. The measurement found three side effects it carried: tied easy runs trimmed in day order left the run beside the long run the bigger one (597 extra spacing warnings), a hold before a longer deload made the gate object and the builder quietly re-laid 8 plans' deloads, and a note that counts weekday runs at the time limit stopped seeing runs the hold had shortened.
+
+**Product.** The founder's week 7 reads 16 km instead of 13.5, on the same 37 km week. Across the grid, 2,936 plans had a build week below their held run before the plan caught up; 184 still do, by 1.5 km at most.
+
+**AI-building.** The quarter-grid sample showed zero other weeks moving. The full grid showed 56. The 8 plans behind them sat in a stretch the stride skipped, so the first sample answered the question for the runners it happened to include.
+
+**The honest bit.** The shortfall-note side effect was already live from yesterday's ship, on 328 plans, and nothing flagged it. No runner saw a different sentence, which is luck rather than design.
+
+---
+
 ## 2026-12-08 — `LONGRUN-SEED-01`: the plan stops cutting a long run the runner already does
 
 **Dev.** The first clean build moved the hold out of the prototype's env flags and into the engine, and the new invariant fired on 61 plans before the commit existed. A pass three files away raised the third identical long run in a row by a kilometre, past the runner's own longest run. Fixing that one interaction would have been the obvious move. Measuring held against unheld instead showed the real problem: deciding the hold while the weeks were being built let every later pass react to it, so weeks nobody meant to touch moved in both directions. The hold is now the last thing that happens to a week, and moves kilometres between that week's own sessions. Every other week is byte-identical across 41,472 inputs.

@@ -1792,6 +1792,11 @@ export const GENERATION_CONFIG = {
   // design, below §52's 60% backstop. Willy dissented at 45%; 45% would exclude the
   // runner the item was filed for (47%). Settled by outcome data when it exists.
   LONG_RUN_HOLD_MAX_SHARE_PCT:            50,
+  // The phases whose loading weeks are held (§9 Am. 4, extended by Am. 5, LONGRUN-HOLD-BUILD-01,
+  // 2026-12-09). Build joined because the first build week's own long run sat below the held run
+  // (founder's plan: 16, 16, then 13.5); the hold stops by itself once the plan's run reaches the
+  // demonstrated one. Not peak: its long runs alternate by design (§4).
+  LONG_RUN_HOLD_PHASES:                   ['base', 'build'] as readonly string[],
 
   // ── Week-1 absolute step ────────────────────────────────────────────────────
   // WEEK1-FLOOR-SHORT-DIST-01 (Coaching Board 2026-09-20). Week 1 has no prior

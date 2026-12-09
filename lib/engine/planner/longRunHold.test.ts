@@ -22,6 +22,8 @@ import { gateViolations } from '@/lib/engine/gate'
 import { slowGoalDates } from '@/lib/plan/slowGoalGrid'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { longRunTimeCapMins } from '@/lib/plan/longRunTimeCap'
+import { applyDemonstratedLongRunHold } from '@/lib/engine/planner/longRunHold'
+import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 
 // Dates derived from today, never pinned (CLAUDE.md: a pinned benchmark date ages under §10's ramp).
@@ -55,7 +57,7 @@ const longOf = (w: Plan['weeks'][number]) =>
   Object.values(w.sessions).find(s => s?.role === 'long_run') as Session | undefined
 const heldWeeks = (p: Plan) => p.weeks.filter(w => longOf(w)?.long_run_held)
 
-describe('§9 Am. 4 — the demonstrated long run is held in base weeks', () => {
+describe('§9 Am. 4–5 — the demonstrated long run is held in base and build weeks', () => {
   const held = gen()
   const unheld = gen({}, true)
 
@@ -76,9 +78,9 @@ describe('§9 Am. 4 — the demonstrated long run is held in base weeks', () => 
     })
   })
 
-  it('a held run sits in a base loading week, within the demonstrated run and the share cap', () => {
+  it('a held run sits in a base or build loading week, within the demonstrated run and the share cap', () => {
     for (const w of heldWeeks(held)) {
-      expect(w.phase ?? 'base').toBe('base')
+      expect(['base', 'build']).toContain(w.phase ?? 'base')
       expect(w.type).not.toBe('deload')
       expect(longOf(w)!.distance_km!).toBeLessThanOrEqual(16)
       expect(longOf(w)!.distance_km!).toBeLessThanOrEqual(
@@ -88,6 +90,107 @@ describe('§9 Am. 4 — the demonstrated long run is held in base weeks', () => 
 
   it('the held plan passes the gate, including INV-PLAN-HELD-LONG-RUN-BOUNDED', () => {
     expect(gateViolations(held, base(), 'saved').filter(v => v.severity === 'error')).toEqual([])
+  })
+
+  // §9 Am. 5 (LONGRUN-HOLD-BUILD-01): the founder's first build week fell back to 13.5 km after
+  // four held 16s. Build loading weeks are held too, so the long run never steps back below the
+  // demonstrated run outside a deload until the plan's own run passes it.
+  it('Am. 5: the first build week holds 16, not 13.5, on the same week total', () => {
+    const w = held.weeks.find(x => x.phase === 'build' && x.type !== 'deload' && x.badge !== 'deload')!
+    const u = unheld.weeks.find(x => x.n === w.n)!
+    expect(longOf(u)!.distance_km!).toBeLessThan(16)
+    expect(longOf(w)!.distance_km).toBe(16)
+    expect(longOf(w)!.long_run_held).toBe(true)
+    expect(w.weekly_km).toBe(u.weekly_km)
+  })
+
+  it('Am. 5: no loading week before the plan catches up runs shorter than the held run', () => {
+    let held16 = false
+    for (const w of held.weeks) {
+      const km = longOf(w)?.distance_km
+      if (km == null || w.type === 'deload' || w.badge === 'deload' || w.type === 'race') continue
+      if (km >= 16) { held16 = true; if (!longOf(w)!.long_run_held) break; continue }
+      expect(held16 ? `week ${w.n}: ${km}` : 'ok').toBe('ok')
+    }
+    expect(held16).toBe(true)
+  })
+
+  // A deload whose long run already exceeds the run a hold would reach: holding the week before it
+  // would put a held run below the deload, the gate would object, and §95 would move the whole plan's
+  // deloads (8 cohortGrid plans). The week is left as built instead (cohortGrid case).
+  it('a week before a longer deload is not held, so the deload layout does not move', () => {
+    const over = {
+      race_date: raceOn(110), race_distance_km: 21.1, goal: 'finish', target_time: undefined, age: 35,
+      resting_hr: 55, max_hr: 184, current_weekly_km: 70, longest_recent_run_km: 28, training_age: '2-5yr',
+      user_declared_level: 'experienced', recent_quality_training: 'regular', max_weekday_mins: 60, benchmark: undefined,
+      days_available: 3, days_cannot_train: ['tuesday', 'thursday'], preferred_long_run_day: undefined,
+      acknowledged_days_warning: undefined,
+    } as Partial<GeneratorInput>
+    const layout = (p: Plan) => p.weeks.map(w => w.badge === 'deload' || w.type === 'deload').join()
+    const h = gen(over)
+    // The guard's own case is present: a loading week, below the demonstrated run, whose next deload
+    // has the longer long run, left unheld (code review: the layout alone passes without the guard).
+    const dl = (w?: Plan['weeks'][number]) => !!w && (w.badge === 'deload' || w.type === 'deload')
+    const guarded = h.weeks.filter((w, k) => !dl(w) && w.phase === 'build' && dl(h.weeks[k + 1])
+      && (longOf(h.weeks[k + 1])?.distance_km ?? 0) > (longOf(w)?.distance_km ?? 0) && !longOf(w)?.long_run_held
+      && (longOf(w)?.distance_km ?? 99) < 28)
+    expect(guarded.length).toBeGreaterThan(0)
+    expect(heldWeeks(h).some(w => w.phase === 'build')).toBe(true)
+    expect(layout(h)).toBe(layout(gen(over, true)))
+  })
+
+  // §40c's shortfall note counts weekday easy runs pinned at the cap. The hold shortens some of them to
+  // pay for the long run; read after, the note vanished from plans whose loss to the cap was the same
+  // (252 cohortGrid plans changed the figure). They are read at their length before the hold.
+  it('the weekday-cap shortfall note is the same held or unheld (cohortGrid case)', () => {
+    const over = {
+      race_date: raceOn(110), race_distance_km: 21.1, goal: 'finish', target_time: undefined, age: 35,
+      resting_hr: 55, max_hr: 184, current_weekly_km: 50, longest_recent_run_km: 20, training_age: undefined,
+      user_declared_level: 'intermediate', recent_quality_training: 'occasional', max_weekday_mins: 60, benchmark: undefined,
+      days_available: 4, days_cannot_train: [], preferred_long_run_day: undefined, acknowledged_days_warning: undefined,
+    } as Partial<GeneratorInput>
+    const h = gen(over), u = gen(over, true)
+    expect(heldWeeks(h).length).toBeGreaterThan(0)
+    expect(u.meta.volume_shortfall_note).toBeTruthy()
+    expect(h.meta.volume_shortfall_note).toBe(u.meta.volume_shortfall_note)
+    expect(h.meta.volume_shortfall_pct).toBe(u.meta.volume_shortfall_pct)
+  })
+
+  // Code review: once the plan's own long run has reached the demonstrated run, a shorter build week
+  // after it is §9's deliberate step-back, not a dip, and is left alone.
+  it('a build step-back after the plan has caught up is not held', () => {
+    const pace = { minPerKmEasy: 6 } as PaceGuide
+    const easy = (km: number): Session => ({ type: 'easy', label: 'Easy run', distance_km: km, duration_mins: km * 6 } as Session)
+    const long = (km: number): Session => ({ type: 'easy', role: 'long_run', label: 'Long run', distance_km: km, duration_mins: km * 6 } as Session)
+    const wk = (n: number, phase: string, lr: number): Plan['weeks'][number] => {
+      const sessions = { tue: easy(9), thu: easy(9), fri: easy(9), sun: long(lr) }
+      return { n, phase, type: 'loading', weekly_km: 27 + lr, sessions } as unknown as Plan['weeks'][number]
+    }
+    const weeks = [wk(1, 'build', 14), wk(2, 'build', 17), wk(3, 'build', 14), wk(4, 'build', 20)]
+    applyDemonstratedLongRunHold(weeks, base({ longest_recent_run_km: 16, current_weekly_km: 30 }), pace)
+    expect(longOf(weeks[0])?.long_run_held).toBe(true)
+    expect(longOf(weeks[2])?.distance_km).toBe(14)
+    expect(longOf(weeks[2])?.long_run_held).toBeUndefined()
+  })
+
+  // The easy run nearest the long run gives first on a tie, so the second-largest session moves
+  // AWAY from it (§7). Measured: the hold had added 597 spacing warnings; this order removes 963.
+  it('the hold adds no §7 spacing warning to the plan it holds', () => {
+    const spaced = (p: Plan, over: Partial<GeneratorInput> = {}) =>
+      gateViolations(p, base(over), 'saved').filter(v => v.code === 'INV-PLAN-LARGEST-SESSIONS-SPACED').length
+    expect(spaced(held)).toBeLessThanOrEqual(spaced(unheld))
+    // A half runner whose two easy runs tie on Monday and Friday around a Sunday long run: trimmed
+    // in the wrong order, Monday is left the larger and sits a day from Sunday (cohortGrid case).
+    const tie = {
+      race_date: raceOn(110), race_distance_km: 21.1, goal: 'finish', target_time: undefined, age: 35,
+      resting_hr: 55, max_hr: 184, current_weekly_km: 50, longest_recent_run_km: 20, training_age: undefined,
+      user_declared_level: 'intermediate', recent_quality_training: 'occasional', max_weekday_mins: 60,
+      benchmark: { type: 'race', distance_km: 5, time: '0:27:30', date: benchmarkDate },
+      days_available: 4, days_cannot_train: [], preferred_long_run_day: undefined, acknowledged_days_warning: undefined,
+    } as Partial<GeneratorInput>
+    const tieHeld = gen(tie)
+    expect(heldWeeks(tieHeld).length).toBeGreaterThan(0)
+    expect(spaced(tieHeld, tie)).toBeLessThanOrEqual(spaced(gen(tie, true), tie))
   })
 })
 
@@ -188,6 +291,21 @@ describe('INV-PLAN-HELD-LONG-RUN-BOUNDED reads the stamp, not the producer', () 
     const i = p.weeks.findIndex((w, k) => longOf(w)?.long_run_held && p.weeks[k + 1]?.type === 'deload')
     longOf(p.weeks[i + 1])!.distance_km = longOf(p.weeks[i])!.distance_km! + 1
     expect(rule(p).map(v => v.week)).toContain(p.weeks[i + 1].n)
+  })
+
+  it('fires on a held stamp in a peak week (peak long runs alternate by design, §4)', () => {
+    const p = gen()
+    const w = p.weeks.find(x => x.phase === 'peak' && x.type !== 'deload' && x.badge !== 'deload')!
+    longOf(w)!.long_run_held = true
+    expect(rule(p).map(v => v.week)).toContain(w.n)
+  })
+
+  it('fires when a held build run is longer than every unheld build/peak long run', () => {
+    const p = gen()
+    const w = p.weeks.find(x => x.phase === 'build' && longOf(x)?.long_run_held)!
+    for (const x of p.weeks) if ((x.phase === 'build' || x.phase === 'peak') && x !== w) { const l = longOf(x); if (l?.distance_km && !l.long_run_held) l.distance_km = 12 }
+    longOf(w)!.distance_km = 15
+    expect(rule(p).map(v => v.week)).toContain(w.n)
   })
 
   it('fires when a held run is longer than anything the plan reaches in build or peak', () => {

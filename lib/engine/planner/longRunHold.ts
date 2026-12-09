@@ -1,5 +1,6 @@
 // §9 Amendment 4 (LONGRUN-SEED-01, Coaching Board 2026-12-08, second sitting) — the runner's
-// demonstrated long run is held in base loading weeks, and that week's easy runs pay for it.
+// demonstrated long run is held in base and build loading weeks (Am. 5, LONGRUN-HOLD-BUILD-01), and
+// that week's easy runs pay for it.
 //
 // ⚠️ A FINAL PASS OVER THE FINISHED WEEKS, NOT A CONSTRUCTION RULE, AND THAT IS THE RULING'S OWN
 // CONDITION. Sized inside `computeWeekDistances`, the longer run fed every cross-week pass after it
@@ -16,7 +17,7 @@ import { applyLongRunCap } from './longRunCaps'
 import { longRunTimeCapMins } from '@/lib/plan/longRunTimeCap'
 import { computeLongRunHrs, longRunOf, longRunSessionOf } from './longRunAccess'
 import { sumWeeklyKm } from './deliveredVolume'
-import type { Day } from '@/lib/plan/days'
+import { DAY_ORDER, type Day } from '@/lib/plan/days'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { GeneratorInput, Session, Week } from '@/types/plan'
 
@@ -34,6 +35,11 @@ export function holdsDemonstratedLongRun(
     && typeof input.longest_recent_run_km === 'number' && input.longest_recent_run_km > 0
     && demonstratedLongRunGapKm(input) >= GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
 }
+
+/** A donor's minutes before the hold shortened it, for readers that ask what the weekday cap did
+ *  (§40c's shortfall note). Kept off the plan: it is construction state, not prescription. */
+const beforeHold = new WeakMap<Session, number>()
+export const minsBeforeHold = (s: Session): number | undefined => beforeHold.get(s)
 
 /** A session keeps its own pace: its minutes scale with its kilometres. */
 function resize(s: Session, km: number, pace: PaceGuide): void {
@@ -59,7 +65,7 @@ const weekdayCapMins = (input: GeneratorInput, d: Day): number | null =>
 const isDeload = (w: Week) => w.type === 'deload' || w.badge === 'deload'
 
 /**
- * Raise each base loading week's long run toward the demonstrated run, paid for by that week's easy runs.
+ * Raise each base or build loading week's long run (`LONG_RUN_HOLD_PHASES`) toward the demonstrated run, paid for by that week's easy runs.
  * The held run is the smallest of: the demonstrated run; `LONG_RUN_HOLD_MAX_SHARE_PCT` of the week;
  * the longest run the plan reaches in build or peak (so base never becomes the plan's longest phase);
  * §9/§40's absolute cap; and the long run plus what the easy runs can give above their floor.
@@ -76,8 +82,14 @@ export function applyDemonstratedLongRunHold(weeks: Week[], input: GeneratorInpu
   const lrKm = (w: Week | undefined) => {
     return (w && longRunSessionOf(w)?.distance_km) ?? null
   }
+  // §9 Am. 5: build weeks are held only until the plan's OWN long run first reaches the demonstrated
+  // run. After that a shorter build week is the engine's deliberate step-back (§9), not a dip (code review).
+  let caughtUp = false
   weeks.forEach((w, i) => {
-    if (w.n < 1 || (w.phase ?? 'base') !== 'base' || isDeload(w) || w.type === 'race') return
+    const own = lrKm(w)
+    if (w.n >= 1 && !isDeload(w) && own != null && own >= longest - 1e-9) caughtUp = true
+    if (w.n < 1 || !GENERATION_CONFIG.LONG_RUN_HOLD_PHASES.includes(w.phase ?? 'base') || isDeload(w) || w.type === 'race') return
+    if (caughtUp && w.phase !== 'base') return
     const entries = Object.entries(w.sessions) as [Day, Session | undefined][]
     const found = longRunOf(w)
     const lr = found?.session
@@ -91,6 +103,13 @@ export function applyDemonstratedLongRunHold(weeks: Week[], input: GeneratorInpu
     const overBudget = (d: Day, s: Session) => {
       const cap = weekdayCapMins(input, d)
       return cap != null && (s.duration_mins ?? 0) > cap
+    }
+    // Ties go to the run nearest the long run, so the week's second-largest session moves AWAY from
+    // it (§7's 48 h between the two largest sessions).
+    const dayOf = new Map(entries.filter(([, s]) => !!s).map(([d, s]) => [s!, d]))
+    const gapToLong = (s: Session) => {
+      const a = DAY_ORDER.indexOf(dayOf.get(s)!), b = DAY_ORDER.indexOf(found!.day)
+      return Math.min(Math.abs(a - b), 7 - Math.abs(a - b))
     }
     const donors = entries
       .filter(([d, s]) => !!s && s !== lr && s.type === 'easy' && !isLongRun(s) && s.distance_km != null && !overBudget(d, s))
@@ -117,14 +136,27 @@ export function applyDemonstratedLongRunHold(weeks: Week[], input: GeneratorInpu
 
     // Take from the longest easy run first, one rounding step at a time, never below the floor.
     let taken = 0
+    const undo: [Session, Session['distance_km'], Session['duration_mins']][] = []
     while (taken + prec <= give + 1e-9) {
-      const e = donors.filter(s => s.distance_km! - prec >= floorEasy - 1e-9).sort((a, b) => b.distance_km! - a.distance_km!)[0]
+      const e = donors.filter(s => s.distance_km! - prec >= floorEasy - 1e-9)
+        .sort((a, b) => b.distance_km! - a.distance_km! || gapToLong(a) - gapToLong(b))[0]
       if (!e) break
+      if (!beforeHold.has(e)) beforeHold.set(e, e.duration_mins ?? 0)
+      undo.push([e, e.distance_km, e.duration_mins])
       resize(e, Math.round((e.distance_km! - prec) * 10) / 10, pace)
       taken += prec
     }
     give = taken
-    if (give < prec) return
+    // A deload whose own long run is longer than the run actually held is left as the plan built it:
+    // stamping the week would put a held run below the deload after it, which §3 forbids, and the gate's
+    // finding would move §95's deload placement for the whole plan (measured: 8 cohortGrid plans).
+    // Checked against what the donors actually gave, not the target (code review).
+    const next = weeks[i + 1]
+    const blocked = next && isDeload(next) && (lrKm(next) ?? 0) > lr.distance_km + give + 1e-9
+    if (give < prec || blocked) {
+      for (const [e, km, mins] of undo.reverse()) { e.distance_km = km; e.duration_mins = mins; beforeHold.delete(e) }
+      return
+    }
     resize(lr, Math.round((lr.distance_km + give) * 10) / 10, pace)
     lr.long_run_held = true
     w.weekly_km = sumWeeklyKm(w.sessions, pace)

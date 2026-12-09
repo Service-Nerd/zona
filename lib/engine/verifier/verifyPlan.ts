@@ -933,9 +933,10 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
       ? [{ rule_id: 'INV-PLAN-EASY-FLOOR-PROTECTION-DECLARED', week: PLAN, day: null, detail: `${held} floor-held weeks, not declared` }] : []
   },
 
-  // §9 Am. 4: a HELD long run (stamped `long_run_held`) sits in a base loading week of an eligible plan, is no
+  // §9 Am. 4–5: a HELD long run (stamped `long_run_held`) sits in a base or build (`LONG_RUN_HOLD_PHASES`)
+  // loading week of an eligible plan, is no
   // longer than the runner's demonstrated run, no more than LONG_RUN_HOLD_MAX_SHARE_PCT of its week, and no
-  // longer than the plan's longest build/peak long run; the deload after it is not longer. Reads the stamp,
+  // longer than the plan's longest unheld build/peak long run; the deload after it is not longer. Reads the stamp,
   // the input and config, never the producer.
   'INV-PLAN-HELD-LONG-RUN-BOUNDED': (plan, ctx) => {
     const { input } = ctx
@@ -948,15 +949,19 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
         >= GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
     const deload = (w: Week | undefined) => !!w && (w.type === 'deload' || w.badge === 'deload')
     const longOf = (w: Week) => daysOf(w).map(x => x.session).find((x): x is Session => !!x && isLongRun(x))
+    // Unheld build/peak long runs only: since §9 Am. 5 a held build week is itself in that set, and a max
+    // that contains the run it bounds can never be exceeded by it (code review).
     const laterPeak = Math.max(0, ...plan.weeks
       .filter(w => (w.phase === 'build' || w.phase === 'peak') && !deload(w))
-      .map(w => longOf(w)?.distance_km ?? 0))
+      .map(w => longOf(w))
+      .filter(l => !l?.long_run_held)
+      .map(l => l?.distance_km ?? 0))
     plan.weeks.forEach((w, i) => {
       for (const { day, session } of daysOf(w)) {
         if (!session?.long_run_held) continue
         const km = session.distance_km
         const why = !eligible ? 'plan not eligible (fresh return, injury history, distance or gap)'
-          : w.n < 1 || (w.phase ?? 'base') !== 'base' || deload(w) ? `not a base loading week (${w.phase ?? 'base'})`
+          : w.n < 1 || !GENERATION_CONFIG.LONG_RUN_HOLD_PHASES.includes(w.phase ?? 'base') || deload(w) ? `not a held-phase loading week (${w.phase ?? 'base'})`
           : km == null ? 'held long run has no distance (a duration-anchored plan is never held)'
           : km > input.longest_recent_run_km + 1e-9 ? `${km} km above the demonstrated ${input.longest_recent_run_km} km`
           : km > w.weekly_km * GENERATION_CONFIG.LONG_RUN_HOLD_MAX_SHARE_PCT / 100 + prec

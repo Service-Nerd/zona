@@ -1707,11 +1707,41 @@ changed, 0 peaks moved, 0 unheld plans changed. Full `cohortGrid` (41,472): 3,81
 `measure:fitness` and `cohort:shape` rates unchanged; the scorecard never worse on any line.
 
 **What it does not do.** It does not close §9's recorded structural finding (long run and week sized together at
-construction); it is a narrow, cohort-scoped step that changes no week's load. A held block can be followed by a
-shorter long run in the first build week (the plan's own size there); that is the unheld plan, not a new dip.
+construction); it is a narrow, cohort-scoped step that changes no week's load. A held block could be followed by a
+shorter long run in the first build week; Amendment 5 closed that.
 **Recorded disagreement:** Willy would hold the share at 45% until adherence data exists.
 
 **Enforced by** `INV-PLAN-HELD-LONG-RUN-BOUNDED`. Tests: `lib/engine/planner/longRunHold.test.ts`.
+
+### §9 Amendment 5 — the hold carries into build until the plan catches up *(Coaching Board 2026-12-09, LONGRUN-HOLD-BUILD-01; CORRECT)*
+
+**Principle.** Amendment 4's hold applies to every loading week of a `LONG_RUN_HOLD_PHASES` phase, **base and build**,
+with every bound unchanged. Once the plan's own long run first reaches the demonstrated run, no later build week is held: a
+shorter build week after that is §9's deliberate step-back, not a dip (code review; 380 such weeks stay as placed). **Not peak:** peak long runs alternate by design (§4), and a shorter peak
+week is the plan's shape, not a step back. Among donor easy runs of equal length, the one **nearest the long run gives
+first**, so the week's second-largest session moves away from it (§7's 48 h).
+
+**Why.** Amendment 4 left the founder's plan at 16, 16, 8, 16, 16, 9, then **13.5** in the first build week before 18.5:
+four weeks at 16 km, then the plan asked for less in the phase meant to ask for more. McMillan, at the Am. 4 re-sitting:
+the hold should carry on until the plan's long run catches up. Build weeks carry quality, so their easy runs have less
+to give; the bounds already handle that (the run is held only as far as the easy runs above their floors can pay).
+
+**Three guards found by measurement, each part of the ruling.** (1) Peak is excluded (above). (2) A week whose next
+deload already has the longer long run is not held: stamping it would put a held run below that deload (§3), and the
+gate's finding moved §95's deload placement for the whole plan (8 `cohortGrid` plans). (3) §40c's weekday-cap shortfall
+reads a donor at its length **before** the hold, since the cap shaped it and the hold then moved km out of it (read
+after, 252 plans changed the figure and 40 lost the note; Am. 4 alone had already dropped the figure on 328).
+
+**Measured, base-only hold against base-and-build, full `cohortGrid` (41,472).** Build loading weeks below the held run:
+2,936 plans / 8,400 weeks → **184 plans / 184 weeks, max 1.5 km** (the 50% share bound, on a smaller week). Plans held
+3,816 → 4,336. **0 weeks outside a held week move, 0 held-week totals move, 0 plan-meta fields move, 0 new findings.**
+Scorecard never worse (`DELOAD-HARDER-THAN-PRIOR` −2); `audit:plans`, `measure:fitness`, `cohort:shape` clean.
+Record: `docs/decisions/coaching-2026-12-09-longrun-hold-build.md`.
+
+**Enforced by** `INV-PLAN-HELD-LONG-RUN-BOUNDED` (its phase arm reads `LONG_RUN_HOLD_PHASES`). Tests:
+`lib/engine/planner/longRunHold.test.ts` (the founder's first build week holds 16 on the same total; no loading week
+before the plan catches up runs shorter than the held run; a peak-week stamp fires; a Monday/Friday tie no longer adds a
+§7 warning).
 ## 10. VDOT conservatism — protect users from themselves (selectively)
 
 **Principle.** Training paces derived from a benchmark are discounted by 3% by default for **easy** and **threshold** paces. A benchmark older than `VDOT_STALENESS_FRESH_WEEKS` (**4 weeks**) is discounted a further 1% per additional 4-week block, capped at 7% in total. **Interval (VO2max) paces use the raw benchmark VDOT** — no conservatism discount — because under-stimulating VO2max sessions undermines the adaptation they exist to produce.
