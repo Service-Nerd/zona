@@ -54,6 +54,7 @@ import { easySession } from '@/lib/engine/planner/easySessionBuild'
 import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/planner/peakStepBacks'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
+import { applyDeloadReturnCap } from '@/lib/engine/planner/deloadReturnCap'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
 import { REENTRY_OPENER, REENTRY_RETURNING_CAUSE } from './reentryCopy'
@@ -907,6 +908,14 @@ export function buildPlan(
   // Runs first because §47 reduces some peak LRs to step-back distances, which
   // affects the §45 cap calculation that follows.
   const peakStepBackWeeks = applyPeakLongRunAlternation(weeks, pace, input)
+  // §45 Amendment 3 — the most an easy run may grow to when §45 hands it the long run's trimmed kilometres: the
+  // runner's weekday limit at easy pace (mon–fri, as `applyWeekdayMinsCap` reads it), unbounded at the weekend.
+  const easyMaxKmForDay = (input.injury_history ?? []).length > 0 ? null : (day: Day): number => {
+    if (day === 'sat' || day === 'sun') return Infinity
+    const cap = weekdayBudgetFor(input, day)?.cap
+    const prec = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    return cap == null ? Infinity : Math.floor(cap / pace.minPerKmEasy / prec + 1e-9) * prec
+  }
 
   // CoachingPrinciples §45 — long-run progression cap. Walks the plan and
   // clamps any LR that exceeds +20% / +5km from the prior week's LR.
@@ -1040,7 +1049,7 @@ export function buildPlan(
   // applyLongRunStepBacks then cut every Nth build long run, and the week after
   // became a jump nothing re-checked. All 430 remaining sweep violations of this
   // code were that ordering — re-running the cap at the end cleared every one.
-  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km))
+  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
 
   // STEPBACK-STALE-PEAK-01 — §47's ratio is re-measured against the peak that
   // survived the cap above, not the one it saw before.
@@ -1054,7 +1063,7 @@ export function buildPlan(
   // bounded by one §45 trim of the peak, well inside `peakLrStepbackMinutes`'s
   // tolerance.
   reclampPeakStepBacks(weeks, pace, input, peakStepBackWeeks)
-  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km))
+  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
 
   // §6 Amendment 1 — THE TAPER LONG RUN MAY NOT EXCEED THE PEAK LONG RUN.
   // (Coaching Board PEAK-LR-NOT-IN-PEAK-01, 2026-09-15.)
@@ -1162,6 +1171,13 @@ export function buildPlan(
   // the runner receives. Anchors on the number no later pass will move.
   applyPeakStepBackVolume(weeks, pace, input)
 
+  // §2 Amendment 4 (DELOAD-SECOND-STEP-01) — the two loading weeks after a deload are bounded by what was delivered.
+  // After §47's step-back volume (it bounds that week by the one before) and BEFORE §6 Am. 2's taper re-anchor, which
+  // sizes the taper on the last loading week, one this pass can trim. Measured on the board's samples: run after the
+  // re-anchor, 5 cohortGrid tapers fell short of §6 Am. 2 (INV-PLAN-TAPER-DELIVERED-DEPTH). Also before §9 Am. 4–5's hold.
+  applyDeloadReturnCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy, peakStepBackWeeks,
+    (input.injury_history ?? []).length > 0)
+
   // §6 Amendment 2 (Coaching Board TAPER-DEPTH-02) — the cut is a percentage of
   // the week the runner ACTUALLY DID, not of the week the volume curve intended.
   //
@@ -1189,6 +1205,7 @@ export function buildPlan(
   // marathon page gained an I3 peak violation). Here it only moves km from that week's easy runs
   // into its long run, so every other week is the plan the runner would have had.
   if (holdLongRun) applyDemonstratedLongRunHold(weeks, input, pace)
+
 
   // §24e AMENDMENT (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01) — a long
   // run long enough to need fuel says so. THE GATE IS DURATION, NOT THE RACE'S

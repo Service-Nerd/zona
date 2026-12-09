@@ -127,6 +127,14 @@ export const GENERATION_CONFIG = {
 
   // ── 10% rule + recovery cadence (CoachingPrinciples §2, §3) ─────────────────
   MAX_WEEKLY_VOLUME_INCREASE_PCT: 10,
+  // §2 Amendment 4 (DELOAD-SECOND-STEP-01, Coaching Board 2026-12-09) — how many loading weeks after a deload are
+  // bounded by what the runner has delivered: the first returns to the best week, the second grows ≤ 10% from it.
+  // Wider (every week) was measured and rejected: never-builds +0.7–0.9pp, three marathon personas built less.
+  DELOAD_RETURN_CAPPED_WEEKS: 2,
+  // §2 Amendment 4: the most a loading week's longest easy run may fall below the previous loading week's. It is the
+  // published-plan shape gate I6's number (`planShapeInvariants.ts` reads it from here), moved so the §2 Am. 4 trim
+  // and §45 Am. 3 handback can honour it without the engine importing a checker.
+  EASY_RUN_MAX_DROP_PCT: 20,
   RETURNING_RUNNER_ALLOWANCE_PCT: 15,
   RETURNING_RUNNER_GRACE_WEEKS:    3,
   // RAMP-BOUNCEBACK-01 (Coaching Board 2026-09-06, Willy-led) — the post-deload

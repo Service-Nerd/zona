@@ -1417,6 +1417,46 @@ const BATCH_13: Partial<Record<RuleId, Predicate>> = {
     return out
   },
 
+  // §2 Am. 4 (DELOAD-SECOND-STEP-01): every runner. In the first DELOAD_RETURN_CAPPED_WEEKS loading weeks after a
+  // deload, the delivered week is no higher than the best loading week before it (first week back) or 10% above the
+  // larger of that best and the week before (second). Slack: one rounding step for the producer's trim, plus 1 km
+  // because both sides are `weekly_km`, stored rounded to the whole km.
+  // Judged only where the week still holds a km-anchored easy run above the easy floor, i.e. where the producer had
+  // something to trim: a week held up by its floor, its long run or its quality session, or whose easy runs are set in
+  // minutes (outside the ruling's measured scope), is not this rule's. The injury-only first-week check above
+  // (`INV-PLAN-BOUNCEBACK-BOUNDED`) is stricter for its cohort and stays as it is. Re-derived from config and the plan.
+  'INV-PLAN-DELOAD-RETURN-RAMP': (plan, ctx) => {
+    const { input } = ctx
+    const out: Raw[] = []
+    // Not for an injury history (§2 Am. 3 and ADR-022 govern that return), and never past §52's share line.
+    if (injuriesOf(ctx).length > 0) return out
+    const share = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+    const atShareLine = (w: Week) => Math.max(0, ...running(w).map(({ session: x }) => sessionKmSelfPaced(x) ?? 0))
+      > (w.weekly_km - GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM) * share
+    const minEasy = floors(input.longest_recent_run_km).easy
+    const trimmable = (w: Week) => daysOf(w).some(({ session: x }) => !!x && x.type === 'easy' && !isLongRun(x)
+      && x.distance_km != null && x.distance_km - GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM >= minEasy - 1e-9)
+    const WHOLE_KM_ROUNDING = 1   // `weekly_km` is stored as a whole number: a fact of the field, not a coaching choice
+    const slack = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM + WHOLE_KM_ROUNDING
+    const grow = 1 + GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT / 100
+    let prev: number | null = null, best = 0, since = Infinity
+    for (const w of plan.weeks) {
+      if (w.n < 1) continue
+      if (w.type === 'race' || w.phase === 'taper') break
+      if (isDeloadWeek(w)) { since = 0; continue }
+      since++
+      if (prev != null && since <= GENERATION_CONFIG.DELOAD_RETURN_CAPPED_WEEKS) {
+        const allowed = since === 1 ? Math.max(prev, best) : Math.max(prev, best) * grow
+        if (w.weekly_km > allowed + slack && trimmable(w) && !atShareLine(w))
+          out.push({ rule_id: 'INV-PLAN-DELOAD-RETURN-RAMP', week: w.n, day: null,
+            detail: vs(since === 1 ? 'first week back above the best week' : 'second week back more than 10% above the best week', w.weekly_km, +allowed.toFixed(1)) })
+      }
+      prev = w.weekly_km
+      best = Math.max(best, w.weekly_km)
+    }
+    return out
+  },
+
   // §90: for a delivered-cap injury, the non-long volume rises at most the injury cap week on week (plus a
   // rounding tolerance and an absolute floor), deloads and taper aside.
   'INV-PLAN-INJURY-CAP-DELIVERED': (plan, { profile }) => {

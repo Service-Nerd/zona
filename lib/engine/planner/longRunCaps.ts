@@ -42,7 +42,7 @@ import { isLongRun } from '@/lib/plan/sessionRole'
 import { sessionKmOrZero, sessionKmSelfPaced, roundDistance, dur } from '@/lib/plan/sessionDistance'
 import { longRunOf, longRunSessionOf, computeLongRunHrs } from './longRunAccess'
 import { sumWeeklyKm } from './deliveredVolume'
-import type { Day } from '@/lib/plan/days'
+import { DAY_ORDER, type Day } from '@/lib/plan/days'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { GeneratorInput } from '@/types/plan'
 import type { Phase, Session, Week } from '@/types/plan'
@@ -212,7 +212,14 @@ export function rampedSpecificityFloor(
  * a 71% step, which `INV-PLAN-LR-PROGRESSION-CAP` caught the moment the flat
  * floor stopped masking it everywhere else.
  */
-export function applyLongRunProgressionCap(weeks: Week[], pace: PaceGuide, floors: SessionFloors): void {
+export function applyLongRunProgressionCap(
+  weeks: Week[], pace: PaceGuide, floors: SessionFloors,
+  // §45 Am. 3: the most an easy run on this day may grow to (the runner's weekday limit, in km at easy pace), or
+  // null where the amendment does not apply (an injury history: §2 Am. 3 and ADR-022 govern that return; applied
+  // there it moved the injury ramp tail's unactionable share 72% → 81%). Required, so neither caller can silently
+  // keep dropping the removed kilometres.
+  easyMaxKmForDay: ((day: Day) => number) | null,
+): void {
   const capPct = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100
   const capAbs = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
   const stepBackTol = 1 + GENERATION_CONFIG.LONG_RUN_DELOAD_STEP_BACK_TOLERANCE_PCT / 100
@@ -367,6 +374,41 @@ export function applyLongRunProgressionCap(weeks: Week[], pace: PaceGuide, floor
           const newEasy = Math.min(s.distance_km, Math.max(easyCeilingFloored, minEasy))
           s.distance_km = newEasy
           s.duration_mins = dur(newEasy, pace.minPerKmEasy)
+        }
+      }
+
+      // §45 Amendment 3 (DELOAD-SECOND-STEP-01, Coaching Board 2026-12-09) — THE CAP TRIMS THE LONG RUN, NOT THE
+      // WEEK. The kilometres removed from the long run go to this week's easy runs, each up to §9's ratio ceiling and
+      // the runner's weekday limit; never to the long run (Willy's binding condition above) and never above what the
+      // week held before the cap. Before this they were dropped: the founder's first build week fell 44 → 36.5 km
+      // after a deload, and the week after climbed +21% to catch up.
+      // Scoped to the first week after a deload, where the item lives: applied to every §45 trim it pushed a week
+      // after a §47 step-back over +30% (2 plans) and a 3-day marathoner's easy run past 150 min (1).
+      if (easyMaxKmForDay && currLR.session.distance_km != null && prev.type === 'deload') {
+        let give = Math.floor((currKmOf - newKm) / precision + 1e-9) * precision
+        // Never so far above the next week's longest easy run that it falls more than EASY_RUN_MAX_DROP_PCT
+        // (the shape gate I6): without this the published sub-4 marathon went 11 → 8.5 km between build weeks.
+        const next = weeks[i + 1]
+        const nextLongestEasy = next && next.type !== 'deload' && next.type !== 'race' && next.phase !== 'taper'
+          ? Math.max(0, ...Object.values(next.sessions).filter((x): x is Session => !!x && x.type === 'easy' && !isLongRun(x) && x.distance_km != null).map(x => x.distance_km!))
+          : 0
+        const nextWeekEasyCeiling = nextLongestEasy > 0
+          ? Math.floor(nextLongestEasy / (1 - GENERATION_CONFIG.EASY_RUN_MAX_DROP_PCT / 100) / precision + 1e-9) * precision
+          : Infinity
+        const takers = (Object.entries(curr.sessions) as [Day, Session | undefined][])
+          .filter((e): e is [Day, Session] => !!e[1] && e[0] !== currLR.day && e[1].type === 'easy' && !isLongRun(e[1]) && e[1].distance_km != null)
+          .map(([d, s]) => {
+            const g = Math.abs(DAY_ORDER.indexOf(d) - DAY_ORDER.indexOf(currLR.day))
+            return { s, gap: Math.min(g, DAY_ORDER.length - g), max: Math.min(easyCeilingFloored, easyMaxKmForDay(d), nextWeekEasyCeiling) }
+          })
+        while (give >= precision - 1e-9) {
+          const room = takers.filter(t => t.s.distance_km! + precision <= t.max + 1e-9)
+          if (!room.length) break
+          // Smallest first; on a tie the run farthest from the long run (§7: keep the largest sessions apart).
+          const t = room.sort((a, b) => a.s.distance_km! - b.s.distance_km! || b.gap - a.gap)[0]
+          t.s.distance_km = t.s.distance_km! + precision
+          t.s.duration_mins = dur(t.s.distance_km, pace.minPerKmEasy)
+          give -= precision
         }
       }
 

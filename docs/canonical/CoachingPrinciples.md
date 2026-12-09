@@ -738,6 +738,51 @@ oversight.
 
 ---
 
+### §2 Amendment 4 — the return from a deload is DELIVERED as written *(Coaching Board 2026-12-09, `DELOAD-SECOND-STEP-01`)*
+
+**Principle.** §2 lets the first week after a deload return to the pre-deload volume, and growth resumes from there the
+following week. That was true of the volume curve and not of the plan the runner gets. Now, for every runner, the first
+loading week after a deload delivers no more than the best loading week before it, and the second no more than 10%
+above the larger of that best and the week before (`DELOAD_RETURN_CAPPED_WEEKS` = 2; the growth is
+`MAX_WEEKLY_VOLUME_INCREASE_PCT`). A §47 peak step-back week delivers no more than the week before it. Easy runs pay,
+nearest the long run first (§7), never below the easy floor, never past §52's one-session share line, and never so far
+that the week's longest easy run falls more than `EASY_RUN_MAX_DROP_PCT` (20%) below the previous loading week's. Not
+for a runner with an injury history: §2 Amendment 3 and ADR-022's levers already govern that return.
+
+**Why.** Measured on the founder's London plan: 43 → 28 (deload) → 37 → 44 (+19%) and 48 → 38 → 44 → 52. The first
+week back was short (§45 Amendment 3, below, is why) and the second jumped to catch up. On samples of `cohortGrid`
+(3,058 plans) and `shallowAgeGrid` (1,892), together with §45 Am. 3: `INV-PLAN-DELIVERED-RAMP` warnings 788 → 682 and
+635 → 552, rises over 20% 1,060 → 970 and 796 → 653, **total plan kilometres unchanged** (419.6 and 388.2 mean).
+Costs, declared: §52 long-run-share warnings +55 / +46 (the long run stays while the week around it is trimmed, none at
+the error line), maintenance +8 / +6, `measure:fitness` never-builds +0.4pp standard / +0.1pp masters (17 of 6,912
+plans, every one already building ≤ 5.1%). Those are the numbers the board ruled on.
+
+**Narrowed after the full suite, same day.** Three gates the samples did not run went red, and each narrowing answers
+one: the envelope's binge-week objection (0 → 2.3% at 10K, 0.6 → 3.9% at the marathon) is why the trim stops at §52's
+share line; the injury delivered-ramp tail (42 → 56) and its unactionable share (72% → 81%) are why injury runners are
+out; the published sub-4 marathon page's longest easy run falling 11 → 8.5 km is why `EASY_RUN_MAX_DROP_PCT`, the
+published-plan shape gate I6's number, moved into config and binds both passes. Code review then found the pass ran
+after §6 Am. 2's taper re-anchor, so a taper could be sized on a week this pass later trimmed (5 `cohortGrid` tapers fell
+short, `INV-PLAN-TAPER-DELIVERED-DEPTH`). It now runs before it. The deeper taper's trim then took the easy run two days
+from the long run and left its equal twin beside it (+9 / +37 spacing warnings), so §6 Am. 2's trim breaks ties toward the
+run nearest the long run, §7's rule and the one §9 Am. 5 already applies to its donors: taper weeks only, 260 of 3,058
+sampled plans, no week's total moved. Re-measured on the final code: `INV-PLAN-DELIVERED-RAMP` 788 → 668 and 635 → 533,
+rises over 20% 1,060 → 960 and 796 → 630, total kilometres 419.6 → 419.3 and 388.2 → 387.5, long-run-share warnings
++0 / +0, `INV-PLAN-LARGEST-SESSIONS-SPACED` 438 → 294 and 194 → 167, taper-depth warnings 0 / 0, maintenance +6 / +4,
+never-builds 9.4 → 9.7% standard and 14.2 → 14.3% masters (the same 17 plans), the five marathon personas unchanged.
+The founder's plan becomes 43 → 28 → 42 → 44 → 48 and 48 → 38 → 48 → 52.
+
+**What it does not do.** Bound every week (measured and rejected: never-builds +0.7–0.9pp, three marathon personas
+built less), relax §2 Am. 2's frozen predicate, or touch the third week after a deload (the founder's 53 → 61 is
+`RAMP-SILENT-BAND-01`'s). It runs after §47's step-back volume and before §6 Am. 2's taper re-anchor and §9 Am. 4–5's
+hold, which moves kilometres within a week and cannot undo it.
+
+**Config.** `DELOAD_RETURN_CAPPED_WEEKS = 2`; `EASY_RUN_MAX_DROP_PCT = 20` (I6's number, read by both passes and by
+`planShapeInvariants.ts`).
+
+**Enforced by** `INV-PLAN-DELOAD-RETURN-RAMP` (warn: the easy floor and the I6 bound can hold a week above its bound; 23 and 11 such weeks on the samples above). Producer:
+`lib/engine/planner/deloadReturnCap.ts`. Record: `docs/decisions/coaching-2026-12-09-deload-second-step.md`.
+
 ## 3. Recovery weeks — adaptation happens in rest
 
 **Principle.** Every fourth week is a recovery week — volume drops to 70% of the prior build week. Masters athletes (age ≥ 45) recover every third week instead.
@@ -4868,6 +4913,22 @@ Enforced by `INV-PLAN-LR-PROGRESSION-CAP`. Engine-side: long-run distances are c
 > Engine and invariant detect a step-back the **same structural way** — the previous week's long run is shorter than the one before it — rather than re-deriving the step-back cadence, so the two cannot drift apart.
 
 ---
+
+### Amendment 3 — the cap trims the long run, not the week (DELOAD-SECOND-STEP-01, Coaching Board 2026-12-09)
+
+**Principle.** When §45 shortens a long run, the kilometres it removes go to the same week's easy runs, each up to §9's
+long ÷ 1.25 ratio, the runner's weekday limit at easy pace, and `EASY_RUN_MAX_DROP_PCT` above the next week's longest
+easy run. They never go to the long run (Willy's binding condition on §45, unchanged) and the week never holds more
+than it did before the cap. It applies to the first week after a deload only, where the defect was (applied to every
+§45 trim it pushed a week after a §47 step-back over +30% and a 3-day marathoner's easy run past 150 minutes), and not
+to a runner with an injury history (§2 Amendment 4).
+
+**Why.** They used to be dropped. The founder's first build week was placed at its curve (44 km) with a 21 km long run
+from the §24 specificity ramp; §45 capped it against the deload's 9 km to 13.5 and the 7.5 km removed left the week,
+so it delivered 36.5. The week after then climbed +21%. Not separately checkable (the removed kilometres leave no trace
+in the plan); measured with §2 Amendment 4 above, `cohort:shape` gates the population. ⚠️ The first prototype ignored
+the weekday limit: the final weekday pass trimmed the easy runs back after §9 Am. 4's hold had already moved km into the
+long run, and 23 plans got a long run over 60% of the week.
 
 ## 46. Peak weekly volume floor for marathon and ultra
 

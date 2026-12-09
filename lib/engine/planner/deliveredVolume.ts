@@ -129,10 +129,20 @@ import type { Session } from '@/types/plan'
  * is silent**, because a thirteenth written in the negated form is how this undercount happened twice.
  */
 export function sumWeeklyKm(sessions: Partial<Record<Day, Session>>, pace: PaceGuide): number {
+  return Math.round(exactWeeklyKm(sessions, pace))
+}
+
+/** The same sum before rounding: for a caller judging a share against the week (§2 Am. 4's §52 guard), where the
+ *  rounded figure can read a 61% session as 60%. `sumWeeklyKm` rounds this, so those two cannot disagree about which
+ *  sessions count. ⚠️ `taperDepth.ts` keeps its own unrounded `exactWeekKm`, which does not exclude `race`; not merged here. */
+export function exactWeeklyKm(sessions: Partial<Record<Day, Session>>, pace: PaceGuide): number {
   let total = 0
-  for (const s of Object.values(sessions)) {
-    if (!s || s.type === 'strength' || s.type === 'rest' || s.type === 'race') continue
-    total += sessionKmOrZero(s, pace.minPerKmEasy)
-  }
-  return Math.round(total)
+  for (const s of Object.values(sessions)) if (countsTowardWeek(s)) total += sessionKmOrZero(s, pace.minPerKmEasy)
+  return total
+}
+
+/** Whether a session counts toward the week's delivered km: the one test `sumWeeklyKm` / `exactWeeklyKm` apply. */
+export function countsTowardWeek(s: Session | null | undefined): s is Session {
+  // Spelled as `sumWeeklyKm`'s guard always was: `deliveredVolume.test.ts` counts the `strength` look-alikes by spelling.
+  return !(!s || s.type === 'strength' || s.type === 'rest' || s.type === 'race')
 }

@@ -7,17 +7,17 @@
   "constrainedByInputsPct": 14.1,
   "volumeConstrainedPct": 20.7,
   "timeCompressedPct": 0,
-  "constraintNotePct": 71,
+  "constraintNotePct": 71.1,
   "meanQualityPerBuildWeek": 0.62,
   "plansWithNoQualityPct": 17.4,
-  "meanDeliveredPeakKm": 37.24,
+  "meanDeliveredPeakKm": 37.17,
   "meanPlanWeeks": 14.35,
   "earlyQualityOnsetPct": 4.2,
   "difficultyComfortablePct": 24.4,
   "maintenanceByDistance": {
-    "5": 55.3,
-    "10": 51,
+    "5": 55.6,
+    "10": 51.3,
     "21.1": 47.1,
-    "42.2": 72.9
+    "42.2": 72.6
   }
 }

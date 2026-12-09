@@ -619,7 +619,7 @@ export const I2_RESUME_MIN_PCT = 90
 export const I4_MIN_DROP_PCT = 20
 export const I4_MAX_DROP_PCT = 35
 /** I6 — easy-run continuity. */
-export const I6_MAX_EASY_DROP_PCT = 20
+export const I6_MAX_EASY_DROP_PCT = GENERATION_CONFIG.EASY_RUN_MAX_DROP_PCT
 /** I7b — how far a stated duration may sit above its own prescription. */
 export const I7B_DURATION_TOLERANCE_PCT = 3
 /** I8 — quality cap by day count. */

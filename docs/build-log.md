@@ -6,6 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-09 — `DELOAD-SECOND-STEP-01`: the week after a deload stops coming back short
+**Dev.** The item said the second week back jumps. Tracing the founder's plan pass by pass showed why: the first week back was short, because §45 capped its long run and threw the trimmed 7.5 km away, so the second week climbed to catch up. Two passes fix it: hand those km to the easy runs, then bound the first two weeks back by what was actually delivered.
+**Product.** The founder's weeks after each deload now read 42 → 44 → 48 and 48 → 52 instead of 37 → 44 and 44 → 52. Across the samples, ramp warnings fall by about 15% with the same total kilometres.
+**AI-building.** The board ruled on 4,950 sampled plans and the full suite then failed four gates the sample never ran: binge weeks on the envelope, the injury ramp tail, a published plan's easy-run continuity, and a beginner-marathon corpus where a 60% guard computed on a running sum read 61% against the stored, rounded week. Each narrowing came from a gate, not a guess.
+**The honest bit.** My first share guard used its own arithmetic for a number the whole system reads from one rounded field. It passed its unit test and failed the first corpus that rounded differently. And I wrote a comment claiming the old pass order cost the taper nothing, before running it; it cost 5 tapers. The comment never shipped because I measured it, which is the only reason.
+
 ## 2026-12-09 — `LONGRUN-HOLD-BUILD-01`: the long run stops dropping when build starts
 
 **Dev.** Widening the hold from base to build was a one-word change. The measurement found three side effects it carried: tied easy runs trimmed in day order left the run beside the long run the bigger one (597 extra spacing warnings), a hold before a longer deload made the gate object and the builder quietly re-laid 8 plans' deloads, and a note that counts weekday runs at the time limit stopped seeing runs the hold had shortened.

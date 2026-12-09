@@ -23,7 +23,8 @@ import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
 import type { PaceGuide } from '@/lib/plan/paceBands'
-import type { Day } from '@/lib/plan/days'
+import { DAY_ORDER, type Day } from '@/lib/plan/days'
+import { longRunOf } from './longRunAccess'
 import type { Session, Week } from '@/types/plan'
 
 /**
@@ -124,10 +125,20 @@ export function applyTaperDeliveredDepth(
     if (((delivered - target) / anchorKm) * 100 < gatePct) continue
 
     let excess = delivered - target
+    const longDay = longRunOf(w)?.day
+    const gapToLong = (d: Day): number => {
+      if (!longDay) return 0
+      const g = Math.abs(DAY_ORDER.indexOf(d) - DAY_ORDER.indexOf(longDay))
+      return Math.min(g, DAY_ORDER.length - g)
+    }
     const easies = (Object.entries(w.sessions) as [Day, Session | undefined][])
       .filter(([, s]) => !!s && s.type === 'easy' && !isLongRun(s))
+      // Largest first; on a tie, the run nearest the long run (§7: keep the week's two largest sessions apart; the
+      // same rule as §9 Am. 5's donors and §2 Am. 4's trim). Without it a deeper taper trimmed the run two days from
+      // the long run and left its twin beside it (DELOAD-SECOND-STEP-01, measured +9 / +37 spacing warnings).
       .sort((a, b) =>
-        sessionKmOrZero(b[1]!, pace.minPerKmEasy) - sessionKmOrZero(a[1]!, pace.minPerKmEasy))
+        sessionKmOrZero(b[1]!, pace.minPerKmEasy) - sessionKmOrZero(a[1]!, pace.minPerKmEasy)
+        || gapToLong(a[0]) - gapToLong(b[0]))
 
     for (const [day, session] of easies) {
       if (excess <= 0) break
