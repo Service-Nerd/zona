@@ -141,3 +141,29 @@ plans); personas M1–M5 unchanged. `verify:parity`: 993 of 6,642 rows changed; 
 injury runner, the taper tie-break reaches every cohort. `INV-PLAN-DELOAD-RETURN-RAMP` now fires 23 · 11
 times as a warning: weeks the floor or the I6 bound held above their limit. The founder's plan: 43 → 28 → 42 → 44 → 48
 and 48 → 38 → 48 → 52.
+
+### 🔧 Narrowed after CI's full scorecard (same day, no re-sitting)
+
+The pushed commit (`13a46ed8`) passed every local gate; the full Scorecard v2 had not been run locally and failed in CI.
+
+| line | measured | narrowing |
+|---|---|---|
+| `LOADING-WEEK-JUMP-30` | +46 (beginner marathon +31, envelope +14, `cohortGrid` +2): 22 → 24 → 26 → 35 where it had been 22 → 30 → 33 → 35 | no trim makes a week-to-week rise steeper than the rise already placed into the window's untrimmed last week, or than §2's 10% |
+| `DELOAD-SHALLOW` | +6: the week before a deload trimmed to the deload's level | a week followed by a deload is not trimmed (§3); a §47 step-back still is |
+| `QUALITY-SHARE-35` | +7, the same trimmed weeks | +5 of 604 remain (envelope +4, `cohortGrid` +1), declared: a trimmed week's quality session passes 35% of it |
+
+Full scorecard on the final code, against the pre-change baseline: `LOADING-WEEK-JUMP-30` 1,657 → 1,645,
+`DELOAD-HARDER-THAN-PRIOR` 1,554 → 1,552, `QUALITY-SHARE-35` 604 → 609, never-builds +20 plans (declared at the sitting);
+re-baselined with that reason. Same harness both sides (`7b14a30d` → final):
+`INV-PLAN-DELIVERED-RAMP` 788 → 693 · 635 → 535; loading-week rises over 20% 939 → 857 · 735 → 563; spacing 438 → 294 ·
+194 → 167; long-run-share and taper-depth +0; never-builds unchanged; founder plan unchanged. The verifier mirrors both
+limits but holds the floor to 10%, so `INV-PLAN-DELOAD-RETURN-RAMP` fires 7 · 1 on those samples (weeks where the
+producer kept a steeper rise already placed into the anchor). Code review of this narrowing found three defects before
+push, all fixed with tests: the first verifier mirror took its slack from the very week it judged and went blind to a
++30% week back; floors were set on windows cut short by the taper, so a capped week anchored a floor and was trimmed
+anyway; and the pre-deload exemption overrode a §47 step-back's bound.
+
+**Governance.** No re-sitting: both limits move the ruling back toward §2's 10% and §3's deload cut, which are already
+doctrine, and recover lines the ruling never accepted as costs. Exemption basis: a defect fix restoring documented
+intent (ADR-017).
+

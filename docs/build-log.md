@@ -6,7 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
-## 2026-12-09 — `DELOAD-SECOND-STEP-01`: the week after a deload stops coming back short
+## 2026-12-09 — `DELOAD-SECOND-STEP-01` (fix): the cap stopped moving the jump a week later
+**Dev.** CI's Scorecard v2 failed on the pushed ship, and the full scorecard is the one gate I had not run locally. Beginner marathons went 22 → 24 → 26 → 35 where they had been 22 → 30 → 33 → 35: the cap trimmed the capped weeks and left the next uncapped week where it was, so the jump moved rather than shrank. Two limits fix it. A trimmed week may not make a rise steeper than the one already placed into the window's untrimmed last week (or 10%), and the week before a deload is not trimmed. `LOADING-WEEK-JUMP-30` now improves on the pre-change engine instead of worsening by 46.
+**Product.** The founder's plan is unchanged. What changed is the beginners: their return from a deload no longer ends in a cliff.
+**AI-building.** The code review before push found three defects in my fix. The worst was that the verifier's mirror took its tolerance from the week it was judging, so a +30% week back passed. It was green because the only test bumped by 25% and never asked whether the exemption could be too wide. Every arm now has a mutation that turns it red.
+**The honest bit.** The first push went out with a red gate I had not run, because a full scorecard costs 14 minutes. The two narrowings it forced cost an evening.
+
 **Dev.** The item said the second week back jumps. Tracing the founder's plan pass by pass showed why: the first week back was short, because §45 capped its long run and threw the trimmed 7.5 km away, so the second week climbed to catch up. Two passes fix it: hand those km to the easy runs, then bound the first two weeks back by what was actually delivered.
 **Product.** The founder's weeks after each deload now read 42 → 44 → 48 and 48 → 52 instead of 37 → 44 and 44 → 52. Across the samples, ramp warnings fall by about 15% with the same total kilometres.
 **AI-building.** The board ruled on 4,950 sampled plans and the full suite then failed four gates the sample never ran: binge weeks on the envelope, the injury ramp tail, a published plan's easy-run continuity, and a beginner-marathon corpus where a 60% guard computed on a running sum read 61% against the stored, rounded week. Each narrowing came from a gate, not a guess.

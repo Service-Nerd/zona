@@ -96,11 +96,51 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(7), thu: easy(7), sun: long(14) }, { type: 'deload' }),
       week(3, { tue: easy(10), thu: easy(10), sun: long(20) }),
       week(4, { tue: easy(14), thu: easy(14), sun: long(22) }),
-      week(5, { tue: easy(16), thu: easy(16), sun: long(24) }),
+      week(5, { tue: easy(12), thu: easy(12), sun: long(20) }),
     ]
     applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
     expect(weeks[3].weekly_km).toBe(44)
-    expect(weeks[4].sessions.tue!.distance_km).toBe(16)
+    expect(weeks[4].sessions.tue!.distance_km).toBe(12)
+  })
+
+  it('keeps the second week back where the third already climbs, so the trim leaves no cliff', () => {
+    const weeks = [
+      week(1, { tue: easy(10), thu: easy(10), sun: long(20) }),
+      week(2, { tue: easy(7), thu: easy(7), sun: long(14) }, { type: 'deload' }),
+      week(3, { tue: easy(10), thu: easy(10), sun: long(20) }),
+      week(4, { tue: easy(14), thu: easy(14), sun: long(22) }),
+      week(5, { tue: easy(16), thu: easy(16), sun: long(24) }),
+    ]
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    // The window's steepest rise is 56 / 50 = 12%, so week 4 holds at 56 / 1.12 = 50 rather than 44 then a 27% jump.
+    const km = (w: Week) => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)
+    expect(km(weeks[3])).toBe(50)
+    expect(km(weeks[4])).toBe(56)
+  })
+
+  it('sets no floor when the window ends on a week this pass trims (taper next)', () => {
+    const weeks = [
+      week(1, { tue: easy(10), thu: easy(10), sun: long(20) }),
+      week(2, { tue: easy(7), thu: easy(7), sun: long(14) }, { type: 'deload' }),
+      week(3, { tue: easy(15), thu: easy(15), sun: long(20) }),
+      week(4, { tue: easy(20), thu: easy(20), sun: long(20) }),
+      week(5, { tue: easy(10), thu: easy(10), sun: long(16) }, { phase: 'taper' }),
+    ]
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    const km = (w: Week) => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)
+    expect(km(weeks[2])).toBe(40)
+    expect(km(weeks[3])).toBe(44)
+  })
+
+  it('a §47 step-back before a deload still steps back', () => {
+    const weeks = [
+      week(1, { tue: easy(10), thu: easy(10), sun: long(20) }),
+      week(2, { tue: easy(10), thu: easy(10), sun: long(20) }),
+      week(3, { tue: easy(15), thu: easy(15), sun: long(20) }),
+      week(4, { tue: easy(7), thu: easy(7), sun: long(14) }, { type: 'deload' }),
+    ]
+    applyDeloadReturnCap(weeks, pace, floor, new Set([3]), false)
+    expect(Object.values(weeks[2].sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)).toBe(40)
   })
 
   it('never trims below the easy floor, nor a long run or a duration-anchored easy run', () => {
@@ -174,6 +214,35 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
   })
 })
 
+describe('§2 Am. 4 — no cliff at the end of the window, no shallow deload', () => {
+  const floor = 4
+  it('never trims a week so the rise into the next loading week becomes the steepest in the window', () => {
+    const weeks = [
+      week(1, { tue: easy(6), thu: easy(6), sun: long(10) }),
+      week(2, { tue: easy(5), sun: long(8) }, { type: 'deload' }),
+      week(3, { tue: easy(10), thu: easy(10), sun: long(10) }),
+      week(4, { tue: easy(11), thu: easy(11), sun: long(11) }),
+      week(5, { tue: easy(12), thu: easy(12), sun: long(11) }),
+    ]
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    // Best is 22; uncapped, week 3 would fall to 22 and week 4 to 24, leaving a 24 → 35 cliff. The steepest rise in the
+    // window was 10%, so week 4 holds at 35 / 1.1 and week 3 at 35 / 1.21.
+    const km = weeks.slice(2).map(w => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0))
+    expect(km[2]).toBe(35)
+    for (let k = 1; k < km.length; k++) expect(km[k] / km[k - 1]).toBeLessThanOrEqual(1.1 + 0.03)
+  })
+  it('does not trim a week followed by a deload', () => {
+    const weeks = [
+      week(1, { tue: easy(6), thu: easy(6), sun: long(10) }),
+      week(2, { tue: easy(5), sun: long(8) }, { type: 'deload' }),
+      week(3, { tue: easy(10), thu: easy(10), sun: long(10) }),
+      week(4, { tue: easy(5), sun: long(8) }, { type: 'deload' }),
+    ]
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    expect([weeks[2].sessions.tue!.distance_km, weeks[2].sessions.thu!.distance_km]).toEqual([10, 10])
+  })
+})
+
 describe('§45 Am. 3 — the trimmed long-run km go to the easy runs, within §9 and the weekday limit', () => {
   const floors = { long: 5, easy: 4 } as Parameters<typeof applyLongRunProgressionCap>[2]
   // The first week after a deload: the only week the amendment applies to.
@@ -226,12 +295,36 @@ describe('§45 Am. 3 — the trimmed long-run km go to the easy runs, within §9
 describe('INV-PLAN-DELOAD-RETURN-RAMP', () => {
   it('fires on a second week back that jumps 20% above the best week, with an easy run left to trim', () => {
     const plan: Plan = generateRulePlan(founder, 'paid', planStart)
-    const i = plan.weeks.findIndex((w, k) => k > 1 && isDeload(plan.weeks[k - 2]) && !isDeload(w) && w.n >= 1 && w.phase !== 'taper')
+    // A second week back that is followed by a loading week (one before a deload is exempt: §3 keeps the deload's cut).
+    const i = plan.weeks.findIndex((w, k) => k > 1 && isDeload(plan.weeks[k - 2]) && !isDeload(w) && w.n >= 1 && w.phase !== 'taper'
+      && !!plan.weeks[k + 1] && !isDeload(plan.weeks[k + 1]) && plan.weeks[k + 1].phase !== 'taper')
     expect(i).toBeGreaterThan(0)
     const bumped = structuredClone(plan)
     bumped.weeks[i].weekly_km = Math.round(bumped.weeks[i].weekly_km * 1.25)
     const v = gateViolations(bumped, founder, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-RETURN-RAMP')
     expect(v.map(x => x.week)).toEqual([bumped.weeks[i].n])
+    // The plan as generated carries none: every capped week sits at its bound or its no-cliff floor.
+    expect(gateViolations(plan, founder, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-RETURN-RAMP')).toEqual([])
+    // A first week back pushed 15% above the best, the rest of the plan untouched, is caught.
+    const j = plan.weeks.findIndex((w, k) => k > 0 && isDeload(plan.weeks[k - 1]) && !isDeload(w) && w.n >= 1 && w.phase !== 'taper')
+    const best = Math.max(...plan.weeks.slice(0, j).filter(w => w.n >= 1 && !isDeload(w)).map(w => w.weekly_km))
+    const first = structuredClone(plan)
+    first.weeks[j].weekly_km = Math.round(best * 1.15)
+    expect(gateViolations(first, founder, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-RETURN-RAMP').map(x => x.week))
+      .toEqual([first.weeks[j].n])
+    // The two exemptions, on the window between two deloads. A week back held up by the untrimmed week before the next
+    // deload (the no-cliff floor) is not a violation, and nor is that week itself (§3: the deload keeps its cut).
+    const w2 = plan.weeks.findIndex((w, k) => k > 0 && isDeload(plan.weeks[k - 1]) && !isDeload(w) && w.n >= 1
+      && !!plan.weeks[k + 2] && !isDeload(plan.weeks[k + 1]) && isDeload(plan.weeks[k + 2]))
+    expect(w2).toBeGreaterThan(0)
+    const best2 = Math.max(...plan.weeks.slice(0, w2).filter(w => w.n >= 1 && !isDeload(w)).map(w => w.weekly_km))
+    const anchor = Math.round(best2 * 1.35)
+    const ramp = (a: number, b: number) => {
+      const p2 = structuredClone(plan); p2.weeks[w2].weekly_km = a; p2.weeks[w2 + 1].weekly_km = b
+      return gateViolations(p2, founder, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-RETURN-RAMP').map(x => x.week)
+    }
+    expect(ramp(Math.round(anchor / 1.1), anchor)).toEqual([])
+    expect(ramp(best2, anchor)).toEqual([])
     // Not judged for an injury history: §2 Am. 3 and ADR-022 govern that return.
     const injured = { ...founder, injury_history: ['knee'] } as GeneratorInput
     expect(gateViolations(bumped, injured, 'saved').filter(x => x.code === 'INV-PLAN-DELOAD-RETURN-RAMP')).toEqual([])

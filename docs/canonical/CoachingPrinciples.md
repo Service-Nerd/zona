@@ -772,6 +772,17 @@ rises over 20% 1,060 → 960 and 796 → 630, total kilometres 419.6 → 419.3 a
 never-builds 9.4 → 9.7% standard and 14.2 → 14.3% masters (the same 17 plans), the five marathon personas unchanged.
 The founder's plan becomes 43 → 28 → 42 → 44 → 48 and 48 → 38 → 48 → 52.
 
+**Narrowed again after CI's full scorecard, same day.** The scorecard's full corpora found the cap moving the jump
+rather than removing it: beginner marathons went 22 → 24 → 26 → 35 where they had been 22 → 30 → 33 → 35
+(`LOADING-WEEK-JUMP-30` +46), and trimming the week before a deload made that deload shallow (`DELOAD-SHALLOW` +6). Two
+limits answer them, both moving the change back toward §2 and §3. No trim makes a week-to-week rise steeper than the
+rise already placed into the window's untrimmed last week (the first uncapped week, or the week before a deload), or than
+§2's 10%. And a week followed by a deload is not trimmed (a §47 step-back still is), so the deload keeps the cut §3
+placed. Re-measured, same harness both sides
+(`7b14a30d` → final): `INV-PLAN-DELIVERED-RAMP` 788 → 693 and 635 → 535, loading-week rises over 20% 939 → 857 and
+735 → 563, total kilometres unchanged, `INV-PLAN-LARGEST-SESSIONS-SPACED` 438 → 294 and 194 → 167, long-run-share and
+taper-depth warnings +0, never-builds unchanged at 9.7% and 14.3%, the founder's plan unchanged.
+
 **What it does not do.** Bound every week (measured and rejected: never-builds +0.7–0.9pp, three marathon personas
 built less), relax §2 Am. 2's frozen predicate, or touch the third week after a deload (the founder's 53 → 61 is
 `RAMP-SILENT-BAND-01`'s). It runs after §47's step-back volume and before §6 Am. 2's taper re-anchor and §9 Am. 4–5's

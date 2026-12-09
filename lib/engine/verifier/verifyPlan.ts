@@ -1439,14 +1439,40 @@ const BATCH_13: Partial<Record<RuleId, Predicate>> = {
     const WHOLE_KM_ROUNDING = 1   // `weekly_km` is stored as a whole number: a fact of the field, not a coaching choice
     const slack = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM + WHOLE_KM_ROUNDING
     const grow = 1 + GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT / 100
+    const weeks = plan.weeks
+    const capped = GENERATION_CONFIG.DELOAD_RETURN_CAPPED_WEEKS
+    const isStepBack = (w: Week) => w.peak_stepback === true || daysOf(w).some(({ session: x }) => !!x && isLongRun(x)
+      && (x.coach_notes ?? []).some(n => n?.includes('Step-back week. Easy aerobic')))
+    // The producer's two limits, re-read from the delivered plan. A week followed by a deload is not trimmed (§3: the
+    // deload keeps its cut). And no trim leaves a cliff: the window's last week, which is never trimmed (the first
+    // uncapped week, or the week before a deload), sets a floor of `last / 1.1^distance` under each capped week. The
+    // producer may keep a steeper rise the window already had, which this does not re-derive, so it is held to 10%.
+    let floorByWeek = new Map<number, number>()
     let prev: number | null = null, best = 0, since = Infinity
-    for (const w of plan.weeks) {
+    for (let i = 0; i < weeks.length; i++) {
+      const w = weeks[i]
       if (w.n < 1) continue
       if (w.type === 'race' || w.phase === 'taper') break
       if (isDeloadWeek(w)) { since = 0; continue }
       since++
-      if (prev != null && since <= GENERATION_CONFIG.DELOAD_RETURN_CAPPED_WEEKS) {
-        const allowed = since === 1 ? Math.max(prev, best) : Math.max(prev, best) * grow
+      if (since === 1) {
+        floorByWeek = new Map()
+        const span: Week[] = []
+        for (let k = i; k < weeks.length && span.length < capped + 1; k++) {
+          const x = weeks[k]
+          if (isDeloadWeek(x) || x.type === 'race' || x.phase === 'taper' || isStepBack(x)) break
+          if (span.length && x.n !== span[span.length - 1].n + 1) break
+          span.push(x)
+        }
+        const after = weeks[i + span.length]
+        const anchored = span.length === capped + 1 || (!!after && isDeloadWeek(after) && after.n === span[span.length - 1]?.n + 1)
+        if (span.length >= 2 && anchored)
+          for (let k = 0; k < span.length - 1; k++) floorByWeek.set(span[k].n, span[span.length - 1].weekly_km / Math.pow(grow, span.length - 1 - k))
+      }
+      const next = weeks[i + 1]
+      const beforeDeload = !!next && next.n === w.n + 1 && isDeloadWeek(next) && !isStepBack(w)
+      if (prev != null && since <= capped && !beforeDeload) {
+        const allowed = Math.max(since === 1 ? Math.max(prev, best) : Math.max(prev, best) * grow, floorByWeek.get(w.n) ?? 0)
         if (w.weekly_km > allowed + slack && trimmable(w) && !atShareLine(w))
           out.push({ rule_id: 'INV-PLAN-DELOAD-RETURN-RAMP', week: w.n, day: null,
             detail: vs(since === 1 ? 'first week back above the best week' : 'second week back more than 10% above the best week', w.weekly_km, +allowed.toFixed(1)) })

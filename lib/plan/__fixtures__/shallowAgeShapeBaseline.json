@@ -12,7 +12,7 @@
       "constraintNotePct": 52.6,
       "meanQualityPerBuildWeek": 0.63,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.03,
+      "meanDeliveredPeakKm": 36.07,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 0,
       "difficultyComfortablePct": 17.3,
@@ -25,10 +25,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 993,
-      "warnedWeeks": 533,
-      "plansBackToBack": 157,
-      "longRunStepsAbsAllowed": 2493,
+      "silentWeeks": 1021,
+      "warnedWeeks": 535,
+      "plansBackToBack": 153,
+      "longRunStepsAbsAllowed": 2492,
       "longRunStepsOverBoth": 31
     }
   },
@@ -45,7 +45,7 @@
       "constraintNotePct": 70.9,
       "meanQualityPerBuildWeek": 0.63,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 37.67,
+      "meanDeliveredPeakKm": 37.68,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 0,
       "difficultyComfortablePct": 23.5,
@@ -58,10 +58,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 1021,
-      "warnedWeeks": 478,
-      "plansBackToBack": 133,
-      "longRunStepsAbsAllowed": 2163,
+      "silentWeeks": 1058,
+      "warnedWeeks": 479,
+      "plansBackToBack": 130,
+      "longRunStepsAbsAllowed": 2162,
       "longRunStepsOverBoth": 37
     }
   },
@@ -78,7 +78,7 @@
       "constraintNotePct": 71.5,
       "meanQualityPerBuildWeek": 0.62,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.92,
+      "meanDeliveredPeakKm": 36.93,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 6.1,
       "difficultyComfortablePct": 25.2,
@@ -91,10 +91,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 873,
-      "warnedWeeks": 375,
-      "plansBackToBack": 87,
-      "longRunStepsAbsAllowed": 2227,
+      "silentWeeks": 895,
+      "warnedWeeks": 392,
+      "plansBackToBack": 83,
+      "longRunStepsAbsAllowed": 2226,
       "longRunStepsOverBoth": 44
     }
   }
