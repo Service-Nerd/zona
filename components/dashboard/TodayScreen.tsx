@@ -54,7 +54,7 @@ import { NotificationBell } from '@/components/shared/NotificationBell'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
-import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
+import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
 import { doneActualsLine } from '@/lib/ui/doneActuals'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import RPEScale from '@/components/shared/RPEScale'
@@ -2281,7 +2281,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               const act: any = todayAutoMatch.activity
               const p = runStatParts(typeof act.distance === 'number' ? act.distance / 1000 : null, act.moving_time, preferredUnits)
               const facts = [p.distance, p.time, p.pace].filter(Boolean).join(' · ')
-              const when = act.start_date ? new Date(act.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null
+              const when = formatTimeOfDay(act.start_date)
               return (
                 <div data-unlinked-run style={{
                   marginTop: 'var(--space-2)', border: '1px dashed var(--line-strong)', borderRadius: 'var(--radius-md)',

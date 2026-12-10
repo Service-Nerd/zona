@@ -11,6 +11,7 @@
 
 'use client'
 
+import { Z_LAYERS } from '@/lib/ui/zLayers'
 import { useState } from 'react'
 import { TextArea } from '@/components/shared/TextArea'
 import type { RaceResult, Plan } from '@/types/plan'
@@ -307,7 +308,7 @@ export default function RaceResultSheet({
 
         {/* ── Footer nav (mirrored nav bar pattern) ─────────────────────────── */}
         <div style={{
-          position: 'sticky', bottom: 0,
+          position: 'sticky', zIndex: Z_LAYERS.screenHeader, bottom: 0,
           padding: '12px 20px 24px',
           background: 'var(--card)',
           borderTop: '0.5px solid var(--line)',

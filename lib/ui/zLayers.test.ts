@@ -36,3 +36,31 @@ describe('Z_LAYERS stacking order', () => {
       .toEqual(new Set(Object.keys(Z_LAYERS) as (keyof typeof Z_LAYERS)[]))
   })
 })
+
+// STICKY-BAR-ZINDEX-01 (2026-12-10) — a sticky bar with no z-index paints UNDER any later-positioned content that
+// scrolls beneath it. `SessionSteps` rows are `position: relative; zIndex: 1`, so on the session screen the step
+// rows slid OVER the action bar (found rendering the bar in a browser; live since 2026-09-04). Every sticky element
+// a runner reaches declares its layer. Preview and probe pages under app/ are not runner surfaces.
+import { readFileSync } from 'node:fs'
+import { execSync } from 'node:child_process'
+describe('every sticky element declares a z-layer', () => {
+  it('🔴 no position: sticky without a zIndex in the same style object', () => {
+    const files = execSync("git ls-files 'components/**/*.tsx' 'app/**/*.tsx'", { encoding: 'utf8' }).split('\n')
+      .filter(f => f && !f.includes('.test.') && !/^app\/[^/]*-(preview|probe)\//.test(f))
+    expect(files.length).toBeGreaterThan(100)
+    // Exempt BY NAME, with the reason. ModifyPlanSheet: Design Board SAVE-PATTERN-01 rules it takes no z-index of its
+    // own, and nothing it renders sets one (DayGridSelector, SegmentedControl, TextField, StrengthDoor, ActionRow,
+    // Button: 0 zIndex, 2026-12-10), so nothing can paint over its bar. A child that gains one reopens this.
+    const EXEMPT = new Set(['components/shared/ModifyPlanSheet.tsx'])
+    const offenders: string[] = []
+    for (const f of files.filter(x => !EXEMPT.has(x))) {
+      const src = readFileSync(f, 'utf8')
+      for (const m of Array.from(src.matchAll(/position: 'sticky'/g))) {
+        const open = src.lastIndexOf('{', m.index!)
+        const close = src.indexOf('}', m.index!)
+        if (!/zIndex/.test(src.slice(open, close))) offenders.push(`${f}:${src.slice(0, m.index!).split('\n').length}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})

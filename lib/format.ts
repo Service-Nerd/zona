@@ -699,6 +699,21 @@ export function formatDate(
   return d.toLocaleDateString('en-GB', DATE_STYLES[style])
 }
 
+/**
+ * The time of day a run started: `07:12`. TODAY-UNLINKED-RUN-CARD-01 (2026-12-10).
+ *
+ * 🔴 A bare `toLocaleTimeString([], …)` takes the RUNTIME's locale, so the same instant read
+ * `07:12 AM` on the server and `07:12` in the browser — a hydration mismatch, and two answers
+ * for one value. `'en-GB'` and 24-hour, the same deliberate status quo as `formatDate`.
+ * Returns `null` on a missing or unparseable input.
+ */
+export function formatTimeOfDay(date: string | Date | null | undefined): string | null {
+  if (date == null) return null
+  const d = date instanceof Date ? date : new Date(date)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
 export function daysUntilRace(raceDate: string | Date | null | undefined, now: Date = new Date()): number | null {
   if (!raceDate) return null
   if (!Number.isFinite(parseCalendarDate(raceDate).getTime())) return null

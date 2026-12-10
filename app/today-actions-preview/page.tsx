@@ -1,0 +1,88 @@
+'use client'
+
+// Dev-only harness for the 2026-12-10 Runna-review build: the session screen's action strip and stat
+// cards, Today's unlinked-run card and one-tap effort. Every one of those states needs a session that
+// falls on TODAY, and the shared harness plan's dates are fixed (its race was 18 Nov 2026), so this page
+// moves that real engine output onto the current week and puts week 5's Wednesday run on today's weekday.
+// Nothing here is a hand-written plan: only the dates and one day key move.
+//
+// ⚠️ The session screen's LOGGED state is not here. It reads the completion from Supabase on mount,
+// so it cannot render signed out.
+
+import { notFound } from 'next/navigation'
+import TodayScreen from '@/components/dashboard/TodayScreen'
+import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
+import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
+import type { Plan } from '@/types/plan'
+import { MICRO_LABELS } from '@/components/shared/microLabels'
+
+const noop = () => {}
+const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+const WEEK = 4 // week 5: easy runs Mon/Wed/Sat
+
+function shiftedPlan() {
+  const plan = JSON.parse(JSON.stringify(harnessPlanJson)) as Plan & { weeks: Array<Record<string, any>> }
+  const now = new Date()
+  const todayKey = DAY_KEYS[(now.getDay() + 6) % 7]
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  plan.weeks.forEach((w, i) => { w.date = iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * (i - WEEK))) })
+  const w = plan.weeks[WEEK]
+  if (todayKey !== 'wed' && !w.sessions[todayKey]) { w.sessions[todayKey] = w.sessions.wed; delete w.sessions.wed }
+  return { plan: plan as unknown as Plan, todayKey, weekN: w.n as number, session: w.sessions[todayKey] }
+}
+
+const { plan, todayKey, weekN, session } = shiftedPlan()
+const ranAt = (() => { const d = new Date(); d.setHours(7, 12, 0, 0); return d.toISOString() })()
+// The loader's real shapes (DashboardClient): a Strava-API run's Strava id is `id`; a HealthKit run's `id` is its uuid
+// and its name falls back to 'Apple Health run', which runnerAuthoredTitle reads as no title.
+const titled = { id: 13377331, name: 'Canal loop', distance: 11420, moving_time: 5530, start_date: ranAt, average_heartrate: 141, type: 'Run', sport_type: 'Run' }
+const untitled = { ...titled, id: 'hk-9002', name: 'Apple Health run', source: 'apple_health', apple_health_uuid: 'hk-9002' }
+const other = { ...titled, id: 13377000, name: 'Lunch shuffle', distance: 4200, moving_time: 1710, start_date: new Date(Date.now() - 86400000).toISOString() }
+
+const todayBase = {
+  plan, weekIndex: WEEK, daysToRace: 77, raceName: 'Brighton Half', preferredMetric: 'distance' as const,
+  sessionMetricOverrides: {}, allOverrides: [], overridesReady: true, preferredUnits: 'km' as const, zone2Ceiling: 148,
+}
+const done = (rpe: number | null) => ({ [weekN]: { [todayKey]: {
+  status: 'complete', strava_activity_id: titled.id, strava_activity_name: 'Canal loop', strava_activity_km: 11.4, rpe,
+} } })
+const sessionBase = {
+  session: { ...session, key: todayKey }, weekN, aiNotes: true, onClose: noop, preferredUnits: 'km' as const,
+  zone2Ceiling: 148, preferredMetric: 'distance' as const,
+}
+
+function Case({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: '40px' }}>
+      <div style={{ ...MICRO_LABELS.eyebrow, color: 'var(--mute)', margin: '0 16px 8px' }}>{title}</div>
+      {children}
+    </div>
+  )
+}
+
+export default function TodayActionsPreview() {
+  if (process.env.NODE_ENV === 'production') notFound()
+  return (
+    <div style={{ background: 'var(--bg)', minHeight: '100vh', padding: '24px 0 64px', maxWidth: 420, margin: '0 auto' }}>
+      <Case title="Today · run matched, not linked yet">
+        <TodayScreen {...(todayBase as any)} stravaRuns={[titled]} allCompletions={{}} />
+      </Case>
+      <Case title="Today · logged, effort not rated">
+        <TodayScreen {...(todayBase as any)} stravaRuns={[titled]} allCompletions={done(null)} />
+      </Case>
+      <Case title="Today · logged, rated 6">
+        <TodayScreen {...(todayBase as any)} stravaRuns={[titled]} allCompletions={done(6)} />
+      </Case>
+      <Case title="Session · high-confidence match, runner's own title">
+        <SessionPopupInner {...sessionBase} preloadedRuns={[titled, other]} autoMatch={{ activity: titled, confidence: 'high' }} />
+      </Case>
+      <Case title="Session · high-confidence match, no title (Apple Health)">
+        <SessionPopupInner {...sessionBase} preloadedRuns={[untitled, other]} autoMatch={{ activity: untitled, confidence: 'high' }} />
+      </Case>
+      <Case title="Session · medium-confidence match">
+        <SessionPopupInner {...sessionBase} preloadedRuns={[titled, other]} autoMatch={{ activity: titled, confidence: 'medium' }} />
+      </Case>
+    </div>
+  )
+}

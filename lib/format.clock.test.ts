@@ -20,3 +20,17 @@ describe('formatElapsedDelta', () => {
   it('renders zero as 0s, not null', () => expect(formatElapsedDelta(0)).toBe('0s'))
   it.each([null, undefined, NaN])('returns null for %p', (v) => expect(formatElapsedDelta(v as number)).toBeNull())
 })
+
+// TODAY-UNLINKED-RUN-CARD-01 — the run's start time, one answer on server and browser.
+import { formatTimeOfDay } from './format'
+describe('formatTimeOfDay', () => {
+  it('is 24-hour en-GB, never an AM/PM suffix', () => {
+    const d = new Date(2026, 11, 10, 7, 12)
+    expect(formatTimeOfDay(d)).toBe('07:12')
+    expect(formatTimeOfDay(new Date(2026, 11, 10, 19, 5))).toBe('19:05')
+  })
+  it('returns null for missing or unparseable input', () => {
+    expect(formatTimeOfDay(null)).toBeNull()
+    expect(formatTimeOfDay('not a date')).toBeNull()
+  })
+})

@@ -335,3 +335,7 @@ session card shows *Not linked yet · time*, the runner's own title if any, and 
 ⚠️ Eligibility is `resolveAutoMatch` (the same match the button acts on), not `RUN-UNMATCHED-PROMPT-01`'s predicate
 named in the ruling: that predicate decides who gets a push for a run the matcher could NOT link, which is the
 opposite set.
+
+## The unlinked run's time and the done line's pace (2026-12-10, after a browser walk-through)
+
+No prop change. The unlinked card's time is `formatTimeOfDay` (`lib/format.ts`, en-GB 24-hour), not a bare `toLocaleTimeString`, which read differently on server and browser. The done line finds a Strava-API run by its `id` (it has no `strava_activity_id`) and works pace from the run's measured distance before the completion's rounded km, so it agrees with the session screen's card.

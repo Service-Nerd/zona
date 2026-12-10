@@ -139,3 +139,7 @@ underlined escapes are an `ActionStrip` from `lib/ui/sessionActions.ts`: *Differ
 **Picker:** for an unlinked session the first row is *Enter it manually*; runs are `RunStatCard`s; the selected
 label is *Link this run*. **Effort:** `saveRPEFatigue` writes through `saveSessionEffort` and calls `onSaved` only
 on success.
+
+## STICKY-BAR-ZINDEX-01 (2026-12-10)
+
+No prop change. The sticky action bar takes `Z_LAYERS.screenHeader`, so `SessionSteps` rows (`zIndex: 1`) no longer paint over it. The glyph-only "matched" line under the primary button is removed: its text became the run card, and a rule-based match takes no AIMark.

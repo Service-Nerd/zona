@@ -5,6 +5,7 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
+import { Z_LAYERS } from '@/lib/ui/zLayers'
 import {
   overrunNoteApplies,
   SKIP_REASONS,
@@ -1594,7 +1595,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
 
           {/* Action buttons — sticky to bottom of scroll container */}
           <div style={{
-            position: 'sticky', bottom: 0,
+            position: 'sticky', zIndex: Z_LAYERS.screenHeader, bottom: 0,
             padding: '12px 18px 16px',
             background: 'var(--card)',
             borderTop: '1px solid var(--line)',
@@ -1695,18 +1696,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                             {isHigh ? (matchTitle ? `Log ${matchTitle}` : 'Log this run') : 'Looks like this one?'}
                           </span>
                         </Button>
-                        <div style={{
-                          display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
-                          padding: '0 4px',
-                          fontFamily: 'var(--font-ui)', fontSize: '11px',
-                          color: 'var(--mute)', lineHeight: 1.4,
-                        }}>
-                          <AIMark
-                            size={11}
-                            color="var(--moss)"
-                            label={isHigh ? `Run matched by ${BRAND.name}` : 'Possible match'}
-                          />
-                        </div>
+                        {/* ICON-ACTION-ROUTE-01: the glyph-only "matched" line went with its text, which the card above
+                            now carries. A rule-based match is not model output, so it takes no AIMark. */}
                         {/* ICON-ACTION-ROUTE-01 — the three escapes as the route-3 strip. Same handlers as the
                             underlined words they replace; `lib/ui/sessionActions.test.ts` holds the wiring. */}
                         <ActionStrip actions={sessionActions({ kind: 'matched' }, {

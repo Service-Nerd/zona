@@ -17,6 +17,12 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** The item said disclosure only. It isn't: tune-up suggestions avoid marked weeks, so 29 plans lose theirs. And tightening the check broke a ruling that it must never fire on injured runners whose own rule is stricter, so those runners keep the old allowance until the board looks. The suite found that, not the sitting.
 
+## STICKY-BAR-ZINDEX-01 + TODAY-DONE-ACTUALS-01 — what the browser found (2026-12-10)
+
+**Dev.** I put today's states in a preview page (`/today-actions-preview`) and looked. Four things the tests had passed: session steps slid over the action bar; the done card never found a Strava run, because the API's run carries its id as `id` and my fixture had invented `strava_activity_id`; the done card and the session card gave the same run two paces, one from the stored rounded km; and the run time read "07:12 AM" on the server and "07:12" in the browser.
+
+**The honest bit.** Every one of those was green. The Strava miss was a fixture using a field the product never writes, which this repo has written down before.
+
 ## ICON-ACTION-ROUTE-01 + LINK-PICKER-STAT-CARDS-01 + TODAY-ONE-TAP-EFFORT-01 + TODAY-UNLINKED-RUN-CARD-01 — the actions do something (2026-12-10)
 
 **Dev.** The founder's condition was that the icons are not cosmetic. So what each one does is a plain list, `sessionActions.ts`, with a test per action that taps it and checks only its own handler ran. The effort write had four copies on four screens; it has one owner now, and a test that fails if a fifth writes an RPE straight to the table. That test went red twice on its first run, on two real copies.
