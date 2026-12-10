@@ -356,7 +356,7 @@ describe('button geometry', () => {
       // the ORDINAL moved, which is the documented cost of that key, recorded above.
       // ⚠️ INDEX SHIFTED 17 -> 13 on 2026-12-10 (`ICON-ACTION-ROUTE-01`): four ghost Buttons above it became
       // ActionStrip's plain <button>s. Same control (the picker's Link/Just-mark-it-done CTA), same spread.
-      'components/dashboard/SessionPopupInner.tsx#Button13': ['MICRO_LABELS'],
+      'components/dashboard/SessionPopupInner.tsx#Button14': ['MICRO_LABELS'],
       'components/shared/BackButton.tsx#Button2': ['style'],
       'components/shared/RedeemCodeLink.tsx#Button1': ['style'],
     }

@@ -652,7 +652,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | ✅ | M | Ruled SHIP, unlinked state only. |
 | 🧭 **ZoneRings watermark on the session header** (SESSION-WATERMARK-01) | ✅ | S | Insufficient evidence: mockup, 8 hues, contrast. |
 | 🧭 **Open session screen v2: header with zone · distance · time, mark behind, actions under it** (SESSION-SCREEN-V2-01) | ✅ | M | Ruled SHIP WITH AMENDMENT; no icon row before a run. Absorbs the watermark. |
-| 🧭 **Fold distance and pace into the session header** (SESSION-SCREEN-V2-02) | 🔲 | M | Ruled, not built: the tiles carry the per-session toggle. |
+| 🧭 **Fold distance and pace into the session header** (SESSION-SCREEN-V2-02) | ✅ 2026-12-10 | M | Built: distance, pace and the km/min switch sit in the zone card; the two boxes are gone. |
 | ⚙️ **Session action bar declared sticky, never pins** (SESSION-ACTIONBAR-PIN-01) | ✅ | S | `overflow: hidden` wrapper traps it. One-line fix. |
 | 👤 **"Add effort" adds a run, not a rating** (ADD-EFFORT-LABEL-01) | ✅ | S | Founder's wording; must say another run. |
 | 🏃 **Reduced weeks (holiday, travel)** (PLAN-REDUCED-WEEKS-01) | 🔲 | L | Biggest plan gap vs Runna. |

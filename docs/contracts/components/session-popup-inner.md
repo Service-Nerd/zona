@@ -149,3 +149,10 @@ No prop change. The sticky action bar takes `Z_LAYERS.screenHeader`, so `Session
 The zone card carries the zone and its HR limit on one line (`data-zone-line`, 17px, limit right-aligned) under the
 "Hold the zone" eyebrow, then the zone bar. Props unchanged. The sticky action bar pins only if no ancestor is
 `overflow: hidden`; the caller (`SessionScreen`) wraps this component in a card that uses `overflow: clip`.
+
+## SESSION-SCREEN-V2-02 (2026-12-10)
+
+The zone card is a `div[data-zone-card]` holding the zone `<button>` (tap → ZoneInfoSheet) and, for run
+sessions with a distance or duration, `div[data-session-meta]`: distance or duration · pace, the qualifier,
+the long-run finish pace, *Reset to global* when custom, and the km/min `SegmentedControl`. The two-tile
+metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false). Props unchanged.

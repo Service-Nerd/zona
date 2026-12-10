@@ -122,7 +122,7 @@ Unlinked state only; the linked state keeps "Wrong one?" (2026-10-08). First row
 
 The logged session's strip action calls `setManualAccumulate(true)` and opens manual entry to add another run into the session. Next to *How did it feel?* it reads as the same thing. Board: the label must say another run. Founder picks the words (e.g. "Add a run").
 
-### 🔲 `SESSION-SCREEN-V2-02`: fold the distance and pace tiles into the session header *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled in `LINK-ENTRY-JOURNEY-01`, not built)
+### ✅ `SESSION-SCREEN-V2-02`: fold the distance and pace tiles into the session header *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled in `LINK-ENTRY-JOURNEY-01`, not built)
 
 The v3 ruling put zone · distance · time in the header with the per-session toggle beside it. Not built in V2-01: the tiles carry the per-session distance/time toggle (`METRIC-TOGGLE-SEGMENTED-01`), the equal-tile and "or slower" clauses, and the long-run finish pace. Lifting that state into `SessionScreen` is its own build.
 

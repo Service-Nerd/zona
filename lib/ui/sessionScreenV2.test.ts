@@ -13,6 +13,7 @@ const region = (start: string, end: string) => {
 }
 const screen = region('export function SessionScreen({', '\nfunction PostRunScreen({')
 const wash = region('function SessionHeaderWash(', 'export function SessionScreen({')
+const popup = readFileSync(join(process.cwd(), 'components/dashboard/SessionPopupInner.tsx'), 'utf8')
 const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8')
 
 describe('SESSION-ACTIONBAR-PIN-01: the session action bar can pin', () => {
@@ -47,5 +48,20 @@ describe('SESSION-SCREEN-V2-01: the large header over the session colour', () =>
   it('text on the wash is never --mute (fails 4.5:1 at any tint)', () => {
     const hero = region('data-session-hero', '── CONTENT ──')
     expect(hero).not.toContain('var(--mute)')
+  })
+})
+
+describe('SESSION-SCREEN-V2-02: distance, pace and the toggle live in the zone card', () => {
+  it('the zone card holds the meta row with the per-session toggle, outside the zone button', () => {
+    const a = popup.indexOf('<div data-zone-card'); const b = popup.indexOf('{/* ── VOICE LINE', a)
+    expect(a).toBeGreaterThan(-1)
+    const card = popup.slice(a, b)
+    expect(card).toContain('data-session-meta')
+    expect(card).toContain('<SegmentedControl')
+    // a button cannot contain a control: the meta row must come after the zone button closes
+    expect(card.indexOf('data-session-meta')).toBeGreaterThan(card.indexOf('</button>'))
+  })
+  it('the two-tile grid renders only where no zone card carries the metrics', () => {
+    expect(popup).toMatch(/\{!zoneCardCarriesMetrics && \(\s*<div style=\{\{ display: 'grid'/)
   })
 })

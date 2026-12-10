@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## SESSION-SCREEN-V2-02 — two boxes become one line (2026-12-10)
+
+**Dev.** The distance and pace boxes moved into the zone card as one line, with the km/min switch beside it. The zone card was a single big button, and a button cannot hold another control, so it became a box with the button inside and the switch outside it.
+
+**Product.** The open session now shows zone, heart-rate limit, distance and pace in one card before anything else.
+
+**The honest bit.** Adding one button renumbered another, and two tests that key on that number went red. It was not a defect, just a cost of position-keyed baselines.
+
 ## ADD-EFFORT-LABEL-01 — a button that said "effort" and added a run (2026-12-10)
 
 **Dev.** One string. The logged session's icon row had *Add effort* two inches from *How did it feel?*. One rates the run, the other opens manual entry to add a second run to the session. Now *Add a run*, and the test says no label in that row may contain "effort".

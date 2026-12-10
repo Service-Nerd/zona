@@ -671,6 +671,12 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   const estimatedDistance = exactDistanceKm
     ?? (durationMinsNum != null ? Math.round((durationMinsNum / 6.5) * 10) / 10 : null)
   const distanceIsEstimated = exactDistanceKm == null && estimatedDistance != null
+  // SESSION-SCREEN-V2-02 (Design Board LINK-ENTRY-JOURNEY-01, v3 header) — distance, pace and the
+  // per-session toggle move into the zone card under the screen header. The two-tile grid survives
+  // only where there is no zone card to carry them.
+  const showMetricTile = !!(estimatedDistance || estimatedDuration)
+    && ['easy','run','quality','intervals','hard','tempo','long','race','recovery'].includes(session.type)
+  const zoneCardCarriesMetrics = showMetricTile && !!displayZonesForSession(session)
 
   // Fire the staged link-activity call (if any) when the reflect screen closes.
   // By this point saveRPEFatigue has already run, so RPE/fatigue are in the DB.
@@ -1027,21 +1033,27 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           // drift again — the owner applies the same §84 precedence and the same ceiling rule.
           const hrDisplay = getSessionHRDisplay(session, restingHR ?? null, maxHR ?? null, zone2Ceiling ?? undefined)
           const isInteractive = !!zoneForSessionType(session.type)
+          const split = paceBracket ? splitPaceQualifier(paceBracket) : null
           return (
+            <div data-zone-card style={{
+              marginBottom: 'var(--space-4)',
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
+              borderLeft: `3px solid ${config.color}`,
+              borderRadius: 'var(--radius-lg)',
+              // SESSION-SCREEN-V2-01 — the zone card slims: the session's identity now sits in the
+              // screen header, so this card carries the zone and its limit on one line (17px, a scale level), then the bar.
+              padding: '14px 16px 12px',
+            }}>
+            {/* The zone half stays the tap target for ZoneInfoSheet; the metric row below holds its
+                own control, and a button cannot contain one. */}
             <button
               type="button"
               onClick={() => { if (isInteractive) setZoneSheetOpen(true) }}
               aria-label={isInteractive ? `${rangeLabel} · tap to learn` : rangeLabel}
               style={{
                 display: 'block', width: '100%', textAlign: 'left',
-                marginBottom: 'var(--space-4)',
-                background: 'var(--card)',
-                border: '1px solid var(--line)',
-                borderLeft: `3px solid ${config.color}`,
-                borderRadius: 'var(--radius-lg)',
-                // SESSION-SCREEN-V2-01 — the zone card slims: the session's identity now sits in the
-                // screen header, so this card carries the zone and its limit on one line (17px, a scale level), then the bar.
-                padding: '14px 16px 12px',
+                background: 'none', border: 'none', padding: 0,
                 cursor: isInteractive ? 'pointer' : 'default',
                 fontFamily: 'inherit',
               }}
@@ -1091,6 +1103,45 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               {/* Labelled zone bar — every prescribed zone lights (range-aware) */}
               <ZoneBar activeZones={zones} height={5} showLabels />
             </button>
+            {zoneCardCarriesMetrics && (
+              <div data-session-meta style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                gap: 'var(--space-3)', marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)',
+                borderTop: '1px solid var(--line)',
+              }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+                    {effectiveMetric === 'distance'
+                      ? <>{distanceIsEstimated ? '~' : ''}{formatDistance(estimatedDistance, preferredUnits, { noSuffix: true, exact: session.type === 'race' }) ?? '—'}<span style={{ fontSize: '12px', fontWeight: 400, color: 'var(--ink-2)' }}> {preferredUnits}</span></>
+                      : <>{estimatedDuration ?? '—'}</>}
+                    {paceBracket && <span style={{ fontWeight: 400, color: 'var(--ink-2)' }}> · ~{split?.value ?? paceBracket}</span>}
+                  </div>
+                  {split?.qualifier && (
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--ink-2)', marginTop: 'var(--space-1)' }}>{split.qualifier}</div>
+                  )}
+                  {finishLine && (
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 600, color: 'var(--ink-2)', marginTop: 'var(--space-1)' }}>{finishLine}</div>
+                  )}
+                  {isMetricCustom && (
+                    <Button variant="ghost" size="compact" onClick={() => updateSessionMetric(null)} style={{ justifyContent: 'flex-start', color: 'var(--warn-strong)', textDecoration: 'underline', textAlign: 'left' }}>
+                      Reset to global
+                    </Button>
+                  )}
+                </div>
+                <div style={{ flexShrink: 0 }}>
+                  <SegmentedControl
+                    ariaLabel="Show distance or duration"
+                    options={[
+                      { value: 'distance', label: preferredUnits },
+                      { value: 'duration', label: 'min' },
+                    ]}
+                    value={effectiveMetric === 'duration' ? 'duration' : 'distance'}
+                    onChange={(v: 'distance' | 'duration') => updateSessionMetric(v)}
+                  />
+                </div>
+              </div>
+            )}
+            </div>
           )
         })()}
 
@@ -1114,9 +1165,10 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
         {/* ── METRIC GRID ────────────────────────────────────────────
             2-up: Distance/Duration + Pace. HR tile removed — the prescription
             card above owns Zone + HR + ZoneBar (no more duplicate rendering). */}
+        {!zoneCardCarriesMetrics && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
           {/* Primary metric card with per-session toggle */}
-          {(estimatedDistance || estimatedDuration) && ['easy','run','quality','intervals','hard','tempo','long','race','recovery'].includes(session.type) && (
+          {showMetricTile && (
             /* 🔴 CLAUSE 1 — THIS TILE HAD NO SURFACE AT ALL, ON EVERY SESSION.
                `SESSION_COLORS` values are CSS VARIABLES (`var(--session-long)`),
                so `${config.color}10` produced the literal string
@@ -1232,6 +1284,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             </div>
           )}
         </div>
+        )}
       </div>
 
       {view === 'detail' && (

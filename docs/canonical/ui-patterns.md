@@ -5178,7 +5178,10 @@ Every screen must honour these invariants before shipping. Check against this li
   mark (the OG image's geometry) at `--session-mark-opacity`, fading with it. One wash, never on another
   gradient (No chrome). Check: `lib/ui/sessionScreenV2.test.ts`.
 - **Zone card:** the "Hold the zone" eyebrow, then the zone and its HR limit on ONE line (17px, limit
-  right-aligned), then the zone bar.
+  right-aligned), then the zone bar. **`SESSION-SCREEN-V2-02`:** under a hairline, the meta row: distance
+  (or duration) · pace at 17px, *or slower* and any finish pace beneath at 12px `--ink-2`, and the
+  per-session km/min `SegmentedControl` right. The zone half alone is the button (a button cannot hold a
+  control). The old two-tile grid renders only for a session with no zone card.
 - **No icon row before a run** (`LOG-ONE-INTENTION-01`): *Log this run* + *Skip*; the route-3 strip appears
   once a run is matched or logged.
 - Card: `--card` bg, `--line` border, `--radius-lg`, 3px left accent in session colour
