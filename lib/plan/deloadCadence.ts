@@ -68,6 +68,35 @@ export function isDeloadWeek(
 }
 
 /**
+ * §3 Amendment 2 (COACH-READ-1027-FOLLOWUPS-01 claim 7, Coaching Board 2026-11-20, option `bounded`) — the masters
+ * cadence's peak/taper exemption, BOUNDED. `isDeloadWeek` exempts peak and taper (peak's recovery is §47's step-back
+ * and the taper after it); the board wrote that down and capped it: a masters plan's run of consecutive loading weeks
+ * may not exceed `MASTERS_MAX_LOADING_RUN_WEEKS`. Where the next peak week would exceed it, that week becomes a deload,
+ * but only at peak position >= 3 (§87 forbids position 1, §95 position 2), so a run can wait one or two weeks for a
+ * legal slot. Board prototype: 6 of 484 masters plans move, longest run >= 6 goes 6 -> 0, nothing else moves.
+ *
+ * Returns a NEW set; the input is the placement `computeDeloadWeeks` already decided, which this only adds to.
+ */
+export function boundMastersLoadingRun(
+  placed: ReadonlySet<number>, totalWeeks: number, phaseForWeek: (weekN: number) => GeneratorPhase,
+): Set<number> {
+  const out = new Set(placed)
+  const max = GENERATION_CONFIG.MASTERS_MAX_LOADING_RUN_WEEKS
+  const peakWeeks: number[] = []
+  for (let n = 1; n <= totalWeeks; n++) if (phaseForWeek(n) === 'peak') peakWeeks.push(n)
+  if (!peakWeeks.length) return out
+  let since = 0
+  for (let n = peakWeeks[0] - 1; n >= 1; n--) {
+    if (out.has(n) || phaseForWeek(n) === 'taper') break
+    since++
+  }
+  peakWeeks.forEach((n, idx) => {
+    if (since >= max && idx + 1 >= 3) { out.add(n); since = 0 } else since++
+  })
+  return out
+}
+
+/**
  * WHERE the deload weeks actually fall (CB-DELOAD-01, §87).
  *
  * `isDeloadWeek` above answers "is week N on the cadence". This answers the

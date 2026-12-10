@@ -875,6 +875,30 @@ things holding it up, and bounding the deload week will not be the lever.**
 discharged: the mechanism is explained above, and §52 binding does not reopen the gaps.
 Record: `docs/decisions/coaching-board-2026-09-17-plan-fitness.md`.
 
+### Amendment 2 — the cadence governs base and build; peak and taper are exempt, and bounded (COACH-READ-1027-FOLLOWUPS-01 claim 7, Coaching Board 2026-11-20) · **SHIPPED 2026-12-10**
+
+**Principle.** §3's cadence places deloads in base and build. Peak and taper are exempt: peak's recovery is §47's
+step-back long run and the taper that follows it. A masters plan (§3's threshold; an absent age counts) may not run
+more than `MASTERS_MAX_LOADING_RUN_WEEKS` (5) consecutive loading weeks (not deload, taper or race). Where a further
+loading week would exceed it, a deload falls on the first peak week at position ≥ 3 (§87 forbids position 1, §95
+position 2). §87 and §119 already assumed the exemption; it was written only in `deloadCadence.ts` until now.
+
+**Why bounded, not removed.** Removing the exemption was ruled INCORRECT on the prototype: a peak deload the engine
+places is not delivered as a reduction on 19.8% of them, it lowers masters peak volume 6.8% (8.2% injury × masters),
+and cuts CAPPED-INJURY masters median build 41.2 → 31.3%. Sims accepted the exemption on two conditions, both met
+here: the five-week ceiling, and this text naming §47's step-back as the peak's recovery.
+
+**Measured at build** (cohortGrid + targetedGrid, every 3rd row, 15,303 plans, 6,626 masters; HEAD vs this change):
+masters longest loading run of 6 or more **49 → 0** (35 at 6, 14 at 7); 63 plans changed, all masters. 49 are the
+expected peak deload; **14 were already at 5 and took a different phase map** (a five-week peak with a deload at
+position 4 in place of a four-week peak); mechanism not traced. Refusals unchanged (578 = 578). Standard cadence
+(under 45) not ruled and not touched. ⚠️ **The board measured road plans only.** The bound also reaches masters 50K
+plans (136 in the scorecard's envelope); 130 of those peak deloads reduce and **6 grow, 64 → 71 km**: declared, and
+filed as `DELOAD-ULTRA-PEAK-GROWS-01` for the board. Full scorecard otherwise: `TAPER-FIRST-WEEK-LR-AT-PEAK` −51.
+
+Enforced by `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED` (`warn`). Producer: `boundMastersLoadingRun` in
+`lib/plan/deloadCadence.ts`, the placement owner.
+
 ## 4. Phase structure — base, build, peak, taper
 
 **Principle.** Plans progress through four phases. Each phase has a different purpose, a different intensity distribution, and a different long-run fraction.

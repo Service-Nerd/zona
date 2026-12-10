@@ -78,7 +78,7 @@
       "constraintNotePct": 71.7,
       "meanQualityPerBuildWeek": 0.62,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.85,
+      "meanDeliveredPeakKm": 36.86,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 6.1,
       "difficultyComfortablePct": 23.8,
@@ -91,8 +91,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 861,
-      "warnedWeeks": 386,
+      "silentWeeks": 857,
+      "warnedWeeks": 387,
       "plansBackToBack": 83,
       "longRunStepsAbsAllowed": 2262,
       "longRunStepsOverBoth": 44

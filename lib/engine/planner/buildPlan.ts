@@ -31,7 +31,7 @@ import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from '@/lib/plan/days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { holdsDemonstratedLongRun, applyDemonstratedLongRunHold, minsBeforeHold } from '@/lib/engine/planner/longRunHold'
 import { isLongRun, isShakeout, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from '@/lib/plan/sessionRole'
-import { computeDeloadWeeks, shortOpeningBlockWeeks } from '@/lib/plan/deloadCadence'
+import { computeDeloadWeeks, shortOpeningBlockWeeks, boundMastersLoadingRun } from '@/lib/plan/deloadCadence'
 import { computeIntensityReentry } from '@/lib/plan/intensityReentry'
 import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { plannedFoundationWeeks } from '@/lib/plan/foundationBlock'
@@ -607,8 +607,12 @@ export function buildPlan(
   // plan and passed to every consumer. Computing it twice from the same inputs
   // is what DELOAD-OWNER-01 removed; re-deriving it inside buildVolumeSequence
   // AND at the week-badge site would have reintroduced that fault one layer up.
-  const deloadWeeks = computeDeloadWeeks(
+  const deloadWeeksCadence = computeDeloadWeeks(
     totalWeeks, recoveryFreq, wn => getPhaseForWeek(wn, phases), deloadAvoidPosition2)
+  // §3 Am. 2 — a masters plan's peak exemption is bounded (`MASTERS_MAX_LOADING_RUN_WEEKS`), decided by the same owner.
+  const deloadWeeks = mastersCadenceApplies(input.age)
+    ? boundMastersLoadingRun(deloadWeeksCadence, totalWeeks, wn => getPhaseForWeek(wn, phases))
+    : deloadWeeksCadence
 
   // §119 Amendment 1 — WHAT THE SEARCH COULD NOT FIX, DECLARED RATHER THAN HIDDEN.
   //

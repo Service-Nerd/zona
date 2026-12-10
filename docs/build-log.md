@@ -7,6 +7,13 @@ it specific, no polish. The content system adds the voice.
 ---
 
 
+
+## COACH-READ-1027-FOLLOWUPS-01 — claim 7: a masters peak is allowed five loading weeks, not seven (2026-12-10)
+
+**Dev.** The rule existed in one file (`deloadCadence.ts` exempted peak and taper) and two principles assumed it; the board wrote it down and capped it. 49 of 6,626 masters plans ran six or seven loading weeks; 0 now.
+
+**The honest bit.** Two things the board's numbers could not show. Fourteen plans that were already at five changed their whole phase map, and I have not traced why. And the board measured road plans; the scorecard's envelope found the bound reaching 136 masters 50K plans, six of whose new deloads carry more than the week before. I wrote a test comment claiming an input "ran seven weeks before the bound" without running it; it ran five. The fixture is now the measured row.
+
 ## COACH-READ-1027-FOLLOWUPS-01 — claim 6: the taper stops growing its easy runs (2026-12-10)
 
 **Dev.** The board ruled on a prototype three weeks ago and the code had moved home since (`ruleEngine.ts` holds no code now), so the build was a port of a measured behaviour into `lib/engine/planner/taperEasyCap.ts`, not a re-derivation. 615 of 7,950 cohort plans had a taper easy run longer than the week before; 0 now.

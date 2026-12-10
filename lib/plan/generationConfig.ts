@@ -292,6 +292,10 @@ export const GENERATION_CONFIG = {
   RECOVERY_WEEK_FREQUENCY_STANDARD: 4,
   RECOVERY_WEEK_FREQUENCY_MASTERS:  3,
   MASTERS_AGE_THRESHOLD: 45,
+  // §3 Amendment 2 (COACH-READ-1027-FOLLOWUPS-01 claim 7, Coaching Board 2026-11-20) — the cadence governs base and
+  // build; peak and taper are exempt, and BOUNDED: a masters plan's longest run of consecutive loading weeks may not
+  // exceed this. Where a further loading week would, a deload falls on the first peak week at position >= 3.
+  MASTERS_MAX_LOADING_RUN_WEEKS: 5,
   RECOVERY_WEEK_VOLUME_PCT: 70,
 
   // §119 (Coaching Board DELOAD-PLAN-OPENING-01, 2026-09-21) — the fewest

@@ -3430,6 +3430,23 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
     }
     return out
   },
+  // §3 Am. 2: a masters plan's longest run of consecutive loading weeks (not deload, taper or race) is at most
+  // MASTERS_MAX_LOADING_RUN_WEEKS. Masters re-derived here from the age (an absent age counts, as §3 rules), not read
+  // from the producer's predicate.
+  'INV-PLAN-MASTERS-LOADING-RUN-BOUNDED': (plan, { input }) => {
+    const age = input.age
+    const masters = typeof age !== 'number' || !Number.isFinite(age) || age >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD
+    if (!masters) return []
+    const max = GENERATION_CONFIG.MASTERS_MAX_LOADING_RUN_WEEKS
+    let run = 0, longest = 0, at = 0
+    for (const w of plan.weeks.filter(x => x.n >= 1).sort((a, b) => a.n - b.n)) {
+      const loading = w.type !== 'deload' && w.type !== 'race' && w.phase !== 'taper'
+      run = loading ? run + 1 : 0
+      if (run > longest) { longest = run; at = w.n }
+    }
+    return longest > max ? [{ rule_id: 'INV-PLAN-MASTERS-LOADING-RUN-BOUNDED', week: at, day: null,
+      detail: `${longest} loading weeks in a row, max ${max}` }] : []
+  },
   // §6 Am. 3: no taper week's largest easy run (km) exceeds the previous week's largest. Read in KM: a minutes-only
   // re-price at a fixed distance is a pace change, not growth (the board's prototype: 6 such residuals, not violations).
   'INV-PLAN-TAPER-EASY-NON-INCREASING': (plan, { input }) => {

@@ -126,6 +126,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-LONGEST-RUN-NOT-IN-BASE', principle_ref: '§23', related_refs: ['§9'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-TAPER-DELIVERED-DEPTH', principle_ref: '§6', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-TAPER-EASY-NON-INCREASING', principle_ref: '§6 Am. 3', scope: 'week', kind: 'soft', config_key: null, explain: null },
+  { id: 'INV-PLAN-MASTERS-LOADING-RUN-BOUNDED', principle_ref: '§3 Am. 2', scope: 'plan', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-UNCOVERED-RUNWAY-DECLARED', principle_ref: '§57', related_refs: ['§76'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-SHORT-OPENING-BLOCK-DECLARED', principle_ref: '§119 Am. 1', related_refs: ['§34', '§40c'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-GOAL-PAST-CV-DECLARED', principle_ref: '§44 Am. 2', related_refs: ['§120 Am. 1', '§38', '§40c'], scope: 'week', kind: 'hard', config_key: null, explain: null },
