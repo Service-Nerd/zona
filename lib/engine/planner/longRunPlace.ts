@@ -338,8 +338,9 @@ export function placeLongRun(a: {
   // reachability line §25's finish is run at the runner's CURRENT marathon / HM pace, never the goal. Measured: 0 new
   // violations on the cohort sample and the slow-goal grid; it keeps §47's step-back alternation, which applies only to
   // race-paced long runs; `measure:fitness` and cohort shape re-baselined with the declared movement (masters marathon
-  // peak long run 64 -> 62.8% of race, its value before §120 Am. 2). A withheld plan is always benchmarked, so its pace
-  // guide always carries MP/HM: every benchmarked HM/MAR runner, declared beginners included, got this session at GOAL
+  // peak long run 64 -> 62.8% of race, its value before §120 Am. 2). A plan withheld on a MEASURED gap is benchmarked,
+  // so its pace guide carries MP/HM. Since §120 Am. 4 (2026-12-10) an UNBENCHMARKED plan can be withheld too, and a
+  // declared beginner's fallback guide carries no MP/HM (§24b), so `lrSegPace` is null and §25's segment is not built: every benchmarked HM/MAR runner, declared beginners included, got this session at GOAL
   // pace before 2026-10-27 (100% on the slow-goal grid), and now gets it at the pace they could run today.
   const lrSegPace: string | null = !goalPace ? null
     : !pace.goalWithheld ? goalPace

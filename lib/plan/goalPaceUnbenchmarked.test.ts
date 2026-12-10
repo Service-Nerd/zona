@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { gateViolations } from '@/lib/engine/gate'
-import { unbenchmarkedGoalWithheld, explainsWithholding, ESTIMATED_GOAL_WITHHELD_NOTE } from './goalPaceReach'
+import { unbenchmarkedGoalWithheld, explainsWithholding, ESTIMATED_GOAL_WITHHELD_NOTE, ESTIMATED_GOAL_WITHHELD_CLAUSE } from './goalPaceReach'
+import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
@@ -82,8 +83,41 @@ describe('INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED — both directions', () => {
     q.stimulus = 'race_pace'
     expect(bounded(m)).toBeGreaterThan(0)
   })
-  it('fires when the record is missing', () => {
-    const m = structuredClone(p); delete m.meta.goal_pace_estimate
+  it('a plan with no record predates the amendment and is not judged (code review 2026-12-10)', () => {
+    // As `goal_pace_reach` is for Am. 2: a stored plan built before 2026-12-10 cannot carry the field.
+    const m = structuredClone(p); delete m.meta.goal_pace_estimate; delete m.meta.goal_pace_withheld
+    expect(bounded(m)).toBe(0)
+  })
+  it('🔴 race day never opens at the withheld goal pace', () => {
+    const race = runs(p).find(s => s.type === 'race')!
+    const notes = (race.coach_notes ?? []).join(' ')
+    expect(notes).not.toContain('at goal pace')
+    const m = structuredClone(p)
+    const r = runs(m).find(s => s.type === 'race')!
+    r.coach_notes = [`Start slower than feels right. First 1 km at goal pace: ${m.meta.goal_pace_per_km}.`]
     expect(bounded(m)).toBeGreaterThan(0)
+  })
+})
+
+describe('the note and its prefix-free clause are one sentence (code review 2026-12-10)', () => {
+  it('🔴 the clause is the note without its band label', () => {
+    const body = ESTIMATED_GOAL_WITHHELD_NOTE.replace(/^Demanding: /, '')
+    expect(ESTIMATED_GOAL_WITHHELD_CLAUSE).toBe(body.charAt(0).toUpperCase() + body.slice(1))
+  })
+  it('🔴 no withheld plan\'s note carries two band labels, including where a louder arm opened it', () => {
+    const rows = (cohortGrid() as GeneratorInput[]).filter(i => i.goal === 'time_target' && !i.benchmark).filter((_, k) => k % 37 === 0)
+    let withheld = 0, behindLouder = 0
+    for (const i of rows) {
+      let p: Plan; try { p = generateRulePlan(i, 'trial', COHORT_PLAN_START, undefined, COHORT_PLAN_START) as Plan } catch { continue }
+      if (p.meta.goal_pace_withheld?.basis !== 'estimated') continue
+      withheld++
+      const n = p.meta.difficulty_note ?? ''
+      expect(explainsWithholding(n, 'estimated'), n).toBe(true)
+      expect((n.match(/\b(Very demanding|Demanding):/g) ?? []).length, n).toBe(1)
+      if (n.includes(ESTIMATED_GOAL_WITHHELD_CLAUSE)) behindLouder++
+    }
+    // Both shapes reached, or the arm is unproven: the note on its own, and the clause behind a louder arm.
+    expect(withheld).toBeGreaterThan(behindLouder)
+    expect(behindLouder).toBeGreaterThan(0)
   })
 })

@@ -12,6 +12,9 @@ it specific, no polish. The content system adds the voice.
 **AI-building.** The first run of the live case read correctly by the numbers and still opened its note with "race-pace sessions will bite harder" on a plan with none. The sitting had recorded that exact trap; reading the plan's note caught it, not a count.
 **The honest bit.** This was built once in November and reverted the same day. The thing that blocked it was shipped this morning, two items up the list.
 
+
+**The review round.** A high-effort code review found three real defects in a commit whose suite, scorecard and audit were all green: race day still told an estimated-withheld runner to open at the goal the whole plan had just withheld; a missing-record arm failed every stored plan built before the field existed (the sibling rule reads that absence as "legacy", and I had read its code); and the digest's goal-gap count went blind to exactly the cohort it was built for, because it counted a number the new basis does not carry. All three were in code no test reached, which is the reason to review.
+
 ## 2026-12-10 — `STEPBACK-SPECIFICITY-SCOPE-01`: a beginner's step-back no longer depends on a pace they were never given
 **Dev.** One condition in the producer and two in the checker. The checker had been half-marathon and marathon only, so the new fixtures are 5K plans it could not see before; reverting either half turns a test red.
 **Product.** 440 beginner time-target 5K and 10K plans in the sweep now ease the long run between peak weeks. 129 plans lose a step-back that sat in front of a week that was never a peak.

@@ -2811,12 +2811,13 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       else if (withheld && gap < line - tol) push(vs('withheld inside the line', gap, line))
     } else if (withheld && !reach && withheld.basis !== 'estimated') push('withheld with no decision record')
     // §120 Am. 4 — an ESTIMATED withholding is decided against the plan's CV, and `INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED`
-    // owns that decision both ways; here it is held to the same no-rehearsal half as a measured one.
+    // owns that decision both ways AND its no-rehearsal half, so this rule judges only that the withholding is explained
+    // (code review 2026-12-10: judging the rehearsal here too reported one session twice, under two codes).
     if (!withheld) return out
     const rehearse = GENERATION_CONFIG.GOAL_PACE_REHEARSAL_TOLERANCE_PCT / 100
     const from = reach?.from_week ?? -Infinity, kept = new Set(reach?.kept_weeks ?? [])
     const live = (w: Week) => w.n >= from && !kept.has(w.n)
-    for (const w of plan.weeks) for (const [, s] of Object.entries(w.sessions ?? {})) {
+    if (withheld.basis !== 'estimated') for (const w of plan.weeks) for (const [, s] of Object.entries(w.sessions ?? {})) {
       if (!s || !live(w)) continue
       const m = s.lr_segment_pace ? parsePaceMidpoint(s.lr_segment_pace) : null
       if (s.stimulus === 'race_pace' || (m != null && goal != null && m <= goal * (1 + rehearse))) push(m != null && goal != null ? vs('still rehearses goal pace', m, goal) : 'still rehearses goal pace: race-pace session', w.n)
@@ -2860,7 +2861,10 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     const goal = plan.meta.goal_pace_per_km ? parsePaceMidpoint(plan.meta.goal_pace_per_km) : null
     if (goal == null) return []
     const est = plan.meta.goal_pace_estimate, withheld = plan.meta.goal_pace_withheld
-    if (!est) { push('no CV record on an unbenchmarked time-target plan'); return out }
+    // ABSENCE IS A PLAN BUILT BEFORE THE AMENDMENT, as `goal_pace_reach` is for Am. 2: judged by nothing, never flagged
+    // (code review 2026-12-10: the first cut failed every stored unbenchmarked time-target plan for a field it predates).
+    // The producer's stamp is held by `goalPaceUnbenchmarked.test.ts` instead.
+    if (!est) return out
     const floor = est.cv_min_per_km * (1 - GENERATION_CONFIG.RACE_PACE_ANCHOR_MAX_OVER_CV_PCT / 100)
     const past = goal < floor
     if (past && withheld?.basis !== 'estimated') push(vs('goal past the plan CV, not withheld', goal, floor))
@@ -2871,8 +2875,9 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     // the first cut: 16 false findings on 5K/10K VO2 fixtures).
     const tol = GENERATION_CONFIG.GOAL_PACE_REHEARSAL_TOLERANCE_PCT / 100
     for (const w of plan.weeks) for (const s of Object.values(w.sessions ?? {})) {
-      if (!s || s.type === 'race') continue
+      if (!s) continue
       if (s.stimulus === 'race_pace') push('goal pace still prescribed past the plan CV: race-pace session', w.n)
+      if (s.type === 'race' && (s.coach_notes ?? []).some(n => !!n && quotesGoalPace(n, plan.meta.goal_pace_per_km))) push('race day opens at the withheld goal pace', w.n)
       const seg = s.lr_segment_pace ? parsePaceMidpoint(s.lr_segment_pace) : null
       if (seg != null && seg < floor && Math.abs(seg - goal) / goal <= tol) push(vs('goal pace still prescribed past the plan CV', seg, floor), w.n)
     }

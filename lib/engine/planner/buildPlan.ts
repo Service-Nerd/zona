@@ -38,7 +38,7 @@ import { plannedFoundationWeeks } from '@/lib/plan/foundationBlock'
 import { V1_SESSION_CATALOGUE, ultraFuellingCadenceMins, type SessionCatalogueRow } from '@/lib/plan/sessionCatalogueData'
 import { buildPaceFromVDOT, bandCeiling } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
-import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence, unbenchmarkedGoalWithheld, ESTIMATED_GOAL_WITHHELD_NOTE } from '@/lib/plan/goalPaceReach'
+import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence, unbenchmarkedGoalWithheld, ESTIMATED_GOAL_WITHHELD_NOTE, ESTIMATED_GOAL_WITHHELD_CLAUSE, explainsWithholding } from '@/lib/plan/goalPaceReach'
 import { dur } from '@/lib/plan/sessionDistance'
 import { composeBlocks, getPhaseForWeek } from '@/lib/engine/planner/composeBlocks'
 import { applyWeekdayMinsCap } from '@/lib/engine/planner/weekdayCap'
@@ -206,7 +206,10 @@ export function buildPlan(
   })
   const pace: PaceGuide = goalReach?.withheld
     ? { ...paceFromFitness, goalWithheld: true, currentRacePaceStr: currentRacePaceStr(vdot!, input.race_distance_km) }
-    : estimatedGoalWithheld ? { ...paceFromFitness, goalWithheld: true }
+    // §80 Am. 2 on Am. 4's basis (code review 2026-12-10): race day opens at a pace this plan trained, never the goal it
+    // withheld. The plan's own MP/HM band at those distances, its CV band at 5K/10K; otherwise none, and the race opens
+    // in Zone 2 (beginners carry no MP/HM band, §24b; an ultra has no race pace here).
+    : estimatedGoalWithheld ? { ...paceFromFitness, goalWithheld: true, currentRacePaceStr: estimatedRacePaceStr(paceFromFitness, input.race_distance_km) ?? undefined }
     : paceFromFitness
 
   const config = getDistanceConfig(input.race_distance_km)
@@ -3048,7 +3051,8 @@ export function buildPlan(
       // easy pace was told it is "quicker than your current fitness supports": 64 of 663 golden plans. Each arm is named
       // now. The goal-below arm reuses that note's own sentence: the wizard's card is the only place the difficulty reason
       // renders, and `planRationaleNotes` caps the "Your target" tile out on some plans (code review measured 4 of 64).
-      : (hmAnchorWithheld || estimatedGoalWithheld)
+      // (`estimatedGoalWithheld` is caught by its own arm above; this one is the HM anchor's.)
+      : hmAnchorWithheld
         ? ESTIMATED_GOAL_WITHHELD_NOTE
       : goalBelowEasyCeiling ? GOAL_BELOW_EASY_CEILING_NOTE
       : undefined
@@ -3059,8 +3063,8 @@ export function buildPlan(
   // one follows it. 1,440 such plans said nothing behind `constrained_by_inputs` before this (sitting 2026-11-16).
   const difficultyNote: string | undefined = goalReach?.withheld && !hasGoalGapSentence(difficultyNoteBase)
     ? `${difficultyNoteBase ? `${difficultyNoteBase} ` : ''}${goalGapSentence(goalReach.gapPct, goalLeverFreshness)}`
-    : estimatedGoalWithheld && !(difficultyNoteBase ?? '').includes(ESTIMATED_GOAL_WITHHELD_NOTE)
-      ? `${difficultyNoteBase ? `${difficultyNoteBase} ` : ''}${ESTIMATED_GOAL_WITHHELD_NOTE}`
+    : estimatedGoalWithheld && !explainsWithholding(difficultyNoteBase, 'estimated')
+      ? (difficultyNoteBase ? `${difficultyNoteBase} ${ESTIMATED_GOAL_WITHHELD_CLAUSE}` : ESTIMATED_GOAL_WITHHELD_NOTE)
     : difficultyNoteBase
 
   // §18 Amendment (FREQ-SILENCE-01, 2026-09-19) — WHEN VOLUME, NOT LIFE, SETS
@@ -3934,4 +3938,10 @@ export function buildPlan(
   // import the checker, and only `generateRulePlan` knows whether this attempt is the chosen plan.
 
   return plan
+}
+
+/** §80 Am. 2 for an unbenchmarked runner whose goal was withheld (§120 Am. 4): the race pace this plan trained, or null. */
+function estimatedRacePaceStr(g: PaceGuide, km: number): string | null {
+  const k = raceDistanceKey(km)
+  return k === 'MARATHON' ? g.marathonPaceStr ?? null : k === 'HM' ? g.hmPaceStr ?? null : (k === '5K' || k === '10K') ? g.cvPaceStr ?? null : null
 }

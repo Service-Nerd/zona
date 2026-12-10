@@ -299,8 +299,8 @@ describe('a runner with NO benchmark is never given a MEASURED decision', () => 
     const c = sample.find(x => x.gap >= 0.3 && x.input.race_distance_km === 21.1)!
     const { benchmark, ...noBench } = c.input as GeneratorInput & { benchmark?: unknown }
     const plan = build(noBench as GeneratorInput)!
-    expect(plan.meta.goal_pace_withheld?.basis ?? 'estimated').toBe('estimated')
-    expect(plan.meta.goal_pace_withheld?.gap_pct).toBeUndefined()
+    // This case's goal is past its estimated CV, so §120 Am. 4 withholds it: on the ESTIMATED basis, with no gap.
+    expect(plan.meta.goal_pace_withheld).toEqual({ basis: 'estimated' })
     expect(plan.meta.goal_pace_reach).toBeUndefined()
   })
 })

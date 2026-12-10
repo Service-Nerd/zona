@@ -117,7 +117,7 @@ a code already present was already triaged.
   // the decision each plan RECORDED (`meta.goal_pace_reach` / `meta.goal_pace_withheld`), never re-derived.
   // `lib/ops/planAuditGoalGap.ts` is the owner. PRESENT EVERY RUN, zeros included (unlike `repairable`): a count that
   // is 0 today and 40 tomorrow is the signal. Plans built before 2026-10-27 carry neither field and count in neither.
-  goal_gap: { decided: number; withheld: number; median_gap_pct: number | null },
+  goal_gap: { decided: number; withheld: number; median_gap_pct: number | null; estimated: number },  // estimated: §120 Am. 4, unbenchmarked plans withheld against their own CV; outside decided/withheld
   // OPS-AUDIT-CADENCE-DOC-01 (2026-11-08) — hours between the previous `plan-audit-summary`
   // row and this run, to one decimal. `lib/ops/planAuditCadence.ts` is the owner; the previous
   // summary's timestamp comes from the same history rows, so there is no second query.

@@ -51,12 +51,15 @@ export function unbenchmarkedGoalWithheld(args: {
 /** The sentence on a plan whose goal pace was withheld against ESTIMATED paces (§44 Am. 2, widened by §120 Am. 4). It
  *  cannot name a gap, because nothing was measured, so it names the levers (Sims, binding). */
 export const ESTIMATED_GOAL_WITHHELD_NOTE = "Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today."
+/** The same sentence with no band label, appended where a louder arm already opened the note with its own "Demanding:"
+ *  or "Very demanding:" (code review 2026-12-10: two band labels in one note). Held equal to the note by a test. */
+export const ESTIMATED_GOAL_WITHHELD_CLAUSE = "The pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today."
 
 /** Does this note explain a withholding of the given basis? A measured one names the gap; an estimated one carries
  *  `ESTIMATED_GOAL_WITHHELD_NOTE`. One owner for the producer, the checker and the tests. */
 export function explainsWithholding(text: string | null | undefined, basis: 'measured' | 'estimated' | undefined): boolean {
   if (!text) return false
-  return basis === 'estimated' ? text.includes(ESTIMATED_GOAL_WITHHELD_NOTE) : hasGoalGapSentence(text)
+  return basis === 'estimated' ? text.includes(ESTIMATED_GOAL_WITHHELD_NOTE) || text.includes(ESTIMATED_GOAL_WITHHELD_CLAUSE) : hasGoalGapSentence(text)
 }
 
 export function goalPaceReach(args: {

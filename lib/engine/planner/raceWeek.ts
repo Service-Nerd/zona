@@ -69,7 +69,9 @@ export function buildRaceWeekSessions(
   // Same vocabulary §77 uses for shakeout spacing, so the protected window
   // generalises to any race weekday rather than naming Saturday.
   const daysBeforeRace = (d: Day): number => raceDayIdx - DAY_ORDER.indexOf(d)
-  sessions[raceDay] = raceSession(weekN, raceDay, input.race_distance_km, raceName, input.goal, goalPace, pace.currentRacePaceStr)
+  // A withheld goal is never the race-day opening (§80 Am. 2): with no trained race pace to open at, Zone 2.
+  sessions[raceDay] = raceSession(weekN, raceDay, input.race_distance_km, raceName, input.goal,
+    pace.goalWithheld && !pace.currentRacePaceStr ? null : goalPace, pace.currentRacePaceStr)
 
   // CoachingPrinciples §30 — race-week shakeouts capped at
   // RACE_WEEK_SHAKEOUT_MAX_MINS. The first shakeout carries a stride note

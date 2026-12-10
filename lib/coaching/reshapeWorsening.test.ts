@@ -77,7 +77,7 @@ const PRESENCE = new Set([
   'constrained class reads comfortable', 'constrained plan reads comfortable', 'mixed levels',
   'no compression_classification', 'note with no stamp', 'shortfall declared, reads comfortable',
   'stamped short block with no note', 'the gap not named', 'warned plan not very demanding',
-  'withheld with no decision record', 'no CV record on an unbenchmarked time-target plan', 'the withholding not explained', 'goal pace still prescribed past the plan CV: race-pace session',
+  'withheld with no decision record', 'the withholding not explained', 'goal pace still prescribed past the plan CV: race-pace session', 'race day opens at the withheld goal pace',
   'still rehearses goal pace: race-pace session', 'long-run finish off race pace: no segment pace',
   // Race-day causes, joined into one 'race day opening: …' finding:
   'note quotes goal pace', 'no opening pace', 'no race pace',

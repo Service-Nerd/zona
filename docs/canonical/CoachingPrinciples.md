@@ -13453,7 +13453,10 @@ errors, and **every one of the 8,928 plans that stepped back still does** (Willy
 any distance carry a goal-paced session faster than their own CV**. The note arm sits ahead of the interval arm, as
 Am. 2's does, so no withheld plan is told race-pace sessions "will bite harder". ⚠️ The sitting's *"2,376 of 2,592 HM
 past CV"* counted sessions; withheld HM plans are 864, and the property (0 past CV) holds for all 2,592. Race day still
-opens at goal pace for this runner: `RACE-DAY-PACE-WITHHELD-01`, unchanged. Full scorecard: never-builds +25 plans
+opened at goal pace for this runner in the first cut; code review the same day made it §80 Am. 2's
+opening on this basis (documented intent, not a new ruling): the plan's own MP/HM band at those distances, its CV band
+at 5K/10K, Zone 2 where it trained no race pace (beginner HM/marathon, ultras), held by the new rule's race-day arm.
+⚠️ The CV band as a 5K/10K opening is the engine's choice, not the board's; **for the next sitting.** Full scorecard: never-builds +25 plans
 (the km ruler, identical minutes), `TAPER-FIRST-WEEK-KM-AT-PEAK` +9; `QUALITY-LONGER-THAN-LONG-RUN` −39 and
 `QUALITY-SHARE-35` −28. The history below is kept as it was written.
 
