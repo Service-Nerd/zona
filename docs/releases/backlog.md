@@ -116,6 +116,7 @@ Unlinked state only; the linked state keeps "Wrong one?" (2026-10-08). First row
 
 ### 🔲 `SESSION-WATERMARK-01`: a faint ZoneRings watermark in the session hue on the session header *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (INSUFFICIENT EVIDENCE)
 Owed: mockup at 375px for all eight session hues, title contrast measured over the rings, and a ruling on W-11 (ornament vs identity).
+**Evidence delivered 2026-12-10, ruling still owed:** `docs/decisions/mockups-2026-12-10-session-watermark.html`, all eight hues at 343px, no watermark against rings at 6% and 10%. WCAG contrast where a ring stroke sits under the text: the 22px/800 heading (3:1) passes on every hue only at about 6%. **Quality is already 3.25 on plain white and fails at 10% (2.94)**; intervals fails at 14% (2.88); the long run's 12px muted line fails at 14% (4.44). For W-11: `ZoneRings` is a data display (one ring per HR zone, filled by the week's time in it), so a one-colour full-ring watermark turns that shape into decoration.
 
 ### Plan and engine
 

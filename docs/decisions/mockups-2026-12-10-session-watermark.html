@@ -1,0 +1,127 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SESSION-WATERMARK-01 mockups</title>
+<style>
+body{margin:0;background:#F3F0EB;font-family:Inter,-apple-system,system-ui,sans-serif;color:#1A1A1A}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;margin:0 0 6px} p{font-size:14px;line-height:1.5;color:#3D3A36;max-width:760px}
+.row{display:flex;gap:16px;margin:0 0 16px;flex-wrap:wrap}
+.card{position:relative;overflow:hidden;width:343px;box-sizing:border-box;background:#fff;border:1px solid rgba(26,26,26,.08);border-left:3px solid;border-radius:14px;padding:14px 16px 12px}
+.wm{position:absolute;right:-18px;top:-14px;width:120px;height:120px;pointer-events:none}
+.eyebrow{position:relative;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#557055;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:#6B8E6B}
+.title{position:relative;font-size:22px;font-weight:800;letter-spacing:-.015em;line-height:1.1;margin:6px 0 4px}
+.meta{position:relative;font-size:12px;color:#6D6963}
+.tag{position:relative;margin-top:10px;font-size:11px;color:#6D6963} .fail{color:#B84545;font-weight:700}
+table{border-collapse:collapse;font-size:13px;margin:12px 0 24px} td,th{border:1px solid rgba(26,26,26,.12);padding:6px 10px;text-align:right} td:first-child,th:first-child{text-align:left} .f{color:#B84545;font-weight:700}
+</style></head><body><div class="wrap">
+<h1>SESSION-WATERMARK-01 · faint ZoneRings in the session colour</h1>
+<p>Each row: today's session card at 343px (a 375px phone less margins), then the rings at 6% and at 10% opacity, top right, behind the heading. Contrast is WCAG, worst case where a ring stroke sits under the text: the heading is 22px/800 (large text, needs 3:1), the muted line 12px (needs 4.5:1).</p>
+<table><tr><th>Session</th><th>Title on white</th><th>Title @6%</th><th>@10%</th><th>@14%</th><th>Muted line @14%</th></tr>
+<tr><td>Easy</td><td>5.12</td><td>4.74</td><td>4.50</td><td>4.26</td><td>4.53</td></tr>
+<tr><td>Long run</td><td>6.52</td><td>5.98</td><td>5.64</td><td>5.31</td><td class="f">4.44</td></tr>
+<tr><td>Quality</td><td>3.25</td><td>3.06</td><td class="f">2.94</td><td class="f">2.82</td><td>4.73</td></tr>
+<tr><td>Intervals</td><td>3.35</td><td>3.15</td><td>3.01</td><td class="f">2.88</td><td>4.69</td></tr>
+<tr><td>Race</td><td>3.78</td><td>3.53</td><td>3.37</td><td>3.21</td><td>4.63</td></tr>
+<tr><td>Recovery</td><td>4.55</td><td>4.24</td><td>4.03</td><td>3.84</td><td>4.60</td></tr>
+<tr><td>Strength</td><td>5.89</td><td>5.43</td><td>5.14</td><td>4.86</td><td>4.50</td></tr>
+<tr><td>Cross-train</td><td>4.05</td><td>3.78</td><td>3.60</td><td>3.44</td><td>4.63</td></tr></table>
+<p><b>What the numbers say.</b> Only about 6% passes for every colour, and quality and intervals are already near the large-text floor on plain white. At 10% the quality heading fails. At 14% intervals and the long run's muted line fail too.</p>
+<p><b>The W-11 question.</b> ZoneRings is a data display: each ring is one heart-rate zone, filled by the week's time in it. Here it would be one colour and full, so the shape that carries data elsewhere becomes decoration.</p>
+<div class="row"><div class="card" style="border-left-color:#3D6FB0">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
+  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
+  <div class="tag">Easy · today, no watermark</div></div><div class="card" style="border-left-color:#3D6FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D6FB0"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
+  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
+  <div class="tag">Easy · 6% rings</div></div><div class="card" style="border-left-color:#3D6FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D6FB0"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
+  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
+  <div class="tag">Easy · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#5E4FB0">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
+  <div class="meta">< 146 bpm · 24 km</div>
+  <div class="tag">Long run · today, no watermark</div></div><div class="card" style="border-left-color:#5E4FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5E4FB0"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
+  <div class="meta">< 146 bpm · 24 km</div>
+  <div class="tag">Long run · 6% rings</div></div><div class="card" style="border-left-color:#5E4FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5E4FB0"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
+  <div class="meta">< 146 bpm · 24 km</div>
+  <div class="tag">Long run · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#B8853A">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
+  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
+  <div class="tag">Quality · today, no watermark</div></div><div class="card" style="border-left-color:#B8853A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#B8853A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
+  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
+  <div class="tag">Quality · 6% rings</div></div><div class="card" style="border-left-color:#B8853A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#B8853A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
+  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
+  <div class="tag">Quality · 10% rings <span class="fail">title 2.94:1 FAILS 3:1</span></div></div></div><div class="row"><div class="card" style="border-left-color:#D4705A">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
+  <div class="meta">6 × 800m at 4:20 /km</div>
+  <div class="tag">Intervals · today, no watermark</div></div><div class="card" style="border-left-color:#D4705A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#D4705A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
+  <div class="meta">6 × 800m at 4:20 /km</div>
+  <div class="tag">Intervals · 6% rings</div></div><div class="card" style="border-left-color:#D4705A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#D4705A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
+  <div class="meta">6 × 800m at 4:20 /km</div>
+  <div class="tag">Intervals · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#C86A2A">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#C86A2A">Race day</div>
+  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
+  <div class="tag">Race · today, no watermark</div></div><div class="card" style="border-left-color:#C86A2A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#C86A2A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#C86A2A">Race day</div>
+  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
+  <div class="tag">Race · 6% rings</div></div><div class="card" style="border-left-color:#C86A2A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#C86A2A"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#C86A2A">Race day</div>
+  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
+  <div class="tag">Race · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#4E8068">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
+  <div class="meta">< 131 bpm · 30 min</div>
+  <div class="tag">Recovery · today, no watermark</div></div><div class="card" style="border-left-color:#4E8068"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#4E8068"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
+  <div class="meta">< 131 bpm · 30 min</div>
+  <div class="tag">Recovery · 6% rings</div></div><div class="card" style="border-left-color:#4E8068"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#4E8068"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
+  <div class="meta">< 131 bpm · 30 min</div>
+  <div class="tag">Recovery · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#5A6578">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5A6578">Strength</div>
+  <div class="meta">Lower body · 25 min</div>
+  <div class="tag">Strength · today, no watermark</div></div><div class="card" style="border-left-color:#5A6578"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5A6578"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5A6578">Strength</div>
+  <div class="meta">Lower body · 25 min</div>
+  <div class="tag">Strength · 6% rings</div></div><div class="card" style="border-left-color:#5A6578"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5A6578"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#5A6578">Strength</div>
+  <div class="meta">Lower body · 25 min</div>
+  <div class="tag">Strength · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#3D8A88">
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D8A88">Cross-train</div>
+  <div class="meta">Zone 2 effort · 40 min</div>
+  <div class="tag">Cross-train · today, no watermark</div></div><div class="card" style="border-left-color:#3D8A88"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D8A88"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D8A88">Cross-train</div>
+  <div class="meta">Zone 2 effort · 40 min</div>
+  <div class="tag">Cross-train · 6% rings</div></div><div class="card" style="border-left-color:#3D8A88"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D8A88"/></g></svg>
+  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
+  <div class="title" style="color:#3D8A88">Cross-train</div>
+  <div class="meta">Zone 2 effort · 40 min</div>
+  <div class="tag">Cross-train · 10% rings</div></div></div>
+</div></body></html>
