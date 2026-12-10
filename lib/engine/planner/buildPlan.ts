@@ -46,6 +46,7 @@ import { longRunSessionOf, computeLongRunHrs } from '@/lib/engine/planner/longRu
 import { applyTaperLongRunCap, applyLongRunStepBacks, applyLongRunProgressionCap, applyV4LongRunRepeatCeiling, applyLongRunCap } from '@/lib/engine/planner/longRunCaps'
 import { buildRotationCategories } from '@/lib/engine/planner/qualityCategory'
 import { applyTaperDeliveredDepth } from '@/lib/engine/planner/taperDepth'
+import { applyTaperEasyCap } from '@/lib/engine/planner/taperEasyCap'
 import { applyRacePaceSegmentDuration } from '@/lib/engine/planner/segmentPricing'
 import { applyV2Vo2MaxOnsetTiming, vo2MaxOnsetDeadlineWeekN } from '@/lib/engine/planner/vo2Onset'
 import { applyV1VolumeQualityStimulusSplit } from '@/lib/engine/planner/volumeQualitySplit'
@@ -1198,6 +1199,8 @@ export function buildPlan(
   // pass sized was not the week the runner receives. Same lesson §6 Am.1's own
   // comment records: anchor on the number no later pass will move.
   applyTaperDeliveredDepth(weeks, pace, peakKm, input.race_distance_km, sessionFloorsFor(input.longest_recent_run_km))
+  // §6 Am. 3 — an easy run does not grow inside the taper; the trimmed km leave the week.
+  applyTaperEasyCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy)
 
   // I7b (MKT-PLAN-SHAPE-01, 2026-09-21) — A SEGMENTED LONG RUN IS PRICED AT THE
   // PACES IT PRESCRIBES, NOT ENTIRELY AT EASY PACE.

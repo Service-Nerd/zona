@@ -6,6 +6,13 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+
+## COACH-READ-1027-FOLLOWUPS-01 — claim 6: the taper stops growing its easy runs (2026-12-10)
+
+**Dev.** The board ruled on a prototype three weeks ago and the code had moved home since (`ruleEngine.ts` holds no code now), so the build was a port of a measured behaviour into `lib/engine/planner/taperEasyCap.ts`, not a re-derivation. 615 of 7,950 cohort plans had a taper easy run longer than the week before; 0 now.
+
+**The honest bit.** The prototype was measured on the board's grids, and they never reached a taper week following a small week. The sweep did: 67 easy runs cut below §9's 4 km floor. A ruling made on a prototype inherits the prototype's population. And the same session found the wave I had just pushed red in CI on two harnesses the pre-push hook does not run (`verify:sweep`, `verify:matrix`); an engine push runs them locally now.
+
 ## 2026-12-10 — `GOALPACE-UNBENCHMARKED-MARATHON-01`: no benchmark no longer means no bound
 **Dev.** One decision beside Am. 2's, carried on the pace guide, so all twelve sites that price goal pace read it. The checker needs the CV the decision was made against, so the plan records it; the new invariant fires both ways and on a missing record.
 **Product.** A beginner with no benchmark and an ambitious goal stops getting sessions faster than their own interval pace. 6,192 plans in the grid, every one told why and what would change it.

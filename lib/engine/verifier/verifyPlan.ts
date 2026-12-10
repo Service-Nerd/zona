@@ -3430,6 +3430,25 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
     }
     return out
   },
+  // §6 Am. 3: no taper week's largest easy run (km) exceeds the previous week's largest. Read in KM: a minutes-only
+  // re-price at a fixed distance is a pace change, not growth (the board's prototype: 6 such residuals, not violations).
+  'INV-PLAN-TAPER-EASY-NON-INCREASING': (plan, { input }) => {
+    const easyMax = (w: Week) => Math.max(0, ...Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
+      .filter((s): s is Session => !!s && !isLongRun(s) && (s.type === 'easy' || s.type === 'recovery'))
+      .map(s => sessionKmSelfPaced(s) ?? 0))
+    const tol = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    // §9 wins: a run at the easy floor is not growth, whatever the week before carried.
+    const floorKm = floors(input.longest_recent_run_km).easy + tol
+    const out: Raw[] = []
+    for (const w of plan.weeks.filter(x => x.n > 0 && x.phase === 'taper' && x.type !== 'race')) {
+      const prev = plan.weeks.find(x => x.n === w.n - 1)
+      if (!prev) continue
+      const before = easyMax(prev), now = easyMax(w)
+      if (before > 0 && now > before + tol && now > floorKm) out.push({ rule_id: 'INV-PLAN-TAPER-EASY-NON-INCREASING', week: w.n, day: null,
+        detail: `taper easy run grew: ${now.toFixed(1)} km vs ${before.toFixed(1)} km the week before` })
+    }
+    return out
+  },
 }
 Object.assign(PREDICATES, BATCH_39)
 

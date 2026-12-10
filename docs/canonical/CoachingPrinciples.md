@@ -1340,6 +1340,26 @@ matching how every §6 invariant filters.
 
 Enforced by `INV-PLAN-TAPER-DELIVERED-DEPTH` (`warn`).
 
+### Amendment 3 — an easy run does not grow inside the taper (COACH-READ-1027-FOLLOWUPS-01 claim 6, Coaching Board 2026-11-20) · **SHIPPED 2026-12-10**
+
+**Principle.** Each taper week's largest easy run is at most the previous week's largest easy run, in km. Where a
+taper week's easy run would be longer, it is cut to that size and the trimmed distance **leaves the week**: the taper
+gets deeper, and nothing else gets longer. Quality and the long run are untouched; race week is §30's.
+
+**Why.** The §24/§35/§80 long-run floors release at taper and the excess was re-spread to the easy runs, or a day
+left the week and one easy run absorbed it. Hutchinson: an easy run that grows in the week after the long run is
+cut *"is not a taper, it is a reshuffle"*. McMillan: a runner who sees the taper get longer on Friday stops trusting
+it. The board measured both remedies on a prototype and chose `drop` over handing the km to the long run, which
+already sits at §6 Am. 1's bound in some plans.
+
+**Measured at build** (cohortGrid, every 5th row, HEAD vs this change): plans with a taper easy run longer than the
+week before **615 of 7,950 → 0**; taper km −0.58%, total km −0.06%; session counts and refusals unchanged.
+§6 Am. 2's delivered ceiling cannot be breached (the pass only removes km, after `applyTaperDeliveredDepth`).
+No numeric of its own: the rounding tolerance is `DISTANCE_ROUNDING_PRECISION_KM`. Read in km, never minutes: a
+minutes-only re-price at a fixed distance is a pace change, not growth.
+
+Enforced by `INV-PLAN-TAPER-EASY-NON-INCREASING` (`warn`). Producer: `lib/engine/planner/taperEasyCap.ts`.
+
 
 ## 7. Hard / easy — never two hard days in a row
 

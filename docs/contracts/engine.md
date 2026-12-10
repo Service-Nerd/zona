@@ -450,6 +450,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/longRunHold.ts` | **L3: §9 Am. 4's demonstrated long-run hold** (`LONGRUN-SEED-01`) — `holdsDemonstratedLongRun` (plan-level eligibility) and `applyDemonstratedLongRunHold`, a FINAL pass that moves km from a base or build week's easy runs into its long run (§9 Am. 5 added build, `LONGRUN-HOLD-BUILD-01`; ties among donors go to the run nearest the long run, §7) and stamps `long_run_held`. Runs after every cap pass, so no cross-week pass reacts to it: every other week is unchanged and the held week's total is the same. Bounded by the demonstrated run, `LONG_RUN_HOLD_MAX_SHARE_PCT`, the plan's later build/peak long run, §9/§40's cap and §45 from the previous week |
 | `lib/engine/planner/deloadReturnCap.ts` | **L3: §2 Am. 4's delivered return from a deload** (`DELOAD-SECOND-STEP-01`) — `applyDeloadReturnCap(weeks, pace, minEasyKm, peakStepBackWeeks, hasInjuryHistory)`. The first `DELOAD_RETURN_CAPPED_WEEKS` loading weeks after a deload are bounded by what was delivered (first: the best week so far; second: +`MAX_WEEKLY_VOLUME_INCREASE_PCT` from it), a §47 step-back week by the week before it. Trims easy runs only, nearest the long run first, never below the easy floor or past §52's share line; does nothing for an injury history. Never trims a week followed by a deload (unless it is a §47 step-back), and `windowFloors(weeks, i, capped, grow, stepBacks, pace)` sets a no-cliff floor under each capped week from the window's untrimmed last week (empty when the window is cut short by the taper, the race, a step-back or a gap). Runs after §47's step-back volume, before §6 Am. 2's taper re-anchor and the §9 Am. 4–5 hold. Checked by `INV-PLAN-DELOAD-RETURN-RAMP` |
 | `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below). Trims easy runs largest first; on a tie, the run nearest the long run (§7; `DELOAD-SECOND-STEP-01`) |
+| `lib/engine/planner/taperEasyCap.ts` | **L3: §6 Amendment 3, an easy run does not grow inside the taper** (`COACH-READ-1027-FOLLOWUPS-01` claim 6). After `taperDepth`; caps each taper week's easy runs at the previous week's largest, never below §9's easy floor; trimmed km leave the week |
 | `lib/engine/planner/segmentPricing.ts` | **L3: §25/§24b's race-pace segment pricing** — a segmented long run is priced at the paces it prescribes (B4j); § L3 below |
 | `lib/engine/planner/vo2Onset.ts` | **L3: §5's VO2max adaptation-window onset** (CD-16/CD-22/V2-SWAP-*), and `vo2MaxOnsetDeadlineWeekN`, the **single owner of §5's deadline arithmetic** — `vo2MustOpenBuild` used to recompute it (B4j); § L3 below |
 | `lib/engine/planner/volumeQualitySplit.ts` | **L3: §2's V1 volume-quality stimulus split** — a week introducing intensity holds volume flat, two triggers (first quality, first VO2max — CD-16), plus `RAMP-PRODUCER-01`'s forward re-anchor. Four helpers moved with it; **nothing but the pass is exported** (B4k); § L3 below |
@@ -709,7 +710,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **227 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **228 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -735,7 +736,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **227 = 177 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **228 = 178 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **227 → 228 on 2026-12-10:** `INV-PLAN-TAPER-EASY-NON-INCREASING`, §6 Amendment 3 (`COACH-READ-1027-FOLLOWUPS-01` claim 6). Shipped ported.
 ⚠️ **226 → 227 on 2026-12-10:** `INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED`, §120 Amendment 4's third artifact
 (`GOALPACE-UNBENCHMARKED-MARATHON-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **225 → 226 on 2026-12-09:** `INV-PLAN-DELOAD-RETURN-RAMP`, §2 Amendment 4's third artifact
@@ -753,10 +755,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-10, after `GOALPACE-UNBENCHMARKED-MARATHON-01`. **`PORTED_RULES` is 176, all `INV-`** — the 50 strength rules are named in
+Measured 2026-12-10, after `COACH-READ-1027-FOLLOWUPS-01` claim 6. **`PORTED_RULES` is 177, all `INV-`** — the 50 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
 *"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 175 + 50), and the 1 held rule is
-`177 − 176`, not `227 − 226` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 227
+`178 − 177`, not `228 − 227` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 228
 denominator gives **51 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2810,7 +2812,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **176 of 177 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **177 of 178 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim
