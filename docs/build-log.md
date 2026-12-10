@@ -11,6 +11,16 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## SESSION-SCREEN-V2-01 + SESSION-ACTIONBAR-PIN-01 — the open session gets its colour, and its buttons finally stay put (2026-12-10)
+
+**Dev.** The founder liked Runna's session header: colour, a big title, the logo behind. Three mockups in, the useful one rendered the REAL session screen and layered the idea on top, and that is what found the bug: the action bar is `position: sticky`, and it never stuck. Its card was `overflow: hidden`, which makes a scroll container, and a sticky element pins to the nearest one, even one that can never scroll. Same class as the header that "was never sticky" in October. `overflow: clip` keeps the rounded corners without the trap. Bar bottom 985 → 737 on an 812 screen.
+
+**Product.** The board said no to an icon row before a run. "Link run" and "Enter manually" are two guesses at one intention, the thing LOG-ONE-INTENTION merged months ago. The icons arrive when there is a run to act on.
+
+**AI-building.** I committed two mockup pages without running the suite. Ten tests went red on the next run, six of them about a dev page reaching into the engine and drawing its own back button. The mockup had done its job, so it went; the lesson is that "dev only" is not a category any gate knows about.
+
+**The honest bit.** I mocked "fold distance and pace into the header" and then found those tiles carry the per-session toggle and four separate rulings. Not built; filed as V2-02. Nothing here has been seen on a device.
+
 ## RAMP-SILENT-BAND-01 — a +19% week is no longer silent (2026-12-10)
 
 **Dev.** The ramp check let a week rise 20% before saying anything, because its "rounding" slack was 10 points. Rounding to half a kilometre can move a week by a quarter of a kilometre per run, so the allowance is now that: half a step per run, in both weeks. Heavier-week marks went from 17.7% to 21.4% of plans.

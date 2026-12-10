@@ -143,3 +143,9 @@ on success.
 ## STICKY-BAR-ZINDEX-01 (2026-12-10)
 
 No prop change. The sticky action bar takes `Z_LAYERS.screenHeader`, so `SessionSteps` rows (`zIndex: 1`) no longer paint over it. The glyph-only "matched" line under the primary button is removed: its text became the run card, and a rule-based match takes no AIMark.
+
+## SESSION-SCREEN-V2-01 (2026-12-10)
+
+The zone card carries the zone and its HR limit on one line (`data-zone-line`, 17px, limit right-aligned) under the
+"Hold the zone" eyebrow, then the zone bar. Props unchanged. The sticky action bar pins only if no ancestor is
+`overflow: hidden`; the caller (`SessionScreen`) wraps this component in a card that uses `overflow: clip`.

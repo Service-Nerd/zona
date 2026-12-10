@@ -5169,15 +5169,24 @@ Every screen must honour these invariants before shipping. Check against this li
 > conflating the two was a retracted finding in the review that produced this item.
 > **Check:** `lib/marketing/backArrowOwner.test.ts`, falsified both ways (a hand-rolled arrow
 > re-added; the owner shrunk to 36px).
-- Eyebrow: day + week label (`10px 600 --mute uppercase`)
-- Title: session name (`16px 700 --ink`)
-- Session type chip right-aligned
+- **SESSION-SCREEN-V2-01 (Design Board 2026-12-10): a large header over the session colour.** The pinned
+  row holds the back arrow, a compact title that appears only once the large one has scrolled under it, and
+  the type chip; it is see-through over the wash until the screen scrolls (`.pinned-chrome--over-wash`).
+  Below it, scrolling away: eyebrow day + week in **`--ink-2`** (never `--mute`: it fails 4.5:1 over any
+  tint), then the title in the `.screen-header__title` role (26/800).
+- **Behind the header:** one wash of the session colour fading to `--bg` (`--session-wash-pct`) and the brand
+  mark (the OG image's geometry) at `--session-mark-opacity`, fading with it. One wash, never on another
+  gradient (No chrome). Check: `lib/ui/sessionScreenV2.test.ts`.
+- **Zone card:** the "Hold the zone" eyebrow, then the zone and its HR limit on ONE line (17px, limit
+  right-aligned), then the zone bar.
+- **No icon row before a run** (`LOG-ONE-INTENTION-01`): *Log this run* + *Skip*; the route-3 strip appears
+  once a run is matched or logged.
 - Card: `--card` bg, `--line` border, `--radius-lg`, 3px left accent in session colour
 - Metric row: HR target, zone, distance, duration
 - Description block: `14px 400 --ink-2`
 - RPEScale (if complete)
 - CoachNoteBlock variant="why" for "WHY THIS SESSION"
-- Action pinned to bottom (or within scroll)
+- Action pinned to bottom. ⚠️ No ancestor of the sticky bar may be `overflow: hidden` (use `clip`): `hidden` makes a scroll container that never scrolls, and the bar never pinned until 2026-12-10 (`SESSION-ACTIONBAR-PIN-01`, STICKY-SCROLLER-01's class)
 
 ### Plan Overview Screen
 

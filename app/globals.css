@@ -127,6 +127,11 @@
   --s-recov:         #4E8068;   /* recovery */
   --s-strength:      #5A6578;   /* strength */
   --s-cross:         #3D8A88;   /* cross-train */
+  /* SESSION-SCREEN-V2-01 (Design Board 2026-12-10) — the session colour behind the open session's header:
+     one wash fading to --bg, never on another gradient, and the brand mark over it. Text on it is --ink-2 or
+     darker (5.69:1 worst measured across the eight hues; --mute fails at any tint). */
+  --session-wash-pct:      20%;
+  --session-mark-opacity:  0.16;
 
   /* ── Typography ──────────────────────────────────────────────────── */
   --font-ui:         var(--font-inter), 'Inter', sans-serif;
@@ -1447,6 +1452,9 @@ details[open] > summary > span[aria-hidden] { transform: rotate(45deg); }
 }
 
 .pinned-chrome--scrolled { border-bottom-color: var(--chrome-edge); }
+/* SESSION-SCREEN-V2-01 — over the session wash the pinned row is see-through until the screen scrolls,
+ * then it takes --bg like every other pinned header. */
+.pinned-chrome--over-wash:not(.pinned-chrome--scrolled) { background: transparent; }
 
 /* ⚖️ SITE-HEADER-EDGE-01 (Design Board, 2026-10-01) — the WEBSITE's header does not do
  * this, and that is ruled rather than drifted. `SiteHeader.tsx` carries a permanent

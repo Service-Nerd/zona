@@ -7307,6 +7307,23 @@ export function RunFeedbackCard({
   )
 }
 
+/** SESSION-SCREEN-V2-01 — the wash and the brand mark behind the open session's header. Decorative only. */
+function SessionHeaderWash({ color }: { color: string }) {
+  const fade = 'linear-gradient(180deg, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)'
+  return (
+    <div aria-hidden data-session-wash style={{ position: 'absolute', zIndex: -1, inset: '0 0 auto 0', height: 300,
+      overflow: 'hidden', pointerEvents: 'none',
+      background: `linear-gradient(180deg, color-mix(in srgb, ${color} var(--session-wash-pct), transparent) 0%, transparent 100%)` }}>
+      <svg viewBox="0 0 1024 1024" width={460} height={460}
+        style={{ position: 'absolute', right: -170, top: -150, opacity: 'var(--session-mark-opacity)' as unknown as number,
+          WebkitMaskImage: fade, maskImage: fade }}>
+        {[440, 355, 270, 185].map(r => <circle key={r} cx={512} cy={512} r={r} fill="none" stroke={color} strokeWidth={26} />)}
+        <circle cx={512} cy={512} r={80} fill={color} />
+      </svg>
+    </div>
+  )
+}
+
 export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, runAnalysis, hasPaidAccess, onUpgrade, onOpenCoach, goalPace, guidance, nextSession, onLinkedComplete, autoMatch, driftContext = null }: {
   /** AI-PROVENANCE-01 — see SessionPopupInner. Resolved once where the plan is
    *  in scope and passed down; never re-derived in the view. */
@@ -7436,7 +7453,12 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   const { ref: pinRef, scrolled: pinScrolled } = useScrolledContainer(true)
 
   return (
-    <div style={{ minHeight: '100%', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
+
+      {/* SESSION-SCREEN-V2-01 (Design Board 2026-12-10) — the session colour behind the header: one wash
+          fading to the page, and the brand mark (the OG image's geometry) fading with it. Both sit at
+          zIndex -1 inside this isolated root, so they paint over its --bg and under everything else. */}
+      <SessionHeaderWash color={color} />
 
       {/* ── HEADER ROW ────────────────────────────────────────────── */}
       {/* 🔴 THIS HEADER WAS NEVER STICKY. It carried `position: sticky; top: 0`
@@ -7451,7 +7473,7 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           (`BACK-HEADER-OWNER-01`), not a sweep. */}
       <div
         ref={pinRef}
-        className={`pinned-chrome${pinScrolled ? ' pinned-chrome--scrolled' : ''}`}
+        className={`pinned-chrome pinned-chrome--over-wash${pinScrolled ? ' pinned-chrome--scrolled' : ''}`}
         style={{
           display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
           padding: '14px 16px 12px',
@@ -7460,13 +7482,10 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
       >
         <BackButton onClick={onBack} />
 
-        {/* Eyebrow + title */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)',
-            color: 'var(--mute)',
-            marginBottom: '2px' }}>
-            {[dayEyebrow, weekEyebrow].filter(Boolean).join(' · ')}
-          </div>
+        {/* SESSION-SCREEN-V2-01 — the compact title shows only once the large one below has scrolled
+            under the pinned row (the iOS large-title pattern); until then it is hidden from AT too. */}
+        <div aria-hidden={!pinScrolled} style={{ flex: 1, minWidth: 0,
+          opacity: pinScrolled ? 1 : 0, transition: 'opacity var(--motion-ui)' }}>
           {/* BACK-HEADER-OWNER-01 — the documented COMPACT screen-title role, from its
               owner. It rendered 16px/700 here, which is one pixel and one weight-step
               above `Card primary` (15/600): not a hierarchy. The truncation stays inline
@@ -7489,6 +7508,15 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
         }}>
           {typeLabel.split(' ')[0]}
         </div>
+      </div>
+
+      {/* SESSION-SCREEN-V2-01 — the large header: when, then what. Eyebrow in --ink-2, never --mute,
+          because it sits on the wash. */}
+      <div data-session-hero style={{ padding: '4px 16px var(--space-4)' }}>
+        <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--ink-2)', marginBottom: 'var(--space-2)' }}>
+          {[dayEyebrow, weekEyebrow].filter(Boolean).join(' · ')}
+        </div>
+        <h1 className="screen-header__title" style={{ margin: 0, lineHeight: 1.1 }}>{session.title}</h1>
       </div>
 
       {/* ── CONTENT ───────────────────────────────────────────────── */}
@@ -7642,7 +7670,11 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           border: `1px solid var(--line)`,
           borderLeft: `3px solid ${color}`,
           marginTop: 'var(--space-3)',
-          overflow: 'hidden',
+          // SESSION-ACTIONBAR-PIN-01 — `clip`, NOT `hidden`. `hidden` makes this card a scroll container,
+          // and the sticky action bar inside pinned to it: a box that never scrolls, so the bar never
+          // pinned (measured: bottom at 985 in an 812 frame). `clip` keeps the rounded corners and creates
+          // no scroll container. STICKY-SCROLLER-01's class.
+          overflow: 'clip',
         }}>
           {isComplete && (
             <Button variant="ghost" 

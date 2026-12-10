@@ -1039,6 +1039,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                 border: '1px solid var(--line)',
                 borderLeft: `3px solid ${config.color}`,
                 borderRadius: 'var(--radius-lg)',
+                // SESSION-SCREEN-V2-01 — the zone card slims: the session's identity now sits in the
+                // screen header, so this card carries the zone and its limit on one line (17px, a scale level), then the bar.
                 padding: '14px 16px 12px',
                 cursor: isInteractive ? 'pointer' : 'default',
                 fontFamily: 'inherit',
@@ -1066,24 +1068,26 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                   }}>ⓘ</span>
                 )}
               </div>
-              {/* Big zone label */}
-              <div style={{
-                fontFamily: 'var(--font-ui)', fontSize: '22px', fontWeight: 800,
-                color: config.color, letterSpacing: '-0.015em', lineHeight: 1.1,
-                marginBottom: '4px',
+              {/* SESSION-SCREEN-V2-01 — zone and HR limit on ONE line, the limit right-aligned. */}
+              <div data-zone-line style={{
+                display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+                gap: 'var(--space-2)', marginBottom: 'var(--space-2)',
               }}>
-                {rangeLabel} · {peakName}
-              </div>
-              {/* HR range as supporting detail */}
-              {hrDisplay && (
-                <div style={{
-                  fontFamily: 'var(--font-ui)', fontSize: '12px',
-                  color: 'var(--mute)', marginBottom: 'var(--space-3)',
-                  fontVariantNumeric: 'tabular-nums',
+                <span style={{
+                  fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: 800,
+                  color: config.color, letterSpacing: '-0.015em', lineHeight: 1.15,
                 }}>
-                  {hrDisplay} bpm
-                </div>
-              )}
+                  {rangeLabel} · {peakName}
+                </span>
+                {hrDisplay && (
+                  <span style={{
+                    fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--ink-2)',
+                    fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0,
+                  }}>
+                    {hrDisplay} bpm
+                  </span>
+                )}
+              </div>
               {/* Labelled zone bar — every prescribed zone lights (range-aware) */}
               <ZoneBar activeZones={zones} height={5} showLabels />
             </button>
