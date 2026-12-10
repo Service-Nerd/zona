@@ -4334,3 +4334,23 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 **Artifacts.** Principle: §94 Amendment 7. Numeric: none, deliberately (`MAX_WEEKLY_VOLUME_INCREASE_PCT` and the §94 Am. 6 allowance are reused). Invariant: `INV-PLAN-DELIVERED-RAMP`'s comparison week, falsified on the London case (note present before, absent after) and on one of the 30 (still present).
 
 **Also found, filed, not ruled:** the W11 deload delivers 41 km against 45 (−9%), not the ~70% `RECOVERY_WEEK_VOLUME_PCT` curve, because it carries a 5K time trial and a 17.5 km long run.
+
+
+### `LR-SHARE-WEEKDAY-CAP-01` · **hold the share: INCORRECT · tell the runner: CORRECT, and the note that exists says the opposite** (2026-12-10)
+
+**Brief.** London dry run: under a 60-minute weekday cap the long run is 49–54% of weeks 12–16; the same plan uncapped is 34–44%. Every 37th `cohortGrid` input, half and full marathons: peak-week share over 55% in **70 of 187** capped HM plans against 6 of 93 uncapped, and **113 of 155** capped marathons against 18 of 78. Over §52's 60%: 90 of 513, **every one a `maintenance` profile**, where §52 is `warn` by ruling. The plan's `volume_shortfall_note` says *"Only the volume moves; the sessions and their balance don't."* Of 716 capped plans, **359** carry that sentence, and in **320** of them the peak long-run share is 5+ points higher than the uncapped twin's.
+
+**Conflict scan.** §52 (60%, construction-time since `LONG_RUN_MAX_PCT_OF_DELIVERED_WEEK`) and its record that a 55% long run *"is what every novice marathon plan in print does"*; §9's structural finding (four attempts to raise the week instead, all failed); VOL-SHORTFALL-01 (*"says so, states the cost"*: the cost is stated for volume and denied for balance); §45 (the long run is race-anchored; London's already reaches only 28 of 31.7 km).
+
+🩹 **Willy.** The injury evidence is about a single run against the longest of the last month, not its share of the week. Cutting the long run to hold a share would trade a race-readiness gap the plan already admits for a number I cannot tie to tissue. No.
+📊 **Seiler.** Session counts are unchanged; the distribution question is the same. Silent.
+🎯 **McMillan.** A runner with an hour on weekdays does a big Sunday. That is normal. Telling him the balance does not move is not.
+⚕️ **Sims.** No objection.
+💪 **Blagrove.** Silent.
+🏃 **Hutchinson (chair).** §52 already decided the share. The defect is a sentence that is false in 89% of the plans that show it.
+
+**Ruling.** Holding the long-run share below §52 under a weekday cap: **INCORRECT** (no prescription change). Telling the runner: **CORRECT**. Meaning, which coaching owns: the weekday limit moves the volume **and** puts more of each week into the long run; the lever is unchanged. Words: the founder's (brand voice), drafted for approval.
+
+**Artifacts.** No principle or numeric (§52 and VOL-SHORTFALL-01 already say it). Mechanical: a note-truth arm asserting the sentence never claims the balance is unchanged where the capped plan's peak long-run share exceeds the uncapped twin's by `LONG_RUN_MAX_PCT_OF_WEEKLY`-independent 5 points. Owed with the copy.
+
+**Also seen, not ruled:** capped London W12–W13 long runs are **longer** than uncapped (22.5 vs 19.5, 27.5 vs 24.5 km).

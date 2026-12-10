@@ -151,8 +151,11 @@ London W11: 41 km against 45 the week before, with a time trial and a 17.5 km lo
 ### 🔲 `LOVE-HARD-EARLY-QUALITY-01`: a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 §89 early onset needs `recent_quality_training: 'regular'`. Question: may `love` + `occasional` open one light threshold session from about week 4?
 
-### 🔲 `LR-SHARE-WEEKDAY-CAP-01`: when weekdays are capped, the long run reaches 50–55% of the week *(filed 2026-12-10)* 🏃 **COACHING BOARD**
-London dry run W13: 27.5 of 50 km. Runna, uncapped weekdays: 44–48%. Hold the share, or tell the runner why.
+### 🔲 `LR-SHARE-WEEKDAY-CAP-01`: the weekday-limit note says the balance does not move; in 89% of plans that show it, it does *(filed 2026-12-10, ruled the same day)* 🏃 **COACHING BOARD** ruled → 👤 **FOUNDER** words → ⚙️ build
+Board 2026-12-10: holding the share INCORRECT (§52 settled); telling the runner CORRECT. `volume_shortfall_note` says *"Only the volume moves; the sessions and their balance don't."* 359 of 716 capped cohort plans carry it; 320 have a peak long-run share 5+ points above their uncapped twin. Owed: the founder's words, then a note-truth arm.
+
+### 🔲 `CAPPED-LR-LONGER-01`: under a weekday cap the build long runs are longer than uncapped *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+London W12–W13: 22.5 / 27.5 km capped against 19.5 / 24.5 uncapped. Measure the cohort before ruling.
 
 ### 🔲 `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
 49:00 benchmark on 18 Oct: shown 49:17 at 3%, 49:43 today at 4%, 50:08 from mid-January. Proposal: show the benchmark's age as a caveat ("8 weeks old, retest?") rather than a slower prediction. After `RACE-ESTIMATE-ROUNDTRIP-01`.
