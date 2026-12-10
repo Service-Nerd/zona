@@ -31,6 +31,34 @@ export interface GoalPaceReach {
   withheld: boolean
 }
 
+/**
+ * §120 Amendment 4 (GOALPACE-UNBENCHMARKED-MARATHON-01, Coaching Board 2026-11-16) — the bound for a runner with NO
+ * benchmark. Withheld when the goal pace is faster than the CV pace this same plan prescribes, less
+ * `RACE_PACE_ANCHOR_MAX_OVER_CV_PCT`. A claim about the plan's own currency, never about the runner's fitness, so it
+ * quotes no percentage. Estimated paces only (`source === 'fitness_level'`) and time goals only.
+ */
+export function unbenchmarkedGoalWithheld(args: {
+  source: 'vdot' | 'fitness_level' | string
+  minPerKmCV: number | null | undefined
+  goal: string | null | undefined
+  goalPaceMinPerKm: number | null
+}): boolean {
+  const { source, minPerKmCV, goal, goalPaceMinPerKm } = args
+  if (source !== 'fitness_level' || goal !== 'time_target' || goalPaceMinPerKm == null || !(minPerKmCV != null && minPerKmCV > 0)) return false
+  return goalPaceMinPerKm < minPerKmCV * (1 - GENERATION_CONFIG.RACE_PACE_ANCHOR_MAX_OVER_CV_PCT / 100)
+}
+
+/** The sentence on a plan whose goal pace was withheld against ESTIMATED paces (§44 Am. 2, widened by §120 Am. 4). It
+ *  cannot name a gap, because nothing was measured, so it names the levers (Sims, binding). */
+export const ESTIMATED_GOAL_WITHHELD_NOTE = "Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today."
+
+/** Does this note explain a withholding of the given basis? A measured one names the gap; an estimated one carries
+ *  `ESTIMATED_GOAL_WITHHELD_NOTE`. One owner for the producer, the checker and the tests. */
+export function explainsWithholding(text: string | null | undefined, basis: 'measured' | 'estimated' | undefined): boolean {
+  if (!text) return false
+  return basis === 'estimated' ? text.includes(ESTIMATED_GOAL_WITHHELD_NOTE) : hasGoalGapSentence(text)
+}
+
 export function goalPaceReach(args: {
   vdot: number | undefined
   raceDistanceKm: number

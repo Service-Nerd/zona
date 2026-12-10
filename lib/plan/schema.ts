@@ -393,7 +393,8 @@ export const PlanMetaSchema = z.object({
   goal_pace_per_km:   z.string().optional(),
   // §120 Am. 1/2 — the goal-pace withholding and the decision behind it (declared so the schema matches the plans).
   hm_goal_anchor_withheld: z.boolean().optional(),
-  goal_pace_withheld: z.object({ gap_pct: z.number() }).optional(),
+  goal_pace_withheld: z.object({ gap_pct: z.number().optional(), basis: z.enum(['measured', 'estimated']).optional() }).optional(),
+  goal_pace_estimate: z.object({ cv_min_per_km: z.number() }).optional(),
   goal_pace_reach: z.object({ gap_pct: z.number(), vdot: z.number(), from_week: z.number().optional(), kept_weeks: z.array(z.number()).optional(), race_day: z.boolean().optional() }).optional(),
   recalibration_weeks: z.array(z.number().int().positive()).optional(),
   benchmark:          z.object({

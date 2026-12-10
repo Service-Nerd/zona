@@ -131,8 +131,11 @@ const raceBase = (o: Partial<GeneratorInput>): GeneratorInput => ({
   ...o,
 } as GeneratorInput)
 
-const HM  = raceBase({ race_distance_km: 21.1, target_time: '1:45:00' } as Partial<GeneratorInput>)
-const MAR = raceBase({ race_distance_km: 42.2, target_time: '3:45:00' } as Partial<GeneratorInput>)
+// §120 Am. 4 (2026-12-10): unbenchmarked, both goals are past the runner's estimated CV and goal pace is withheld. An
+// undated 47:00 10K supports both (inside §120 Am. 2's line), so §25's recorded segment is what is tested.
+const BENCH = { benchmark: { type: 'race', distance_km: 10, time: '0:47:00' } }
+const HM  = raceBase({ race_distance_km: 21.1, target_time: '1:45:00', ...BENCH } as Partial<GeneratorInput>)
+const MAR = raceBase({ race_distance_km: 42.2, target_time: '3:45:00', ...BENCH } as Partial<GeneratorInput>)
 
 const segmentedOf = (p: Plan): Session[] =>
   allSessions(p).filter(s => s.zone === 'Zone 2–3')

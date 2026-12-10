@@ -38,7 +38,7 @@ import { plannedFoundationWeeks } from '@/lib/plan/foundationBlock'
 import { V1_SESSION_CATALOGUE, ultraFuellingCadenceMins, type SessionCatalogueRow } from '@/lib/plan/sessionCatalogueData'
 import { buildPaceFromVDOT, bandCeiling } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
-import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence } from '@/lib/plan/goalPaceReach'
+import { goalPaceReach, goalGapSentence, benchmarkFreshness, hasGoalGapSentence, unbenchmarkedGoalWithheld, ESTIMATED_GOAL_WITHHELD_NOTE } from '@/lib/plan/goalPaceReach'
 import { dur } from '@/lib/plan/sessionDistance'
 import { composeBlocks, getPhaseForWeek } from '@/lib/engine/planner/composeBlocks'
 import { applyWeekdayMinsCap } from '@/lib/engine/planner/weekdayCap'
@@ -198,8 +198,15 @@ export function buildPlan(
   const goalReach = goalPaceReach({
     vdot, raceDistanceKm: input.race_distance_km, goalPaceMinPerKm: goalPace ? paceStrToMins(goalPace) : null,
   })
+  // §120 Amendment 4 (GOALPACE-UNBENCHMARKED-MARATHON-01) — the same decision for a runner with no benchmark, against
+  // the CV pace this plan prescribes. Decided here, beside Am. 2, so it reaches every site that reads `goalWithheld`.
+  const estimatedGoalWithheld = !goalReach && unbenchmarkedGoalWithheld({
+    source: paceFromFitness.source, minPerKmCV: paceFromFitness.minPerKmCV, goal: input.goal,
+    goalPaceMinPerKm: goalPace ? paceStrToMins(goalPace) : null,
+  })
   const pace: PaceGuide = goalReach?.withheld
     ? { ...paceFromFitness, goalWithheld: true, currentRacePaceStr: currentRacePaceStr(vdot!, input.race_distance_km) }
+    : estimatedGoalWithheld ? { ...paceFromFitness, goalWithheld: true }
     : paceFromFitness
 
   const config = getDistanceConfig(input.race_distance_km)
@@ -2970,7 +2977,8 @@ export function buildPlan(
     // §44 Am. 2 — still needed for the UNBENCHMARKED HM runner, whose HM anchor §120 Am. 1 still withholds against
     // their fitness-level CV (a benchmarked one is caught by the `goalReach` arm above first). Removing it read those
     // plans 'comfortable' (`frequencyNoteCause.test.ts`, INV-PLAN-GOAL-PAST-CV-DECLARED).
-    : hmAnchorWithheld ? 'demanding'
+    // §120 Am. 4 widens it to every distance: an estimated withholding reads demanding too.
+    : (hmAnchorWithheld || estimatedGoalWithheld) ? 'demanding'
     // §44 Am. 3 — the mirror. Placed last for the same reason the arms above are
     // ordered as they are: a plan already demanding for a louder reason keeps
     // that reason's note.
@@ -2999,6 +3007,10 @@ export function buildPlan(
     // sessions will bite harder") describes sessions a withheld plan no longer contains (McMillan's 10-06 condition).
     : goalReach?.withheld
       ? goalGapSentence(goalReach.gapPct, goalLeverFreshness)
+    // §120 Am. 4 — ahead of the interval arm for Am. 2's reason: that arm promises race-pace sessions this plan no
+    // longer contains (2,160 newly-withheld plans took it at the sitting; McMillan's 10-06 condition forbids it).
+    : estimatedGoalWithheld
+      ? ESTIMATED_GOAL_WITHHELD_NOTE
     : goalBeyondMeasuredFitness
       // §44 voice: the demand is on the target, not the athlete. Says the thing
       // the runner would otherwise discover mid-plan — that their race-pace
@@ -3036,15 +3048,19 @@ export function buildPlan(
       // easy pace was told it is "quicker than your current fitness supports": 64 of 663 golden plans. Each arm is named
       // now. The goal-below arm reuses that note's own sentence: the wizard's card is the only place the difficulty reason
       // renders, and `planRationaleNotes` caps the "Your target" tile out on some plans (code review measured 4 of 64).
-      : hmAnchorWithheld
-        ? `Demanding: the pace you're chasing is quicker than your current fitness supports, so the plan trains you at threshold rather than rehearsing a pace you cannot hold yet. Get fitter and it comes to you; or set a target you could race today.`
+      : (hmAnchorWithheld || estimatedGoalWithheld)
+        ? ESTIMATED_GOAL_WITHHELD_NOTE
       : goalBelowEasyCeiling ? GOAL_BELOW_EASY_CEILING_NOTE
       : undefined
   // §120 Amendment 2 — the gap is NAMED on every withheld plan (Sims, binding). Where a louder arm wins (the prep
   // warning, inputs that cap the build, a shortfall) it keeps its own sentence and lever (§38/§40c), and the gap
   // sentence follows it.
+  // §120 Am. 4 — the same promise for an ESTIMATED withholding (Sims, binding): a louder arm keeps its sentence and this
+  // one follows it. 1,440 such plans said nothing behind `constrained_by_inputs` before this (sitting 2026-11-16).
   const difficultyNote: string | undefined = goalReach?.withheld && !hasGoalGapSentence(difficultyNoteBase)
     ? `${difficultyNoteBase ? `${difficultyNoteBase} ` : ''}${goalGapSentence(goalReach.gapPct, goalLeverFreshness)}`
+    : estimatedGoalWithheld && !(difficultyNoteBase ?? '').includes(ESTIMATED_GOAL_WITHHELD_NOTE)
+      ? `${difficultyNoteBase ? `${difficultyNoteBase} ` : ''}${ESTIMATED_GOAL_WITHHELD_NOTE}`
     : difficultyNoteBase
 
   // §18 Amendment (FREQ-SILENCE-01, 2026-09-19) — WHEN VOLUME, NOT LIFE, SETS
@@ -3256,7 +3272,12 @@ export function buildPlan(
     ...(hmAnchorWithheld ? { hm_goal_anchor_withheld: true } : {}),
     // §120 Amendment 2 — the producer's record that goal pace was withheld, and by how much. The validator recomputes
     // the gap from the inputs on its own (`INV-PLAN-GOAL-PACE-REACHABLE`); this is what it compares against.
-    ...(goalReach?.withheld ? { goal_pace_withheld: { gap_pct: Math.round(goalReach.gapPct * 10) / 10 } } : {}),
+    ...(goalReach?.withheld ? { goal_pace_withheld: { gap_pct: Math.round(goalReach.gapPct * 10) / 10, basis: 'measured' as const } } : {}),
+    // §120 Am. 4 — an ESTIMATED withholding records its basis and no gap (nothing was measured to take a gap from), and
+    // every unbenchmarked time-target plan records the CV pace the decision was made against, for the checker.
+    ...(estimatedGoalWithheld ? { goal_pace_withheld: { basis: 'estimated' as const } } : {}),
+    ...(!goalReach && pace.source === 'fitness_level' && input.goal === 'time_target' && goalPace && pace.minPerKmCV > 0
+      ? { goal_pace_estimate: { cv_min_per_km: Math.round(pace.minPerKmCV * 1000) / 1000 } } : {}),
     // The DECISION record, on every benchmarked time-target plan, withheld or not, with the VDOT it was made at. Its
     // absence is how the validator tells a plan built before §120 Am. 2 from a wrong one, and its VDOT is why a later
     // recalibration (which rewrites `vdot_training_anchor`) does not make a correct decision read as wrong.

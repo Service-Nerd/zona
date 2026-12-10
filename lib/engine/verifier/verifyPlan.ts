@@ -30,7 +30,7 @@ import { SESSION_FORMAT } from '@/lib/plan/sessionFormat'
 import { workAnchorsOf, goalPaceShapeWord, isV2Structure, StructureV2Schema } from '@/lib/plan/sessionStructureV2'
 import { isEffortGovernedRow } from '@/lib/plan/hrBand'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
-import { quotesGoalPace, hasGoalGapSentence } from '@/lib/plan/goalPaceReach'
+import { quotesGoalPace, hasGoalGapSentence, explainsWithholding } from '@/lib/plan/goalPaceReach'
 import { COPY_CLAIMS_INTENSITY_NAMED, COPY_CLAIMS_INTENSITY_IMPLIED, COPY_CLAIMS_HARD, withoutNonClaimClauses } from '@/lib/plan/copyClaims'
 import { weekIntensityFlags, isOverloadWeek } from '@/lib/plan/weekIntensityFlags'
 import { planWeekCap } from '@/lib/plan/length'
@@ -2809,7 +2809,9 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const gap = (1 - goal / racePace(reach.vdot, km)) * 100
       if (!withheld && gap > line + tol) push(vs('not withheld past the line', gap, line))
       else if (withheld && gap < line - tol) push(vs('withheld inside the line', gap, line))
-    } else if (withheld && !reach) push('withheld with no decision record')
+    } else if (withheld && !reach && withheld.basis !== 'estimated') push('withheld with no decision record')
+    // §120 Am. 4 — an ESTIMATED withholding is decided against the plan's CV, and `INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED`
+    // owns that decision both ways; here it is held to the same no-rehearsal half as a measured one.
     if (!withheld) return out
     const rehearse = GENERATION_CONFIG.GOAL_PACE_REHEARSAL_TOLERANCE_PCT / 100
     const from = reach?.from_week ?? -Infinity, kept = new Set(reach?.kept_weeks ?? [])
@@ -2843,7 +2845,37 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       else if (beats ? opening < goal! * (1 - rehearse) : Math.abs(opening - rp) / rp > rehearse) causes.push(`${r2(opening)} vs ${r2(beats ? goal! : rp)}`)
       if (causes.length) push(`race day opening: ${causes.join('; ')}`, w.n)
     }
-    if (!hasGoalGapSentence(plan.meta.difficulty_note)) push('the gap not named')
+    const estimated = withheld.basis === 'estimated'
+    if (!explainsWithholding(plan.meta.difficulty_note, withheld.basis)) push(estimated ? 'the withholding not explained' : 'the gap not named')
+    return out
+  },
+
+  // §120 Am. 4: on an unbenchmarked time-target plan, goal pace is withheld exactly when it is faster than the plan's own
+  // CV pace (less `RACE_PACE_ANCHOR_MAX_OVER_CV_PCT`), and once withheld no step is still priced at that goal pace.
+  // Both directions, and a missing record on such a plan is itself a finding.
+  'INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED': (plan, { input, profile }) => {
+    const out: Raw[] = []
+    const push = (detail: string, week = 0) => out.push({ rule_id: 'INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED', week, day: null, detail })
+    if (profile.race.goal !== 'time_target' || input.benchmark || plan.meta.vdot != null || plan.meta.goal_pace_reach) return []
+    const goal = plan.meta.goal_pace_per_km ? parsePaceMidpoint(plan.meta.goal_pace_per_km) : null
+    if (goal == null) return []
+    const est = plan.meta.goal_pace_estimate, withheld = plan.meta.goal_pace_withheld
+    if (!est) { push('no CV record on an unbenchmarked time-target plan'); return out }
+    const floor = est.cv_min_per_km * (1 - GENERATION_CONFIG.RACE_PACE_ANCHOR_MAX_OVER_CV_PCT / 100)
+    const past = goal < floor
+    if (past && withheld?.basis !== 'estimated') push(vs('goal past the plan CV, not withheld', goal, floor))
+    else if (!past && withheld?.basis === 'estimated') push(vs('withheld inside the plan CV', goal, floor))
+    if (withheld?.basis !== 'estimated') return out
+    // Goal-paced is read STRUCTURALLY (the race-pace stimulus, or a long-run segment at the goal), never by a pace
+    // sitting near the goal: an interval session at I-pace can be within tolerance of an ambitious goal (code review of
+    // the first cut: 16 false findings on 5K/10K VO2 fixtures).
+    const tol = GENERATION_CONFIG.GOAL_PACE_REHEARSAL_TOLERANCE_PCT / 100
+    for (const w of plan.weeks) for (const s of Object.values(w.sessions ?? {})) {
+      if (!s || s.type === 'race') continue
+      if (s.stimulus === 'race_pace') push('goal pace still prescribed past the plan CV: race-pace session', w.n)
+      const seg = s.lr_segment_pace ? parsePaceMidpoint(s.lr_segment_pace) : null
+      if (seg != null && seg < floor && Math.abs(seg - goal) / goal <= tol) push(vs('goal pace still prescribed past the plan CV', seg, floor), w.n)
+    }
     return out
   },
 

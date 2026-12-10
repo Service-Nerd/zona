@@ -34,6 +34,9 @@ const marathon = (fitness: string, weeks = 18): GeneratorInput => ({
   athlete_name: 'A', race_name: 'R', primary_metric: 'distance',
   race_distance_km: 42.195, goal: 'time_target', target_time: '3:15:00',
   current_weekly_km: 60, longest_recent_run_km: 28,
+  // §120 Am. 4 (2026-12-10): unbenchmarked, a 3:15 goal is past this runner's estimated CV and goal pace is withheld.
+  // An undated 41:00 10K supports it (a 2.0% gap, inside §120 Am. 2's line), so §93's race-specific peak is what is tested.
+  benchmark: { type: 'race', distance_km: 10, time: '0:41:00' },
   race_date: race(weeks), plan_start: TODAY,
   days_available: 5, age: 38, resting_hr: 55, max_hr: 184,
   training_age: '5yr+', fitness_level: fitness,

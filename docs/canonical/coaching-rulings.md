@@ -3455,6 +3455,8 @@ run a time trial. That is a product moment, and `BenchmarkAbsentTile` already ex
 
 ## 🏃 Sitting — `GOALPACE-UNBENCHMARKED-MARATHON-01`, 2026-11-16 · **CORRECT WITH AMENDMENT (§120 Amendment 4). The item named one distance; it is every distance, including the one the board believes is bounded.**
 
+✅ **Built 2026-12-10**, after §47 Am. 4 part 2 removed the hold. Re-measured on engine v2: 6,192 of 9,504 unbenchmarked time-target cohortGrid plans now withhold goal pace (5K 2,376 · 10K 2,376 · HM 864 · marathon 576), all 6,192 explained with the levers, 0 read comfortable; 0 goal-paced sessions past their own CV at any distance (was 7,704 plans at the sitting); 0 refusal flips, 0 session counts changed, minutes median −0.26%; every plan that stepped back still does. Both binding conditions discharged: Sims' sentence on every withheld plan, McMillan's numbers in the commit.
+
 **Trigger:** soft, qualifying — it changes what the engine prescribes. **Convened by the architect** rather than by a
 guard, because the fix touches no doctrine file until the ruling lands.
 **Evidence:** `scripts/board-evidence-unbenchmarked-goal.ts` (inputs) and

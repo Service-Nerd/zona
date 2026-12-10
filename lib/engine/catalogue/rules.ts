@@ -129,6 +129,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-SHORT-OPENING-BLOCK-DECLARED', principle_ref: '§119 Am. 1', related_refs: ['§34', '§40c'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-GOAL-PAST-CV-DECLARED', principle_ref: '§44 Am. 2', related_refs: ['§120 Am. 1', '§38', '§40c'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-GOAL-PACE-REACHABLE', principle_ref: '§120 Am. 2', related_refs: ['§22', '§25'], scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED', principle_ref: '§120 Am. 4', related_refs: ['§22', '§44'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VDOT-DISCOUNT-DATELESS', principle_ref: '§10', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-GOAL-BELOW-EASY-DECLARED', principle_ref: '§44 Am. 3', related_refs: ['§40c'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-STRIDES-PRESENT', principle_ref: '§28', scope: 'session', kind: 'hard', config_key: null, explain: null },

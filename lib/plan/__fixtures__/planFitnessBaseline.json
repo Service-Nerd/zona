@@ -22,7 +22,7 @@
     "other masters ": {
       "n": 6718,
       "medianBuildPct": 17.9,
-      "neverBuildsPct": 14.3,
+      "neverBuildsPct": 14.8,
       "medianMarathonLrPctOfRace": 61.6,
       "grids": {
         "cohort": 6709,
@@ -33,7 +33,7 @@
     "other standard": {
       "n": 9796,
       "medianBuildPct": 40,
-      "neverBuildsPct": 9.7,
+      "neverBuildsPct": 10,
       "medianMarathonLrPctOfRace": 66.4,
       "grids": {
         "cohort": 6707,

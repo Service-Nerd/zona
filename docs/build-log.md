@@ -6,6 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-10 — `GOALPACE-UNBENCHMARKED-MARATHON-01`: no benchmark no longer means no bound
+**Dev.** One decision beside Am. 2's, carried on the pace guide, so all twelve sites that price goal pace read it. The checker needs the CV the decision was made against, so the plan records it; the new invariant fires both ways and on a missing record.
+**Product.** A beginner with no benchmark and an ambitious goal stops getting sessions faster than their own interval pace. 6,192 plans in the grid, every one told why and what would change it.
+**AI-building.** The first run of the live case read correctly by the numbers and still opened its note with "race-pace sessions will bite harder" on a plan with none. The sitting had recorded that exact trap; reading the plan's note caught it, not a count.
+**The honest bit.** This was built once in November and reverted the same day. The thing that blocked it was shipped this morning, two items up the list.
+
 ## 2026-12-10 — `STEPBACK-SPECIFICITY-SCOPE-01`: a beginner's step-back no longer depends on a pace they were never given
 **Dev.** One condition in the producer and two in the checker. The checker had been half-marathon and marathon only, so the new fixtures are 5K plans it could not see before; reverting either half turns a test red.
 **Product.** 440 beginner time-target 5K and 10K plans in the sweep now ease the long run between peak weeks. 129 plans lose a step-back that sat in front of a week that was never a peak.

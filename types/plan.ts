@@ -703,7 +703,9 @@ export interface PlanMeta {
   hm_goal_anchor_withheld?: boolean
   /** §120 Amendment 2 (GOAL-PACE-REACHABLE-01) — present when the stated goal is past `GOAL_PACE_MAX_STRETCH_PCT` beyond
    *  current race fitness, so no goal-pace work is prescribed. `gap_pct` is the gap, one decimal. */
-  goal_pace_withheld?: { gap_pct: number }
+  goal_pace_withheld?: { gap_pct?: number; /** §120 Am. 4: `measured` (Am. 2, a benchmark) or `estimated` (Am. 4, the fitness-level CV); absent on plans before 2026-12-10, which are measured */ basis?: 'measured' | 'estimated' }
+  /** §120 Amendment 4 — on every unbenchmarked time-target plan: the CV pace (min/km) the withholding decision was made against. */
+  goal_pace_estimate?: { cv_min_per_km: number }
   /** §120 Amendment 2 — the withholding DECISION, recorded on every benchmarked time-target plan built since 2026-10-27,
    *  with the VDOT it was made at. Absent on older plans, which is how the validator tells them apart. */
   goal_pace_reach?: { gap_pct: number; vdot: number; /** set only when a STARTED plan is patched: the decision applies from this week, and earlier weeks keep what the runner was given */ from_week?: number; /** future weeks the runner kept as they were (moved sessions), treated like history */ kept_weeks?: number[]; /** built with §80 Am. 2's race-day opening; absent on older plans */ race_day?: boolean }

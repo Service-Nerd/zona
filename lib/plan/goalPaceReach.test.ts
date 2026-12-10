@@ -292,12 +292,15 @@ describe('RACE-DAY-PACE-WITHHELD-01 — race day opens at the pace the training 
   })
 })
 
-describe('a runner with NO benchmark is unchanged', () => {
-  it('🔴 never stamped, whatever the goal', () => {
+describe('a runner with NO benchmark is never given a MEASURED decision', () => {
+  // §120 Am. 4 (2026-12-10) bounds this runner against the plan's own CV instead (`goalPaceUnbenchmarked.test.ts`), so
+  // the old "never stamped" no longer holds. What Am. 2 still guarantees: no gap, no decision record, never `measured`.
+  it('🔴 never a measured decision, whatever the goal', () => {
     const c = sample.find(x => x.gap >= 0.3 && x.input.race_distance_km === 21.1)!
     const { benchmark, ...noBench } = c.input as GeneratorInput & { benchmark?: unknown }
     const plan = build(noBench as GeneratorInput)!
-    expect(plan.meta.goal_pace_withheld).toBeUndefined()
+    expect(plan.meta.goal_pace_withheld?.basis ?? 'estimated').toBe('estimated')
+    expect(plan.meta.goal_pace_withheld?.gap_pct).toBeUndefined()
     expect(plan.meta.goal_pace_reach).toBeUndefined()
   })
 })

@@ -202,7 +202,9 @@ describe('marathon and 10K race-specific rows, as delivered', () => {
     }
   })
   it('🔴 INV-PLAN-RACE-SPECIFIC-RACE-SHARE fires on a floor-sized session past 60% of the race, and not on a band-sized one', () => {
-    const input = tenK.find(i => sessions('tenk_race_simulation', [i]).length > 0)!
+    // §120 Am. 4 (2026-12-10): the unbenchmarked rows' goals sit past their estimated CV and lose the race simulation, so
+    // the slow-goal clones (benchmarked) are searched too.
+    const input = [...tenK, ...slowTenK].find(i => sessions('tenk_race_simulation', [i]).length > 0)!
     const plan = structuredClone(generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan)
     expect(gateViolations(plan, input, 'saved').some(v => v.code === 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE')).toBe(false)
     const s = plan.weeks.flatMap(w => Object.values(w.sessions) as (Session | undefined)[]).find(x => x?.catalogue_id === 'tenk_race_simulation')!

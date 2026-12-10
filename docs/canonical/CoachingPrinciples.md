@@ -13443,7 +13443,20 @@ rehearsing it (the width `INV-PLAN-RACE-ANCHOR-MATCHES-GOAL` already uses), so �
 
 ---
 
-## §120 Amendment 4 — the bound reaches the runner who has no benchmark (Coaching Board 2026-11-16, GOALPACE-UNBENCHMARKED-MARATHON-01) · **RULED, BUILT, AND HELD — NOT SHIPPED**
+## §120 Amendment 4 — the bound reaches the runner who has no benchmark (Coaching Board 2026-11-16, GOALPACE-UNBENCHMARKED-MARATHON-01) · **SHIPPED 2026-12-10**
+
+✅ **Built 2026-12-10, after §47 Am. 4 part 2 (`STEPBACK-SPECIFICITY-SCOPE-01`) lifted the block below.** Re-measured on
+engine v2 over cohortGrid's 10,368 unbenchmarked time-target rows (9,504 generate), HEAD vs build: **6,192 withheld**
+(5K 2,376 · 10K 2,376 · HM 864 · marathon 576), **6,192 of 6,192 explained, 0 read `comfortable`**, 0 refusal flips, 0
+session counts changed, prescribed minutes moved on 6,096 plans at a median of −0.26% (−2.18% to +2.0%, 1,752 up), 0
+errors, and **every one of the 8,928 plans that stepped back still does** (Willy's cohort). After the build **0 plans at
+any distance carry a goal-paced session faster than their own CV**. The note arm sits ahead of the interval arm, as
+Am. 2's does, so no withheld plan is told race-pace sessions "will bite harder". ⚠️ The sitting's *"2,376 of 2,592 HM
+past CV"* counted sessions; withheld HM plans are 864, and the property (0 past CV) holds for all 2,592. Race day still
+opens at goal pace for this runner: `RACE-DAY-PACE-WITHHELD-01`, unchanged. Full scorecard: never-builds +25 plans
+(the km ruler, identical minutes), `TAPER-FIRST-WEEK-KM-AT-PEAK` +9; `QUALITY-LONGER-THAN-LONG-RUN` −39 and
+`QUALITY-SHARE-35` −28. The history below is kept as it was written.
+
 
 🔴 **STATUS: the ruling stands and the code was written, measured, falsified and then REVERTED the same
 day, because building it found a load regression the sitting had cleared on a premise of mine that was

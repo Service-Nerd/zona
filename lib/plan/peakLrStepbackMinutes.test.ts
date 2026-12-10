@@ -34,13 +34,15 @@ const base = (o: Partial<GeneratorInput>): GeneratorInput => ({
   ...o,
 } as GeneratorInput)
 
+// §120 Am. 4 (2026-12-10): 2:10 and 4:30 are past an unbenchmarked beginner's estimated CV, so goal pace is withheld
+// and the plan changes shape. These tests are about the step-back's SIZE, so the targets sit inside that CV (6:37 /km).
 const HM = (o: Partial<GeneratorInput> = {}) => base({
-  race_distance_km: 21.1, target_time: '2:10:00',
+  race_distance_km: 21.1, target_time: '2:25:00',
   current_weekly_km: 25, longest_recent_run_km: 9, ...o,
 } as Partial<GeneratorInput>)
 
 const MAR = (o: Partial<GeneratorInput> = {}) => base({
-  race_distance_km: 42.2, target_time: '4:30:00',
+  race_distance_km: 42.2, target_time: '4:50:00',
   current_weekly_km: 40, longest_recent_run_km: 14, ...o,
 } as Partial<GeneratorInput>)
 

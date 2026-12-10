@@ -104,7 +104,10 @@ describe('SC-10 — VO2max main-set ceiling', () => {
     // peak to five weeks — five consecutive VO2max sessions for a 44-year-old,
     // and zero race-pace work before the taper on a plan whose whole job was
     // closing a 4:54 -> 4:30 /km gap.
-    const plan = generateRulePlan(TENK_HIGH, 'paid', PLAN_START)
+    // §120 Am. 4 (2026-12-10): an UNBENCHMARKED 40:00 goal is past this runner's estimated CV, so goal pace is now
+    // withheld and the peak correctly carries none. The rehearsal arm needs a goal the runner can train at, so this case
+    // carries an undated 41:00 10K (a 2.4% gap, inside §120 Am. 2's line).
+    const plan = generateRulePlan({ ...TENK_HIGH, benchmark: { type: 'race', distance_km: 10, time: '0:41:00' } } as GeneratorInput, 'paid', PLAN_START)
     const peak = quality(plan).filter(q => q.phase === 'peak')
     const vo2 = peak.filter(q => q.s.stimulus === 'vo2max')
     const specific = peak.filter(q => q.s.stimulus === 'race_pace')
