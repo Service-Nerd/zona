@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## ADD-EFFORT-LABEL-01 — a button that said "effort" and added a run (2026-12-10)
+
+**Dev.** One string. The logged session's icon row had *Add effort* two inches from *How did it feel?*. One rates the run, the other opens manual entry to add a second run to the session. Now *Add a run*, and the test says no label in that row may contain "effort".
+
+**Product.** Found by asking the board to look for duplication across every link and log screen. Nothing was duplicated; one thing was mislabelled so it looked duplicated, which is worse.
+
+**The honest bit.** The founder delegated the words. I picked the plainest ones the brand allows.
+
 ## SESSION-SCREEN-V2-01 + SESSION-ACTIONBAR-PIN-01 — the open session gets its colour, and its buttons finally stay put (2026-12-10)
 
 **Dev.** The founder liked Runna's session header: colour, a big title, the logo behind. Three mockups in, the useful one rendered the REAL session screen and layered the idea on top, and that is what found the bug: the action bar is `position: sticky`, and it never stuck. Its card was `overflow: hidden`, which makes a scroll container, and a sticky element pins to the nearest one, even one that can never scroll. Same class as the header that "was never sticky" in October. `overflow: clip` keeps the rounded corners without the trap. Bar bottom 985 → 737 on an 812 screen.

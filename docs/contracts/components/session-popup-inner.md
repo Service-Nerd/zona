@@ -134,7 +134,7 @@ No prop change. When `session.lr_segment_pace` is set (a long run with a race-pa
 No prop change. **Matched state:** the run is a `RunStatCard`; the primary reads `Log {title}` (the runner's own title)
 or `Log this run`, and confirms the link (`handleMarkComplete` → `saveCompletion('complete', match)`). The three
 underlined escapes are an `ActionStrip` from `lib/ui/sessionActions.ts`: *Different run* → the picker,
-*Enter manually* → `ManualRunModal`, *Skip* → the skip view. **Logged state:** *Update log · Add effort · Share*
+*Enter manually* → `ManualRunModal`, *Skip* → the skip view. **Logged state:** *Update log · Add a run · Share*
 (add effort only on a run; share calls `shareSessionCompleteCard`). A skipped session keeps one *Update log* button.
 **Picker:** for an unlinked session the first row is *Enter it manually*; runs are `RunStatCard`s; the selected
 label is *Link this run*. **Effort:** `saveRPEFatigue` writes through `saveSessionEffort` and calls `onSaved` only

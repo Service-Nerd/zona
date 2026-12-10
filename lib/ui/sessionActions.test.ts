@@ -33,6 +33,11 @@ describe('ICON-ACTION-ROUTE-01 — every icon does what its label says', () => {
   it('the matched state offers a different run, manual entry and skip', () => {
     expect(sessionActions({ kind: 'matched' }, spies()).map(a => a.label)).toEqual(['Different run', 'Enter manually', 'Skip'])
   })
+  it('ADD-EFFORT-LABEL-01: the logged row says it adds a run, never "effort" beside "How did it feel?"', () => {
+    const labels = sessionActions({ kind: 'logged', isRun: true, canShare: true }, spies()).map(a => a.label)
+    expect(labels).toEqual(['Update log', 'Add a run', 'Share'])
+    expect(labels.join(' ')).not.toMatch(/effort/i)
+  })
   it('a strength session cannot add a run effort', () => {
     expect(sessionActions({ kind: 'logged', isRun: false, canShare: true }, spies()).map(a => a.key)).toEqual(['update', 'share'])
   })

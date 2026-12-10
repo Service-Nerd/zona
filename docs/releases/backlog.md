@@ -118,7 +118,7 @@ Unlinked state only; the linked state keeps "Wrong one?" (2026-10-08). First row
 
 `SessionPopupInner`'s action bar is `position: sticky; bottom: 0`, but SessionScreen wraps it in a card with `overflow: hidden` (`app/dashboard/DashboardClient.tsx:7645`), the STICKY-SCROLLER-01 class: it pins to a box that never scrolls. Measured on the real screen in an 812px scrolling frame: bar bottom at 985. `overflow: clip` keeps the rounded clip without making a scroll container. Superseded by `SESSION-SCREEN-V2-01` if that ships first (the block moves up).
 
-### 🔲 `ADD-EFFORT-LABEL-01`: "Add effort" adds a second run, not a rating, beside "How did it feel?" *(filed 2026-12-10)* 👤 **FOUNDER** (wording) after 🧭 **DESIGN BOARD** (meaning, ruled)
+### ✅ `ADD-EFFORT-LABEL-01`: "Add effort" adds a second run, not a rating, beside "How did it feel?" *(filed 2026-12-10)* 👤 **FOUNDER** (wording) after 🧭 **DESIGN BOARD** (meaning, ruled)
 
 The logged session's strip action calls `setManualAccumulate(true)` and opens manual entry to add another run into the session. Next to *How did it feel?* it reads as the same thing. Board: the label must say another run. Founder picks the words (e.g. "Add a run").
 

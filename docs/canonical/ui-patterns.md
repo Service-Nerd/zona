@@ -4865,7 +4865,7 @@ founder challenged the rule after a Runna review; the board agreed for actions a
 - **What each action DOES is a pure list, tested as wiring:** `lib/ui/sessionActions.ts` maps every icon to the
   screen's existing handler and `sessionActions.test.ts` proves each tap calls its own handler and no other.
 - **The primary job stays a full-width text button.** The strip is the second tier: on the session screen,
-  *Log this run* above *Different run · Enter manually · Skip*, and *Update log · Add effort · Share* once logged.
+  *Log this run* above *Different run · Enter manually · Skip*, and *Update log · Add a run · Share* (`ADD-EFFORT-LABEL-01`: it adds a second run, never a rating) once logged.
   A one-action state (a skipped session) keeps its button; a strip of one is not a strip.
 - **Where:** the session screen only. A new surface is a board decision, held by `iconRule.test.ts`.
 - **Still no:** icons on cards, short lists, wizard steps or Plan rows.

@@ -34,7 +34,10 @@ export function sessionActions(state: SessionActionState, h: SessionActionHandle
     ]
   }
   const out: SessionAction[] = [{ key: 'update', label: 'Update log', glyph: 'adjust', onClick: h.updateLog }]
-  if (state.isRun) out.push({ key: 'add', label: 'Add effort', glyph: 'plus', onClick: h.addEffort })
+  // ADD-EFFORT-LABEL-01 (2026-12-10): "Add effort" read as a rating beside "How did it feel?", but this adds a
+  // second run to the session (manual entry, accumulating). The label says what it does; the founder delegated the
+  // words, chosen on the brand's own rule that the runner ran ("run", not "session").
+  if (state.isRun) out.push({ key: 'add', label: 'Add a run', glyph: 'plus', onClick: h.addEffort })
   if (state.canShare) out.push({ key: 'share', label: 'Share', glyph: 'share', onClick: h.share })
   return out
 }
