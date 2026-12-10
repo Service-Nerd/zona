@@ -1,127 +1,239 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SESSION-WATERMARK-01 mockups</title>
-<style>
-body{margin:0;background:#F3F0EB;font-family:Inter,-apple-system,system-ui,sans-serif;color:#1A1A1A}
-.wrap{max-width:1180px;margin:0 auto;padding:24px 16px}
-h1{font-size:20px;margin:0 0 6px} p{font-size:14px;line-height:1.5;color:#3D3A36;max-width:760px}
-.row{display:flex;gap:16px;margin:0 0 16px;flex-wrap:wrap}
-.card{position:relative;overflow:hidden;width:343px;box-sizing:border-box;background:#fff;border:1px solid rgba(26,26,26,.08);border-left:3px solid;border-radius:14px;padding:14px 16px 12px}
-.wm{position:absolute;right:-18px;top:-14px;width:120px;height:120px;pointer-events:none}
-.eyebrow{position:relative;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#557055;display:flex;align-items:center;gap:6px}
-.dot{width:6px;height:6px;border-radius:50%;background:#6B8E6B}
-.title{position:relative;font-size:22px;font-weight:800;letter-spacing:-.015em;line-height:1.1;margin:6px 0 4px}
-.meta{position:relative;font-size:12px;color:#6D6963}
-.tag{position:relative;margin-top:10px;font-size:11px;color:#6D6963} .fail{color:#B84545;font-weight:700}
-table{border-collapse:collapse;font-size:13px;margin:12px 0 24px} td,th{border:1px solid rgba(26,26,26,.12);padding:6px 10px;text-align:right} td:first-child,th:first-child{text-align:left} .f{color:#B84545;font-weight:700}
+<title>SESSION-WATERMARK-01 v2 · the mark behind the open session</title><style>
+body{margin:0;background:#E7E3DC;font-family:Inter,-apple-system,system-ui,sans-serif;color:#1A1A1A}
+.wrap{max-width:1640px;margin:0 auto;padding:24px} h1{font-size:20px;margin:0 0 6px} h2{font-size:15px;margin:28px 0 10px}
+p{font-size:14px;line-height:1.5;color:#3D3A36;max-width:820px}
+.row{display:flex;flex-wrap:wrap;gap:18px} figure{margin:0} figcaption{font-size:12px;color:#3D3A36;margin-top:6px;max-width:300px}
+.phone{width:300px;height:520px;background:#F3F0EB;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(26,26,26,.1)}
+.head{position:relative;overflow:hidden;padding:18px 18px 16px;height:200px;box-sizing:border-box}
+.mark{position:absolute;width:420px;height:420px;right:-170px;top:-170px;pointer-events:none}
+.bar,.date,.t,.m{position:relative} .bar{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:34px}
+.back{font-size:26px;line-height:1;font-weight:400} .date{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6D6963}
+.t{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:6px 0 6px} .m{font-size:12px}
+.card{margin:0 14px;background:#fff;border:1px solid rgba(26,26,26,.08);border-left:3px solid;border-radius:14px;padding:12px 14px}
+.eb{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#557055;display:flex;gap:6px;align-items:center} .dot{width:6px;height:6px;border-radius:50%;background:#6B8E6B}
+.zt{font-size:20px;font-weight:800;margin:4px 0 2px} .zm{font-size:12px;color:#6D6963}
+.ph{margin:14px 14px 0;height:58px;border-radius:12px;background:#fff;opacity:.7} .ph.short{height:36px}
+.f{color:#B84545} .ok{color:#3F6B45}
+table{border-collapse:collapse;font-size:13px;margin:8px 0} td,th{border:1px solid rgba(26,26,26,.15);padding:5px 9px;text-align:right} td:first-child,th:first-child{text-align:left}
+.head.tall{height:250px}
+.mark.fade{-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 95%);mask-image:linear-gradient(180deg,#000 30%,transparent 95%)}
 </style></head><body><div class="wrap">
-<h1>SESSION-WATERMARK-01 · faint ZoneRings in the session colour</h1>
-<p>Each row: today's session card at 343px (a 375px phone less margins), then the rings at 6% and at 10% opacity, top right, behind the heading. Contrast is WCAG, worst case where a ring stroke sits under the text: the heading is 22px/800 (large text, needs 3:1), the muted line 12px (needs 4.5:1).</p>
-<table><tr><th>Session</th><th>Title on white</th><th>Title @6%</th><th>@10%</th><th>@14%</th><th>Muted line @14%</th></tr>
-<tr><td>Easy</td><td>5.12</td><td>4.74</td><td>4.50</td><td>4.26</td><td>4.53</td></tr>
-<tr><td>Long run</td><td>6.52</td><td>5.98</td><td>5.64</td><td>5.31</td><td class="f">4.44</td></tr>
-<tr><td>Quality</td><td>3.25</td><td>3.06</td><td class="f">2.94</td><td class="f">2.82</td><td>4.73</td></tr>
-<tr><td>Intervals</td><td>3.35</td><td>3.15</td><td>3.01</td><td class="f">2.88</td><td>4.69</td></tr>
-<tr><td>Race</td><td>3.78</td><td>3.53</td><td>3.37</td><td>3.21</td><td>4.63</td></tr>
-<tr><td>Recovery</td><td>4.55</td><td>4.24</td><td>4.03</td><td>3.84</td><td>4.60</td></tr>
-<tr><td>Strength</td><td>5.89</td><td>5.43</td><td>5.14</td><td>4.86</td><td>4.50</td></tr>
-<tr><td>Cross-train</td><td>4.05</td><td>3.78</td><td>3.60</td><td>3.44</td><td>4.63</td></tr></table>
-<p><b>What the numbers say.</b> Only about 6% passes for every colour, and quality and intervals are already near the large-text floor on plain white. At 10% the quality heading fails. At 14% intervals and the long run's muted line fail too.</p>
-<p><b>The W-11 question.</b> ZoneRings is a data display: each ring is one heart-rate zone, filled by the week's time in it. Here it would be one colour and full, so the shape that carries data elsewhere becomes decoration.</p>
-<div class="row"><div class="card" style="border-left-color:#3D6FB0">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
-  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
-  <div class="tag">Easy · today, no watermark</div></div><div class="card" style="border-left-color:#3D6FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D6FB0"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
-  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
-  <div class="tag">Easy · 6% rings</div></div><div class="card" style="border-left-color:#3D6FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D6FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D6FB0"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D6FB0">Zone 2 · aerobic</div>
-  <div class="meta">< 146 bpm · 7:21 /km or slower</div>
-  <div class="tag">Easy · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#5E4FB0">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
-  <div class="meta">< 146 bpm · 24 km</div>
-  <div class="tag">Long run · today, no watermark</div></div><div class="card" style="border-left-color:#5E4FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5E4FB0"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
-  <div class="meta">< 146 bpm · 24 km</div>
-  <div class="tag">Long run · 6% rings</div></div><div class="card" style="border-left-color:#5E4FB0"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5E4FB0" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5E4FB0"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5E4FB0">Zone 2 · long</div>
-  <div class="meta">< 146 bpm · 24 km</div>
-  <div class="tag">Long run · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#B8853A">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
-  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
-  <div class="tag">Quality · today, no watermark</div></div><div class="card" style="border-left-color:#B8853A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#B8853A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
-  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
-  <div class="tag">Quality · 6% rings</div></div><div class="card" style="border-left-color:#B8853A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#B8853A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#B8853A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#B8853A">Zone 3–4 · tempo</div>
-  <div class="meta">158–165 bpm · 5:05–5:15 /km</div>
-  <div class="tag">Quality · 10% rings <span class="fail">title 2.94:1 FAILS 3:1</span></div></div></div><div class="row"><div class="card" style="border-left-color:#D4705A">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
-  <div class="meta">6 × 800m at 4:20 /km</div>
-  <div class="tag">Intervals · today, no watermark</div></div><div class="card" style="border-left-color:#D4705A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#D4705A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
-  <div class="meta">6 × 800m at 4:20 /km</div>
-  <div class="tag">Intervals · 6% rings</div></div><div class="card" style="border-left-color:#D4705A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#D4705A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#D4705A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#D4705A">Zone 4–5 · reps</div>
-  <div class="meta">6 × 800m at 4:20 /km</div>
-  <div class="tag">Intervals · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#C86A2A">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#C86A2A">Race day</div>
-  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
-  <div class="tag">Race · today, no watermark</div></div><div class="card" style="border-left-color:#C86A2A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#C86A2A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#C86A2A">Race day</div>
-  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
-  <div class="tag">Race · 6% rings</div></div><div class="card" style="border-left-color:#C86A2A"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#C86A2A" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#C86A2A"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#C86A2A">Race day</div>
-  <div class="meta">Goal 4:00:00 · 5:41 /km</div>
-  <div class="tag">Race · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#4E8068">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
-  <div class="meta">< 131 bpm · 30 min</div>
-  <div class="tag">Recovery · today, no watermark</div></div><div class="card" style="border-left-color:#4E8068"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#4E8068"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
-  <div class="meta">< 131 bpm · 30 min</div>
-  <div class="tag">Recovery · 6% rings</div></div><div class="card" style="border-left-color:#4E8068"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#4E8068" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#4E8068"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#4E8068">Zone 1 · recovery</div>
-  <div class="meta">< 131 bpm · 30 min</div>
-  <div class="tag">Recovery · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#5A6578">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5A6578">Strength</div>
-  <div class="meta">Lower body · 25 min</div>
-  <div class="tag">Strength · today, no watermark</div></div><div class="card" style="border-left-color:#5A6578"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5A6578"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5A6578">Strength</div>
-  <div class="meta">Lower body · 25 min</div>
-  <div class="tag">Strength · 6% rings</div></div><div class="card" style="border-left-color:#5A6578"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#5A6578" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#5A6578"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#5A6578">Strength</div>
-  <div class="meta">Lower body · 25 min</div>
-  <div class="tag">Strength · 10% rings</div></div></div><div class="row"><div class="card" style="border-left-color:#3D8A88">
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D8A88">Cross-train</div>
-  <div class="meta">Zone 2 effort · 40 min</div>
-  <div class="tag">Cross-train · today, no watermark</div></div><div class="card" style="border-left-color:#3D8A88"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.06"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D8A88"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D8A88">Cross-train</div>
-  <div class="meta">Zone 2 effort · 40 min</div>
-  <div class="tag">Cross-train · 6% rings</div></div><div class="card" style="border-left-color:#3D8A88"><svg class="wm" viewBox="0 0 120 120" style="opacity:0.1"><g><circle cx="60" cy="60" r="54" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="26" fill="none" stroke="#3D8A88" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#3D8A88"/></g></svg>
-  <div class="eyebrow"><span class="dot"></span>Hold the zone</div>
-  <div class="title" style="color:#3D8A88">Cross-train</div>
-  <div class="meta">Zone 2 effort · 40 min</div>
-  <div class="tag">Cross-train · 10% rings</div></div></div>
+<h1>SESSION-WATERMARK-01 v2 · the brand mark behind the top of the open session</h1>
+<p>The four rings and dot of the mark, large and cropped off the top right, in the session's colour, behind the back arrow, date and title. Flat colour at low opacity: no gradient, no fade. Mocked at 300px wide; the real screen is 375.</p>
+<h2>Contrast, measured where a ring stroke sits under the text (WCAG)</h2>
+<table><tr><th>Text</th><th>Plain</th><th>8%</th><th>12%</th><th>16%</th><th>20%</th><th>Needs</th></tr>
+<tr><td>Title, ink 26px/800</td><td>16+</td><td>13.7–14.2</td><td>13.0–13.7</td><td>12.2–13.2</td><td>11.5–12.7</td><td>3:1</td></tr>
+<tr><td>Meta line, --mute 12px</td><td>4.80</td><td class="f">4.30–4.46</td><td class="f">4.06–4.29</td><td class="f">3.83–4.13</td><td class="f">3.61–3.98</td><td>4.5:1</td></tr>
+<tr><td>Meta line, --ink-2 12px</td><td>9.95</td><td colspan="4">8.6:1 or better at every level</td><td>4.5:1</td></tr></table>
+<p><b>So:</b> the title is safe at any level. The small grey line under it fails wherever a stroke crosses it, even at 8%, because --mute only clears 4.5:1 by 0.3 on the plain background. Either the meta line moves to --ink-2, or the mark is placed so no stroke crosses it.</p>
+<h2>All eight session colours at 12%</h2><div class="row"><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#5E4FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">24km long run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · last 5 km at goal pace</div></div>
+ <div class="card" style="border-left-color:#5E4FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#5E4FB0">Zone 2 · long</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Long run · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#B8853A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">Tempo · 3 × 10 min</div>
+  <div class="m" style="color:#6D6963">Zone 3–4 · 158–165 bpm</div></div>
+ <div class="card" style="border-left-color:#B8853A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#B8853A">Zone 3–4 · tempo</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Quality · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#D4705A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">6 × 800 m</div>
+  <div class="m" style="color:#6D6963">Zone 4–5 · 4:20 /km reps</div></div>
+ <div class="card" style="border-left-color:#D4705A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#D4705A">Zone 4–5 · reps</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Intervals · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#C86A2A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">London Marathon</div>
+  <div class="m" style="color:#6D6963">Goal 4:00:00 · 5:41 /km</div></div>
+ <div class="card" style="border-left-color:#C86A2A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#C86A2A">Race day</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Race · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#4E8068"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">30 min recovery</div>
+  <div class="m" style="color:#6D6963">Zone 1 · < 131 bpm</div></div>
+ <div class="card" style="border-left-color:#4E8068"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#4E8068">Zone 1 · recovery</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Recovery · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#5A6578"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">Strength · lower body</div>
+  <div class="m" style="color:#6D6963">25 min · 5 exercises</div></div>
+ <div class="card" style="border-left-color:#5A6578"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#5A6578">Strength</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Strength · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D8A88"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">40 min cross-train</div>
+  <div class="m" style="color:#6D6963">Zone 2 effort</div></div>
+ <div class="card" style="border-left-color:#3D8A88"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D8A88">Cross-train</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Cross-train · 12%</figcaption></figure></div>
+<h2>Easy run: none, 8%, 12%, 16%, 20%</h2><div class="row"><figure><div class="phone">
+ <div class="head">
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · no mark (today)</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.08"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 8%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 12%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.16"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 16%</figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 20%</figcaption></figure></div>
+<h2>The meta-line fix at 12%</h2><div class="row"><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#6D6963">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 12% <b class="f">meta 4.13:1 where a stroke crosses</b></figcaption></figure><figure><div class="phone">
+ <div class="head"><svg class="mark" viewBox="-230 -230 460 460" style="opacity:0.12"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date">Thu 10 Dec</div>
+  <div class="t">12km easy run</div>
+  <div class="m" style="color:#3D3A36">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div><div class="ph short"></div></div>
+ <figcaption>Easy · 12% · meta in ink-2 <b class="ok">meta 8.6:1+</b></figcaption></figure></div>
+<h2 style="font-size:18px;margin-top:40px">Faded, as asked: the session colour washes the top and fades into the page</h2>
+<p>Closer to the reference: a wash of the session colour at the top of the screen, the mark over it, both fading to the page background by the first card. The date and meta lines are in --ink-2 here, because --mute fails over any tint. Measured at the top of the wash with a ring stroke under the text (middle strength, worst of the eight colours): title ink 8.75:1, --ink-2 5.69:1 (passes 4.5), --mute 2.74:1 (fails). <b>This is a gradient.</b> "No gradient backgrounds" is a standing rule, so it needs a ruling of its own, not an exception slipped in.</p>
+<h2>Easy run at three strengths</h2><div class="row"><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#3D6FB024 0%,#3D6FB010 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.14"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">12km easy run</div><div class="m" style="color:#3D3A36">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Easy · wash 14% at the top, rings 14%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#3D6FB038 0%,#3D6FB019 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">12km easy run</div><div class="m" style="color:#3D3A36">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Easy · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#3D6FB052 0%,#3D6FB025 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.26"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">12km easy run</div><div class="m" style="color:#3D3A36">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Easy · wash 32% at the top, rings 26%, both fading out</figcaption></figure></div>
+<h2>All eight session colours, middle strength</h2><div class="row"><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#3D6FB038 0%,#3D6FB019 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D6FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D6FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">12km easy run</div><div class="m" style="color:#3D3A36">Zone 2 · < 146 bpm · 7:21 /km or slower</div></div>
+ <div class="card" style="border-left-color:#3D6FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D6FB0">Zone 2 · aerobic</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Easy · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#5E4FB038 0%,#5E4FB019 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#5E4FB0" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#5E4FB0"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">24km long run</div><div class="m" style="color:#3D3A36">Zone 2 · last 5 km at goal pace</div></div>
+ <div class="card" style="border-left-color:#5E4FB0"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#5E4FB0">Zone 2 · long</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Long run · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#B8853A38 0%,#B8853A19 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#B8853A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#B8853A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">Tempo · 3 × 10 min</div><div class="m" style="color:#3D3A36">Zone 3–4 · 158–165 bpm</div></div>
+ <div class="card" style="border-left-color:#B8853A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#B8853A">Zone 3–4 · tempo</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Quality · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#D4705A38 0%,#D4705A19 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#D4705A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#D4705A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">6 × 800 m</div><div class="m" style="color:#3D3A36">Zone 4–5 · 4:20 /km reps</div></div>
+ <div class="card" style="border-left-color:#D4705A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#D4705A">Zone 4–5 · reps</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Intervals · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#C86A2A38 0%,#C86A2A19 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#C86A2A" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#C86A2A"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">London Marathon</div><div class="m" style="color:#3D3A36">Goal 4:00:00 · 5:41 /km</div></div>
+ <div class="card" style="border-left-color:#C86A2A"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#C86A2A">Race day</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Race · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#4E806838 0%,#4E806819 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#4E8068" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#4E8068"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">30 min recovery</div><div class="m" style="color:#3D3A36">Zone 1 · < 131 bpm</div></div>
+ <div class="card" style="border-left-color:#4E8068"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#4E8068">Zone 1 · recovery</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Recovery · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#5A657838 0%,#5A657819 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#5A6578" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#5A6578"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">Strength · lower body</div><div class="m" style="color:#3D3A36">25 min · 5 exercises</div></div>
+ <div class="card" style="border-left-color:#5A6578"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#5A6578">Strength</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Strength · wash 22% at the top, rings 20%, both fading out</figcaption></figure><figure><div class="phone">
+ <div class="head tall" style="background:linear-gradient(180deg,#3D8A8838 0%,#3D8A8819 45%,#F3F0EB00 100%)"><svg class="mark fade" viewBox="-230 -230 460 460" style="opacity:0.2"><circle cx="0" cy="0" r="205" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="160" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="115" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="70" fill="none" stroke="#3D8A88" stroke-width="20"/><circle cx="0" cy="0" r="24" fill="#3D8A88"/></svg>
+  <div class="bar"><span class="back">‹</span><span class="wk">Week 2</span></div>
+  <div class="date" style="color:#3D3A36">Thu 10 Dec</div><div class="t">40 min cross-train</div><div class="m" style="color:#3D3A36">Zone 2 effort</div></div>
+ <div class="card" style="border-left-color:#3D8A88"><div class="eb"><span class="dot"></span>Hold the zone</div>
+  <div class="zt" style="color:#3D8A88">Cross-train</div><div class="zm">Conversational the whole way.</div></div>
+ <div class="ph"></div></div><figcaption>Cross-train · wash 22% at the top, rings 20%, both fading out</figcaption></figure></div>
+<p><b>For the board.</b> This is the brand mark used as identity on the session it belongs to, not ZoneRings the weekly data display, so the W-11 question is now Collins' framing: identity or ornament. Settled ground it touches: W-11 and "wow as ornament" (killed), and the no-gradient rule (respected: flat tint, hard crop).</p>
 </div></body></html>
