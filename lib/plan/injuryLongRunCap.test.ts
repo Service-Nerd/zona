@@ -11,20 +11,31 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
 
 // LONG-RUN-BELOW-LONGEST-01 (Coaching Board 2026-10-28, §9 Amendment 3). A back or plantar fasciitis
-// history caps the long run at 120 minutes. It was a literal in one of the two callers of the time-cap
+// history caps the long run (Back at §9's HM cap, Plantar at 120 since LONG-RUN-CAP-INJURY-VALUE-01, 2026-11-20). It was a literal in one of the two callers of the time-cap
 // owner, so the other (the V4 long-run repeat path) let 1,562 of 4,500 back plans run past it.
 
 describe('§9 Am. 3 — the injury long-run ceiling has one owner', () => {
   it('the owner applies it, the tighter cap wins, and history matching tolerates spelling', () => {
     expect(longRunTimeCapMins({ race_distance_km: 42.2, goal: 'time_target' })).toBe(210)
-    expect(longRunTimeCapMins({ race_distance_km: 42.2, goal: 'time_target', injury_history: ['back'] })).toBe(120)
+    expect(longRunTimeCapMins({ race_distance_km: 42.2, goal: 'time_target', injury_history: ['back'] })).toBe(135)
     expect(longRunTimeCapMins({ race_distance_km: 42.2, goal: 'finish', injury_history: ['Plantar fasciitis'] })).toBe(120)
     expect(longRunTimeCapMins({ race_distance_km: 42.2, goal: 'finish', injury_history: ['knee'] })).toBe(210)
     expect(longRunTimeCapMins({ race_distance_km: 5, goal: 'finish', injury_history: ['back'] })).toBe(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_5K_FINISH)
     expect(longRunTimeCap({ race_distance_km: 42.2, goal: 'finish', injury_history: ['shin splints'] }).source).toBe('distance')
-    expect(longRunTimeCap({ race_distance_km: 42.2, goal: 'finish', injury_history: ['back'] })).toEqual({ mins: 120, source: 'injury', injury: 'back' })
+    expect(longRunTimeCap({ race_distance_km: 42.2, goal: 'finish', injury_history: ['back'] })).toEqual({ mins: 135, source: 'injury', injury: 'back' })
     // A 5K's own ceiling (70 finish / 90) is tighter than the injury's, so the DISTANCE binds and is named.
     expect(longRunTimeCap({ race_distance_km: 5, goal: 'time_target', injury_history: ['back'] }).source).toBe('distance')
+  })
+
+  // LONG-RUN-CAP-INJURY-VALUE-01 (Coaching Board 2026-11-20): split by mechanism. Back IS §9's half-marathon cap,
+  // read from one constant; Plantar fasciitis keeps 120 (time on feet).
+  it('Back is anchored to the HM cap and Plantar stays 120', () => {
+    expect(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY.back).toBe(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES.HM)
+    expect(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY.plantar_fasciitis).toBe(120)
+    // At the half the two coincide, so the DISTANCE is named, not the injury.
+    expect(longRunTimeCap({ race_distance_km: 21.1, goal: 'time_target', injury_history: ['back'] }).source).toBe('distance')
+    expect(longRunTimeCap({ race_distance_km: 21.1, goal: 'time_target', injury_history: ['plantar fasciitis'] }))
+      .toEqual({ mins: 120, source: 'injury', injury: 'plantar_fasciitis' })
   })
 
 })
@@ -43,16 +54,16 @@ describe('§9 Am. 3 — back-history marathon plans', () => {
   it('population', () => expect(plans.length).toBeGreaterThan(60))
 
   it('no long run exceeds the injury ceiling (the V4 repeat path used to)', () => {
-    const over = plans.filter(({ plan }) => longMins(plan) > 120 + 0.5)
+    const over = plans.filter(({ plan }) => longMins(plan) > GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY.back + 0.5)
     expect(over.length).toBe(0)
   })
 
-  it('INV-PLAN-LONG-CAP-MINS reads the injury ceiling itself: a 125-minute long run fails for back, passes healthy', () => {
+  it('INV-PLAN-LONG-CAP-MINS reads the injury ceiling itself: a 140-minute long run fails for back, passes healthy', () => {
     const { input, plan } = plans.find(({ plan }) => plan.weeks.some(w => w.n > 0 && Object.values(w.sessions).some(s => s?.duration_mins)))!
     const p = JSON.parse(JSON.stringify(plan)) as Plan
     const w = p.weeks.find(x => x.n > 0 && Object.values(x.sessions).some(s => s?.duration_mins && /long/i.test(s.label ?? '')))!
     const s = Object.values(w.sessions).find(x => x?.duration_mins && /long/i.test(x.label ?? ''))!
-    s.duration_mins = 125
+    s.duration_mins = 140
     const codes = (inp: GeneratorInput) => gateViolations(p, inp, 'saved').filter(v => v.code === 'INV-PLAN-LONG-CAP-MINS').length
     expect(codes(input)).toBeGreaterThan(0)
     expect(codes({ ...input, injury_history: [] })).toBe(0)

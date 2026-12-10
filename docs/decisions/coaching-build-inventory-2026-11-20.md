@@ -163,7 +163,7 @@ the next deload.
 
 **INJURY-HIP-INERT-01** — READY. Keep the chip; no new run rule.
 - §: **§89 amendment** (every chip incl. Hip is an injury history for any-injury gates) + S14 sentence. K: none.
-- INV: test `lib/plan/injuryChipEffect.test.ts` over the wizard's `INJURIES` exported from one owner (Hip: §89-eligible fixture onsets early with `[]` not with `['Hip']`; `planToRunContext` yields `'hip'`).
+- INV: test `lib/strength-bridge/injuryChipEffect.test.ts` over the wizard's `INJURIES` exported from one owner (Hip: §89-eligible fixture onsets early with `[]` not with `['Hip']`; `planToRunContext` yields `'hip'`).
 
 **LONG-RUN-CAP-INJURY-VALUE-01** — READY. Split: Plantar 120 min (mechanism); Back → `LONG_RUN_CAP_MINUTES.HM` (135); healthy-twin yardstick.
 - §: §9 **Am. 3 amended**. K: `LONG_RUN_CAP_MINUTES_BY_INJURY.back` reads a hoisted HM constant; plantar 120.

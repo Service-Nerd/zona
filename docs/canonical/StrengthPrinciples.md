@@ -340,7 +340,7 @@ tissue ahead of load (Willy). Adding reps before a large relative jump protects 
 (Sims). Optional because the plan must never wait on a form (McMillan). Sitting:
 `docs/decisions/strength-progression-coaching-2026-10-18.md`. **Check:** `S-PROGRESSION-BOUNDED`
 (`progressionViolations`, swept over generated histories). The wizard's `Hip` chip reaches the `hip` tag through the run bridge (`INJURY-HIP-INERT-01`;
-checked by `lib/plan/injuryChipEffect.test.ts`).
+checked by `lib/strength-bridge/injuryChipEffect.test.ts`).
 
 **Amendment 1 (2026-10-28, STRENGTH-REP-BLOCKS-01, Coaching Board).** When today's prescribed reps are **above** the
 reps the plan prescribed on the date of the last counting log (S6 Am.2's cycle going round, 6 → 10), the suggested

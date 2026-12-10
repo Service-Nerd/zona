@@ -83,8 +83,10 @@ describe('NOTE-LEVER-INJURY-CAP-01 — the note never offers a lever that cannot
   it('the CONSTRUCTED cohort is real, and the standing grids do not contain it', () => {
     // An empty population passes every arm below, and this cell is one neither grid builds.
     expect(rows().length, 'no back/plantar maintenance notes generated').toBeGreaterThan(1_000)
+    // 488 since LONG-RUN-CAP-INJURY-VALUE-01 (2026-12-10): Back's ceiling is the HM cap, so at the half the
+    // DISTANCE binds and is named, not the injury. The floor guards emptiness, not a quota.
     expect(capRows().length, 'no note names the injury ceiling — re-point this corpus')
-      .toBeGreaterThan(500)
+      .toBeGreaterThan(400)
     // The premise: cohortGrid genuinely carries no injury, so this corpus is not redundant.
     expect((cohortGrid() as GeneratorInput[]).every(i => (i.injury_history ?? []).length === 0),
       'cohortGrid now varies injury — this corpus may be redundant, re-check').toBe(true)

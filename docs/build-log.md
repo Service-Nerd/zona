@@ -6,6 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-10 — `LONG-RUN-CAP-INJURY-VALUE-01`: back and plantar stop sharing one number
+**Dev.** One config line, made into a reference: Back's ceiling is now the same constant as §9's half-marathon cap, so the two cannot drift. The invariant already read the table per key, so it enforces the split with no code change; the test proves both the anchor and that the producer cannot skip it.
+**Product.** A runner with a back history training for a half now gets the same plan as without it: maintenance plans fall from 74% to 47%. Plantar fasciitis keeps its 2-hour ceiling, because time on feet is what loads the fascia.
+**AI-building.** The ruling's ship condition (never-builds must not rise) was never run at the sitting. Run on the build, it falls.
+**The honest bit.** Half of back-history marathon plans still peak below the runner's own longest run. This value was never going to fix that, and the board said so.
+
 ## 2026-12-10 — `INJURY-HIP-INERT-01`: the chip that was nearly deleted for doing nothing
 **Dev.** The item said the Hip chip changes nothing and should go on 12-12. Measured, it changes 16.5% of grid plans through the any-injury gates, and the strength engine already reads it. The build is a test, not a feature: every chip the wizard shows must veto §89's early onset and reach a strength tag, walked from the chip list's single owner so a new chip has to prove itself too.
 **Product.** Nothing a runner sees changes. What changes is that a chip can no longer go quietly inert.

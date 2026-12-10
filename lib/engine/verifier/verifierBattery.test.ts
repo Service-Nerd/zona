@@ -1227,10 +1227,11 @@ describe('ADR027-B3-VERIFIER — the race rules on the golden corpus and the liv
     // the battery would add declines, and no other arm here counts them, so the count is pinned. Measured
     // 2026-12-06 (ADR-027 B8), and the same 75 from 3 rules the old agreement harness recorded. Raising it is a
     // measurement to state in the commit, like any baseline.
+    // 2026-12-10, LONG-RUN-CAP-INJURY-VALUE-01: PEAK-IN-PEAK-PHASE 60 → 58 (back plans no longer held at 120 min).
     const m = new Map<string, number>()
     for (const c of runs) for (const x of c.new) if (isUnverified(x)) m.set(x.rule, (m.get(x.rule) ?? 0) + 1)
     expect(Object.fromEntries(m)).toEqual({
-      'INV-PLAN-PEAK-IN-PEAK-PHASE': 60, 'INV-PLAN-PEAK-OVER-BASE': 13, 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': 2 })
+      'INV-PLAN-PEAK-IN-PEAK-PHASE': 58, 'INV-PLAN-PEAK-OVER-BASE': 13, 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': 2 })
   })
 
   it('🔴 a valid engine plan raises no "could not evaluate" finding', () => {

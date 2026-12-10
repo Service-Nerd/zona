@@ -111,7 +111,7 @@ item was really about.
    an injury history for the any-injury gates, and that removing a chip is a §89 prescription change for that
    cohort. One sentence in **StrengthPrinciples S14** naming the wizard's `Hip` as reaching the `hip` tag.
 2. **Numeric:** none. `STRENGTH_CONFIG.INJURY_LOADED_MUSCLES.hip` and every run constant unchanged.
-3. **Mechanical check:** a test (e.g. `lib/plan/injuryChipEffect.test.ts`) iterating the wizard's `INJURIES` list
+3. **Mechanical check:** a test (e.g. `lib/strength-bridge/injuryChipEffect.test.ts`) iterating the wizard's `INJURIES` list
    (exported from one owner rather than restated) and asserting each chip has a measured effect. For `Hip`:
    (a) a §89-eligible fixture onsets quality early with `[]` and not with `['Hip']`;
    (b) `planToRunContext` yields `injury_tags` containing `'hip'`. Falsified by dropping `'hip'` from

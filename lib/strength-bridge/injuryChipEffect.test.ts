@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { generateRulePlan } from './ruleEngine'
-import { slowGoalDates } from './slowGoalGrid'
-import { WIZARD_INJURY_WIRE } from './wizardOptions'
+import { generateRulePlan } from '@/lib/plan/ruleEngine'
+import { slowGoalDates } from '@/lib/plan/slowGoalGrid'
+import { WIZARD_INJURY_WIRE } from '@/lib/plan/wizardOptions'
 import { planToRunContext } from '@/lib/strength-bridge/runContext'
 import type { GeneratorInput } from '@/types/plan'
 

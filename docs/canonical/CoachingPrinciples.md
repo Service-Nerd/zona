@@ -1716,10 +1716,10 @@ alone: labelling them calls a clamp a planned recovery, and smoothing re-breaks 
 ---
 
 
-### §9 Amendment 3 — a back or plantar fasciitis history caps the long run at 120 minutes *(Coaching Board 2026-10-28, LONG-RUN-BELOW-LONGEST-01; ratified AS IS)*
+### §9 Amendment 3 — a back or plantar fasciitis history caps the long run *(Coaching Board 2026-10-28, LONG-RUN-BELOW-LONGEST-01; values split 2026-11-20, LONG-RUN-CAP-INJURY-VALUE-01)*
 
 **Principle.** For a runner whose `injury_history` names back or plantar fasciitis, the long run is capped at
-`GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY` (120 min each), the tighter of that and §9's distance cap. One owner,
+`GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY` (Back 135, Plantar fasciitis 120; amended below), the tighter of that and §9's distance cap. One owner,
 `longRunTimeCapMins()`, applies it to every path that sizes a long run. When it is what holds the long run short of
 §24's floor, the plan's note says so by name.
 
@@ -1734,6 +1734,25 @@ raised long run, back and plantar separately, and on injury recency, which `inju
 
 **Enforced by** `INV-PLAN-LONG-CAP-MINS`, which reads the injury ceiling from config itself rather than through the
 producer's owner. Tests: `lib/plan/injuryLongRunCap.test.ts`.
+
+**Amended 2026-11-20 (Coaching Board, `LONG-RUN-CAP-INJURY-VALUE-01`, CORRECT WITH AMENDMENT): split by mechanism.**
+
+| History | Ceiling | Reason |
+|---|---|---|
+| Plantar fasciitis | 120 min | Time on feet loads the fascia (Willy); ratified on mechanism, no longer "as is" |
+| Back | §9's half-marathon cap (135 min), read from the same constant | Lumbar pain has no time-on-feet mechanism; a ceiling stays, but not a lower one than the half |
+
+The reopen yardstick is restated: a raise is measured against **the healthy twin** (the same runner without the chip),
+not against the capped plan. "No more §52 share warnings than the healthy twin" replaces "must not raise the share."
+The 10-28 reading (*578 → 3,483 warnings*) compared a raise to the capped plan; against the twin the marathon carries
+**1,727** warnings healthy and **682** at 135. Measured at the sitting: back half-marathon plans match the twin
+(maintenance 74.2% → 47.2%, peak long run 15.8 → 17.2 km); marathon peak long run 16.0 → 17.9 km, 0 errors; the peak
+long run still sits under the runner's own longest run on 50.0% of back marathon plans, which this value does not fix.
+On the build (cohortGrid HM and marathon at stride 5, back overlay): never-builds 11.9 → 10.4% (half) and 15.9 → 14.7%
+(marathon), maintenance 74.2 → 47.3% and 75.8 → 72.7%; plantar unchanged; foundation and maintenance paths do not read
+the cap, so 0 of their weeks move. **McMillan dissents** for a current back at the marathon (lift to §9's 210); what
+would settle it is flare or recurrence data by long-run duration, which Zonna does not collect. The values remain
+priors. Sitting: `docs/decisions/coaching-2026-11-20-long-run-cap-injury-value-01-prototype.md`.
 
 ### §9 Amendment 4 — a demonstrated long run is held in base weeks, and the easy runs pay for it *(Coaching Board 2026-12-08, second sitting, LONGRUN-SEED-01; CORRECT WITH AMENDMENT)*
 
@@ -8299,7 +8318,7 @@ chip is therefore a §89 prescription change for that cohort, not a wizard tidy-
 
 **Why.** The Hip chip was filed as inert and listed for removal on 2026-12-12. Measured, it changes the run plan on 285
 of 1,728 grid plans (16.5%) through the any-injury gates, and slows strength load progression on 47 of 89 lifts. The
-board kept it; the failure worth guarding is a chip going inert silently. **Check:** `lib/plan/injuryChipEffect.test.ts`
+board kept it; the failure worth guarding is a chip going inert silently. **Check:** `lib/strength-bridge/injuryChipEffect.test.ts`
 walks the chip list from its owner and asserts, per chip, the §89 veto and a strength tag (not a plan invariant: it is a
 counterfactual across two inputs). Sitting: `docs/decisions/coaching-2026-11-20-injury-hip-inert-01.md`.
 
