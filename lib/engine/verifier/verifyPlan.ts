@@ -3385,7 +3385,14 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
       if (w.n < 1 || prev.n < 1) continue                     // foundation: §57
       if (isDeloadWeek(w) || isDeloadWeek(prev)) continue     // §2 bounceback / DELOAD-IS-A-REDUCTION
       if (w.phase === 'taper' || w.type === 'race') continue  // a planned drop
-      const now = deliveredAllKm(w), before = deliveredAllKm(prev)
+      // §94 Am. 7 (`PEAK-JUMP-NO-CUTBACK-01`, 2026-12-10): the week after a §47 step-back is measured against the
+      // week BEFORE the step-back, as §45 already does for the long run. Healthy runners only (§90 owns the injury
+      // cohort). Never exempt outright: a rise above the pre-step-back week is still judged at the same cap. The
+      // HIGHER of the two is the base: a step-back can trim only the long run and leave its week heavier, and
+      // measuring against a lighter week before it would invent a spike (measured: 51 -> 73 notes on the first cut).
+      const pre = !injuryOwned && prev.peak_stepback === true && i >= 2 && plan.weeks[i - 2].n >= 1 ? plan.weeks[i - 2] : null
+      const base = pre && deliveredAllKm(pre) > deliveredAllKm(prev) ? pre : prev
+      const now = deliveredAllKm(w), before = deliveredAllKm(base)
       // The runner's CURRENT volume is the floor: a week at or below what they already run is not a ramp.
       if (now <= (input.current_weekly_km ?? 0)) continue
       // ⚠️ NO `before > 0` GUARD, DELIBERATELY. The old checker divides unguarded, so a week rising
@@ -3396,12 +3403,12 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
       const risePct = ((now - before) / before) * 100
       const absRiseKm = now - before
       // §94 Am. 6: the allowance is what rounding can actually move the rise by (`roundingAllowanceKm`), not 10 points.
-      const allowanceKm = injuryOwned ? before * DELIVERED_ROUNDING_TOLERANCE_PCT / 100 : roundingAllowanceKm(runs(w), runs(prev))
+      const allowanceKm = injuryOwned ? before * DELIVERED_ROUNDING_TOLERANCE_PCT / 100 : roundingAllowanceKm(runs(w), runs(base))
       if (absRiseKm > before * capPct / 100 + allowanceKm
         && absRiseKm > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM) {
         // The DRIVER (§94 Am. 1 / Am. 3, §45, §100). It never gates the finding. It lived only in the old
         // checker's message until ADR-027 B8 deleted that checker, so it is computed here, the one place now.
-        const driver = deliveredRampDriver(plan, w, prev, now - before)
+        const driver = deliveredRampDriver(plan, w, base, now - before)
         out.push({ rule_id: 'INV-PLAN-DELIVERED-RAMP', week: w.n, day: null,
           detail: `delivered +${risePct.toFixed(0)}% (${before.toFixed(1)}→${now.toFixed(1)} km) over §2's ${capPct}% cap, driver ${driver}`,
           ramp: { rise_pct: risePct, cap_pct: capPct, scope: 'week', driver } })

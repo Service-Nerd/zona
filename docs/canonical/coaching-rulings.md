@@ -4329,6 +4329,8 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 
 **Ruling.** Premise of the item: **FALSE** (no cutback is missing). Amendment: **CORRECT WITH AMENDMENT**: for a runner the injury cap does not own, a week following a §47 step-back (`week.peak_stepback`) is measured against the week before the step-back, at the same cap and allowance; never exempt outright. No prescription changes.
 
-**Artifacts (owed by the build).** Principle: §94 Amendment 7. Numeric: none, deliberately (`MAX_WEEKLY_VOLUME_INCREASE_PCT` and the §94 Am. 6 allowance are reused). Invariant: `INV-PLAN-DELIVERED-RAMP`'s comparison week, falsified on the London case (note present before, absent after) and on one of the 30 (still present).
+**Built 2026-12-10, refined on measurement:** the base is the **higher** of the step-back and the week before it, not always the earlier week; the first cut raised the notes 51 → 73, because a step-back can trim only the long run and leave its week heavier. Shipped: 51 → 24, 0 benign left. Hutchinson's *"never exempt outright"* holds and is tested.
+
+**Artifacts.** Principle: §94 Amendment 7. Numeric: none, deliberately (`MAX_WEEKLY_VOLUME_INCREASE_PCT` and the §94 Am. 6 allowance are reused). Invariant: `INV-PLAN-DELIVERED-RAMP`'s comparison week, falsified on the London case (note present before, absent after) and on one of the 30 (still present).
 
 **Also found, filed, not ruled:** the W11 deload delivers 41 km against 45 (−9%), not the ~70% `RECOVERY_WEEK_VOLUME_PCT` curve, because it carries a 5K time trial and a 17.5 km long run.

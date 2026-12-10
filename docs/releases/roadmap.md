@@ -657,7 +657,8 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 👤 **"Add effort" adds a run, not a rating** (ADD-EFFORT-LABEL-01) | ✅ | S | Founder's wording; must say another run. |
 | 🏃 **Reduced weeks (holiday, travel)** (PLAN-REDUCED-WEEKS-01) | 🔲 | L | Biggest plan gap vs Runna. |
 | 💼 **Tune-up races in the plan** (TUNEUP-RACES-01) | 🔲 | L | SLT first: R24 or replaces it. |
-| 🏃 **No cutback before the peak jump** (PEAK-JUMP-NO-CUTBACK-01) | 🔲 | M |  |
+| 🏃 **No cutback before the peak jump** (PEAK-JUMP-NO-CUTBACK-01) | ✅ 2026-12-10 | M | The cutback existed (W15 step-back); the false +18% warning is fixed. |
+| 🏃 **A deload carrying a time trial is barely lighter** (DELOAD-TT-SHALLOW-01) | 🔲 | M | London W11: −9%. Measure first. |
 | 🏃 **Early light quality for "love hard sessions"** (LOVE-HARD-EARLY-QUALITY-01) | 🔲 | M |  |
 | 🏃 **Long-run share under a weekday cap** (LR-SHARE-WEEKDAY-CAP-01) | 🔲 | M |  |
 | 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | 🔲 | S | After the round-trip fix. |

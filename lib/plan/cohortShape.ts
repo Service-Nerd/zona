@@ -212,14 +212,17 @@ export function rampTally(cases: CohortCase[]): RampTally {
     for (let j = 1; j < W.length; j++) {
       const w = W[j]!, prev = W[j - 1]!
       if (isDeloadWeekObject(w) || isDeloadWeekObject(prev) || w.phase === 'taper' || w.type === 'race') { run = 0; continue }
-      const now = weekKm(w), before = weekKm(prev)
+      // As the check (§94 Am. 7): after a §47 step-back, a healthy runner's week is measured against the week before it.
+      const pre = !hasDeliveredCapInjury(input.injury_history) && prev.peak_stepback === true && j >= 2 ? W[j - 2]! : null
+      const base = pre && weekKm(pre) > weekKm(prev) ? pre : prev
+      const now = weekKm(w), before = weekKm(base)
       const over = now > (input.current_weekly_km ?? 0)
         && (now - before) / before * 100 > cap && now - before > floorKm
       if (over) {
         const runs = (x: Week) => Object.values(x.sessions ?? {}).filter(s => !!s && (sessionKmSelfPaced(s) ?? 0) > 0).length
         // As the check (§94 Am. 6): §90's runners keep §90's allowance; everyone else gets the derived rounding allowance.
         const allowance = hasDeliveredCapInjury(input.injury_history) ? before * checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct') / 100
-          : roundingAllowanceKm(runs(w), runs(prev))
+          : roundingAllowanceKm(runs(w), runs(base))
         if (now - before > before * cap / 100 + allowance) t.warnedWeeks++; else t.silentWeeks++
         if (++run >= 2) backToBack = true
       } else run = 0

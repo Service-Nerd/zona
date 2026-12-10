@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## PEAK-JUMP-NO-CUTBACK-01 — the missing cutback was there all along (2026-12-10)
+
+**Dev.** The Runna comparison said my London plan had no cutback between week 11 and the week-16 peak. It does: week 15 is a step-back. What was wrong was the warning, which measured week 16 against the easy week and called a +6% return an 18% jump. The long-run rule got this exact fix in August; the weekly check never did.
+
+**AI-building.** My first fix measured against the week before the step-back, and warnings went UP, 51 to 73, because some step-backs only shorten the long run and the week is heavier. Measuring against the higher of the two took it to 24 with none of them false. The cohort run caught what the London case alone could not.
+
+**The honest bit.** The item said "add a cutback". Had I built that, the plan would have had two.
+
 ## SESSION-SCREEN-V2-02 — two boxes become one line (2026-12-10)
 
 **Dev.** The distance and pace boxes moved into the zone card as one line, with the km/min switch beside it. The zone card was a single big button, and a button cannot hold another control, so it became a box with the button inside and the switch outside it.

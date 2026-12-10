@@ -9321,6 +9321,16 @@ plans move their tune-up and **29 lose it** (14,432 → 14,403). No session chan
 an owner to reference (ARCH-ENG-003). **Invariant.** `INV-PLAN-DELIVERED-RAMP`, unchanged severity (`warn`); held by
 `lib/engine/verifier/deliveredRampAllowance.test.ts` (falsified against the old slack).
 
+### §94 Amendment 7 — the week after a peak step-back is measured against the week the runner held *(Coaching Board 2026-12-10, `PEAK-JUMP-NO-CUTBACK-01`)*
+
+**Principle.** For a runner §90 does not govern, the week after a §47 step-back (`week.peak_stepback`) is measured against the **higher** of the step-back week and the week before it, at §2's cap and §94 Am. 6's allowance. It is never exempt outright.
+
+**Why.** §2's bounceback amendment says returning to a volume held two weeks earlier is not a spike, and §45's correction of 2026-08-20 carried that to long-run step-backs for the long-run cap. This check never got the same extension: the London dry run told a runner week 16 *"rises about 18%"*, measured against the step-back week, when it was +6% on week 14. **The higher of the two**, not the earlier week: a step-back can trim only the long run and leave its week heavier, and the first cut (always the earlier week) raised the notes from 51 to 73 by inventing spikes.
+
+**Measured.** Every 37th `cohortGrid` input, 1,074 plans: 479 carry a step-back; ramp notes on the week after it **51 → 24**, with 0 of the 24 within 10% of the earlier week. Shallow-age tally (warned weeks): `<6mo` 670 → 623, `6-18mo` 585 → 534, `2-5yr` 543 → 505. `cohort:shape` unchanged: **no prescription changes.**
+
+**Config.** None, deliberately: `MAX_WEEKLY_VOLUME_INCREASE_PCT` and the §94 Am. 6 allowance are reused. **Enforced by** `INV-PLAN-DELIVERED-RAMP`; guard `lib/plan/stepbackRamp.test.ts`.
+
 ### Amendment 1 — the trimable arm is retired; §2's claim is the WHOLE week
 
 *(Coaching Board, 2026-09-17 — RAMP-GUARD-FAILS-OPEN-01. CORRECT WITH AMENDMENT.

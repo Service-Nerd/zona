@@ -511,9 +511,14 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       // Read as the checker reads it: the first long run in the sessions object, and every session's km.
       const lrKm = (w: W) => km(sess(w).find(x => isLongRun(x)))
       const vol = (w: W) => nonLong ? (w.weekly_km ?? 0) - lrKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
-      const prev = vol(p.weeks[at - 1])
-      const actual = prev > 0 ? (vol(p.weeks[at]) / prev - 1) * 100 : NaN
-      if (!(Math.abs(actual - rise) <= 2)) return `W${wn} rises ${Number.isFinite(actual) ? actual.toFixed(1) : '?'}%, note ${rise}%`
+      // §94 Am. 7: after a §47 step-back, a runner §90 does not govern is measured against the higher of the step-back
+      // and the week before it. This reader does not re-derive §90's scope (an engine import it should not take), so
+      // after a step-back it accepts either base; everywhere else the week before is the only one.
+      const pw = p.weeks[at - 1], pre = at >= 2 ? p.weeks[at - 2] : null
+      const rel = (base: number) => base > 0 ? (vol(p.weeks[at]) / base - 1) * 100 : NaN
+      const actual = rel(vol(pw))
+      const altBase = !nonLong && pw.peak_stepback === true && !!pre && pre.n >= 1 && vol(pre) > vol(pw) ? rel(vol(pre)) : NaN
+      if (!(Math.abs(actual - rise) <= 2) && !(Math.abs(altBase - rise) <= 2)) return `W${wn} rises ${Number.isFinite(actual) ? actual.toFixed(1) : '?'}%, note ${rise}%`
       if (/Your race sets the long run/.test(n) !== (i.race_distance_km > 10)) return `race-sets-the-long-run clause on a ${i.race_distance_km} km race`
       return null
     },

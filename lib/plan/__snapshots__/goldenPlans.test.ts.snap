@@ -2246,14 +2246,6 @@ exports[`golden plans > P2-intermediate-4d-10k-time-target — full plan snapsho
     "hr_derived_max": 185,
     "hr_estimated_max": 184,
     "hr_zone_method": "karvonen",
-    "load_residual_note": "Week 12 rises about 21%, above the 10% weekly growth we normally allow. Keep the easy days easy that week, and move the long run rather than shorten it if the week is not going well.",
-    "load_residual_week": 12,
-    "load_residual_weeks": [
-      {
-        "scope": "week",
-        "week": 12,
-      },
-    ],
     "max_hr": 185,
     "notes": "Standard plan — 10km, 14 weeks",
     "peak_km_target": 46,

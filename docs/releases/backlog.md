@@ -142,7 +142,7 @@ London dry run: the holiday fortnight gets 4 runs, 28 + 38 km, where the runner 
 ### 🔲 `TUNEUP-RACES-01`: a runner cannot put a tune-up race in the plan *(filed 2026-12-10)* 💼 **SLT** (scope vs `R24`, PAID) then 🏃 **COACHING BOARD** then 🧭 **DESIGN BOARD**
 Farnborough Half lands on a 21.5 km Zone 2 long run by coincidence; Fleet Half clashes with a 24 km MP long run. Place the race, shape the days before and the recovery after, count it as that week's long run or MP work. **Crossover:** `R24` (multi-race, PAID, L) and `TUNE-UP-CALLOUT-INERT-01` (the callout that suggests one). The SLT decides whether this is R24 or replaces it.
 
-### 🔲 `PEAK-JUMP-NO-CUTBACK-01`: the week after a peak step-back is warned as a spike *(filed 2026-12-10, re-scoped the same day)* 🏃 **COACHING BOARD** ruled → ⚙️ build
+### ✅ `PEAK-JUMP-NO-CUTBACK-01`: the week after a peak step-back is warned as a spike *(filed 2026-12-10, re-scoped the same day)* 🏃 **COACHING BOARD** ruled → ⚙️ build
 **Premise corrected on measurement:** W15 is a §47 step-back (`peak_stepback`), so cutbacks fall every fourth week as Runna's do. The defect is the check: `INV-PLAN-DELIVERED-RAMP` measures W16 against the step-back (+18%) not against W14 (+6%), and the runner is told so. Board 2026-12-10 (`coaching-rulings.md`): CORRECT WITH AMENDMENT, measure against the pre-step-back week, injury runners excluded. 51 of 1,074 sampled plans carry such a note; 21 lose it, 30 keep it.
 
 ### 🔲 `DELOAD-TT-SHALLOW-01`: a deload week carrying a 5K time trial delivers −9%, not a recovery week *(filed 2026-12-10)* 🏃 **COACHING BOARD**
