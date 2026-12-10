@@ -633,6 +633,30 @@ Supporting strategy: `docs/gtm/go-to-market-plan-2026-06.md` (the GTM playbook �
 
 ---
 
+## 📋 RUNNA COMPARISON — London 2027 dry run + screenshot review (filed 2026-12-10)
+
+Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisions/2026-12-10-runna-review-icons-and-today.md`. Founder: quick wins and design first. Detail in `backlog.md` § FILED 2026-12-10.
+
+| Item | Status | Size | Note |
+|---|---|---|---|
+| ⚙️ **A plan held under its peak target says nothing** (VOLUME-SHORTFALL-NOTE-SILENT-01) | 🔲 | S | Quick win. 16.9% short, no note; another note points at a missing one. |
+| ⚙️ **Race-time estimate does not return the benchmark** (RACE-ESTIMATE-ROUNDTRIP-01) | 🔲 | S | Quick win. 49:00 projects to 48:07 at raw VDOT. |
+| ⚙️ **MP long-run header shows only the easy band** (MP-LONGRUN-HEADER-01) | 🔲 | S | Quick win. |
+| 🧭 **"Week 1 of 20" on Today** (TODAY-WEEK-OF-TOTAL-01) | 🔲 | S | Quick win. Ruled SHIP 2026-12-10. |
+| 🧭 **Done card shows time and pace** (TODAY-DONE-ACTUALS-01) | 🔲 | S | Quick win. Ruled SHIP 2026-12-10. |
+| 🧭 **Icons on action controls (ICON-RULE-01 route 3)** (ICON-ACTION-ROUTE-01) | 🔲 | M | Ruled SHIP WITH AMENDMENT. Mockups first. |
+| 🧭 **Unlinked run card under the planned session** (TODAY-UNLINKED-RUN-CARD-01) | 🔲 | M | Ruled. Reuses RUN-UNMATCHED-PROMPT-01 eligibility. |
+| 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | 🔲 | M | Ruled. One effort record. |
+| 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | 🔲 | M | Ruled SHIP, unlinked state only. |
+| 🧭 **ZoneRings watermark on the session header** (SESSION-WATERMARK-01) | 🔲 | S | Insufficient evidence: mockup, 8 hues, contrast. |
+| 🏃 **Reduced weeks (holiday, travel)** (PLAN-REDUCED-WEEKS-01) | 🔲 | L | Biggest plan gap vs Runna. |
+| 💼 **Tune-up races in the plan** (TUNEUP-RACES-01) | 🔲 | L | SLT first: R24 or replaces it. |
+| 🏃 **No cutback before the peak jump** (PEAK-JUMP-NO-CUTBACK-01) | 🔲 | M |  |
+| 🏃 **Early light quality for "love hard sessions"** (LOVE-HARD-EARLY-QUALITY-01) | 🔲 | M |  |
+| 🏃 **Long-run share under a weekday cap** (LR-SHARE-WEEKDAY-CAP-01) | 🔲 | M |  |
+| 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | 🔲 | S | After the round-trip fix. |
+| 🏃 **Benchmark checked against recent runs** (BENCHMARK-VS-RECENT-RUNS-01) | 🔲 | M |  |
+
 ## 🎯 ACTIVATION & CONVERSION PROGRAMME (founder brief, 2026-11-11)
 
 Nine items in three releases, plus the measurement. 📐 **Measured before any of it was filed: of

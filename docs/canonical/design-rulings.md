@@ -7033,3 +7033,20 @@ Check: `components/training/heavierWeek.markup.test.ts` (FREE, healthy + Achille
 Pattern: `ui-patterns.md` § 20 (`ActionRow`) + § Disclosure vs density. Check owed: every sequence step has a row targeting itself, free and paid. Wording 👤 founder. ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-07-wizard-answers-readback-01.md`.
 
 ✅ **Built 2026-12-08** with the founder's words kept as drafted (*"Keep"*). Check: `components/shared/answersReadback.markup.test.ts`, every row clicked, falsified six ways. Pattern: `ui-patterns.md` § Answers readback. ⚠️ Not seen on a device; walked in the local wizard harness with a stubbed generation reply.
+
+## 2026-12-10 — `ICON-ACTION-ROUTE-01` + Runna review placements · 🟢 SHIP WITH AMENDMENT (icons) · five SHIPs · ⚪ INSUFFICIENT EVIDENCE (watermark) · RULED, NOT BUILT
+
+Founder challenge to `ICON-RULE-01` after a Runna review (*"I like icons… overruled on that one if its the right thing to do"*). The board agreed on action controls and disagreed on decoration, so the overrule was not needed and is **not** recorded as one.
+
+| Ruling | |
+|---|---|
+| **`ICON-RULE-01` gains route 3, ACTION**: a labelled control in a set of 2–4 actions on a detail or sheet surface. Glyph above label, `RowIcon` family, 16px, `--ink-2`, untinted, label always present; icon-only only for back, share, bell, sheet dismissal | 🟢 **SHIP WITH AMENDMENT** — Wroblewski: the session screen's secondary actions are ~20px underlined words. Silvanto: no veto while untinted and labelled. Collins: not wow, professional; and never icons on every card |
+| Meaning and Location unchanged; cards, short lists, wizard steps and Plan rows stay text. An activity glyph on a picker card only when the list mixes types | 🟢 **STANDING** |
+| **"Week N of M"** on the Today eyebrow | 🟢 **SHIP** |
+| **Done card shows distance · time · pace** of the actual run | 🟢 **SHIP** |
+| **A not-yet-linked run as a muted card under the planned session, merging on link**; eligibility is `RUN-UNMATCHED-PROMPT-01`'s predicate; never two cards for one run | 🟢 **SHIP WITH AMENDMENT** |
+| **One-tap effort on the Today done card**, compact `RPEScale`, same `session_completions` field as the session view, never a toll | 🟢 **SHIP WITH AMENDMENT** — Sierra withdraws if a second effort store appears |
+| **Link picker, unlinked state: stat cards + "Log manually" first row**; linked state keeps "Wrong one?" (2026-10-08); bottom bar, no top X | 🟢 **SHIP** |
+| **Faint `ZoneRings` watermark in the session hue on the session header** | ⚪ **INSUFFICIENT EVIDENCE** — mockup at 375px for all eight hues, title contrast measured, and W-11 (ornament vs identity) ruled. Collins for, Silvanto on the number |
+
+Not re-proposed (settled): duration range (`SESSION-TODAY-CARD-01`), treadmill toggle (`TREADMILL-TOGGLE-01`, permanent). Pattern owed `ui-patterns.md` § Icons route 3; constant `ACTION_STRIP_MAX = 4`; check `lib/marketing/iconRule.test.ts` ACTION arm, falsified with a fifth action and an icon-only control. ⛔ Veto: none. ⚠️ Nothing seen on a device. Note: `docs/decisions/2026-12-10-runna-review-icons-and-today.md`.

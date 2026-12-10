@@ -71,6 +71,71 @@ the exemption register carries a reason per entry.
 
 ---
 
+## 📋 FILED 2026-12-10 — Runna comparison (London 2027) and screenshot review, founder instruction
+
+Source: `docs/analysis/zonna-vs-runna-london-2027.md` (dry-run plan vs Runna, one runner) and the Design Board
+sitting `docs/decisions/2026-12-10-runna-review-icons-and-today.md`. ⚠️ **One runner's plan: every engine item re-measures
+its premise on the cohort before it is built.** Not filed, already settled: duration range (`SESSION-TODAY-CARD-01`),
+treadmill toggle (`TREADMILL-TOGGLE-01`, permanent DON'T SHIP), threshold HR bands (ADR-026), race range at reveal
+(`PLAN-REVEAL-RACE-RANGE-01`), benchmark wording (`BENCHMARK-CURRENT-NUDGE-01`).
+
+### Quick wins (founder: work these first)
+
+### 🔲 `VOLUME-SHORTFALL-NOTE-SILENT-01`: a plan held 17% under its own peak target says nothing, and another points at a note it does not carry *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect: the note exists and does not reach)
+London dry run, 60-min weekdays: `volume_shortfall_pct` 16.9 (peak 54 vs target 65), no `peak_shortfall_note`, and the difficulty note says nothing about volume. At 51:40 the difficulty note reads *"The shortfall note says which part"* and the plan carries no shortfall note. Re-run at 90-min weekdays: shortfall 3.1, peak 63. **Fix:** the shortfall note fires whenever the shortfall is above its threshold and names the binding input; no note may reference one that is absent. **Measure first:** how many cohort plans carry a shortfall with no note.
+
+### 🔲 `RACE-ESTIMATE-ROUNDTRIP-01`: the race-time estimate does not return the runner's own benchmark *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect)
+`app/api/race-times/route.ts` projects with fixed race fractions (10K 0.922). A 49:00 10K gives raw VDOT 40.97, which projects to **48:07**; the 3% discount then lands it at 49:18, so the shown 49:17 is two errors cancelling. **Fix:** project through the inverse of `calcVDOT` so raw VDOT returns the benchmark exactly; the discount then means what it says. Check: round trip within 1 s for 5K/10K/HM/M benchmarks. Related: `RACE-ESTIMATE-AGE-DRIFT-01`.
+
+### 🔲 `MP-LONGRUN-HEADER-01`: a marathon-pace long run's card header shows only the easy band *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect against Session Card Layout: TOP carries the pace bracket)
+London W14/W16: header `6:23–7:37 /km · < 143 bpm`, coach note *"Final 40% at MP: 5:53–6:14"*. **Fix:** the header shows both bands (easy, then MP) for an MP-finish run. Check every MP-finish catalogue row.
+
+### 🔲 `TODAY-WEEK-OF-TOTAL-01`: Today's eyebrow says "Week 1", not "Week 1 of 20" *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
+One string in `TodayScreen.tsx`'s eyebrow; `PlanArc` already prints "Wk N of M". Use the plan's own week count (foundation weeks included, as Plan counts them).
+
+### 🔲 `TODAY-DONE-ACTUALS-01`: the done card shows distance only *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
+Add one muted row: distance · time · pace of the linked run, through `lib/format.ts`. Manual logs with no time show what they have.
+
+### Design (ruled 2026-12-10, mockups before build)
+
+### 🔲 `ICON-ACTION-ROUTE-01`: icons on action controls *(filed 2026-12-10, founder challenge to ICON-RULE-01)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+Route 3 (ACTION) for `ICON-RULE-01`: 2–4 labelled actions, glyph above label, `RowIcon` family, untinted, never icon-only except back/share/bell/dismiss. First surface: the session screen, whose secondary actions are underlined inline words today (`SessionPopupInner.tsx` sticky bar). Artifacts: `ui-patterns.md` § Icons route 3, `ACTION_STRIP_MAX = 4`, `iconRule.test.ts` ACTION arm (falsify: a fifth action, an icon-only control).
+
+### 🔲 `TODAY-UNLINKED-RUN-CARD-01`: a run that is not linked yet sits under the planned session and merges on link *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+Muted card in the done-card shell: name, distance · time · pace, one Link action; on link it becomes the done card. Eligibility is `RUN-UNMATCHED-PROMPT-01`'s predicate (`lib/analysis/unmatchedPrompt.ts`), not a new one. Never two cards for one run.
+
+### 🔲 `TODAY-ONE-TAP-EFFORT-01`: rate effort from the Today done card *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+Compact `RPEScale` on the done card, writing the same `session_completions` field as the session view. Never a toll: nothing unlocks on answering.
+
+### 🔲 `LINK-PICKER-STAT-CARDS-01`: an unlinked session's picker shows runs as stat cards, with Log manually first *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP)
+Unlinked state only; the linked state keeps "Wrong one?" (2026-10-08). First row opens `ManualRunModal`. Mirrored bottom bar, no top close.
+
+### 🔲 `SESSION-WATERMARK-01`: a faint ZoneRings watermark in the session hue on the session header *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (INSUFFICIENT EVIDENCE)
+Owed: mockup at 375px for all eight session hues, title contrast measured over the rings, and a ruling on W-11 (ornament vs identity).
+
+### Plan and engine
+
+### 🔲 `PLAN-REDUCED-WEEKS-01`: a runner cannot mark a week as reduced (holiday, travel) *(filed 2026-12-10)* 🏃 **COACHING BOARD** (how a constrained week is built) then 🧭 **DESIGN BOARD** (the input)
+London dry run: the holiday fortnight gets 4 runs, 28 + 38 km, where the runner can do 2. Runna drops to 12 and 18 km. `GeneratorInput` has no per-week availability. Proposal: dates × max runs, built to fit, long run protected.
+
+### 🔲 `TUNEUP-RACES-01`: a runner cannot put a tune-up race in the plan *(filed 2026-12-10)* 💼 **SLT** (scope vs `R24`, PAID) then 🏃 **COACHING BOARD** then 🧭 **DESIGN BOARD**
+Farnborough Half lands on a 21.5 km Zone 2 long run by coincidence; Fleet Half clashes with a 24 km MP long run. Place the race, shape the days before and the recovery after, count it as that week's long run or MP work. **Crossover:** `R24` (multi-race, PAID, L) and `TUNE-UP-CALLOUT-INERT-01` (the callout that suggests one). The SLT decides whether this is R24 or replaces it.
+
+### 🔲 `PEAK-JUMP-NO-CUTBACK-01`: the last cutback is week 11, then volume jumps 26% into week 16 *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+London dry run; the engine's own `load_residual_note` names the W16 rise. Runna cuts back every fourth week through W16. Measure the cohort: marathon plans whose last deload precedes the peak jump by more than four weeks.
+
+### 🔲 `LOVE-HARD-EARLY-QUALITY-01`: a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+§89 early onset needs `recent_quality_training: 'regular'`. Question: may `love` + `occasional` open one light threshold session from about week 4?
+
+### 🔲 `LR-SHARE-WEEKDAY-CAP-01`: when weekdays are capped, the long run reaches 50–55% of the week *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+London dry run W13: 27.5 of 50 km. Runna, uncapped weekdays: 44–48%. Hold the share, or tell the runner why.
+
+### 🔲 `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
+49:00 benchmark on 18 Oct: shown 49:17 at 3%, 49:43 today at 4%, 50:08 from mid-January. Proposal: show the benchmark's age as a caveat ("8 weeks old, retest?") rather than a slower prediction. After `RACE-ESTIMATE-ROUNDTRIP-01`.
+
+### 🔲 `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+Reuse `vdotFromAerobicSpeedMs` (`lib/plan/aerobicEstimate.ts`); when it disagrees with the benchmark beyond a band, suggest a time trial. Crossover: `BENCHMARK-CURRENT-NUDGE-01`.
+
 ### 🔲 `WIZARD-ADJUSTED-FOR-YOU-01`: tell the runner, specifically, what the plan changed because of them *(filed 2026-12-07, Runna review)* 🏃 **COACHING BOARD** (what each line may claim), then 🧭 **DESIGN BOARD** (where it sits)
 
 Runna shows *"Adjusted for your age"* and then "Custom" for both volume and difficulty: a badge with no content. **We hold the content:** the engine already records why it changed a plan (injury long-run caps, §29 fresh-return start, masters recovery, `volume_constraint_note`, the difficulty band, staged/foundation blocks). **Crossover:** some of this already reaches the reveal as notes and phase cards; nothing lists it as "because of you". **Extends:** one short list at the reveal, one line per real adjustment, each traceable to the rule that made it (*"Long runs held back because of your knee."*). ⚠️ Every line is a claim about the body, so the Coaching Board rules on meaning first (W-03 precedent). An adjustment the engine did not make must never be listed (the AIMark rule's logic: provenance shown only where it is real).
