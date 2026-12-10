@@ -60,7 +60,7 @@ const ALLOWED_NAMES: Record<string, string[]> = {
   // rewrite"*, which the measurement contradicted.
   '@/lib/plan/neuromuscular': ['strideCarrierDay', 'isDayAfterLongRun', 'hasHillRestrictingInjury'],
   '@/lib/coaching/zoneRules': ['zoneStringFromZoneKeys'], // the zone-string format owner (keys to "Zone 3–4")
-  '@/lib/plan/goalPaceReach': ['quotesGoalPace', 'hasGoalGapSentence', 'explainsWithholding'], // match the plan's OWN copy (the gap sentence), not maths
+  '@/lib/plan/goalPaceReach': ['quotesGoalPace', 'explainsWithholding'], // match the plan's OWN copy (the gap sentence), not maths
   // The strength package's index, named exports only: the catalogue and config (rule data) and types, never its
   // generator, placement or session code.
   '@/packages/strength': ['CATALOGUE_BY_ID', 'PATTERN_REGION', 'STRENGTH_CONFIG', 'InjuryTag', 'Prescription', 'RunContext', 'StrengthPlan', 'StrengthSession'],

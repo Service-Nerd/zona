@@ -30,7 +30,7 @@ import { SESSION_FORMAT } from '@/lib/plan/sessionFormat'
 import { workAnchorsOf, goalPaceShapeWord, isV2Structure, StructureV2Schema } from '@/lib/plan/sessionStructureV2'
 import { isEffortGovernedRow } from '@/lib/plan/hrBand'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
-import { quotesGoalPace, hasGoalGapSentence, explainsWithholding } from '@/lib/plan/goalPaceReach'
+import { quotesGoalPace, explainsWithholding } from '@/lib/plan/goalPaceReach'
 import { COPY_CLAIMS_INTENSITY_NAMED, COPY_CLAIMS_INTENSITY_IMPLIED, COPY_CLAIMS_HARD, withoutNonClaimClauses } from '@/lib/plan/copyClaims'
 import { weekIntensityFlags, isOverloadWeek } from '@/lib/plan/weekIntensityFlags'
 import { planWeekCap } from '@/lib/plan/length'
@@ -2409,8 +2409,13 @@ const BATCH_27: Partial<Record<RuleId, Predicate>> = {
     const eligible = input.hard_session_relationship === 'love' && (input.injury_history ?? []).length === 0 && input.training_age === '5yr+'
     let used = false
     const out: Raw[] = []
+    // §9's long-run floor binds the step-back: a long run already at it has nowhere to step back to (the producer's
+    // reclamp raises the step-back to the same floor). Measured on the CI sweep after §47 Am. 4 part 2 reached 5K:
+    // 17 findings, every one a pair at the 5 km floor ("5 and 5 km", "4.85 and 5.33 km").
+    const floorKm = floors(input.longest_recent_run_km).long + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     for (let i = 1; i < peak.length; i++) {
       if (!(level(peak[i - 1]) && level(peak[i]))) continue
+      if ((sessionKmSelfPaced(lrOf(peak[i - 1])!) ?? Infinity) <= floorKm) continue
       if (eligible && !used) { used = true; continue }
       out.push({ rule_id: 'INV-PLAN-PEAK-LR-ALTERNATION', week: peak[i].n, day: null, detail: `two peak-level long runs in a row: ${r2(sessionKmSelfPaced(lrOf(peak[i - 1])!) ?? 0)} and ${r2(sessionKmSelfPaced(lrOf(peak[i])!) ?? 0)} km` })
     }

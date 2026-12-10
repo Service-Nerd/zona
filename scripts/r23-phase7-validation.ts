@@ -598,6 +598,8 @@ const DECLARED_DEBT: Record<string, string> = {
     'Same cause and same commit as the entry above. Board-routed as TAPER-DEPTH-AFTER-RACE-EVE-01.',
   'Foundation — auto-added block (14-day gap, 7-28 day band) / Taper reduction (%)':
     'Same cause and same commit as the entry above. Board-routed as TAPER-DEPTH-AFTER-RACE-EVE-01.',
+  '10K intermediate — 12 weeks, 4 days/wk / Taper reduction (%)':
+    'Same class: 46.7% (inside the 12pp line) → 50.0% at b116732e. §120 Am. 4 withholds this unbenchmarked 50:00 goal against its own CV, so the peak and taper quality are threshold work instead of goal pace (peak week 45 → 46 km, taper 24 → 23). Board-routed with TAPER-DEPTH-AFTER-RACE-EVE-01.',
 }
 
 console.log('R23 Phase 7 Validation\n' + '═'.repeat(70))

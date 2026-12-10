@@ -52,6 +52,16 @@ describe('§47 Am. 4 — a time-target plan steps back without race pace', () =>
     expect(fired).toBe(reached.length)
   })
 
+  it('🔴 a pair at §9\'s long-run floor does not fire: there is nowhere to step back to (CI sweep, 2026-12-10)', () => {
+    const { input, plan } = reached.find(r => (r.input.longest_recent_run_km ?? 0) >= 5)!
+    const atFloor = structuredClone(plan), above = structuredClone(plan)
+    for (const w of peakWeeks(atFloor)) { const lr = lrOf(w)!; lr.distance_km = 5; lr.duration_mins = 35 }
+    for (const w of peakWeeks(above)) { const lr = lrOf(w)!; lr.distance_km = 7; lr.duration_mins = 49 }
+    const hits = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.code === 'INV-PLAN-PEAK-LR-ALTERNATION').length
+    expect(hits(atFloor)).toBe(0)
+    expect(hits(above)).toBeGreaterThan(0)
+  })
+
   it('a finish goal still needs a race-pace segment: the same plan read as a finish goal does not fire', () => {
     const { input, plan } = reached[0]!
     const p = structuredClone(plan)
