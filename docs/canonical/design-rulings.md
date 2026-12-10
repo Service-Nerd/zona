@@ -7076,3 +7076,20 @@ Founder, looking at the hero-header mockup beside Runna's session screen: *"i li
 | **Silvanto, recorded** | *"Slicker" is a feeling, not a target.* The v3 mockup states its success condition first: **zone, distance and the first action visible without scrolling at 375×812** |
 
 ⚠️ Nothing seen on a device. The founder's phone runs production, which has **none** of the 2026-12-10 build (unpushed). ⛔ Veto: none.
+
+## 🧭 2026-12-10 — `LINK-ENTRY-JOURNEY-01` + v3 of `SESSION-SCREEN-V2-01`: every place a runner links or logs a run · 🟢 SHIP WITH AMENDMENT · one DON'T SHIP (Collins lost) · two defects filed
+
+Founder: *"with icons and linking. Lets look at the entry screens for that and ensure we give the user the best experience and we arent duplicating."* Evidence: source map of every link/log control (below), the v3 mockup measured at 375×812, and the real session screen DOM.
+
+**The map, one row per intention.** "I ran" → **Log this run**: Today (matched → session screen; unmatched → manual entry), session screen unrun (bottom bar). "Is this the run?" → the matched card plus *Log ‹title›*, with *Different run · Enter manually · Skip*. "Not linked yet" → the muted card on Today, no button of its own. "How hard?" → the Today done card (once), the post-run screen, and *How did it feel?* on the logged session screen: one store (`sessionEffort.ts`), each ask gone once answered. "Fix it" → *Update log · Add effort · Share*.
+
+| Ruling | |
+|---|---|
+| **One primary per intention stands: *Log this run* is one button everywhere** (`LOG-ONE-INTENTION-01`) | 🟢 **STANDING** — no surface has two controls for "I ran". The founder's duplication check passes for linking |
+| **An icon row BEFORE a run** (*Link run · Enter manually · Skip*, v3) | 🔴 **DON'T SHIP — Collins lost.** Wroblewski: it splits "I did this" into two guesses again, which is what `LOG-ONE-INTENTION-01` merged. Before a run the strip-free grammar is *Log this run* + *Skip*. Collins: the row is what reads as "slick" on Runna. Lost on the merged intention, recorded |
+| **v3 header: date · week, title, zone · distance · time, mark + wash** | 🟢 **SHIP WITH AMENDMENT** — (1) the title takes `.screen-header__title` (26/800), not a typed 30px (Silvanto); (2) the **pace stays**: the zone row reads *Hold Zone 2 · < 146 bpm* over *7:21 /km or slower* (A8, CLAUDE.md session-card TOP); (3) the **per-session distance/time toggle stays** beside the meta line; (4) the action block moves **directly under the zone row**, in every state, not a bottom bar |
+| **Wash and mark as tokens** | 🟢 **SHIP** — `--session-wash-pct` and `--session-mark-opacity`; one wash, never on another gradient; text on it `--ink-2` or darker (5.69:1 worst measured) |
+| **"Add effort" in the logged row** | ⚠️ **DEFECT, filed `ADD-EFFORT-LABEL-01`** — it adds a second run, not a rating, beside *How did it feel?*. The meaning is the board's: it must say *another run*. The words are the founder's |
+| **The session action bar never pins** | ⚠️ **DEFECT, filed `SESSION-ACTIONBAR-PIN-01`** — declared `position: sticky`, trapped by SessionScreen's card wrapper `overflow: hidden` (`DashboardClient.tsx:7645`), the STICKY-SCROLLER-01 class. Measured: bar at 985 in an 812 scrolling frame. v3 moves the block up, which removes the need; the defect is real today |
+
+Not measured: whether the post-run screen asks for effort when one is already set. ⛔ Veto: none (the 30px title was an amendment, not a veto). ⚠️ Nothing seen on a device; production has none of the 2026-12-10 build.

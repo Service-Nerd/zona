@@ -651,6 +651,9 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | ✅ | M | Ruled. One effort record. |
 | 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | ✅ | M | Ruled SHIP, unlinked state only. |
 | 🧭 **ZoneRings watermark on the session header** (SESSION-WATERMARK-01) | 🔲 | S | Insufficient evidence: mockup, 8 hues, contrast. |
+| 🧭 **Open session screen v2: header with zone · distance · time, mark behind, actions under it** (SESSION-SCREEN-V2-01) | 🔲 | M | Ruled SHIP WITH AMENDMENT; no icon row before a run. Absorbs the watermark. |
+| ⚙️ **Session action bar declared sticky, never pins** (SESSION-ACTIONBAR-PIN-01) | 🔲 | S | `overflow: hidden` wrapper traps it. One-line fix. |
+| 👤 **"Add effort" adds a run, not a rating** (ADD-EFFORT-LABEL-01) | 🔲 | S | Founder's wording; must say another run. |
 | 🏃 **Reduced weeks (holiday, travel)** (PLAN-REDUCED-WEEKS-01) | 🔲 | L | Biggest plan gap vs Runna. |
 | 💼 **Tune-up races in the plan** (TUNEUP-RACES-01) | 🔲 | L | SLT first: R24 or replaces it. |
 | 🏃 **No cutback before the peak jump** (PEAK-JUMP-NO-CUTBACK-01) | 🔲 | M |  |
