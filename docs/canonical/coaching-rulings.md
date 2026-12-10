@@ -4351,6 +4351,6 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 
 **Ruling.** Holding the long-run share below §52 under a weekday cap: **INCORRECT** (no prescription change). Telling the runner: **CORRECT**. Meaning, which coaching owns: the weekday limit moves the volume **and** puts more of each week into the long run; the lever is unchanged. Words: the founder's (brand voice), drafted for approval.
 
-**Artifacts.** No principle or numeric (§52 and VOL-SHORTFALL-01 already say it). Mechanical: a note-truth arm asserting the sentence never claims the balance is unchanged where the capped plan's peak long-run share exceeds the uncapped twin's by `LONG_RUN_MAX_PCT_OF_WEEKLY`-independent 5 points. Owed with the copy.
+**Artifacts.** No principle or numeric (§52 and VOL-SHORTFALL-01 already say it). **Built 2026-12-10:** the founder delegated the words (*"You decide what's best for the runner"*); the sentence is now *"So your long run carries more of each week."*, checked true in **all 359** cohort plans that show the note (share rose +1.0 points or more against the uncapped twin, 0 flat, 0 fell). Guard `lib/plan/weekdayCapLongRunShare.test.ts` (capped vs uncapped twin), falsified by restoring the old sentence.
 
 **Also seen, not ruled:** capped London W12–W13 long runs are **longer** than uncapped (22.5 vs 19.5, 27.5 vs 24.5 km).

@@ -171,7 +171,7 @@
   },
   {
    "file": "lib/engine/planner/buildPlan.ts",
-   "code": "return `Your weekday limit of ${durationText(input.max_weekday_mins)} is shaping this plan: peak week reaches ${Math.round(peakActual)}km where it would otherwise have gone to ${Math.round(peakIntent)}km, about ${Math.round(lostPct)}% less. Only the volume moves; the sessions and their balance don't. If you want it back, ${lever} is the lever.`"
+   "code": "return `Your weekday limit of ${durationText(input.max_weekday_mins)} is shaping this plan: peak week reaches ${Math.round(peakActual)}km where it would otherwise have gone to ${Math.round(peakIntent)}km, about ${Math.round(lostPct)}% less. So your long run carries more of each week. If you want it back, ${lever} is the lever.`"
   },
   {
    "file": "lib/engine/planner/buildPlan.ts",

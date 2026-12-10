@@ -151,7 +151,7 @@ London W11: 41 km against 45 the week before, with a time trial and a 17.5 km lo
 ### 🔲 `LOVE-HARD-EARLY-QUALITY-01`: a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 §89 early onset needs `recent_quality_training: 'regular'`. Question: may `love` + `occasional` open one light threshold session from about week 4?
 
-### 🔲 `LR-SHARE-WEEKDAY-CAP-01`: the weekday-limit note says the balance does not move; in 89% of plans that show it, it does *(filed 2026-12-10, ruled the same day)* 🏃 **COACHING BOARD** ruled → 👤 **FOUNDER** words → ⚙️ build
+### ✅ `LR-SHARE-WEEKDAY-CAP-01`: the weekday-limit note says the balance does not move; in 89% of plans that show it, it does *(filed 2026-12-10, ruled the same day)* 🏃 **COACHING BOARD** ruled → 👤 **FOUNDER** words → ⚙️ build
 Board 2026-12-10: holding the share INCORRECT (§52 settled); telling the runner CORRECT. `volume_shortfall_note` says *"Only the volume moves; the sessions and their balance don't."* 359 of 716 capped cohort plans carry it; 320 have a peak long-run share 5+ points above their uncapped twin. Owed: the founder's words, then a note-truth arm.
 
 ### 🔲 `CAPPED-LR-LONGER-01`: under a weekday cap the build long runs are longer than uncapped *(filed 2026-12-10)* 🏃 **COACHING BOARD**

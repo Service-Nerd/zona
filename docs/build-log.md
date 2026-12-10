@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## LR-SHARE-WEEKDAY-CAP-01 — a sentence that was false nine times in ten (2026-12-10)
+
+**Dev.** With an hour on weekdays, my London long run is 54% of the week; without the limit, 44%. The plan's own note said the limit moves "only the volume; the sessions and their balance don't." I generated every capped plan that shows that note beside its uncapped twin: in all 359 the long run's share went up. One sentence changed.
+
+**Product.** The board would not shorten the long run to fix the share: the race sets it, and mine already falls short. The honest fix was the words.
+
+**The honest bit.** The item asked "hold the share, or tell the runner why". The plan was already telling the runner something, and it was wrong.
+
 ## PEAK-JUMP-NO-CUTBACK-01 — the missing cutback was there all along (2026-12-10)
 
 **Dev.** The Runna comparison said my London plan had no cutback between week 11 and the week-16 peak. It does: week 15 is a step-back. What was wrong was the warning, which measured week 16 against the easy week and called a +6% return an 18% jump. The long-run rule got this exact fix in August; the weekly check never did.

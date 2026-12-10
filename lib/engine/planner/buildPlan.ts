@@ -1953,7 +1953,10 @@ export function buildPlan(
     // draft included "a 44km week you run beats a 65km week you abandon" —
     // true, but it is encouragement, and the brand rule is that we state the
     // fact and let the runner draw the conclusion.
-    return `Your weekday limit of ${durationText(input.max_weekday_mins)} is shaping this plan: peak week reaches ${Math.round(peakActual)}km where it would otherwise have gone to ${Math.round(peakIntent)}km, about ${Math.round(lostPct)}% less. Only the volume moves; the sessions and their balance don't. If you want it back, ${lever} is the lever.`
+    // LR-SHARE-WEEKDAY-CAP-01 (Coaching Board 2026-12-10): this said "Only the volume moves; the sessions and their
+    // balance don't." The long run is race-anchored, so the share it carries rises whenever this note fires: measured
+    // in all 359 cohort plans that showed it (+1.0 points or more against the uncapped twin).
+    return `Your weekday limit of ${durationText(input.max_weekday_mins)} is shaping this plan: peak week reaches ${Math.round(peakActual)}km where it would otherwise have gone to ${Math.round(peakIntent)}km, about ${Math.round(lostPct)}% less. So your long run carries more of each week. If you want it back, ${lever} is the lever.`
   })()
 
   // §80 — if LONG_RUN_CAP_MINUTES stopped the peak long run reaching the
