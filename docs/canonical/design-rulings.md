@@ -7062,3 +7062,17 @@ Not re-proposed (settled): duration range (`SESSION-TODAY-CARD-01`), treadmill t
 | **The check's population pins three marked weeks in a row** | 🟢 **AMENDMENT** | Cohort row 21760 (Achilles); falsified by loosening the allowance |
 
 29 plans lose a tune-up (precedence already ruled). ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-10-ramp-silent-band-01.md`.
+
+## 🧭 2026-12-10 — `SESSION-SCREEN-V2-01`: the open session screen as a whole, with the mark behind a larger header · ⚪ INSUFFICIENT EVIDENCE (v3 mockup owed) · two findings recorded
+
+Founder, looking at the hero-header mockup beside Runna's session screen: *"i like them if the session card itself is smaller and slicker … Maybe we could look at the open session as a whole."* Evidence: the real `SessionScreen` at 375px on `/session-watermark-preview` (dev only), DOM-measured, an unrun easy session.
+
+| | |
+|---|---|
+| **Finding: the action strip never appears before a run** | `ICON-ACTION-ROUTE-01` built the strip for the MATCHED and LOGGED states only. Unrun, the actions are a full-width *Log this run* plus a *Skip* text link at **y≈1052 of an 812pt screen**: below the fold. Runna's row sits under the header. Wroblewski: the ruling covered the surface and the build covered two of its three states |
+| **Finding: "no gradient backgrounds" is not on this register** | The standing row is *no gradient ON gradient* (No chrome, transferred 2026-09-22). A single session-hue wash is not forbidden by it; it still needs a token, not a `color-mix` literal |
+| **Direction for v3 (to mock, not to build)** | Header: date · week, title, then **"Zone 2 · 10km · ~1h 20"** (Sierra, Collins: the zone is what a competitor cannot copy, so it leads the meta line). Directly under it, the strip in an **upcoming** state: *Link run · Enter manually · Skip*, within `ACTION_STRIP_MAX`. The distance and pace tiles fold into the header; the zone card shrinks to one line plus the zone bar. Then structure (A8: run-now first), then coach note and rationale. **Nothing cut** (A8) |
+| **Mark + wash** | Collins for (identity on the session it belongs to). Silvanto: no veto, session hues are tokens; meta and date text in `--ink-2`, measured 5.69:1 worst; `--mute` fails over any tint |
+| **Silvanto, recorded** | *"Slicker" is a feeling, not a target.* The v3 mockup states its success condition first: **zone, distance and the first action visible without scrolling at 375×812** |
+
+⚠️ Nothing seen on a device. The founder's phone runs production, which has **none** of the 2026-12-10 build (unpushed). ⛔ Veto: none.
