@@ -124,3 +124,7 @@ the runner clears it); saving, the reflect response and the adjustment call stay
 > 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.
 
 > 2026-12-07 `BRAND-HARDCODE-01`: the matched-run label reads `Run matched by ${BRAND.name}` instead of a hardcoded name. No prop, state or behaviour change.
+
+## MP-LONGRUN-HEADER-01 (2026-12-10)
+
+No prop change. When `session.lr_segment_pace` is set (a long run with a race-pace finish), the Est. pace tile adds a third line, `Finish at <pace>`, converted to the runner's units by `lib/ui/longRunFinish.ts`. Today passes the field through `SessionEntry.lr_segment_pace`; a raw plan session carries it already.

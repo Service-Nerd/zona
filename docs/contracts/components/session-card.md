@@ -17,6 +17,7 @@ type Props = {
   catalogueId?: string           // SESSION-INTERVALS-HUE-01 — VO2 is typed `quality`; the catalogue row picks --s-inter
   name: string
   detail?: string                 // e.g. "Zone 2 · ≤145bpm"
+  segment?: string                // MP-LONGRUN-HEADER-01: "Finish at 5:53–6:14 /km", own line so the detail ellipsis cannot cut it
   distanceKm?: number
   durationMin?: number
   state?: SessionState

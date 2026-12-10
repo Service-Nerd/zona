@@ -36,6 +36,7 @@ interface TodayScreenProps {
   preferredMetric: 'distance' | 'duration'
   sessionMetricOverrides: Record<string, 'distance' | 'duration'>
   stravaRuns: any[]
+  stagedTotalWeeks?: number   // TODAY-WEEK-OF-TOTAL-01: a staged plan's race timeline, from stagedDisplay in DashboardClient; eyebrow reads "Week N of M"
   allOverrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
   overridesReady: boolean
   onOpenSession?: (s: any) => void
