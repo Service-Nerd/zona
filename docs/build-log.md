@@ -6,6 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-10 — `INJURY-HIP-INERT-01`: the chip that was nearly deleted for doing nothing
+**Dev.** The item said the Hip chip changes nothing and should go on 12-12. Measured, it changes 16.5% of grid plans through the any-injury gates, and the strength engine already reads it. The build is a test, not a feature: every chip the wizard shows must veto §89's early onset and reach a strength tag, walked from the chip list's single owner so a new chip has to prove itself too.
+**Product.** Nothing a runner sees changes. What changes is that a chip can no longer go quietly inert.
+**AI-building.** The ruling sat for three weeks behind an engine rebuild. Its prototype targeted a file that is now 23 lines of re-exports, so "build what was ruled" started with checking where the code lives now.
+**The honest bit.** The original filing measured the wrong thing (peak, long run, quality count) and called the chip inert; the effect was in onset timing, which none of those numbers move.
+
 ## 2026-12-09 — `DELOAD-SECOND-STEP-01` (fix): the cap stopped moving the jump a week later
 **Dev.** CI's Scorecard v2 failed on the pushed ship, and the full scorecard is the one gate I had not run locally. Beginner marathons went 22 → 24 → 26 → 35 where they had been 22 → 30 → 33 → 35: the cap trimmed the capped weeks and left the next uncapped week where it was, so the jump moved rather than shrank. Two limits fix it. A trimmed week may not make a rise steeper than the one already placed into the window's untrimmed last week (or 10%), and the week before a deload is not trimmed. `LOADING-WEEK-JUMP-30` now improves on the pre-change engine instead of worsening by 46.
 **Product.** The founder's plan is unchanged. What changed is the beginners: their return from a deload no longer ends in a cliff.

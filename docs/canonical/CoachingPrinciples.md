@@ -8291,6 +8291,18 @@ sweep clean); SLT FREE with recognition-not-reward framing. Hutchinson chairing 
 
 ---
 
+### §89 Amendment 1 — every wizard injury chip is an injury history *(Coaching Board 2026-11-20, `INJURY-HIP-INERT-01`)*
+
+**Principle.** Every injury chip the wizard shows (`WIZARD_INJURIES`, Hip included) is an injury history for §89's
+onset veto and for every other any-injury gate, and it reaches the strength engine as an injury tag (S14). Removing a
+chip is therefore a §89 prescription change for that cohort, not a wizard tidy-up. No new number.
+
+**Why.** The Hip chip was filed as inert and listed for removal on 2026-12-12. Measured, it changes the run plan on 285
+of 1,728 grid plans (16.5%) through the any-injury gates, and slows strength load progression on 47 of 89 lifts. The
+board kept it; the failure worth guarding is a chip going inert silently. **Check:** `lib/plan/injuryChipEffect.test.ts`
+walks the chip list from its owner and asserts, per chip, the §89 veto and a strength tag (not a plan invariant: it is a
+counterfactual across two inputs). Sitting: `docs/decisions/coaching-2026-11-20-injury-hip-inert-01.md`.
+
 ## 90. A recovery week reduces, and the injury cap holds at delivery — the curve is not the promise
 
 **Principle.** Two coaching promises are made to the runner about *what they will
