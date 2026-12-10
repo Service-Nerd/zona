@@ -9,6 +9,13 @@ it specific, no polish. The content system adds the voice.
 
 
 
+
+## COACH-READ-1027-FOLLOWUPS-01 — claim 4a: "highest volume" means the highest (2026-12-10)
+
+**Dev.** The label was chosen while the week was being built, from the week before it, so it meant "highest so far". One in seven plans said it on a week a later week beat. The fix runs once at the end, on the weeks the runner holds, and uses the existing labels.
+
+**The honest bit.** It is guarded by a producer test, not by a new arm on the copy check. That check also judges AI-written copy, and a new arm there would discard enrichment on plans the ruling never looked at.
+
 ## COACH-READ-1027-FOLLOWUPS-01 — claim 1: a deload is a reduction, counted at full precision (2026-12-10)
 
 **Dev.** The ruling was one character: `>` to `>=`. Made that way it would have raised 512 false findings of 1,125, because `weekly_km` is always a whole number and many "equal" weeks do reduce underneath it. The other direction was worse and invisible: 1,003 cohort deload weeks GROW, by less than a kilometre, and the rounded `>` passed every one.

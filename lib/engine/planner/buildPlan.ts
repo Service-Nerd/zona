@@ -64,7 +64,7 @@ import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { makeQualitySession, hmGoalAnchorWithheld } from '@/lib/engine/planner/qualitySession'
 import { applyInjuryAdjustments, blockedDays, currentRacePaceStr, hasVolumeCappedInjury, isReturningRunner, calcGoalPace, INTENSITY_YIELD_NOTE, INTENSITY_YIELD_WEEK_THEME } from '@/lib/engine/planner/paceLevel'
 import { buildFallbackPace } from '@/lib/plan/runnerPace'
-import { summariseWeek, weekLabel, weekTheme } from '@/lib/engine/planner/weekCopy'
+import { summariseWeek, weekLabel, weekTheme, demoteFalseVolumePeakClaims } from '@/lib/engine/planner/weekCopy'
 import { applyPeakLongRunAlternation } from '@/lib/engine/planner/longRunAlternation'
 import { buildWeekSessions } from '@/lib/engine/planner/weekSessions'
 import type { RuleAdjustment } from '@/types/plan'
@@ -3938,6 +3938,8 @@ export function buildPlan(
   reconcileWeekdayOverrunNotes(plan.weeks, input)
   // §14 Am. (MAXHR-AGE-ABSENT-01): no derivable max, no zone, and no zone in the label either.
   stripZonesWithoutAMax(plan)
+  // COACH-READ-1027-FOLLOWUPS-01 claim 4a — "highest volume" is judged against the whole plan, after every volume pass.
+  demoteFalseVolumePeakClaims(plan)
   // B5-NOTE-TRUTH-01 — last, so every note is judged against the weeks the runner will hold.
   reconcilePlanNotes(plan, input)
 

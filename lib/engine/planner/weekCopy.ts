@@ -167,3 +167,29 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
+
+/**
+ * "Highest volume" is a claim about the PLAN (COACH-READ-1027-FOLLOWUPS-01 claim 4a, Coaching Board 2026-11-20,
+ * exempt defect against `weekLabel`'s own comment). `isVolumePeak` is computed at construction as "above the week
+ * before", which is "highest so far"; later passes and later weeks can out-volume it. Run last, on the weeks the
+ * runner holds: a week whose copy claims overload and that a LATER main, non-race, non-deload week out-volumes is
+ * relabelled with `isVolumePeak` false. Rule-engine copy only (an enriched week is not built yet at this point).
+ * Copy unchanged: the labels are the existing ones. Returns the weeks rewritten.
+ */
+export function demoteFalseVolumePeakClaims(plan: Plan): number[] {
+  const main = plan.weeks.filter(w => w.n >= 1)
+  const out: number[] = []
+  main.forEach((w, k) => {
+    const phase = w.phase
+    if (!phase || phase === 'foundation' || phase === 'maintenance_restoration' || phase === 'maintenance_base') return
+    if (!/highest volume|fitness is built/.test(`${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase())) return
+    const laterMax = Math.max(-Infinity, ...main.slice(k + 1).filter(x => x.type !== 'race' && x.type !== 'deload').map(x => x.weekly_km))
+    if (!(laterMax > w.weekly_km)) return
+    const phaseWeekN = plan.weeks.slice(0, plan.weeks.indexOf(w) + 1).filter(p => p.phase === phase).length
+    const content = summariseWeek(w.sessions, phase as PhaseType, phaseWeekN, w.type === 'deload', w.type === 'race', false)
+    w.label = weekLabel(content)
+    w.theme = weekTheme(content)
+    out.push(w.n)
+  })
+  return out
+}

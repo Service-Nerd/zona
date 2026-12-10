@@ -4042,6 +4042,8 @@ Prototype `proto/coach-read-1027-followups-01` @ `e67eca51` (not merged; seam de
 
 ✅ **Claim 1 (exempt defect) fixed 2026-12-10:** `INV-PLAN-DELOAD-IS-A-REDUCTION` reads full precision and equal is a breach. The re-count the ruling asked for: cohort plans firing **781 → 1,254**; 1,003 cohort deload weeks GROW under the integer and 428 are equal; sweep 15.7% → 30.6%, acknowledged. Producer residual: `DELOAD-DELIVERED-REDUCTION-01`.
 
+✅ **Claim 4a (exempt defect) fixed 2026-12-10:** `demoteFalseVolumePeakClaims` (week copy owner) runs after every volume pass and relabels a week claiming overload that a later main, non-race, non-deload week out-volumes. Plans carrying a false claim **2,203 of 15,303 → 0** (cohort + targeted, every 3rd). Copy unchanged; rule-engine copy only.
+
 
 ### `STRENGTH-PAIR-STRIDE-01` (prototype) · the superset pairing strands most of what S10 pairs · **CORRECT WITH AMENDMENT — option B: greedy cross-region pairing AND a session-scoped superset clock, one commit; the held dose loss was a clock defect**
 
