@@ -5177,7 +5177,8 @@ comparator is the question, and `NO-RUNNER-TURNED-AWAY-01` forbids answering it 
 
 ---
 
-### 🔲 `STEPBACK-SPECIFICITY-SCOPE-01` — should §47 require race-pace specificity at all? 🏃 **COACHING BOARD** (the chair's scope call) · **BLOCKS `GOALPACE-UNBENCHMARKED-MARATHON-01`**
+### ✅ `STEPBACK-SPECIFICITY-SCOPE-01` — should §47 require race-pace specificity at all? 🏃 **COACHING BOARD** (the chair's scope call) · **BLOCKS `GOALPACE-UNBENCHMARKED-MARATHON-01`**
+✅ **SHIPPED 2026-12-10 as §47 Amendment 4, part 2** (numbered 4, not 5: it is the second half of the 11-16 ruling). Producer gate `anyPeakIsRacePace || goal === 'time_target'`; `INV-PLAN-PEAK-LR-ALTERNATION` reads every distance and counts a time-target long run as peak-level. Re-measured on engine v2, cohortGrid stride 7: the amendment alone is +494 (all beginner time-target 5K/10K), matching the sitting. A producer defect found by `useCaseEnvelope` (the last peak week assumed peak-level; 72 of 4,608 envelope 10K plans failed §47) is fixed in the same commit, so the shipped delta is **+311: +440 beginner 5K/10K, −129 step-backs that sat before a non-peak week (47 marathon)**; 0 errors, 0 refusal flips. All three halves falsified. Unblocks `GOALPACE-UNBENCHMARKED-MARATHON-01`.
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT, option (b)**: §47 Am. 5, time-target plans step back without needing race pace. +494 of 5,678 sampled plans, 0 new errors, `cohort:shape` and `measure:fitness` unmoved; (c) fails the fitness gate on the injury cohort. Unblocks `GOALPACE-UNBENCHMARKED-MARATHON-01` (same release, after this). Prototype branch `proto/stepback-specificity-scope-01` (not merged). **READY TO BUILD.** `docs/decisions/coaching-2026-11-20-stepback-specificity-scope-01-prototype.md`.
 
 **Part 2 of the 2026-11-16 `STEPBACK-TRIGGER-STRUCTURAL-01` sitting; part 1 shipped the same day.** §47's
@@ -5200,6 +5201,10 @@ an unbenchmarked beginner green only via the goal-pace label. ⚠️ Do **not** 
 `STEPBACK-STALE-PEAK-01`'s two-minute tolerance to make a new fixture pass; its own comment forbids it.
 
 ---
+
+### 🔲 `STEPBACK-QUALITY-LONGEST-01` — a §47 step-back long run can fall below the week's quality session 🏃 **COACHING BOARD**
+
+Filed 2026-12-10 at the build of `STEPBACK-SPECIFICITY-SCOPE-01` (§47 Am. 4 part 2). The full scorecard's plan-read: `QUALITY-LONGER-THAN-LONG-RUN` 525 → 561 (+36, all in the use-case envelope's low-volume plans), `LOADING-WEEK-JUMP-30` +16. The sitting measured errors, `cohort:shape` and `measure:fitness`, not plan-read. In a small beginner 5K/10K plan (8 km a week, long run 8.5 km, a 7 km race simulation) the step-back to ≤80% lands under the quality session. Flooring the step-back at the quality session was tried at build: 432 of 4,608 envelope 10K plans then break §47, since the long run cannot fall below the peak line. **Question for the board:** in a step-back week, should the quality session shrink with the long run, should §47 yield when the quality session sets the floor, or is a step-back long run below a race simulation acceptable? No live-plan impact beyond new plans.
 
 ### 🔲 `LR-FINISH-WITHHELD-PRICING-01` — a withheld plan loses its §25 finish entirely for a beginner 🏃 **COACHING BOARD** (§24b seam)
 

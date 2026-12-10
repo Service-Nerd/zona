@@ -5,30 +5,30 @@
       "generated": 1892,
       "refused": 83,
       "failed": 0,
-      "maintenancePct": 36.8,
+      "maintenancePct": 36.9,
       "constrainedByInputsPct": 14.5,
       "volumeConstrainedPct": 16.6,
       "timeCompressedPct": 0,
-      "constraintNotePct": 52.6,
+      "constraintNotePct": 52.7,
       "meanQualityPerBuildWeek": 0.63,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.07,
+      "meanDeliveredPeakKm": 36.06,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 0,
       "difficultyComfortablePct": 17.3,
       "maintenanceByDistance": {
         "5": 34.8,
-        "10": 29.8,
+        "10": 30.2,
         "21.1": 19.6,
         "42.2": 68.5
       }
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 1021,
-      "warnedWeeks": 535,
+      "silentWeeks": 1020,
+      "warnedWeeks": 536,
       "plansBackToBack": 153,
-      "longRunStepsAbsAllowed": 2492,
+      "longRunStepsAbsAllowed": 2600,
       "longRunStepsOverBoth": 31
     }
   },
@@ -58,10 +58,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 1058,
-      "warnedWeeks": 479,
+      "silentWeeks": 1059,
+      "warnedWeeks": 480,
       "plansBackToBack": 130,
-      "longRunStepsAbsAllowed": 2162,
+      "longRunStepsAbsAllowed": 2277,
       "longRunStepsOverBoth": 37
     }
   },
@@ -91,10 +91,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 895,
-      "warnedWeeks": 392,
+      "silentWeeks": 881,
+      "warnedWeeks": 387,
       "plansBackToBack": 83,
-      "longRunStepsAbsAllowed": 2226,
+      "longRunStepsAbsAllowed": 2262,
       "longRunStepsOverBoth": 44
     }
   }

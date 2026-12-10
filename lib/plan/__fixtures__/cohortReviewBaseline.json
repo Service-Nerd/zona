@@ -33,13 +33,13 @@
    "15": {
     "n": 220,
     "refusedPct": 0,
-    "cleanPct": 49.3,
+    "cleanPct": 50.4,
     "servedPct": 100,
     "doorPct": null,
     "objections": {
      "LONG-RUN-SHORT": 38.3,
      "WEEK1-LEAP": 17.2,
-     "STAGED:LONG-RUN-SHORT": 3.6,
+     "STAGED:LONG-RUN-SHORT": 2.4,
      "STAGED:BINGE-WEEK": 1.4,
      "STAGED:WEEK1-LEAP": 1,
      "BINGE-WEEK": 0.1

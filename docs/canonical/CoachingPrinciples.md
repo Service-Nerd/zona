@@ -5129,6 +5129,43 @@ Enforced by `INV-PLAN-PEAK-LR-ALTERNATION`. Engine-side: in peak weeks, if the p
 
 Enforced by `INV-PLAN-PEAK-STEPBACK-VOLUME`. Engine-side: `applyPeakStepBackVolume` runs after V1/V4 (which scale easy volume and long-run distance), keyed on the step-back note `applyPeakLongRunAlternation` stamps, so producer and checker read the same marker.
 
+### Amendment 4 — a time-target plan steps back without race pace (`STEPBACK-TRIGGER-STRUCTURAL-01`, Coaching Board 2026-11-16; scope ruled 2026-11-20, `STEPBACK-SPECIFICITY-SCOPE-01`, CORRECT WITH AMENDMENT, option b)
+
+**Part 1 (shipped 2026-11-16 as a defect fix, `49704c66`).** The step-back gate reads the structural
+`lr_segment_pace` stamp, not the long run's label, so an enricher's rewrite cannot switch §47 off.
+
+**Part 2 — Principle.** §47 governs a **time-target** plan whether or not its peak long runs carry race pace. A
+finish-goal plan still needs a race-pace segment before its peak long runs alternate. The gate was a pace, and a pace is
+exactly what §120 Am. 4 withholds from the unbenchmarked beginners Amendment 1 was built for, so withholding it would
+have taken their step-back away with it.
+
+**Why (b) and not (c).** Measured on cohortGrid stride 7 (5,678 plans) at the sitting and again at build (2026-12-10,
+engine v2): **(b) adds a step-back to 494 plans, every one a beginner time-target 5K or 10K (248 and 246)**, removes
+none, 0 error-severity violations, 0 refusal flips. (c), every plan, added 3,456 but raised `LONG-IS-LONGEST-MINS` and
+`LR-SHORTFALL-CAUSE` and cut the capped-injury build by 5.9pp, past the 5pp gate. Willy dissents that (c) is the end
+state; it needs §9's clamp to yield and §40c's note to name the cap first.
+
+**Road distances only (5K–marathon).** The board measured cohortGrid, which carries no ultra; at build the widened
+checker reached a 100K plan, and an ultra's consecutive long runs are their own doctrine. Ultras are unchanged.
+
+**No numeric.** **Enforced by** `INV-PLAN-PEAK-LR-ALTERNATION`, which now reads 5K to marathon (it read half and
+marathon only) and counts a time-target long run as peak-level. Tests: `lib/engine/planner/longRunAlternation.test.ts`.
+
+**Defect found at build, fixed in the same commit (restores §47 as written).** The producer walked the peak weeks
+backwards treating the LAST one as peak-level without checking it. With peak long runs of 8.5 then 6.5 km it stepped the
+8.5 down to 6.5 and left two equal long runs, which the checker reads as back-to-back peaks: 72 of 4,608
+`USE-CASE-ENVELOPE-01` 10K plans once this amendment reached 10K. A week below the peak-level share now neither needs a
+step-back nor forces one. On cohortGrid stride 7 the build is therefore **+311 plans with a step-back, not +494**: the
+beginner 5K/10K gain is 440, and 129 plans (47 marathon, 82 experienced or intermediate 5K/10K) no longer carry a
+step-back before a week that was never a peak; 0 errors, 0 refusal flips.
+
+⚠️ **A cost the sitting did not measure.** The full scorecard's plan-read moved: `QUALITY-LONGER-THAN-LONG-RUN` 525 →
+561 (+36, all of it in the use-case envelope's low-volume plans), `LOADING-WEEK-JUMP-30` 1,645 → 1,661, and
+`QUALITY-SHARE-35` 609 → 608. In a small beginner 5K/10K plan the step-back long run can fall below that week's quality
+session. Flooring the step-back at the quality session was tried and put 432 of 4,608 envelope 10K plans in breach of
+§47, because the long run then cannot drop below the peak line: the trade is built into option (b). Shipped as ruled,
+and returned to the board as `STEPBACK-QUALITY-LONGEST-01`.
+
 ---
 
 ## 49. Taper duration cap

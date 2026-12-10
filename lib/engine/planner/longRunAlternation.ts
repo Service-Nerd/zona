@@ -2,7 +2,7 @@
 // ADR-027 B4x, `ADR027-B4X-RECAL-WEEKCOPY`. Moved out of `lib/plan/ruleEngine.ts` unchanged.
 import type { Day } from '@/lib/plan/days'
 import type { GeneratorInput, Week, Session } from '@/types/plan'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { sessionFloorsFor } from '@/lib/plan/sessionFloors'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import { dur } from '@/lib/plan/sessionDistance'
@@ -99,7 +99,12 @@ export function applyPeakLongRunAlternation(
     const lr = longRunOf(weeks[i])
     return lr ? lr.session.lr_segment_pace != null : false
   })
-  if (!anyPeakIsRacePace) return steppedBack
+  // §47 Am. 4 part 2 (STEPBACK-SPECIFICITY-SCOPE-01, Coaching Board 2026-11-20, option b): a TIME-TARGET plan steps back
+  // whether or not its peak long runs carry race pace, so withholding goal pace (§120 Am. 4) cannot switch the
+  // step-back off for the unbenchmarked beginners §47 Am. 1 was built for. A finish goal still needs a segment.
+  // Road distances only: the board measured 5K–marathon, and an ultra's back-to-back long runs are their own doctrine.
+  const roadDistance = !['50K', '100K'].includes(raceDistanceKey(input.race_distance_km))
+  if (!anyPeakIsRacePace && !(input.goal === 'time_target' && roadDistance)) return steppedBack
 
   const stepBackMaxKm = peakMaxLrKm * (GENERATION_CONFIG.PEAK_LR_STEPBACK_MAX_PCT / 100)
   const exceptionEligible = input.hard_session_relationship === 'love'
@@ -138,6 +143,16 @@ export function applyPeakLongRunAlternation(
   for (let offset = 0; offset < peakWeekIdxs.length; offset++) {
     const idx = peakWeekIdxs[peakWeekIdxs.length - 1 - offset]
     const w = weeks[idx]
+
+    // A week whose long run is below §47's peak-level share is not a peak long run, so it neither needs a step-back
+    // nor forces one on the week before it. The walk used to treat the LAST peak week as peak-level unconditionally:
+    // with peak long runs of 8.5 then 6.5 km it stepped the 8.5 down to 6.5, leaving two equal long runs that the
+    // checker (rightly) reads as back-to-back peaks. Reached once §47 Am. 4 widened the rule to 5K/10K.
+    const wLr = longRunOf(w)
+    const isLevel = !!wLr && (wLr.session.distance_km != null
+      ? peakMaxLrKm > 0 && wLr.session.distance_km + 0.01 >= peakMaxLrKm * (GENERATION_CONFIG.PEAK_LR_ALTERNATION_THRESHOLD_PCT / 100)
+      : peakMaxLrMins > 0 && (wLr.session.duration_mins ?? 0) + 0.5 >= peakMaxLrMins * (GENERATION_CONFIG.PEAK_LR_ALTERNATION_THRESHOLD_PCT / 100))
+    if (!isLevel) { laterWeekIsPeakLevel = false; continue }
 
     // No peak-level week directly after this one — nothing to alternate against.
     if (!laterWeekIsPeakLevel) {

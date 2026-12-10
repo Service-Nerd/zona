@@ -6,6 +6,12 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## 2026-12-10 — `STEPBACK-SPECIFICITY-SCOPE-01`: a beginner's step-back no longer depends on a pace they were never given
+**Dev.** One condition in the producer and two in the checker. The checker had been half-marathon and marathon only, so the new fixtures are 5K plans it could not see before; reverting either half turns a test red.
+**Product.** 440 beginner time-target 5K and 10K plans in the sweep now ease the long run between peak weeks. 129 plans lose a step-back that sat in front of a week that was never a peak.
+**AI-building.** The ruling called this "Am. 5". The Phase-0 numbering record had already found it was Am. 4's second half. Reading that record first saved a collision.
+**The honest bit.** The sweep matched the sitting exactly, and was still not the whole story: the use-case envelope, with lower volumes than the grid, found 72 plans the widened checker refused, because the producer assumed its last peak week was a peak. Widening a checker's population is how you find what the producer always got wrong. And the full scorecard found what the sitting never measured: in the smallest plans the step-back long run now falls under the week's quality session (+36). The obvious floor broke §47 on 432 plans, so it went back to the board rather than being patched.
+
 ## 2026-12-10 — `LONG-RUN-CAP-INJURY-VALUE-01`: back and plantar stop sharing one number
 **Dev.** One config line, made into a reference: Back's ceiling is now the same constant as §9's half-marathon cap, so the two cannot drift. The invariant already read the table per key, so it enforces the split with no code change; the test proves both the anchor and that the producer cannot skip it.
 **Product.** A runner with a back history training for a half now gets the same plan as without it: maintenance plans fall from 74% to 47%. Plantar fasciitis keeps its 2-hour ceiling, because time on feet is what loads the fascia.

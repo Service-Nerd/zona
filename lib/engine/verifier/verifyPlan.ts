@@ -2381,12 +2381,14 @@ const BATCH_26: Partial<Record<RuleId, Predicate>> = {
 Object.assign(PREDICATES, BATCH_26)
 
 const BATCH_27: Partial<Record<RuleId, Predicate>> = {
-  // §47: on a half or full marathon, two consecutive peak weeks do not both carry a peak-level long run (at least the
-  // alternation share of the peak long run, with race-pace work), except once for an eligible runner. ⚠️ A long run
+  // §47: two consecutive peak weeks do not both carry a peak-level long run (at least the alternation share of the
+  // peak long run, with race-pace work or on a time-target plan), except once for an eligible runner. ⚠️ A long run
   // with no segment stamp is read by its LABEL (legacy plans), as validatePlan reads it: raised, a label read.
-  'INV-PLAN-PEAK-LR-ALTERNATION': (plan, { input }) => {
+  // §47 Am. 4 part 2 (2026-11-20): every distance the producer governs, and a time-target long run is peak-level whether or
+  // not it carries race pace.
+  'INV-PLAN-PEAK-LR-ALTERNATION': (plan, { input, profile }) => {
     const dk = raceDistanceKey(input.race_distance_km)
-    if (dk !== 'HM' && dk !== 'MARATHON') return []
+    if (dk === '50K' || dk === '100K') return []   // road distances: the board measured 5K–marathon
     const peak = plan.weeks.filter(w => w.phase === 'peak' && w.type !== 'deload')
     if (peak.length < 2) return []
     const lrOf = (w: Week) => Object.values(w.sessions ?? {}).find(s => !!s && isLongRun(s))
@@ -2402,7 +2404,7 @@ const BATCH_27: Partial<Record<RuleId, Predicate>> = {
       // plan could change verdict after enrichment without one session changing. The board
       // measured the arm unnecessary (M8: **0 live plans need it**) and ruled: drop it. The
       // stamped `lr_segment_pace` is the structural signal and is now the only one.
-      return !!lr.lr_segment_pace
+      return !!lr.lr_segment_pace || profile.race.goal === 'time_target'
     }
     const eligible = input.hard_session_relationship === 'love' && (input.injury_history ?? []).length === 0 && input.training_age === '5yr+'
     let used = false

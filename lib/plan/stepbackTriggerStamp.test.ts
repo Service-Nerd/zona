@@ -72,7 +72,7 @@ describe('§47\'s gate is structural', () => {
     const src = readFileSync('lib/engine/planner/longRunAlternation.ts', 'utf8')
     const i = src.indexOf('const anyPeakIsRacePace')
     expect(i, 'the gate was renamed or removed').toBeGreaterThan(-1)
-    const gate = src.slice(i, src.indexOf('if (!anyPeakIsRacePace)', i))
+    const gate = src.slice(i, src.indexOf('if (!anyPeakIsRacePace', i))
     expect(gate, 'the gate reads lr_segment_pace').toContain('lr_segment_pace')
     expect(gate, 'the gate is back on the session label').not.toMatch(/label/)
   })
