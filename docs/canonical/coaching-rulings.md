@@ -4040,6 +4040,8 @@ Prototype `proto/coach-read-1027-followups-01` @ `e67eca51` (not merged; seam de
 
 ✅ **Claim 7 built 2026-12-10 as §3 Am. 2** (`boundMastersLoadingRun` in `deloadCadence.ts`, `MASTERS_MAX_LOADING_RUN_WEEKS = 5`, `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`, warn). Cohort + targeted grids every 3rd row: masters loading runs of 6+ **49 → 0** of 6,626; 63 plans changed, 14 of them already at 5 with a different phase map (mechanism not traced). The ruling's road-only measurement did not reach ultras: 6 of 136 masters 50K peak deloads grow (filed `DELOAD-ULTRA-PEAK-GROWS-01`).
 
+✅ **Claim 1 (exempt defect) fixed 2026-12-10:** `INV-PLAN-DELOAD-IS-A-REDUCTION` reads full precision and equal is a breach. The re-count the ruling asked for: cohort plans firing **781 → 1,254**; 1,003 cohort deload weeks GROW under the integer and 428 are equal; sweep 15.7% → 30.6%, acknowledged. Producer residual: `DELOAD-DELIVERED-REDUCTION-01`.
+
 
 ### `STRENGTH-PAIR-STRIDE-01` (prototype) · the superset pairing strands most of what S10 pairs · **CORRECT WITH AMENDMENT — option B: greedy cross-region pairing AND a session-scoped superset clock, one commit; the held dose loss was a clock defect**
 

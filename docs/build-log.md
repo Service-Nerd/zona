@@ -8,6 +8,13 @@ it specific, no polish. The content system adds the voice.
 
 
 
+
+## COACH-READ-1027-FOLLOWUPS-01 — claim 1: a deload is a reduction, counted at full precision (2026-12-10)
+
+**Dev.** The ruling was one character: `>` to `>=`. Made that way it would have raised 512 false findings of 1,125, because `weekly_km` is always a whole number and many "equal" weeks do reduce underneath it. The other direction was worse and invisible: 1,003 cohort deload weeks GROW, by less than a kilometre, and the rounded `>` passed every one.
+
+**The honest bit.** The check doubled its rate in the sweep (15.7% → 30.6%) without one plan changing. That is the check catching up with the plans, and the residual is now an item, not a footnote.
+
 ## COACH-READ-1027-FOLLOWUPS-01 — claim 7: a masters peak is allowed five loading weeks, not seven (2026-12-10)
 
 **Dev.** The rule existed in one file (`deloadCadence.ts` exempted peak and taper) and two principles assumed it; the board wrote it down and capped it. 49 of 6,626 masters plans ran six or seven loading weeks; 0 now.

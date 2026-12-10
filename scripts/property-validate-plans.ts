@@ -1953,6 +1953,14 @@ const ACKNOWLEDGED_WARN_RATES: Record<string, string> = {
   // with it.
   'INV-PLAN-VDOT-DISCOUNT-DATELESS':
     'Declared, never priced (§10, 2026-11-16): every firing is a real dateless benchmark the engine refuses to age. 68.2% here is the undated grid by construction (PINNED-CLOCK-01); the live rate is 33.3% of benchmarked plans, measured 2026-11-26, still above the line and filed as DATELESS-BENCHMARK-RATE-01 for the board.',
+  // 30.6% (5032/16468), acknowledged 2026-12-10 — COACH-READ-1027-FOLLOWUPS-01 claim 1, §3. Was 15.7% (2580).
+  //
+  // THE CHECK STARTED TELLING THE TRUTH; THE PLANS DID NOT CHANGE. It compared the rounded `weekly_km` with a
+  // strict `>`, so a deload carrying the same volume passed (the board's claim 1) and so did one that GROWS under the
+  // integer: 15.0 -> 15.4 km is shown 15 = 15. Read at full precision, cohortGrid every 3rd row: 1,003 deload weeks
+  // grow and 428 are equal (base 640, build 791); cohort plans firing 781 -> 1,254. The residual is a producer defect
+  // against §3's text, filed as DELOAD-DELIVERED-REDUCTION-01 with these numbers; it stays a warn until then.
+  'INV-PLAN-DELOAD-IS-A-REDUCTION': 'COACH-READ-1027-FOLLOWUPS-01 claim 1: read at full precision, equal is a breach; the residual (mostly growth hidden by rounding) is DELOAD-DELIVERED-REDUCTION-01.',
 }
 const noiseRates = Array.from(warnByCode.entries())
   .map(([code, n]) => ({ code, n, pct: (n / generated) * 100 }))

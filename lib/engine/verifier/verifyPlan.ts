@@ -1296,11 +1296,23 @@ const BATCH_12: Partial<Record<RuleId, Predicate>> = {
   },
 
   // §3: a deload (not following another) carries no more volume than the week before it.
-  'INV-PLAN-DELOAD-IS-A-REDUCTION': plan => plan.weeks.slice(1).flatMap((w, k) => {
-    const prev = plan.weeks[k]
-    return isDeloadWeek(w) && !isDeloadWeek(prev) && w.weekly_km > prev.weekly_km
-      ? [{ rule_id: 'INV-PLAN-DELOAD-IS-A-REDUCTION' as RuleId, week: w.n, day: null, detail: vs('deload above the week before', w.weekly_km, prev.weekly_km) }] : []
-  }),
+  // §3: a recovery week is a REDUCTION, so carrying the same volume as the week before is a breach, not a pass
+  // (COACH-READ-1027-FOLLOWUPS-01 claim 1, exempt defect against §3's text: the strict `>` let an equal week through).
+  // ⚠️ READ AT FULL PRECISION, NOT `weekly_km`: that field is always a whole number, so `>=` on it called 512 of 1,125
+  // "equal" cohort deloads a breach that do reduce (15.4 → 14.6 shows as 15 = 15), and `>` on it passed deloads that
+  // grow (15.0 → 15.4, shown 15 = 15). Summed as the taper-depth check sums: strength and rest excluded.
+  'INV-PLAN-DELOAD-IS-A-REDUCTION': plan => {
+    const km = (w: Week) => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
+      .reduce((a, s) => a + (!s || s.type === 'strength' || s.type === 'rest' ? 0 : sessionKmSelfPaced(s) ?? 0), 0)
+    const tol = 0.05
+    return plan.weeks.slice(1).flatMap((w, k) => {
+      const prev = plan.weeks[k]
+      if (!isDeloadWeek(w) || isDeloadWeek(prev)) return []
+      const now = km(w), before = km(prev)
+      return now >= before - tol
+        ? [{ rule_id: 'INV-PLAN-DELOAD-IS-A-REDUCTION' as RuleId, week: w.n, day: null, detail: vs('deload not below the week before', now, before) }] : []
+    })
+  },
 
   // §95: no deload in the second week of the build phase.
   'INV-PLAN-DELOAD-PHASE-POSITION': plan => {
