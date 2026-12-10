@@ -4312,3 +4312,23 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 **Ruling.** C (HM, all ages, both goals): **INCORRECT.** A: **CORRECT WITH AMENDMENT, composed with B, not as prototyped.** B and D unchanged. **No engine change from this item reshapes Enoch's plan.**
 
 **Artifacts.** None (no CORRECT ruling built). Packet re-sitting section; backlog and roadmap notes.
+
+
+### `PEAK-JUMP-NO-CUTBACK-01` · **the premise was false: the cutback exists. The week after a §47 step-back is measured against the week before it: CORRECT WITH AMENDMENT** (2026-12-10)
+
+**Brief.** London dry run: *"last cutback W11, then +26% into W16"*. Re-measured on today's engine (`scripts/.tmp/london.mts 51:40`): W13 51 · W14 50 · **W15 45, `peak_stepback: true`** · W16 53. Cutbacks fall on W3, W7, W11 and W15, Runna's cadence. W16 is +18% on the step-back week and **+6% on W14**, yet `INV-PLAN-DELIVERED-RAMP` measures it against W15 and `load_residual_note` tells the runner *"rises about 18%, above the 10% weekly growth we normally allow"*. Cohort (every 37th `cohortGrid` input, 1,074 plans): 479 carry a step-back; **51** get a ramp note on the week after it; **21** of those are within 10% of the pre-step-back week, **30** are not.
+
+**Conflict scan.** §2 bounceback exemption (2026-08-06): *"returning to a volume held comfortably two weeks earlier is not a spike"*, written for deloads. **§45's correction of 2026-08-20 already extended that exemption to long-run STEP-BACKS** for the long-run cap; `INV-PLAN-DELIVERED-RAMP` (§94) skips `isDeloadWeek(prev)` and never got the same extension: one twin fixed, the other left. §90 / RAMP-BOUNCEBACK-01: injury bouncebacks are bounded separately (§94 Am. 5 leaves injury runners to §90). §94 Am. 6 (`RAMP-SILENT-BAND-01`): the allowance is unchanged. The 2026-12-07 ruling (second week after a deload, INSUFFICIENT EVIDENCE) is not touched: that question is a rise above the best week so far, and this amendment keeps those 30 warnings.
+
+🩹 **Willy.** A 10% step-back and a return to the week before it is not a load event for tissue. Measure the return against what the runner actually held. Healthy runners only; injury runners stay with §90.
+📊 **Seiler.** No distribution question.
+🎯 **McMillan.** The runner was told about an 18% jump that a coach would call the normal week after an easier one. The note is the defect.
+⚕️ **Sims.** No objection. Not segmented by sex.
+💪 **Blagrove.** Silent.
+🏃 **Hutchinson (chair).** §45 settled the reasoning in August. This carries it to the check that was missed. The 30 real rises keep their warning.
+
+**Ruling.** Premise of the item: **FALSE** (no cutback is missing). Amendment: **CORRECT WITH AMENDMENT**: for a runner the injury cap does not own, a week following a §47 step-back (`week.peak_stepback`) is measured against the week before the step-back, at the same cap and allowance; never exempt outright. No prescription changes.
+
+**Artifacts (owed by the build).** Principle: §94 Amendment 7. Numeric: none, deliberately (`MAX_WEEKLY_VOLUME_INCREASE_PCT` and the §94 Am. 6 allowance are reused). Invariant: `INV-PLAN-DELIVERED-RAMP`'s comparison week, falsified on the London case (note present before, absent after) and on one of the 30 (still present).
+
+**Also found, filed, not ruled:** the W11 deload delivers 41 km against 45 (−9%), not the ~70% `RECOVERY_WEEK_VOLUME_PCT` curve, because it carries a 5K time trial and a 17.5 km long run.

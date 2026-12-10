@@ -142,8 +142,11 @@ London dry run: the holiday fortnight gets 4 runs, 28 + 38 km, where the runner 
 ### 🔲 `TUNEUP-RACES-01`: a runner cannot put a tune-up race in the plan *(filed 2026-12-10)* 💼 **SLT** (scope vs `R24`, PAID) then 🏃 **COACHING BOARD** then 🧭 **DESIGN BOARD**
 Farnborough Half lands on a 21.5 km Zone 2 long run by coincidence; Fleet Half clashes with a 24 km MP long run. Place the race, shape the days before and the recovery after, count it as that week's long run or MP work. **Crossover:** `R24` (multi-race, PAID, L) and `TUNE-UP-CALLOUT-INERT-01` (the callout that suggests one). The SLT decides whether this is R24 or replaces it.
 
-### 🔲 `PEAK-JUMP-NO-CUTBACK-01`: the last cutback is week 11, then volume jumps 26% into week 16 *(filed 2026-12-10)* 🏃 **COACHING BOARD**
-London dry run; the engine's own `load_residual_note` names the W16 rise. Runna cuts back every fourth week through W16. Measure the cohort: marathon plans whose last deload precedes the peak jump by more than four weeks.
+### 🔲 `PEAK-JUMP-NO-CUTBACK-01`: the week after a peak step-back is warned as a spike *(filed 2026-12-10, re-scoped the same day)* 🏃 **COACHING BOARD** ruled → ⚙️ build
+**Premise corrected on measurement:** W15 is a §47 step-back (`peak_stepback`), so cutbacks fall every fourth week as Runna's do. The defect is the check: `INV-PLAN-DELIVERED-RAMP` measures W16 against the step-back (+18%) not against W14 (+6%), and the runner is told so. Board 2026-12-10 (`coaching-rulings.md`): CORRECT WITH AMENDMENT, measure against the pre-step-back week, injury runners excluded. 51 of 1,074 sampled plans carry such a note; 21 lose it, 30 keep it.
+
+### 🔲 `DELOAD-TT-SHALLOW-01`: a deload week carrying a 5K time trial delivers −9%, not a recovery week *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+London W11: 41 km against 45 the week before, with a time trial and a 17.5 km long run. Measure the cohort before ruling.
 
 ### 🔲 `LOVE-HARD-EARLY-QUALITY-01`: a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 §89 early onset needs `recent_quality_training: 'regular'`. Question: may `love` + `occasional` open one light threshold session from about week 4?
