@@ -90,8 +90,18 @@ export function boundMastersLoadingRun(
     if (out.has(n) || phaseForWeek(n) === 'taper') break
     since++
   }
+  // Legal: not the phase's first week (§87), not its second (§95), and not the last peak week, which is the taper's
+  // anchor (a deload there makes taper week 1 read against a recovery week; code review, 2026-12-10).
+  const legal = peakWeeks.map((_, idx) => idx >= 2 && idx < peakWeeks.length - 1)
   peakWeeks.forEach((n, idx) => {
-    if (since >= max && idx + 1 >= 3) { out.add(n); since = 0 } else since++
+    if (legal[idx]) {
+      // Place now if the run is already at the bound, or if waiting for the next legal slot (or the end of peak) would
+      // carry it past the bound: one week of lookahead, the same discipline as `computeDeloadWeeks`.
+      const next = legal.findIndex((ok, j) => ok && j > idx)
+      const runIfWait = since + ((next >= 0 ? next : peakWeeks.length) - idx)
+      if (since >= max || runIfWait > max) { out.add(n); since = 0; return }
+    }
+    since++
   })
   return out
 }

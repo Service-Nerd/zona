@@ -32,6 +32,11 @@ describe('§3 Am. 2 — the masters loading run is bounded', () => {
     // A deload at week 3 resets the run: peaks 4–8 reach 5, never 6, so nothing is added.
     expect(Array.from(boundMastersLoadingRun(new Set([3]), 9, phase))).toEqual([3])
   })
+  it('never the last peak week (the taper anchor): it places one slot early instead', () => {
+    // Build 2 + peak 4: the run reaches 5 at peak 3 and would hit 6 at peak 4, the week before the taper.
+    const phases: GeneratorPhase[] = ['build', 'build', 'peak', 'peak', 'peak', 'peak', 'taper']
+    expect(Array.from(boundMastersLoadingRun(new Set(), 7, n => phases[n - 1]!))).toEqual([5])
+  })
   it('🔴 a generated masters plan never exceeds the bound, and the check is silent on it', () => {
     const p = generateRulePlan(hm52, 'trial', START, undefined, START) as Plan
     expect(longestRun(p)).toBeLessThanOrEqual(MAX)

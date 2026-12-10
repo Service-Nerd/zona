@@ -5,11 +5,12 @@
 // and one run absorbed it: measured on the board's prototype, 10.2% of cohort plans and 23.2% of injury × masters plans
 // had a taper easy run longer than the week before's largest. Each taper week's easy runs are capped at the previous
 // week's largest easy run (km); the trimmed distance LEAVES the week (the taper gets deeper, never longer elsewhere).
-// Quality and the long run are untouched, and the race week is out of scope (§30 owns its shakeouts).
+// Quality, the long run and every shakeout are untouched (§30 owns them, including a race-eve shakeout that falls in
+// the last taper week when the race is on a Monday: 11.6% of sweep plans fired on exactly that until 2026-12-10).
 //
 // ⚠️ RUNS AFTER `applyTaperDeliveredDepth`: that pass sizes the delivered cut, and this one only ever removes km, so §6
 // Am. 2's delivered ceiling cannot be breached by it (prototype: `INV-PLAN-TAPER-DELIVERED-DEPTH` 0 → 0).
-import { isLongRun } from '@/lib/plan/sessionRole'
+import { isLongRun, isShakeout } from '@/lib/plan/sessionRole'
 import { sessionKmOrZero, dur } from '@/lib/plan/sessionDistance'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
@@ -18,7 +19,7 @@ import type { Day } from '@/lib/plan/days'
 import type { Session, Week } from '@/types/plan'
 
 const isEasyRun = (s: Session | undefined): s is Session =>
-  !!s && !isLongRun(s) && (s.type === 'easy' || s.type === 'recovery')
+  !!s && !isLongRun(s) && !isShakeout(s) && (s.type === 'easy' || s.type === 'recovery')
 
 export function applyTaperEasyCap(weeks: Week[], pace: PaceGuide, easyFloorKm: number): void {
   const precision = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM

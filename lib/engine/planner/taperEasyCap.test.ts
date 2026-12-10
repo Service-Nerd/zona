@@ -26,4 +26,20 @@ describe('§6 Am. 3 — taper easy runs never grow', () => {
     s.distance_km = 40; s.duration_mins = 240
     expect(gateViolations(p, c.i, 'saved').some(v => v.code === CODE)).toBe(true)
   })
+  it('🔴 a race-eve shakeout in a taper week (a Monday race) is §30\'s, not growth', () => {
+    // The sweep case, 2026-12-10: Sunday's "Easy shakeout" 5 km in the last taper week against 4 km easy runs the week
+    // before fired on 11.6% of sweep plans. Constructed here, because the generated shape needs a fitness_level no
+    // production caller sends.
+    const c = plans.find(({ p }) => p.weeks.some((w, k) => k > 0 && w.phase === 'taper' && w.type !== 'race'
+      && Object.values(w.sessions).some(easy) && Object.values(p.weeks[k - 1]!.sessions).some(easy)))!
+    const p = structuredClone(c.p)
+    const k = p.weeks.findIndex((w, j) => j > 0 && w.phase === 'taper' && w.type !== 'race' && Object.values(w.sessions).some(easy)
+      && Object.values(p.weeks[j - 1]!.sessions).some(easy))
+    const s = Object.values(p.weeks[k]!.sessions).find(easy)!
+    // Far above any easy run and §9's floor, so only the shakeout exemption can silence it.
+    Object.assign(s, { distance_km: 25, duration_mins: null, role: 'shakeout', label: 'Easy shakeout' })
+    expect(gateViolations(p, c.i, 'saved').some(v => v.code === CODE)).toBe(false)
+    Object.assign(s, { role: undefined, label: 'Easy run' })
+    expect(gateViolations(p, c.i, 'saved').some(v => v.code === CODE)).toBe(true)
+  })
 })

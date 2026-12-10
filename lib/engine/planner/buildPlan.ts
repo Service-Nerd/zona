@@ -610,7 +610,10 @@ export function buildPlan(
   const deloadWeeksCadence = computeDeloadWeeks(
     totalWeeks, recoveryFreq, wn => getPhaseForWeek(wn, phases), deloadAvoidPosition2)
   // §3 Am. 2 — a masters plan's peak exemption is bounded (`MASTERS_MAX_LOADING_RUN_WEEKS`), decided by the same owner.
-  const deloadWeeks = mastersCadenceApplies(input.age)
+  // ROAD distances only: the board measured road plans, and on masters 50K plans 6 of 136 inserted peak deloads grew
+  // (64 -> 71 km), so ultras wait for DELOAD-ULTRA-PEAK-GROWS-01 (code review, 2026-12-10).
+  const ultraRace = ['50K', '100K'].includes(raceDistanceKey(input.race_distance_km))
+  const deloadWeeks = mastersCadenceApplies(input.age) && !ultraRace
     ? boundMastersLoadingRun(deloadWeeksCadence, totalWeeks, wn => getPhaseForWeek(wn, phases))
     : deloadWeeksCadence
 

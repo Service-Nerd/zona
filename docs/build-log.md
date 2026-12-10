@@ -10,6 +10,13 @@ it specific, no polish. The content system adds the voice.
 
 
 
+
+## COACH-READ-1027-FOLLOWUPS-01 — code review on the wave (2026-12-10)
+
+**Dev.** Four real findings. The masters bound reached ultras the board never measured (6 deloads grew); it is road-only now. It could land on the last peak week, which the taper measures against; it looks one slot ahead now. "Highest volume" ignored earlier weeks. And the taper-easy check used a different ruler from its producer.
+
+**The honest bit.** Chasing the ruler finding turned up something worse than the finding: claim 6's rule fired on 11.6% of sweep plans from the day it shipped. I reported "sweep 0 new", which was true and is not a rate. It was race-eve shakeouts before a Monday race. My first regression fixture did not reproduce it, because the shape needs a field no production caller sends; the mutation stayed green and said so.
+
 ## COACH-READ-1027-FOLLOWUPS-01 — claim 4a: "highest volume" means the highest (2026-12-10)
 
 **Dev.** The label was chosen while the week was being built, from the week before it, so it meant "highest so far". One in seven plans said it on a week a later week beat. The fix runs once at the end, on the weeks the runner holds, and uses the existing labels.

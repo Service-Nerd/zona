@@ -1295,20 +1295,28 @@ const BATCH_12: Partial<Record<RuleId, Predicate>> = {
       .map(w => ({ rule_id: 'INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS', week: w.n, day: null, detail: `${running(w).length} days placed of ${declared}` }))
   },
 
-  // §3: a deload (not following another) carries no more volume than the week before it.
-  // §3: a recovery week is a REDUCTION, so carrying the same volume as the week before is a breach, not a pass
+  // §3: a recovery week (not following another) is a REDUCTION, so carrying the same volume as the week before is a breach, not a pass
   // (COACH-READ-1027-FOLLOWUPS-01 claim 1, exempt defect against §3's text: the strict `>` let an equal week through).
   // ⚠️ READ AT FULL PRECISION, NOT `weekly_km`: that field is always a whole number, so `>=` on it called 512 of 1,125
   // "equal" cohort deloads a breach that do reduce (15.4 → 14.6 shows as 15 = 15), and `>` on it passed deloads that
   // grow (15.0 → 15.4, shown 15 = 15). Summed as the taper-depth check sums: strength and rest excluded.
   'INV-PLAN-DELOAD-IS-A-REDUCTION': plan => {
-    const km = (w: Week) => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
-      .reduce((a, s) => a + (!s || s.type === 'strength' || s.type === 'rest' ? 0 : sessionKmSelfPaced(s) ?? 0), 0)
+    // A session that cannot be priced makes the week unjudgeable (null), never 0 km (SESSION-KM-01).
+    const e = easyMinPerKm(plan)
+    const km = (w: Week): number | null => {
+      let t = 0
+      for (const s of Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)) {
+        if (!s || s.type === 'strength' || s.type === 'rest') continue
+        const k = sessionKmSelfPaced(s, e); if (k == null) return null; t += k
+      }
+      return t
+    }
     const tol = 0.05
     return plan.weeks.slice(1).flatMap((w, k) => {
       const prev = plan.weeks[k]
       if (!isDeloadWeek(w) || isDeloadWeek(prev)) return []
       const now = km(w), before = km(prev)
+      if (now == null || before == null) return []
       return now >= before - tol
         ? [{ rule_id: 'INV-PLAN-DELOAD-IS-A-REDUCTION' as RuleId, week: w.n, day: null, detail: vs('deload not below the week before', now, before) }] : []
     })
@@ -3448,7 +3456,8 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   'INV-PLAN-MASTERS-LOADING-RUN-BOUNDED': (plan, { input }) => {
     const age = input.age
     const masters = typeof age !== 'number' || !Number.isFinite(age) || age >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD
-    if (!masters) return []
+    // Road distances only, as the producer: the board measured road plans (§3 Am. 2).
+    if (!masters || ['50K', '100K'].includes(raceDistanceKey(input.race_distance_km))) return []
     const max = GENERATION_CONFIG.MASTERS_MAX_LOADING_RUN_WEEKS
     let run = 0, longest = 0, at = 0
     for (const w of plan.weeks.filter(x => x.n >= 1).sort((a, b) => a.n - b.n)) {
@@ -3462,9 +3471,13 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   // §6 Am. 3: no taper week's largest easy run (km) exceeds the previous week's largest. Read in KM: a minutes-only
   // re-price at a fixed distance is a pace change, not growth (the board's prototype: 6 such residuals, not violations).
   'INV-PLAN-TAPER-EASY-NON-INCREASING': (plan, { input }) => {
+    // The producer's ruler: a duration-only easy or recovery run at the plan's easy pace (code review, 2026-12-10: the
+    // band midpoint read a slow recovery band shorter than the producer did and fired on runs it had left alone).
+    const e = easyMinPerKm(plan)
+    const easyKm = (s: Session) => s.distance_km ?? (e != null && s.duration_mins != null ? s.duration_mins / e : sessionKmSelfPaced(s) ?? 0)
     const easyMax = (w: Week) => Math.max(0, ...Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
-      .filter((s): s is Session => !!s && !isLongRun(s) && (s.type === 'easy' || s.type === 'recovery'))
-      .map(s => sessionKmSelfPaced(s) ?? 0))
+      .filter((s): s is Session => !!s && !isLongRun(s) && !isShakeout(s) && (s.type === 'easy' || s.type === 'recovery'))
+      .map(easyKm))
     const tol = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     // §9 wins: a run at the easy floor is not growth, whatever the week before carried.
     const floorKm = floors(input.longest_recent_run_km).easy + tol

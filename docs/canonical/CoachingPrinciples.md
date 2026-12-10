@@ -892,9 +892,13 @@ here: the five-week ceiling, and this text naming §47's step-back as the peak's
 masters longest loading run of 6 or more **49 → 0** (35 at 6, 14 at 7); 63 plans changed, all masters. 49 are the
 expected peak deload; **14 were already at 5 and took a different phase map** (a five-week peak with a deload at
 position 4 in place of a four-week peak); mechanism not traced. Refusals unchanged (578 = 578). Standard cadence
-(under 45) not ruled and not touched. ⚠️ **The board measured road plans only.** The bound also reaches masters 50K
-plans (136 in the scorecard's envelope); 130 of those peak deloads reduce and **6 grow, 64 → 71 km**: declared, and
-filed as `DELOAD-ULTRA-PEAK-GROWS-01` for the board. Full scorecard otherwise: `TAPER-FIRST-WEEK-LR-AT-PEAK` −51.
+(under 45) not ruled and not touched.
+
+**Scope: road distances (5K to marathon).** The board measured road plans only. On masters 50K plans the first build
+reached 136 envelope plans, and **6 of those inserted peak deloads grew, 64 → 71 km**; code review (2026-12-10) scoped
+the bound to road and filed `DELOAD-ULTRA-PEAK-GROWS-01` for the board. **Placement:** never the last peak week, which
+anchors the taper; where waiting for the next legal slot would carry the run past the bound, the deload comes one slot
+early (45 cohort plans move, all still ≤ 5).
 
 Enforced by `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED` (`warn`). Producer: `boundMastersLoadingRun` in
 `lib/plan/deloadCadence.ts`, the placement owner.
@@ -1381,6 +1385,11 @@ week before **615 of 7,950 → 0**; taper km −0.58%, total km −0.06%; sessio
 §6 Am. 2's delivered ceiling cannot be breached (the pass only removes km, after `applyTaperDeliveredDepth`).
 No numeric of its own: the rounding tolerance is `DISTANCE_ROUNDING_PRECISION_KM`. Read in km, never minutes: a
 minutes-only re-price at a fixed distance is a pace change, not growth.
+
+**Shakeouts are §30's, wherever they fall.** A race on a Monday puts its race-eve shakeout in the last taper week; the
+first build excluded only the race week, so that shakeout read as growth on **11.6% of sweep plans** (1,904 of 16,468)
+while the cohort read 0. Exempt in the producer and the check since 2026-12-10: sweep **0.2%** (25), residual not traced.
+Both read a duration-only run at the plan's easy pace, the same ruler.
 
 Enforced by `INV-PLAN-TAPER-EASY-NON-INCREASING` (`warn`). Producer: `lib/engine/planner/taperEasyCap.ts`.
 

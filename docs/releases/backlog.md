@@ -4854,16 +4854,33 @@ outlived its basis by one commit. M7 has no `benchmark`, so even the shipped for
 
 ---
 
+### 🔲 `DELOAD-LR-CUT-YIELD-01` — which yields when a deload's long run is cut harder than its week 🏃 **COACHING BOARD** (re-sit on claim 3 of `COACH-READ-1027-FOLLOWUPS-01`)
+
+The 2026-11-20 ruling: attribute first; a bound → the board re-sits on which yields; no bound → defect fix. **Attributed 2026-12-10** (cohortGrid every 3rd row, 32,472 deloads with a long run both sides; 14,437 = 44.5% cut the long run > 5pp harder than the week, §3 Am.'s own measure):
+
+| cause | deloads | week cut (median) | long-run cut (median) |
+|---|---|---|---|
+| §52 60% share | 1,738 | 19.1% | 29.5% |
+| §9 minutes cap | 108 | −5.4% | 0% |
+| **§9 easy-run floor** (every easy run at the floor; not a bound the ruling named) | 5,441 | 9.1% | 19.0% |
+| easy runs held, above the floor | 688 | 8.8% | 18.2% |
+| no bound found | 6,462 | 19.8% | 29.6% |
+
+**Why this is not a defect fix.** In the unbounded half the long run takes §3's full ~30% and the easy runs barely move. The literal remedy (long run cut in proportion to the delivered week) erases the deload: 5K, 3 days, week 22.6 → 20.4, long run 10.7 → 8.7; solved for proportionality the long run is 10.5 and the week 22.2, a **2% cut**. **The question for the board:** when the easy runs cannot or do not shrink, which gives, §3's 30% week cut (cut the easy runs harder, where above the floor) or §3 Am.'s proportional long run? Related: `DELOAD-DELIVERED-REDUCTION-01` (deloads that hold or grow), the same family. Script: the attribution was a throwaway; re-derive from this table's definitions.
+
 ### 🔲 `DELOAD-DELIVERED-REDUCTION-01` — a deload that grows or holds the volume of the week before ⚙️ **NO BOARD** (defect against §3's text; the board ruled the check on 2026-11-20)
 
 Filed 2026-12-10 building claim 1 of `COACH-READ-1027-FOLLOWUPS-01`. `INV-PLAN-DELOAD-IS-A-REDUCTION` read the rounded `weekly_km` with a strict `>`, so a deload that held or grew under the integer passed (15.0 → 15.4 km shows 15 = 15). Read at full precision: cohortGrid every 3rd row, **1,003 deload weeks grow and 428 are equal** (base 640, build 791); plans firing 781 → 1,254; sweep 15.7% → 30.6% (acknowledged as the honest residual). Not traced: which pass adds km to a deload week after the volume curve sized it (the §9 Am. 4–5 long-run hold and §45's handback are the first suspects). Stays a warn until fixed.
 
-### 🔲 `DELOAD-ULTRA-PEAK-GROWS-01` — a masters 50K peak deload that carries more than the week before 🏃 **COACHING BOARD** (measure first)
+### 🔲 `DELOAD-ULTRA-PEAK-GROWS-01` — should §3 Am. 2's masters bound reach ultras? 🏃 **COACHING BOARD** (measure first)
+
+⚠️ **Updated 2026-12-10 (code review):** the bound is now ROAD-only, so no ultra gets these deloads; masters ultras run up to 7 loading weeks again, as before claim 7. Scoping it to road also returned 5 masters 50K sweep inputs to a designed volume refusal (they generated only because the bound reshaped their curve).
+
 
 Filed 2026-12-10 building §3 Am. 2 (claim 7 of `COACH-READ-1027-FOLLOWUPS-01`). The board measured the bounded peak deload on ROAD grids (0 of 6 failed to reduce). The scorecard's envelope reaches ultras: **136 masters 50K plans get a peak deload, 130 reduce, 6 grow 64 → 71 km** (all 50K, 3 days a week; `DELOAD-NOT-A-REDUCTION@envelope` +6, declared). Mechanism not traced. **Question:** should §3 Am. 2's bound reach ultras, whose peak structure the board did not measure, or should the producer find why those six deloads grow? Without the bound those plans run 6–7 loading weeks.
 
 ### 🔲 `COACH-READ-1027-FOLLOWUPS-01` — claims from the 27 Oct board read still to measure 🏃 **COACHING BOARD** (after measurement)
-🔨 **BUILDING 2026-12-10, one commit per claim.** ✅ Claim 6: §6 Am. 3, `INV-PLAN-TAPER-EASY-NON-INCREASING`; taper easy growth 615 of 7,950 cohort plans → 0, taper km −0.58%. ✅ Claim 5: already done by B5's note-truth (`NT-NOT-CHASE-WITH-GOAL-PACE`, scored), closed as superseded. ✅ Claim 7: §3 Am. 2, `MASTERS_MAX_LOADING_RUN_WEEKS = 5`, `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`; masters runs of 6+ loading weeks 49 → 0 of 6,626 (cohort + targeted, every 3rd); 6 of 136 masters 50K peak deloads grow, filed `DELOAD-ULTRA-PEAK-GROWS-01`. ✅ Claim 1: the check reads full precision and equal is a breach; plans firing 781 → 1,254 (1,003 growing deload weeks the rounding hid), producer residual filed as `DELOAD-DELIVERED-REDUCTION-01`. ✅ Claim 4a: an overload claim ("highest volume" / "fitness is built") is judged against the whole plan, after every volume pass (`demoteFalseVolumePeakClaims`); 2,203 of 15,303 plans → 0. Open: 3.
+🔨 **BUILDING 2026-12-10, one commit per claim.** ✅ Claim 6: §6 Am. 3, `INV-PLAN-TAPER-EASY-NON-INCREASING`; taper easy growth 615 of 7,950 cohort plans → 0, taper km −0.58%. ✅ Claim 5: already done by B5's note-truth (`NT-NOT-CHASE-WITH-GOAL-PACE`, scored), closed as superseded. ✅ Claim 7: §3 Am. 2, `MASTERS_MAX_LOADING_RUN_WEEKS = 5`, `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`; masters runs of 6+ loading weeks 49 → 0 of 6,626 (cohort + targeted, every 3rd); 6 of 136 masters 50K peak deloads grow, filed `DELOAD-ULTRA-PEAK-GROWS-01`. ✅ Claim 1: the check reads full precision and equal is a breach; plans firing 781 → 1,254 (1,003 growing deload weeks the rounding hid), producer residual filed as `DELOAD-DELIVERED-REDUCTION-01`. ✅ Claim 4a: an overload claim ("highest volume" / "fitness is built") is judged against the whole plan, after every volume pass (`demoteFalseVolumePeakClaims`); 2,203 of 15,303 plans → 0. ✅ Claim 3 ATTRIBUTED, not built (the ruling's own condition): half the cases sit at a bound, and the literal fix erases the deload; re-sit filed as `DELOAD-LR-CUT-YIELD-01`. **All seven claims closed or handed back.**
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — claim 6 CORRECT: §6 Am. 3, an easy run does not grow inside the taper (cap at the previous week's, km, trimmed distance leaves the week; `INV-PLAN-TAPER-EASY-NON-INCREASING`). Claim 7 CORRECT WITH AMENDMENT: §3 Am. 2 writes the peak/taper exemption with its reason, bounded by `MASTERS_MAX_LOADING_RUN_WEEKS = 5` (`INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`); removing the exemption is INCORRECT on measurement. With this morning's claim already ruled, every claim in this item is decided. Prototype branch `proto/coach-read-1027-followups-01` (not merged). **READY TO BUILD.** `docs/decisions/coaching-2026-11-20-coach-read-1027-followups-01-prototype.md`.
 
 ⚖️ **SAT 2026-11-20** (🏃 Coaching Board) — seven claims re-measured. **CORRECT**: "not to chase a time" is withheld where race-pace work is prescribed (123 of 155 plans; words → 👤). **INSUFFICIENT EVIDENCE**: taper easy-run growth, and masters ≥5 loading weeks (finding: §3's peak/taper exemption is written only in `deloadCadence.ts`). **Exempt defects**: equal-volume deload, long-run deload cut (attribute first), "highest volume" label. Ramps settled; step-back closed (1.3%). `docs/decisions/coaching-2026-11-20-coach-read-1027-followups-01.md`.

@@ -4044,6 +4044,8 @@ Prototype `proto/coach-read-1027-followups-01` @ `e67eca51` (not merged; seam de
 
 ✅ **Claim 4a (exempt defect) fixed 2026-12-10:** `demoteFalseVolumePeakClaims` (week copy owner) runs after every volume pass and relabels a week claiming overload that a later main, non-race, non-deload week out-volumes. Plans carrying a false claim **2,203 of 15,303 → 0** (cohort + targeted, every 3rd). Copy unchanged; rule-engine copy only.
 
+🔁 **Claim 3 attributed 2026-12-10, handed back:** 14,437 of 32,472 cohort deloads cut the long run > 5pp harder than the week; §52 share 1,738, §9 minutes 108, **§9 easy-run floor 5,441** (a bound the ruling did not name), easy held above floor 688, no bound 6,462. In the unbounded half the literal fix erases the deload (worked case: week cut 10% → 2%). Under the ruling's own condition this is a re-sit on which yields: `DELOAD-LR-CUT-YIELD-01`.
+
 
 ### `STRENGTH-PAIR-STRIDE-01` (prototype) · the superset pairing strands most of what S10 pairs · **CORRECT WITH AMENDMENT — option B: greedy cross-region pairing AND a session-scoped superset clock, one commit; the held dose loss was a clock defect**
 

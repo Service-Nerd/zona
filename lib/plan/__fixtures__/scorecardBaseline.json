@@ -1,7 +1,7 @@
 {
- "reason": "COACH-READ-1027-FOLLOWUPS-01 claim 7 (§3 Am. 2): masters peak deloads reach the envelope's 50K plans (136, ultras only; the board measured road). DELOAD-NOT-A-REDUCTION@envelope +6 (6 of 136 grow 64 -> 71 km, 50K, 3 days; filed DELOAD-ULTRA-PEAK-GROWS-01), DELOAD-SHALLOW +1; TAPER-FIRST-WEEK-LR-AT-PEAK -51",
- "written_at": "2026-12-10T13:06:23.511Z",
- "git_head": "d52421f7",
+ "reason": "code review on COACH-READ-1027-FOLLOWUPS-01: §3 Am. 2 scoped to road (the board measured road; 6 of 136 masters 50K inserted deloads grew), so the envelope's ultras return to their pre-claim-7 values (TAPER-FIRST-WEEK-LR-AT-PEAK +51 = 314, DELOAD-NOT-A-REDUCTION -6 = 407); the lookahead keeps the bound off the last peak week (DELOAD-SHALLOW@cohortGrid +1, LONG-RUN-STEP-OVER-5KM -9)",
+ "written_at": "2026-12-10T14:46:40.560Z",
+ "git_head": "d02db16c",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -337,7 +337,7 @@
     "tol": 0.5
    },
    "cohort_shape.meanDeliveredPeakKm": {
-    "value": 37.11,
+    "value": 37.1,
     "better": "stable",
     "tol": 0.3
    },
@@ -372,7 +372,7 @@
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.42.2": {
-    "value": 72.6,
+    "value": 72.8,
     "better": "stable",
     "tol": 0.5
    },
@@ -565,7 +565,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 1149,
+    "value": 1150,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -573,11 +573,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@cohortGrid": {
-    "value": 135,
+    "value": 134,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@cohortGrid": {
-    "value": 63,
+    "value": 54,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@cohortGrid": {
@@ -1413,11 +1413,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@envelope": {
-    "value": 413,
+    "value": 407,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@envelope": {
-    "value": 591,
+    "value": 590,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@envelope": {
@@ -1437,7 +1437,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@envelope": {
-    "value": 263,
+    "value": 314,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@envelope": {
@@ -2241,7 +2241,7 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {
-    "value": 2869,
+    "value": 2863,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
@@ -2253,11 +2253,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1658,
+    "value": 1657,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
-    "value": 329,
+    "value": 320,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
@@ -2265,7 +2265,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
-    "value": 486,
+    "value": 537,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {
@@ -3455,7 +3455,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@envelope": {
-    "value": 7,
+    "value": 8,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@envelope": {
@@ -4283,7 +4283,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
-    "value": 12,
+    "value": 13,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {

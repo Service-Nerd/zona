@@ -75,10 +75,10 @@
       "constrainedByInputsPct": 16.3,
       "volumeConstrainedPct": 25.1,
       "timeCompressedPct": 0,
-      "constraintNotePct": 71.7,
+      "constraintNotePct": 71.8,
       "meanQualityPerBuildWeek": 0.62,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.86,
+      "meanDeliveredPeakKm": 36.84,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 6.1,
       "difficultyComfortablePct": 23.8,
@@ -86,16 +86,16 @@
         "5": 56.3,
         "10": 53,
         "21.1": 47.8,
-        "42.2": 72.7
+        "42.2": 72.9
       }
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 857,
-      "warnedWeeks": 387,
+      "silentWeeks": 855,
+      "warnedWeeks": 385,
       "plansBackToBack": 83,
       "longRunStepsAbsAllowed": 2262,
-      "longRunStepsOverBoth": 44
+      "longRunStepsOverBoth": 39
     }
   }
 }

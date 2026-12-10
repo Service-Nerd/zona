@@ -149,11 +149,9 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
   let phaseWeekN = 0
   for (let i = 0; i <= idx; i++) if (plan.weeks[i].phase === phase) phaseWeekN++
 
-  let prevNonDeloadKm = 0
-  for (let j = idx - 1; j >= 0; j--) {
-    if (plan.weeks[j].type !== 'deload') { prevNonDeloadKm = plan.weeks[j].weekly_km; break }
-  }
-  const isVolumePeak = plan.meta.volume_profile !== 'maintenance' && w.weekly_km > prevNonDeloadKm
+  // Judged against the whole plan, as `demoteFalseVolumePeakClaims` (claim 4a): not "above the week before".
+  const isVolumePeak = plan.meta.volume_profile !== 'maintenance'
+    && !(otherMainMax(plan.weeks.filter(x => x.n >= 1), w) > w.weekly_km)
 
   const content = summariseWeek(
     w.sessions, phase as PhaseType, phaseWeekN,
@@ -173,18 +171,22 @@ function capitalise(s: string): string {
  * exempt defect against `weekLabel`'s own comment). `isVolumePeak` is computed at construction as "above the week
  * before", which is "highest so far"; later passes and later weeks can out-volume it. Run last, on the weeks the
  * runner holds: a week whose copy claims overload and that a LATER main, non-race, non-deload week out-volumes is
- * relabelled with `isVolumePeak` false. Rule-engine copy only (an enriched week is not built yet at this point).
+ * relabelled with `isVolumePeak` false. "Later" in the first cut; any other main week now (an earlier one counts too). Rule-engine copy only (an enriched week is not built yet at this point).
  * Copy unchanged: the labels are the existing ones. Returns the weeks rewritten.
  */
+const otherMainMax = (main: Plan['weeks'], w: Plan['weeks'][number]) =>
+  Math.max(-Infinity, ...main.filter(x => x !== w && x.type !== 'race' && x.type !== 'deload').map(x => x.weekly_km))
+
 export function demoteFalseVolumePeakClaims(plan: Plan): number[] {
   const main = plan.weeks.filter(w => w.n >= 1)
   const out: number[] = []
-  main.forEach((w, k) => {
+  main.forEach(w => {
     const phase = w.phase
     if (!phase || phase === 'foundation' || phase === 'maintenance_restoration' || phase === 'maintenance_base') return
     if (!/highest volume|fitness is built/.test(`${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase())) return
-    const laterMax = Math.max(-Infinity, ...main.slice(k + 1).filter(x => x.type !== 'race' && x.type !== 'deload').map(x => x.weekly_km))
-    if (!(laterMax > w.weekly_km)) return
+    // Every OTHER main week, earlier included: a peak week after a §47 step-back beats the week before it and can still
+    // sit under an earlier, bigger week (code review, 2026-12-10).
+    if (!(otherMainMax(main, w) > w.weekly_km)) return
     const phaseWeekN = plan.weeks.slice(0, plan.weeks.indexOf(w) + 1).filter(p => p.phase === phase).length
     const content = summariseWeek(w.sessions, phase as PhaseType, phaseWeekN, w.type === 'deload', w.type === 'race', false)
     w.label = weekLabel(content)
