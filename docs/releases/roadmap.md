@@ -1791,7 +1791,8 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | 🔲 | M | 🏃 then 🧭. Runna review 12-07. The engine already records each adjustment |
 | 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | 🔲 | S | 💼 then 🏃 then 🧭. Runna review 12-07. Estimate exists, PAID |
 | 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | 🔲 | XS | 👤 copy. Runna review 12-07 |
-| 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | 🔲 | S | 🏃 RULED 12-07: correct with amendment; 🧭 Design Board on the marks. Disclosure only; parity identical by construction |
+| 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |
+| 🏃 **§90's delivered allowance is still the 10-point slack** (RAMP-SILENT-BAND-INJURY-01) | 🔲 | S | Found building RAMP-SILENT-BAND-01; §94 keeps §90's allowance for §90's runners until the board rules |
 | ⚙️ **`cohortGrid` holds no runner under two years** (COHORT-GRID-TRAINING-AGE-01) | ✅ | S | ⚙️ Shipped 2026-12-07 as a paired sibling grid, gated |
 | ⚙️ **The DEEP AI tier called a retired model** (AI-MODEL-RETIRED-01) | ✅ | S | ⚙️ Shipped 2026-12-07: Sonnet 4.5 → 5.5; 28 calls had 404ed since 11-30; model IDs single-owned, gated |
 | ⚙️ **The admin Strava panel's run analysis posts to a deleted route** (STRAVA-PANEL-AI-DEAD-01) | 🔲 | S | ⚙️ `/api/claude` gone since `ee0010d2`; route it or delete the button |

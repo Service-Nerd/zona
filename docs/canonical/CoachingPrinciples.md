@@ -9294,6 +9294,33 @@ Full achilles population of `targetedGrid` (1,536 rows, so the sample is not fla
 
 **Mechanical check.** No new invariant; `INV-PLAN-DELIVERED-RAMP` is unchanged in logic and severity (`warn`, §34). `deliveredRampTail.test.ts` gains six arms: a vacuity arm (the corpus holds both cohorts), **the lever-scoped firing count held at EXACT zero**, the tail belonging wholly to the unscoped cohort, a vacuity floor on the unactionable drivers, the unactionable share ratcheted, and every firing resolving to a named driver. ⚠️ **One of those arms was hollow and a mutation caught it:** forcing every driver to `'easy'` left all twelve arms green, because a one-sided ratchet reads 0% as a triumph. The vacuity floor exists because of that. ⚠️ **It reports only: no prescription moved** — the ruling changes a sentence and an instrument, not a plan.
 
+### §94 Amendment 6 — the rounding allowance is what rounding can move, not ten points *(Coaching Board 2026-12-07, `RAMP-SILENT-BAND-01`, proposal D of the Enoch RCA) · **SHIPPED 2026-12-10**
+
+**Principle.** `INV-PLAN-DELIVERED-RAMP` fires when a week's delivered rise exceeds §2's cap by more than session
+rounding can explain. Rounding is **derived, not chosen**: distances round to the nearest `DISTANCE_ROUNDING_PRECISION_KM`,
+so a session moves by at most half a step (a duration-anchored one rounds to a minute, less at any running pace), and a
+rise compares two weeks, so the allowance is **half a step times the runs in both weeks** (`roundingAllowanceKm`). It
+replaces a flat **10 points on a 10% cap**, labelled "rounding" and worth about 2% on a 25 km week, which left every
++10–20% week silent: Enoch's week 5 (+19%) was told nothing, one week after his warned week 4.
+
+**Why this is not the relaxation §2 Am. 2 forbids.** It **tightens** a disclosure; the board ruled that. §94 Am. 3's
+*"any non-zero tolerance is an invented number"* is why the value is derived. Amendment 4 above refused a threshold on
+the **size** of a breach; this is the line at which a breach is said at all, and it changes no prescription.
+
+**§90 keeps its runners.** For a runner §90 governs (ADR-022's delivered-cap injuries), §94 keeps §90's own allowance:
+§94 Am. 5 ruled that where ADR-022's levers apply this check fires **exactly zero**, and §90's slack was not part of this
+ruling. Tightening it for them first would judge them more strictly than their own rule. Filed for the board as
+`RAMP-SILENT-BAND-INJURY-01`; found by the suite, not by the sitting.
+
+**Measured at build** (cohortGrid + targetedGrid, every 3rd row, 15,303 plans): heavier-week marks **3,479 → 4,604**
+weeks; plans marked **17.7% → 21.4%**; plans with more than one mark 637 → 1,044 (Design Board ruled the volume
+2026-12-10: no cap, no grouping). ⚠️ **Not disclosure-only, as filed:** tune-up callouts yield to marked weeks, so 303
+plans move their tune-up and **29 lose it** (14,432 → 14,403). No session changes.
+
+**Config.** No new numeric: `DISTANCE_ROUNDING_PRECISION_KM`. The old value left `checkParams.ts`, because it now has
+an owner to reference (ARCH-ENG-003). **Invariant.** `INV-PLAN-DELIVERED-RAMP`, unchanged severity (`warn`); held by
+`lib/engine/verifier/deliveredRampAllowance.test.ts` (falsified against the old slack).
+
 ### Amendment 1 — the trimable arm is retired; §2's claim is the WHOLE week
 
 *(Coaching Board, 2026-09-17 — RAMP-GUARD-FAILS-OPEN-01. CORRECT WITH AMENDMENT.

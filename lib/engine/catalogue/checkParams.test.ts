@@ -76,7 +76,8 @@ describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
     // the `CONSTANTS_DEBT` fictional-entry arm, in another register.
     const unknown = Object.keys(CHECK_PARAMS).filter(id => !(INVARIANT_CODES as readonly string[]).includes(id))
     expect(unknown, 'CHECK_PARAMS entry for a rule that is not in INVARIANT_CODES').toEqual([])
-    expect(Object.keys(CHECK_PARAMS).length).toBe(6)
+    // 6 → 5 on 2026-12-10: §94's slack left (§94 Am. 6), it is derived from DISTANCE_ROUNDING_PRECISION_KM now.
+    expect(Object.keys(CHECK_PARAMS).length).toBe(5)
   })
 
   it('🔴 pins every value, because "no value changes" was the ruling\'s condition', () => {
@@ -89,7 +90,8 @@ describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
     expect(checkParam('INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', 'max_rpe')).toBe(3)
     expect(checkParam('INV-PLAN-5K10K-LR-PACE-CAP', 'vdot_discount')).toBe(0.97)
     expect(checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct')).toBe(10)
-    expect(checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')).toBe(10)
+    // §94's left this file (§94 Am. 6): a derived allowance with an owner, not a held value.
+    expect(() => checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')).toThrow(/no parameter/)
   })
 
   it('🔴 absence is never a value — a missing parameter throws rather than defaulting', () => {

@@ -223,3 +223,14 @@ export function weeksWithoutStatedDistance(
 export function dur(distKm: number, minsPerKm: number): number {
   return Math.round(distKm * minsPerKm)
 }
+
+/**
+ * §94 Amendment 6 (RAMP-SILENT-BAND-01, Coaching Board 2026-12-07) — how far session ROUNDING alone can move a
+ * week-on-week rise, in km. Distances round to the nearest `DISTANCE_ROUNDING_PRECISION_KM`, so one session moves by at
+ * most half a step; a duration-anchored session rounds to the nearest minute, which is less at any running pace. The
+ * rise compares two weeks, so both weeks' runs count. Derived, never chosen: §94 Am. 3, "any non-zero tolerance is an
+ * invented number". Replaces a flat 10 points on a 10% cap, which left every +10–20% week silent.
+ */
+export function roundingAllowanceKm(runsThisWeek: number, runsWeekBefore: number): number {
+  return (GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM / 2) * (runsThisWeek + runsWeekBefore)
+}

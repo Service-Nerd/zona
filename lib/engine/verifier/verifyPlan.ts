@@ -21,7 +21,7 @@ import { strideCarrierDay, isDayAfterLongRun, hasHillRestrictingInjury } from '@
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { normaliseDays } from '@/lib/plan/days'
-import { sessionKm, sessionKmSelfPaced, sessionKmOrZero } from '@/lib/plan/sessionDistance'
+import { sessionKm, sessionKmSelfPaced, sessionKmOrZero, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
 import { hasInjuryKeyword, hasDeliveredCapInjury, hasVolumeCappedInjuryHistory } from '@/lib/plan/injuryScope'
 import { BENCHMARK_VDOT_MAX } from '@/lib/plan/benchmarkCheck'
 import { parsePaceMidpoint } from '@/lib/plan/paceParse'
@@ -3371,9 +3371,14 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   // §94 (§2), §100, §94 Am. 4: §2's weekly cap measured on the PLACED SESSIONS, not the volume
   // curve. The earlier delivered check was scoped to injury-history runners, so a healthy runner had
   // none — which is why §94 exists and is not a scope restriction.
-  'INV-PLAN-DELIVERED-RAMP': (plan, { input }) => {
+  'INV-PLAN-DELIVERED-RAMP': (plan, { input, profile }) => {
     const capPct = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
-    const tol = checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')
+    // §90 OWNS the runners it governs (§94 Am. 5: where ADR-022's levers apply this check fires exactly zero). Am. 6
+    // tightened §94's allowance only; §90's slack was not ruled, so for its runners §94 keeps §90's allowance rather
+    // than judging them more strictly than their own rule does (`RAMP-SILENT-BAND-INJURY-01` is the board's question).
+    const injuryOwned = deliveredCapInjury(profile)
+    const runs = (w: Week) => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
+      .filter(s => (sessionKmSelfPaced(s) ?? 0) > 0).length
     const out: Raw[] = []
     for (let i = 1; i < plan.weeks.length; i++) {
       const w = plan.weeks[i], prev = plan.weeks[i - 1]
@@ -3390,7 +3395,10 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
       // a divergence with no register entry. A port agrees or it declares; it does not quietly tidy.
       const risePct = ((now - before) / before) * 100
       const absRiseKm = now - before
-      if (risePct > capPct + tol && absRiseKm > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM) {
+      // §94 Am. 6: the allowance is what rounding can actually move the rise by (`roundingAllowanceKm`), not 10 points.
+      const allowanceKm = injuryOwned ? before * DELIVERED_ROUNDING_TOLERANCE_PCT / 100 : roundingAllowanceKm(runs(w), runs(prev))
+      if (absRiseKm > before * capPct / 100 + allowanceKm
+        && absRiseKm > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM) {
         // The DRIVER (§94 Am. 1 / Am. 3, §45, §100). It never gates the finding. It lived only in the old
         // checker's message until ADR-027 B8 deleted that checker, so it is computed here, the one place now.
         const driver = deliveredRampDriver(plan, w, prev, now - before)

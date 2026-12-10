@@ -218,7 +218,14 @@ Runna: *"Choose a time reflective of your current fitness level, don't use an ou
 
 📐 **Measured on one real input** (marathon, 30 km/week, longest recent run 16 km, 4 days, 19 weeks): the long run opens at **10 km** and stays **≤ 12.5 km for six weeks**, then reaches 30+ by week 13. The runner has run 15–16 km most weeks for two months. **Mechanism:** `weekDistances.ts` sizes the long run as `weekly × LONG_RUN_PCT_OF_WEEKLY_VOLUME[phase]` (base 28%); `longest_recent_run_km` is read only as a **ceiling** (weeks 1–2, ×1.10) and by §2 Am. 3's session-load arm, never as a floor. **Settled ground:** §9 says >35% of the week is "a binge"; this runner's own pattern is ~50%. LONG-RUN-BELOW-LONGEST-01 (2026-10-28) asked for exactly this prototype under Willy's binding condition (*hold the stated long run where the cap allows, easy volume yields, no week grows*) and it was never built. Next: prototype under that condition, measure the cohort that moves (`measure:fitness`, the scorecard, §9 share warnings), then sit.
 
-### 🔲 `RAMP-SILENT-BAND-01`: the delivered-ramp check's "rounding" tolerance is 10 points on a 10% cap, so a +19% week is silent *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (the added marks)
+### ✅ `RAMP-SILENT-BAND-01`: the delivered-ramp check's "rounding" tolerance is 10 points on a 10% cap, so a +19% week is silent *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (the added marks)
+
+✅ **SHIPPED 2026-12-10 as §94 Amendment 6.** The allowance is `roundingAllowanceKm` (half a 0.5 km rounding step per run in both weeks); the 10-point value left `checkParams.ts`. Measured (15,303 plans): marked weeks 3,479 → 4,604, plans marked 17.7% → 21.4%; 303 plans move a tune-up and 29 lose one. Design Board 2026-12-10: SHIP WITH AMENDMENT, no cap, no grouping, the check pins three marked weeks in a row. ⚠️ **Not disclosure-only, as filed** (the tune-up side effect), and §90's runners keep §90's allowance: see `RAMP-SILENT-BAND-INJURY-01`.
+
+### 🔲 `RAMP-SILENT-BAND-INJURY-01`: §90's delivered allowance is still the 10-point slack *(filed 2026-12-10, found building RAMP-SILENT-BAND-01)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (marks)
+
+§94 Am. 6 replaced §94's 10-point slack with the rounding the engine does, but `INV-PLAN-INJURY-CAP-DELIVERED` still carries `delivered_rounding_tolerance_pct: 10` on a 5% cap, and §94 Am. 5 rules that §94 fires **exactly zero** where ADR-022's levers apply. Tightening §94 alone broke that (the suite caught it), so §94 keeps §90's allowance for §90's runners. Question for the board: does §90's allowance become `roundingAllowanceKm` too? Measure the added injury marks first; Achilles plans already carry the most marks per plan.
+
 
 ⚖️ **RULED 2026-12-07, not built:** CORRECT WITH AMENDMENT. The value is derived from the rounding the engine actually does (§94 Am. 3), and the Design Board rules on the extra heavier-week marks before it ships.
 

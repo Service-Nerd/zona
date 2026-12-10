@@ -63,14 +63,21 @@ describe('COHORT-GRID-TRAINING-AGE-01: the shallow-age cohort must not change si
       mon: { type: 'easy', distance_km: easy }, sat: { type: 'easy', role: 'long_run', distance_km: lr } } })
     const plan = { weeks: [wk(1, 13, 7), wk(2, 15, 11), wk(3, 16.5, 14.5), wk(4, 17.5, 14.5)] } as unknown as Plan
     const t = rampTally([{ input: { current_weekly_km: 20 } as never, plan, refused: false }])
-    // +30% (warned), +19.2% (silent), +3.2% (neither); long run +4 and +3.5 km: over 20%, inside the 5 km allowance.
-    expect(t).toEqual({ plans: 1, silentWeeks: 1, warnedWeeks: 1, plansBackToBack: 1, longRunStepsAbsAllowed: 2, longRunStepsOverBoth: 0 })
+    // +30% and +19.2% both warned since §94 Am. 6 (4 runs may round by 1 km, not 2.6), +3.2% neither;
+    // long run +4 and +3.5 km: over 20%, inside the 5 km allowance.
+    expect(t).toEqual({ plans: 1, silentWeeks: 0, warnedWeeks: 2, plansBackToBack: 1, longRunStepsAbsAllowed: 2, longRunStepsOverBoth: 0 })
     // A long run 8 → 18 km breaks both caps; a week from 0 km to 26 km is warned (no `before > 0` guard, as the check).
     const two = { weeks: [wk(1, 0, 8), wk(2, 8, 18)] } as unknown as Plan
     expect(rampTally([{ input: { current_weekly_km: 5 } as never, plan: two, refused: false }]))
       .toMatchObject({ warnedWeeks: 1, longRunStepsOverBoth: 1, longRunStepsAbsAllowed: 0 })
     const zero = { weeks: [{ n: 1, phase: 'build', type: 'normal', sessions: {} }, wk(2, 18, 8)] } as unknown as Plan
     expect(rampTally([{ input: { current_weekly_km: 5 } as never, plan: zero, refused: false }]).warnedWeeks).toBe(1)
+    // A rise inside the rounding allowance is silent: 25 → 28.2 km over 2 + 2 runs is +3.2 against 2.5 + 1 km.
+    const tiny = { weeks: [wk(1, 18, 7), wk(2, 20.2, 8)] } as unknown as Plan
+    expect(rampTally([{ input: { current_weekly_km: 5 } as never, plan: tiny, refused: false }])).toMatchObject({ silentWeeks: 1, warnedWeeks: 0 })
+    // §90's runners keep §90's allowance (10 points): +19.2% is silent for them.
+    const inj = rampTally([{ input: { current_weekly_km: 20, injury_history: ['achilles'] } as never, plan, refused: false }])
+    expect(inj).toMatchObject({ silentWeeks: 1, warnedWeeks: 1 })
     // Duration-anchored long runs (beginner plans) are priced from their own pace band, never read as 0.
     const dur = (n: number, mins: number) => ({ n, phase: 'build', type: 'normal', sessions: {
       sat: { type: 'easy', role: 'long_run', duration_mins: mins, pace_target: '7:00-7:30 /km' } } })

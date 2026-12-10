@@ -7050,3 +7050,13 @@ Founder challenge to `ICON-RULE-01` after a Runna review (*"I like icons… over
 | **Faint `ZoneRings` watermark in the session hue on the session header** | ⚪ **INSUFFICIENT EVIDENCE** — mockup at 375px for all eight hues, title contrast measured, and W-11 (ornament vs identity) ruled. Collins for, Silvanto on the number |
 
 Not re-proposed (settled): duration range (`SESSION-TODAY-CARD-01`), treadmill toggle (`TREADMILL-TOGGLE-01`, permanent). Pattern owed `ui-patterns.md` § Icons route 3; constant `ACTION_STRIP_MAX = 4`; check `lib/marketing/iconRule.test.ts` ACTION arm, falsified with a fifth action and an icon-only control. ⛔ Veto: none. ⚠️ Nothing seen on a device. Note: `docs/decisions/2026-12-10-runna-review-icons-and-today.md`.
+
+## 🧭 2026-12-10 — `RAMP-SILENT-BAND-01`: the volume of heavier-week marks · **SHIP WITH AMENDMENT** · ✅ BUILT 2026-12-10
+
+| Decision | Status | Why |
+|---|---|---|
+| **The added marks ship as they are: no cap, no grouping** | 🟢 **SHIP** | The volume is coaching's (§94 Am. 6). As built: marked plans 17.7% → 21.4%, a plan's marked share median 8.3% unchanged, p95 18.8%. Per-row suffix, so stacking changes no row at 320pt |
+| **A "Heavier stretch" bracket for consecutive weeks (Collins)** | 🔴 **LOST** | Settled "no grouping"; a bracket merges scopes. Reopens on a device test where stacked suffixes are misread |
+| **The check's population pins three marked weeks in a row** | 🟢 **AMENDMENT** | Cohort row 21760 (Achilles); falsified by loosening the allowance |
+
+29 plans lose a tune-up (precedence already ruled). ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-10-ramp-silent-band-01.md`.

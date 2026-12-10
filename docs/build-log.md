@@ -11,6 +11,12 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## RAMP-SILENT-BAND-01 — a +19% week is no longer silent (2026-12-10)
+
+**Dev.** The ramp check let a week rise 20% before saying anything, because its "rounding" slack was 10 points. Rounding to half a kilometre can move a week by a quarter of a kilometre per run, so the allowance is now that: half a step per run, in both weeks. Heavier-week marks went from 17.7% to 21.4% of plans.
+
+**The honest bit.** The item said disclosure only. It isn't: tune-up suggestions avoid marked weeks, so 29 plans lose theirs. And tightening the check broke a ruling that it must never fire on injured runners whose own rule is stricter, so those runners keep the old allowance until the board looks. The suite found that, not the sitting.
+
 ## TODAY-WEEK-OF-TOTAL-01 + TODAY-DONE-ACTUALS-01 + MP-LONGRUN-HEADER-01 — three Runna-review quick wins (2026-12-10)
 
 **Dev.** "Week 1 of 20", the done card's time and pace, and the marathon-pace finish in the long run's header. Two gates caught the first cut: reading the staged week count on Today pulled the plan engine into the browser bundle, and a 500 weight is off the type scale. Both fixed, not baselined.

@@ -25,8 +25,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 1014,
-      "warnedWeeks": 538,
+      "silentWeeks": 882,
+      "warnedWeeks": 670,
       "plansBackToBack": 152,
       "longRunStepsAbsAllowed": 2600,
       "longRunStepsOverBoth": 31
@@ -58,8 +58,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 1054,
-      "warnedWeeks": 478,
+      "silentWeeks": 947,
+      "warnedWeeks": 585,
       "plansBackToBack": 130,
       "longRunStepsAbsAllowed": 2277,
       "longRunStepsOverBoth": 37
@@ -91,8 +91,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 855,
-      "warnedWeeks": 385,
+      "silentWeeks": 697,
+      "warnedWeeks": 543,
       "plansBackToBack": 83,
       "longRunStepsAbsAllowed": 2262,
       "longRunStepsOverBoth": 39

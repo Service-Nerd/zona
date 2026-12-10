@@ -20,11 +20,12 @@
 // DECLARED, with a number, before it ships.
 
 import type { Plan, GeneratorInput, Week } from '@/types/plan'
-import { sessionKmSelfPaced } from './sessionDistance'
+import { sessionKmSelfPaced, roundingAllowanceKm } from './sessionDistance'
 import { isLongRun } from './sessionRole'
 import { isDeloadWeekObject } from './deloadCadence'
 import { GENERATION_CONFIG } from './generationConfig'
 import { checkParam } from '@/lib/engine/catalogue/checkParams'
+import { hasDeliveredCapInjury } from './injuryScope'
 
 export interface CohortShape {
   /** Inputs attempted, and how they resolved. A drop in `generated` is itself a
@@ -199,7 +200,6 @@ const longRunKm = (w: Week) => Math.max(0, ...Object.values(w.sessions ?? {}).fi
 
 export function rampTally(cases: CohortCase[]): RampTally {
   const cap = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
-  const tol = checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')
   const floorKm = GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM
   const lrPct = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT
   const lrAbs = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
@@ -216,7 +216,11 @@ export function rampTally(cases: CohortCase[]): RampTally {
       const over = now > (input.current_weekly_km ?? 0)
         && (now - before) / before * 100 > cap && now - before > floorKm
       if (over) {
-        if ((now - before) / before * 100 > cap + tol) t.warnedWeeks++; else t.silentWeeks++
+        const runs = (x: Week) => Object.values(x.sessions ?? {}).filter(s => !!s && (sessionKmSelfPaced(s) ?? 0) > 0).length
+        // As the check (§94 Am. 6): §90's runners keep §90's allowance; everyone else gets the derived rounding allowance.
+        const allowance = hasDeliveredCapInjury(input.injury_history) ? before * checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct') / 100
+          : roundingAllowanceKm(runs(w), runs(prev))
+        if (now - before > before * cap / 100 + allowance) t.warnedWeeks++; else t.silentWeeks++
         if (++run >= 2) backToBack = true
       } else run = 0
       const a = longRunKm(prev), b = longRunKm(w)

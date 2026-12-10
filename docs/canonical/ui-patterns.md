@@ -1524,6 +1524,8 @@ Built 2026-12-07 from the Design Board's 2026-11-20 rulings (`PLAN-NOTE-HEAVIER-
 
 **One accessor.** `loadResidualWeekScope(meta, n)` answers "is week n stamped, with what scope" for every surface. Nothing marks a week from `load_residual_week` or reads scope off a note string; a plan stored with only the single field marks no week.
 
+**How many marks is the engine's, never this pattern's** (`RAMP-SILENT-BAND-01`, Design Board 2026-12-10). The Coaching Board ruled every warned week declared, no cap; this pattern owns only the encoding. Consecutive stamped weeks render as consecutive suffixes, each in its own scope, and are **never bracketed into a stretch** (Collins proposed it and lost: a bracket merges scopes, 63 mixed-scope plans). Measured when the tolerance tightened (§94 Am. 6, as built): marked plans 17.7% → 21.4%, a plan's marked share median 8.3% (unchanged), p95 18.8%, max 27.8%. Three marked weeks in a row occur (cohort row 21760, Achilles), a shape the check's population pins.
+
 **Copy** lives in `lib/engine/explain/weekLines.ts` and is rendered verbatim: no `%`, no em dash, no "in week N". Held by `components/training/heavierWeek.markup.test.ts`.
 
 ### FatigueChips — the Fresh / Fine / Heavy / Wrecked row (`FATIGUE-CHIP-DUPLICATE-01`)
@@ -4850,6 +4852,32 @@ of the longest labels (UX-PLAN-MOVE-01). Check: `lib/ui/strengthPlanGlyph.test.t
 - The modify sheet's glyphs are keyed by row (`ROW_GLYPH: Record<ModifiableKey, GlyphName>`), so a new row cannot ship
   without one. Me's Kit status rows carry none: they are readouts, not doors.
 - Never a semantic tint, never `--moss`, on any container (Silvanto, binding).
+
+### Route 3 — ACTION (ICON-ACTION-ROUTE-01, Design Board 2026-12-10)
+
+A labelled control in a set of **two to four** actions on a detail or sheet surface, where the job is *doing*. The
+founder challenged the rule after a Runna review; the board agreed for actions and still declines decoration.
+
+- **Glyph above label**, from `RowIcon`'s family, 16px (`GLYPH_PX`), `--ink-2`, **untinted**. The label is always
+  present; icon-only remains limited to back, share, bell and sheet dismissal.
+- **Owner:** `components/shared/ActionStrip.tsx`. It throws outside `ACTION_STRIP_MIN`–`ACTION_STRIP_MAX` (2–4, in
+  `RowIcon.tsx`), so a fifth action is a build error, not a judgement call. Each control is ≥ 52px tall.
+- **What each action DOES is a pure list, tested as wiring:** `lib/ui/sessionActions.ts` maps every icon to the
+  screen's existing handler and `sessionActions.test.ts` proves each tap calls its own handler and no other.
+- **The primary job stays a full-width text button.** The strip is the second tier: on the session screen,
+  *Log this run* above *Different run · Enter manually · Skip*, and *Update log · Add effort · Share* once logged.
+  A one-action state (a skipped session) keeps its button; a strip of one is not a strip.
+- **Where:** the session screen only. A new surface is a board decision, held by `iconRule.test.ts`.
+- **Still no:** icons on cards, short lists, wizard steps or Plan rows.
+
+### Run stat card (LINK-PICKER-STAT-CARDS-01, Design Board 2026-12-10)
+
+One recorded run, shown as evidence: the runner's own title (or the date, when there is none; never a generic
+"Run"), then up to three stats, Distance · Time · Pace, from `runStatParts` in `lib/ui/doneActuals.ts`.
+**Owner:** `components/shared/RunStatCard.tsx`. With `onSelect` it is a real `<button aria-pressed>` at the 44px
+floor and takes the moss surface when selected (`linkHierarchy.test.ts`); without, it is a plain card.
+**Where:** the session screen's match and the link picker's rows. Today's "Not linked yet" card shows the same facts
+muted and dashed (TODAY-UNLINKED-RUN-CARD-01) and is not this component: it is evidence beside a session, not a choice.
 
 ## Strength entry points (STRENGTH-ENTRY-01, Design Board 2026-10-17)
 
