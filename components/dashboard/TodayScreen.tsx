@@ -56,6 +56,8 @@ import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
+import { doneActualsLine } from '@/lib/ui/doneActuals'
+import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
 import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
@@ -650,7 +652,7 @@ function heroGreeting(firstName?: string | null): string {
   return firstName ? `${greeting}, ${firstName}` : greeting
 }
 
-export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
+export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
   recalTile?: React.ReactNode
   /** OPS-ATTRIB-01 — passed as a NODE, the same shape as `recalTile`, so Today
    *  does not need a Supabase client or the answered-state. Design Board
@@ -663,6 +665,8 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
   daysToRace: number; raceName: string; preferredMetric: 'distance' | 'duration'
   sessionMetricOverrides: Record<string, 'distance' | 'duration'>
   stravaRuns: any[]
+  /** TODAY-WEEK-OF-TOTAL-01 — a staged plan's race timeline length, from `stagedDisplay` in the dashboard (it imports the engine, so it stays out of this client file). */
+  stagedTotalWeeks?: number
   allOverrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
   overridesReady: boolean
   onOpenSession?: (s: any) => void
@@ -767,7 +771,8 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
   // Display ordinal (1-indexed array position) — what the user sees ("Week 4"),
   // never the week.n key (which reads "Week 29" on a maintenance plan). ADR-013.
   const weekOrdinal = weekIndex + 1
-  const totalWeeks = plan.weeks.length
+  // TODAY-WEEK-OF-TOTAL-01 — the same count Plan's arc shows: a staged plan's race block is part of the timeline.
+  const totalWeeks = stagedTotalWeeks ?? plan.weeks.length
 
   // HOOKS-ORDER-02 — the empty-plan guard used to return HERE, above fourteen
   // hooks. `currentWeek` flipping between renders then changed the hook COUNT,
@@ -912,6 +917,7 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
       zone: s?.zone ?? undefined,
       hr_target: s?.hr_target ?? undefined,
       pace_target: s?.pace_target ?? undefined,
+      lr_segment_pace: s?.lr_segment_pace ?? undefined,
       rpe_target: s?.rpe_target ?? undefined,
       coach_notes: s?.coach_notes ?? undefined,
       eased_for: s?.eased_for ?? undefined,
@@ -1277,7 +1283,7 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
             color: isDeloadWeek || isHeavierWeek ? 'var(--ink)' : 'var(--mute)',
              ...MICRO_LABELS.eyebrow,
           }}>
-            {weekPhaseLabel ? `${weekPhaseLabel} · ` : ''}Week {weekOrdinal}
+            {weekPhaseLabel ? `${weekPhaseLabel} · ` : ''}Week {weekOrdinal} of {totalWeeks}
           </span>
           <div data-week-mark={isDeloadWeek ? 'deload' : undefined} style={{ flex: 1, height: '1px', background: isDeloadWeek ? 'var(--s-recov)' : 'var(--line)' }} />
           {daysToRace > 0 && (
@@ -2052,10 +2058,9 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
                 : isSkipped ? "Benched. Tomorrow's still the plan."
                 : "That's the day. Nothing to prove now."
 
-              // The day's one number. For a logged run: distance. For rest /
-              // skipped: nothing — the headline IS the read.
-              const distKm = isDone ? todayCompletion?.strava_activity_km ?? null : null
-              const metric = distKm != null ? formatDistance(distKm, preferredUnits) : null
+              // The run itself, distance · time · pace (TODAY-DONE-ACTUALS-01, Design Board
+              // 2026-12-10); a manual log shows what it has. Rest / skipped: the headline IS the read.
+              const metric = isDone ? doneActualsLine(todayCompletion, stravaRuns, preferredUnits) : null
 
               return (
                 <div style={{
@@ -2172,6 +2177,7 @@ export default function TodayScreen({ plan, weekIndex, daysToRace, raceName, pre
                 liveHrStr ? `${liveHrStr} bpm` : undefined,
                 paceForDetail,
               ].filter(Boolean).join(' · ') || undefined}
+              segment={longRunFinishLine(selectedSession.lr_segment_pace, preferredUnits) ?? undefined}
               distanceKm={selectedSession.distance}
               units={preferredUnits}
               metric={resolveSessionMetric(weekNum, selectedSession.key, selectedSession.primary_metric, sessionMetricOverrides, preferredMetric)}

@@ -640,10 +640,10 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | Item | Status | Size | Note |
 |---|---|---|---|
 | ⚙️ **A plan held under its peak target says nothing** (VOLUME-SHORTFALL-NOTE-SILENT-01) | 🔲 | S | Quick win. 16.9% short, no note; another note points at a missing one. |
-| ⚙️ **Race-time estimate does not return the benchmark** (RACE-ESTIMATE-ROUNDTRIP-01) | 🔲 | S | Quick win. 49:00 projects to 48:07 at raw VDOT. |
-| ⚙️ **MP long-run header shows only the easy band** (MP-LONGRUN-HEADER-01) | 🔲 | S | Quick win. |
-| 🧭 **"Week 1 of 20" on Today** (TODAY-WEEK-OF-TOTAL-01) | 🔲 | S | Quick win. Ruled SHIP 2026-12-10. |
-| 🧭 **Done card shows time and pace** (TODAY-DONE-ACTUALS-01) | 🔲 | S | Quick win. Ruled SHIP 2026-12-10. |
+| 🏃 **Race-time estimate does not return the benchmark** (RACE-ESTIMATE-ROUNDTRIP-01) | 🔲 | M | Not a quick win: the goal-gap check uses the same fractions. Board first. |
+| ⚙️ **MP long-run header shows only the easy band** (MP-LONGRUN-HEADER-01) | ✅ 2026-12-10 | S | Quick win. |
+| 🧭 **"Week 1 of 20" on Today** (TODAY-WEEK-OF-TOTAL-01) | ✅ 2026-12-10 | S | Quick win. Ruled SHIP 2026-12-10. |
+| 🧭 **Done card shows time and pace** (TODAY-DONE-ACTUALS-01) | ✅ 2026-12-10 | S | Quick win. Ruled SHIP 2026-12-10. |
 | 🧭 **Icons on action controls (ICON-RULE-01 route 3)** (ICON-ACTION-ROUTE-01) | 🔲 | M | Ruled SHIP WITH AMENDMENT. Mockups first. |
 | 🧭 **Unlinked run card under the planned session** (TODAY-UNLINKED-RUN-CARD-01) | 🔲 | M | Ruled. Reuses RUN-UNMATCHED-PROMPT-01 eligibility. |
 | 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | 🔲 | M | Ruled. One effort record. |

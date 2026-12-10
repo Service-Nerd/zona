@@ -84,16 +84,18 @@ treadmill toggle (`TREADMILL-TOGGLE-01`, permanent DON'T SHIP), threshold HR ban
 ### 🔲 `VOLUME-SHORTFALL-NOTE-SILENT-01`: a plan held 17% under its own peak target says nothing, and another points at a note it does not carry *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect: the note exists and does not reach)
 London dry run, 60-min weekdays: `volume_shortfall_pct` 16.9 (peak 54 vs target 65), no `peak_shortfall_note`, and the difficulty note says nothing about volume. At 51:40 the difficulty note reads *"The shortfall note says which part"* and the plan carries no shortfall note. Re-run at 90-min weekdays: shortfall 3.1, peak 63. **Fix:** the shortfall note fires whenever the shortfall is above its threshold and names the binding input; no note may reference one that is absent. **Measure first:** how many cohort plans carry a shortfall with no note.
 
-### 🔲 `RACE-ESTIMATE-ROUNDTRIP-01`: the race-time estimate does not return the runner's own benchmark *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect)
+### 🔲 `RACE-ESTIMATE-ROUNDTRIP-01`: the race-time estimate does not return the runner's own benchmark *(filed 2026-12-10, re-tagged same day)* 🏃 **COACHING BOARD** (not a quick win)
 `app/api/race-times/route.ts` projects with fixed race fractions (10K 0.922). A 49:00 10K gives raw VDOT 40.97, which projects to **48:07**; the 3% discount then lands it at 49:18, so the shown 49:17 is two errors cancelling. **Fix:** project through the inverse of `calcVDOT` so raw VDOT returns the benchmark exactly; the discount then means what it says. Check: round trip within 1 s for 5K/10K/HM/M benchmarks. Related: `RACE-ESTIMATE-AGE-DRIFT-01`.
 
-### 🔲 `MP-LONGRUN-HEADER-01`: a marathon-pace long run's card header shows only the easy band *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect against Session Card Layout: TOP carries the pace bracket)
+🔴 **Re-measured 2026-12-10, before building: this is an engine question.** The fixed fractions are in three places: the route, `lib/plan/aerobicEstimate.ts` (which `goalPaceReach.ts` uses for §120's goal gap) and the verifier's own copy (`lib/engine/verifier/formulas.ts`). Error against the Daniels inverse: 10K **−3.3% at VDOT 30, −0.5% at 55**; marathon **+1.2% to +2.9%**. Fixing the route alone makes the card disagree with the plan; fixing the engine moves which runners have goal pace withheld. The board rules the fractions first; measure the withheld-rate change on the cohort grid.
+
+### ✅ `MP-LONGRUN-HEADER-01`: a marathon-pace long run's card header shows only the easy band *(filed 2026-12-10)* ⚙️ **NO BOARD** (defect against Session Card Layout: TOP carries the pace bracket)
 London W14/W16: header `6:23–7:37 /km · < 143 bpm`, coach note *"Final 40% at MP: 5:53–6:14"*. **Fix:** the header shows both bands (easy, then MP) for an MP-finish run. Check every MP-finish catalogue row.
 
-### 🔲 `TODAY-WEEK-OF-TOTAL-01`: Today's eyebrow says "Week 1", not "Week 1 of 20" *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
+### ✅ `TODAY-WEEK-OF-TOTAL-01`: Today's eyebrow says "Week 1", not "Week 1 of 20" *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
 One string in `TodayScreen.tsx`'s eyebrow; `PlanArc` already prints "Wk N of M". Use the plan's own week count (foundation weeks included, as Plan counts them).
 
-### 🔲 `TODAY-DONE-ACTUALS-01`: the done card shows distance only *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
+### ✅ `TODAY-DONE-ACTUALS-01`: the done card shows distance only *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
 Add one muted row: distance · time · pace of the linked run, through `lib/format.ts`. Manual logs with no time show what they have.
 
 ### Design (ruled 2026-12-10, mockups before build)

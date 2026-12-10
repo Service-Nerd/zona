@@ -59,6 +59,7 @@ import { authedFetch } from '@/lib/supabase/authedFetch'
 import { calendarDaysBetween } from '@/lib/dates'
 import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, resolveSessionMetric } from '@/lib/format'
+import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import { createClient } from '@/lib/supabase/client'
 import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSessionHRDisplay, rpeColour } from '@/components/dashboard/dashboardHelpers'
 import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
@@ -624,6 +625,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
       ?? ((session.type === 'easy' || session.type === 'run') ? aerobicPace ?? null : null),
     session.type,
   )
+  // MP-LONGRUN-HEADER-01 — a race-pace finish is part of the prescription, shown under the easy pace.
+  const finishLine = longRunFinishLine(session.lr_segment_pace, preferredUnits)
   // Tile label tells the user where the value came from. Plan-prescribed
   // ranges aren't HR-derived; only aerobicPace is.
   const paceSource: 'plan' | 'aerobic' | null = session.pace_target
@@ -1195,6 +1198,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                     )}
                     {!split?.qualifier && paceSource === 'plan' && (
                       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '9px', color: 'var(--mute)', marginTop: 'var(--space-2)' }}>Pace target</div>
+                    )}
+                    {finishLine && (
+                      <div style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 600, color: 'var(--ink-2)', marginTop: 'var(--space-1)' }}>{finishLine}</div>
                     )}
                   </>
                 )

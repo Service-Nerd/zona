@@ -32,6 +32,8 @@ type Props = {
   name: string
   /** Supporting detail — e.g. "Zone 2 · ≤145bpm" */
   detail?: string
+  /** MP-LONGRUN-HEADER-01 — a long run's race-pace finish, own line so the detail's ellipsis cannot cut it. */
+  segment?: string
   distanceKm?: number
   durationMin?: number
   state?: SessionState
@@ -68,6 +70,7 @@ export default function SessionCard({
   catalogueId,
   name,
   detail,
+  segment,
   distanceKm,
   durationMin,
   state = 'future',
@@ -217,6 +220,11 @@ export default function SessionCard({
               }}
             >
               {detail}
+            </div>
+          )}
+          {segment && !isSkipped && (
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 400, color: 'var(--mute)', marginTop: '2px', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {segment}
             </div>
           )}
           {eased && !isSkipped && <div style={{ marginTop: '2px', lineHeight: 1.3 }}><EasedMark /></div>}

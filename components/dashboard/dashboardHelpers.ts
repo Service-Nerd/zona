@@ -271,6 +271,8 @@ export interface SessionEntry {
   zone?: string
   hr_target?: string
   pace_target?: string
+  /** MP-LONGRUN-HEADER-01 — a long run's race-pace finish, baked `/km`. */
+  lr_segment_pace?: string
   rpe_target?: number
   coach_notes?: [string, string?, string?]
   /** READINESS-SURFACE-01 — carried so Today and the session screen show "Eased for recovery". */

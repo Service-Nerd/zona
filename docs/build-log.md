@@ -11,6 +11,12 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## TODAY-WEEK-OF-TOTAL-01 + TODAY-DONE-ACTUALS-01 + MP-LONGRUN-HEADER-01 — three Runna-review quick wins (2026-12-10)
+
+**Dev.** "Week 1 of 20", the done card's time and pace, and the marathon-pace finish in the long run's header. Two gates caught the first cut: reading the staged week count on Today pulled the plan engine into the browser bundle, and a 500 weight is off the type scale. Both fixed, not baselined.
+
+**The honest bit.** The fourth "quick win", the 10K estimate, is not one. The plan's own goal-pace check projects race times with the same fixed fractions, so fixing the estimate alone would make the card and the plan disagree, and fixing both moves which runners have goal pace withheld. Back to the Coaching Board. None of this has been seen on a device.
+
 ## COACH-READ-1027-FOLLOWUPS-01 — code review on the wave (2026-12-10)
 
 **Dev.** Four real findings. The masters bound reached ultras the board never measured (6 deloads grew); it is road-only now. It could land on the last peak week, which the taper measures against; it looks one slot ahead now. "Highest volume" ignored earlier weeks. And the taper-easy check used a different ruler from its producer.
