@@ -1,5 +1,6 @@
 'use client'
 
+import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import AddDistanceRow, { DISTANCE_NOT_RECORDED, DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import { runDistance } from '@/lib/health/runDistance'
 import { hueText } from '@/lib/ui/hueText'
@@ -117,7 +118,7 @@ import { resolveTier, resolveTrialWindow, TRIAL_STARTS_AT_FIRST_READ, type TierR
 import { shouldReconcile } from '@/lib/subscriptions/shouldReconcile'
 import { RedeemCodeLink } from '@/components/shared/RedeemCodeLink'
 import type { AfterSheet } from '@/lib/subscriptions/redeemCode'
-import { getCoachingFlag, type CoachingFlag } from '@/lib/analysis/coachingFlag'
+import { type CoachingFlag } from '@/lib/analysis/coachingFlag'
 import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
 import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
 import { compareLoad } from '@/lib/analysis/loadComparison'
@@ -8062,12 +8063,6 @@ function PostRunScreen({
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const flag = getCoachingFlag({
-        sessionType: coachingSessionType(session),
-        rpe:         newRpe,
-        avgHr:       null,
-        zone2Ceiling: zone2Ceiling ?? undefined,
-      })
       // ⚠️ `sessionDay` is `session?.key`, so it is optional. Every OTHER use in
       // this component guards it (the completion load at :13673 does); this
       // write did not, because the old untyped `.upsert()` accepted
@@ -8075,22 +8070,13 @@ function PostRunScreen({
       // constraint rejected the row into a `catch {}`. Silent, and found only
       // because the typed helper would not compile.
       if (!sessionDay) return
-      await upsertCompletion(supabase, {
-        week_n:        weekN,
-        session_day:   sessionDay,
-        status:        'complete',
-        rpe:           newRpe,
-        fatigue_tag:   newTag,
-        coaching_flag: flag,
-      })
-      // Trigger 4: fatigue accumulation check
-      if (newTag && ['Heavy', 'Wrecked', 'Cooked'].includes(newTag)) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({}) })
-      }
-      // Trigger 5: RPE disconnect check on easy/long
-      if (newRpe != null && newRpe >= 8 && (session.type === 'easy' || isLongRun(session))) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({ rpe: newRpe, sessionType: coachingSessionType(session) }) })
-      }
+      // TODAY-ONE-TAP-EFFORT-01 — one owner for the effort write and its plan-adjust triggers.
+      const { error } = await saveSessionEffort(
+        supabase,
+        (url, body) => authedFetch(url, { method: 'POST', body: JSON.stringify(body) }),
+        { weekN, sessionKey: sessionDay, session, status: 'complete', rpe: newRpe, fatigueTag: newTag, avgHr: null, zone2Ceiling },
+      )
+      if (error) { console.error('[effort] post-run save failed', error.message); return }
       onSaved?.()
       // Re-run analyse-run so the verdict card reflects the just-saved RPE/fatigue.
       // analyse-run is idempotent (upserts); it awaits the AI call server-side

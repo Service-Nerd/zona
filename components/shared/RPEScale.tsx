@@ -8,9 +8,11 @@ type Props = {
   onChange: (value: number) => void
   /** Optional hint text shown below the label row */
   hint?: React.ReactNode
+  /** TODAY-ONE-TAP-EFFORT-01 — Today asks in plain words; the session screen keeps "Effort (RPE)". */
+  label?: string
 }
 
-export default function RPEScale({ value, onChange, hint }: Props) {
+export default function RPEScale({ value, onChange, hint, label = 'Effort (RPE)' }: Props) {
   return (
     <div>
       {/* Label row: "Effort (RPE)" flex-between value display */}
@@ -30,7 +32,7 @@ export default function RPEScale({ value, onChange, hint }: Props) {
             color: 'var(--ink)',
           }}
         >
-          Effort (RPE)
+          {label}
         </span>
         {value !== null ? (
           <span style={{ display: 'flex', alignItems: 'baseline', gap: '2px' }}>

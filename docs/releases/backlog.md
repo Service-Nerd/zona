@@ -100,16 +100,17 @@ Add one muted row: distance · time · pace of the linked run, through `lib/form
 
 ### Design (ruled 2026-12-10, mockups before build)
 
-### 🔲 `ICON-ACTION-ROUTE-01`: icons on action controls *(filed 2026-12-10, founder challenge to ICON-RULE-01)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+### ✅ `ICON-ACTION-ROUTE-01`: icons on action controls *(filed 2026-12-10, founder challenge to ICON-RULE-01)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
 Route 3 (ACTION) for `ICON-RULE-01`: 2–4 labelled actions, glyph above label, `RowIcon` family, untinted, never icon-only except back/share/bell/dismiss. First surface: the session screen, whose secondary actions are underlined inline words today (`SessionPopupInner.tsx` sticky bar). Artifacts: `ui-patterns.md` § Icons route 3, `ACTION_STRIP_MAX = 4`, `iconRule.test.ts` ACTION arm (falsify: a fifth action, an icon-only control).
 
-### 🔲 `TODAY-UNLINKED-RUN-CARD-01`: a run that is not linked yet sits under the planned session and merges on link *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+### ✅ `TODAY-UNLINKED-RUN-CARD-01`: a run that is not linked yet sits under the planned session and merges on link *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
 Muted card in the done-card shell: name, distance · time · pace, one Link action; on link it becomes the done card. Eligibility is `RUN-UNMATCHED-PROMPT-01`'s predicate (`lib/analysis/unmatchedPrompt.ts`), not a new one. Never two cards for one run.
+**Shipped 2026-12-10, two departures, both deliberate:** no Link button on the card, because *Log this run* directly below already confirms the same run and two controls for one act is the duplication the ruling forbids; and eligibility is `resolveAutoMatch` (the match that button acts on), because the unmatched-prompt predicate selects runs the matcher could NOT link, the opposite set.
 
-### 🔲 `TODAY-ONE-TAP-EFFORT-01`: rate effort from the Today done card *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
+### ✅ `TODAY-ONE-TAP-EFFORT-01`: rate effort from the Today done card *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
 Compact `RPEScale` on the done card, writing the same `session_completions` field as the session view. Never a toll: nothing unlocks on answering.
 
-### 🔲 `LINK-PICKER-STAT-CARDS-01`: an unlinked session's picker shows runs as stat cards, with Log manually first *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP)
+### ✅ `LINK-PICKER-STAT-CARDS-01`: an unlinked session's picker shows runs as stat cards, with Log manually first *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP)
 Unlinked state only; the linked state keeps "Wrong one?" (2026-10-08). First row opens `ManualRunModal`. Mirrored bottom bar, no top close.
 
 ### 🔲 `SESSION-WATERMARK-01`: a faint ZoneRings watermark in the session hue on the session header *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (INSUFFICIENT EVIDENCE)

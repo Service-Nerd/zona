@@ -36,6 +36,11 @@ import ManualRunModal from '@/components/dashboard/ManualRunModal'
 import RPEScale from '@/components/shared/RPEScale'
 import ReflectionInput from '@/components/training/ReflectionInput'
 import SaveImageButton from '@/components/dashboard/SaveImageButton'
+import ActionStrip from '@/components/shared/ActionStrip'
+import { Glyph } from '@/components/shared/RowIcon'
+import RunStatCard from '@/components/shared/RunStatCard'
+import { SHARE_STATUS_MS, shareStatusText } from '@/components/shared/ShareControl'
+import { sessionActions } from '@/lib/ui/sessionActions'
 import { useRunTrace } from '@/components/dashboard/useRunTrace'
 import SessionCompleteCard from '@/components/shared/SessionCompleteCard'
 import { SegmentedControl } from '@/components/shared/SegmentedControl'
@@ -62,11 +67,11 @@ import { convertDistanceString, convertPaceString, formatDate, formatDistance, r
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import { createClient } from '@/lib/supabase/client'
 import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSessionHRDisplay, rpeColour } from '@/components/dashboard/dashboardHelpers'
-import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
 import { getCompletionCopy } from '@/lib/ui/completionCopy'
 import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
 import { syncOnAppOpen } from '@/lib/health/clientSync'
 import { upsertCompletion } from '@/lib/supabase/completions'
+import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
 import { useEffect, useRef, useState } from 'react'
 import { zoneNumberForType } from '@/components/shared/ZoneBar'
@@ -241,30 +246,20 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const flag = getCoachingFlag({
-        sessionType: coachingSessionType(session),
-        rpe: newRpe,
-        avgHr: completion?.avg_hr ?? null,
-        zone2Ceiling: zone2Ceiling ?? undefined,
-      })
-      await upsertCompletion(supabase, {
-        week_n: weekN,
-        session_day: session.key,
-        status: completion?.status ?? 'complete',
-        rpe: newRpe,
-        fatigue_tag: newTag,
-        coaching_flag: flag,
-      })
-      // Trigger 4: fatigue accumulation check after heavy log
-      if (newTag && ['Heavy', 'Wrecked', 'Cooked'].includes(newTag)) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({}) })
-      }
-      // Trigger 5: RPE disconnect check — fires when RPE ≥ 8 on easy/long session
-      if (newRpe != null && newRpe >= 8 && (session.type === 'easy' || isLongRun(session))) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({ rpe: newRpe, sessionType: coachingSessionType(session) }) })
-      }
+      // TODAY-ONE-TAP-EFFORT-01 — one owner for the effort write and its consequences (`lib/supabase/sessionEffort.ts`).
+      const { error } = await saveSessionEffort(
+        supabase,
+        (url, body) => authedFetch(url, { method: 'POST', body: JSON.stringify(body) }),
+        {
+          weekN, sessionKey: session.key, session,
+          status: completion?.status ?? 'complete',
+          rpe: newRpe, fatigueTag: newTag,
+          avgHr: completion?.avg_hr ?? null, zone2Ceiling,
+        },
+      )
+      if (error) { console.error('[effort] save failed', error.message); return }
       onSaved?.()
-    } catch {} finally { setSavingRPE(false) }
+    } catch (e) { console.error('[effort] save threw', e) } finally { setSavingRPE(false) }
   }
 
   useEffect(() => {
@@ -560,6 +555,23 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   // routes to PostRunScreen. Medium confirms-by-tap because the button label,
   // run name, distance and timestamp are all visible — tapping is consent.
   // Falls back to the manual picker when no match (or for non-run sessions).
+  // ICON-ACTION-ROUTE-01 — the strip's Share: the same session-complete image SaveImageButton shares.
+  const [shareStatus, setShareStatus] = useState<string | null>(null)
+  const shareBusy = useRef(false)
+  useEffect(() => {
+    if (!shareStatus) return
+    const t = setTimeout(() => setShareStatus(null), SHARE_STATUS_MS)
+    return () => clearTimeout(t)
+  }, [shareStatus])
+  async function shareRun() {
+    if (shareBusy.current) return
+    shareBusy.current = true
+    try {
+      const { shareSessionCompleteCard } = await import('@/lib/share/shareSessionCompleteCard')
+      await shareSessionCompleteCard({ weekN, sessionDay: session.key, onStatus: st => setShareStatus(shareStatusText(st)) })
+    } finally { shareBusy.current = false }
+  }
+
   function handleMarkComplete() {
     const isRun = ['easy', 'run', 'quality', 'race'].includes(session.type)
     // RESHAPE-FIX-WAVE2B (Defect 10): non-run sessions previously dropped
@@ -1605,28 +1617,39 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                 // as the obvious next tap. Gate is `rpe != null` — same state
                 // the RPEScale writes via setRpe.
                 const isRpeSet = rpe != null
+                const updateLog = isManualCompletion ? () => setShowManualModal(true) : handleMarkComplete
+                // ICON-ACTION-ROUTE-01 — a logged session's actions as the route-3 strip. A SKIPPED session has
+                // one action, and a strip holds two to four, so it keeps its button.
+                if (isComplete) {
+                  return (
+                    <div style={{ width: '100%' }}>
+                      <ActionStrip
+                        status={shareStatus}
+                        actions={sessionActions(
+                          { kind: 'logged', isRun: isRunType, canShare: true },
+                          {
+                            pickRun: () => setView('complete'), enterManually: () => setShowManualModal(true), skip: () => setView('skip'),
+                            updateLog,
+                            addEffort: () => { setManualAccumulate(true); setShowManualModal(true) },
+                            share: () => { void shareRun() },
+                          },
+                        )}
+                      />
+                    </div>
+                  )
+                }
                 return (
-                  <>
-                    <Button
-                      onClick={isManualCompletion ? () => setShowManualModal(true) : handleMarkComplete}
-                      variant={isRpeSet ? 'primary' : 'secondary'}
-                      style={{
-                        flex: 1, borderRadius: '10px', padding: '13px', fontSize: '12px',
-                        letterSpacing: isRpeSet ? '0.06em' : '0.04em',
-                        textTransform: isRpeSet ? 'uppercase' : 'none',
-                      }}
-                    >
-                      Update log
-                    </Button>
-                    {/* DS-07 Part B — stack a second activity onto a logged run
-                        (e.g. hike + treadmill top-up = one session). */}
-                    {isComplete && isRunType && (
-                      <Button variant="ghost" 
-                        onClick={() => { setManualAccumulate(true); setShowManualModal(true) }} style={{ flexBasis: '100%', fontSize: '12px', padding: '6px 0', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
-                        + Add another effort
-                      </Button>
-                    )}
-                  </>
+                  <Button
+                    onClick={updateLog}
+                    variant={isRpeSet ? 'primary' : 'secondary'}
+                    style={{
+                      flex: 1, borderRadius: '10px', padding: '13px', fontSize: '12px',
+                      letterSpacing: isRpeSet ? '0.06em' : '0.04em',
+                      textTransform: isRpeSet ? 'uppercase' : 'none',
+                    }}
+                  >
+                    Update log
+                  </Button>
                 )
               }
               if (!isComplete && !isSkipped) {
@@ -1645,20 +1668,20 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                     const km = typeof activity.distance === 'number'
                       ? activity.distance / 1000
                       : null
-                    // SESSION-DIST-UNITS-01 — km with a unit suffix, unconverted.
-                    const distStr = km != null
-                      ? (formatDistance(km, preferredUnits, { exact: true }) ?? null)
-                      : null
                     const startDate = activity.start_date
                       ? new Date(activity.start_date)
                       : null
-                    const subline = [
-                      activity.name,
-                      distStr,
-                      formatRelativeTime(startDate),
-                    ].filter(Boolean).join(' · ')
+                    // The run being confirmed, by its numbers, so the button says what it will log.
+                    const matchTitle = runnerAuthoredTitle(activity.source, activity.name)
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', width: '100%' }}>
+                        <RunStatCard
+                          title={matchTitle}
+                          when={formatRelativeTime(startDate)}
+                          km={km}
+                          secs={typeof activity.moving_time === 'number' ? activity.moving_time : null}
+                          units={preferredUnits}
+                        />
                         <Button
                           onClick={handleMarkComplete}
                           variant={isHigh ? 'primary' : 'secondary'}
@@ -1668,7 +1691,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                             letterSpacing: '0.06em', textTransform: 'uppercase',
                           }}
                         >
-                          {isHigh ? 'Log this run' : 'Looks like this one?'}
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {isHigh ? (matchTitle ? `Log ${matchTitle}` : 'Log this run') : 'Looks like this one?'}
+                          </span>
                         </Button>
                         <div style={{
                           display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
@@ -1681,36 +1706,15 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                             color="var(--moss)"
                             label={isHigh ? `Run matched by ${BRAND.name}` : 'Possible match'}
                           />
-                          <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {subline}
-                          </span>
                         </div>
-                        {/* Secondary actions — single inline text-link row.
-                            For high-confidence auto-match the dominant choice
-                            is the moss primary; these three are quiet escapes.
-                            For medium ("Looks like this one?"), the same row
-                            doubles as the "no, find the right one" path. */}
-                        <div style={{
-                          display: 'flex', alignItems: 'center', gap: '0',
-                          marginTop: '2px',
-                          fontFamily: 'var(--font-ui)', fontSize: '11px',
-                          color: 'var(--mute)',
-                        }}>
-                          <Button variant="ghost" className="btn--inline-target" 
-                            onClick={() => setView('complete')} style={{ padding: '6px 0', fontSize: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px', minHeight: '32px' }}>
-                            Wrong one?
-                          </Button>
-                          <span style={{ padding: '0 8px', color: 'var(--mute-2)' }}>·</span>
-                          <Button variant="ghost" className="btn--inline-target" 
-                            onClick={() => setShowManualModal(true)} style={{ padding: '6px 0', fontSize: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px', minHeight: '32px' }}>
-                            Enter it manually
-                          </Button>
-                          <span style={{ padding: '0 8px', color: 'var(--mute-2)' }}>·</span>
-                          <Button variant="ghost" className="btn--inline-target" 
-                            onClick={() => setView('skip')} style={{ padding: '6px 0', fontSize: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px', minHeight: '32px' }}>
-                            Skip
-                          </Button>
-                        </div>
+                        {/* ICON-ACTION-ROUTE-01 — the three escapes as the route-3 strip. Same handlers as the
+                            underlined words they replace; `lib/ui/sessionActions.test.ts` holds the wiring. */}
+                        <ActionStrip actions={sessionActions({ kind: 'matched' }, {
+                          pickRun: () => setView('complete'),
+                          enterManually: () => setShowManualModal(true),
+                          skip: () => setView('skip'),
+                          updateLog: handleMarkComplete, addEffort: () => {}, share: () => {},
+                        })} />
                       </div>
                     )
                   }
@@ -1794,6 +1798,22 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               {pickerCopy.changeLabel}
             </Button>
           )}
+          {/* LINK-PICKER-STAT-CARDS-01 (Design Board 2026-12-10) — on an UNLINKED session, manual entry is the
+              first row, not a link under the list: "no watch" is a real answer. The linked state keeps
+              "Wrong one?" (2026-10-08) and the manual link below. */}
+          {linkedActivityId == null && (
+            <button type="button" data-log-manually onClick={() => setShowManualModal(true)} style={{
+              width: '100%', minHeight: TAP_TARGET_MIN_PX + 8, display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
+              background: 'var(--card)', border: '1px solid var(--chrome-edge)', borderRadius: '12px', padding: '12px 14px',
+              marginBottom: 'var(--space-2)', textAlign: 'left', font: 'inherit', cursor: 'pointer', color: 'var(--ink-2)',
+            }}>
+              <Glyph name="edit" />
+              <span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 600, color: 'var(--ink)' }}>Enter it manually</span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', marginTop: '1px' }}>No watch, treadmill, or a run that didn&apos;t sync</span>
+              </span>
+            </button>
+          )}
           {showRunList && (loadingClaimed ? (
             <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0' }}>Loading activities...</div>
           ) : claimedError ? (
@@ -1805,88 +1825,25 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               Couldn&apos;t load activities. Tap Back, then try again.
             </div>
           ) : stravaRuns.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxHeight: '200px', overflowY: 'auto',
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxHeight: '300px', overflowY: 'auto',
                           /* SCROLL-NATIVE-01 — a 200px list inside a screen. Without this,
                              reaching its end scrolls the whole screen underneath it. */
                           overscrollBehavior: 'contain' }}>
               {stravaRuns.slice(0, 20).map((run: any) => {
                 const isSelected = selectedActivity?.id === run.id
                 return (
-                  /* 🔴 (2) THIS WAS A `<div onClick>` — NOT A BUTTON AT ALL.
-                     No role, no tabIndex, no focus ring: invisible to the
-                     keyboard and to a screen reader. The founder: *"the Run
-                     (Connect) above Log without activity is actually a button.
-                     It's not clear."* It was not clear because it was not one.
-
-                     🔴 (3) AND ITS FILL SEPARATED FROM ITS GROUND BY **ZERO
-                     LEVELS** — `--bg` painted on `--bg`, marked only by an 8%
-                     hairline. `GHOST-AFFORDANCE-01` already forbids this: a
-                     primary action on its screen takes a surface, and on this
-                     screen picking a run IS the primary action.
-
-                     Now `--bg-soft` + a 1px hairline, which is ruling `:191`'s
-                     inset pattern verbatim, and `--moss-soft` / `--moss-mid`
-                     when selected.
-
-                     ⚠️ THE EDGE IS `--chrome-edge` (14%), NOT `--line` (8%), and
-                     that FOLLOWS settled ground rather than choosing. `ICON-EDGE-01`
-                     ruled THIS MORNING that `--bg-soft`'s 7.7 levels against the
-                     page ground is not enough on its own for a control — it is
-                     less than the nav tint the founder was shown and could not
-                     see. Same evidence, same day, same answer — a CONDITIONAL fill, which `:240` permits as
-                     a selected state. `aria-pressed` carries the selection,
-                     because a checkmark glyph announces nothing. */
-                  <button
+                  /* LINK-HIERARCHY-01's button, surface and aria-pressed now live in RunStatCard (LINK-PICKER-STAT-CARDS-01);
+                     components/ui/linkHierarchy.test.ts reads both. */
+                  <RunStatCard
                     key={run.id}
-                    type="button"
-                    onClick={() => setSelectedActivity(isSelected ? null : run)}
-                    aria-pressed={isSelected}
-                    style={{
-                    // 🔴 TAP-TARGET-DECISIONS-01 batch 8a — was 37px. NOT converted:
-                    // this is a full-width SELECTED LIST ROW and no shared primitive
-                    // owns that shape. `Chip` and `SegmentedControl` are both the wrong
-                    // job, and inventing a third primitive for one call site is how a
-                    // design system acquires near-duplicates.
-                    minHeight: TAP_TARGET_MIN_PX,
-                    width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer',
-                    background: isSelected ? 'var(--moss-soft)' : 'var(--bg-soft)',
-                    border: `1px solid ${isSelected ? 'var(--moss-mid)' : 'var(--chrome-edge)'}`,
-                    borderRadius: '12px', padding: '10px 12px',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  }}>
-                    <div>
-                      {/* 🔴 ACTIVITY-NAME-WRITER-01 (2026-10-08) — THE TITLE LINE RENDERS ONLY
-                          WHEN THERE IS A RUNNER-AUTHORED TITLE.
-                          A Strava `name` is the runner's own ("Morning Run") and is worth the
-                          prominent slot. An Apple Health run has none — we used to synthesise
-                          one from `sourceName`, the app that WROTE the workout, so this line
-                          read "Run (Connect)" above a subtitle saying "Apple Health". Two true
-                          statements that read as a contradiction.
-                          ⚠️ The adapter no longer fabricates, so an HK row now carries the
-                          plain 'Run'. Rendering that would be a generic label in the loudest
-                          position on every row, with the identifying facts demoted below it —
-                          so the row leads with the facts instead and invents nothing.
-                          🧭 Applies the LINK-PICKER-LIST-SHAPE-01 ruling (2026-10-08): "name
-                          the run by what the runner DID, not by the app that wrote it." */}
-                      {runnerAuthoredTitle(run.source, run.name) && (
-                        <div style={{ fontSize: '13px', color: 'var(--ink)', fontWeight: 500 }}>
-                          {runnerAuthoredTitle(run.source, run.name)}
-                        </div>
-                      )}
-                      {/* When no title renders above, THIS is the row's primary line, so it
-                          takes the primary treatment rather than staying a 10px subtitle in
-                          the top slot. `GHOST-AFFORDANCE-01`'s reasoning: the thing the
-                          runner reads to choose is the thing that gets the weight. */}
-                      <div style={{ fontFamily: 'var(--font-ui)',
-                        fontSize:   runnerAuthoredTitle(run.source, run.name) ? '10px' : '13px',
-                        color:      runnerAuthoredTitle(run.source, run.name) ? 'var(--text-muted)' : 'var(--ink)',
-                        fontWeight: runnerAuthoredTitle(run.source, run.name) ? 400 : 500,
-                        marginTop: '2px' }}>
-                        {formatDate(run.start_date, 'short')} · {formatDistance(run.distance / 1000, preferredUnits, { exact: true })} {run.average_heartrate ? `· ${Math.round(run.average_heartrate)} bpm` : ''} · {run.source === 'apple_health' ? 'Apple Health' : 'Strava'}
-                      </div>
-                    </div>
-                    {isSelected && <span aria-hidden style={{ color: 'var(--moss-strong)', fontSize: '16px' }}>✓</span>}
-                  </button>
+                    title={runnerAuthoredTitle(run.source, run.name)}
+                    when={formatDate(run.start_date, 'short')}
+                    km={typeof run.distance === 'number' ? run.distance / 1000 : null}
+                    secs={typeof run.moving_time === 'number' ? run.moving_time : null}
+                    units={preferredUnits}
+                    selected={isSelected}
+                    onSelect={() => setSelectedActivity(isSelected ? null : run)}
+                  />
                 )
               })}
             </div>
@@ -1922,7 +1879,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               onClick={() => selectedActivity ? saveCompletion('complete', selectedActivity) : setView('reflect')}
               disabled={saving}
               style={{ ...MICRO_LABELS.sectionLabel, flex: 2 }}>
-              {saving ? 'Saving...' : (selectedActivity ? 'Confirm complete' : 'Just mark it done')}
+              {saving ? 'Saving...' : (selectedActivity ? 'Link this run' : 'Just mark it done')}
             </Button>
           </div>
 
@@ -1933,7 +1890,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               "Just mark it done" records the session without one. That
               population is real and this is the whole of what they lose if it
               is missed, so it is a row rather than a rename. */}
-          {!selectedActivity && (
+          {!selectedActivity && linkedActivityId != null && (
             <Button variant="ghost" size="compact" fullWidth className="btn--inline-target"
               onClick={() => setShowManualModal(true)} style={{ marginTop: 'var(--space-2)' }}>
               Enter it manually

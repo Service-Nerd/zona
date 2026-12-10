@@ -26,7 +26,6 @@ import {
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { readingLine, runLine, strengthLine, overrideLabel, EASE_LABEL, type ReadingDetail, type ReadingFlags } from '@/lib/ui/recoveryCardCopy'
 import { strengthEaseEligible } from '@/lib/strength-bridge/recoveryEases'
-import { InlineError } from '@/components/shared/InlineError'
 import AIMark from '@/components/shared/AIMark'
 import Button from '@/components/ui/Button'
 import CoachByline from '@/components/shared/CoachByline'
@@ -58,6 +57,12 @@ import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
 import { doneActualsLine } from '@/lib/ui/doneActuals'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
+import RPEScale from '@/components/shared/RPEScale'
+import { InlineError } from '@/components/shared/InlineError'
+import { createClient } from '@/lib/supabase/client'
+import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
+import { runStatParts } from '@/lib/ui/doneActuals'
+import { runnerAuthoredTitle } from '@/lib/health/activityTitle'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
 import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
@@ -1038,6 +1043,31 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
    * ⚠️ ONE OWNER, not a copy of the session screen's `useMemo`. That copy was
    * the obvious move and it is how a parallel classifier is born.
    */
+  // TODAY-ONE-TAP-EFFORT-01 — the done card asks for today's effort itself, so today's session leaves the nudge
+  // list while that scale is on screen: one question, asked once.
+  const effortAskedOnCard = !!selectedSession?.today && completions[selectedCompletionKey]?.status === 'complete'
+    && selectedSession.type !== 'rest'
+  const nudgesShown = missingRpeNudges.filter(n => !(effortAskedOnCard && n.weekN === weekNum && n.dayKey === selectedSession?.key))
+  // TODAY-ONE-TAP-EFFORT-01 — the rating just tapped, shown before the refresh lands; one record via saveSessionEffort.
+  const [effortTapped, setEffortTapped] = useState<{ key: string; rpe: number } | null>(null)
+  const [effortError, setEffortError] = useState(false)
+  async function rateEffort(rpe: number) {
+    if (!selectedSession) return
+    const comp = completions[selectedCompletionKey]
+    setEffortTapped({ key: selectedCompletionKey, rpe }); setEffortError(false)
+    const { error } = await saveSessionEffort(
+      createClient(),
+      (url, body) => authedFetch(url, { method: 'POST', body: JSON.stringify(body) }),
+      {
+        weekN: weekNum, sessionKey: selectedSession.key, session: selectedSession as never,
+        status: comp?.status === 'skipped' ? 'skipped' : 'complete',
+        rpe, avgHr: comp?.avg_hr ?? null, zone2Ceiling,
+      },
+    )
+    if (error) { setEffortTapped(null); setEffortError(true); return }
+    onManualSaved?.()
+  }
+
   const todayAutoMatch = useMemo(() => {
     if (!selectedSession?.today) return null
     return resolveAutoMatch(selectedSession, (currentWeek as any)?.date, selectedSession.key, stravaRuns)
@@ -2102,6 +2132,18 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                       {metric}
                     </div>
                   )}
+                  {/* TODAY-ONE-TAP-EFFORT-01 (Design Board 2026-12-10) — the same scale and the same record as the
+                      session screen; one tap saves. Never a toll: nothing waits on it. */}
+                  {isDone && (
+                    <div data-today-effort style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)' }}>
+                      <RPEScale
+                        label="How hard did it feel?"
+                        value={effortTapped?.key === selectedCompletionKey ? effortTapped.rpe : (todayCompletion?.rpe ?? null)}
+                        onChange={n => { void rateEffort(n) }}
+                      />
+                      {effortError && <InlineError>Didn&apos;t save. Tap it again.</InlineError>}
+                    </div>
+                  )}
                 </div>
               )
             })()}
@@ -2229,6 +2271,29 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 })
               }}
             />
+              )
+            })()}
+
+            {/* TODAY-UNLINKED-RUN-CARD-01 (Design Board 2026-12-10) — the run we think this was, not linked yet:
+                muted and dashed so it never reads as a second session. It is evidence, not a second control:
+                the "Log this run" button below opens it in the session screen to confirm (one action). */}
+            {todayAutoMatch && !completions[selectedCompletionKey]?.status && (() => {
+              const act: any = todayAutoMatch.activity
+              const p = runStatParts(typeof act.distance === 'number' ? act.distance / 1000 : null, act.moving_time, preferredUnits)
+              const facts = [p.distance, p.time, p.pace].filter(Boolean).join(' · ')
+              const when = act.start_date ? new Date(act.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null
+              return (
+                <div data-unlinked-run style={{
+                  marginTop: 'var(--space-2)', border: '1px dashed var(--line-strong)', borderRadius: 'var(--radius-md)',
+                  padding: '10px 14px', fontFamily: 'var(--font-ui)',
+                }}>
+                  {/* ACTIVITY-NAME-WRITER-01: a runner's own title when there is one; otherwise the facts lead. */}
+                  <div style={{ ...MICRO_LABELS.eyebrow, color: 'var(--mute)' }}>{['Not linked yet', when].filter(Boolean).join(' · ')}</div>
+                  {runnerAuthoredTitle(act.source, act.name) && (
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-2)', marginTop: '2px' }}>{runnerAuthoredTitle(act.source, act.name)}</div>
+                  )}
+                  {facts && <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-2)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>{facts}</div>}
+                </div>
               )
             })()}
 
@@ -2397,9 +2462,9 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
       {/* For paid users only — sessions auto-linked from Strava that the user
        *  never came back to rate. One subtle row per missing RPE; tap routes
        *  to PostRunScreen so they can add it now. Capped at 3. */}
-      {hasPaidAccess && missingRpeNudges.length > 0 && onOpenPostRun && (
+      {hasPaidAccess && nudgesShown.length > 0 && onOpenPostRun && (
         <div style={{ padding: '12px 16px 0', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-          {missingRpeNudges.map(nudge => {
+          {nudgesShown.map(nudge => {
             // SESSION-DIST-UNITS-01 — km with a "mi"/"K" suffix, unconverted.
             const distLabel = nudge.distKm != null
               ? (formatDistance(nudge.distKm, preferredUnits, { exact: true }) ?? 'run')

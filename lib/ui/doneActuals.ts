@@ -23,16 +23,23 @@ export function linkedRun(comp: Completion | undefined, runs: Run[] | undefined)
   ) ?? null
 }
 
+/** The three numbers a runner recognises a run by, each null when unknown. Shared by the done line and RunStatCard. */
+export function runStatParts(km: number | null | undefined, secs: number | null | undefined, units: DistanceUnits) {
+  const s = secs && secs > 0 ? secs : null
+  const k = km && km > 0 ? km : null
+  return {
+    distance: formatDistance(k, units, { exact: true }),
+    time: formatClockTime(s),
+    pace: k && s ? formatPace(s / k, units) : null,
+  }
+}
+
 /** `10.2km · 58:14 · 5:42/km`, or whichever of the three exist. Null when none do. */
 export function doneActualsLine(comp: Completion | undefined, runs: Run[] | undefined, units: DistanceUnits): string | null {
   const run = linkedRun(comp, runs)
   const km = comp?.strava_activity_km ?? (run?.distance ? run.distance / 1000 : null)
   // A zero moving time is the loader's stand-in for "not recorded", not a time.
-  const secs = run?.moving_time && run.moving_time > 0 ? run.moving_time : null
-  const parts = [
-    formatDistance(km, units, { exact: true }),
-    formatClockTime(secs),
-    km && secs ? formatPace(secs / km, units) : null,
-  ].filter(Boolean)
+  const p = runStatParts(km, run?.moving_time, units)
+  const parts = [p.distance, p.time, p.pace].filter(Boolean)
   return parts.length ? parts.join(' · ') : null
 }

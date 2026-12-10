@@ -128,3 +128,14 @@ the runner clears it); saving, the reflect response and the adjustment call stay
 ## MP-LONGRUN-HEADER-01 (2026-12-10)
 
 No prop change. When `session.lr_segment_pace` is set (a long run with a race-pace finish), the Est. pace tile adds a third line, `Finish at <pace>`, converted to the runner's units by `lib/ui/longRunFinish.ts`. Today passes the field through `SessionEntry.lr_segment_pace`; a raw plan session carries it already.
+
+## ICON-ACTION-ROUTE-01 + LINK-PICKER-STAT-CARDS-01 (2026-12-10)
+
+No prop change. **Matched state:** the run is a `RunStatCard`; the primary reads `Log {title}` (the runner's own title)
+or `Log this run`, and confirms the link (`handleMarkComplete` → `saveCompletion('complete', match)`). The three
+underlined escapes are an `ActionStrip` from `lib/ui/sessionActions.ts`: *Different run* → the picker,
+*Enter manually* → `ManualRunModal`, *Skip* → the skip view. **Logged state:** *Update log · Add effort · Share*
+(add effort only on a run; share calls `shareSessionCompleteCard`). A skipped session keeps one *Update log* button.
+**Picker:** for an unlinked session the first row is *Enter it manually*; runs are `RunStatCard`s; the selected
+label is *Link this run*. **Effort:** `saveRPEFatigue` writes through `saveSessionEffort` and calls `onSaved` only
+on success.

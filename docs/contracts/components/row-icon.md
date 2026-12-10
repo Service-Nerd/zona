@@ -25,3 +25,8 @@ interface RowIconProps {
 - Decorative: `aria-hidden`. The row's label is its name.
 
 Check: `lib/marketing/iconRule.test.ts`.
+
+## ICON-ACTION-ROUTE-01 (2026-12-10)
+
+Two glyphs added, `edit` and `share`, both for `ActionStrip` (route 3). Two constants exported: `ACTION_STRIP_MIN = 2`
+and `ACTION_STRIP_MAX = 4`, read by `components/shared/ActionStrip.tsx`, which throws outside them. No prop change.

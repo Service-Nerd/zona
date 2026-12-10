@@ -107,16 +107,19 @@ describe('the writers store a title or NOTHING, never a fabrication', () => {
 describe('the render sites lead with the fact, not the fabrication', () => {
   const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
+  // LINK-PICKER-STAT-CARDS-01 (2026-12-10): the row moved into RunStatCard; both arms read the call and the card.
   it('the link picker renders a title only when there IS one', () => {
     const src = read('components/dashboard/SessionPopupInner.tsx')
-    expect(src).toContain('{runnerAuthoredTitle(run.source, run.name) && (')
-    // 🔴 The pre-fix form: the name rendered unconditionally in the prominent slot.
-    expect(src).not.toMatch(/fontWeight: 500 \}\}>\{run\.name\}<\/div>/)
+    expect(src).toContain('title={runnerAuthoredTitle(run.source, run.name)}')
+    // 🔴 No generic stand-in in the prominent slot, and never the raw name.
+    expect(src).not.toMatch(/runnerAuthoredTitle\(run\.source, run\.name\) \?\? '/)
+    expect(src).not.toMatch(/title=\{run\.name\}/)
   })
 
-  it('…and the detail line takes the primary treatment when it IS the primary line', () => {
-    const src = read('components/dashboard/SessionPopupInner.tsx')
-    expect(src).toContain("fontSize:   runnerAuthoredTitle(run.source, run.name) ? '10px' : '13px'")
+  it('…and the fact takes the primary slot when there is no title', () => {
+    const card = read('components/shared/RunStatCard.tsx')
+    expect(card).toContain('{title || when}')
+    expect(card).toContain('{title && when && <span')
   })
 
   // 🔴 THE ARM THAT MATTERS MOST, because fixing the writers alone would have caused it.

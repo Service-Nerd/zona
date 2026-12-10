@@ -243,6 +243,9 @@ describe('button geometry', () => {
   // size, full width (`{floor 44, height 47, full}` ×2) — net 0, two boxes swapped. **The reason is another
   // gate:** `buttonSizeScope` (CTA-COMPACT-SCOPE-01) says compact is for ROWS, not stacks, and rest moved from
   // its own page (a row of two) into a band inside the part, where the two controls stack. Both still clear 44.
+  // ⚠️ RE-BASELINED 2026-12-10 (`ICON-ACTION-ROUTE-01`), delta PROVEN on the multiset: 197 -> 193, four boxes REMOVED and
+  // none added in SessionPopupInner, no other file: the three underlined escapes (`{floor 0, h44, padY 6}` ×3) and
+  // "+ Add another effort" (`{floor 44, h44, padY 6}`). They are ActionStrip's plain <button>s now, ≥52px tall.
   it('🔴 geometry matches the committed baseline', () => {
     // A MOVE IS NOT AUTOMATICALLY WRONG — it is automatically something to
     // DECLARE. Re-baseline with `npm run button:geometry -- --write` and say in
@@ -351,7 +354,9 @@ describe('button geometry', () => {
       // ⚠️ INDEX SHIFTED 16 -> 17 on 2026-10-08 (`LINK-PICKER-LIST-SHAPE-01` inserted
       // the "Wrong one?" reveal above it). Same control, same unreadable spread — only
       // the ORDINAL moved, which is the documented cost of that key, recorded above.
-      'components/dashboard/SessionPopupInner.tsx#Button17': ['MICRO_LABELS'],
+      // ⚠️ INDEX SHIFTED 17 -> 13 on 2026-12-10 (`ICON-ACTION-ROUTE-01`): four ghost Buttons above it became
+      // ActionStrip's plain <button>s. Same control (the picker's Link/Just-mark-it-done CTA), same spread.
+      'components/dashboard/SessionPopupInner.tsx#Button13': ['MICRO_LABELS'],
       'components/shared/BackButton.tsx#Button2': ['style'],
       'components/shared/RedeemCodeLink.tsx#Button1': ['style'],
     }

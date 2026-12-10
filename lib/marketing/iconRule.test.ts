@@ -55,6 +55,16 @@ function tsxFiles(): string[] {
 }
 
 describe('ICON-RULE-01 — an icon earns its place', () => {
+  // ICON-ACTION-ROUTE-01 (Design Board 2026-12-10) — route 3, ACTION: 2–4 labelled controls on a detail surface,
+  // drawn only by ActionStrip. Where it may appear is ruled per surface, like ICON_SURFACES; the strip's own
+  // bounds and label are held in lib/ui/sessionActions.test.ts.
+  it('🔴 route 3: the action strip appears only on the surfaces the board ruled', () => {
+    const ACTION_SURFACES = ['components/dashboard/SessionPopupInner.tsx']
+    const users = tsxFiles().filter(f => f !== 'components/shared/ActionStrip.tsx'
+      && /<ActionStrip\b/.test(readFileSync(join(process.cwd(), f), 'utf8')))
+    expect(users, 'a new ActionStrip surface is a Design Board decision').toEqual(ACTION_SURFACES)
+  })
+
   it('the surfaces it names exist (a stale path exempts nothing and checks nothing)', () => {
     for (const f of [...ICON_SURFACES, ICON_OWNER]) expect(existsSync(join(process.cwd(), f)), f).toBe(true)
   })

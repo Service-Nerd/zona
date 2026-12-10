@@ -322,3 +322,16 @@ noun can be wrong even when the request is the right one. See
 > 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.
 
 > 2026-12-07 `BRAND-HARDCODE-01`: the race-result line reads `BRAND.name` instead of a hardcoded name. No prop, state or behaviour change.
+
+## The done card asks for effort; an unlinked run is shown (TODAY-ONE-TAP-EFFORT-01, TODAY-UNLINKED-RUN-CARD-01, 2026-12-10)
+
+No prop change. **Effort:** a logged session's close card carries `RPEScale` (*How hard did it feel?*). A tap writes
+through `saveSessionEffort` with **no fatigue tag** (an unset tag leaves the stored one alone), then calls
+`onManualSaved`; a failure shows an `InlineError` and clears the optimistic value. While that scale shows, today's
+session is dropped from the missing-RPE nudge list (`nudgesShown`), so the runner is asked once.
+**Unlinked run:** when `todayAutoMatch` exists and the session has no completion, a muted dashed card under the
+session card shows *Not linked yet · time*, the runner's own title if any, and distance · time · pace
+(`runStatParts`). It has no control of its own: the existing *Log this run* button opens the session to confirm.
+⚠️ Eligibility is `resolveAutoMatch` (the same match the button acts on), not `RUN-UNMATCHED-PROMPT-01`'s predicate
+named in the ruling: that predicate decides who gets a push for a run the matcher could NOT link, which is the
+opposite set.

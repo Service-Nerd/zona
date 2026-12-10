@@ -633,49 +633,49 @@
   },
   "components/dashboard/SessionPopupInner.tsx#Button6": {
     "floor": 44,
-    "padY": 6,
-    "font": 12,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button7": {
-    "floor": 44,
     "padY": 13,
     "font": 12,
     "radius": "10px",
     "height": 44,
     "width": "full"
   },
-  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]8": {
-    "floor": 0,
-    "padY": 6,
-    "font": null,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]9": {
-    "floor": 0,
-    "padY": 6,
-    "font": null,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]10": {
-    "floor": 0,
-    "padY": 6,
-    "font": null,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button11": {
+  "components/dashboard/SessionPopupInner.tsx#Button7": {
     "floor": 44,
     "padY": null,
     "font": 12,
     "radius": "10px",
+    "height": 44,
+    "width": "auto"
+  },
+  "components/dashboard/SessionPopupInner.tsx#Button8": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "auto"
+  },
+  "components/dashboard/SessionPopupInner.tsx#Button9": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "auto"
+  },
+  "components/dashboard/SessionPopupInner.tsx#Button10": {
+    "floor": 44,
+    "padY": null,
+    "font": 12,
+    "radius": "10px",
+    "height": 44,
+    "width": "auto"
+  },
+  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]11": {
+    "floor": 0,
+    "padY": 6,
+    "font": 12,
+    "radius": null,
     "height": 44,
     "width": "auto"
   },
@@ -684,42 +684,10 @@
     "padY": null,
     "font": null,
     "radius": null,
-    "height": 47,
+    "height": 44,
     "width": "auto"
   },
   "components/dashboard/SessionPopupInner.tsx#Button13": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button14": {
-    "floor": 44,
-    "padY": null,
-    "font": 12,
-    "radius": "10px",
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]15": {
-    "floor": 0,
-    "padY": 6,
-    "font": 12,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button16": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button17": {
     "floor": 44,
     "padY": null,
     "font": null,
@@ -730,7 +698,7 @@
       "MICRO_LABELS"
     ]
   },
-  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]18": {
+  "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]14": {
     "floor": 0,
     "padY": null,
     "font": null,
@@ -738,7 +706,7 @@
     "height": 44,
     "width": "full"
   },
-  "components/dashboard/SessionPopupInner.tsx#Button19": {
+  "components/dashboard/SessionPopupInner.tsx#Button15": {
     "floor": 44,
     "padY": null,
     "font": null,
@@ -746,7 +714,7 @@
     "height": 44,
     "width": "auto"
   },
-  "components/dashboard/SessionPopupInner.tsx#Button20": {
+  "components/dashboard/SessionPopupInner.tsx#Button16": {
     "floor": 44,
     "padY": null,
     "font": null,

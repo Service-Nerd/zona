@@ -99,3 +99,9 @@ it is the one that keeps all four pills on a single line at 375pt.
 `docs/contracts/components/fatigue-chips.md`.
 
 > 2026-12-05 `ADR027-B7-ANALYSIS-OUT`: import paths only (`lib/coaching/*` analysis modules now live in `lib/analysis/` or `lib/ui/`). No prop, state or behaviour change.
+
+## TODAY-ONE-TAP-EFFORT-01 (2026-12-10)
+
+No prop change. `saveReflect` writes through `saveSessionEffort` (`lib/supabase/sessionEffort.ts`). The copy it
+replaced tested `sessionType === 'long'`, a type the engine never emits, so a long run rated 8+ here never asked the
+plan to adjust; the owner uses `isLongRun` on `{ type, label }`.

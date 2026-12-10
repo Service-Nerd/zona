@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-06",
+  "measured": "2026-12-10",
   "totals": {
-    "files": 198,
-    "deep_imports": 545,
-    "alias_imports": 147,
+    "files": 199,
+    "deep_imports": 546,
+    "alias_imports": 148,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -76,6 +76,7 @@
     "lib/strava.ts": 1,
     "lib/strength-bridge/hardRunBeside.ts": 1,
     "lib/strength-bridge/runRole.ts": 1,
+    "lib/supabase/sessionEffort.ts": 1,
     "lib/ui/ceremonyLines.ts": 1,
     "lib/ui/completionCopy.ts": 1,
     "lib/ui/handoverCopy.ts": 1,

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockups: Runna review design items (2026-12-10)</title>
+<style>
+  /* Values copied from app/globals.css so the frames read like the app. Glyphs are RowIcon's own paths. */
+  :root {
+    --bg:#F3F0EB; --bg-soft:#EDE9E1; --card:#FFFFFF; --ink:#1A1A1A; --ink-2:#3D3A36; --mute:#6D6963; --mute-2:#B5B0A7;
+    --line:rgba(26,26,26,0.08); --line-strong:rgba(26,26,26,0.15); --chrome-edge:rgba(26,26,26,0.14);
+    --moss:#6B8E6B; --moss-soft:rgba(107,142,107,0.1); --moss-mid:rgba(107,142,107,0.45); --moss-strong:#557055;
+    --s-easy:#3D6FB0; --s-long:#5E4FB0; --s-quality:#B8853A;
+    --radius-md:12px; --radius-lg:18px; --font:Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#E4E0D8; font-family:var(--font); color:var(--ink); padding:32px 24px 64px; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--ink-2); font-size:14px; max-width:820px; line-height:1.5; margin:0 0 20px; }
+  h2 { font-size:16px; margin:48px 0 4px; }
+  .note { color:var(--mute); font-size:13px; max-width:820px; line-height:1.5; margin:0 0 16px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .frame { width:375px; background:var(--bg); border-radius:28px; padding:18px 0 0; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.08); position:relative; }
+  .cap { font-size:12px; color:var(--ink-2); font-weight:600; margin:0 0 8px 4px; }
+  .cap span { font-weight:400; color:var(--mute); }
+  .pad { padding:0 16px; }
+  .new { outline:1.5px dashed #C9772B; outline-offset:3px; border-radius:6px; }
+  .legend { display:inline-block; font-size:12px; color:var(--ink-2); background:#fff; border-radius:8px; padding:6px 10px; margin-bottom:8px; }
+  .legend span { outline:1.5px dashed #C9772B; outline-offset:2px; padding:0 4px; border-radius:3px; }
+  .q { background:#fff; border-radius:12px; padding:14px 16px; max-width:820px; font-size:14px; line-height:1.55; color:var(--ink-2); margin-top:18px; }
+  .q b { color:var(--ink); }
+
+  .eyebrow { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; }
+  svg.g { width:16px; height:16px; display:block; }
+  svg.g * { stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+
+  /* Session screen */
+  .hdr { display:flex; align-items:center; gap:10px; padding:0 16px 12px; }
+  .back { font-size:20px; color:var(--ink-2); }
+  .stitle { font-size:22px; font-weight:800; letter-spacing:-0.02em; padding:4px 16px 2px; }
+  .ssub { font-size:13px; color:var(--mute); padding:0 16px 14px; }
+  .tiles { display:flex; gap:8px; padding:0 16px 14px; }
+  .tile { flex:1; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .tile .l { font-size:10px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--mute); margin-bottom:4px; }
+  .tile .v { font-size:22px; font-weight:500; }
+  .tile .v small { font-size:11px; color:var(--mute); }
+  .tile .qual { font-size:11px; color:var(--mute); margin-top:6px; }
+  .coachnote { margin:0 16px 14px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:12px 14px; font-size:13px; color:var(--ink-2); line-height:1.45; }
+  .matched { margin:0 16px 0; font-size:11px; color:var(--mute); }
+  .matched b { color:var(--ink-2); font-weight:600; }
+  .bar { position:relative; margin-top:14px; background:var(--bg); border-top:1px solid var(--line); padding:12px 16px 26px; }
+  .btn { display:flex; align-items:center; justify-content:center; border-radius:10px; padding:13px; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; }
+  .btn.primary { background:var(--moss); color:#fff; }
+  .btn.secondary { background:var(--card); color:var(--ink); border:1px solid var(--line-strong); text-transform:none; letter-spacing:0.02em; font-weight:600; }
+  .inlinelinks { margin-top:6px; font-size:11px; color:var(--mute); display:flex; align-items:center; }
+  .inlinelinks u { text-underline-offset:3px; padding:6px 0; }
+  .inlinelinks i { font-style:normal; padding:0 8px; color:var(--mute-2); }
+  /* THE ACTION STRIP: route 3. Glyph above label, RowIcon family, 16px, --ink-2, untinted, 44px+ tall. */
+  .strip { display:flex; margin-top:10px; border-top:1px solid var(--line); padding-top:6px; }
+  .act { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 0 4px; min-height:52px; color:var(--ink-2); font-size:11px; font-weight:600; }
+  .act + .act { border-left:1px solid var(--line); }
+
+  /* Today */
+  .ctx { display:flex; align-items:center; gap:8px; margin:0 16px 12px; }
+  .ctx .hair { flex:1; height:1px; background:var(--line); }
+  .pill { font-size:11px; font-weight:600; color:var(--moss-strong); letter-spacing:0.04em; background:var(--moss-soft); border-radius:20px; padding:3px 9px; white-space:nowrap; }
+  .sc { display:flex; align-items:stretch; border-radius:var(--radius-md); border:1px solid var(--line-strong); background:var(--card); min-height:64px; overflow:hidden; margin:0 16px; box-shadow:0 1px 2px rgba(0,0,0,0.04); }
+  .sc .rail { width:3px; }
+  .sc .body { flex:1; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .sc .nm { font-size:15px; font-weight:600; }
+  .sc .dt { font-size:12px; color:var(--mute); margin-top:2px; }
+  .sc .rv { font-size:17px; font-weight:700; letter-spacing:-0.3px; }
+  .sc.done { border:none; background:transparent; box-shadow:none; }
+  .sc.done .nm, .sc.done .rv { color:var(--mute); }
+  .sc.done .rv { font-size:14px; font-weight:600; }
+  .tick { width:20px; height:20px; border-radius:50%; background:var(--moss); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .zonebar { display:flex; gap:3px; margin:12px 16px 0; }
+  .zonebar i { flex:1; height:4px; border-radius:2px; background:var(--bg-soft); }
+  .zonebar i.on { background:var(--s-easy); }
+  .cta { margin:14px 16px 0; }
+  /* Unlinked run card: the done-card shell, muted, one action. */
+  .unl { margin:8px 16px 0; background:transparent; border:1px dashed var(--line-strong); border-radius:var(--radius-md); padding:10px 12px 10px 14px; display:flex; align-items:center; gap:12px; }
+  .unl .k { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--mute); }
+  .unl .n { font-size:13px; font-weight:600; color:var(--ink-2); margin-top:2px; }
+  .unl .f { font-size:12px; color:var(--mute); margin-top:1px; font-variant-numeric:tabular-nums; }
+  .unl .lk { display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--ink-2); font-size:11px; font-weight:600; min-width:44px; min-height:44px; justify-content:center; }
+  /* Done close card */
+  .close { margin:0 16px 8px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:16px 20px 16px 22px; position:relative; }
+  .close::before { content:""; position:absolute; left:8px; top:14px; bottom:14px; width:3px; border-radius:2px; background:var(--moss); }
+  .close .eyebrow { color:var(--moss-strong); margin-bottom:4px; }
+  .close p { margin:0; font-size:17px; font-weight:600; letter-spacing:-0.3px; line-height:1.3; }
+  .close .met { margin-top:8px; font-size:14px; font-weight:600; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+  .effort { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .effort .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .effort .top b { font-size:13px; font-weight:600; }
+  .effort .top span { font-size:12px; color:var(--mute); }
+  .effort .top .val { font-size:18px; font-weight:800; color:var(--ink); }
+  .segs { display:flex; gap:3px; }
+  .segs i { flex:1; height:22px; border-radius:4px; background:var(--bg-soft); border:1px solid var(--chrome-edge); }
+  .segs i.on { background:var(--moss); border-color:var(--moss); }
+  .ends { display:flex; justify-content:space-between; font-size:10px; color:var(--mute); margin-top:5px; }
+
+  /* Link picker */
+  .ptitle { font-size:20px; font-weight:800; letter-spacing:-0.02em; padding:0 16px 2px; }
+  .psub { font-size:13px; color:var(--mute); padding:0 16px 14px; }
+  .list { padding:0 16px; display:flex; flex-direction:column; gap:8px; }
+  .oldrow { background:var(--bg-soft); border:1px solid var(--chrome-edge); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; min-height:44px; }
+  .oldrow .a { font-size:13px; font-weight:600; color:var(--ink); }
+  .oldrow .b { font-size:11px; color:var(--mute); margin-top:2px; }
+  .oldrow .c { font-size:11px; color:var(--mute); }
+  .oldlink { padding:10px 16px 0; font-size:12px; color:var(--mute); }
+  .oldlink u { text-underline-offset:3px; }
+  .manual { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; min-height:52px; color:var(--ink-2); }
+  .manual .t { font-size:14px; font-weight:600; color:var(--ink); }
+  .manual .s { font-size:12px; color:var(--mute); margin-top:1px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat.sel { background:var(--moss-soft); border-color:var(--moss-mid); }
+  .stat .when { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); margin-bottom:8px; }
+  .stat .when b { color:var(--ink); font-weight:600; font-size:13px; }
+  .nums { display:flex; }
+  .nums div { flex:1; }
+  .nums div + div { border-left:1px solid var(--line); padding-left:12px; }
+  .nums .v { font-size:20px; font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
+  .nums .v small { font-size:11px; font-weight:500; color:var(--mute); }
+  .nums .l { font-size:10px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--mute); margin-top:2px; }
+  .mirror { display:flex; gap:8px; margin-top:16px; border-top:1px solid var(--line); padding:12px 16px 26px; }
+  .mirror .btn { flex:1; }
+  .mirror .btn.secondary { flex:1; }
+  .mirror .btn.primary { flex:2; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- RowIcon paths, verbatim -->
+    <symbol id="link" viewBox="0 0 16 16"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 0 1-3.5-3.5L5.5 8"/></symbol>
+    <symbol id="plus" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M5 8h6"/></symbol>
+    <symbol id="adjust" viewBox="0 0 16 16"><path d="M2 4.5h12M2 11.5h12"/><circle cx="5.5" cy="4.5" r="1.5"/><circle cx="10.5" cy="11.5" r="1.5"/></symbol>
+    <symbol id="blocked" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.2"/><path d="M2 6.5h12M6 9l4 3M10 9l-4 3"/></symbol>
+    <!-- NEW, drawn in the same family (16 box, 1.2 stroke, round caps) -->
+    <symbol id="edit" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z"/><path d="M9 4l3 3"/></symbol>
+    <symbol id="share" viewBox="0 0 16 16"><path d="M8 2v8"/><path d="M5 4.8L8 2l3 2.8"/><path d="M4.5 7H3.5v6.5h9V7h-1"/></symbol>
+  </defs>
+</svg>
+
+<h1>Runna review: the four ruled design items</h1>
+<p class="lede">Each item shows the screen as it is today, then the proposal, at 375px. Everything not outlined is the app as it stands. Glyphs are the existing <code>RowIcon</code> set (16px, 1.2 stroke); two new ones (edit, share) are drawn in the same family. No colour on any icon. Ruling: <code>docs/decisions/2026-12-10-runna-review-icons-and-today.md</code>.</p>
+<span class="legend"><span>dashed outline</span> = new or changed</span>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<h2>1 · Icons on action controls (ICON-ACTION-ROUTE-01)</h2>
+<p class="note">The session screen's secondary actions are 11px underlined words today. Route 3 makes them a strip of two to four real controls, glyph above label, each at least 44px tall. The primary button stays a full-width text button: the icon strip is for the second tier, never the main job.</p>
+<div class="row">
+  <div>
+    <div class="cap">Today <span>· a run was matched</span></div>
+    <div class="frame">
+      <div class="hdr"><span class="back">←</span></div>
+      <div class="stitle">Easy run</div>
+      <div class="ssub">Thursday · Zone 2</div>
+      <div class="tiles"><div class="tile"><div class="l">Distance</div><div class="v">8<small> km</small></div></div><div class="tile"><div class="l">Est. pace</div><div class="v">~6:23 <small>/km</small></div><div class="qual">or slower</div></div></div>
+      <div class="coachnote">Conversational the whole way. If you can't talk, you're too quick.</div>
+      <div class="bar">
+        <div class="btn primary">Log this run</div>
+        <div class="matched" style="margin:8px 0 0"><b>Morning Run</b> · 8.1km · 49:30</div>
+        <div class="inlinelinks"><u>Wrong one?</u><i>·</i><u>Enter it manually</u><i>·</i><u>Skip</u></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· same state</span></div>
+    <div class="frame">
+      <div class="hdr"><span class="back">←</span></div>
+      <div class="stitle">Easy run</div>
+      <div class="ssub">Thursday · Zone 2</div>
+      <div class="tiles"><div class="tile"><div class="l">Distance</div><div class="v">8<small> km</small></div></div><div class="tile"><div class="l">Est. pace</div><div class="v">~6:23 <small>/km</small></div><div class="qual">or slower</div></div></div>
+      <div class="coachnote">Conversational the whole way. If you can't talk, you're too quick.</div>
+      <div class="bar">
+        <div class="btn primary">Log this run</div>
+        <div class="matched" style="margin:8px 0 0"><b>Morning Run</b> · 8.1km · 49:30</div>
+        <div class="strip new">
+          <div class="act"><svg class="g"><use href="#link"/></svg>Different run</div>
+          <div class="act"><svg class="g"><use href="#edit"/></svg>Enter manually</div>
+          <div class="act"><svg class="g"><use href="#blocked"/></svg>Skip</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· after logging</span></div>
+    <div class="frame">
+      <div class="hdr"><span class="back">←</span></div>
+      <div class="stitle">Easy run</div>
+      <div class="ssub">Thursday · Done</div>
+      <div class="tiles"><div class="tile"><div class="l">Distance</div><div class="v">8.1<small> km</small></div></div><div class="tile"><div class="l">Pace</div><div class="v">6:07 <small>/km</small></div><div class="qual">49:30</div></div></div>
+      <div class="coachnote">Kept it under control.</div>
+      <div class="bar">
+        <div class="strip new" style="margin-top:0;border-top:none;padding-top:0">
+          <div class="act"><svg class="g"><use href="#adjust"/></svg>Update log</div>
+          <div class="act"><svg class="g"><use href="#plus"/></svg>Add effort</div>
+          <div class="act"><svg class="g"><use href="#share"/></svg>Share</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<h2>2 · A run that isn't linked yet (TODAY-UNLINKED-RUN-CARD-01)</h2>
+<p class="note">Today, a run the matcher wasn't sure about only shows up as a prompt. Proposed: it sits as a quiet card under the planned session, dashed and muted so it never competes with the plan. One tap links it, and the two collapse into the done card. Only runs the matcher already thinks could belong to this session show here.</p>
+<div class="row">
+  <div>
+    <div class="cap">Proposed <span>· run found, not linked</span></div>
+    <div class="frame" style="padding-bottom:22px">
+      <div class="ctx"><span class="eyebrow" style="color:var(--mute)">Base · Week 3 of 20</span><span class="hair"></span><span class="pill">131 days</span></div>
+      <div class="sc"><div class="rail" style="background:var(--s-easy)"></div><div class="body"><div style="flex:1"><div class="nm">Easy run</div><div class="dt">Zone 2 · &lt; 143 bpm · 6:23 /km or slower</div></div><div class="rv">8km</div></div></div>
+      <div class="unl new">
+        <div style="flex:1"><div class="k">Not linked yet</div><div class="n">Morning Run · 07:12</div><div class="f">8.1km · 49:30 · 6:07/km</div></div>
+        <div class="lk"><svg class="g"><use href="#link"/></svg>Link</div>
+      </div>
+      <div class="zonebar"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· after Link: one card, never two</span></div>
+    <div class="frame" style="padding-bottom:22px">
+      <div class="ctx"><span class="eyebrow" style="color:var(--mute)">Base · Week 3 of 20</span><span class="hair"></span><span class="pill">131 days</span></div>
+      <div class="close"><div class="eyebrow">Today's done</div><p>That's the day. Nothing to prove now.</p><div class="met">8.1km · 49:30 · 6:07/km</div></div>
+      <div class="sc done"><div class="rail" style="background:var(--s-easy)"></div><div class="body"><div class="tick">✓</div><div style="flex:1"><div class="nm">Easy run</div><div class="dt">Zone 2 · &lt; 143 bpm</div></div><div class="rv">8.1km</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<h2>3 · Rate the effort from Today (TODAY-ONE-TAP-EFFORT-01)</h2>
+<p class="note">The done card gets the same effort scale the session screen uses, smaller, writing the same record. One tap saves it. Nothing unlocks for answering and nothing nags if you don't. Once rated, it reads back as a number you can change.</p>
+<div class="row">
+  <div>
+    <div class="cap">Today <span>· shipped this morning</span></div>
+    <div class="frame" style="padding-bottom:22px">
+      <div class="ctx"><span class="eyebrow" style="color:var(--mute)">Base · Week 3 of 20</span><span class="hair"></span><span class="pill">131 days</span></div>
+      <div class="close"><div class="eyebrow">Today's done</div><p>That's the day. Nothing to prove now.</p><div class="met">8.1km · 49:30 · 6:07/km</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· not rated yet</span></div>
+    <div class="frame" style="padding-bottom:22px">
+      <div class="ctx"><span class="eyebrow" style="color:var(--mute)">Base · Week 3 of 20</span><span class="hair"></span><span class="pill">131 days</span></div>
+      <div class="close"><div class="eyebrow">Today's done</div><p>That's the day. Nothing to prove now.</p><div class="met">8.1km · 49:30 · 6:07/km</div>
+        <div class="effort new"><div class="top"><b>How hard did it feel?</b><span>tap one</span></div>
+          <div class="segs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="ends"><span>Easy</span><span>All out</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· rated</span></div>
+    <div class="frame" style="padding-bottom:22px">
+      <div class="ctx"><span class="eyebrow" style="color:var(--mute)">Base · Week 3 of 20</span><span class="hair"></span><span class="pill">131 days</span></div>
+      <div class="close"><div class="eyebrow">Today's done</div><p>That's the day. Nothing to prove now.</p><div class="met">8.1km · 49:30 · 6:07/km</div>
+        <div class="effort new"><div class="top"><b>Effort</b><span><span class="val">4</span> / 10</span></div>
+          <div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="ends"><span>Easy</span><span>All out</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<h2>4 · Link picker as stat cards (LINK-PICKER-STAT-CARDS-01)</h2>
+<p class="note">For a session with no run linked. Manual entry moves from a link at the bottom to the first row, because "I ran without my watch" is a real answer, not a fallback. Each run becomes a card with the three numbers a runner uses to recognise it. Back and Link sit in the mirrored bottom bar; there is no close button at the top.</p>
+<div class="row">
+  <div>
+    <div class="cap">Today</div>
+    <div class="frame">
+      <div class="hdr"><span class="back">←</span></div>
+      <div class="ptitle">Which run was this?</div>
+      <div class="psub">Easy run · Thursday</div>
+      <div class="list">
+        <div class="oldrow"><div><div class="a">Thu 07:12</div><div class="b">8.1km · 49:30</div></div><div class="c">Apple Health</div></div>
+        <div class="oldrow"><div><div class="a">Wed 18:40</div><div class="b">5.0km · 31:05</div></div><div class="c">Apple Health</div></div>
+        <div class="oldrow"><div><div class="a">Tue 06:55</div><div class="b">10.2km · 58:14</div></div><div class="c">Apple Health</div></div>
+      </div>
+      <div class="oldlink"><u>Log without an activity</u></div>
+      <div class="mirror"><div class="btn secondary">Back</div><div class="btn secondary" style="flex:2;color:var(--mute)">Link this run</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Proposed <span>· one selected</span></div>
+    <div class="frame">
+      <div class="hdr"><span class="back">←</span></div>
+      <div class="ptitle">Which run was this?</div>
+      <div class="psub">Easy run · Thursday · planned 8km</div>
+      <div class="list new">
+        <div class="manual"><svg class="g"><use href="#edit"/></svg><div><div class="t">Log manually</div><div class="s">No watch, treadmill, or a run that didn't sync</div></div></div>
+        <div class="stat sel"><div class="when"><b>Morning Run</b><span>Thu 07:12</span></div>
+          <div class="nums"><div><div class="v">8.1<small> km</small></div><div class="l">Distance</div></div><div><div class="v">49:30</div><div class="l">Time</div></div><div><div class="v">6:07<small> /km</small></div><div class="l">Pace</div></div></div></div>
+        <div class="stat"><div class="when"><b>Run</b><span>Wed 18:40</span></div>
+          <div class="nums"><div><div class="v">5.0<small> km</small></div><div class="l">Distance</div></div><div><div class="v">31:05</div><div class="l">Time</div></div><div><div class="v">6:13<small> /km</small></div><div class="l">Pace</div></div></div></div>
+      </div>
+      <div class="mirror"><div class="btn secondary">Back</div><div class="btn primary">Link this run</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="q">
+<b>What I need from you:</b> a yes or a change on each of the four. My reads, flagged so you can push back:<br>
+· <b>1.</b> I renamed "Wrong one?" to <b>"Different run"</b>: under an icon a question reads oddly. That is wording, so it's your call. Two new glyphs (edit, share) are needed; everything else is the existing set.<br>
+· <b>2.</b> The dashed edge is what keeps the unlinked card from looking like a second session. If you'd rather it be solid, the risk is exactly that.<br>
+· <b>3.</b> "How hard did it feel?" replaces "Effort (RPE)" only on Today; the session screen keeps its label. Also your call.<br>
+· <b>4.</b> The stat cards are taller than today's rows, so about three fit on screen instead of five. The board judged that a fair trade for recognising your run at a glance.<br>
+Not shown: the rings watermark. The board wants it mocked across all eight session colours with contrast measured, which is its own sheet.
+</div>
+</body>
+</html>

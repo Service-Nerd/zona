@@ -8,6 +8,7 @@
 //
 // ⚠️ The body is UNCHANGED. Edit it in a separate commit so the move stays a move.
 
+import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { hueText } from '@/lib/ui/hueText'
 import { fmtDurationMins, getReflectResponse, rpeColour } from '@/components/dashboard/dashboardHelpers'
 import { DurationPicker } from '@/components/shared/DurationPicker'
@@ -17,7 +18,6 @@ import { TextField } from '@/components/shared/TextField'
 import { MICRO_LABELS, FIELD_HINT } from '@/components/shared/microLabels'
 import Button from '@/components/ui/Button'
 import DistanceStepper from '@/components/shared/DistanceStepper'
-import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
 import FatigueChips from '@/components/shared/FatigueChips'
 import { formatDistance } from '@/lib/format'
 import { upsertCompletion } from '@/lib/supabase/completions'
@@ -245,20 +245,15 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
       const key = sessionKey ?? todayKey
-      const flag = getCoachingFlag({ sessionType: sessionType ?? '', rpe: newRpe, avgHr: null, zone2Ceiling: undefined })
-      await upsertCompletion(supabase, {
-        week_n: weekN, session_day: key,
-        status: 'complete', rpe: newRpe, fatigue_tag: newTag,
-        coaching_flag: flag,
-      })
-      // Trigger 4: fatigue accumulation
-      if (newTag && ['Heavy', 'Wrecked', 'Cooked'].includes(newTag)) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({}) })
-      }
-      // Trigger 5: RPE disconnect
-      if (newRpe != null && newRpe >= 8 && (sessionType === 'easy' || sessionType === 'long')) {
-        void authedFetch('/api/adjust-plan', { method: 'POST', body: JSON.stringify({ rpe: newRpe, sessionType }) })
-      }
+      // TODAY-ONE-TAP-EFFORT-01 — one owner for the effort write and its plan-adjust triggers. The copy this
+      // replaces tested `sessionType === 'long'`, a type the engine never emits, so a long run rated 8+ here
+      // never asked the plan to adjust; the owner uses isLongRun.
+      const { error } = await saveSessionEffort(
+        supabase,
+        (url, body) => authedFetch(url, { method: 'POST', body: JSON.stringify(body) }),
+        { weekN, sessionKey: key, session: { type: sessionType ?? '', label: sessionName ?? null }, status: 'complete', rpe: newRpe, fatigueTag: newTag },
+      )
+      if (error) console.error('[effort] manual save failed', error.message)
     } catch {}
   }
 

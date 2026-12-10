@@ -106,7 +106,7 @@ const BASELINE: Record<string, number> = {
   'components/shared/RingsTapArea.tsx': 1,
   // 4 -> 12 (reader fix). THE LARGEST SINGLE BLIND SPOT: two thirds of this file's
   // overrides were invisible, every one of them behind an inline arrow handler.
-  'components/dashboard/SessionPopupInner.tsx': 12,
+  'components/dashboard/SessionPopupInner.tsx': 8,  // ICON-ACTION-ROUTE-01 (2026-12-10): the inline escape links became ActionStrip buttons
   // 3 -> 4 (reader fix).
   'components/dashboard/TodayScreen.tsx': 3,   // 4 → 3: the recovery card's override is a plain secondary now (2026-10-18)
   // ME-BENCHMARK-DUP-01 (2026-09-29): 3 → 2. DEBT PAID, not a re-key — the duplicate

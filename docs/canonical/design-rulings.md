@@ -7051,6 +7051,8 @@ Founder challenge to `ICON-RULE-01` after a Runna review (*"I like icons… over
 
 Not re-proposed (settled): duration range (`SESSION-TODAY-CARD-01`), treadmill toggle (`TREADMILL-TOGGLE-01`, permanent). Pattern owed `ui-patterns.md` § Icons route 3; constant `ACTION_STRIP_MAX = 4`; check `lib/marketing/iconRule.test.ts` ACTION arm, falsified with a fifth action and an icon-only control. ⛔ Veto: none. ⚠️ Nothing seen on a device. Note: `docs/decisions/2026-12-10-runna-review-icons-and-today.md`.
 
+✅ **BUILT 2026-12-10**: `ICON-ACTION-ROUTE-01`, `LINK-PICKER-STAT-CARDS-01`, `TODAY-ONE-TAP-EFFORT-01`, `TODAY-UNLINKED-RUN-CARD-01`. Three departures, each argued: the picker row reads *"Enter it manually"*, because `LOG-ONE-INTENTION-01` bans the string "Log manually"; the unlinked card has **no Link button** (*Log this run* directly below confirms the same run, and two controls for one act is the duplication the row forbids); its eligibility is `resolveAutoMatch`, because the unmatched-prompt predicate selects runs the matcher could NOT link. Sierra's condition held: one effort store, one writer (`lib/supabase/sessionEffort.ts`, held by `sessionEffortOwner.test.ts`). ⚠️ Not seen on a device.
+
 ## 🧭 2026-12-10 — `RAMP-SILENT-BAND-01`: the volume of heavier-week marks · **SHIP WITH AMENDMENT** · ✅ BUILT 2026-12-10
 
 | Decision | Status | Why |

@@ -17,6 +17,12 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** The item said disclosure only. It isn't: tune-up suggestions avoid marked weeks, so 29 plans lose theirs. And tightening the check broke a ruling that it must never fire on injured runners whose own rule is stricter, so those runners keep the old allowance until the board looks. The suite found that, not the sitting.
 
+## ICON-ACTION-ROUTE-01 + LINK-PICKER-STAT-CARDS-01 + TODAY-ONE-TAP-EFFORT-01 + TODAY-UNLINKED-RUN-CARD-01 — the actions do something (2026-12-10)
+
+**Dev.** The founder's condition was that the icons are not cosmetic. So what each one does is a plain list, `sessionActions.ts`, with a test per action that taps it and checks only its own handler ran. The effort write had four copies on four screens; it has one owner now, and a test that fails if a fifth writes an RPE straight to the table. That test went red twice on its first run, on two real copies.
+
+**The honest bit.** One of those copies was wrong: manual entry only asked the plan to adjust after a hard "long" run, and the engine never calls a run "long". Also, the new Today scale would have asked for effort twice, beside the existing nudge; I only saw it writing the records. None of this has been seen on a phone.
+
 ## TODAY-WEEK-OF-TOTAL-01 + TODAY-DONE-ACTUALS-01 + MP-LONGRUN-HEADER-01 — three Runna-review quick wins (2026-12-10)
 
 **Dev.** "Week 1 of 20", the done card's time and pace, and the marathon-pace finish in the long run's header. Two gates caught the first cut: reading the staged week count on Today pulled the plan engine into the browser bundle, and a 500 weight is off the type scale. Both fixed, not baselined.

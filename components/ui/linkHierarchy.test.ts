@@ -41,28 +41,27 @@ const picker = () => {
 }
 
 describe('LINK-HIERARCHY-01', () => {
+  // LINK-PICKER-STAT-CARDS-01 (2026-12-10) — the row MOVED into `RunStatCard`, shared with the session screen's
+  // matched run. Both arms now read the picker's call AND the card, because a check left on the picker alone
+  // would pass on an empty slice (the button is no longer written here).
+  const CARD = fs.readFileSync(path.join(process.cwd(), 'components/shared/RunStatCard.tsx'), 'utf8')
+
   it('🔴 the run row is a real <button>, not a clickable div', () => {
     const p = picker()
-    expect(p, 'a div has no role, no tabIndex and no focus ring — it is not a control')
-      .toMatch(/<button\s+[\s\S]{0,120}?key=\{run\.id\}|key=\{run\.id\}[\s\S]{0,200}?type="button"/)
-    expect(p, 'selection must be announced — a ✓ glyph announces nothing')
-      .toMatch(/aria-pressed=\{isSelected\}/)
+    expect(p, 'each run is a RunStatCard with a select handler and its selection').toMatch(/<RunStatCard[\s\S]{0,900}?selected=\{isSelected\}[\s\S]{0,200}?onSelect=/)
+    expect(CARD, 'a selectable card renders a button').toMatch(/<button type="button"[^>]*onClick=\{onSelect\}/)
+    expect(CARD, 'selection must be announced — a ✓ glyph announces nothing').toMatch(/aria-pressed=\{!!selected\}/)
     expect(p, 'the clickable div is gone').not.toMatch(/<div key=\{run\.id\} onClick/)
   })
 
   it('🔴 it takes a SURFACE — it was --bg painted on --bg, zero levels', () => {
-    // 📐 Measured: `fill_vs_page_ground_levels: 0`. The only thing marking the
-    // control was an 8% hairline. `GHOST-AFFORDANCE-01`: a primary action on its
-    // screen takes a surface, and picking a run IS the primary action here.
-    // `:191`'s inset pattern is `--bg-soft` + ONE HAIRLINE, verbatim.
-    const p = picker()
-    expect(p, 'the unselected ground must differ from the page ground').toMatch(/var\(--bg-soft\)/)
-    expect(p, 'never --bg on --bg').not.toMatch(/isSelected\s*\?[^:]*:\s*'var\(--bg\)'/)
-    expect(p, '§ 20: always 1px, never 0.5px').not.toMatch(/0\.5px/)
-    // `:240` permits a CONDITIONAL fill as a selected state, and legacy aliases
-    // are what hid two failing CTAs from an earlier gate.
-    expect(p).toMatch(/var\(--moss-soft\)/)
-    expect(p, 'legacy aliases resolve to real tokens').not.toMatch(/--teal|--border-col|--text-primary/)
+    // The card's own ground is --card (white), which differs from the page's --bg by more than --bg-soft did;
+    // the edge is --chrome-edge (ICON-EDGE-01), and selection is the conditional moss fill `:240` permits.
+    expect(CARD, 'never --bg on --bg').not.toMatch(/background: selected \? [^:]*: 'var\(--bg\)'/)
+    expect(CARD).toMatch(/selected \? 'var\(--moss-soft\)' : 'var\(--card\)'/)
+    expect(CARD, 'a selectable card carries the control edge').toMatch(/onSelect \? 'var\(--chrome-edge\)'/)
+    expect(CARD, '§ 20: always 1px, never 0.5px').not.toMatch(/0\.5px/)
+    expect(CARD, 'legacy aliases resolve to real tokens').not.toMatch(/--teal|--border-col|--text-primary/)
   })
 
   it('🔴 the primary EMERGES only when a run is picked', () => {

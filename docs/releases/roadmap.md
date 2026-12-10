@@ -644,10 +644,10 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | ⚙️ **MP long-run header shows only the easy band** (MP-LONGRUN-HEADER-01) | ✅ 2026-12-10 | S | Quick win. |
 | 🧭 **"Week 1 of 20" on Today** (TODAY-WEEK-OF-TOTAL-01) | ✅ 2026-12-10 | S | Quick win. Ruled SHIP 2026-12-10. |
 | 🧭 **Done card shows time and pace** (TODAY-DONE-ACTUALS-01) | ✅ 2026-12-10 | S | Quick win. Ruled SHIP 2026-12-10. |
-| 🧭 **Icons on action controls (ICON-RULE-01 route 3)** (ICON-ACTION-ROUTE-01) | 🔲 | M | Ruled SHIP WITH AMENDMENT. Mockups first. |
-| 🧭 **Unlinked run card under the planned session** (TODAY-UNLINKED-RUN-CARD-01) | 🔲 | M | Ruled. Reuses RUN-UNMATCHED-PROMPT-01 eligibility. |
-| 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | 🔲 | M | Ruled. One effort record. |
-| 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | 🔲 | M | Ruled SHIP, unlinked state only. |
+| 🧭 **Icons on action controls (ICON-RULE-01 route 3)** (ICON-ACTION-ROUTE-01) | ✅ | M | Ruled SHIP WITH AMENDMENT. Mockups first. |
+| 🧭 **Unlinked run card under the planned session** (TODAY-UNLINKED-RUN-CARD-01) | ✅ | M | Ruled. Reuses RUN-UNMATCHED-PROMPT-01 eligibility. |
+| 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | ✅ | M | Ruled. One effort record. |
+| 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | ✅ | M | Ruled SHIP, unlinked state only. |
 | 🧭 **ZoneRings watermark on the session header** (SESSION-WATERMARK-01) | 🔲 | S | Insufficient evidence: mockup, 8 hues, contrast. |
 | 🏃 **Reduced weeks (holiday, travel)** (PLAN-REDUCED-WEEKS-01) | 🔲 | L | Biggest plan gap vs Runna. |
 | 💼 **Tune-up races in the plan** (TUNEUP-RACES-01) | 🔲 | L | SLT first: R24 or replaces it. |

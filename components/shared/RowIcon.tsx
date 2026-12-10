@@ -23,6 +23,9 @@ import type { ReactNode } from 'react'
 export const GLYPH_PX = 16
 /** One container for every row icon; 32px sits inside the row's 44px tap target. */
 export const ROW_ICON_BOX_PX = 32
+/** ICON-ACTION-ROUTE-01 — route 3 of ICON-RULE-01: a strip of labelled actions holds two to four, never more. */
+export const ACTION_STRIP_MIN = 2
+export const ACTION_STRIP_MAX = 4
 
 const S = { stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' }
 
@@ -49,6 +52,9 @@ const GLYPHS = {
   terrain:  <><path d="M1.5 13l4.5-7 3 4.5 2-3 3.5 5.5z" {...S} /></>,
   star:     <><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" {...S} /></>,
   flag:     <><path d="M3.5 14.5V2" {...S} /><path d="M3.5 2.5h8l-1.8 2.8 1.8 2.7h-8" {...S} /></>,
+  // ICON-ACTION-ROUTE-01 (Design Board 2026-12-10): the two glyphs route 3 needed that the set lacked. Same family.
+  edit:     <><path d="M10.5 2.5l3 3L6 13H3v-3z" {...S} /><path d="M9 4l3 3" {...S} /></>,
+  share:    <><path d="M8 2v8" {...S} /><path d="M5 4.8L8 2l3 2.8" {...S} /><path d="M4.5 7H3.5v6.5h9V7h-1" {...S} /></>,
 } satisfies Record<string, ReactNode>
 
 export type GlyphName = keyof typeof GLYPHS
