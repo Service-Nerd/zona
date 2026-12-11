@@ -4438,3 +4438,21 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 📊 **Seiler**, ⚕️ **Sims**: no objection. 💪 **Blagrove**: silent.
 
 **Ruling.** **No change**: the item's premise does not hold across the cohort. **Artifacts:** none.
+
+
+### `SHORT-RUNWAY-HANDLING-01` (coaching half) · **warn finish goals in §44's band: INCORRECT; name the runway in the long-run note: INSUFFICIENT EVIDENCE; runway thresholds by starting point: INSUFFICIENT EVIDENCE** (2026-12-11)
+
+**Brief.** §44 treats a finish goal's warn band as ok, so a short finish plan reaches the runner silently (Enoch: first half marathon, `<6mo`, 9 weeks). The item's three questions: thresholds by starting point (Q1), keep the warn band for finish goals (Q2), what the runner gets (Q3).
+
+**Measured.** *Live, read-only:* 34 HM/marathon plans; 4 finish-goal plans sit in the band unwarned (HM 9, 10, 11 weeks, all `<6mo`; marathon 13 weeks, `5yr+`). *No standing grid reaches this case* (every grid fixes the runway at or above `ok`), so cohortGrid finish HM/M inputs were re-dated. **Ramp:** short runways are not steeper (all ages: HM p90 biggest weekly rise 32% at 10 weeks, 29% at 16; marathon 24% at 12, 29% at 16). For Enoch-shaped runners (`<6mo`, 20 km, 8 km longest) the ramp is steep at **every** length (HM p50 24% at 10 weeks, 20% at 16; 93% vs 81% ramp-warned), which is `SHALLOW-AGE-LOAD-01`'s, not the runway's. **Long-run reach**, short against ok runway, same runner, by training age: HM (9 vs 12 weeks) loses **0 km p50, ≤2 km p90**; marathon (12 vs 16) loses **0.5–2.5 km p50, 4.5–5 km p90**, 37% lose 3 km or more.
+
+**Conflict scan.** §44 (finish goals: warn treated as ok). §80 and §80 Am. 1: a finish-goal plan whose peak long run is materially short already carries `long_run_shortfall_note`, naming the binding lever. §40c: notes that fire on noise get ignored. `PREP-ACK-NO-WRITER-01`: the two-step warn is wired end to end.
+
+**What was built and reverted, on the measurement.** (1) The finish-goal warn band, gated: 85 tests broke, and the golden P6 (experienced, five days, 15-week marathon finish) turned "very demanding", which is noise for that runner. Ungated, the same noise remains, and the message's claim ("the long run won't get as far") is false for a half marathon (0 km p50). (2) Naming the runway in §80's note when a marathon finish plan sits in the band: it replaced "your weekly volume is what limits it" in **every** such note (227–369 per 741 plans) where the 18-week twin shows volume genuinely binds in 325 of 568. A proxy (the long run still climbing into the taper) catches 333 of 335 true cases at 12 weeks but is wrong in **171 of 504** (14 weeks: 245 of 423).
+
+🏃 **Hutchinson (chair).** The half marathon case is not a runway problem, and the marathon case is already told its long run is short. What it is not told, sometimes, is that more weeks is the lever. We cannot yet say when.
+🩹 **Willy.** Enoch's weeks are steep because he is new, at any length. Fix that where it lives.
+🎯 **McMillan.** I want "a later race" named as the lever when it is the lever. Not on a guess that is wrong a third of the time.
+⚕️ **Sims.** Agreed. 📊 **Seiler.** No objection. 💪 **Blagrove.** Silent.
+
+**Ruling.** **Q2 INCORRECT:** finish goals keep §44's exemption. **Q1 INSUFFICIENT EVIDENCE:** the harm for new runners is load at every runway (`SHALLOW-AGE-LOAD-01`). **The lever in §80's note: INSUFFICIENT EVIDENCE** until a predicate is validated against the same runner on a longer runway; filed as `RUNWAY-LR-NOTE-LEVER-01`. **Q3** (the screen: read back the plan length at the race-date step) stays with the Design Board. **Artifacts:** none.

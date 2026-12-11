@@ -1796,6 +1796,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **The opening long run ignores the long run the runner already does** (LONGRUN-SEED-01) | ✅ | L | 🏃 §9 Am. 4 shipped 12-08: base weeks hold the demonstrated long run, easy runs pay; no other week changes |
 | 🏃 **First build week steps back below a held long run** (LONGRUN-HOLD-BUILD-01) | ✅ | S | 🏃 §9 Am. 5 shipped 12-09: build weeks hold too; build dips before catch-up 2,936 → 184 plans (max 1.5 km), no other week changes |
 | 🏃 **A plan too short for the runner arrives with no warning** (SHORT-RUNWAY-HANDLING-01) | 🔲 | M | 🏃 then 🧭. Includes the plan-length readback at the race date (Runna review). Filed 12-07 from Enoch (9 weeks to a first half, finish goal): §44 treats the warn band as ok for finish goals and shifts thresholds only for returners. Measure, then board |
+| 🏃 **Short-runway marathon note names the wrong lever** (RUNWAY-LR-NOTE-LEVER-01) | 🔲 | M | Needs a validated predicate; the simple one is wrong 34–58%. |
 | 🧭 **Read back every wizard answer before generating** (WIZARD-ANSWERS-READBACK-01) | ✅ 12-08 | S | Shipped: readback on the plan preview, one-question edit. Feature registry |
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | 🔲 | M | 🏃 then 🧭. Runna review 12-07. The engine already records each adjustment |
 | 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | 🔲 | S | 💼 then 🏃 then 🧭. Runna review 12-07. Estimate exists, PAID |

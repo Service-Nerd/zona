@@ -178,7 +178,10 @@ Runna's reveal carries *"Estimated Race Time 3:41:00 – 4:07:00"*. **Crossover,
 
 Runna: *"Choose a time reflective of your current fitness level, don't use an out of date PB or goal time."* **Crossover:** our `benchmark` step already asks when the benchmark was run (`BENCHMARK_DATE_UNKNOWN`) and §10 ages a stale benchmark; nothing tells the runner BEFORE they type a number. One `FieldNote` line. The wording is the founder's; no board.
 
-### 🔲 `SHORT-RUNWAY-HANDLING-01`: a plan that is too short for the runner reaches them with no warning *(filed 2026-12-07, founder: "We need to think about how we handle plans that are too short in future")* 🏃 **COACHING BOARD** first (what counts as too short, for whom), then 🧭 **DESIGN BOARD** (how the runner is told and what choices they get)
+### 🔲 `RUNWAY-LR-NOTE-LEVER-01`: a short-runway marathon finish plan's long-run note blames weekly volume, not the runway *(filed 2026-12-11, from `SHORT-RUNWAY-HANDLING-01`)* 🏃 **COACHING BOARD**
+The §80 `long_run_shortfall_note` says *"your weekly volume is what limits it"* on marathon finish plans inside §44's warn band, where the same runner at 16 weeks would reach 1.5 km+ further in 335 of 615 noted plans at 12 weeks (cohortGrid every 7th finish marathon). Naming the runway needs a predicate validated against that twin: *"long run still climbing into the taper"* is wrong in 171 of 504 (12 weeks) and 245 of 423 (14). Candidate: generate the same input from an earlier start, and name the runway only when the twin's peak long run is materially longer. Measure the cost first.
+
+### 🔲 `SHORT-RUNWAY-HANDLING-01`: a plan that is too short for the runner reaches them with no warning *(coaching half ruled 2026-12-11: finish goals stay exempt, §80's note already discloses a short long run; the screen half below stays open)* *(filed 2026-12-07, founder: "We need to think about how we handle plans that are too short in future")* 🏃 **COACHING BOARD** first (what counts as too short, for whom), then 🧭 **DESIGN BOARD** (how the runner is told and what choices they get)
 
 **The case.** Enoch: first half marathon, finish goal, `<6mo`, 20 km/week, longest run 8 km, 9 weeks to race day (one lead-in week plus 9, race week included). His heavy weeks (+21%, +19%) are the cost of the runway, not a broken rule (`SHALLOW-AGE-LOAD-01` re-sitting).
 
