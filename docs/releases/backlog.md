@@ -160,7 +160,10 @@ London W12–W13: 22.5 / 27.5 km capped against 19.5 / 24.5 uncapped. Measure th
 ### ✅ `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
 49:00 benchmark on 18 Oct: shown 49:17 at 3%, 49:43 today at 4%, 50:08 from mid-January. Proposal: show the benchmark's age as a caveat ("8 weeks old, retest?") rather than a slower prediction. After `RACE-ESTIMATE-ROUNDTRIP-01`. **2026-12-11:** also owns what the card's benchmark row shows (Coaching Board, `RACE-ESTIMATE-ROUNDTRIP-01`: the race fractions stay; the 49:17 is the fixed 10K fraction plus the 3% discount).
 
-### 🔲 `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+### 🔲 `BENCHMARK-IMPOSSIBLE-LIVE-01`: one live plan was built on a 14:00 10K *(filed 2026-12-11)* ⚙️ **NO BOARD** (data, restoring `BENCHMARK-IMPOSSIBLE-01`'s intent)
+Production, read-only: one plan's `meta.benchmark` is `0:14:00` at 10 km (VDOT 182.6), generated 2026-06-26, before the plausibility gate (2026-10-16) existed. The gate refuses new ones; this plan's paces were priced from it. **Fix:** check whether the runner is active and what the plan prescribes; the remedy (regenerate, or clear the benchmark) is a production write, so hand over exact SQL. Measure first: any other plan with `meta.vdot` above `BENCHMARK_VDOT_MAX`.
+
+### ✅ `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10; ruled INSUFFICIENT EVIDENCE 2026-12-11: 5 of 25 benchmarked plans have recent Zone 2 runs, spread −8% to +25%; re-open at 20+ runners with 4+ Z2 runs near a dated benchmark)* 🏃 **COACHING BOARD**
 Reuse `vdotFromAerobicSpeedMs` (`lib/plan/aerobicEstimate.ts`); when it disagrees with the benchmark beyond a band, suggest a time trial. Crossover: `BENCHMARK-CURRENT-NUDGE-01`.
 
 ### 🔲 `WIZARD-ADJUSTED-FOR-YOU-01`: tell the runner, specifically, what the plan changed because of them *(filed 2026-12-07, Runna review)* 🏃 **COACHING BOARD** (what each line may claim), then 🧭 **DESIGN BOARD** (where it sits)

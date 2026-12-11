@@ -4403,3 +4403,22 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 **Ruling.** **CORRECT WITH AMENDMENT.** The card (state 1) projects from the raw benchmark VDOT; **at the benchmark's own distance it shows the benchmark itself**, because the fixed fractions do not return it (the amendment); the source line states the result's age, and says nothing when the date is unknown. The engine's discount and every prescribed pace are unchanged. ⚠️ **Known seam:** §120's goal-gap sentence still measures against the discounted VDOT, so the card's "now" can read slightly quicker than the gap the plan names. Not a new defect; the plan has always priced the goal conservatively.
 
 **Artifacts.** No principle or numeric (the card is outside §10's scope, which is the finding). Mechanical: `lib/analysis/benchmarkRaceTimes.test.ts` (benchmark anchoring, the age line, and the route's wiring), falsified twice.
+
+
+### `BENCHMARK-VS-RECENT-RUNS-01` · **suggest a time trial when the benchmark disagrees with recent runs: INSUFFICIENT EVIDENCE** (2026-12-11)
+
+**Brief.** Compare the benchmark's VDOT with `vdotFromAerobicSpeedMs` over the runner's recent Zone 2 runs; past a band, suggest a time trial.
+
+**Measured, production, read-only** (`scripts/.tmp/benchVsRuns.mts`; the route's own Z2 band and six-week window). **25** plans carry a benchmark. **5** have any qualifying Zone 2 run in the last six weeks (20 have none, 7 of those with runs logged but none inside the band). Runs VDOT against benchmark VDOT for the five: **−8%, +4%, +3%, +2%, +25%**. The two outliers sit on the **same benchmark VDOT (41.0, undated)** and point in opposite directions.
+
+**Conflict scan.** The estimator assumes Zone 2 speed is a fixed 65% of VO2max (`vdotFromAerobicSpeedMs`); nothing in the constitution calibrates that figure. §10's `VDOT-STALENESS-CURVE-01` already holds that fitness drift is unmeasured here, with the same kind of re-open trigger. `RACE-ESTIMATE-AGE-DRIFT-01` (today) now tells the runner the benchmark's age, which is the honest part of this item.
+
+🏃 **Hutchinson (chair).** Five runners and a ±25% spread is not a band; it is the noise of the estimator. A prompt built on it would ask runners to retest on noise.
+📊 **Seiler.** Easy pace moves with heat, hills and fatigue. One fraction for every runner's Zone 2 is the weak link.
+🎯 **McMillan.** The card now says "7 weeks old". That does most of the job without a guess.
+🩹 **Willy.** A retest is a hard effort. I won't prompt one on a +25% that is probably wrong.
+⚕️ **Sims.** No objection. 💪 **Blagrove.** Silent.
+
+**Ruling.** **INSUFFICIENT EVIDENCE.** **Re-open when** 20+ benchmarked runners each have 4+ qualifying Zone 2 runs within six weeks of a **dated** benchmark, so the estimator's agreement can be measured with a spread, not five points. **Artifacts:** none.
+
+**Found while measuring.** One live plan carries a benchmark of a **14:00 10K (VDOT 182.6)**, generated 2026-06-26, before `BENCHMARK-IMPOSSIBLE-01`'s gate (2026-10-16). Filed as `BENCHMARK-IMPOSSIBLE-LIVE-01`.
