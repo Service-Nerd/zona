@@ -311,17 +311,18 @@ function orderedNotes(meta: Plan['meta']): PlanRationaleNote[] {
 }
 
 /**
- * VOLUME-SHORTFALL-NOTE-SILENT-01 — the shortfall note the difficulty card's sentence cites
- * (*"the shortfall note says which part"*), ranked and repaired exactly as the Plan screen shows it,
- * but before the cap: the card is on the plan preview, where no rationale note renders, so it must
- * carry the note itself. Null when the card does not cite one or the plan carries none.
+ * VOLUME-SHORTFALL-NOTE-SILENT-01 — the shortfall notes the difficulty card's sentence cites
+ * (*"the shortfall note says which part"*), ranked, deduplicated and repaired exactly as the Plan
+ * screen shows them, but before the cap: the card is on the plan preview, where no rationale note
+ * renders, so it must carry them itself. Only the notes that RAISE the sentence (long run, volume,
+ * peak: `declaresShortfall` in the planner); `Maintenance` only where it stands in for the volume
+ * note (one cause, one tile), never for a long-run gap. Empty when the card cites none.
  */
-export function citedShortfallNote(meta: Plan['meta'] | undefined | null, units: DistanceUnits = 'km'): string | null {
-  if (!meta || meta.difficulty_note !== DIFFICULTY_SHORTFALL_NOTE) return null
-  const cited = orderedNotes(meta).find(n => SHORTFALL_NOTE_LABELS.has(n.label))
-  if (!cited) return null
-  const repaired = currentMetaNote(cited.text)
-  return convertDistanceString(repaired, units) ?? repaired
+export function citedShortfallNotes(meta: Plan['meta'] | undefined | null, units: DistanceUnits = 'km'): string[] {
+  if (!meta || meta.difficulty_note !== DIFFICULTY_SHORTFALL_NOTE) return []
+  return orderedNotes(meta)
+    .filter(n => SHORTFALL_NOTE_LABELS.has(n.label) && (n.label !== 'Maintenance' || !!meta.volume_shortfall_note))
+    .map(n => { const repaired = currentMetaNote(n.text); return convertDistanceString(repaired, units) ?? repaired })
 }
 
 /** The tile label for the re-entry note, chosen from its cause (REENTRY-LABEL-CAUSE-01). */

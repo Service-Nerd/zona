@@ -14,7 +14,9 @@ The first sitting ruled to lift the cited note past the Plan screen's 3-note cap
 ## Evidence (cohortGrid every 7th input, 5,678 plans)
 - **1,616 plans** carry the citing sentence; **0** cite a note the plan does not carry; the cited note is a peak, volume, long-run or maintenance note (Plan-screen rank order, one cause one tile).
 - Production: 6 of 47 stored plans carry the sentence. The card shows only on a freshly generated plan's preview, so stored plans never show it again.
-- Not measured: anything on a device; the card's height with a 45-word note on a 320px screen.
+- After the build: **every** citing plan shows its reason on the card, **1,380 one note, 236 two** (volume and long run both raised it), **0 none**. Longest: **180 words** of cited text. That is long for a card; accepted because the alternative is a pointer to nothing, and recorded so a later sitting can shorten the notes rather than re-hide them.
+- Code review, second pass: only the notes that RAISE the sentence are shown (long run, volume, peak), with `Maintenance` only where it stands in for the volume note; a Maintenance note must never hide a long-run gap. And the pointer never renders on the preview even if nothing resolves.
+- Not measured: anything on a device; the card's height on a 320px screen.
 
 ## Seats
 🧭 **Zhuo.** A pointer to something not on the screen is a broken promise. Say the thing.
@@ -24,7 +26,7 @@ The first sitting ruled to lift the cited note past the Plan screen's 3-note cap
 🎪 **Collins.** Silent.
 
 ## Ruling — SHIP (amended)
-1. When `difficulty_note` is `DIFFICULTY_SHORTFALL_NOTE`, the card shows `DIFFICULTY_SHORTFALL_LEAD` and then the cited note (`citedShortfallNote`, the Plan screen's rank, uncapped, in the runner's units).
+1. When `difficulty_note` is `DIFFICULTY_SHORTFALL_NOTE`, the card shows `DIFFICULTY_SHORTFALL_LEAD` and then the cited note (`citedShortfallNotes`, the Plan screen's rank, uncapped, in the runner's units).
 2. The engine's sentence is unchanged (parity identical); the card decides by identity with the shared constant, never by matching a message.
 3. 🔴 The cap lift is not shipped.
 

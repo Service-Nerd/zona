@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { planRationaleNotes, citedShortfallNote } from '@/lib/plan/planRationale'
+import { planRationaleNotes, citedShortfallNotes } from '@/lib/plan/planRationale'
 import { DIFFICULTY_SHORTFALL_NOTE, DIFFICULTY_SHORTFALL_LEAD } from '@/lib/plan/difficultyNotes'
 import type { Plan } from '@/types/plan'
 
@@ -20,27 +20,32 @@ const base = {
 } as unknown as Plan['meta']
 const cite = (m: object) => ({ ...m, difficulty_note: DIFFICULTY_SHORTFALL_NOTE }) as unknown as Plan['meta']
 
-describe('citedShortfallNote — the note the card points at, before any cap', () => {
+describe('citedShortfallNotes — the notes the card points at, before any cap', () => {
   it('returns the cited note even where the Plan screen cap cuts it', () => {
     expect(planRationaleNotes(cite(base)).map(n => n.label)).not.toContain('Your peak')
-    expect(citedShortfallNote(cite(base))).toBe(PEAK)
+    expect(citedShortfallNotes(cite(base))).toEqual([PEAK])
   })
-  it('follows the Plan screen rank: Maintenance wins over Volume (one cause, one tile)', () => {
-    const m = cite({ volume_constraint_note: 'Maintenance note.', volume_shortfall_note: 'Volume note.' })
-    expect(citedShortfallNote(m)).toBe('Maintenance note.')
+  it('Maintenance stands in for the volume note (one cause, one tile)', () => {
+    expect(citedShortfallNotes(cite({ volume_constraint_note: 'Maintenance note.', volume_shortfall_note: 'Volume note.' }))).toEqual(['Maintenance note.'])
   })
-  it('every shortfall label resolves, so a renamed tile cannot make the lookup silently inert', () => {
-    expect(citedShortfallNote(cite({ long_run_shortfall_note: 'Long run note.' }))).toBe('Long run note.')
-    expect(citedShortfallNote(cite({ volume_shortfall_note: 'Volume note.' }))).toBe('Volume note.')
-    expect(citedShortfallNote(cite({ volume_constraint_note: 'Maintenance note.' }))).toBe('Maintenance note.')
+  it('a long-run gap is never hidden behind a Maintenance note that did not raise the warning', () => {
+    expect(citedShortfallNotes(cite({ volume_constraint_note: 'Maintenance note.', long_run_shortfall_note: 'Long run note.' }))).toEqual(['Long run note.'])
   })
-  it('null when the card does not cite one, or the plan carries none', () => {
-    expect(citedShortfallNote(base)).toBeNull()
-    expect(citedShortfallNote(cite({ fitness_signal_note: 'x.' }))).toBeNull()
-    expect(citedShortfallNote(null)).toBeNull()
+  it('volume and long run both raise it, so both show', () => {
+    expect(citedShortfallNotes(cite({ volume_shortfall_note: 'Volume note.', long_run_shortfall_note: 'Long run note.' }))).toEqual(['Volume note.', 'Long run note.'])
+  })
+  it('each triggering label resolves on its own', () => {
+    expect(citedShortfallNotes(cite({ long_run_shortfall_note: 'L.' }))).toEqual(['L.'])
+    expect(citedShortfallNotes(cite({ volume_shortfall_note: 'V.' }))).toEqual(['V.'])
+    expect(citedShortfallNotes(cite({ peak_shortfall_note: 'P.' }))).toEqual(['P.'])
+  })
+  it('empty when the card does not cite one, or the plan carries none', () => {
+    expect(citedShortfallNotes(base)).toEqual([])
+    expect(citedShortfallNotes(cite({ fitness_signal_note: 'x.' }))).toEqual([])
+    expect(citedShortfallNotes(null)).toEqual([])
   })
   it('converts units like the Plan screen does', () => {
-    expect(citedShortfallNote(cite(base), 'mi')).not.toContain('40km')
+    expect(citedShortfallNotes(cite(base), 'mi')[0]).not.toContain('40km')
   })
   it('the lead is the sentence minus its pointer, by construction', () => {
     expect(DIFFICULTY_SHORTFALL_NOTE.startsWith(DIFFICULTY_SHORTFALL_LEAD + ' ')).toBe(true)
@@ -53,11 +58,12 @@ describe('render sites', () => {
   const wiz = strip(readFileSync(join(process.cwd(), 'app/dashboard/GeneratePlanScreen.tsx'), 'utf8'))
   const card = wiz.slice(wiz.indexOf('function DifficultyCard('), wiz.indexOf('function TeaserCard('))
   it('the card shows the lead instead of the pointer, then the cited note', () => {
-    expect(card).toMatch(/\{cited \? DIFFICULTY_SHORTFALL_LEAD : note\}/)
+    // The pointer never renders on the preview, even if no cited note resolves.
+    expect(card).toMatch(/\{note === DIFFICULTY_SHORTFALL_NOTE \? DIFFICULTY_SHORTFALL_LEAD : note\}/)
     expect(card.indexOf('data-difficulty-cited')).toBeGreaterThan(card.indexOf('DIFFICULTY_SHORTFALL_LEAD'))
   })
   it('the preview passes the cited note in the runner\'s units', () => {
-    expect(wiz).toMatch(/<DifficultyCard [^>]*cited=\{citedShortfallNote\(meta, preferredUnits\)\}/)
+    expect(wiz).toMatch(/<DifficultyCard [^>]*cited=\{citedShortfallNotes\(meta, preferredUnits\)\}/)
   })
   it('the planner writes the shared constant, not its own copy of the sentence', () => {
     const src = readFileSync(join(process.cwd(), 'lib/engine/planner/buildPlan.ts'), 'utf8')
