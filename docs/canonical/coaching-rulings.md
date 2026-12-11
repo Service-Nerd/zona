@@ -4456,3 +4456,36 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 ⚕️ **Sims.** Agreed. 📊 **Seiler.** No objection. 💪 **Blagrove.** Silent.
 
 **Ruling.** **Q2 INCORRECT:** finish goals keep §44's exemption. **Q1 INSUFFICIENT EVIDENCE:** the harm for new runners is load at every runway (`SHALLOW-AGE-LOAD-01`). **The lever in §80's note: INSUFFICIENT EVIDENCE** until a predicate is validated against the same runner on a longer runway; filed as `RUNWAY-LR-NOTE-LEVER-01`. **Q3** (the screen: read back the plan length at the race-date step) stays with the Design Board. **Artifacts:** none.
+
+
+### `WIZARD-ADJUSTED-FOR-YOU-01` (coaching half) · **CORRECT WITH AMENDMENT: a "because of you" line is allowed only for a rule the engine STAMPS when it fires, and says what the plan does, never what it prevents. Not built.** (2026-12-11)
+
+**Brief.** List at the plan reveal what the plan changed because of the runner (Runna shows *"Adjusted for your age"* with no content). The board rules on what each line may claim.
+
+**Measured** (cohortGrid, injury-free inputs, every 211th, 191 plans per arm; each arm against the same runner at 35 with no injury). Share of plans the input changed (peak week, longest run, recovery weeks, hill sessions or quality count), and share whose reveal notes name it:
+
+| Input | Plan changed | Reveal names it |
+|---|---|---|
+| Knee / Shin splints | 166 of 191 (hills 124, peak week 88, long run 42) | **0** |
+| Achilles | 137 (hills 124) | **0** |
+| Plantar fasciitis | 170 (long run 85) | 59 |
+| Back | 74 (long run 43) | 81 |
+| Hip | 35 | 0 |
+| Age 50 | 159 (recovery weeks 96, quality 44) | **0** |
+
+**Two findings the item did not have.** (1) **Hip has no rule of its own** (§21's list and §2's both exclude it), yet 35 plans moved: generic injury effects with no single rule to name. A line there would be a guess. (2) **Back is named more often than it changes the long run** (81 against 43): §9 Am. 3's note fires when the injury cap is the binding one, which can coincide with a long run the healthy twin would also not exceed. Not a false claim (the cap binds), but proof that **"named" and "changed" are different populations**, so a line must come from where the rule fires, not from the input.
+
+**Conflict scan.** §2 (injury weekly cap, knee/shin), §3 (masters every third week from 45), §21 (`HILL_RESTRICTING_INJURIES`), §9 Am. 3 (back/plantar long-run time cap), §80 (long-run note), §40c (notes firing on noise are ignored). W-03: a claim about the body on any surface is this board's. Blagrove's meta-analysis: no surface may claim an unsupervised programme prevents injury.
+
+🏃 **Hutchinson (chair).** Describe the prescription, never the outcome. *"Recovery weeks every third week"* is checkable. *"To keep you healthy"* is not.
+🩹 **Willy.** Knee and shin runners get three things (no hills, a 5% weekly cap, lower peak) and are told none of them. That is the case for the item. Hip gets no line until a rule exists for it.
+🎯 **McMillan.** Only lines the runner will notice in the plan. A cap that never bound in their plan is not "because of you".
+⚕️ **Sims.** The age line names the age threshold, not a sex. It holds as written. 📊 **Seiler.** No objection. 💪 **Blagrove.** No injury-prevention wording, anywhere.
+
+**Ruling: CORRECT WITH AMENDMENT.**
+1. A line exists only where the engine **stamps the adjustment at the point the rule fires** and the rule actually changed this plan (masters cadence placed a recovery week the standard cadence would not; §21 removed a hill session; §2's cap bound a week; §9 Am. 3's cap bound the long run). Never inferred from the input.
+2. Wording says **what the plan does and why** (*"Recovery week every third week, because you're over 45."*, *"No hill sessions, for your knee."*), never a benefit or prevention claim.
+3. **No line for hip**, or for any input whose effect no single rule owns.
+4. Existing reveal notes that already name the input (§9 Am. 3) are not duplicated.
+
+**Artifacts at build:** principle (a § on adjustment provenance), no new numeric, invariant: every stamped adjustment's condition holds in the plan (e.g. a masters stamp means age ≥ `MASTERS_AGE_THRESHOLD` and a recovery week off the standard cadence). **Next:** Design Board (where it sits beside the 3-note cap). Probe: `scripts/.tmp/adj.mts` (deleted).
