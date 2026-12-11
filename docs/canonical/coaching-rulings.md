@@ -4370,3 +4370,20 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 🏃 **Hutchinson (chair).** Settled twice. The item's own premise is half true: `occasional` changes nothing here, and neither does `regular`, because the gate is intensity.
 
 **Ruling.** **INCORRECT.** No change. **Artifacts:** none (no CORRECT ruling).
+
+
+### `RACE-ESTIMATE-ROUNDTRIP-01` · **swap the fixed race fractions for the exact Daniels inverse: INCORRECT for the engine; the card question joins `RACE-ESTIMATE-AGE-DRIFT-01`** (2026-12-11)
+
+**Brief.** A 49:00 10K projects to 48:07 through the fixed 10K fraction (0.922), and the 3% discount lands it at 49:17. Proposed: replace the fixed fractions (5K 0.961, 10K 0.922, HM 0.842, M 0.792) with the exact inverse of `calcVDOT`, so a benchmark projects back to itself.
+
+**Measured** (`scripts/.tmp/frac.mts`, `band.mts`, `prodReach.mts`). Fixed minus exact, by VDOT 25 → 60: 5K −3.3% → +0.2%; 10K −4.1% → −0.1%; HM −1.7% → +2.7%; **marathon +1.0% → +3.2%** (fixed is the slower, more conservative estimate). Live, read-only: 15 of 47 plans carry `goal_pace_reach`; the swap flips **1** (a marathon, 6.4% → 4.9%, withheld → served) and withholds none.
+
+**Conflict scan.** §120 Am. 2 justifies its 5% line because the pace bands are *"fixed percentages of race pace (VDOT-invariant within 0.4pp)"*, and the CV rule and the 5% line *"disagree on 0"* of 2,832 HM inputs. That invariance exists **only** under the fixed fractions: re-measured, HM CV sits 3.3–3.5% faster than the fixed HM estimate at VDOT 25–55, but 5.0% → 1.4% faster than the exact one. 10K I: 2.3–2.4% fixed, 6.3% → 2.9% exact. The prescribed M and HM training paces are themselves fixed fractions (`PACE_FRACTIONS.M` 0.79, `HM` 0.84), so today the plan's marathon pace and the card's marathon time agree; after the swap the card would claim a marathon 1–3% faster than the pace the plan trains. §80 Am. 2 and §120 say "Daniels"; the fractions are the form this engine adopted for every leg, not a stray approximation in one.
+
+🏃 **Hutchinson (chair).** The inverse is the more exact Daniels. But the fractions are one coherent model across the race estimate, the training paces and §120's line. Swap one leg and you break the other two: the 0-disagreement measurement behind Am. 2 stops being true.
+📊 **Seiler.** The error changes sign with distance. That is not an error with one direction you can fix.
+🩹 **Willy.** At the marathon the fixed form is the slower estimate by 1–3%. For a recreational runner the Daniels marathon projection is the optimistic one. Keep the conservative side there.
+🎯 **McMillan.** What the runner actually saw: his own 10K, reported back slightly quicker than he ran it, eight weeks later. That is a question about the card's benchmark row and the benchmark's age, and `RACE-ESTIMATE-AGE-DRIFT-01` already holds it.
+⚕️ **Sims.** No objection. 💪 **Blagrove.** Silent.
+
+**Ruling.** **INCORRECT** for the engine. The fractions stay as one model; changing it means re-deriving §120 Am. 2's line, the M/HM training paces and the verifier together, as one sitting with its own measurement. **What the card shows on the benchmark's own row** (the benchmark, a discounted estimate, or the benchmark with its age) moves to `RACE-ESTIMATE-AGE-DRIFT-01`: Design Board for the encoding, founder for the words. **Artifacts:** none.
