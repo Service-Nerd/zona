@@ -71,3 +71,12 @@ export function adjustmentSummaryClause(adjustments: readonly PlanAdjustment[] |
   subjects.sort((x, y) => (x === 'age' ? 1 : 0) - (y === 'age' ? 1 : 0))
   return `adjusted for your ${injuryPhrase(subjects)}`
 }
+
+/**
+ * PLAN-ADJUSTED-FOR-YOU-01 — every §135 line, in stamp order, for a surface with no answers readback
+ * (the Plan screen). Same owner as the preview's wording. Never routed through `planRationaleNotes`:
+ * the lines sit outside its 3-note cap so they can never displace a note (Design Board 2026-12-11).
+ */
+export function adjustmentLines(adjs: readonly PlanAdjustment[] | null | undefined): string[] {
+  return (adjs ?? []).map(adjustmentLine)
+}

@@ -68,6 +68,7 @@ import {
   driftContextFor,
   sessionNotesAreAiAuthored,
   planRationaleNotes,
+  adjustmentLines,
   calendarChangedWeeks,
   SKIP_REASONS,
   isFatigueTag,
@@ -5426,10 +5427,14 @@ function PlanScreen({ plan, stravaRuns, allOverrides, allCompletions, onOverride
           decisions it made). These are RULE-ENGINE output → rendered WITHOUT the
           AIMark/CoachByline (provenance honesty, unlike the AI plan_intro above).
           Ordered, labelled and capped by the single owner planRationaleNotes();
-          nothing renders when the plan carries none. */}
+          nothing renders when the plan carries none.
+          PLAN-ADJUSTED-FOR-YOU-01 (Design Board 2026-12-11): the §135 "because of you" lines follow the
+          notes as plain --ink-2 lines, OUTSIDE the 3-note cap, so they never push a note out. A plan
+          with a stamp and no notes still gets the label. */}
       {(() => {
         const rationale = planRationaleNotes(plan.meta, preferredUnits)
-        if (rationale.length === 0) return null
+        const adjusted = adjustmentLines(plan.meta?.adjustments)
+        if (rationale.length === 0 && adjusted.length === 0) return null
         return (
           <div style={{ padding: '16px 16px 0' }}>
             <SectionLabel>Why this plan</SectionLabel>
@@ -5439,6 +5444,15 @@ function PlanScreen({ plan, stravaRuns, allOverrides, allCompletions, onOverride
                   {n.text}
                 </CoachNoteBlock>
               ))}
+              {adjusted.length > 0 && (
+                <div data-plan-adjust style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  {adjusted.map(line => (
+                    <div key={line} style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--ink-2)', lineHeight: 1.5 }}>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )

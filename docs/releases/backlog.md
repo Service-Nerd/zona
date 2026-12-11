@@ -166,7 +166,7 @@ Production, read-only: one plan's `meta.benchmark` is `0:14:00` at 10 km (VDOT 1
 ### ✅ `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10; ruled INSUFFICIENT EVIDENCE 2026-12-11: 5 of 25 benchmarked plans have recent Zone 2 runs, spread −8% to +25%; re-open at 20+ runners with 4+ Z2 runs near a dated benchmark)* 🏃 **COACHING BOARD**
 Reuse `vdotFromAerobicSpeedMs` (`lib/plan/aerobicEstimate.ts`); when it disagrees with the benchmark beyond a band, suggest a time trial. Crossover: `BENCHMARK-CURRENT-NUDGE-01`.
 
-### `PLAN-ADJUSTED-FOR-YOU-01`: show the §135 "because of you" lines on the Plan screen *(filed + ruled 2026-12-11)* 🧭 **DESIGN BOARD** (ruled: SHIP WITH AMENDMENT, not built)
+### ✅ `PLAN-ADJUSTED-FOR-YOU-01`: show the §135 "because of you" lines on the Plan screen *(filed + ruled 2026-12-11)* 🧭 **DESIGN BOARD** (ruled: SHIP WITH AMENDMENT; ✅ BUILT 2026-12-11)
 
 The preview's readback carries the lines once; the Plan screen had none. Ruled: under *Why this plan*, after the capped notes, one plain `--ink-2` line per stamp from `adjustmentLine`, **outside** `PLAN_RATIONALE_MAX_NOTES` / `_MAX_WORDS` (as a 4th note it would be cut on 49 of 191 knee and 40 of 96 age-50 plans). Not at the top of Plan, not on Me. 0 of 47 live plans carry a stamp, so it reaches new plans only. Note: `docs/decisions/design-2026-12-11-plan-screen-adjusted-for-you-01.md`.
 

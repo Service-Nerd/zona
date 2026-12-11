@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## PLAN-ADJUSTED-FOR-YOU-01: the lines stay after the preview (2026-12-11)
+
+**Dev.** The preview shows "No hill sessions, for your knee" once and then is gone. Plan is where a runner notices eighteen weeks without a hill. The lines now sit under *Why this plan*, after the notes, outside its 3-note cap.
+
+**Product.** The cap is the trap. As a fourth note the line would have been cut on 49 of 191 knee plans and 40 of 96 age-50 plans; as anything inside the cap it would have pushed out a note the board already fought for.
+
+**The honest bit.** No live runner will see it yet: 0 of 47 plans carry the stamp, because every one predates it. Not seen on a device.
+
 ## WIZARD-ADJUSTED-FOR-YOU-01: the plan now says what it changed because of you (2026-12-11)
 
 **Dev.** A runner who says "knee" loses hill sessions and gets a slower weekly build, and until today nothing told them. The planner now writes down each change at the point the rule makes it, and the plan preview shows it under the answer that caused it: "No hill sessions, for your knee." The hill one had to ask the right question. "Was a hill session available?" fired on 185 plans where a healthy twin lost hills in only 124. "Would this pick have been a hill?" asked with the same selection state matches the twin for Achilles 114 of 114.
