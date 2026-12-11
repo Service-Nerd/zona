@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## VOLUME-SHORTFALL-NOTE-SILENT-01: the card says it instead of pointing at it (2026-12-11)
+
+**Dev.** The difficulty card said "the shortfall note says which part". The item counted 5 plans where the Plan screen's 3-note cap cut that note, and I built a fix that lifted it. Code review then pointed out the card is only on the plan preview, and the preview shows no notes at all. The pointer was dangling on every one of the 1,616 sampled plans that carry it, and my fix changed a screen where nothing points at the note. Vacated before shipping; the card now shows the note itself.
+
+**Product.** For these runners the note is often "this plan peaks at 40km, below the 70km you run now". That belongs on the card they read before they accept.
+
+**The honest bit.** The filed count, 5, came from a probe that checked the wrong screen, and I built on it before checking where the card renders. Not seen on a device.
+
 ## BENCHMARK-CURRENT-NUDGE-01: ask for today's fitness before the number (2026-12-11)
 
 **Dev.** §10 already discounts an old benchmark, but only after the runner has typed it. One line now sits under the fields, in the wizard and on the update screen: *"Use a time that matches your fitness now, not an old PB or the time you want."*

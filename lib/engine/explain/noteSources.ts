@@ -128,7 +128,9 @@ export const NOTE_SOURCES: readonly NoteSource[] = [
   {
     note: 'difficulty_note', incidence_pct: 62.8,
     truth: ['NT-DIFFICULTY-WEEKS-WRONG', 'NT-PACE-NOTES-CONTRADICT', 'NT-BENCHMARK-NOTE-WITHOUT-BENCHMARK', 'NT-DEMANDING-WITHOUT-NOTE'],
-    checked_by: ['verifier', 'scorecard'], decision_path: null,
+    // dedicated_suite: `difficultyShortfallCited.test.ts` (VOLUME-SHORTFALL-NOTE-SILENT-01) holds that the
+    // note this sentence cites is shown on the preview card, not that the sentence itself is true.
+    checked_by: ['verifier', 'scorecard', 'dedicated_suite'], decision_path: null,
     l3_owner_needed: 'lib/engine/planner/ (difficulty classification, not yet extracted)',
     reason: '§31/§34 difficulty is classified at the end of generateRulePlan, outside every L3 module.',
   },

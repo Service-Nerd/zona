@@ -69,6 +69,7 @@ import { applyPeakLongRunAlternation } from '@/lib/engine/planner/longRunAlterna
 import { buildWeekSessions } from '@/lib/engine/planner/weekSessions'
 import type { PlanAdjustment, RuleAdjustment } from '@/types/plan'
 import { hillRestrictingInjuries, volumeCappedInjuries } from '@/lib/plan/planAdjustments'
+import { DIFFICULTY_SHORTFALL_NOTE } from '@/lib/plan/difficultyNotes'
 import type { Tier } from '@/lib/engine/planner/tier'
 import { copyClaimsIntensity } from '@/lib/plan/copyClaims'
 import { planQualityCounts } from '@/lib/plan/qualityCounts'
@@ -3072,7 +3073,7 @@ export function buildPlan(
     // duplicate-semantics failure this file has paid for repeatedly. Same
     // sequence, no guard.
     : declaresShortfall
-      ? `Demanding: this plan does not fully reach what this distance usually asks for. The shortfall note says which part, and what would lift it.`
+      ? DIFFICULTY_SHORTFALL_NOTE
       // 🔴 §44 Am. 3's SENTENCE IS NOT HERE, AND THE FIRST CUT PUT IT HERE.
       // Measured immediately after: the flag set on 10 of 10 plans, the band was
       // already `demanding`, and the sentence rendered on **ZERO** — every one

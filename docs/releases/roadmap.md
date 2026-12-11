@@ -641,7 +641,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 
 | Item | Status | Size | Note |
 |---|---|---|---|
-| 🧭 **Difficulty note cites a shortfall note the cap cut** (VOLUME-SHORTFALL-NOTE-SILENT-01) | 🔲 | S | Re-measured: London is fine (Maintenance tile). Residual 5 of 1,616 sampled; rank (Design Board) or wording (founder). |
+| 🧭 **Difficulty note cites a shortfall note the cap cut** (VOLUME-SHORTFALL-NOTE-SILENT-01) | ✅ | S | Built 2026-12-11: the preview's difficulty card shows the shortfall note itself instead of pointing at it (1,616 of 5,678 sampled plans). |
 | 🏃 **Race-time estimate does not return the benchmark** (RACE-ESTIMATE-ROUNDTRIP-01) | ✅ ruled 2026-12-11 | M | INCORRECT for the engine: the fractions are one model with the training paces and §120's line. Card row → AGE-DRIFT. |
 | ⚙️ **MP long-run header shows only the easy band** (MP-LONGRUN-HEADER-01) | ✅ 2026-12-10 | S | Quick win. |
 | 🧭 **"Week 1 of 20" on Today** (TODAY-WEEK-OF-TOTAL-01) | ✅ 2026-12-10 | S | Quick win. Ruled SHIP 2026-12-10. |

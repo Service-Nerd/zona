@@ -1,6 +1,7 @@
 import type { Plan } from '@/types/plan'
 import { convertDistanceString, type DistanceUnits } from '@/lib/format'
 import { currentMetaNote } from './supersededNotes'
+import { DIFFICULTY_SHORTFALL_NOTE, SHORTFALL_NOTE_LABELS } from './difficultyNotes'
 import { HEAVIER_WEEK_LABEL, HEAVIER_WEEKS_LABEL } from '@/lib/engine/explain/weekLines'
 
 /**
@@ -135,6 +136,46 @@ export function planRationaleNotes(
   units: DistanceUnits = 'km',
 ): PlanRationaleNote[] {
   if (!meta) return []
+  const notes = orderedNotes(meta)
+
+  // Both caps, in order: count first (Wood's original), then the word budget.
+  const capped = notes.slice(0, PLAN_RATIONALE_MAX_NOTES)
+  const out: PlanRationaleNote[] = []
+  let words = 0
+  for (const n of capped) {
+    const w = wordCount(n.text)
+    // Always keep the first: a budget that can return nothing would silently
+    // drop a constraint, and honesty outranks brevity when they collide.
+    if (out.length > 0 && words + w > PLAN_RATIONALE_MAX_WORDS) break
+    out.push(n)
+    words += w
+  }
+  // UNITS-PROSE-01 — the engine welds `km` into these sentences at GENERATION
+  // time, so the reader's preference can only be honoured here, at the read.
+  //
+  // ⚠️ CONVERTED AFTER THE CAP, DELIBERATELY. `wordCount` runs above, and
+  // conversion changes word counts ("38km" is one word, "23.6 mi" is two). Had
+  // this run before the budget, a miles reader would silently receive FEWER
+  // notes than a km reader for the same plan — a units-dependent difference in
+  // what the runner is told, which is worse than the defect being fixed.
+  //
+  // ⚠️ MAPPED ON THE WAY OUT rather than at each `push`, so a note added later
+  // is converted by construction and cannot be the one that was forgotten.
+  // 🔴 AND THE EM-DASH REPAIR, IN THE SAME MAP AND FOR THE SAME REASON (code review,
+  // 2026-11-09). `EMDASH-LIB-COPY-01` repunctuated four of these sentences in the ENGINE,
+  // which reaches NEW plans only: measured against production the day it shipped, **12 of 41
+  // stored plans still carried one** (10 hard_pref, 1 difficulty, 1 returning_runner). A note
+  // is stamped into `plan_json` at generation, so a copy fix can only reach an existing plan
+  // HERE. ⚠️ Repaired BEFORE `convertDistanceString`, so the units conversion reads the final
+  // punctuation rather than a mark that is about to change.
+  return out.map(n => {
+    const repaired = currentMetaNote(n.text)
+    return { ...n, text: convertDistanceString(repaired, units) ?? repaired }
+  })
+}
+
+/** Every rationale note the plan carries, in rank order, before either cap. */
+function orderedNotes(meta: Plan['meta']): PlanRationaleNote[] {
   const notes: PlanRationaleNote[] = []
 
   // Priority order — honest constraints first (they explain a surprising shape).
@@ -266,41 +307,21 @@ export function planRationaleNotes(
   }
   const fit = levelFitNote(meta)
   if (fit) notes.push({ label: 'Shaped for you', text: fit })
+  return notes
+}
 
-  // Both caps, in order: count first (Wood's original), then the word budget.
-  const capped = notes.slice(0, PLAN_RATIONALE_MAX_NOTES)
-  const out: PlanRationaleNote[] = []
-  let words = 0
-  for (const n of capped) {
-    const w = wordCount(n.text)
-    // Always keep the first: a budget that can return nothing would silently
-    // drop a constraint, and honesty outranks brevity when they collide.
-    if (out.length > 0 && words + w > PLAN_RATIONALE_MAX_WORDS) break
-    out.push(n)
-    words += w
-  }
-  // UNITS-PROSE-01 — the engine welds `km` into these sentences at GENERATION
-  // time, so the reader's preference can only be honoured here, at the read.
-  //
-  // ⚠️ CONVERTED AFTER THE CAP, DELIBERATELY. `wordCount` runs above, and
-  // conversion changes word counts ("38km" is one word, "23.6 mi" is two). Had
-  // this run before the budget, a miles reader would silently receive FEWER
-  // notes than a km reader for the same plan — a units-dependent difference in
-  // what the runner is told, which is worse than the defect being fixed.
-  //
-  // ⚠️ MAPPED ON THE WAY OUT rather than at each `push`, so a note added later
-  // is converted by construction and cannot be the one that was forgotten.
-  // 🔴 AND THE EM-DASH REPAIR, IN THE SAME MAP AND FOR THE SAME REASON (code review,
-  // 2026-11-09). `EMDASH-LIB-COPY-01` repunctuated four of these sentences in the ENGINE,
-  // which reaches NEW plans only: measured against production the day it shipped, **12 of 41
-  // stored plans still carried one** (10 hard_pref, 1 difficulty, 1 returning_runner). A note
-  // is stamped into `plan_json` at generation, so a copy fix can only reach an existing plan
-  // HERE. ⚠️ Repaired BEFORE `convertDistanceString`, so the units conversion reads the final
-  // punctuation rather than a mark that is about to change.
-  return out.map(n => {
-    const repaired = currentMetaNote(n.text)
-    return { ...n, text: convertDistanceString(repaired, units) ?? repaired }
-  })
+/**
+ * VOLUME-SHORTFALL-NOTE-SILENT-01 — the shortfall note the difficulty card's sentence cites
+ * (*"the shortfall note says which part"*), ranked and repaired exactly as the Plan screen shows it,
+ * but before the cap: the card is on the plan preview, where no rationale note renders, so it must
+ * carry the note itself. Null when the card does not cite one or the plan carries none.
+ */
+export function citedShortfallNote(meta: Plan['meta'] | undefined | null, units: DistanceUnits = 'km'): string | null {
+  if (!meta || meta.difficulty_note !== DIFFICULTY_SHORTFALL_NOTE) return null
+  const cited = orderedNotes(meta).find(n => SHORTFALL_NOTE_LABELS.has(n.label))
+  if (!cited) return null
+  const repaired = currentMetaNote(cited.text)
+  return convertDistanceString(repaired, units) ?? repaired
 }
 
 /** The tile label for the re-entry note, chosen from its cause (REENTRY-LABEL-CAUSE-01). */

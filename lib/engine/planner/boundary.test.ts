@@ -95,6 +95,7 @@ const ALLOWED = [
   '@/lib/plan/copyClaims',            // does a copy line claim intensity
   '@/lib/plan/qualityCounts',         // quality counts, moved out of invariants.ts so the builder need not import the checker
   '@/lib/plan/planAdjustments',      // §135's stamp helpers: which injury labels a rule matched; imports only generationConfig and injuryScope
+  '@/lib/plan/difficultyNotes',      // the difficulty sentence shared with the preview card; no imports
 ] as const
 
 /** L3 modules with no imports at all, each a pure leaf. */

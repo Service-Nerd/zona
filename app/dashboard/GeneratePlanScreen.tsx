@@ -60,6 +60,8 @@ import {
   type FitnessLevel,
   adjustmentLinesByStep,
   adjustmentSummaryClause,
+  citedShortfallNote,
+  DIFFICULTY_SHORTFALL_LEAD,
 } from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
@@ -516,16 +518,20 @@ function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) 
 // verdict on the runner. Sits above the PAID ConfidenceBadge: feasibility (free)
 // over quality (paid), so the two never read as competing scores. very_demanding
 // additionally lists the §44 plan-level alternatives (never an upsell).
-function DifficultyCard({ band, note, alternatives }: {
+function DifficultyCard({ band, note, cited, alternatives }: {
   band?: 'comfortable' | 'demanding' | 'very_demanding'
   note?: string
+  /** VOLUME-SHORTFALL-NOTE-SILENT-01 — the shortfall note `note` points at. The preview shows no
+   *  rationale notes, so the card says the reason itself instead of pointing at one. */
+  cited?: string | null
   alternatives?: string[]
 }) {
   if (!band || band === 'comfortable' || !note) return null
   return (
     <div style={{ background: 'var(--card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--line)', borderLeft: '3px solid var(--warn)', padding: '14px 16px', margin: '16px 0' }}>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.65 }}>
-        {note}
+        {cited ? DIFFICULTY_SHORTFALL_LEAD : note}
+        {cited && <div data-difficulty-cited style={{ marginTop: 'var(--space-2)' }}>{cited}</div>}
       </div>
       {band === 'very_demanding' && alternatives?.length ? (
         <div style={{ marginTop: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
@@ -1866,7 +1872,7 @@ export default function GeneratePlanScreen({
             </div>
           )}
           {/* FREE demand band — feasibility read, above the PAID confidence score */}
-          <DifficultyCard band={meta.difficulty_band} note={meta.difficulty_note} alternatives={meta.prep_time_alternatives} />
+          <DifficultyCard band={meta.difficulty_band} note={meta.difficulty_note} cited={citedShortfallNote(meta, preferredUnits)} alternatives={meta.prep_time_alternatives} />
           {meta.confidence_score != null && (
             <div style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)', padding: '4px 16px 20px', margin: '16px 0' }}>
               <ConfidenceBadge score={meta.confidence_score} risks={meta.confidence_risks?.map(r => convertDistanceString(r, preferredUnits) ?? r)} />
