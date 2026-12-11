@@ -22,7 +22,10 @@ import {
   planArcSeries,
   weekVolumeLabel,
   GENERATION_CONFIG,
+  raceDateRefused,
+  raceDateRunway,
   raceDistanceKey,
+  raceLabelFor,
   hrGuardableAge,
   BIRTH_YEAR_DECLINE,
   renderPlanProse,
@@ -1185,7 +1188,7 @@ export default function GeneratePlanScreen({
   function canProceedFor(step: AppStep): boolean {
     switch (step) {
       case 'distance':       return distanceKm !== null
-      case 'race-details':   return raceDate !== ''
+      case 'race-details':   return raceDate !== '' && !raceDateRefused(raceDateRunway(distanceKm ?? 0, raceDate, new Date()))
       case 'goal':           return goal !== null
       case 'target-time':    return targetHours > 0 || targetMins > 0 || targetSecs > 0
       case 'weekly-volume':  return weeklyKm !== null
@@ -1278,6 +1281,8 @@ export default function GeneratePlanScreen({
     //
     // ⚠️ And it bounces to the step that owns the MISSING number, not always to
     // `longest-run`: a null weekly volume is answered on `weekly-volume`.
+    // SHORT-RUNWAY-HANDLING-01: the race-date refusal is an exit gate too, for a restored draft or a day's drift.
+    if (raceDateRefused(raceDateRunway(distanceKm ?? 0, raceDate, new Date()))) { setAppStep('race-details'); return }
     if (weeklyKm == null) { setAppStep('weekly-volume'); return }
     if (longestRun == null) { setAppStep('longest-run'); return }
     if (volumePairProblem(weeklyKm, longestRun)) {
@@ -2269,6 +2274,8 @@ export default function GeneratePlanScreen({
         // Computed once: `formatDate` is both the value and the empty-state test,
         // so calling it twice would be two chances to disagree.
         const raceDayReadback = formatDate(raceDate, 'weekday-long')
+        // SHORT-RUNWAY-HANDLING-01 (Design Board 2026-12-11): the plan's length, or an early refusal, from the engine's owners.
+        const runway = raceDayReadback && distanceKm ? raceDateRunway(distanceKm, raceDate, new Date()) : null
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
             <div>
@@ -2278,7 +2285,13 @@ export default function GeneratePlanScreen({
             <div>
               <FieldLabel>Race date</FieldLabel>
               <WizardInput type="date" value={raceDate} onChange={setRaceDate} />
-              {raceDayReadback && <FieldReadback>Race day: {raceDayReadback}.</FieldReadback>}
+              {raceDayReadback && <FieldReadback alert={!!runway && raceDateRefused(runway)}>
+                {runway?.kind === 'past'
+                  ? <>That date has already passed.</>
+                  : runway?.kind === 'too_close'
+                  ? <>Too close to build a {raceLabelFor(raceDistanceKey(distanceKm!))}. Pick a race on or after {formatDate(runway.earliestRaceIso, 'weekday-long')}, or go back for a shorter distance.</>
+                  : <>Race day: {raceDayReadback}.{runway?.kind === 'plan' && <> {runway.weeks} weeks of training from {formatDate(runway.startIso, 'weekday-long')}.</>}</>}
+              </FieldReadback>}
               <FieldNote>Date locks the plan length. Everything works backwards from here.</FieldNote>
             </div>
           </div>

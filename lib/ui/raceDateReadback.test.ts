@@ -99,7 +99,7 @@ describe('WIZARD-WEEKDAY-CONFIRM-01 (b) — the step renders it, and renders not
     // The whole empty state in one expression. Without the guard a null value
     // renders as an empty element with its margin — a gap under the field that
     // reads as a layout bug.
-    expect(raceDetailsCase()).toMatch(/\{\s*raceDayReadback\s*&&\s*<FieldReadback>/)
+    expect(raceDetailsCase()).toMatch(/\{\s*raceDayReadback\s*&&\s*<FieldReadback[\s>]/)
   })
 
   it("⚠️ and Silvanto's amendment holds — the REASON survives beside the readback", () => {
@@ -111,7 +111,7 @@ describe('WIZARD-WEEKDAY-CONFIRM-01 (b) — the step renders it, and renders not
     expect(block).toMatch(/<FieldNote>/)
     // Order matters: the confirmation of what you just did sits closest to the
     // input, the reason below it.
-    expect(block.indexOf('<FieldReadback>')).toBeLessThan(block.indexOf('<FieldNote>'))
+    expect(block.indexOf('<FieldReadback')).toBeLessThan(block.indexOf('<FieldNote>'))
   })
 
   it('🔴 no step becomes a weekday CONFIRMATION — the board killed that permanently', () => {

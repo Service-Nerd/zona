@@ -138,6 +138,7 @@ export { planRationaleNotes } from '@/lib/plan/planRationale'
 export { planScale } from '@/lib/plan/planScale'
 export type { PlanScale } from '@/lib/plan/planScale'
 export { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
+export { raceDateRefused, raceDateRunway } from '@/lib/plan/raceDateRunway'
 export { raceLabelFor } from '@/lib/plan/raceLabel'
 export { withProfileHr } from '@/lib/plan/rebuildInput'
 export {

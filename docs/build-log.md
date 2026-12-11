@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## SHORT-RUNWAY-HANDLING-01: the wizard now says how long the plan is, at question two (2026-12-11)
+
+**Dev.** Picking a race date now reads back "19 weeks of training from Monday 14 December", and a race too close to build says so before the runner answers sixteen more questions. The obvious week count was wrong: it counts weeks before race week, and the plan counts race week too, so it read one short in most plans. The count now comes from the function that lays out the plan, and it is left out when the race is far enough away that the plan starts later.
+
+**Product.** The coaching half came first and changed the screen: a short-but-buildable finish plan is fine, so the step gives no verdict there, only the number. The refusal names a date, not a week count, so it never sits next to a different number.
+
+**The honest bit.** Code review found the browser and the server could pick different Mondays either side of midnight UTC. Running the test as a Los Angeles runner showed it, and the fix counts from the UTC date.
+
 ## RACE-ESTIMATE-AGE-DRIFT-01: the card stopped telling me I was getting slower (2026-12-11)
 
 **Dev.** My 49:00 10K showed as 49:17, then 49:43, and would have reached 50:08 in January, with no new run. The card was using the plan's safety margin for easy days as if it were a race prediction. Now it projects from the run itself, shows 49:00 on the 10K row, and says "From your benchmark, 7 weeks old".
