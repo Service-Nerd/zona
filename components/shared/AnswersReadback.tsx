@@ -81,7 +81,7 @@ export function ReadbackRows<S extends string>({ groups, onEdit }: { groups: Rea
               type="button"
               data-readback-step={r.step}
               onClick={() => onEdit(r.step)}
-              aria-label={`${r.label}: ${r.value ?? READBACK_SKIPPED}. Change`}
+              aria-label={`${r.label}: ${r.value ?? READBACK_SKIPPED}.${r.adjustNote ? ` ${r.adjustNote}` : ''} Change`}
               style={{
                 width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '8px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
@@ -98,6 +98,13 @@ export function ReadbackRows<S extends string>({ groups, onEdit }: { groups: Rea
                 <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', lineHeight: 1.5 }}>
                   {r.label}
                 </div>
+                {/* §135 — what the plan changed because of this answer, from the planner's stamp.
+                    --ink-2, not --mute: it is a fact about their plan, not a caption. */}
+                {r.adjustNote && (
+                  <div data-readback-adjust style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--ink-2)', lineHeight: 1.5, marginTop: '2px' }}>
+                    {r.adjustNote}
+                  </div>
+                )}
               </div>
               <div style={{ color: 'var(--mute)', marginLeft: 'var(--space-3)' }}><Chevron /></div>
             </button>

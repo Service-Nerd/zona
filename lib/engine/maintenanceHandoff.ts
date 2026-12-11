@@ -132,7 +132,9 @@ export function createMaintenancePlan(input: MaintenanceHandoffInput): Maintenan
   // the weeks before it started. The maintenance block has none of those weeks (code review, B5-NOTE-TRUTH-JUDGED-01).
   const mm = maintenancePlan.meta as unknown as Record<string, unknown>
   for (const k of ['load_residual_note', 'load_residual_week', 'load_residual_weeks', 'short_opening_block_note', 'short_opening_block_weeks',
-    'uncovered_runway_note', 'uncovered_runway_weeks']) delete mm[k]
+    'uncovered_runway_note', 'uncovered_runway_weeks',
+    // §135: the race plan's "because of you" stamps describe ITS weeks; maintenance is a new plan.
+    'adjustments']) delete mm[k]
   dropUnplacedTrialPromise(maintenancePlan)
   return { ok: true, plan: maintenancePlan, weeksAdded: weeks.length, raceResult }
 }

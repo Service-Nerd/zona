@@ -80,6 +80,9 @@ export interface ReadbackRow<S extends string = string> {
   value: string | null
   /** Shown after "Skipped" when the step was skipped and the consequence has words. */
   skipNote?: string
+  /** §135 (WIZARD-ADJUSTED-FOR-YOU-01) — what the plan changed because of this answer, from the
+   *  planner's own stamp (`meta.adjustments`), never from the answer itself. */
+  adjustNote?: string
 }
 
 export interface ReadbackGroup<S extends string = string> {
@@ -95,6 +98,8 @@ export interface ReadbackGroup<S extends string = string> {
 export function readbackGroups<S extends string>(
   sequence: readonly S[],
   values: Partial<Record<S, string | null>>,
+  /** Lines keyed by step, from `adjustmentLinesByStep(plan.meta.adjustments)`. */
+  adjustNotes: Partial<Record<string, string>> = {},
 ): ReadbackGroup<S>[] {
   const byGroup: Record<ReadbackGroupKey, ReadbackRow<S>[]> = { race: [], you: [], week: [] }
   for (const step of sequence) {
@@ -107,9 +112,16 @@ export function readbackGroups<S extends string>(
       label: READBACK_LABEL[step] ?? step,
       value,
       skipNote: value === null ? READBACK_SKIP_NOTE[step] : undefined,
+      ...(adjustNotes[step] ? { adjustNote: adjustNotes[step] } : {}),
     })
   }
   return (Object.keys(byGroup) as ReadbackGroupKey[])
     .filter(k => byGroup[k].length > 0)
     .map(k => ({ key: k, title: READBACK_GROUP_TITLE[k], rows: byGroup[k] }))
+}
+
+/** The closed line, with §135's clause when the plan was adjusted for the runner:
+ *  "Half · 20 km a week · 4 days · adjusted for your knee". */
+export function readbackSummary(base: string, adjustedClause: string | null): string {
+  return [base, adjustedClause].filter(Boolean).join(' · ')
 }

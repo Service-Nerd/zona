@@ -1798,7 +1798,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **A plan too short for the runner arrives with no warning** (SHORT-RUNWAY-HANDLING-01) | 🟡 readback + early refusal shipped 12-11; foundation question at the date step open | M | 🏃 then 🧭. Includes the plan-length readback at the race date (Runna review). Filed 12-07 from Enoch (9 weeks to a first half, finish goal): §44 treats the warn band as ok for finish goals and shifts thresholds only for returners. Measure, then board |
 | 🏃 **Short-runway marathon note names the wrong lever** (RUNWAY-LR-NOTE-LEVER-01) | 🔲 | M | Needs a validated predicate; the simple one is wrong 34–58%. |
 | 🧭 **Read back every wizard answer before generating** (WIZARD-ANSWERS-READBACK-01) | ✅ 12-08 | S | Shipped: readback on the plan preview, one-question edit. Feature registry |
-| 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | 🔲 | M | 🏃 then 🧭. Runna review 12-07. The engine already records each adjustment |
+| 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | ✅ | M | Built 2026-12-11 (§135): the planner stamps each adjustment, the preview shows it on its answer row. Open: the Plan screen after the reveal |
 | 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | 🔲 | S | 💼 then 🏃 then 🧭. Runna review 12-07. Estimate exists, PAID |
 | 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | 🔲 | XS | 👤 copy. Runna review 12-07 |
 | 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |

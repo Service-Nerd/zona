@@ -94,6 +94,8 @@ export function buildWeekSessions(
   // loop. Default false so legacy/test callers keep the flat-floor-only
   // behaviour.
   recentThresholdEligible = false,
+  // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — plan-level record that §21 withheld a hill session.
+  adjSink?: { hillsWithheld: boolean },
 ): Partial<Record<Day, Session>> {
   const blocked = blockedDays(input)
   const distKey = raceDistanceKey(input.race_distance_km)
@@ -163,6 +165,7 @@ export function buildWeekSessions(
     buildRotationIndex, peakRotationIndex, vo2BuildSlotIndex, vo2MustOpenBuild,
     intensityReentryActive, excludeHighTissueStress, cueCtx, rowUsage, rowLast, poolSink,
     recentThresholdEligible, makeQuality: makeQualitySession,
+    hillWithheldSink: adjSink,
   })
 
   // §9 — fill the week's remaining slots with easy runs (ADR-027 B4q).
@@ -171,7 +174,7 @@ export function buildWeekSessions(
 
   // §78's recalibration time trial and §28's strides (ADR-027 B4o).
   applyTimeTrialAndStrides({ sessions, weekN, phase, isDeload, isRaceWeek, blocked, longDay, input,
-    zones, pace, fitness, excludeHighTissueStress })
+    zones, pace, fitness, excludeHighTissueStress, adjSink })
 
   // ── 5. Honour max_weekday_mins constraint ────────────────────────────────
   applyWeekdayMinsCap(sessions, input)

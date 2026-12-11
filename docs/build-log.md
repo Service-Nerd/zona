@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## WIZARD-ADJUSTED-FOR-YOU-01: the plan now says what it changed because of you (2026-12-11)
+
+**Dev.** A runner who says "knee" loses hill sessions and gets a slower weekly build, and until today nothing told them. The planner now writes down each change at the point the rule makes it, and the plan preview shows it under the answer that caused it: "No hill sessions, for your knee." The hill one had to ask the right question. "Was a hill session available?" fired on 185 plans where a healthy twin lost hills in only 124. "Would this pick have been a hill?" asked with the same selection state matches the twin for Achilles 114 of 114.
+
+**Product.** Runna shows "Adjusted for your age" with nothing behind it. We had the content all along. The boards kept it honest: a line only where a rule changed the plan, it says what the plan does and never what it prevents, and nothing for hip, because no single rule owns what happens to a hip runner's plan.
+
+**The honest bit.** My test for "no age, no line" was guarded with "if it generates", and a plan with a false stamp does not generate under test, because the new invariant throws. So the arm skipped exactly the case it existed for, and a deliberate break stayed green. Removing the guard made it fail properly.
+
 ## SHORT-RUNWAY-HANDLING-01: the wizard now says how long the plan is, at question two (2026-12-11)
 
 **Dev.** Picking a race date now reads back "19 weeks of training from Monday 14 December", and a race too close to build says so before the runner answers sixteen more questions. The obvious week count was wrong: it counts weeks before race week, and the plan counts race week too, so it read one short in most plans. The count now comes from the function that lays out the plan, and it is left out when the race is far enough away that the plan starts later.

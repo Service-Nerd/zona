@@ -31,7 +31,7 @@ import { normaliseDays, canHoldSpacedQuality, DAY_ORDER } from '@/lib/plan/days'
 import { sessionKmOrZero, sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { holdsDemonstratedLongRun, applyDemonstratedLongRunHold, minsBeforeHold } from '@/lib/engine/planner/longRunHold'
 import { isLongRun, isShakeout, isStructuredSession, isVo2maxSession, isQualitySession, isSecondaryQuality, workClassFor } from '@/lib/plan/sessionRole'
-import { computeDeloadWeeks, shortOpeningBlockWeeks, boundMastersLoadingRun } from '@/lib/plan/deloadCadence'
+import { computeDeloadWeeks, shortOpeningBlockWeeks, boundMastersLoadingRun, standardCadenceDeloadCount } from '@/lib/plan/deloadCadence'
 import { computeIntensityReentry } from '@/lib/plan/intensityReentry'
 import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { plannedFoundationWeeks } from '@/lib/plan/foundationBlock'
@@ -67,7 +67,8 @@ import { buildFallbackPace } from '@/lib/plan/runnerPace'
 import { summariseWeek, weekLabel, weekTheme, demoteFalseVolumePeakClaims } from '@/lib/engine/planner/weekCopy'
 import { applyPeakLongRunAlternation } from '@/lib/engine/planner/longRunAlternation'
 import { buildWeekSessions } from '@/lib/engine/planner/weekSessions'
-import type { RuleAdjustment } from '@/types/plan'
+import type { PlanAdjustment, RuleAdjustment } from '@/types/plan'
+import { hillRestrictingInjuries, volumeCappedInjuries } from '@/lib/plan/planAdjustments'
 import type { Tier } from '@/lib/engine/planner/tier'
 import { copyClaimsIntensity } from '@/lib/plan/copyClaims'
 import { planQualityCounts } from '@/lib/plan/qualityCounts'
@@ -639,6 +640,23 @@ export function buildPlan(
     deload_weeks: deloadWeeks,
   })
 
+  // §135 — did §2's injury cap change this plan's volume curve? The same request without the cap
+  // answers it; a cap that never bound is not "because of you" (McMillan, 2026-12-11).
+  const weeklyCapBound = hasVolumeCappedInjury(input) && (() => {
+    const uncapped = composeWeekVolumes({
+      total_weeks: totalWeeks, phases, start_km: startKm, peak_km: peakKm,
+      distance_km: input.race_distance_km, returning_runner: returningRunner,
+      injury_cap_pct: undefined, deload_weeks: deloadWeeks,
+    }).volumes
+    return uncapped.some((v, i) => v !== volumes[i])
+  })()
+  // §135 — did §3's masters cadence add recovery weeks? Only a STATED age of 45+ is named: an
+  // absent age also takes the masters cadence (MAXHR-AGE-ABSENT-01), but "because you're 45 or
+  // over" would then be false.
+  const standardDeloadCount = standardCadenceDeloadCount(totalWeeks, wn => getPhaseForWeek(wn, phases), deloadAvoidPosition2)
+  const mastersAddedRecovery = typeof input.age === 'number' && Number.isFinite(input.age)
+    && input.age >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD && deloadWeeks.size > standardDeloadCount
+
   // ── Build weeks ─────────────────────────────────────────────────────────────
   const weeks: Week[] = []
   const recalibrationWeeks: number[] = []
@@ -663,6 +681,9 @@ export function buildPlan(
   // §1/Q2 — plan-level flag so the controlled-threshold cue lands on the FIRST
   // genuine threshold session across the whole plan (weeks build in order below).
   const cueCtx = { thresholdCuePlaced: false }
+  // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — set by the placement passes when §21 withheld a hill
+  // session this plan could otherwise have carried. Observation only.
+  const adjSink = { hillsWithheld: false }
 
   // §53 (CAT-ULTRA-THIN-01) — plan-level per-row selection tally driving the
   // least-used-first rotation in selectCatalogueSession, so the eligible pool is
@@ -841,6 +862,7 @@ export function buildPlan(
       reentry.withheldAtQualityIndex(buildRotationIndex),
       qualityPool,
       recentThresholdEligible,
+      adjSink,
     )
 
     // Advance the rotation only on weeks that actually carried a build quality
@@ -3397,6 +3419,15 @@ export function buildPlan(
         }
       : {}),
     ...(volumeShortfallNote ? { volume_shortfall_note: volumeShortfallNote } : {}),
+    // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — what the plan changed because of the runner, stamped
+    // only where the rule fired and changed this plan. Held by INV-PLAN-ADJUSTMENT-STAMP-TRUE.
+    ...(() => {
+      const adjustments: PlanAdjustment[] = []
+      if (adjSink.hillsWithheld) adjustments.push({ kind: 'no_hills', injuries: hillRestrictingInjuries(input.injury_history) })
+      if (weeklyCapBound) adjustments.push({ kind: 'weekly_cap', injuries: volumeCappedInjuries(input.injury_history) })
+      if (mastersAddedRecovery) adjustments.push({ kind: 'masters_recovery', recovery_weeks: deloadWeeks.size, standard_recovery_weeks: standardDeloadCount })
+      return adjustments.length ? { adjustments } : {}
+    })(),
     ...(volumeShortfallPct != null ? { volume_shortfall_pct: Math.round(volumeShortfallPct * 10) / 10 } : {}),
     ...(frequencyConstraintNote ? { frequency_constraint_note: frequencyConstraintNote } : {}),
     // §40b Amendment 2 (CB-TERRAIN-01) — runner-environment terrain governs the

@@ -4489,3 +4489,5 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 4. Existing reveal notes that already name the input (§9 Am. 3) are not duplicated.
 
 **Artifacts at build:** principle (a § on adjustment provenance), no new numeric, invariant: every stamped adjustment's condition holds in the plan (e.g. a masters stamp means age ≥ `MASTERS_AGE_THRESHOLD` and a recovery week off the standard cadence). **Next:** Design Board (where it sits beside the 3-note cap). Probe: `scripts/.tmp/adj.mts` (deleted).
+
+✅ **BUILT 2026-12-11 as §135** with `INV-PLAN-ADJUSTMENT-STAMP-TRUE`. Stamp rates on the same sample: `no_hills` 122 knee / 114 Achilles (Achilles agrees with the healthy twin 114 of 114; 10 twin-lost plans get no line because §79's injury window had already withheld the hills), `weekly_cap` 191 of 191 knee (delivered weeks differ from the twin in 180, peak lower in 44, hence *"builds more slowly"*), `masters_recovery` 96 of 191 at 50, 0 with no age. Prescription unchanged: parity identical with the new field stripped.

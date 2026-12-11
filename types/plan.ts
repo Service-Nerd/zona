@@ -825,6 +825,10 @@ export interface PlanMeta {
   /** The honest note for those weeks (§34, §40c). Present iff
    *  `short_opening_block_weeks` is non-empty. */
   short_opening_block_note?: string
+  /** WIZARD-ADJUSTED-FOR-YOU-01 (§135) — what the plan changed because of the runner's own
+   *  answers, stamped by the planner WHERE each rule fired and only when it changed this plan.
+   *  Read by the plan preview's answers readback. Never inferred from the input afterwards. */
+  adjustments?: PlanAdjustment[]
   /** §34/§106 — present when the delivered peak falls below the runner's stated
    *  weekly volume and no more specific note (volume_constraint / maintenance)
    *  already covers it. Names the binding constraint and the lever (§40c). */
@@ -1097,6 +1101,13 @@ export interface PlanMeta {
   source_finish_time?: string       // maintenance plan: finish time (next-goal achievement line)
   maintenance_transition_seen?: boolean  // maintenance plan: one-time "after the race" announcement acknowledged
 }
+
+/** §135 — one adjustment the planner made because of the runner. `injuries` holds the runner's
+ *  own labels for the history entries that triggered the rule. */
+export type PlanAdjustment =
+  | { kind: 'masters_recovery'; recovery_weeks: number; standard_recovery_weeks: number }
+  | { kind: 'no_hills'; injuries: string[] }
+  | { kind: 'weekly_cap'; injuries: string[] }
 
 /** Audit entry for a post-pass rule that fired during plan generation. */
 export interface RuleAdjustment {

@@ -1456,6 +1456,9 @@ export interface CatalogueSelectorArgs {
   preferredCategory?: CatalogueCategory
   // CoachingPrinciples §21 — exclude hill sessions during base/build when set.
   excludeHillSessions?: boolean
+  // §135 — set to true when §21 removed a hill row this pick could otherwise have taken.
+  // Observation only: it never changes what is selected.
+  hillWithheldSink?: { hillsWithheld: boolean }
   // CoachingPrinciples §79 (2026-08-31) — returning-runner intensity re-entry.
   // Excludes the highest tissue-stress quality (category 'vo2max' — VO2max
   // intervals AND hill reps) so a returning/elevated runner's opening weeks lead
@@ -1627,11 +1630,11 @@ export function isRepStructured(row: SessionCatalogueRow | null | undefined): bo
 }
 
 export function selectCatalogueSession(args: CatalogueSelectorArgs): SessionCatalogueRow | null {
-  const { catalogue, phase, distanceKey, fitness, tier, weekN, slotIndex = 0, weeklyKm, preferredCategory, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes, recentThresholdEligible, resolvableAnchors } = args
+  const { catalogue, phase, distanceKey, fitness, tier, weekN, slotIndex = 0, weeklyKm, preferredCategory, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes, recentThresholdEligible, resolvableAnchors, hillWithheldSink } = args
 
   const tierFilter = (row: SessionCatalogueRow) => tier === 'free' ? row.is_free_tier : true
 
-  const baseEligible = catalogue.filter(row =>
+  const eligibleIgnoringHills = (row: SessionCatalogueRow) =>
     row.phase_eligibility.includes(phase) &&
     row.distance_eligibility.includes(distanceKey) &&
     rowFitsLevel(row, fitness) &&
@@ -1644,7 +1647,6 @@ export function selectCatalogueSession(args: CatalogueSelectorArgs): SessionCata
     (row.min_weekly_km == null || (weeklyKm != null && weeklyKm >= row.min_weekly_km) || recentThresholdEligible === true) &&
     tierFilter(row) &&
     !isLongRunSession(row) &&  // long-run-with-segment rows are picked by the long-run path, not as quality
-    (!excludeHillSessions || !isHillSession(row)) &&
     // §79 — returning-runner re-entry withholds VO2max-category work (intervals
     // AND hill reps, which are categorised vo2max) until tissue tolerance rebuilds.
     (!excludeHighTissueStress || row.category !== 'vo2max') &&
@@ -1654,14 +1656,14 @@ export function selectCatalogueSession(args: CatalogueSelectorArgs): SessionCata
     // callers and tests are unaffected). It never fails open for a supplied set.
     (resolvableAnchors === undefined
       || requiredPaceAnchors(row).every(a => resolvableAnchors.has(a)))
-  )
-
-  if (baseEligible.length === 0) return null
+  // §21 — the hill exclusion, kept apart so §135 can see what it removed.
+  const baseEligible = catalogue.filter(row =>
+    eligibleIgnoringHills(row) && (!excludeHillSessions || !isHillSession(row)))
 
   // Try preferred category first; fall back to all eligible if no match.
-  const candidates = preferredCategory
+  const candidatesOf = (pool: SessionCatalogueRow[]) => preferredCategory
     ? (() => {
-        const filtered = baseEligible.filter(r => r.category === preferredCategory)
+        const filtered = pool.filter(r => r.category === preferredCategory)
         if (filtered.length > 0) return filtered
         // ⚠️ A QUALITY SLOT MUST NOT FALL BACK TO AN AEROBIC ROW
         // (QUALITY-AERO-FALLBACK-01, 2026-09-19).
@@ -1686,30 +1688,16 @@ export function selectCatalogueSession(args: CatalogueSelectorArgs): SessionCata
         // race_specific or vo2max, which are real quality. If nothing non-aerobic
         // is eligible the original fallback stands rather than returning empty —
         // a plan with a slightly wrong session beats a plan that fails to build.
-        const nonAerobic = baseEligible.filter(r => r.category !== 'aerobic')
-        return nonAerobic.length > 0 ? nonAerobic : baseEligible
+        const nonAerobic = pool.filter(r => r.category !== 'aerobic')
+        return nonAerobic.length > 0 ? nonAerobic : pool
       })()
-    : baseEligible
+    : pool
 
-  // §53 — record how many rows this pick could choose between.
-  poolSizes?.push(candidates.length)
-
-  // Deterministic tie-break index (the historical selection rule).
-  const tieIdx = (weekN + slotIndex * 7) % candidates.length
-
-  // CoachingPrinciples §53 (CAT-ULTRA-THIN-01) — least-used-first rotation with
-  // an anti-repeat tie-break. The stateless `weekN % length` above is a HASH, not
-  // a rotation: with a candidate set that changes size across phases (marathon
-  // build has 3 threshold rows, peak/taper 2), week-number parity collides once
-  // deloads and sharpeners remove weeks, landing one row (tempo_continuous) five
-  // times while progressive_tempo went unpicked. Exhausting the pool before
-  // repeating spreads the catalogue evenly (§53); breaking usage ties AGAINST the
-  // previous pick of this category keeps consecutive weeks distinct (§36, taper).
-  // Walk from the deterministic tie-break index so an even pool reproduces the
-  // old alternation and regeneration stays stable.
-  if (rowUsage) {
-    const catKey = preferredCategory ?? 'any'
-    const lastId = rowLast?.get(catKey)
+  // The pick, WITHOUT recording it: least-used first from the deterministic tie index (§53).
+  const bestOf = (candidates: SessionCatalogueRow[]): SessionCatalogueRow => {
+    const tieIdx = (weekN + slotIndex * 7) % candidates.length
+    if (!rowUsage) return candidates[tieIdx]
+    const lastId = rowLast?.get(preferredCategory ?? 'any')
     let best = candidates[tieIdx]
     let bestUse = rowUsage.get(best.id) ?? 0
     let bestIsLast = best.id === lastId
@@ -1721,10 +1709,24 @@ export function selectCatalogueSession(args: CatalogueSelectorArgs): SessionCata
         best = c; bestUse = u; bestIsLast = isLast
       }
     }
-    rowUsage.set(best.id, bestUse + 1)
-    rowLast?.set(catKey, best.id)
     return best
   }
 
-  return candidates[tieIdx]
+  // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — would this pick have been a hill session without §21?
+  // Asked with the same state before the pick is recorded, so it never changes the selection.
+  if (excludeHillSessions && hillWithheldSink) {
+    const unfiltered = catalogue.filter(eligibleIgnoringHills)
+    if (unfiltered.length > 0 && isHillSession(bestOf(candidatesOf(unfiltered)))) hillWithheldSink.hillsWithheld = true
+  }
+
+  if (baseEligible.length === 0) return null
+  const candidates = candidatesOf(baseEligible)
+  // §53 — record how many rows this pick could choose between.
+  poolSizes?.push(candidates.length)
+  const best = bestOf(candidates)
+  if (rowUsage) {
+    rowUsage.set(best.id, (rowUsage.get(best.id) ?? 0) + 1)
+    rowLast?.set(preferredCategory ?? 'any', best.id)
+  }
+  return best
 }

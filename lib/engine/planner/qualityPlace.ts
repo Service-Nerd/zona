@@ -121,6 +121,8 @@ export type PlaceQualityArgs = {
   poolSink?: number[]
   recentThresholdEligible: boolean
   makeQuality: MakeQualitySession
+  /** §135 — set when §21 removed a hill row a pick could otherwise have taken. */
+  hillWithheldSink?: { hillsWithheld: boolean }
 }
 
 export function placeQuality(args: PlaceQualityArgs): void {
@@ -130,7 +132,7 @@ export function placeQuality(args: PlaceQualityArgs): void {
     daysAvailable, includeQuality, qualityCountInPeak, qualKmPrimary, qualKmPerSession,
     peakWeeksTotal, minDist, longDay, buildRotationIndex, peakRotationIndex, vo2BuildSlotIndex,
     vo2MustOpenBuild, intensityReentryActive, excludeHighTissueStress, cueCtx, rowUsage, rowLast,
-    poolSink, recentThresholdEligible, makeQuality,
+    poolSink, recentThresholdEligible, makeQuality, hillWithheldSink,
   } = args
   // ── 2. Quality session(s) ─────────────────────────────────────────────────
   // Catalogue-driven (spec 3.9). Selection deterministic per (weekN, slotIndex).
@@ -302,13 +304,13 @@ export function placeQuality(args: PlaceQualityArgs): void {
         if (raceSpecificTaperRows.length > 0) poolSink?.push(raceSpecificTaperRows.length)
         cat1 = raceSpecificTaperRows[0] ?? selectCatalogueSession({
           catalogue, phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
-          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
+          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
           resolvableAnchors,
         })
       } else {
         cat1 = selectCatalogueSession({
           catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
-          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
+          weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
           resolvableAnchors,
         })
       }
@@ -383,7 +385,7 @@ export function placeQuality(args: PlaceQualityArgs): void {
           // catalogue filter disagreed; the allowance is right.
           const cat2 = selectCatalogueSession({
             catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 1, preferredCategory: altCategory,
-            weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible,
+            weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
             resolvableAnchors,
           })
           const secondaryFraction = GENERATION_CONFIG.SECONDARY_QUALITY_PCT_OF_PRIMARY / 100

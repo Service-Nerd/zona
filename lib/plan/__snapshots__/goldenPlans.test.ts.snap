@@ -6976,6 +6976,13 @@ exports[`golden plans > P4-experienced-5d-marathon-time-target — full plan sna
 exports[`golden plans > P5-beginner-3d-hm-finish-no-benchmark-masters — full plan snapshot 1`] = `
 {
   "meta": {
+    "adjustments": [
+      {
+        "kind": "masters_recovery",
+        "recovery_weeks": 3,
+        "standard_recovery_weeks": 2,
+      },
+    ],
     "age": 50,
     "athlete": "",
     "charity": "",

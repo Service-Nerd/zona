@@ -58,6 +58,8 @@ import {
   recommendFitnessLevel,
   FITNESS_RANK,
   type FitnessLevel,
+  adjustmentLinesByStep,
+  adjustmentSummaryClause,
 } from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
@@ -77,7 +79,7 @@ import SignOutLink from '@/components/shared/SignOutLink'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
 import { convertDistanceString, formatBenchmarkReadback, formatClockTime, formatDate, formatDistance, formatDuration } from '@/lib/format'
 import AnswersReadback from '@/components/shared/AnswersReadback'
-import { readbackGroups, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
+import { readbackGroups, readbackSummary, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
 import FirstRunCard from '@/components/shared/FirstRunCard'
@@ -1802,8 +1804,9 @@ export default function GeneratePlanScreen({
               from, closed by default, directly under the shape it explains. */}
           <div style={{ marginTop: 'var(--space-4)' }}>
             <AnswersReadback
-              groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues())}
-              summary={answerSummary()}
+              groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues(),
+                adjustmentLinesByStep(plan.meta?.adjustments))}
+              summary={readbackSummary(answerSummary(), adjustmentSummaryClause(plan.meta?.adjustments))}
               onEdit={beginEdit}
             />
           </div>

@@ -110,7 +110,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
   const inv = RULES.filter(r => r.id.startsWith('INV-'))
   const strength = RULES.filter(r => r.id.startsWith('S-'))
 
-  it('🔴 229 = 179 INV + 50 S, and PORTED_RULES is 178 of the INV family', () => {
+  it('🔴 230 = 180 INV + 50 S, and PORTED_RULES is 179 of the INV family', () => {
     // ⚠️ 221 → 222 on 2026-11-28: `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
     // Amendment 1 (BLOCK-TAPER-SQUEEZE-01, Coaching Board 2026-11-28) gave the taper cap a floor,
     // and the invariant is that ruling's third artifact. It shipped ported, so the held list is
@@ -128,8 +128,9 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // ⚠️ 226 → 227 on 2026-12-10: `INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED`, §120 Am. 4's third artifact, shipped ported.
     // ⚠️ 227 → 228 the same day: `INV-PLAN-TAPER-EASY-NON-INCREASING`, §6 Am. 3, shipped ported.
     // ⚠️ 228 → 229 the same day: `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`, §3 Am. 2, shipped ported.
-    expect(RULES.length).toBe(229)
-    expect(inv.length).toBe(179)
+    // ⚠️ 229 → 230 on 2026-12-11: `INV-PLAN-ADJUSTMENT-STAMP-TRUE`, §135's third artifact, shipped ported.
+    expect(RULES.length).toBe(230)
+    expect(inv.length).toBe(180)
     expect(strength.length).toBe(50)
     // ⚠️ 157 → 159 on 2026-11-27: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left the held list
     // once their stated reason was re-derived (both "planner" helpers are `invariants.ts`'s own).
@@ -144,7 +145,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // stale by three over four bricks the day before.
     // ✅ 167 → 172 and HELD 6 → 1 the same day (`HELD-RULE-DERIVE-02`): the five one-dependency rules,
     // three helpers allowed by name as classifiers or rule data, two producer decisions derived.
-    expect(PORTED_RULES.length).toBe(178)
+    expect(PORTED_RULES.length).toBe(179)
     expect(PORTED_RULES.filter(r => r.startsWith('S-')), 'no strength rule is in PORTED_RULES').toEqual([])
     // The held count the cut-over sign-off names, derived rather than typed.
     expect(inv.length - PORTED_RULES.length).toBe(1)

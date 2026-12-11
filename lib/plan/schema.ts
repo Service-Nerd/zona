@@ -410,6 +410,13 @@ export const PlanMetaSchema = z.object({
   training_age:                      z.enum(['<6mo', '6-18mo', '2-5yr', '5yr+']).optional(),
   returning_runner_allowance_active: z.boolean().optional(),
 
+  // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — registered so a re-parse does not strip it.
+  adjustments: z.array(z.union([
+    z.object({ kind: z.literal('masters_recovery'), recovery_weeks: z.number().int().nonnegative(), standard_recovery_weeks: z.number().int().nonnegative() }),
+    z.object({ kind: z.literal('no_hills'), injuries: z.array(z.string()) }),
+    z.object({ kind: z.literal('weekly_cap'), injuries: z.array(z.string()) }),
+  ])).optional(),
+
   // Audit trail of post-pass rule firings (V1, V2, V4, V7 etc. — V5 deleted, §5 Am. 3)
   rule_adjustments: z.array(z.object({
     rule:           z.string(),

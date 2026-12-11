@@ -6710,6 +6710,7 @@ are ActionRow-shaped but not ActionRow. Each row is a 44px button back to **its 
 - **Rows come from the runner's step sequence, never a list.** A step neither grouped nor
   declared as having no answer throws. Teaching screens have no row.
 - **Skipped reads "Skipped"**, plus its consequence where the founder has written one.
+- **An answer the plan was adjusted for carries a third line** (Design Board 2026-12-11, `WIZARD-ADJUSTED-FOR-YOU-01`): what the plan changed, under the label, 12px `--ink-2` (a fact about their plan, not a caption). It comes from the planner's stamp (`meta.adjustments`, §135), **never from the answer**, so *Hip* gets none. The closed summary then gains one clause, *"· adjusted for your knee"*. Not in *Why this plan* (3-note cap) and never a card of its own.
 - **One-question edit:** the step's CTA becomes "Rebuild my plan"; if the new answer makes
   another required step due (a time goal needs a target), it walks there first, and the button
   reads "Continue" until the tap will rebuild. Back restores every answer as it was and returns

@@ -3933,6 +3933,25 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
       detail: `longest run ${String(input.longest_recent_run_km)}km, no run-walk prescription` }] : []
   },
 
+  // §135 (WIZARD-ADJUSTED-FOR-YOU-01): every "because of you" stamp is true of this runner. A stamp
+  // the runner reads as a fact about their answers must name an age they gave and an injury they
+  // listed, and the rule it names must be one their answer triggers. Whether the rule CHANGED the
+  // plan is the producer's counterfactual: `no_hills` and `masters_recovery` are held against a twin by
+  // `planAdjustments.test.ts`; `weekly_cap`'s is the same volume request without the cap, inside the planner,
+  // and is NOT twin-tested.
+  'INV-PLAN-ADJUSTMENT-STAMP-TRUE': (plan, ctx) => (plan.meta.adjustments ?? []).flatMap(a => {
+    const bad = (why: string) => [{ rule_id: 'INV-PLAN-ADJUSTMENT-STAMP-TRUE' as RuleId, week: PLAN, day: null, detail: `${a.kind}: ${why}` }]
+    if (a.kind === 'masters_recovery') {
+      const age = ctx.input.age
+      if (typeof age !== 'number' || !(age >= GENERATION_CONFIG.MASTERS_AGE_THRESHOLD)) return bad(`age ${String(age)} is not ${GENERATION_CONFIG.MASTERS_AGE_THRESHOLD} or over`)
+      return a.recovery_weeks > a.standard_recovery_weeks ? [] : bad('no recovery week added')
+    }
+    const history = injuriesOf(ctx)
+    if (a.injuries.length === 0 || a.injuries.some(i => !history.includes(i.toLowerCase()))) return bad(`names ${a.injuries.join(', ') || 'no injury'}, not in the runner's history`)
+    if (a.kind === 'no_hills') return hasHillRestrictingInjury(a.injuries) ? [] : bad('not a hill-restricting injury')
+    return hasVolumeCappedInjuryHistory(a.injuries) ? [] : bad('not a volume-capped injury')
+  }),
+
   // §117 Am. 8's own residual: the half is in nobody's scope, so the same runner there is COUNTED.
   'INV-PLAN-RUNWALK-SHORTDIST-SCOPE': (plan, ctx) =>
     !plan.meta.run_walk_prescribed && raceDistanceKey(ctx.input.race_distance_km) === 'HM' && runWalkUnderBar(ctx)

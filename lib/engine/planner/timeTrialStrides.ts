@@ -32,7 +32,7 @@
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { dayGap, type Day } from '@/lib/plan/days'
 import { dur, sessionKmOrZero } from '@/lib/plan/sessionDistance'
-import { isDayAfterLongRun, neuromuscularLabel, neuromuscularNote, strideCarrierDay } from '@/lib/plan/neuromuscular'
+import { hasHillRestrictingInjury, isDayAfterLongRun, isHillStrideWeek, neuromuscularLabel, neuromuscularNote, strideCarrierDay } from '@/lib/plan/neuromuscular'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { ZoneTargets } from '@/lib/plan/zones'
 import type { FitnessLevel } from '@/lib/plan/fitnessAssessment'
@@ -146,9 +146,11 @@ export function applyTimeTrialAndStrides(a: {
   pace: PaceGuide
   fitness: FitnessLevel
   excludeHighTissueStress: boolean
+  /** §135 — set when §21 turned a hill-stride week into flat strides. */
+  adjSink?: { hillsWithheld: boolean }
 }): void {
   const { sessions, weekN, phase, isDeload, isRaceWeek, blocked, longDay, input, zones, pace,
-    fitness, excludeHighTissueStress } = a
+    fitness, excludeHighTissueStress, adjSink } = a
   // ── 4a. Recalibration time trial (CoachingPrinciples §78) ─────────────────
   // Deload weeks in base/build carry the benchmark the week's theme has always
   // promised. Runs before strides so the converted session is no longer type
@@ -191,6 +193,9 @@ export function applyTimeTrialAndStrides(a: {
       // `excludeHighTissueStress` is §79's EXISTING per-week owner of "this week is inside
       // the re-entry window" — reused, never re-derived (the §28 Am.4 re-sitting's condition).
       const note = neuromuscularNote(weekN, fitness, input.injury_history, postLR, excludeHighTissueStress)
+      // §135 — the same call without the injury history says whether §21 removed a hill week.
+      if (adjSink && hasHillRestrictingInjury(input.injury_history)
+          && isHillStrideWeek(weekN, fitness, undefined, postLR, excludeHighTissueStress)) adjSink.hillsWithheld = true
       const e0 = s.coach_notes?.[0]
       const e1 = s.coach_notes?.[1]
       s.coach_notes = e0 && e1 ? [e0, e1, note] : e0 ? [e0, note] : [note]

@@ -164,6 +164,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-RUNWALK-CAP-NOT-REDUCED', principle_ref: '§117 Am. 4', related_refs: ['§12'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RUNWALK-PRESCRIBED-WHEN-UNREADY', principle_ref: '§117 Am. 5', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RUNWALK-SHORTDIST-SCOPE', principle_ref: '§117 Am. 8', scope: 'week', kind: 'soft', config_key: null, explain: null },
+  { id: 'INV-PLAN-ADJUSTMENT-STAMP-TRUE', principle_ref: '§135', scope: 'plan', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-RACE-SPECIFIC-REACHED', principle_ref: '§93 Am. 1', related_refs: ['§5', '§22'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RUNWALK-ADEQUATE', principle_ref: '§117 Am. 2', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-GET-RUNNING-BUILD-RATIO', principle_ref: '§118', related_refs: ['§111'], scope: 'week', kind: 'hard', config_key: null, explain: null },

@@ -85,6 +85,10 @@ export const MUTATIONS: Mutation[] = [
   // Here: blame weekly volume while parking the long run against its own
   // ceiling. That is precisely the live state found on 2026-09-18, where 71.0%
   // of real firings sat 2–3 minutes under the cap and blamed volume.
+  // §135 / INV-PLAN-ADJUSTMENT-STAMP-TRUE — a "because of you" line naming an injury the runner never gave.
+  { name: 'stamp an adjustment the runner did not earn', apply: p => {
+    (p.meta as unknown as Poke).adjustments = [{ kind: 'no_hills', injuries: ['an injury they never listed'] }]
+  } },
   { name: 'blame weekly volume while the long run sits at its cap', apply: p => {
     const meta = p.meta as unknown as Record<string, unknown>
     const km = typeof meta.race_distance_km === 'number' ? meta.race_distance_km : 42.2

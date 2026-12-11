@@ -569,3 +569,17 @@ export function isDeloadWeekObject(week: { type?: string | null; badge?: string 
   if (!week) return false
   return week.type === 'deload' || week.badge === 'deload'
 }
+
+/**
+ * §135 (WIZARD-ADJUSTED-FOR-YOU-01) — how many recovery weeks the STANDARD cadence would place on
+ * this plan, so the planner can say whether §3's masters cadence added any. Lives in the owner so
+ * the engine still computes placement once (DELOAD-OWNER-01): this is a counterfactual, not a
+ * placement anything consumes.
+ */
+export function standardCadenceDeloadCount(
+  totalWeeks: number,
+  phaseForWeek: (weekN: number) => GeneratorPhase,
+  avoidPosition2 = true,
+): number {
+  return computeDeloadWeeks(totalWeeks, GENERATION_CONFIG.RECOVERY_WEEK_FREQUENCY_STANDARD, phaseForWeek, avoidPosition2).size
+}

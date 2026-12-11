@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import AnswersReadback, { READBACK_TITLE, ReadbackRows } from '@/components/shared/AnswersReadback'
 import { getStepSequence } from '@/app/dashboard/GeneratePlanScreen'
 import {
-  readbackGroups, READBACK_NO_ROW, READBACK_STEP_GROUP, READBACK_SKIP_NOTE,
+  readbackGroups, readbackSummary, READBACK_NO_ROW, READBACK_STEP_GROUP, READBACK_SKIP_NOTE,
 } from '@/lib/ui/wizardReadback'
 
 // WIZARD-ANSWERS-READBACK-01 (Design Board 2026-12-07) — the check the ruling named: every step in
@@ -110,5 +110,36 @@ describe('WIZARD-ANSWERS-READBACK-01 — every question reads back, and each row
     const html = render(getStepSequence(false, 'finish'))
     expect(html).toContain(`Skipped, ${READBACK_SKIP_NOTE['benchmark']}`)
     expect(html).toMatch(/>Skipped</)
+  })
+})
+
+// §135 (WIZARD-ADJUSTED-FOR-YOU-01, Design Board 2026-12-11) — the "because of you" line sits on the
+// answer row it comes from, and the closed line names it. Both come from the planner's STAMP, never
+// from the answer: a runner who answered "Hip" gets no line, because no rule stamped one.
+describe('WIZARD-ADJUSTED-FOR-YOU-01 — an adjustment reads back on its own answer', () => {
+  const seq = getStepSequence(false, 'finish', false)
+  const rows = (notes: Record<string, string>) => renderToStaticMarkup(React.createElement(ReadbackRows<string>, {
+    groups: readbackGroups(seq, { injuries: 'Knee' }, notes), onEdit: () => {},
+  }))
+
+  it('a stamped line renders under its own row and nowhere else', () => {
+    const html = rows({ injuries: 'No hill sessions, for your knee.' })
+    expect(html.match(/data-readback-adjust/g)?.length).toBe(1)
+    const row = html.slice(html.indexOf('data-readback-step="injuries"'))
+    expect(row.slice(0, row.indexOf('</button>'))).toContain('No hill sessions, for your knee.')
+  })
+
+  it('no stamp, no line, whatever the answer says', () => {
+    expect(rows({})).not.toContain('data-readback-adjust')
+  })
+
+  it('the closed line carries the clause only when there is one', () => {
+    expect(readbackSummary('Half · 4 days', 'adjusted for your knee')).toBe('Half · 4 days · adjusted for your knee')
+    expect(readbackSummary('Half · 4 days', null)).toBe('Half · 4 days')
+  })
+
+  it('the wizard reads both from the plan\'s stamp, not from its own answers', () => {
+    expect(WIZ).toMatch(/answerValues\(\),\s*adjustmentLinesByStep\(plan\.meta\?\.adjustments\)\)\}/)
+    expect(WIZ).toMatch(/readbackSummary\(answerSummary\(\), adjustmentSummaryClause\(plan\.meta\?\.adjustments\)\)/)
   })
 })

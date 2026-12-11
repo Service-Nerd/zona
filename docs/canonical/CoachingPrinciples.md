@@ -14462,3 +14462,23 @@ production pair) and `lib/coaching/adjustmentOutcomeHandled.test.ts`. ⚠️ **N
 `INV-PLAN-*` code is emitted. This governs the SCOPE of enforcement, not a property of a
 plan, so a `Plan => Violation[]` cannot express it and a registry row would be a false
 declaration.
+
+## 135. A plan says what it changed because of the runner, only where a rule fired *(Coaching Board 2026-12-11, WIZARD-ADJUSTED-FOR-YOU-01 — CORRECT WITH AMENDMENT)*
+
+**Principle.** When a runner's own answer changes their plan, the plan tells them, in one line beside that answer: what the plan does and why. The line exists only where the planner **recorded the adjustment at the point the rule fired and the rule changed this plan**. It is never inferred from the input afterwards, and it never claims a benefit or a prevented injury.
+
+**Why.** Measured on the cohort grid (191 plans per arm against the same runner at 35 with no injury): knee, shin, Achilles and age 50 changed 72–87% of plans and the plan said so in **0%**. Runna shows *"Adjusted for your age"* with no content. We hold the content. But "named" and "changed" are different populations (back is named in 81 plans and changes the long run in 43), so the line has to come from where the rule fires.
+
+**What is stamped** (`meta.adjustments`, `buildPlan.ts`):
+
+| Stamp | Fires when | Line |
+|---|---|---|
+| `no_hills` | §21 withheld a hill session the selector or the §28 hill-stride pass would otherwise have placed (asked with the same selection state, so it never changes the pick) | *"No hill sessions, for your knee."* |
+| `weekly_cap` | §2's injury cap changed the volume curve (the same request without the cap differs) | *"Weekly distance builds more slowly, for your knee."* |
+| `masters_recovery` | a **stated** age of `MASTERS_AGE_THRESHOLD`+ and §3's cadence placed more recovery weeks than the standard cadence would | *"3 recovery weeks instead of 2, because you're 45 or over."* |
+
+**Not stamped, deliberately.** Hip (no rule owns it; its plans move through generic effects). An absent age (it also takes the masters cadence, MAXHR-AGE-ABSENT-01, but *"because you're 45 or over"* would be false). §9 Am. 3's long-run cap, which already has its own note.
+
+**Measured at ratification** (cohortGrid every 211th, 191 per arm): `no_hills` 122 knee / 114 Achilles against a healthy twin that loses hills in 124; Achilles agrees with the twin 114 of 114, knee 114 of 122 (the other 8 are knee's cap changing the rotation, and the line still holds: the plan carries no hills). `weekly_cap` 191 of 191 knee plans; the delivered weeks differ from the twin in 180, and the peak is lower in 44, so the line says *builds more slowly*, not *peaks lower*. `masters_recovery` 96 of 191 at age 50; 0 with no age.
+
+**Enforcement.** `INV-PLAN-ADJUSTMENT-STAMP-TRUE` (every stamp names an age the runner gave or an injury in their history, and the rule it names is one that answer triggers). Whether the rule CHANGED the plan is the producer's counterfactual: `no_hills` and `masters_recovery` are held against a healthy twin by `lib/plan/planAdjustments.test.ts`; `weekly_cap`'s (the same volume request without the cap) lives in the planner and is **not** twin-tested. No new numeric.

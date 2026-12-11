@@ -297,6 +297,7 @@ export const PRINCIPLE_COVERAGE: readonly PrincipleCoverage[] = [
   // false declaration (§34's registry is deliberately untouched). The check is on the
   // classifier: 12 arms, 7 mutations all red.
   { n: 134, by: 'test', ref: 'lib/coaching/reshapeIntroduced.test.ts' },  // A reshape answers for what it changed  // A receipt states what the runner's own run measured  // A run is placed by where its time went, and never accused of an intent we cannot see
+  { n: 135, by: 'invariant', ref: 'INV-PLAN-ADJUSTMENT-STAMP-TRUE' },  // A plan says what it changed because of the runner. The invariant covers that every stamp is TRUE of the runner (age given, injury listed, rule triggered by it). It does NOT cover that the rule CHANGED the plan: for no_hills and masters_recovery that is held against a twin by lib/plan/planAdjustments.test.ts; weekly_cap's counterfactual (the same volume request without the cap) lives in the planner and is not twin-tested.
   // 🔴 ADDED 2026-10-09, AND IT SHOULD HAVE BEEN HERE SINCE 2026-09-22.
   // §121 is written `## §121 — ...` while every older section is `## N. ...`,
   // and `principlesInDoc()` matched only the second form — so the gate whose
