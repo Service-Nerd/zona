@@ -4422,3 +4422,19 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 **Ruling.** **INSUFFICIENT EVIDENCE.** **Re-open when** 20+ benchmarked runners each have 4+ qualifying Zone 2 runs within six weeks of a **dated** benchmark, so the estimator's agreement can be measured with a spread, not five points. **Artifacts:** none.
 
 **Found while measuring.** One live plan carries a benchmark of a **14:00 10K (VDOT 182.6)**, generated 2026-06-26, before `BENCHMARK-IMPOSSIBLE-01`'s gate (2026-10-16). Filed as `BENCHMARK-IMPOSSIBLE-LIVE-01`.
+
+
+### `CAPPED-LR-LONGER-01` · **long runs under a weekday cap are not systematically longer: no change** (2026-12-11)
+
+**Brief.** London W12–W13: 22.5 / 27.5 km with a 60-minute weekday cap against 19.5 / 24.5 uncapped. Does the cap lengthen the long run?
+
+**Measured** (cohortGrid every 37th row; each capped input against its twin with the cap removed; 716 pairs). Peak long run: **longer in 18, shorter in 12, equal in 686**, differing by about 1 km. Week by week (8,341 comparable build and base weeks): capped longer by more than 0.5 km in **976 (11.7%, mean +1.7 km)**, shorter in **758 (9.1%)**. The largest week-on-week long-run rise is **smaller** under the cap (p50 40%, p90 55%) than without it (47%, 75%); both include post-deload returns.
+
+**Conflict scan.** §45 (long-run progression cap) and §52 (60% share) bind both twins alike. `LR-SHARE-WEEKDAY-CAP-01` (2026-12-10) already ruled the share and corrected the note.
+
+🏃 **Hutchinson (chair).** The same ladder, landing on different weeks. Not a longer long run.
+🩹 **Willy.** The jumps are smaller under the cap. Nothing for me here.
+🎯 **McMillan.** London is one of the eighteen. Its week 13 is still inside the ladder.
+📊 **Seiler**, ⚕️ **Sims**: no objection. 💪 **Blagrove**: silent.
+
+**Ruling.** **No change**: the item's premise does not hold across the cohort. **Artifacts:** none.

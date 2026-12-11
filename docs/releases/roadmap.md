@@ -659,7 +659,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 💼 **Tune-up races in the plan** (TUNEUP-RACES-01) | 🔲 | L | SLT first: R24 or replaces it. |
 | 🏃 **No cutback before the peak jump** (PEAK-JUMP-NO-CUTBACK-01) | ✅ 2026-12-10 | M | The cutback existed (W15 step-back); the false +18% warning is fixed. |
 | 🏃 **A deload carrying a time trial is barely lighter** (DELOAD-TT-SHALLOW-01) | ✅ merged 2026-12-11 | M | The time trial is not the cause (35% vs 32% shallow). Merged into DELOAD-LR-CUT-YIELD-01. |
-| 🏃 **Capped build long runs are longer than uncapped** (CAPPED-LR-LONGER-01) | 🔲 | M | London W12–13. Measure first. |
+| 🏃 **Capped build long runs are longer than uncapped** (CAPPED-LR-LONGER-01) | ✅ ruled 2026-12-11 | M | No change: same ladder, different weeks; peak equal in 686 of 716. |
 | 🏃 **Early light quality for "love hard sessions"** (LOVE-HARD-EARLY-QUALITY-01) | ✅ ruled 2026-12-11 | M | INCORRECT: §89 opens early quality on demonstrated practice, not preference. No change. |
 | 🏃 **Long-run share under a weekday cap** (LR-SHARE-WEEKDAY-CAP-01) | ✅ 2026-12-10 | M | Share stays (§52). The note's false "balance doesn't move" now reads "So your long run carries more of each week." |
 | 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | ✅ 2026-12-11 | S | Card shows the runner's own result and its age ("7 weeks old"); the engine's discount is unchanged. |
