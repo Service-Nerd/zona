@@ -31,6 +31,7 @@ import {
   deriveFitnessBaseline, weightedAerobicSpeed, type AerobicRun,
 } from '@/lib/analysis/fitnessBaseline'
 import { formatClockTime, formatClockTimeCoarse, formatElapsedDelta } from '@/lib/format'
+import { anchoredSeconds, benchmarkAgeDays, benchmarkSourceLabel } from '@/lib/analysis/benchmarkRaceTimes'
 
 // Jack Daniels race VDOT utilisation fractions
 const RACE_FRACTIONS: { label: string; distanceKm: number; fraction: number }[] = [
@@ -325,9 +326,26 @@ export async function GET(req: NextRequest) {
     // measurement is one point. A second point needs a second measurement —
     // which is exactly what the runs-derived baseline below provides in states
     // 2/3, and what re-benchmarking provides here.
-    const target = raceDistKm > 0
-      ? buildTarget(discountedVdot, raceDistKm, raceName, null, goalSeconds)
+    // RACE-ESTIMATE-AGE-DRIFT-01 (Coaching + Design Board 2026-12-11): a race estimate, not a training pace, so §10's
+    // discount (and its uncited staleness ramp) stays in the engine. Projected from the runner's own result; at the
+    // result's own distance the card shows the result itself, and the source line says how old it is.
+    const bench = { distance_km: (meta.benchmark as BenchmarkInput).distance_km, timeSeconds: Math.round(benchmarkMins * 60) }
+    const benchmarkOk = Number.isFinite(rawVdot) && bench.timeSeconds > 0
+    const estimateVdot = benchmarkOk ? rawVdot : discountedVdot
+    const builtTarget = raceDistKm > 0
+      ? buildTarget(estimateVdot, raceDistKm, raceName, null, goalSeconds)
       : null
+    const anchoredCurrent = builtTarget?.currentSeconds != null && benchmarkOk
+      ? anchoredSeconds(builtTarget.currentSeconds, raceDistKm, bench)
+      : null
+    const target = builtTarget && anchoredCurrent != null
+      ? { ...builtTarget, currentSeconds: anchoredCurrent, arc: builtTarget.arc && !builtTarget.ultraDistance ? { ...builtTarget.arc, currentSeconds: anchoredCurrent } : builtTarget.arc }
+      : builtTarget
+    const distances = projectRaceTimes(estimateVdot).map(r => {
+      if (!benchmarkOk) return r
+      const t = anchoredSeconds(r.timeSeconds, r.distanceKm, bench)
+      return t === r.timeSeconds ? r : { ...r, timeSeconds: t, formattedTime: formatClockTime(t) ?? r.formattedTime }
+    })
 
     // R32: recalibration signal — benchmark is already high-quality, suggest recal if
     // the current (discounted) VDOT meaningfully exceeds the plan-creation baseline
@@ -340,11 +358,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       state:      1,
       confidence: 'high' as const,
-      label:      'From your benchmark',
+      label:      benchmarkOk ? benchmarkSourceLabel(benchmarkAgeDays((meta.benchmark as BenchmarkInput).benchmark_date, today)) : 'From your benchmark',
       source:     'benchmark',
-      vdot:       parseFloat(discountedVdot.toFixed(1)),
+      vdot:       parseFloat(estimateVdot.toFixed(1)),
       discountPct,
-      distances:  projectRaceTimes(discountedVdot),
+      distances,
       target,
       recalibrationSuggested,
       vo2MaxCrossCheck,

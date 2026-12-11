@@ -662,7 +662,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 🏃 **Capped build long runs are longer than uncapped** (CAPPED-LR-LONGER-01) | 🔲 | M | London W12–13. Measure first. |
 | 🏃 **Early light quality for "love hard sessions"** (LOVE-HARD-EARLY-QUALITY-01) | ✅ ruled 2026-12-11 | M | INCORRECT: §89 opens early quality on demonstrated practice, not preference. No change. |
 | 🏃 **Long-run share under a weekday cap** (LR-SHARE-WEEKDAY-CAP-01) | ✅ 2026-12-10 | M | Share stays (§52). The note's false "balance doesn't move" now reads "So your long run carries more of each week." |
-| 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | 🔲 | S | After the round-trip fix. |
+| 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | ✅ 2026-12-11 | S | Card shows the runner's own result and its age ("7 weeks old"); the engine's discount is unchanged. |
 | 🏃 **Benchmark checked against recent runs** (BENCHMARK-VS-RECENT-RUNS-01) | 🔲 | M |  |
 
 ## 🎯 ACTIVATION & CONVERSION PROGRAMME (founder brief, 2026-11-11)

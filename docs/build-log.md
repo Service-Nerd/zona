@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## RACE-ESTIMATE-AGE-DRIFT-01: the card stopped telling me I was getting slower (2026-12-11)
+
+**Dev.** My 49:00 10K showed as 49:17, then 49:43, and would have reached 50:08 in January, with no new run. The card was using the plan's safety margin for easy days as if it were a race prediction. Now it projects from the run itself, shows 49:00 on the 10K row, and says "From your benchmark, 7 weeks old".
+
+**Product.** The same sitting turned down the tidier-sounding fix (an exact Daniels formula) because it would have pulled the race estimate out of step with the paces the plan trains. Showing the result itself on its own row needed no new formula.
+
+**The honest bit.** My first test edit broke the file's syntax, and the run printed "5 passed". Those five were the other file's tests; mine never loaded. Falsifying it is what caught that.
+
 ## LR-SHARE-WEEKDAY-CAP-01 — a sentence that was false nine times in ten (2026-12-10)
 
 **Dev.** With an hour on weekdays, my London long run is 54% of the week; without the limit, 44%. The plan's own note said the limit moves "only the volume; the sessions and their balance don't." I generated every capped plan that shows that note beside its uncapped twin: in all 359 the long run's share went up. One sentence changed.

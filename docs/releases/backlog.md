@@ -157,7 +157,7 @@ Board 2026-12-10: holding the share INCORRECT (§52 settled); telling the runner
 ### 🔲 `CAPPED-LR-LONGER-01`: under a weekday cap the build long runs are longer than uncapped *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 London W12–W13: 22.5 / 27.5 km capped against 19.5 / 24.5 uncapped. Measure the cohort before ruling.
 
-### 🔲 `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
+### ✅ `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
 49:00 benchmark on 18 Oct: shown 49:17 at 3%, 49:43 today at 4%, 50:08 from mid-January. Proposal: show the benchmark's age as a caveat ("8 weeks old, retest?") rather than a slower prediction. After `RACE-ESTIMATE-ROUNDTRIP-01`. **2026-12-11:** also owns what the card's benchmark row shows (Coaching Board, `RACE-ESTIMATE-ROUNDTRIP-01`: the race fractions stay; the 49:17 is the fixed 10K fraction plus the 3% discount).
 
 ### 🔲 `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10)* 🏃 **COACHING BOARD**

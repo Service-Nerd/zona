@@ -4387,3 +4387,19 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 ⚕️ **Sims.** No objection. 💪 **Blagrove.** Silent.
 
 **Ruling.** **INCORRECT** for the engine. The fractions stay as one model; changing it means re-deriving §120 Am. 2's line, the M/HM training paces and the verifier together, as one sitting with its own measurement. **What the card shows on the benchmark's own row** (the benchmark, a discounted estimate, or the benchmark with its age) moves to `RACE-ESTIMATE-AGE-DRIFT-01`: Design Board for the encoding, founder for the words. **Artifacts:** none.
+
+
+### `RACE-ESTIMATE-AGE-DRIFT-01` · **the race-times card shows the runner's own result and its age, not §10's discount: CORRECT WITH AMENDMENT** (2026-12-11)
+
+**Brief.** The card projected race times from the §10-discounted VDOT, so with no new run a 49:00 10K read 49:17, then 49:43, then 50:08. The founder's proposal: say the result's age instead of predicting a slower time.
+
+**Conflict scan.** §10's principle is scoped to **training paces**: *"race-day pace is a peak output, not a sustainable training pace."* A race estimate is not a training pace. §10's staleness ramp is a declared prior with no citation (`VDOT-STALENESS-CURVE-01`, INSUFFICIENT EVIDENCE), so showing it as a race time presents an uncited curve as fitness lost. §10 Am. (`BENCHMARK-DATELESS-FRESH-01`): an undated benchmark is declared, never priced. `RACE-ESTIMATE-ROUNDTRIP-01` (today): the fixed fractions stay, so a raw projection of a 49:00 10K reads 48:07, quicker than the runner ran.
+
+🏃 **Hutchinson (chair).** The discount protects easy days. It was never a forecast, and the card was reading it as one.
+🩹 **Willy.** Nothing the runner trains at changes. The plan keeps its margin.
+🎯 **McMillan.** Show him his 49:00 and that it is seven weeks old. He knows what to do with that.
+📊 **Seiler.** No objection. ⚕️ **Sims.** No objection. 💪 **Blagrove.** Silent.
+
+**Ruling.** **CORRECT WITH AMENDMENT.** The card (state 1) projects from the raw benchmark VDOT; **at the benchmark's own distance it shows the benchmark itself**, because the fixed fractions do not return it (the amendment); the source line states the result's age, and says nothing when the date is unknown. The engine's discount and every prescribed pace are unchanged. ⚠️ **Known seam:** §120's goal-gap sentence still measures against the discounted VDOT, so the card's "now" can read slightly quicker than the gap the plan names. Not a new defect; the plan has always priced the goal conservatively.
+
+**Artifacts.** No principle or numeric (the card is outside §10's scope, which is the finding). Mechanical: `lib/analysis/benchmarkRaceTimes.test.ts` (benchmark anchoring, the age line, and the route's wiring), falsified twice.
