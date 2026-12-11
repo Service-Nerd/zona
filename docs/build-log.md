@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## BENCHMARK-CURRENT-NUDGE-01: ask for today's fitness before the number (2026-12-11)
+
+**Dev.** §10 already discounts an old benchmark, but only after the runner has typed it. One line now sits above the fields: *"Use a time that matches your fitness now, not an old PB or the time you want."*
+
+**Product.** Runna says this and we did not. The cheapest fix for a wrong input is asking for the right one.
+
+**The honest bit.** The same session closed `BENCHMARK-IMPOSSIBLE-LIVE-01` without touching production: the one plan built on a 14:00 10K belongs to a runner whose race has passed and who never logged a run.
+
 ## PLAN-ADJUSTED-FOR-YOU-01: the lines stay after the preview (2026-12-11)
 
 **Dev.** The preview shows "No hill sessions, for your knee" once and then is gone. Plan is where a runner notices eighteen weeks without a hill. The lines now sit under *Why this plan*, after the notes, outside its 3-note cap.

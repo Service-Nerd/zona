@@ -405,6 +405,9 @@ function WizardInput({ value, onChange, placeholder, type = 'text', min, max }: 
   )
 }
 
+/** BENCHMARK-CURRENT-NUDGE-01 — the benchmark step's one line: a time that matches today's fitness. */
+export const BENCHMARK_CURRENT_NUDGE = 'Use a time that matches your fitness now, not an old PB or the time you want.'
+
 // `FieldLabel`, `FieldNote` and `FieldReadback` moved to `components/shared/FieldText`
 // (BENCHMARK-INPUT-01, 2026-10-16) — the benchmark fields are their second user.
 
@@ -2530,6 +2533,9 @@ export default function GeneratePlanScreen({
         }
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            {/* BENCHMARK-CURRENT-NUDGE-01 — said BEFORE the runner types a number: §10 ages a stale benchmark
+                afterwards, nothing asked for a current one up front. */}
+            <FieldNote>{BENCHMARK_CURRENT_NUDGE}</FieldNote>
             <BenchmarkFields values={benchmarkValues} onChange={onBenchmarkChange} units={preferredUnits} />
 
             {benchmarkType === null && (

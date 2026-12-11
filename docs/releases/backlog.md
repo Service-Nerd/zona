@@ -160,7 +160,9 @@ London W12–W13: 22.5 / 27.5 km capped against 19.5 / 24.5 uncapped. Measure th
 ### ✅ `RACE-ESTIMATE-AGE-DRIFT-01`: the race-time estimate gets slower with no new run *(filed 2026-12-10)* 🏃 **COACHING BOARD** (§10 owns the discount) then 🧭 **DESIGN BOARD**
 49:00 benchmark on 18 Oct: shown 49:17 at 3%, 49:43 today at 4%, 50:08 from mid-January. Proposal: show the benchmark's age as a caveat ("8 weeks old, retest?") rather than a slower prediction. After `RACE-ESTIMATE-ROUNDTRIP-01`. **2026-12-11:** also owns what the card's benchmark row shows (Coaching Board, `RACE-ESTIMATE-ROUNDTRIP-01`: the race fractions stay; the 49:17 is the fixed 10K fraction plus the 3% discount).
 
-### 🔲 `BENCHMARK-IMPOSSIBLE-LIVE-01`: one live plan was built on a 14:00 10K *(filed 2026-12-11)* ⚙️ **NO BOARD** (data, restoring `BENCHMARK-IMPOSSIBLE-01`'s intent)
+### ✅ `BENCHMARK-IMPOSSIBLE-LIVE-01` (closed 2026-12-11, no write): one live plan was built on a 14:00 10K *(filed 2026-12-11)* ⚙️ **NO BOARD** (data, restoring `BENCHMARK-IMPOSSIBLE-01`'s intent)
+
+**Closed 2026-12-11 on measurement, no production write.** Service-role read: **1 of 47** plans above `BENCHMARK_VDOT_MAX` (85), the one filed. Race date 2026-09-26 has passed; the runner has **0 runs and 0 completions ever** and last signed in 2026-06-15. The plan is over and unused, and any new plan goes through the gate. Clearing the benchmark would not reprice the stored paces, so a write buys nothing.
 Production, read-only: one plan's `meta.benchmark` is `0:14:00` at 10 km (VDOT 182.6), generated 2026-06-26, before the plausibility gate (2026-10-16) existed. The gate refuses new ones; this plan's paces were priced from it. **Fix:** check whether the runner is active and what the plan prescribes; the remedy (regenerate, or clear the benchmark) is a production write, so hand over exact SQL. Measure first: any other plan with `meta.vdot` above `BENCHMARK_VDOT_MAX`.
 
 ### ✅ `BENCHMARK-VS-RECENT-RUNS-01`: the benchmark is never checked against the runner's recent runs *(filed 2026-12-10; ruled INSUFFICIENT EVIDENCE 2026-12-11: 5 of 25 benchmarked plans have recent Zone 2 runs, spread −8% to +25%; re-open at 20+ runners with 4+ Z2 runs near a dated benchmark)* 🏃 **COACHING BOARD**
@@ -178,7 +180,9 @@ Runna shows *"Adjusted for your age"* and then "Custom" for both volume and diff
 
 Runna's reveal carries *"Estimated Race Time 3:41:00 – 4:07:00"*. **Crossover, from the code:** we already estimate race times (`race_time_estimates` in `lib/featureGates.ts`, PAID; `components/shared/RaceTimesCard.tsx`; `app/api/race-times/route.ts`; honesty guarded by `lib/coaching/raceProjectionHonesty.test.ts`). **Extends:** the same estimate, shown as a range at the reveal. Order: SLT first (a free range at reveal is an adoption hook against a paid feature), then the Coaching Board on whether a range from a self-reported benchmark is defensible and how wide, then design.
 
-### 🔲 `BENCHMARK-CURRENT-NUDGE-01`: one line on the benchmark step asking for current fitness, not an old PB or a goal *(filed 2026-12-07, Runna review)* 👤 **FOUNDER** (copy)
+### ✅ `BENCHMARK-CURRENT-NUDGE-01`: one line on the benchmark step asking for current fitness, not an old PB or a goal *(filed 2026-12-07, Runna review)* 👤 **FOUNDER** (copy)
+
+**Built 2026-12-11** (wording delegated: *"you decide"*): *"Use a time that matches your fitness now, not an old PB or the time you want."* A `FieldNote` directly above the manual benchmark fields; `BENCHMARK_CURRENT_NUDGE` in `GeneratePlanScreen.tsx`. Check `lib/ui/benchmarkCurrentNudge.test.ts`, falsified by removing the line. Not in the confirm-estimate mode, where the time comes from the runner's own recent runs.
 
 Runna: *"Choose a time reflective of your current fitness level, don't use an out of date PB or goal time."* **Crossover:** our `benchmark` step already asks when the benchmark was run (`BENCHMARK_DATE_UNKNOWN`) and §10 ages a stale benchmark; nothing tells the runner BEFORE they type a number. One `FieldNote` line. The wording is the founder's; no board.
 

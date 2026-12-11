@@ -664,7 +664,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 🏃 **Long-run share under a weekday cap** (LR-SHARE-WEEKDAY-CAP-01) | ✅ 2026-12-10 | M | Share stays (§52). The note's false "balance doesn't move" now reads "So your long run carries more of each week." |
 | 🏃 **Estimate drifts slower with benchmark age** (RACE-ESTIMATE-AGE-DRIFT-01) | ✅ 2026-12-11 | S | Card shows the runner's own result and its age ("7 weeks old"); the engine's discount is unchanged. |
 | 🏃 **Benchmark checked against recent runs** (BENCHMARK-VS-RECENT-RUNS-01) | ✅ ruled 2026-12-11 | M | INSUFFICIENT EVIDENCE: 5 of 25 have recent Z2 runs, spread −8% to +25%. |
-| ⚙️ **A live plan built on a 14:00 10K** (BENCHMARK-IMPOSSIBLE-LIVE-01) | 🔲 | S | Pre-gate plan, VDOT 182.6. |
+| ⚙️ **A live plan built on a 14:00 10K** (BENCHMARK-IMPOSSIBLE-LIVE-01) | ✅ | S | Closed 2026-12-11, no write: the plan is over and unused (0 runs ever), and new plans go through the gate. |
 
 ## 🎯 ACTIVATION & CONVERSION PROGRAMME (founder brief, 2026-11-11)
 
@@ -1801,7 +1801,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | ✅ | M | Built 2026-12-11 (§135): the planner stamps each adjustment, the preview shows it on its answer row. Open: the Plan screen after the reveal |
 | 🧭 **Show the "because of you" lines on the Plan screen** (PLAN-ADJUSTED-FOR-YOU-01) | ✅ | S | Built 2026-12-11: under *Why this plan*, after the notes, outside the 3-note cap. New plans only. |
 | 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | 🔲 | S | 💼 then 🏃 then 🧭. Runna review 12-07. Estimate exists, PAID |
-| 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | 🔲 | XS | 👤 copy. Runna review 12-07 |
+| 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | ✅ | XS | Built 2026-12-11: one line above the benchmark fields. |
 | 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |
 | 🏃 **§90's delivered allowance is still the 10-point slack** (RAMP-SILENT-BAND-INJURY-01) | 🔲 | S | Found building RAMP-SILENT-BAND-01; §94 keeps §90's allowance for §90's runners until the board rules |
 | ⚙️ **`cohortGrid` holds no runner under two years** (COHORT-GRID-TRAINING-AGE-01) | ✅ | S | ⚙️ Shipped 2026-12-07 as a paired sibling grid, gated |
