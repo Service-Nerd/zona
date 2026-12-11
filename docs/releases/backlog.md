@@ -148,7 +148,7 @@ Farnborough Half lands on a 21.5 km Zone 2 long run by coincidence; Fleet Half c
 ### 🔲 `DELOAD-TT-SHALLOW-01`: a deload week carrying a 5K time trial delivers −9%, not a recovery week *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 London W11: 41 km against 45 the week before, with a time trial and a 17.5 km long run. Measure the cohort before ruling.
 
-### 🔲 `LOVE-HARD-EARLY-QUALITY-01`: a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
+### ✅ `LOVE-HARD-EARLY-QUALITY-01` (ruled INCORRECT 2026-12-11, no change): a runner who loves hard sessions and trains quality occasionally gets seven easy-only weeks *(filed 2026-12-10)* 🏃 **COACHING BOARD**
 §89 early onset needs `recent_quality_training: 'regular'`. Question: may `love` + `occasional` open one light threshold session from about week 4?
 
 ### ✅ `LR-SHARE-WEEKDAY-CAP-01`: the weekday-limit note says the balance does not move; in 89% of plans that show it, it does *(filed 2026-12-10, ruled the same day)* 🏃 **COACHING BOARD** ruled → 👤 **FOUNDER** words → ⚙️ build

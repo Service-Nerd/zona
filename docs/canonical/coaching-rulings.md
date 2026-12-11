@@ -4354,3 +4354,19 @@ Conflict scan: §52 (the long run is never trimmed), §81 and its two amendments
 **Artifacts.** No principle or numeric (§52 and VOL-SHORTFALL-01 already say it). **Built 2026-12-10:** the founder delegated the words (*"You decide what's best for the runner"*); the sentence is now *"So your long run carries more of each week."*, checked true in **all 359** cohort plans that show the note (share rose +1.0 points or more against the uncapped twin, 0 flat, 0 fell). Guard `lib/plan/weekdayCapLongRunShare.test.ts` (capped vs uncapped twin), falsified by restoring the old sentence.
 
 **Also seen, not ruled:** capped London W12–W13 long runs are **longer** than uncapped (22.5 vs 19.5, 27.5 vs 24.5 km).
+
+
+### `LOVE-HARD-EARLY-QUALITY-01` · **opening quality early on "love hard sessions": INCORRECT** (2026-12-11)
+
+**Brief.** London dry run: no quality before week 8 of 20 for a runner who loves hard sessions and trains quality occasionally. Proposed: `love` + `occasional` opens one light threshold session from about week 4. Measured on the London input (`scripts/.tmp/london.mts`), first quality week by `recent_quality_training` × `hard_session_relationship`: **week 8 in all six cells** (none/occasional/regular × neutral/love), and week 8 for a `5yr+` runner at `occasional` and at `regular`. The gate that does not open is §89's `intensityFitness === 'experienced'`: a 51:40 10K assesses intermediate. Strides begin week 4.
+
+**Conflict scan.** §89 (ADR-021): early onset is granted on *demonstrated practice*, explicitly *"not a self-image one"*, with Willy's tissue-readiness condition. §35 Amendment 2 (`LR-TIER-GATE-RECONCILE-01`): a `love`-gated rung was removed because a self-report was the weaker of two gates answering one question. §96: the one declared signal §89 reads is a RISK signal, trusted toward caution. §98: onset only as far as §1 permits.
+
+🩹 **Willy.** Liking intervals tells me about the head, not the tendon. No.
+📊 **Seiler.** Seven easy weeks before threshold at four runs a week is a normal base. Strides carry the speed.
+🎯 **McMillan.** He is told why (`hard_pref_note`). That is the coaching.
+⚕️ **Sims.** No objection.
+💪 **Blagrove.** Silent.
+🏃 **Hutchinson (chair).** Settled twice. The item's own premise is half true: `occasional` changes nothing here, and neither does `regular`, because the gate is intensity.
+
+**Ruling.** **INCORRECT.** No change. **Artifacts:** none (no CORRECT ruling).
