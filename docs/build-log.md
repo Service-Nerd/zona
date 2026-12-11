@@ -13,7 +13,7 @@ it specific, no polish. The content system adds the voice.
 
 ## BENCHMARK-CURRENT-NUDGE-01: ask for today's fitness before the number (2026-12-11)
 
-**Dev.** §10 already discounts an old benchmark, but only after the runner has typed it. One line now sits above the fields: *"Use a time that matches your fitness now, not an old PB or the time you want."*
+**Dev.** §10 already discounts an old benchmark, but only after the runner has typed it. One line now sits under the fields, in the wizard and on the update screen: *"Use a time that matches your fitness now, not an old PB or the time you want."*
 
 **Product.** Runna says this and we did not. The cheapest fix for a wrong input is asking for the right one.
 

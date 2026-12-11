@@ -41,6 +41,10 @@ export interface BenchmarkFieldsProps {
   units?: DistanceUnits
 }
 
+/** BENCHMARK-CURRENT-NUDGE-01 — the reason line under the benchmark fields, on every screen that renders them:
+ *  a time that matches today's fitness, before §10 has to discount a stale or aspirational one. */
+export const BENCHMARK_CURRENT_NUDGE = 'Use a time that matches your fitness now, not an old PB or the time you want.'
+
 export function BenchmarkFields({ values, onChange, units = 'km' }: BenchmarkFieldsProps) {
   // The refusal is about the TIME, so it shows as soon as the time is impossible, before the date is
   // answered (BENCHMARK-DATE-REQUIRED-01 made the strict build wait for one). Display only: the hosts'

@@ -12,8 +12,8 @@ import {
   type BenchmarkFieldValues,
 } from '@/lib/engine/client'
 import { convertPaceString, formatVdot, type DistanceUnits } from '@/lib/format'
-import { BenchmarkFields } from '@/components/shared/BenchmarkFields'
-import { FieldLabel } from '@/components/shared/FieldText'
+import { BenchmarkFields, BENCHMARK_CURRENT_NUDGE } from '@/components/shared/BenchmarkFields'
+import { FieldLabel, FieldNote } from '@/components/shared/FieldText'
 import { RaceTimesCard } from '@/components/shared/RaceTimesCard'
 import PinnedBackHeader from '@/components/shared/PinnedBackHeader'
 import Button from '@/components/ui/Button'
@@ -198,6 +198,7 @@ export default function BenchmarkUpdateScreen({
             <div>
               <FieldLabel>New benchmark</FieldLabel>
               <BenchmarkFields values={values} onChange={onChange} units={units} />
+              <FieldNote>{BENCHMARK_CURRENT_NUDGE}</FieldNote>
             </div>
 
             {/* BENCHMARK-INPUT-01 — the app's form-error alert (as the wizard's save

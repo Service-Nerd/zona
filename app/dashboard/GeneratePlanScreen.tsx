@@ -96,6 +96,7 @@ import { type DayKey } from '@/components/shared/DayGridSelector'
 import { Ruler } from '@/components/shared/Ruler'
 import { BenchmarkFields } from '@/components/shared/BenchmarkFields'
 import { FieldLabel, FieldNote, FieldReadback } from '@/components/shared/FieldText'
+import { BENCHMARK_CURRENT_NUDGE } from '@/components/shared/BenchmarkFields'
 import { CardSelect } from '@/components/shared/CardSelect'
 import { STRENGTH_WIZARD, type StrengthWizardChoice } from '@/lib/strength-bridge/display'
 import { WeekGrid } from '@/components/shared/WeekGrid'
@@ -404,9 +405,6 @@ function WizardInput({ value, onChange, placeholder, type = 'text', min, max }: 
     />
   )
 }
-
-/** BENCHMARK-CURRENT-NUDGE-01 — the benchmark step's one line: a time that matches today's fitness. */
-export const BENCHMARK_CURRENT_NUDGE = 'Use a time that matches your fitness now, not an old PB or the time you want.'
 
 // `FieldLabel`, `FieldNote` and `FieldReadback` moved to `components/shared/FieldText`
 // (BENCHMARK-INPUT-01, 2026-10-16) — the benchmark fields are their second user.
@@ -2533,10 +2531,11 @@ export default function GeneratePlanScreen({
         }
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            {/* BENCHMARK-CURRENT-NUDGE-01 — said BEFORE the runner types a number: §10 ages a stale benchmark
-                afterwards, nothing asked for a current one up front. */}
-            <FieldNote>{BENCHMARK_CURRENT_NUDGE}</FieldNote>
-            <BenchmarkFields values={benchmarkValues} onChange={onBenchmarkChange} units={preferredUnits} />
+            <div>
+              <BenchmarkFields values={benchmarkValues} onChange={onBenchmarkChange} units={preferredUnits} />
+              {/* BENCHMARK-CURRENT-NUDGE-01 — the FieldNote reason line, on screen before a time is typed. */}
+              <FieldNote>{BENCHMARK_CURRENT_NUDGE}</FieldNote>
+            </div>
 
             {benchmarkType === null && (
               <div style={{ background: 'var(--bg-soft)', borderRadius: 'var(--radius-md)', padding: '14px 16px' }}>
