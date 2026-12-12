@@ -101,6 +101,23 @@ One string in `TodayScreen.tsx`'s eyebrow; `PlanArc` already prints "Wk N of M".
 ### ✅ `TODAY-DONE-ACTUALS-01`: the done card shows distance only *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
 Add one muted row: distance · time · pace of the linked run, through `lib/format.ts`. Manual logs with no time show what they have.
 
+### Design (ruled 2026-12-12, `SESSION-SCREEN-CHROME-01`)
+
+### 🔲 `SESSION-MATCH-BLOCK-PLACEMENT-01`: the match block sits under the zone card, not in the pinned bar *(filed 2026-12-12)* 🧭 **DESIGN BOARD** (ruled SHIP)
+Matched state pins 241 pt; with header and tab bar 48% of 375×812 never scrolls. Render the run card, confirm and strip in the body under the zone card. `PINNED_ACTION_BAR_MAX_ROWS = 1`; a source arm that no card renders inside the sticky bar. Contracts: `session-popup-inner.md`, `action-strip.md`.
+
+### 🔲 `UP-NEXT-AFTER-LOG-01`: Up next only on a logged session *(filed 2026-12-12)* 🧭 **DESIGN BOARD** (ruled SHIP)
+`(hasPaidAccess || isComplete)` renders it pre-run for paid runners, above the zone card. Condition becomes the logged state; order per 2026-10-22.
+
+### 🔲 `SESSION-LARGE-TITLE-COLLAPSE-01`: the compact title and the solid header row switch when the large title scrolls under *(filed 2026-12-12)* ⚙️ **NO BOARD** (defect against `ui-patterns.md` § SESSION-SCREEN-V2-01; ruled by the board as such)
+Both flip at `scrollTop > 0`. One predicate `largeTitleCollapsed`, unit-tested at the boundary; pattern amended to one threshold.
+
+### 🔲 `RUN-CARD-WHEN-CASE-01`: the date in `RunStatCard`'s title slot is sentence case *(filed 2026-12-12)* 🧭 **DESIGN BOARD** (ruled SHIP)
+*this evening* → *This evening* when it stands as the title. Contract `run-stat-card.md`.
+
+### 🔲 `SESSION-LABEL-AGREE-01`: one session, three labels *(filed 2026-12-12)* 🏃 **COACHING BOARD** first (what a shakeout is), then 🧭 **DESIGN BOARD** (the chip)
+Shakeout: chip EASY (`type: 'easy'`), zone card *Zone 1 · recovery* (`shakeoutHR`), main set *Final third in Zone 2*. Is a shakeout easy or recovery, and should a Z1 session carry a Z2 finish?
+
 ### Design (ruled 2026-12-10, mockups before build)
 
 ### ✅ `ICON-ACTION-ROUTE-01`: icons on action controls *(filed 2026-12-10, founder challenge to ICON-RULE-01)* 🧭 **DESIGN BOARD** (ruled SHIP WITH AMENDMENT)
