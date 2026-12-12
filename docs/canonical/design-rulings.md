@@ -7135,3 +7135,5 @@ Founder screenshot of a logged run: *"The kit card looks odd and it looks like w
 | **Kit's card anatomy** | ⚪ Not this sitting (shared byline) |
 
 ⛔ Veto: none. Routed: the completion copy under an over-ceiling line (founder); "Easy run" vs "shakeout" (`SESSION-LABEL-AGREE-01`, Coaching Board). ⚠️ Not seen on a device; mockup owed before commit. Note: `docs/decisions/design-2026-12-12-postrun-chrome-01.md`.
+
+✅ **BUILT 2026-12-12** after the founder saw the mockup and asked *"Does it fit with the rest of the app?"*. Measured at 375: verdict box 99 → 49pt, share gaps 24 above and below → 8 above and 16 above the verdict box, 8 above anything without its own margin (code review caught the first cut cancelling the gap entirely). The chip change is in the shared `RunFeedbackCard`, so the logged session screen gets it too. Check `lib/ui/postRunChrome.test.ts`, four mutations each red.

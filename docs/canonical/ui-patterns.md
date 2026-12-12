@@ -5180,6 +5180,13 @@ Every screen must honour these invariants before shipping. Check against this li
 - **Behind the header:** one wash of the session colour fading to `--bg` (`--session-wash-pct`) and the brand
   mark (the OG image's geometry) at `--session-mark-opacity`, fading with it. One wash, never on another
   gradient (No chrome). Check: `lib/ui/sessionScreenV2.test.ts`.
+- **POSTRUN-CHROME-01 (Design Board 2026-12-12): the logged post-run screen wears the same wash and mark**,
+  from the same owner (`SessionHeaderWash`), because it is the same session's result. Header text over it in
+  `--ink-2`. **Single-session screens only** (Sierra's condition): never Today, Plan or Coach, or it becomes
+  decoration. On the same screen the share circle sits **8pt** under the card and ends 8pt above whatever
+  follows, plus that item's own margin (the logged session screen already used 8pt under the card), and with the zone row hidden the score chip sits **inline at
+  the end of the drift line**, its 44pt target kept by negative block margin rather than row height (a 44pt
+  row holding 11px of text was half the box). Guarded by `lib/ui/postRunChrome.test.ts`.
 - **Zone card:** the "Hold the zone" eyebrow, then the zone and its HR limit on ONE line (17px, limit
   right-aligned), then the zone bar. **`SESSION-SCREEN-V2-02`:** under a hairline, the meta row: distance
   (or duration) · pace at 17px, *or slower* and any finish pace beneath at 12px `--ink-2`, and the

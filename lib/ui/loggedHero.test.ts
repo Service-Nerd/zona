@@ -75,9 +75,16 @@ describe('Kit\'s card with the zone row hidden', () => {
     const b = rfc()
     expect(b).toMatch(/\{!hideZoneSignal && <div[\s\S]{0,400}\{voice\.headline\}/)
     expect(b).toMatch(/\{!hideZoneSignal && !isManual && zoneSignal != null && \(/)
-    const chip = b.indexOf('{score}/100'), read = b.indexOf('Read of your run')
-    expect(chip).toBeGreaterThan(-1)
+    // POSTRUN-CHROME-01: the chip is built once (`scoreChip`) and rendered in one of two places, the top row or
+    // inline on the drift line. Neither is behind `!hideZoneSignal`.
+    expect(component('export function RunFeedbackCard(')).toContain('{score}/100')
+    const top = b.indexOf('!isManual && score !== null && !chipInline && ('), inline = b.indexOf('{chipInline && <span')
+    const read = b.indexOf('Read of your run')
+    expect(top).toBeGreaterThan(-1)
+    expect(inline).toBeGreaterThan(-1)
     expect(read).toBeGreaterThan(-1)
-    expect(b.slice(Math.max(0, chip - 300), chip)).not.toContain('hideZoneSignal &&')
+    // The two render sites, matched exactly: neither may gain a hideZoneSignal gate of either polarity.
+    expect(b).toMatch(/\n\s*\{!isManual && score !== null && !chipInline && \(/)
+    expect(b).toMatch(/\n\s*\{chipInline && <span[^\n]*\{scoreChip\}/)
   })
 })

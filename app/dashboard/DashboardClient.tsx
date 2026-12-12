@@ -7077,6 +7077,26 @@ export function RunFeedbackCard({
     ? { bg: 'var(--moss-soft)', ink: 'var(--ink)', label: 'var(--moss)', track: 'var(--line-strong)', rule: 'var(--line-strong)' }
     : { bg: 'var(--warn-bg)',   ink: 'var(--coach-ink)', label: 'var(--warn)', track: 'var(--coach-line)', rule: 'var(--coach-line)' }
 
+  // POSTRUN-CHROME-01 — the score chip, rendered in one of two places (top row, or inline on the drift line).
+  // ⚠️ Moving between the two places remounts the button, so focus on it is lost if the flag flips while focused
+  // (the session screen's hasFelt). Accepted: the flip follows a tap elsewhere, which has already moved focus.
+  const chipInline = hideZoneSignal && !!driftContext?.show && !isManual && score !== null
+  const scoreChip = !isManual && score !== null ? (
+    <Button variant="ghost" 
+      type="button"
+      onClick={() => setExpanded(e => !e)}
+      aria-expanded={expanded}
+      aria-label={expanded ? 'Hide score breakdown' : 'Show score breakdown'} style={{ background: 'transparent', padding: '2px 4px', margin: '-2px -4px', gap: '4px', fontSize: '11px', fontWeight: 600, color: pal.ink, opacity: 0.5, fontVariantNumeric: 'tabular-nums' }}>
+      {score}/100
+      <span style={{
+        fontSize: '9px',
+        display: 'inline-block',
+        transform: expanded ? 'rotate(180deg)' : 'none',
+        transition: 'transform 0.18s',
+      }}>▾</span>
+    </Button>
+  ) : null
+
   return (
     <>
       {/* 🔴 POSTRUN-JOURNEY-01 (2026-10-07) — THE SIGNAL LEADS, THE READ FOLLOWS.
@@ -7112,22 +7132,12 @@ export function RunFeedbackCard({
           ? { background: 'transparent', padding: 0 }
           : { background: pal.bg, borderRadius: '14px', padding: '16px 18px' }),
       }}>
-        {/* Top row — score toggle (right-aligned), only when !isManual && score !== null */}
-        {!isManual && score !== null && (
+        {/* Top row — score toggle (right-aligned), only when !isManual && score !== null.
+            POSTRUN-CHROME-01: with the zone row hidden and a drift line present, the chip sits on that line instead
+            (a 44pt row holding 11px of text was most of the box). */}
+        {!isManual && score !== null && !chipInline && (
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '4px' }}>
-            <Button variant="ghost" 
-              type="button"
-              onClick={() => setExpanded(e => !e)}
-              aria-expanded={expanded}
-              aria-label={expanded ? 'Hide score breakdown' : 'Show score breakdown'} style={{ background: 'transparent', padding: '2px 4px', margin: '-2px -4px', gap: '4px', fontSize: '11px', fontWeight: 600, color: pal.ink, opacity: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-              {score}/100
-              <span style={{
-                fontSize: '9px',
-                display: 'inline-block',
-                transform: expanded ? 'rotate(180deg)' : 'none',
-                transition: 'transform 0.18s',
-              }}>▾</span>
-            </Button>
+            {scoreChip}
           </div>
         )}
 
@@ -7253,13 +7263,18 @@ export function RunFeedbackCard({
          *  default and it never speaks twice running (Wood) — both decided by
          *  `driftContextFor`, not here. */}
         {driftContext?.show && (
-          <p style={{
-            fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 600,
-            color: pal.ink, opacity: 0.85, margin: '10px 0 0', lineHeight: 1.45,
-          }}>
-            That&rsquo;s {driftContext.drifted} of your last {driftContext.total} easy
-            runs above the ceiling.
-          </p>
+          <div data-drift-line style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', margin: chipInline && !hrNotAvailable ? 0 : '10px 0 0' }}>
+            <p style={{
+              flex: 1, minWidth: 0,
+              fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 600,
+              color: pal.ink, opacity: 0.85, margin: 0, lineHeight: 1.45,
+            }}>
+              That&rsquo;s {driftContext.drifted} of your last {driftContext.total} easy
+              runs above the ceiling.
+            </p>
+            {/* The 44pt target stays; negative block margins stop it setting the row's height. */}
+            {chipInline && <span style={{ flexShrink: 0, margin: '-12px 0' }}>{scoreChip}</span>}
+          </div>
         )}
 
         {/* Expanded breakdown — one line per sub-score, derived from analysis row */}
@@ -8191,13 +8206,16 @@ function PostRunScreen({
   const { ref: pinRef, scrolled: pinScrolled } = useScrolledContainer(true)
 
   return (
-    <div style={{ minHeight: '100%', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
+      {/* POSTRUN-CHROME-01 (Design Board 2026-12-12) — the session's wash and mark follow the runner from the
+          session into its result: the same owner, the same tokens, the same isolated-root layering. */}
+      <SessionHeaderWash color={getSessionColor({ ...session, type: session?.type ?? 'easy' })} />
       {/* ── HEADER ─────────────────────────────────────────────────── */}
       {/* Same defect as SessionScreen's header, same fix — it pinned to an
           inert scrollport and never moved. */}
       <div
         ref={pinRef}
-        className={`pinned-chrome${pinScrolled ? ' pinned-chrome--scrolled' : ''}`}
+        className={`pinned-chrome pinned-chrome--over-wash${pinScrolled ? ' pinned-chrome--scrolled' : ''}`}
         style={{
           display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
           padding: '14px 16px 12px',
@@ -8209,7 +8227,8 @@ function PostRunScreen({
           <div style={{
             fontFamily: 'var(--font-ui)',
             ...MICRO_LABELS.eyebrow,
-            color: 'var(--mute)',
+            // POSTRUN-CHROME-01: over the wash, `--ink-2` or darker (`--mute` fails over any tint).
+            color: 'var(--ink-2)',
             marginBottom: '2px',
           }}>
             Run logged · W{weekLabel}
@@ -8228,7 +8247,7 @@ function PostRunScreen({
               display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
               marginTop: '4px',
               fontFamily: 'var(--font-ui)', fontSize: '12px',
-              color: 'var(--mute)', lineHeight: 1.3,
+              color: 'var(--ink-2)', lineHeight: 1.3,
             }}>
               {!analysis && !pollGaveUp && (
                 <>
@@ -8362,7 +8381,11 @@ function PostRunScreen({
             sources differ. */}
         {rpe !== null && (
           <>
-            <div style={{ padding: '0 24px', marginBottom: 'var(--space-3)' }}>
+            {/* POSTRUN-CHROME-01: the card and its share row are one unit, 8pt apart, and the share row ends 8pt
+                above whatever follows (the column's 12pt gap trimmed by 4 on each side). A sibling with its own top
+                margin adds it: the verdict box's 8 makes that gap 16. Never cancel the whole gap: most next
+                siblings (free read, reflection, Done) carry no margin of their own (code review). */}
+            <div style={{ padding: '0 24px' }}>
               <SessionCompleteCard
                 session={session}
                 sessionType={session.type}
@@ -8379,7 +8402,7 @@ function PostRunScreen({
             {/* SAVE-IMG-01 — Save image affordance lives outside the card
                 so a user-initiated screenshot doesn't include the button. */}
             {weekN != null && sessionDay && (
-              <div style={{ padding: '0 24px', marginBottom: '4px', display: 'flex', justifyContent: 'flex-end' }}>
+              <div data-postrun-share-row style={{ padding: '0 24px', marginTop: 'calc(var(--space-2) - var(--space-3))', marginBottom: 'calc(var(--space-2) - var(--space-3))', display: 'flex', justifyContent: 'flex-end' }}>
                 <SaveImageButton weekN={weekN} sessionDay={sessionDay} />
               </div>
             )}

@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## POSTRUN-CHROME-01: the post-run screen stops spending space on frames (2026-12-12)
+
+**Dev.** The verdict box above Kit's read was 99pt, and 44pt of it was a row holding an 11px "43/100": the box lost its zone row in October and kept the frame. The chip now sits at the end of the drift line, its tap target kept by negative margin. The share circle had 24pt either side on post-run and 8pt under the card on the session screen; now 8 under the card and 8 below it plus the next item's own margin. Code review caught my first cut cancelling the gap below entirely, which only worked when the amber box came next. The session's wash and mark follow it onto the post-run header, from the same component.
+
+**Product.** The founder's two words were "odd" and "empty". Both were frames, not content.
+
+**The honest bit.** I asked the board whether it fit the rest of the app only because the founder asked. The answer was mostly yes, because the post-run screen had been the odd one out. Not seen on a device.
+
 ## FOUNDATION-AT-DATE-STEP-01: the long-runway question moves to the race date (2026-12-12)
 
 **Dev.** The engine already took `foundation_decision` at generation; the wizard just never sent it, so an "Add" went through a second route that re-ran the rule engine. The date step now asks it and sends it. The readback for a race beyond the plan's cap was left blank yesterday because its count was one over; the missing piece was the foundation weeks the engine adds by itself, and they are now counted by the same owners the engine uses. Tests compare the step's numbers to generated plans for both answers.

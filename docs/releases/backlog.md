@@ -213,7 +213,7 @@ Runna: *"Choose a time reflective of your current fitness level, don't use an ou
 ### 🔲 `RUNWAY-LR-NOTE-LEVER-01`: a short-runway marathon finish plan's long-run note blames weekly volume, not the runway *(filed 2026-12-11, from `SHORT-RUNWAY-HANDLING-01`)* 🏃 **COACHING BOARD**
 The §80 `long_run_shortfall_note` says *"your weekly volume is what limits it"* on marathon finish plans inside §44's warn band, where the same runner at 16 weeks would reach 1.5 km+ further in 335 of 615 noted plans at 12 weeks (cohortGrid every 7th finish marathon). Naming the runway needs a predicate validated against that twin: *"long run still climbing into the taper"* is wrong in 171 of 504 (12 weeks) and 245 of 423 (14). Candidate: generate the same input from an earlier start, and name the runway only when the twin's peak long run is materially longer. Measure the cost first.
 
-### 🔲 `POSTRUN-CHROME-01`: the logged post-run screen spends its space on frames *(ruled 2026-12-12, founder screenshot)* 🧭 **DESIGN BOARD**
+### ✅ `POSTRUN-CHROME-01`: the logged post-run screen spends its space on frames *(ruled 2026-12-12, founder screenshot; built 2026-12-12)* 🧭 **DESIGN BOARD**
 
 Ruled SHIP WITH AMENDMENT (`docs/decisions/design-2026-12-12-postrun-chrome-01.md`): score chip inline on the drift line (the verdict box is 99pt, 44pt of it an empty chip row); share row gaps 92 → 60pt; `SessionHeaderWash` on the post-run header with the eyebrow and subtitle at `--ink-2`. Mockup at 375 owed before commit. Checks to falsify: chip shares the line's row, share gaps, the header mounts the wash, no `--mute` over it.
 
