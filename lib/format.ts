@@ -826,3 +826,15 @@ export function formatVdot(vdot: number | null | undefined): string | null {
   // A whole number reads as false precision the other way: 42 and 42.4 train differently.
   return (Math.round(vdot * 10) / 10).toFixed(1)
 }
+
+/**
+ * RUN-CARD-WHEN-CASE-01 (Design Board 2026-12-12) — a relative time standing on its own as a title.
+ *
+ * `formatRelativeTime` returns lower case because it is written to sit inside a sentence ("logged this
+ * evening"). Where it takes a title's slot (`RunStatCard`, ACTIVITY-NAME-WRITER-01) it reads as missing data
+ * in lower case. Only the first character changes; the rest is the owner's.
+ */
+export function asStandaloneLabel(s: string | null | undefined): string | null {
+  if (!s) return s ?? null
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}

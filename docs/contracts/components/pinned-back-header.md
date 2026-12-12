@@ -57,3 +57,5 @@ a curve, mid-word**, which reads as a rendering fault rather than as chrome.
 
 Not seen on a device, and **nothing measured at 320px**, where a wrapped title puts more of
 itself in the arrow's path.
+
+> 2026-12-12 `SESSION-LARGE-TITLE-COLLAPSE-01`: `useScrolledContainer(enabled, { until? })` takes an optional large-title ref. With it, `scrolled` is `largeTitleCollapsed(titleBottom, rowBottom)` (the title's bottom at or above the row's), so the compact title and the solid row switch together once the large title has passed under the row. Without it, behaviour is unchanged (`scrollTop > 0`). Only `SessionScreen` passes it. Check: `lib/ui/sessionChrome.test.ts`.

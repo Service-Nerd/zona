@@ -1,6 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+
+/**
+ * SESSION-LARGE-TITLE-COLLAPSE-01 (Design Board 2026-12-12) — the iOS large-title threshold.
+ *
+ * A screen with a large title under its pinned row (`ui-patterns.md` § SESSION-SCREEN-V2-01) must not
+ * show the compact title, or turn the row solid, while the large one is still on screen. Both used to
+ * flip at `scrollTop > 0`: measured at 375x812, the compact title was at full opacity while the large
+ * title sat entirely below the row. They switch together once the large title's BOTTOM has passed
+ * under the row's bottom. Pure, so the boundary is unit-tested.
+ */
+export function largeTitleCollapsed(titleBottom: number, rowBottom: number): boolean {
+  return titleBottom <= rowBottom
+}
 
 /**
  * `useScrolledContainer` — has the scroller behind this element moved off its top?
@@ -36,7 +49,8 @@ import { useEffect, useRef, useState } from 'react'
  * might. Measured at subscribe time and re-measured on resize, because content
  * arriving async can turn a non-scroller into one.
  */
-export function useScrolledContainer(enabled: boolean) {
+export function useScrolledContainer(enabled: boolean, opts?: { until?: RefObject<HTMLElement | null> }) {
+  const until = opts?.until
   const ref = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
 
@@ -59,8 +73,12 @@ export function useScrolledContainer(enabled: boolean) {
       return window
     }
 
-    const read = () =>
+    const read = () => {
+      const title = until?.current
+      // With a large title to wait for, the threshold is geometric, not "any scroll at all".
+      if (title) { setScrolled(largeTitleCollapsed(title.getBoundingClientRect().bottom, el.getBoundingClientRect().bottom)); return }
       setScrolled((scroller === window ? window.scrollY : (scroller as HTMLElement).scrollTop) > 0)
+    }
 
     const attach = () => {
       detach?.()
@@ -77,7 +95,7 @@ export function useScrolledContainer(enabled: boolean) {
     if (el.parentElement) ro.observe(el.parentElement)
 
     return () => { detach?.(); ro.disconnect() }
-  }, [enabled])
+  }, [enabled, until])
 
   return { ref, scrolled }
 }

@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import { runStatParts } from '@/lib/ui/doneActuals'
 import { MICRO_LABELS } from './microLabels'
-import type { DistanceUnits } from '@/lib/format'
+import { asStandaloneLabel, type DistanceUnits } from '@/lib/format'
 
 export default function RunStatCard({ title, when, km, secs, units, selected, onSelect, footer }: {
   /** The runner's own title, or null. Never a generic "Run": ACTIVITY-NAME-WRITER-01, the row leads with what the
@@ -27,7 +27,7 @@ export default function RunStatCard({ title, when, km, secs, units, selected, on
   const body = (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: shown.length ? '8px' : 0 }}>
-        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || when}</span>
+        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || asStandaloneLabel(when)}</span>
         {title && when && <span style={{ fontSize: '12px', color: 'var(--mute)', flexShrink: 0 }}>{when}</span>}
       </div>
       {shown.length > 0 && (

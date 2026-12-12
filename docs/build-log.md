@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## SESSION-MATCH-BLOCK-PLACEMENT-01 + UP-NEXT-AFTER-LOG-01 + SESSION-LARGE-TITLE-COLLAPSE-01 + RUN-CARD-WHEN-CASE-01: the open session gives the screen back (2026-12-12)
+
+**Dev.** Measured at 375×812 before changing anything: a matched run put 241 pt of card and buttons in the pinned bar, so nearly half the screen never scrolled. It now sits under the zone card and the bar is not rendered in that state. Up next lost its paid-only pre-run render, and the compact title waits for the large one to scroll under (`largeTitleCollapsed`). One check file, five mutations, each red.
+
+**Product.** The founder's screenshot read as clutter. Two of the four were the code not doing what the board had already ruled, which is the cheapest kind of fix and the easiest to miss.
+
+**The honest bit.** The board ruled a "one row" limit for the pinned bar and I wrote it into four documents before noticing the unrun bar it kept is already two rows. Withdrawn at build; the rule is "controls, never a card". Not seen on a device.
+
 ## VOLUME-SHORTFALL-NOTE-SILENT-01: the card says it instead of pointing at it (2026-12-11)
 
 **Dev.** The difficulty card said "the shortfall note says which part". The item counted 5 plans where the Plan screen's 3-note cap cut that note, and I built a fix that lifted it. Code review then pointed out the card is only on the plan preview, and the preview shows no notes at all. The pointer was dangling on every one of the 1,616 sampled plans that carry it, and my fix changed a screen where nothing points at the note. Vacated before shipping; the card now shows the note itself.

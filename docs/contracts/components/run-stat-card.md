@@ -16,3 +16,6 @@ interface RunStatCardProps {
   footer?: ReactNode                 // optional line under the stats
 }
 ```
+
+
+> 2026-12-12 `RUN-CARD-WHEN-CASE-01`: when `title` is absent, `when` takes the title slot through `asStandaloneLabel` (`lib/format.ts`), so it reads *This evening*, not *this evening*. The secondary `when` beside a real title is unchanged. Props unchanged.

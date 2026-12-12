@@ -979,6 +979,68 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
     )
   }
 
+  // SESSION-MATCH-BLOCK-PLACEMENT-01 (Design Board 2026-12-12) — the matched run is CONTENT, not chrome.
+  // In the pinned bar it measured 241pt, and with the header and tab bar 48% of 375x812 never scrolled.
+  // It renders in the body directly under the zone card (LINK-ENTRY-JOURNEY-01 ruling 4), and the pinned
+  // bar is not rendered in this state at all: it holds controls, never a card
+  // (PINNED_BAR_FORBIDDEN, lib/ui/sessionChrome.ts).
+  const showMatchBlock = view === 'detail' && !!autoMatch && !isComplete && !isSkipped && !session.isFuture
+    && ['easy', 'run', 'quality', 'race'].includes(session.type)
+  const matchBlock = showMatchBlock && autoMatch ? (() => {
+    // POST-RUN-02 / AUTO-MATCH-02: when a Strava match exists,
+    // commit to it as the primary CTA. High confidence renders as
+    // a confident filled moss button ("Log this run"); medium
+    // renders as an outline question ("Looks like this one?") so
+    // the user reads the run name before tapping. Both call the
+    // same handler — the visible run name + distance + timestamp
+    // make the tap an explicit confirmation either way. The
+    // picker is the "wrong one?" escape.
+    const { activity, confidence } = autoMatch
+    const isHigh = confidence === 'high'
+    const km = typeof activity.distance === 'number'
+      ? activity.distance / 1000
+      : null
+    const startDate = activity.start_date
+      ? new Date(activity.start_date)
+      : null
+    // The run being confirmed, by its numbers, so the button says what it will log.
+    const matchTitle = runnerAuthoredTitle(activity.source, activity.name)
+    return (
+      <div data-match-block style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', width: '100%', marginBottom: 'var(--space-4)' }}>
+        <RunStatCard
+          title={matchTitle}
+          when={formatRelativeTime(startDate)}
+          km={km}
+          secs={typeof activity.moving_time === 'number' ? activity.moving_time : null}
+          units={preferredUnits}
+        />
+        <Button
+          onClick={handleMarkComplete}
+          variant={isHigh ? 'primary' : 'secondary'}
+          fullWidth
+          style={{
+            borderRadius: '10px', padding: '13px', fontSize: '12px',
+            letterSpacing: '0.06em', textTransform: 'uppercase',
+          }}
+        >
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {isHigh ? (matchTitle ? `Log ${matchTitle}` : 'Log this run') : 'Looks like this one?'}
+          </span>
+        </Button>
+        {/* ICON-ACTION-ROUTE-01: the glyph-only "matched" line went with its text, which the card above
+            now carries. A rule-based match is not model output, so it takes no AIMark. */}
+        {/* ICON-ACTION-ROUTE-01 — the three escapes as the route-3 strip. Same handlers as the
+            underlined words they replace; `lib/ui/sessionActions.test.ts` holds the wiring. */}
+        <ActionStrip actions={sessionActions({ kind: 'matched' }, {
+          pickRun: () => setView('complete'),
+          enterManually: () => setShowManualModal(true),
+          skip: () => setView('skip'),
+          updateLog: handleMarkComplete, addEffort: () => {}, share: () => {},
+        })} />
+      </div>
+    )
+  })() : null
+
   return (
     <>
       {/* ── TOP BLOCK ── */}
@@ -1144,6 +1206,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             </div>
           )
         })()}
+
+        {/* SESSION-MATCH-BLOCK-PLACEMENT-01 — directly under the zone card. */}
+        {matchBlock}
 
         {/* ── VOICE LINE ─────────────────────────────────────────────
             One-sentence Zonna voice anchor under the prescription card.
@@ -1650,8 +1715,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             </div>
           )}
 
-          {/* Action buttons — sticky to bottom of scroll container */}
-          <div style={{
+          {/* Action buttons — sticky to bottom of scroll container. SESSION-MATCH-BLOCK-PLACEMENT-01: not
+              rendered while the match block is in the body; controls, never a card. */}
+          {!showMatchBlock && <div data-pinned-action-bar style={{
             position: 'sticky', zIndex: Z_LAYERS.screenHeader, bottom: 0,
             padding: '12px 18px 16px',
             background: 'var(--card)',
@@ -1712,60 +1778,6 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               }
               if (!isComplete && !isSkipped) {
                 if (isRunType) {
-                  // POST-RUN-02 / AUTO-MATCH-02: when a Strava match exists,
-                  // commit to it as the primary CTA. High confidence renders as
-                  // a confident filled moss button ("Log this run"); medium
-                  // renders as an outline question ("Looks like this one?") so
-                  // the user reads the run name before tapping. Both call the
-                  // same handler — the visible run name + distance + timestamp
-                  // make the tap an explicit confirmation either way. The
-                  // picker is the "wrong one?" escape.
-                  if (autoMatch) {
-                    const { activity, confidence } = autoMatch
-                    const isHigh = confidence === 'high'
-                    const km = typeof activity.distance === 'number'
-                      ? activity.distance / 1000
-                      : null
-                    const startDate = activity.start_date
-                      ? new Date(activity.start_date)
-                      : null
-                    // The run being confirmed, by its numbers, so the button says what it will log.
-                    const matchTitle = runnerAuthoredTitle(activity.source, activity.name)
-                    return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', width: '100%' }}>
-                        <RunStatCard
-                          title={matchTitle}
-                          when={formatRelativeTime(startDate)}
-                          km={km}
-                          secs={typeof activity.moving_time === 'number' ? activity.moving_time : null}
-                          units={preferredUnits}
-                        />
-                        <Button
-                          onClick={handleMarkComplete}
-                          variant={isHigh ? 'primary' : 'secondary'}
-                          fullWidth
-                          style={{
-                            borderRadius: '10px', padding: '13px', fontSize: '12px',
-                            letterSpacing: '0.06em', textTransform: 'uppercase',
-                          }}
-                        >
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {isHigh ? (matchTitle ? `Log ${matchTitle}` : 'Log this run') : 'Looks like this one?'}
-                          </span>
-                        </Button>
-                        {/* ICON-ACTION-ROUTE-01: the glyph-only "matched" line went with its text, which the card above
-                            now carries. A rule-based match is not model output, so it takes no AIMark. */}
-                        {/* ICON-ACTION-ROUTE-01 — the three escapes as the route-3 strip. Same handlers as the
-                            underlined words they replace; `lib/ui/sessionActions.test.ts` holds the wiring. */}
-                        <ActionStrip actions={sessionActions({ kind: 'matched' }, {
-                          pickRun: () => setView('complete'),
-                          enterManually: () => setShowManualModal(true),
-                          skip: () => setView('skip'),
-                          updateLog: handleMarkComplete, addEffort: () => {}, share: () => {},
-                        })} />
-                      </div>
-                    )
-                  }
                   return (
                     <>
                           {/* 📐 `compact`, NOT `regular` (LINK-HIERARCHY-01). Measured at
@@ -1822,7 +1834,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
               }
               return null
             })()}
-          </div>
+          </div>}
 
         </>
       )}

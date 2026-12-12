@@ -156,3 +156,5 @@ The zone card is a `div[data-zone-card]` holding the zone `<button>` (tap → Zo
 sessions with a distance or duration, `div[data-session-meta]`: distance or duration · pace, the qualifier,
 the long-run finish pace, *Reset to global* when custom, and the km/min `SegmentedControl`. The two-tile
 metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false). Props unchanged.
+
+> 2026-12-12 `SESSION-MATCH-BLOCK-PLACEMENT-01` (Design Board `SESSION-SCREEN-CHROME-01`): with `autoMatch` set on an unlogged run session in the detail view, the match block (`RunStatCard`, confirm, `ActionStrip`) renders in the body directly under the zone card (`data-match-block`), and the pinned bar (`data-pinned-action-bar`) is **not rendered**. Every other state keeps its pinned bar. The bar holds controls, never a card (`PINNED_BAR_FORBIDDEN`, `lib/ui/sessionChrome.ts`). Props unchanged. Check: `lib/ui/sessionChrome.test.ts`.

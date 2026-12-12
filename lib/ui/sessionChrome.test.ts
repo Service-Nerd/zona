@@ -1,0 +1,73 @@
+// SESSION-SCREEN-CHROME-01 (Design Board 2026-12-12): four rulings on the open session screen.
+// Source arms are bounded to the region they rule on; the header threshold is tested as a pure predicate.
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PINNED_BAR_FORBIDDEN } from './sessionChrome'
+import { largeTitleCollapsed } from './useScrolledContainer'
+import { asStandaloneLabel } from '@/lib/format'
+import { stripComments } from '@/lib/engine/planner/__enginePopulation'
+
+const read = (rel: string) => stripComments(readFileSync(join(process.cwd(), rel), 'utf8'))
+const popup = read('components/dashboard/SessionPopupInner.tsx')
+const dash = read('app/dashboard/DashboardClient.tsx')
+
+function between(src: string, start: string, end: string): string {
+  const a = src.indexOf(start)
+  expect(a, `marker not found: ${start}`).toBeGreaterThan(-1)
+  const b = src.indexOf(end, a)
+  expect(b, `end marker not found: ${end}`).toBeGreaterThan(a)
+  return src.slice(a, b)
+}
+
+describe('SESSION-MATCH-BLOCK-PLACEMENT-01: the pinned bar holds controls, never a card', () => {
+  const bar = between(popup, 'data-pinned-action-bar', "view === 'complete'")
+  it.each(PINNED_BAR_FORBIDDEN.map(n => [n]))('%s is not rendered inside the pinned bar', name => {
+    expect(bar).not.toMatch(new RegExp(`<${name}\\b`))
+  })
+  it('the bar is not rendered while the match block is', () => {
+    expect(popup).toMatch(/\{!showMatchBlock && <div data-pinned-action-bar/)
+  })
+  it('the match block renders in the body, after the zone card and before the voice line', () => {
+    const zone = popup.indexOf('data-zone-card')
+    const slot = popup.indexOf('{matchBlock}')
+    const voice = popup.indexOf('getSessionVoiceLine(session.type)')
+    expect(zone).toBeGreaterThan(-1)
+    expect(slot).toBeGreaterThan(zone)
+    expect(voice).toBeGreaterThan(slot)
+  })
+  it('the match block carries the run card (the content that left the bar)', () => {
+    expect(between(popup, 'const matchBlock =', '})() : null')).toMatch(/<RunStatCard\b/)
+  })
+})
+
+describe('UP-NEXT-AFTER-LOG-01: Up next only on a logged session', () => {
+  it('the render condition is the logged state, with no tier clause', () => {
+    const cond = between(dash, '{nextSession &&', '(\n')
+    expect(cond).toMatch(/\{nextSession && isComplete && $/)
+    expect(cond).not.toMatch(/hasPaidAccess/)
+  })
+})
+
+describe('SESSION-LARGE-TITLE-COLLAPSE-01: one threshold for the compact title and the solid row', () => {
+  it('collapses only once the large title bottom is at or above the row bottom', () => {
+    expect(largeTitleCollapsed(72, 71)).toBe(false)
+    expect(largeTitleCollapsed(71, 71)).toBe(true)
+    expect(largeTitleCollapsed(40, 71)).toBe(true)
+  })
+  it('the session screen waits for its large title, and drives both the title and the row from it', () => {
+    expect(dash).toMatch(/useScrolledContainer\(true, \{ until: heroTitleRef \}\)/)
+    expect(dash).toMatch(/<h1 ref=\{heroTitleRef\} className="screen-header__title"/)
+  })
+})
+
+describe('RUN-CARD-WHEN-CASE-01: a date in the title slot is sentence case', () => {
+  it('capitalises the first character only', () => {
+    expect(asStandaloneLabel('this evening')).toBe('This evening')
+    expect(asStandaloneLabel('2 days ago')).toBe('2 days ago')
+    expect(asStandaloneLabel(null)).toBeNull()
+  })
+  it('RunStatCard uses it where the date stands in for the title', () => {
+    expect(read('components/shared/RunStatCard.tsx')).toMatch(/\{title \|\| asStandaloneLabel\(when\)\}/)
+  })
+})

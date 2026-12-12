@@ -7464,7 +7464,9 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   }, [isAnalysisPending, sessionDay])
 
   // Pinned header — see the header row below.
-  const { ref: pinRef, scrolled: pinScrolled } = useScrolledContainer(true)
+  // SESSION-LARGE-TITLE-COLLAPSE-01 — compact title and solid row wait for the large title to pass under the row.
+  const heroTitleRef = useRef<HTMLHeadingElement>(null)
+  const { ref: pinRef, scrolled: pinScrolled } = useScrolledContainer(true, { until: heroTitleRef })
 
   return (
     <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
@@ -7530,7 +7532,7 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
         <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--ink-2)', marginBottom: 'var(--space-2)' }}>
           {[dayEyebrow, weekEyebrow].filter(Boolean).join(' · ')}
         </div>
-        <h1 className="screen-header__title" style={{ margin: 0, lineHeight: 1.1 }}>{session.title}</h1>
+        <h1 ref={heroTitleRef} className="screen-header__title" style={{ margin: 0, lineHeight: 1.1 }}>{session.title}</h1>
       </div>
 
       {/* ── CONTENT ───────────────────────────────────────────────── */}
@@ -7615,8 +7617,10 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           <LockedCoachingPreview onUpgrade={onUpgrade} onOpenCoach={onOpenCoach} hasLinkedRun={!!linkedActivityId} />
         )}
 
-        {/* Up next — next scheduled session in the week, promoted above the unlink escape hatch (UX-POSTRUN-01) */}
-        {nextSession && (hasPaidAccess || isComplete) && (
+        {/* Up next — next scheduled session in the week, promoted above the unlink escape hatch (UX-POSTRUN-01).
+            UP-NEXT-AFTER-LOG-01 (Design Board 2026-12-12): only once the session is logged. `hasPaidAccess ||` put it
+            above the zone card on an unlogged session for paid runners, which no ruling placed. */}
+        {nextSession && isComplete && (
           <div style={{
             marginTop: 'var(--space-2)', marginBottom: '4px',
             display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
