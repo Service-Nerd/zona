@@ -22,7 +22,7 @@
 // and returning status is asked after this step, so a returner can still be refused at the end.
 
 import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
-import { addDays, calcPlanLength, formatDate, nextMonday, parseDateLocal, planWeekCap, weeksBetweenLocal } from './length'
+import { addDays, calcPlanLength, formatDate, nextMonday, parseDateLocal, weeksBetweenLocal } from './length'
 import { classifyGap, gapDays, plannedFoundationWeeks } from './foundationBlock'
 
 /** The two answers the wizard offers for a choice gap. The engine also accepts `start_now`, which builds the
