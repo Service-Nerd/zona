@@ -7121,3 +7121,17 @@ Founder, on the open session after a run arrived: Up next looked wrong, and the 
 ## 🧭 2026-12-12 — `FOUNDATION-AT-DATE-STEP-01`: the long-runway question moves to the race-date step · 🟢 SHIP · Collins lost
 
 The remaining half of `SHORT-RUNWAY-HANDLING-01`. Production: the choice gap (>28 days) is real both ways (live 3 added / 3 not; archived 14 / 6). It was asked as a sheet over the reveal, after the whole wizard; the engine already accepts the answer at generation. **Ruling:** the date step reads back *"Training starts Monday D, N weeks from now"*; only for a choice gap, two `CardSelect` rows (*Add a Foundation Block* / *Start the plan as-is*), no preselection, Continue needs an answer; the wizard sends `foundation_decision`; the post-generation sheet goes. Collins (preselect *Add*) **lost**: a third of runners choose the other way. ⛔ Veto: none. Note: `docs/decisions/design-2026-12-12-foundation-at-date-step-01.md`.
+
+## 🧭 2026-12-12 — `POSTRUN-CHROME-01`: the logged post-run screen · 🟢 SHIP WITH AMENDMENT · Collins lost (merge) · RULED, NOT BUILT
+
+Founder screenshot of a logged run: *"The kit card looks odd and it looks like we have a lot of empty space. Also should we put the concentric circle water marks here also."* Measured on the real `PostRunScreen` at 375×812: the verdict box is 99pt and 44pt of it is the score chip's row holding 11px of text (the box lost its body to `POSTRUN-ZONE-TWICE-01` and kept its frame); the share circle costs 92pt for a 44pt button.
+
+| Ruling | |
+|---|---|
+| **The score chip sits inline on the drift line** (one row, 44pt hit area kept by padding, not row height) | 🟢 **SHIP** — chip and its demotion stand (2026-10-07) |
+| **Share row gaps 8pt** (92 → 60pt), circle and placement unchanged | 🟢 **SHIP** — the 2026-10-31 placement stands |
+| **`SessionHeaderWash` (mark + wash) on the post-run header**, eyebrow and subtitle `--mute` → `--ink-2` | 🟢 **SHIP WITH AMENDMENT** — extends `SESSION-SCREEN-V2-01`; same component, same tokens |
+| **Merge the drift line into Kit's card (Collins)** | 🔴 **LOST** — rule-engine line inside the AI-marked card breaks provenance |
+| **Kit's card anatomy** | ⚪ Not this sitting (shared byline) |
+
+⛔ Veto: none. Routed: the completion copy under an over-ceiling line (founder); "Easy run" vs "shakeout" (`SESSION-LABEL-AGREE-01`, Coaching Board). ⚠️ Not seen on a device; mockup owed before commit. Note: `docs/decisions/design-2026-12-12-postrun-chrome-01.md`.
