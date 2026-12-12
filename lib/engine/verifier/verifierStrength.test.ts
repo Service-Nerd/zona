@@ -85,6 +85,9 @@ const CASES: Array<[string, (p: StrengthPlan) => void, StrengthProfile?]> = [
   // S1 Am.3 — the week's B session made a copy of its A (the pre-STRENGTH-AB-SESSIONS-01 engine, 68% of weeks).
   // S10 Am.5 — a main pair rests less than its heavier half carries alone.
   ['S-MAIN-PAIR-REST', p => { const it = p.weeks[0].sessions.flatMap(s => s.blocks).filter(b => b.role === 'main').flatMap(b => b.items).find(i => i.superset)!; it.rest_s = 30 }, { ...PROFILE, focus: 'general' }],
+  // S10 Am.6 (STRENGTH-PAIR-STRIDE-01) — every accessory/core superset dissolved, and a clock one minute off its recount.
+  ['S-PAIR-STRANDED', p => { for (const b of p.weeks[0].sessions[0].blocks) if (b.role === 'accessory' || b.role === 'core') for (const i of b.items) delete i.superset }],
+  ['S-CLOCK-RECOUNT', p => { p.weeks[0].sessions[0].estimated_minutes -= 1 }],
   // S10 Am.5 — a warm-up twice the length of its rounds.
   ['S-WARMUP-ROUNDS', p => { const w = p.weeks[0].sessions[0].blocks[0]; w.items.push(...JSON.parse(JSON.stringify(w.items))) }],
   // S6 Am.2 — a general main lift at a rep count its block does not hold (the pre-cycle engine's flat 8 in block 1).

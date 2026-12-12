@@ -286,6 +286,20 @@ sets against 7.5, accessory and core 12.5 against 10.7. Warm-up content now 3.1 
 and an upper main left unpaired) and `S-WARMUP-ROUNDS` (rounds and items per round, at most one ramp set, content
 inside the reserved minutes; an accepted recovery ease keeps its ramp set, and leaves no half of a pair behind).
 
+**Amendment 6 (2026-11-20, STRENGTH-PAIR-STRIDE-01, Coaching Board; built 2026-12-12).** Accessory and core items
+pair across regions by taking, for each unpaired item in session order, the first later unpaired item of a different
+region; a same-region neighbour never strands an item that has a partner later in the session. A superset is charged
+once per session on the clock, wherever its halves sit. No numeric moves. **Why.** The fixed-stride walk left 78.1% of
+accessory and core items unpaired, 60.2% of them with a partner available; the clock counted a superset once per block
+it touched, so 36.9% of supersets were charged twice and sessions reported 88.9% of their clock while using 84.5%.
+Fixing the walk alone made the dose fall (15.43 → 14.86 sets) because it doubled the cross-block pairs; fixed
+together, sets rise to 16.44, core to 4.97, lower main sets hold at 2.23 and parts fall 5.99 → 5.09, with no session of
+8 or more parts (measured, 545,112 sessions; re-measured at build, identical to the third decimal). 🩹 Willy's binding
+condition: sets ≥ 15.433, core ≥ 4.600 and lower main ≤ 2.280 on that grid, or the build returns to this board.
+**Check:** `S-PAIR-STRANDED` (two unpaired accessory/core items of different regions; an accepted recovery ease is
+exempt), `S-CLOCK-RECOUNT` (`estimated_minutes` equals an independent recount that charges each superset once per
+session, never through `estimateMinutes`), and `npm run verify:strength:dose` (the ratchet, in `verify:ci`).
+
 ## S11. Core in most sessions
 
 **Principle.** A week with two or more training sessions has at least two core exposures. Upper body is placed by

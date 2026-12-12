@@ -9680,7 +9680,8 @@ scorer, both of which were run.
 
 ## 🔲 PARKED 2026-11-04 — two strength engine items from the device review
 
-### 🔲 `STRENGTH-PAIR-STRIDE-01` — the superset pairing strands most of what S10 says it should pair 🏃 **COACHING BOARD** (ruled 2026-11-20 on a prototype)
+### ✅ `STRENGTH-PAIR-STRIDE-01` — the superset pairing strands most of what S10 says it should pair 🏃 **COACHING BOARD** (ruled 2026-11-20 on a prototype)
+✅ **SHIPPED 2026-12-12 as S10 Amendment 6** (option B). Re-measured at build on the ruling's grid (545,112 sessions): unpaired 78.1% → 28.5%, recoverable 60.2% → 0.0%, parts 5.99 → 5.09, 8+ part sessions 110,543 → 0, **sets 15.434 → 16.442, core 4.600 → 4.966, lower main 2.230 → 2.233**, clock recount mismatches 160,862 → 0. Checks: `S-PAIR-STRANDED`, `S-CLOCK-RECOUNT` (validator and verifier), and Willy's ratchet as `npm run verify:strength:dose` in `verify:ci`. Unblocks `STRENGTH-CARRY-PATTERN-01`.
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT, option B**: greedy pairing plus a clock that charges each superset once per session. The dose loss came from the clock charging cross-block supersets twice, which is live today on 29.5% of sessions. Under B sets rise 15.433 → 16.441 and lower main holds at 2.233. S10 Am. 6, no numeric, `S-PAIR-STRANDED` + `S-CLOCK-RECOUNT`, Willy's dose ratchet binding. Prototype branch `proto/strength-pair-stride-01` (not merged). **READY TO BUILD.** `docs/decisions/coaching-2026-11-20-strength-pair-stride-01-prototype.md`.
 
 **The defect is certain.** `packages/strength/session.ts` walks accessory+core items in FIXED ADJACENT PAIRS

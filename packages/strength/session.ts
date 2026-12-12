@@ -85,12 +85,13 @@ function workSeconds(p: Prescription): number {
   return p.per_side ? w * 2 : w
 }
 
-/** Estimated session minutes. Supersets count rest once per round (S10). */
+/** Estimated session minutes. Supersets count rest once per round (S10), and once per SESSION wherever their halves
+ *  sit (S10 Am. 6): a superset spanning the accessory and core blocks was charged once from each block. */
 export function estimateMinutes(blocks: Block[], warmupMinutes: number): number {
   let s = warmupMinutes * 60
+  const done = new Set<string>()
   for (const b of blocks) {
     if (b.role === 'warmup') continue
-    const done = new Set<string>()
     for (const it of b.items) {
       if (it.superset) {
         if (done.has(it.superset)) continue
@@ -226,14 +227,16 @@ export function buildSession(kind: Exclude<SessionKind, 'mobility'>, sel: Select
       }
       if (items.length) blocks.push({ role, items })
     }
-    // Pair accessory and core work into non-competing supersets.
+    // Pair accessory and core work into non-competing supersets (S10 Am. 6): each unpaired item, in session order,
+    // takes the FIRST later unpaired item of a different region, so a same-region neighbour never strands both.
     const pairable = blocks.filter(b => b.role === 'accessory' || b.role === 'core').flatMap(b => b.items)
-    for (let i = 0; i + 1 < pairable.length; i += 2) {
-      const a = CATALOGUE_BY_ID.get(pairable[i].exercise_id)!, b = CATALOGUE_BY_ID.get(pairable[i + 1].exercise_id)!
-      if (PATTERN_REGION[a.pattern] !== PATTERN_REGION[b.pattern]) {
-        const t = String.fromCharCode(65 + tag++)
-        pairable[i].superset = t; pairable[i + 1].superset = t
-      }
+    const region = (x: Prescription) => PATTERN_REGION[CATALOGUE_BY_ID.get(x.exercise_id)!.pattern]
+    for (let i = 0; i < pairable.length; i++) {
+      if (pairable[i].superset) continue
+      const j = pairable.findIndex((x, k) => k > i && !x.superset && region(x) !== region(pairable[i]))
+      if (j < 0) continue
+      const t = String.fromCharCode(65 + tag++)
+      pairable[i].superset = t; pairable[j].superset = t
     }
     return blocks
   }

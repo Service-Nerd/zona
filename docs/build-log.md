@@ -127,6 +127,12 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** I mocked "fold distance and pace into the header" and then found those tiles carry the per-session toggle and four separate rulings. Not built; filed as V2-02. Nothing here has been seen on a device.
 
+## STRENGTH-PAIR-STRIDE-01 — strength sessions stop splintering into nine parts (2026-12-12)
+
+**Dev.** Accessory and core work was paired two at a time in order, so two exercises for the same body region side by side both went solo. Now each one takes the first later exercise that works a different region. Mean parts per session 5.99 → 5.09, and the 8 or 9 part sessions the founder saw on their phone are gone.
+
+**The honest bit.** Fixing the pairing alone made the dose fall, and that held the item for three weeks. The cause was the clock, not the pairing: it charged a superset once for each block it touched, so more cross-block pairs meant more phantom minutes and less room for sets. Fixed together, sets per session rise 15.4 → 16.4. The board's dose floor is now a CI gate, because "the build returns to the board" was otherwise a sentence nobody would check.
+
 ## RAMP-SILENT-BAND-01 — a +19% week is no longer silent (2026-12-10)
 
 **Dev.** The ramp check let a week rise 20% before saying anything, because its "rounding" slack was 10 points. Rounding to half a kilometre can move a week by a quarter of a kilometre per run, so the allowance is now that: half a step per run, in both weeks. Heavier-week marks went from 16.8% to 20.4% of plans.

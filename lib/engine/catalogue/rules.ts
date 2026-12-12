@@ -222,6 +222,8 @@ export const RULES: readonly Rule[] = [
   { id: 'S-LOWER-BALANCE', principle_ref: 'S6', scope: 'strength', kind: 'hard', config_key: null, explain: null },
   { id: 'S-MAIN-ELIGIBLE', principle_ref: 'S9', scope: 'strength', kind: 'hard', config_key: null, explain: null },
   { id: 'S-MAIN-PAIR-REST', principle_ref: 'S10', scope: 'strength', kind: 'hard', config_key: null, explain: null },
+  { id: 'S-PAIR-STRANDED', principle_ref: 'S10', scope: 'strength', kind: 'hard', config_key: null, explain: null },
+  { id: 'S-CLOCK-RECOUNT', principle_ref: 'S10', scope: 'strength', kind: 'hard', config_key: null, explain: null },
   { id: 'S-NO-MAIN', principle_ref: 'S6', scope: 'strength', kind: 'hard', config_key: null, explain: null },
   { id: 'S-NO-STRENGTH-ON-DOUBLE', principle_ref: 'S3', scope: 'strength', kind: 'hard', config_key: null, explain: null },
   { id: 'S-NOVICE-REPS', principle_ref: 'S6', scope: 'strength', kind: 'hard', config_key: null, explain: null },

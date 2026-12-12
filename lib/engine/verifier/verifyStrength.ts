@@ -152,6 +152,36 @@ function strengthPlanViolations(plan: StrengthPlan, ctx: RunContext | null): Str
         const unpaired = mainItems.filter(i => !i.superset).map(i => region(i.exercise_id))
         if (unpaired.includes('lower') && unpaired.includes('upper')) v.push({ code: 'S-MAIN-PAIR-REST', week: w.n, day: where, detail: 'a lower and an upper main lift left unpaired' })
 
+        // S10 Am. 6 (STRENGTH-PAIR-STRIDE-01) — accessory and core work pairs across regions, so two unpaired items of
+        // different regions is a pair the walk left behind. An accepted recovery ease only subtracts, so it is exempt.
+        if (!s.eased_for) {
+          const loose = s.blocks.filter(b => b.role === 'accessory' || b.role === 'core').flatMap(b => b.items).filter(i => !i.superset)
+          if (new Set(loose.map(i => region(i.exercise_id))).size > 1) {
+            v.push({ code: 'S-PAIR-STRANDED', week: w.n, day: where, detail: loose.map(i => `${i.exercise_id} (${region(i.exercise_id)})`).join(', ') })
+          }
+        }
+        // S10 Am. 6 — the clock, recounted here and NEVER through the producer's estimateMinutes (a checker sharing the
+        // producer is blind): each superset charged once per SESSION wherever its halves sit, as S10 states the rule.
+        // An accepted recovery ease keeps the lower of its two clocks, so it may only come in under the recount.
+        const work = (it: Prescription) => (it.reps != null ? it.reps * C.SECONDS_PER_REP : it.seconds != null ? it.seconds
+          : (it.contacts ?? 0) * C.SECONDS_PER_CONTACT) * (it.per_side ? 2 : 1)
+        let sec = C.WARMUP_MINUTES[p.session_minutes] * 60
+        const byTag = new Map<string, Prescription[]>()
+        for (const b of s.blocks) {
+          if (b.role === 'warmup') continue
+          for (const it of b.items) {
+            if (it.superset) byTag.set(it.superset, [...(byTag.get(it.superset) ?? []), it])
+            else sec += it.sets * (work(it) + it.rest_s) + C.TRANSITION_S
+          }
+        }
+        for (const set of Array.from(byTag.values())) {
+          sec += Math.max(...set.map(x => x.sets)) * (set.reduce((a, x) => a + work(x), 0) + Math.max(...set.map(x => x.rest_s))) + set.length * C.TRANSITION_S
+        }
+        const recount = Math.round(sec / 60)
+        if (s.eased_for ? s.estimated_minutes > recount : s.estimated_minutes !== recount) {
+          v.push({ code: 'S-CLOCK-RECOUNT', week: w.n, day: where, detail: `estimated ${s.estimated_minutes} min, recount ${recount}` })
+        }
+
         // S10 Am.5 — the warm-up is WARMUP_ROUNDS rounds of at most WARMUP_ITEMS_PER_ROUND, plus at most one ramp set
         // before heavy legs, and its content fits the minutes the clock reserves for it.
         const minutes = p.session_minutes as keyof typeof C.WARMUP_ROUNDS

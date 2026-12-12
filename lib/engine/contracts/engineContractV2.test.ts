@@ -110,7 +110,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
   const inv = RULES.filter(r => r.id.startsWith('INV-'))
   const strength = RULES.filter(r => r.id.startsWith('S-'))
 
-  it('🔴 230 = 180 INV + 50 S, and PORTED_RULES is 179 of the INV family', () => {
+  it('🔴 232 = 180 INV + 52 S, and PORTED_RULES is 179 of the INV family', () => {
     // ⚠️ 221 → 222 on 2026-11-28: `INV-PLAN-TAPER-WEEKS-FLOOR` is a NEW rule, not a port — §49
     // Amendment 1 (BLOCK-TAPER-SQUEEZE-01, Coaching Board 2026-11-28) gave the taper cap a floor,
     // and the invariant is that ruling's third artifact. It shipped ported, so the held list is
@@ -129,9 +129,11 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // ⚠️ 227 → 228 the same day: `INV-PLAN-TAPER-EASY-NON-INCREASING`, §6 Am. 3, shipped ported.
     // ⚠️ 228 → 229 the same day: `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`, §3 Am. 2, shipped ported.
     // ⚠️ 229 → 230 on 2026-12-11: `INV-PLAN-ADJUSTMENT-STAMP-TRUE`, §135's third artifact, shipped ported.
-    expect(RULES.length).toBe(230)
+    // ⚠️ 230 → 232 on 2026-12-12: `S-PAIR-STRANDED` and `S-CLOCK-RECOUNT`, S10 Am. 6's checks (STRENGTH-PAIR-STRIDE-01),
+    // both in `verifyStrength.ts` and the validator. Strength rules, so PORTED_RULES and the held list do not move.
+    expect(RULES.length).toBe(232)
     expect(inv.length).toBe(180)
-    expect(strength.length).toBe(50)
+    expect(strength.length).toBe(52)
     // ⚠️ 157 → 159 on 2026-11-27: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left the held list
     // once their stated reason was re-derived (both "planner" helpers are `invariants.ts`'s own).
     // This number is PINNED on purpose — every port must come past this arm and the contract

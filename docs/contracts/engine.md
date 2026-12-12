@@ -710,7 +710,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **230 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **232 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -736,7 +736,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **230 = 180 `INV-` + 50 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **232 = 180 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **230 → 232 on 2026-12-12:** `S-PAIR-STRANDED` and `S-CLOCK-RECOUNT`, S10 Amendment 6 (`STRENGTH-PAIR-STRIDE-01`). Strength rules in `verifyStrength.ts`, so `PORTED_RULES` (179) and the held list (1) do not move.
 ⚠️ **228 → 229 on 2026-12-10:** `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`, §3 Amendment 2 (claim 7). Shipped ported.
 ⚠️ **227 → 228 on 2026-12-10:** `INV-PLAN-TAPER-EASY-NON-INCREASING`, §6 Amendment 3 (`COACH-READ-1027-FOLLOWUPS-01` claim 6). Shipped ported.
 ⚠️ **226 → 227 on 2026-12-10:** `INV-PLAN-UNBENCHMARKED-GOAL-BOUNDED`, §120 Amendment 4's third artifact
@@ -756,11 +757,11 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-11, after `WIZARD-ADJUSTED-FOR-YOU-01` (§135's `INV-PLAN-ADJUSTMENT-STAMP-TRUE`, shipped ported). **`PORTED_RULES` is 179, all `INV-`** — the 50 strength rules are named in
+Measured 2026-12-11, after `WIZARD-ADJUSTED-FOR-YOU-01` (§135's `INV-PLAN-ADJUSTMENT-STAMP-TRUE`, shipped ported); strength count re-read 2026-12-12 after `STRENGTH-PAIR-STRIDE-01`. **`PORTED_RULES` is 179, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 175 + 50), and the 1 held rule is
-`180 − 179`, not `230 − 229` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 230
-denominator gives **51 held**, which is wrong, and `heldRules.test.ts` derives the real list as
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 179 + 52), and the 1 held rule is
+`180 − 179`, not `232 − 231` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 232
+denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
 the held list once their stated reason was re-derived — both "planner" helpers are `invariants.ts`'s
