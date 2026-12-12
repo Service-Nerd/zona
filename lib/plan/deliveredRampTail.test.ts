@@ -144,7 +144,7 @@ const CORPUS: GeneratorInput[] = (() => {
   ]
 })()
 
-type Driver = 'quality' | 'easy' | 'both' | 'unresolved'
+type Driver = 'quality' | 'easy' | 'both' | 'long_run' | 'unresolved'
 interface Fire {
   segment: Segment; week: number; trimable: number
   /** Does ADR-022's lever set govern this runner? §12/§90's producer cap is knee/shin BY NAME. */
@@ -166,7 +166,7 @@ const unparsed: string[] = []
  *
  *  ⚠️ Computed inside the one existing generation pass, never by re-generating: this file's own
  *  header records that re-deriving a quantity produced three different numbers for one question. */
-function compose(plan: Plan, n: number): { easyNonLong: number; quality: number } | null {
+function compose(plan: Plan, n: number): { easyNonLong: number; quality: number; longest: number } | null {
   const w = (plan.weeks as { n: number; sessions: unknown }[]).find(x => x.n === n)
   if (!w) return null
   const raw = w.sessions as unknown
@@ -178,7 +178,7 @@ function compose(plan: Plan, n: number): { easyNonLong: number; quality: number 
   const total = run.reduce((a, x) => a + km(x), 0)
   const longest = Math.max(0, ...run.map(km))
   const quality = run.filter(isQuality).reduce((a, x) => a + km(x), 0)
-  return { easyNonLong: total - longest - quality, quality }
+  return { easyNonLong: total - longest - quality, quality, longest }
 }
 
 /** Which component grew into the firing week. 0.5 km of slack so rounding is not a driver. */
@@ -190,6 +190,9 @@ function driverOf(plan: Plan, week: number): Driver {
   if (dQ > 0.5 && dE > 0.5) return 'both'
   if (dQ > 0.5) return 'quality'
   if (dE > 0.5) return 'easy'
+  // §94 Am. 6: with the allowance derived from rounding, a rise carried by the long run alone now fires for a
+  // runner with no levers (Achilles, calf, plantar, ITB). §52 exempts the long run from trimming, so it is named.
+  if (cur.longest - prev.longest > 0.5) return 'long_run'
   return 'unresolved'
 }
 
@@ -505,8 +508,10 @@ const MASTERS_TENDON_BASELINE = {
   /** EXACT, and the arm that matters most: if the grid stops building the cell this goes red
    *  rather than silently passing. An empty population passes every percentile arm. */
   plans: 6,
-  /** Firings on those plans. May FALL freely; a rise is a finding and is declared, not bumped. */
-  firings: 5,
+  /** Firings on those plans. May FALL freely; a rise is a finding and is declared, not bumped.
+   *  5 → 9 on 2026-12-12, DECLARED: §94 Am. 6 (RAMP-SILENT-BAND-01) gives a tendon runner the derived rounding
+   *  allowance instead of 10 points, so +10–20% weeks that were silent now fire. The trimable maximum is unchanged. */
+  firings: 9,
   /** The measured maximum of the governed (trimable, non-long-run) arm on the cell. */
   maxTrimable: 23,
 }

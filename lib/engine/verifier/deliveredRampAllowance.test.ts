@@ -35,4 +35,12 @@ describe('§94 Am. 6 — the delivered-ramp allowance is derived from rounding',
     expect(fires(40, 44 + allow - 0.1)).toBe(false)
     expect(fires(40, 44 + allow + 0.3)).toBe(true)
   })
+  it('🔴 knee/shin runners keep §90\'s allowance (§94 Am. 5); an Achilles runner takes the derived one', () => {
+    const at = (injury_history: string[]) => {
+      const p = structuredClone(pick.p); set(p.weeks[pick.k - 1]!, 40); set(p.weeks[pick.k]!, 47.6)
+      return gateViolations(p, { ...pick.i, injury_history }, 'saved').some(v => v.code === CODE && v.week === p.weeks[pick.k]!.n)
+    }
+    expect(at(['knee'])).toBe(false)
+    expect(at(['achilles'])).toBe(true)
+  })
 })

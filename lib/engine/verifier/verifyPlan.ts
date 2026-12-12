@@ -3373,10 +3373,10 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   // none — which is why §94 exists and is not a scope restriction.
   'INV-PLAN-DELIVERED-RAMP': (plan, { input, profile }) => {
     const capPct = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
-    // §90 OWNS the runners it governs (§94 Am. 5: where ADR-022's levers apply this check fires exactly zero). Am. 6
-    // tightened §94's allowance only; §90's slack was not ruled, so for its runners §94 keeps §90's allowance rather
-    // than judging them more strictly than their own rule does (`RAMP-SILENT-BAND-INJURY-01` is the board's question).
-    const injuryOwned = deliveredCapInjury(profile)
+    // §94 Am. 5: where ADR-022's levers apply (knee/shin, `hasVolumeCappedInjuryHistory`) this check fires exactly
+    // zero. Am. 6 tightened §94's allowance only, so those runners keep §90's allowance (`RAMP-SILENT-BAND-INJURY-01`).
+    // Every other injury (Achilles, calf, plantar, ITB) has no levers and takes the derived allowance like anyone.
+    const injuryOwned = hasVolumeCappedInjuryHistory(profile.injuries?.value ?? [])
     const runs = (w: Week) => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
       .filter(s => (sessionKmSelfPaced(s) ?? 0) > 0).length
     const out: Raw[] = []

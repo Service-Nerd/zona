@@ -7057,7 +7057,7 @@ Not re-proposed (settled): duration range (`SESSION-TODAY-CARD-01`), treadmill t
 
 | Decision | Status | Why |
 |---|---|---|
-| **The added marks ship as they are: no cap, no grouping** | 🟢 **SHIP** | The volume is coaching's (§94 Am. 6). As built: marked plans 17.7% → 21.4%, a plan's marked share median 8.3% unchanged, p95 18.8%. Per-row suffix, so stacking changes no row at 320pt |
+| **The added marks ship as they are: no cap, no grouping** | 🟢 **SHIP** | The volume is coaching's (§94 Am. 6). As built: marked plans 16.8% → 20.4%, a plan's marked share median 8.3% unchanged, p95 16.7% → 18.8%; three in a row 0 → 30 plans, all no-lever injury plans. Per-row suffix, so stacking changes no row at 320pt |
 | **A "Heavier stretch" bracket for consecutive weeks (Collins)** | 🔴 **LOST** | Settled "no grouping"; a bracket merges scopes. Reopens on a device test where stacked suffixes are misread |
 | **The check's population pins three marked weeks in a row** | 🟢 **AMENDMENT** | Cohort row 21760 (Achilles); falsified by loosening the allowance |
 

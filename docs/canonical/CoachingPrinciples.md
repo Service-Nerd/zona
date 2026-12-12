@@ -9307,15 +9307,16 @@ replaces a flat **10 points on a 10% cap**, labelled "rounding" and worth about 
 *"any non-zero tolerance is an invented number"* is why the value is derived. Amendment 4 above refused a threshold on
 the **size** of a breach; this is the line at which a breach is said at all, and it changes no prescription.
 
-**§90 keeps its runners.** For a runner §90 governs (ADR-022's delivered-cap injuries), §94 keeps §90's own allowance:
-§94 Am. 5 ruled that where ADR-022's levers apply this check fires **exactly zero**, and §90's slack was not part of this
-ruling. Tightening it for them first would judge them more strictly than their own rule. Filed for the board as
-`RAMP-SILENT-BAND-INJURY-01`; found by the suite, not by the sitting.
+**Knee/shin runners keep §90's allowance.** §94 Am. 5 ruled that where ADR-022's levers apply (knee and shin, by
+name: `hasVolumeCappedInjuryHistory`) this check fires **exactly zero**, and §90's slack was not part of this ruling,
+so those runners keep §90's allowance. Every other injury (Achilles, calf, plantar, ITB) has no levers and takes the
+derived allowance like anyone. Whether §90's allowance should become derived too is `RAMP-SILENT-BAND-INJURY-01`.
 
-**Measured at build** (cohortGrid + targetedGrid, every 3rd row, 15,303 plans): heavier-week marks **3,479 → 4,604**
-weeks; plans marked **17.7% → 21.4%**; plans with more than one mark 637 → 1,044 (Design Board ruled the volume
-2026-12-10: no cap, no grouping). ⚠️ **Not disclosure-only, as filed:** tune-up callouts yield to marked weeks, so 303
-plans move their tune-up and **29 lose it** (14,432 → 14,403). No session changes.
+**Measured at build** (cohortGrid + targetedGrid, every 3rd row, 15,303 plans; today's engine with the old slack
+against this rule): plans marked **16.8% → 20.4%** (2,577 → 3,120), marked weeks 3,265 → 4,498, plans with more than
+one mark 571 → 1,088, three marked weeks in a row 0 → 30, all on no-lever injury plans (Design Board ruled the volume
+2026-12-10: no cap, no grouping). ⚠️ **Not disclosure-only, as filed:** tune-up callouts yield to marked weeks, so
+**29 plans lose a tune-up** (14,432 → 14,403). No session changes.
 
 **Config.** No new numeric: `DISTANCE_ROUNDING_PRECISION_KM`. The old value left `checkParams.ts`, because it now has
 an owner to reference (ARCH-ENG-003). **Invariant.** `INV-PLAN-DELIVERED-RAMP`, unchanged severity (`warn`); held by

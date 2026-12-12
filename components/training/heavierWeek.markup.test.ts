@@ -35,10 +35,17 @@ for (let i = 0; i < grid.length && (plans.length < 20 || !plans.some(mixed)); i 
 }
 const stamped = (p: Plan) => (p.meta.load_residual_weeks ?? []).map(w => w.week).sort((a, b) => a - b)
 // RAMP-SILENT-BAND-01 (Design Board 2026-12-10): the population must hold three stamped weeks in a row, a shape that
-// first appeared when §94 Am. 6 tightened the tolerance. Row 21760 (Achilles) stamps weeks 10, 11 and 12.
+// appears only under §94 Am. 6's derived allowance, and only on a no-lever injury plan (none in the healthy grid).
+// Row 21760 (Achilles) stamps weeks 10, 11 and 12; setting the allowance to 1e9 removes them and turns the arm red.
+// The index is checked, not trusted: cohortGrid has been widened five times.
+const PINNED_RUN_ROW = 21760
 {
-  const p = generateRulePlan({ ...grid[21760]!, injury_history: ['achilles'] } as GeneratorInput, 'free', COHORT_PLAN_START) as Plan
-  if (p.meta.load_residual_weeks?.length) plans.push(p)
+  const row = grid[PINNED_RUN_ROW]
+  if (!row) throw new Error(`cohortGrid has no row ${PINNED_RUN_ROW}: re-pin a three-in-a-row Achilles plan`)
+  try {
+    const p = generateRulePlan({ ...row, injury_history: ['achilles'] } as GeneratorInput, 'free', COHORT_PLAN_START) as Plan
+    if (p.meta.load_residual_weeks?.length) plans.push(p)
+  } catch (e) { if (!isDesignedRefusal(e)) throw e }
 }
 const longestStampedRun = (p: Plan) => {
   const ws = new Set(stamped(p)); let r = 0, best = 0
@@ -78,7 +85,7 @@ describe('a heavier week is marked on exactly its own weeks', () => {
     expect(plans.length).toBeGreaterThan(8)
     expect(plans.filter(p => stamped(p).length > 1).length, 'multi-week').toBeGreaterThan(0)
     expect(plans.filter(mixed).length, 'mixed scope').toBeGreaterThan(0)
-    expect(plans.filter(p => longestStampedRun(p) >= 3).length, 'three stamped weeks in a row').toBeGreaterThan(0)
+    expect(plans.filter(p => longestStampedRun(p) >= 3).length, `three stamped weeks in a row (pinned cohortGrid row ${PINNED_RUN_ROW}: if the grid moved, re-pin)`).toBeGreaterThan(0)
   })
 
   it('🔴 every week renders: the marked set EQUALS the stamped set, on the cards and the strips', async () => {

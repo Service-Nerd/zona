@@ -252,9 +252,11 @@ export function checkPlanShape(plan: Plan): ShapeFinding[] {
           // INV-PLAN-DELIVERED-RAMP fires 6. The whole gap is the three gates
           // §94 ratified and I1 does not carry — a chronic-load floor (a rise
           // toward volume the runner already runs is not a spike), a 3 km
-          // absolute floor, and a 10pp rounding tolerance for the fact that
-          // `weekly_km` is an INTEGER, so 37 → 41 reads +10.8% where the curve
-          // it came from read +7.7%.
+          // absolute floor, and (when measured) a 10pp rounding tolerance for the
+          // fact that `weekly_km` is an INTEGER, so 37 → 41 reads +10.8% where the
+          // curve it came from read +7.7%. ⚠️ Counts are pre-§94 Am. 6 (2026-12-10),
+          // which replaced that tolerance with `roundingAllowanceKm` except for
+          // knee/shin runners; not re-measured.
           push('I1', w.n,
             `loading week stepped ${prev} → ${curr} km (+${pct(curr, prev)}%) against the last loading week (w${prevLoading.n}); cap is +${capPct}% or +${absArm} km`,
             false, '§94 / INV-PLAN-DELIVERED-RAMP — this exact rule is already checked at delivery and is `warn` by board ruling; I1 asks to promote it to a build-failing gate without §94\'s chronic-load, absolute-km and integer-rounding gates')

@@ -75,9 +75,12 @@ describe('COHORT-GRID-TRAINING-AGE-01: the shallow-age cohort must not change si
     // A rise inside the rounding allowance is silent: 25 → 28.2 km over 2 + 2 runs is +3.2 against 2.5 + 1 km.
     const tiny = { weeks: [wk(1, 18, 7), wk(2, 20.2, 8)] } as unknown as Plan
     expect(rampTally([{ input: { current_weekly_km: 5 } as never, plan: tiny, refused: false }])).toMatchObject({ silentWeeks: 1, warnedWeeks: 0 })
-    // §90's runners keep §90's allowance (10 points): +19.2% is silent for them.
-    const inj = rampTally([{ input: { current_weekly_km: 20, injury_history: ['achilles'] } as never, plan, refused: false }])
+    // Knee/shin runners (ADR-022's levers) keep §90's allowance (10 points): +19.2% is silent for them.
+    const inj = rampTally([{ input: { current_weekly_km: 20, injury_history: ['knee'] } as never, plan, refused: false }])
     expect(inj).toMatchObject({ silentWeeks: 1, warnedWeeks: 1 })
+    // An Achilles runner has no levers and takes the derived allowance like anyone.
+    const ach = rampTally([{ input: { current_weekly_km: 20, injury_history: ['achilles'] } as never, plan, refused: false }])
+    expect(ach).toMatchObject({ silentWeeks: 0, warnedWeeks: 2 })
     // Duration-anchored long runs (beginner plans) are priced from their own pace band, never read as 0.
     const dur = (n: number, mins: number) => ({ n, phase: 'build', type: 'normal', sessions: {
       sat: { type: 'easy', role: 'long_run', duration_mins: mins, pace_target: '7:00-7:30 /km' } } })
