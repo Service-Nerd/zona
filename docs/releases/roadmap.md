@@ -1800,7 +1800,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **Read back every wizard answer before generating** (WIZARD-ANSWERS-READBACK-01) | ✅ 12-08 | S | Shipped: readback on the plan preview, one-question edit. Feature registry |
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | ✅ | M | Built 2026-12-11 (§135): the planner stamps each adjustment, the preview shows it on its answer row. Open: the Plan screen after the reveal |
 | 🧭 **Show the "because of you" lines on the Plan screen** (PLAN-ADJUSTED-FOR-YOU-01) | ✅ | S | Built 2026-12-11: under *Why this plan*, after the notes, outside the 3-note cap. New plans only. |
-| 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | 🔲 | S | 💼 then 🏃 then 🧭. Runna review 12-07. Estimate exists, PAID |
+| 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | ⛔ | S | Coaching Board INCORRECT 12-12: §109 forbids a race-day projection; no outcome data |
 | 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | ✅ | XS | Built 2026-12-11: one line under the benchmark fields, wizard and update screen. |
 | 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |
 | 🏃 **§90's delivered allowance is still the 10-point slack** (RAMP-SILENT-BAND-INJURY-01) | 🔲 | S | Found building RAMP-SILENT-BAND-01; §94 keeps §90's allowance for §90's runners until the board rules |
