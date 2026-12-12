@@ -118,7 +118,8 @@ describe('the render sites lead with the fact, not the fabrication', () => {
 
   it('…and the fact takes the primary slot when there is no title', () => {
     const card = read('components/shared/RunStatCard.tsx')
-    expect(card).toContain('{title || when}')
+    // RUN-CARD-WHEN-CASE-01 (2026-12-12): the fact still takes the slot, now in sentence case.
+    expect(card).toContain('{title || asStandaloneLabel(when)}')
     expect(card).toContain('{title && when && <span')
   })
 
