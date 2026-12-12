@@ -101,7 +101,7 @@ One string in `TodayScreen.tsx`'s eyebrow; `PlanArc` already prints "Wk N of M".
 ### ✅ `TODAY-DONE-ACTUALS-01`: the done card shows distance only *(filed 2026-12-10)* 🧭 **DESIGN BOARD** (ruled SHIP 2026-12-10)
 Add one muted row: distance · time · pace of the linked run, through `lib/format.ts`. Manual logs with no time show what they have.
 
-### Design (ruled 2026-12-12, `SESSION-SCREEN-CHROME-01`)
+### Design (ruled 2026-12-12, session screen chrome) 🧭 DESIGN BOARD
 
 ### ✅ `SESSION-MATCH-BLOCK-PLACEMENT-01`: the match block sits under the zone card, not in the pinned bar *(filed 2026-12-12)* 🧭 **DESIGN BOARD** (ruled SHIP)
 Matched state pins 241 pt; with header and tab bar 48% of 375×812 never scrolls. Render the run card, confirm and strip in the body under the zone card. `PINNED_BAR_FORBIDDEN` (no card in the sticky bar); a source arm checks it. Contracts: `session-popup-inner.md`, `action-strip.md`.
