@@ -35,7 +35,7 @@ export function applyRecoveryEases(plan: StrengthPlan, eases: RecoveryEases): St
     ...plan,
     weeks: plan.weeks.map(w => ({
       ...w,
-      sessions: w.sessions.map(s => (s.date && eases[s.date] === 'eased' && strengthEaseEligible(s) && !s.eased_for ? easeForRecovery(s) : s)),
+      sessions: w.sessions.map(s => (s.date && eases[s.date] === 'eased' && strengthEaseEligible(s) && !s.eased_for ? easeForRecovery(s, plan.profile.session_minutes) : s)),
     })),
   }
 }

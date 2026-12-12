@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-10",
+  "measured": "2026-12-12",
   "totals": {
-    "files": 199,
-    "deep_imports": 546,
-    "alias_imports": 148,
+    "files": 200,
+    "deep_imports": 548,
+    "alias_imports": 150,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -204,6 +204,7 @@
     "scripts/session-km-02-impact.ts": 3,
     "scripts/staged-plan-walkthrough.ts": 3,
     "scripts/strength-dose-delta.ts": 3,
+    "scripts/strength-dose-ratchet.ts": 2,
     "scripts/strength-pairing-measure.ts": 3,
     "scripts/strength-repeat-measure.ts": 3,
     "scripts/strength-sweep.ts": 3,

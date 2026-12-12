@@ -294,11 +294,16 @@ accessory and core items unpaired, 60.2% of them with a partner available; the c
 it touched, so 36.9% of supersets were charged twice and sessions reported 88.9% of their clock while using 84.5%.
 Fixing the walk alone made the dose fall (15.43 → 14.86 sets) because it doubled the cross-block pairs; fixed
 together, sets rise to 16.44, core to 4.97, lower main sets hold at 2.23 and parts fall 5.99 → 5.09, with no session of
-8 or more parts (measured, 545,112 sessions; re-measured at build, identical to the third decimal). 🩹 Willy's binding
+8 or more parts (measured, 545,112 sessions; re-measured at build: sets 15.434 → 16.442, core 4.600 → 4.966, lower main
+2.230 → 2.233, against the ruling's 15.433 → 16.441 / 4.600 → 4.966 / 2.230 → 2.233). ⚠️ **The walk is greedy, not an
+optimal matching:** a session can leave two items of one region unpaired where pairing in another order would have paired
+them (measured at build: 742,839 items unpaired against 378,607 for a maximum matching; 33.4% of sessions could pair
+more). The ruled walk ships as ruled; `STRENGTH-PAIR-OPTIMAL-01` is the board's question. 🩹 Willy's binding
 condition: sets ≥ 15.433, core ≥ 4.600 and lower main ≤ 2.280 on that grid, or the build returns to this board.
 **Check:** `S-PAIR-STRANDED` (two unpaired accessory/core items of different regions; an accepted recovery ease is
 exempt), `S-CLOCK-RECOUNT` (`estimated_minutes` equals an independent recount that charges each superset once per
-session, never through `estimateMinutes`), and `npm run verify:strength:dose` (the ratchet, in `verify:ci`).
+session, never through `estimateMinutes`), and `npm run verify:strength:dose` (the ratchet, in `verify:ci`; run-context plans only, as the board measured).
+`S-PAIR-STRANDED` cannot see the greedy limit above: its leftovers are one region by construction.
 
 ## S11. Core in most sessions
 

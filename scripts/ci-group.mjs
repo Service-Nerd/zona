@@ -37,6 +37,7 @@ export const GROUP_OF = {
   'verify:coaching': 'engine-a',
   'check:clock': 'engine-b',
   'verify:strength': 'engine-b',
+  'verify:strength:dose': 'engine-b',
 }
 export const DEFAULT_GROUP = 'static'
 

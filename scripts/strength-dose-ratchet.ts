@@ -3,13 +3,15 @@
 // The pairing fix freed time; the dose must not fall because of it. On the ruling's own grid (cohortGrid stride 1499
 // + targetedGrid stride 187, every strength profile), per training session:
 //   sets ≥ 15.433 · core sets ≥ 4.600 · lower main sets ≤ 2.280
-// A breach means the build returns to the Coaching Board. Not a tuning knob: these are the board's measured baseline
-// (`docs/decisions/coaching-2026-11-20-strength-pair-stride-01-prototype.md`), so they live here, not in STRENGTH_CONFIG.
+// A breach means the build returns to the Coaching Board.
+// ⚠️ NOT COVERED: the standalone path (a strength plan with no run plan, `generateStrengthPlan(p, null, …)`). The board
+// measured only run-context plans, so that is the ratchet's population; a dose fall confined to standalone passes here.
+// Not a tuning knob: these are the board's measured baseline (`docs/decisions/coaching-2026-11-20-strength-pair-stride-01-prototype.md`), so they live here, not in STRENGTH_CONFIG.
 //
 //   npm run verify:strength:dose
 
 import { cohortGrid, targetedGrid, COHORT_PLAN_START } from '@/lib/plan/cohortGrid'
-import { generateRulePlan } from '@/lib/plan/ruleEngine'
+import { generateRulePlan } from '@/lib/engine'
 import { isDesignedRefusal } from '@/lib/plan/designedRefusal'
 import { planToRunContext } from '@/lib/strength-bridge/runContext'
 import { strengthProfileGrid } from '@/lib/strength-bridge/profileGrid'

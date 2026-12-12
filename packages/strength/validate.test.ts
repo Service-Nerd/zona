@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { generateStrengthPlan, standaloneContext } from './generate'
 import { heavyLegsLegal } from './placement'
 import { validateStrengthPlan } from './validate'
+import { easeForRecovery } from './recovery'
+import { estimateMinutes } from './session'
 import { withChosenDays } from './profile'
 import { CATALOGUE_BY_ID } from './catalogue'
 import { STRENGTH_CONFIG } from './config'
@@ -369,5 +371,28 @@ describe('S10 Am.4 — the fill order', () => {
     const training = plan.weeks.filter(w => !['taper', 'deload', 'race_week'].includes(w.phase)).flatMap(w => w.sessions).filter(s => s.kind !== 'mobility')
     expect(training.length).toBeGreaterThan(0)
     for (const s of training) expect(s.estimated_minutes).toBeGreaterThanOrEqual(60 * STRENGTH_CONFIG.FILL_FLOOR)
+  })
+})
+
+describe('S10 Am. 6 (STRENGTH-PAIR-STRIDE-01) — the clock under a recovery ease', () => {
+  const eased = (bump: number) => {
+    const p = clone(BASE)
+    const i = p.weeks[0].sessions.findIndex(s => s.kind !== 'mobility')
+    p.weeks[0].sessions[i].estimated_minutes += bump
+    p.weeks[0].sessions[i] = easeForRecovery(p.weeks[0].sessions[i], PROFILE.session_minutes)
+    return { p, s: p.weeks[0].sessions[i] }
+  }
+  it('🔴 an eased session may come in under its recount, never over', () => {
+    const { p, s } = eased(0)
+    expect(codes(p)).not.toContain('S-CLOCK-RECOUNT')
+    s.estimated_minutes = 999
+    expect(codes(p)).toContain('S-CLOCK-RECOUNT')
+  })
+  it('🔴 a plan stored under the old clock (cross-block supersets charged twice) eases to the true clock, not the stale one', () => {
+    // +4 stands in for the double charge a pre-Am. 6 plan carries; back-solving the warm-up from it inflated the ease,
+    // so the serving path (applyRecoveryEases) passes the session length and the reserved warm-up is used.
+    const { p, s } = eased(4)
+    expect(s.estimated_minutes).toBeLessThanOrEqual(estimateMinutes(s.blocks, STRENGTH_CONFIG.WARMUP_MINUTES[PROFILE.session_minutes]))
+    expect(codes(p)).not.toContain('S-CLOCK-RECOUNT')
   })
 })

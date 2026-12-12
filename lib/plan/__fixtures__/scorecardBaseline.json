@@ -1,7 +1,7 @@
 {
- "reason": "code review on COACH-READ-1027-FOLLOWUPS-01: §3 Am. 2 scoped to road (the board measured road; 6 of 136 masters 50K inserted deloads grew), so the envelope's ultras return to their pre-claim-7 values (TAPER-FIRST-WEEK-LR-AT-PEAK +51 = 314, DELOAD-NOT-A-REDUCTION -6 = 407); the lookahead keeps the bound off the last peak week (DELOAD-SHALLOW@cohortGrid +1, LONG-RUN-STEP-OVER-5KM -9)",
- "written_at": "2026-12-10T14:46:40.560Z",
- "git_head": "d02db16c",
+ "reason": "STRENGTH-PAIR-STRIDE-01 (S10 Am. 6): greedy cross-region pairing and a session-scoped superset clock; ST-DELOAD-TAPER-BUSIER 2459 -> 1842 and ST-NO-CALF-WEEK 3654 -> 2769, cause not attributed, every other line unchanged",
+ "written_at": "2026-12-12T22:13:35.686Z",
+ "git_head": "bc067040",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -2365,11 +2365,11 @@
     "better": "lower"
    },
    "planread.ST-DELOAD-TAPER-BUSIER": {
-    "value": 2459,
+    "value": 1842,
     "better": "lower"
    },
    "planread.ST-NO-CALF-WEEK": {
-    "value": 3654,
+    "value": 2769,
     "better": "lower"
    },
    "planread.ST-NO-FREE-DAY": {

@@ -20,8 +20,9 @@ import { RULES } from '@/lib/engine/catalogue/rules'
  * name**. So this buys a ratchet, not a fix — which is the honest description of it.
  *
  * ── WHAT THIS DOES NOT COVER, stated rather than discovered later ────────────────────────────────
- * ⚠️ **INV rules only.** The 50 strength rules are ported in `verifyStrength.ts`, which does not
- * contribute to `PORTED_RULES`, so subtracting one from the other would report all 50 as held. They
+ * ⚠️ **INV rules only.** The strength rules (52 as of 2026-12-12; the pinned count is in
+ * `engineContractV2.test.ts`) are ported in `verifyStrength.ts`, which does not contribute to `PORTED_RULES`,
+ * so subtracting one from the other would report all of them as held. They
  * are excluded by prefix, and an unported STRENGTH rule is therefore outside this gate's population.
  * `verifierStrength.test.ts` is where that one is held.
  */

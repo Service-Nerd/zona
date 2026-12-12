@@ -12,12 +12,12 @@
 import { STRENGTH_CONFIG as C } from './config'
 import { CATALOGUE_BY_ID, HEAVY_LEG_PATTERNS, PATTERN_REGION } from './catalogue'
 import { estimateMinutes } from './session'
-import type { Prescription, StrengthSession } from './types'
+import type { Prescription, SessionMinutes, StrengthSession } from './types'
 
 const patternOf = (it: Prescription) => CATALOGUE_BY_ID.get(it.exercise_id)?.pattern
 const LOADED_ROLES = new Set(['main', 'accessory', 'core'])
 
-export function easeForRecovery(s: StrengthSession): StrengthSession {
+export function easeForRecovery(s: StrengthSession, sessionMinutes?: SessionMinutes): StrengthSession {
   const dropLower = s.heavy_legs
   const blocks = s.blocks
     .map(b => ({
@@ -32,8 +32,10 @@ export function easeForRecovery(s: StrengthSession): StrengthSession {
   const tagCount = new Map<string, number>()
   for (const it of blocks.flatMap(b => b.items)) if (it.superset) tagCount.set(it.superset, (tagCount.get(it.superset) ?? 0) + 1)
   for (const b of blocks) b.items = b.items.map(({ superset, ...it }) => (superset && tagCount.get(superset)! > 1 ? { ...it, superset } : it))
-  // The warm-up minutes are not in `blocks`' own estimate; keep the original's.
-  const warmup = Math.max(0, s.estimated_minutes - estimateMinutes(s.blocks, 0))
+  // The warm-up minutes are not in `blocks`' own estimate. With the runner's session length they are the reserved
+  // WARMUP_MINUTES (S10). Without it they are back-solved from the original's estimate, which is inexact for a plan
+  // stored before S10 Am. 6 (STRENGTH-PAIR-STRIDE-01): its clock charged cross-block supersets twice.
+  const warmup = sessionMinutes != null ? C.WARMUP_MINUTES[sessionMinutes] : Math.max(0, s.estimated_minutes - estimateMinutes(s.blocks, 0))
   const heavy = blocks.some(b => LOADED_ROLES.has(b.role) && b.items.some(it => HEAVY_LEG_PATTERNS.includes(patternOf(it)!)))
   return { ...s, blocks, heavy_legs: heavy, estimated_minutes: Math.min(s.estimated_minutes, estimateMinutes(blocks, warmup)), eased_for: 'recovery' }
 }
