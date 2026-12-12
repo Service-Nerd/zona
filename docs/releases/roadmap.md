@@ -1801,6 +1801,11 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | ✅ | M | Built 2026-12-11 (§135): the planner stamps each adjustment, the preview shows it on its answer row. Open: the Plan screen after the reveal |
 | 🧭 **Show the "because of you" lines on the Plan screen** (PLAN-ADJUSTED-FOR-YOU-01) | ✅ | S | Built 2026-12-11: under *Why this plan*, after the notes, outside the 3-note cap. New plans only. |
 | 💼 **Estimated finish range at the plan reveal** (PLAN-REVEAL-RACE-RANGE-01) | ⛔ | S | Coaching Board INCORRECT 12-12: §109 forbids a race-day projection; no outcome data |
+| 🧭 **Match block under the zone card, not pinned** (SESSION-MATCH-BLOCK-PLACEMENT-01) | 🔲 | S | Design Board SHIP 12-12: pinned bar took 48% of the screen |
+| 🧭 **Up next only after the log** (UP-NEXT-AFTER-LOG-01) | 🔲 | S | Design Board SHIP 12-12 |
+| ⚙️ **Compact title and solid header on one threshold** (SESSION-LARGE-TITLE-COLLAPSE-01) | 🔲 | S | Defect against the V2-01 pattern |
+| 🧭 **Run card date in sentence case** (RUN-CARD-WHEN-CASE-01) | 🔲 | S | Design Board SHIP 12-12 |
+| 🏃 **One session, three labels** (SESSION-LABEL-AGREE-01) | 🔲 | S | Coaching Board first (what a shakeout is), then design |
 | 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | ✅ | XS | Built 2026-12-11: one line under the benchmark fields, wizard and update screen. |
 | 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |
 | 🏃 **§90's delivered allowance is still the 10-point slack** (RAMP-SILENT-BAND-INJURY-01) | 🔲 | S | Found building RAMP-SILENT-BAND-01; §94 keeps §90's allowance for §90's runners until the board rules |
