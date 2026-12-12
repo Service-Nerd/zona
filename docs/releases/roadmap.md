@@ -1800,6 +1800,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **The foundation question reaches runners the engine then stages** (FOUNDATION-ASK-BASEBUILD-01) | 🔲 measure, then board | S | 🧭 From code review of FOUNDATION-AT-DATE-STEP-01: their plan starts next Monday regardless |
 | ⚙️ **The deferred foundation route has no caller** (FOUNDATION-ROUTE-RETIRE-01) | 🔲 confirm no traffic for a week, then delete | S | ⚙️ No board. The wizard sends `foundation_decision` since 12-12 |
 | 🏃 **Short-runway marathon note names the wrong lever** (RUNWAY-LR-NOTE-LEVER-01) | 🔲 | M | Needs a validated predicate; the simple one is wrong 34–58%. |
+| 🏃 **Early quality onset reads race speed, not hard-training record** (ONSET-GATE-SPEED-NOT-TISSUE-01) | 🔲 | M | Founder's London plan: no quality until W7 at VDOT 38–41 despite weekly intervals. Board question. |
 | 🧭 **Read back every wizard answer before generating** (WIZARD-ANSWERS-READBACK-01) | ✅ 12-08 | S | Shipped: readback on the plan preview, one-question edit. Feature registry |
 | 🏃 **Tell the runner what the plan changed because of them** (WIZARD-ADJUSTED-FOR-YOU-01) | ✅ | M | Built 2026-12-11 (§135): the planner stamps each adjustment, the preview shows it on its answer row. Open: the Plan screen after the reveal |
 | 🧭 **Show the "because of you" lines on the Plan screen** (PLAN-ADJUSTED-FOR-YOU-01) | ✅ | S | Built 2026-12-11: under *Why this plan*, after the notes, outside the 3-note cap. New plans only. |
