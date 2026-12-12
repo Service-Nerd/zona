@@ -52,3 +52,9 @@ McMillan would accept `recent_quality_training: 'regular'` on its own. Willy ref
 
 ## ⚠️ Correction, same day: the ruling's premise about declarations was wrong
 Building it, I re-ran London with `user_declared_level: 'experienced'` (what the wizard sends when the runner picks that level) and `regular`: **first quality W3, the same plan as the prototype, recovery week in W2 and all.** GATE-INTENSITY-OVERRIDE-01 vetoes a declaration only over an assessed **beginner** (`levels.assessedIntensity !== 'beginner'`); over an assessed **intermediate**, a declared `experienced` binds intensity upward (§79) and already unlocks §89. So *"never by the wizard answer"* contradicts a live path, and the board ruled without knowing it. The W2 recovery week and the long-run step belong to that live early-onset path, not to the prototype. **Re-sitting needed** on one question: keep the declaration path, or require the measured record for it too.
+
+## ⚠️ Second correction: the two "side effects" are ratified behaviour, not defects
+- **Long run 20 → 25 km (W7 → W8):** §45 caps a long-run step at the GREATER of `LONG_RUN_PROGRESSION_CAP_PCT` (20%) and `LONG_RUN_PROGRESSION_CAP_ABS_KM` (5 km). +5 km is inside it. The ordinary plan has the same step (22.5 → 27.5, W11 → W12).
+- **Recovery week in W2:** §87/§119 sitting 2 declared this cell infeasible (an early-onset base of two weeks leaves no legal slot), stamped as `short_opening_block_weeks` with the runner-facing `short_opening_block_note` and held by `INV-PLAN-SHORT-OPENING-BLOCK-DECLARED`.
+
+Ruling point 3's "fix before it ships" is withdrawn: changing either is a doctrine change and would need its own sitting. Nothing stands between the founder and a W3 start through the wizard's Experienced level.
