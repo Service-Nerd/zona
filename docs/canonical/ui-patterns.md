@@ -5190,8 +5190,9 @@ Every screen must honour these invariants before shipping. Check against this li
   (`PINNED_BAR_FORBIDDEN` in `lib/ui/sessionChrome.ts`): the matched state's run card, confirm and strip sit in the
   body directly under the zone card (measured: pinned, they took 241 pt, and 48% of 375×812 never scrolled).
   (b) **Up next appears only once the session is logged**, in the 2026-10-22 order (card, Kit, Up next, Unlink).
-  (c) **One threshold for the header:** the compact title and the row's solid ground switch together, when the
-  large title's bottom passes under the row; before that the row stays see-through and shows no title.
+  (c) **The compact title waits for the large one:** it appears when the large title's bottom passes under the
+  row. The row's ground still turns solid as soon as content scrolls under it (*amended at build after code
+  review: a see-through row over the scrolling eyebrow and title drew them under the back arrow*).
   (d) A date standing in `RunStatCard`'s title slot is sentence case (*This evening*).
 - Card: `--card` bg, `--line` border, `--radius-lg`, 3px left accent in session colour
 - Metric row: HR target, zone, distance, duration

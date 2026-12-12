@@ -115,6 +115,9 @@ Both flip at `scrollTop > 0`. One predicate `largeTitleCollapsed`, unit-tested a
 ### ✅ `RUN-CARD-WHEN-CASE-01`: the date in `RunStatCard`'s title slot is sentence case *(filed 2026-12-12)* 🧭 **DESIGN BOARD** (ruled SHIP)
 *this evening* → *This evening* when it stands as the title. Contract `run-stat-card.md`.
 
+### 🔲 `SESSION-MATCH-LATE-SHIFT-01`: a match that arrives after the session screen is open pushes the body down *(filed 2026-12-12, code review of SESSION-MATCH-BLOCK-PLACEMENT-01)* 🧭 **DESIGN BOARD**
+The match block is ~211 pt and now sits under the zone card. Runs load at dashboard mount, so it is usually there on open; it arrives late when the session is opened before runs finish loading, or when a HealthKit sync adds the run while the screen is open. Then everything below the zone card jumps. Options: reserve space while `stravaLoading`, animate the insert, or hold a late match until the runner returns to the top. Measure how often a match arrives after open before choosing.
+
 ### 🔲 `SESSION-LABEL-AGREE-01`: one session, three labels *(filed 2026-12-12)* 🏃 **COACHING BOARD** first (what a shakeout is), then 🧭 **DESIGN BOARD** (the chip)
 Shakeout: chip EASY (`type: 'easy'`), zone card *Zone 1 · recovery* (`shakeoutHR`), main set *Final third in Zone 2*. Is a shakeout easy or recovery, and should a Z1 session carry a Z2 finish?
 

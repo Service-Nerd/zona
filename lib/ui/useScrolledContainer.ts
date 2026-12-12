@@ -53,6 +53,10 @@ export function useScrolledContainer(enabled: boolean, opts?: { until?: RefObjec
   const until = opts?.until
   const ref = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  // SESSION-LARGE-TITLE-COLLAPSE-01 — with `until`, a second answer: has the large title passed under the row?
+  // The row's GROUND still follows `scrolled` (content entering it), because code review found that a see-through
+  // row over a scrolling eyebrow and title draws them under the back arrow. Only the compact TITLE waits.
+  const [collapsed, setCollapsed] = useState(false)
 
   useEffect(() => {
     if (!enabled) return
@@ -75,8 +79,7 @@ export function useScrolledContainer(enabled: boolean, opts?: { until?: RefObjec
 
     const read = () => {
       const title = until?.current
-      // With a large title to wait for, the threshold is geometric, not "any scroll at all".
-      if (title) { setScrolled(largeTitleCollapsed(title.getBoundingClientRect().bottom, el.getBoundingClientRect().bottom)); return }
+      if (title) setCollapsed(largeTitleCollapsed(title.getBoundingClientRect().bottom, el.getBoundingClientRect().bottom))
       setScrolled((scroller === window ? window.scrollY : (scroller as HTMLElement).scrollTop) > 0)
     }
 
@@ -97,5 +100,5 @@ export function useScrolledContainer(enabled: boolean, opts?: { until?: RefObjec
     return () => { detach?.(); ro.disconnect() }
   }, [enabled, until])
 
-  return { ref, scrolled }
+  return { ref, scrolled, collapsed }
 }

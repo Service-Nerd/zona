@@ -7464,9 +7464,10 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   }, [isAnalysisPending, sessionDay])
 
   // Pinned header — see the header row below.
-  // SESSION-LARGE-TITLE-COLLAPSE-01 — compact title and solid row wait for the large title to pass under the row.
+  // SESSION-LARGE-TITLE-COLLAPSE-01 — the compact title waits for the large one to pass under the row; the row's
+  // ground still turns solid as soon as content enters it (code review: see-through over the eyebrow overlapped).
   const heroTitleRef = useRef<HTMLHeadingElement>(null)
-  const { ref: pinRef, scrolled: pinScrolled } = useScrolledContainer(true, { until: heroTitleRef })
+  const { ref: pinRef, scrolled: pinScrolled, collapsed: titleCollapsed } = useScrolledContainer(true, { until: heroTitleRef })
 
   return (
     <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
@@ -7500,8 +7501,8 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
 
         {/* SESSION-SCREEN-V2-01 — the compact title shows only once the large one below has scrolled
             under the pinned row (the iOS large-title pattern); until then it is hidden from AT too. */}
-        <div aria-hidden={!pinScrolled} style={{ flex: 1, minWidth: 0,
-          opacity: pinScrolled ? 1 : 0, transition: 'opacity var(--motion-ui)' }}>
+        <div aria-hidden={!titleCollapsed} style={{ flex: 1, minWidth: 0,
+          opacity: titleCollapsed ? 1 : 0, transition: 'opacity var(--motion-ui)' }}>
           {/* BACK-HEADER-OWNER-01 — the documented COMPACT screen-title role, from its
               owner. It rendered 16px/700 here, which is one pixel and one weight-step
               above `Card primary` (15/600): not a hierarchy. The truncation stays inline

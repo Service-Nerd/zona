@@ -1805,6 +1805,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **Up next only after the log** (UP-NEXT-AFTER-LOG-01) | ✅ | S | Design Board SHIP 12-12 |
 | ⚙️ **Compact title and solid header on one threshold** (SESSION-LARGE-TITLE-COLLAPSE-01) | ✅ | S | Defect against the V2-01 pattern |
 | 🧭 **Run card date in sentence case** (RUN-CARD-WHEN-CASE-01) | ✅ | S | Design Board SHIP 12-12 |
+| 🧭 **A late match pushes the session body down** (SESSION-MATCH-LATE-SHIFT-01) | 🔲 | S | From code review 12-12; measure frequency first |
 | 🏃 **One session, three labels** (SESSION-LABEL-AGREE-01) | 🔲 | S | Coaching Board first (what a shakeout is), then design |
 | 👤 **Benchmark step: ask for current fitness, not an old PB** (BENCHMARK-CURRENT-NUDGE-01) | ✅ | XS | Built 2026-12-11: one line under the benchmark fields, wizard and update screen. |
 | 🏃 **A +19% week is silent: the ramp check's "rounding" slack is 10 points** (RAMP-SILENT-BAND-01) | ✅ | S | Shipped 12-10 as §94 Am. 6: marked plans 17.7% → 21.4%; 29 plans lose a tune-up. 🧭 ruled 12-10, no cap |

@@ -49,15 +49,19 @@ describe('UP-NEXT-AFTER-LOG-01: Up next only on a logged session', () => {
   })
 })
 
-describe('SESSION-LARGE-TITLE-COLLAPSE-01: one threshold for the compact title and the solid row', () => {
+describe('SESSION-LARGE-TITLE-COLLAPSE-01: the compact title waits for the large one; the ground follows scroll', () => {
   it('collapses only once the large title bottom is at or above the row bottom', () => {
     expect(largeTitleCollapsed(72, 71)).toBe(false)
     expect(largeTitleCollapsed(71, 71)).toBe(true)
     expect(largeTitleCollapsed(40, 71)).toBe(true)
   })
-  it('the session screen waits for its large title, and drives both the title and the row from it', () => {
-    expect(dash).toMatch(/useScrolledContainer\(true, \{ until: heroTitleRef \}\)/)
+  it('the session screen waits for its large title before showing the compact one', () => {
+    expect(dash).toMatch(/collapsed: titleCollapsed \} = useScrolledContainer\(true, \{ until: heroTitleRef \}\)/)
     expect(dash).toMatch(/<h1 ref=\{heroTitleRef\} className="screen-header__title"/)
+    expect(dash).toMatch(/aria-hidden=\{!titleCollapsed\}[\s\S]{0,80}opacity: titleCollapsed \? 1 : 0/)
+  })
+  it('the row ground still follows scroll, so content never passes under a see-through row', () => {
+    expect(dash).toMatch(/pinned-chrome--over-wash\$\{pinScrolled \? ' pinned-chrome--scrolled' : ''\}/)
   })
 })
 
