@@ -66,11 +66,35 @@ describe('the weeks shown are the plan the runner gets', () => {
     }
     expect(stated).toBeGreaterThan(20)
   })
+  it('on a Monday the engine adds a week starting today, and the count includes it', () => {
+    // Clock = the coming Monday (derived, never pinned); `check:clock` found this at +30d, which fell on a Monday.
+    const monday = parseDateLocal(START)
+    const clock = new Date(Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate(), 12))
+    const planStart = formatDate(nextMonday(monday))
+    let stated = 0
+    for (const km of [5, 10, 21.1, 42.2]) for (const d of [76, 90, 104]) {
+      const race = formatDate(addDays(parseDateLocal(START), d))
+      const r = raceDateRunway(km, race, clock)
+      if (r.kind !== 'plan') continue
+      const o: any = runEngine({ input: input(km, race), tier: 'paid', displayUnits: 'km', planStart, clock } as any)
+      if (o.kind !== 'plan') continue
+      stated++
+      expect(o.plan.weeks.length, `${km} km, race ${race}, from a Monday`).toBe(r.weeks)
+      expect(o.plan.weeks[0].date).toBe(r.startIso)
+    }
+    expect(stated).toBeGreaterThan(5)
+  })
   it('counts from the UTC calendar, so a browser either side of midnight names the server\'s Monday', () => {
     // 23:30 on Sunday in a timezone 2h behind UTC is already Monday in UTC.
     const lateSundayWest = new Date(Date.UTC(2027, 0, 4, 1, 30)) // Mon 4 Jan 01:30 UTC
     const r = raceDateRunway(21.1, '2027-04-25', lateSundayWest)
-    expect(r.kind === 'plan' && r.startIso).toBe('2027-01-11')
+    // The server's day is Monday 4 Jan, so the main plan starts Monday 11 Jan and the engine puts a foundation week in
+    // front of it starting 4 Jan (FOUNDATION-AT-DATE-STEP-01). Read from the browser's Sunday it would be 4 Jan with
+    // no foundation week and one week fewer, so the WEEK COUNT is what tells the two calendars apart.
+    const o: any = runEngine({ input: input(21.1, '2027-04-25'), tier: 'paid', displayUnits: 'km', planStart: '2027-01-11', clock: lateSundayWest } as any)
+    expect(o.plan.meta.plan_start).toBe('2027-01-11')
+    expect(r.kind === 'plan' && r.weeks).toBe(o.plan.weeks.length)
+    expect(r.kind === 'plan' && r.startIso).toBe(o.plan.weeks[0].date)
   })
   it('a date already passed is refused as passed, not as too close', () => {
     const yesterday = formatDate(addDays(UTC_TODAY, -1))

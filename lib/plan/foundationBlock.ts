@@ -701,8 +701,11 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     const weekN = i - weekCount  // e.g. for 3 weeks: -3, -2, -1 → but spec says ≤ 0
 
     // Compute the ISO date for this foundation week's start
+    // UTC arithmetic: `new Date('YYYY-MM-DD')` is UTC midnight, and local `setDate` across a clock change moved it
+    // an hour, so `toISOString` dated the week a Sunday in a BST timezone (FOUNDATION-AT-DATE-STEP-01, `check:clock`
+    // at +90d). Vercel runs UTC, so production never saw it.
     const weekStartDate = new Date(planStartDate)
-    weekStartDate.setDate(weekStartDate.getDate() - (weekCount - i) * 7)
+    weekStartDate.setUTCDate(weekStartDate.getUTCDate() - (weekCount - i) * 7)
 
     const sessions = buildFoundationSessions(
       weeklyKm,

@@ -52,7 +52,9 @@ export function raceDateRunway(distanceKm: number, raceDateIso: string, today: D
     return { kind: 'too_close', earliestRaceIso: formatDate(addDays(parseDateLocal(startIso), block * 7)) }
   }
   const length = calcPlanLength(distanceKm, raceDateIso, startIso)
-  if (length.weeksAvailable <= planWeekCap(distanceKm)) return { kind: 'plan', weeks: length.totalWeeks, startIso: length.planStartIso }
+  // 🔴 NO EARLY RETURN FOR A RACE INSIDE THE CAP (FOUNDATION-AT-DATE-STEP-01, found by `check:clock`): on a
+  // MONDAY, next Monday is 7 days away, `classifyGap` reads that as 'auto' and the engine prepends a foundation week
+  // starting today, so the plan is one week longer than `calcPlanLength` says. The fold-in below covers it.
   const todayIso = formatDate(utcToday)
   const gap = gapDays(todayIso, length.planStartIso)
   if (classifyGap(gap) === 'choice') {
@@ -63,7 +65,7 @@ export function raceDateRunway(distanceKm: number, raceDateIso: string, today: D
       foundationStartIso: formatDate(addDays(parseDateLocal(length.planStartIso), -7 * fw)),
     }
   }
-  // A gap the engine fills on its own: the weeks it prepends are part of the plan the runner gets.
+  // A gap the engine fills on its own (including next Monday seen from a Monday): its weeks are part of the plan.
   const auto = plannedFoundationWeeks(todayIso, length.planStartIso)
   return { kind: 'plan', weeks: length.totalWeeks + auto, startIso: formatDate(addDays(parseDateLocal(length.planStartIso), -7 * auto)) }
 }

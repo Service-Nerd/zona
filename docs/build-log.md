@@ -19,6 +19,8 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** Three ratchets moved because a sheet was deleted, which is the gates working, not noise. Not seen on a device; the old route is left live and filed for retirement.
 
+**Follow-up, same day: CI's clock check caught what I shipped.** At +30 days today is a Monday; next Monday is then 7 days out, the engine adds a foundation week starting today, and yesterday's readback (inside the plan's cap) did not count it. So on any Monday the date step said one week fewer than the plan. The fold-in now runs for every race. At +90 days a second, older bug showed locally: foundation weeks were dated with local `setDate` from a UTC midnight, so across the October clock change a BST machine dated the block a Sunday. Vercel runs UTC, so production never saw it; now UTC arithmetic.
+
 ## SESSION-MATCH-BLOCK-PLACEMENT-01 + UP-NEXT-AFTER-LOG-01 + SESSION-LARGE-TITLE-COLLAPSE-01 + RUN-CARD-WHEN-CASE-01: the open session gives the screen back (2026-12-12)
 
 **Dev.** Measured at 375×812 before changing anything: a matched run put 241 pt of card and buttons in the pinned bar, so nearly half the screen never scrolled. It now sits under the zone card and the bar is not rendered in that state. Up next lost its paid-only pre-run render, and the compact title waits for the large one to scroll under (`largeTitleCollapsed`). One check file, five mutations, each red.
