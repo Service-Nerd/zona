@@ -24,6 +24,9 @@ import {
   GENERATION_CONFIG,
   raceDateRefused,
   raceDateRunway,
+  foundationChoiceNeeded,
+  FOUNDATION_DECISIONS,
+  type FoundationDecision,
   raceDistanceKey,
   raceLabelFor,
   hrGuardableAge,
@@ -90,7 +93,6 @@ import PlanScaleCard from '@/components/shared/PlanScaleCard'
 import CharityCohortCard, { type CharityCohortCardProps } from '@/components/shared/CharityCohortCard'
 import type { DistanceUnits } from '@/lib/format'
 import { reportPlanSaveFailure } from '@/lib/ops/reportPlanSaveFailure'
-import Sheet from '@/components/shared/Sheet'
 import { DurationPicker } from '@/components/shared/DurationPicker'
 import { TextField } from '@/components/shared/TextField'
 import { WheelPicker } from '@/components/shared/WheelPicker'
@@ -699,15 +701,8 @@ export default function GeneratePlanScreen({
   // race is what shipped last time (N8).
   const coordRef = useRef(createEnrichSaveCoordinator<Plan>())
 
-  // ── Foundation Block modal (Phase 4 — gap > 28 days) ─────────────────────
-  const [foundationModalOpen, setFoundationModalOpen] = useState(false)
-  // ADR-020 Option A — "Add Foundation Block" is now a real network call
-  // (POST /api/generate-plan/foundation), not a synchronous local
-  // computation, so it needs first-class loading/error UI state (INV-UI-004)
-  // — this codebase has no shared toast component; per-feature local state is
-  // the existing convention (see setAiNote/setRecalStatus in DashboardClient).
-  const [foundationAddStatus, setFoundationAddStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-  // Preserve the last generator input so the foundation block can use it
+  // FOUNDATION-AT-DATE-STEP-01 — the long-runway question moved to the race-date step and is sent with the
+  // plan request (`foundation_decision`); the post-generation sheet and its follow-up call are gone.
   const lastInputRef = useRef<GeneratorInput | null>(null)
 
   // ── Animation state ───────────────────────────────────────────────────────
@@ -719,6 +714,8 @@ export default function GeneratePlanScreen({
 
   // ── Step 2 — Race details ─────────────────────────────────────────────────
   const [raceName, setRaceName] = useState('')
+  // FOUNDATION-AT-DATE-STEP-01 — the long-runway answer, asked at the race date (null until answered).
+  const [foundationChoice, setFoundationChoice] = useState<FoundationDecision | null>(null)
   const [raceDate, setRaceDate] = useState('')
 
   // ── Step 3 — Goal ─────────────────────────────────────────────────────────
@@ -858,6 +855,7 @@ export default function GeneratePlanScreen({
       const s = JSON.parse(raw)
       if (s.distanceKm)      setDistanceKm(s.distanceKm)
       if (s.raceName)        setRaceName(s.raceName)
+      if ((FOUNDATION_DECISIONS as readonly string[]).includes(s.foundationChoice)) setFoundationChoice(s.foundationChoice)
       if (s.raceDate)        setRaceDate(s.raceDate)
       if (s.goal)            setGoal(s.goal)
       if (typeof s.targetHours === 'number') setTargetHours(s.targetHours)
@@ -923,7 +921,7 @@ export default function GeneratePlanScreen({
     if (typeof appStep !== 'string' || appStep === 'generating' || appStep === 'preview' || appStep === 'error') return
     try {
       sessionStorage.setItem(WIZARD_KEY, JSON.stringify({
-        appStep, distanceKm, raceName, raceDate, goal,
+        appStep, distanceKm, raceName, raceDate, foundationChoice, goal,
         targetHours, targetMins, targetSecs,
         birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality, fitnessLevel,
         benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
@@ -932,7 +930,7 @@ export default function GeneratePlanScreen({
         hardSessions, terrain, injuries, strengthChoice,
       }))
     } catch {}
-  }, [appStep, distanceKm, raceName, raceDate, goal,
+  }, [appStep, distanceKm, raceName, raceDate, foundationChoice, goal,
       targetHours, targetMins, targetSecs,
       birthYear, weeklyKm, longestRun, restingHR, trainingAge, recentQuality,
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
@@ -1097,7 +1095,7 @@ export default function GeneratePlanScreen({
   /** WIZARD-ANSWERS-READBACK-01 — open one question from the preview, remembering every answer. */
   function beginEdit(step: WizardSubStep) {
     const snap = {
-      distanceKm, raceName, raceDate, goal, targetHours, targetMins, targetSecs,
+      distanceKm, raceName, raceDate, foundationChoice, goal, targetHours, targetMins, targetSecs,
       birthYear, ageDeclined, weeklyKm, longestRun, trainingAge, recentQuality, fitnessLevel,
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
       benchmarkDateUnknown, benchEstimate, benchMode,
@@ -1105,6 +1103,7 @@ export default function GeneratePlanScreen({
     }
     editRestoreRef.current = () => {
       setDistanceKm(snap.distanceKm); setRaceName(snap.raceName); setRaceDate(snap.raceDate); setGoal(snap.goal)
+      setFoundationChoice(snap.foundationChoice)
       setTargetHours(snap.targetHours); setTargetMins(snap.targetMins); setTargetSecs(snap.targetSecs)
       setBirthYear(snap.birthYear); setAgeDeclined(snap.ageDeclined)
       setWeeklyKm(snap.weeklyKm); setLongestRun(snap.longestRun); setTrainingAge(snap.trainingAge)
@@ -1198,7 +1197,9 @@ export default function GeneratePlanScreen({
   function canProceedFor(step: AppStep): boolean {
     switch (step) {
       case 'distance':       return distanceKm !== null
+      // FOUNDATION-AT-DATE-STEP-01: a choice gap needs its answer before the runner moves on.
       case 'race-details':   return raceDate !== '' && !raceDateRefused(raceDateRunway(distanceKm ?? 0, raceDate, new Date()))
+        && (!foundationChoiceNeeded(raceDateRunway(distanceKm ?? 0, raceDate, new Date())) || foundationChoice !== null)
       case 'goal':           return goal !== null
       case 'target-time':    return targetHours > 0 || targetMins > 0 || targetSecs > 0
       case 'weekly-volume':  return weeklyKm !== null
@@ -1293,6 +1294,13 @@ export default function GeneratePlanScreen({
     // `longest-run`: a null weekly volume is answered on `weekly-volume`.
     // SHORT-RUNWAY-HANDLING-01: the race-date refusal is an exit gate too, for a restored draft or a day's drift.
     if (raceDateRefused(raceDateRunway(distanceKm ?? 0, raceDate, new Date()))) { setAppStep('race-details'); return }
+    const exitRunway = raceDateRunway(distanceKm ?? 0, raceDate, new Date())
+    // FOUNDATION-AT-DATE-STEP-01: a restored draft can arrive without the answer; ask it rather than guess.
+    if (foundationChoiceNeeded(exitRunway) && foundationChoice === null) { setAppStep('race-details'); return }
+    // And time only shrinks the gap: a choice runway can drift into the band where the engine adds the block by
+    // itself, which would silently overrule a "Start the plan as-is". Clear the answer and show the step again, so
+    // the runner reads the plan they will actually get.
+    if (!foundationChoiceNeeded(exitRunway) && foundationChoice !== null) { setFoundationChoice(null); setAppStep('race-details'); return }
     if (weeklyKm == null) { setAppStep('weekly-volume'); return }
     if (longestRun == null) { setAppStep('longest-run'); return }
     if (volumePairProblem(weeklyKm, longestRun)) {
@@ -1387,6 +1395,8 @@ export default function GeneratePlanScreen({
       race_date:             raceDate,
       race_distance_km:      distanceKm!,
       race_name:             raceName || undefined,
+      // FOUNDATION-AT-DATE-STEP-01 — sent only where the gap is the runner's choice; otherwise the engine decides.
+      foundation_decision:   foundationChoiceNeeded(raceDateRunway(distanceKm!, raceDate, new Date())) ? foundationChoice ?? undefined : undefined,
       goal:                  goal!,
       target_time:           targetTimeStr,
       age:                   ageYears,
@@ -1415,11 +1425,7 @@ export default function GeneratePlanScreen({
     }
 
     // FIRSTRUN-MOMENTS-01c — stash the payload the moment it is built, not on
-    // arrival. It used to be set ONLY inside `applyFoundationIfNeeded`, i.e.
-    // after the response AND only on the >28-day 'choice' branch, so during the
-    // ceremony it was still null and the personalised lines would never have
-    // rendered at all. Setting it here also gives the foundation follow-up its
-    // input on every path rather than one.
+    // arrival, so the ceremony's personalised lines have it.
     lastInputRef.current = input
 
     try {
@@ -1471,28 +1477,12 @@ export default function GeneratePlanScreen({
         return
       }
 
-      // ADR-020 Option A — the server already composed foundation weeks into
-      // `incoming` for the 'auto' gap band (7-28 days) and stamped
-      // meta.foundation_gap_class. The only remaining client job is the
-      // 'choice' band (>28 days): the server deliberately did NOT add a
-      // block — it's the runner's call — so show the modal and stash the
-      // input for the follow-up POST /api/generate-plan/foundation call if
-      // they choose "Add".
-      const applyFoundationIfNeeded = (incoming: Plan): Plan => {
-        if (incoming.meta.foundation_gap_class === 'choice') {
-          // `lastInputRef` is already set, before the fetch — only the modal
-          // needs opening here now.
-          setFoundationModalOpen(true)
-        }
-        return incoming
-      }
-
       const contentType = res.headers.get('content-type') ?? ''
 
       // Free tier: server returns plain JSON with the rule plan only.
       if (!contentType.includes('ndjson')) {
         const data = await res.json()
-        setPlan(applyFoundationIfNeeded(data.plan as Plan))
+        setPlan(data.plan as Plan)
         setRulePlanReady(true)
         return
       }
@@ -1506,20 +1496,15 @@ export default function GeneratePlanScreen({
       // BOTH messages; the sheet stops at the first. No behaviour change here.
       for await (const msg of readPlanStream(res)) {
           if (msg.type === 'rule_plan') {
-            setPlan(applyFoundationIfNeeded(msg.plan))
+            setPlan(msg.plan)
             setRulePlanReady(true)   // preview reachable now; enricher streams on
           } else if (msg.type === 'final_plan') {
-            // ADR-020 Option A — the server already re-attaches foundation
-            // weeks onto final_plan for the 'auto' band and any decision
-            // already known when /api/generate-plan ran. This client-side
-            // splice still exists for one specific race: the "Add Foundation
-            // Block" modal (gapClass 'choice') can be answered via the
-            // separate POST /api/generate-plan/foundation call WHILE this
-            // stream is still open (enrichment takes 28-35s) — a decision the
-            // server generating THIS stream has no way to know about. Only
-            // planRef (kept in sync with plan state) can see it, so re-derive
-            // from there rather than trusting the stream's own foundation
-            // weeks to be complete.
+            // ADR-020 Option A — the server composes foundation weeks onto
+            // final_plan itself, and since FOUNDATION-AT-DATE-STEP-01 the
+            // runner's choice travels with the request, so no decision can
+            // arrive while this stream is open. The splice below is kept as a
+            // safety net: it only fills in foundation weeks the rule plan had
+            // and the enriched plan lost.
             //
             // Merged from planRef, not via a setPlan updater, because this can
             // run after the screen has unmounted (the runner already saved and
@@ -1564,51 +1549,6 @@ export default function GeneratePlanScreen({
       if (opts?.acceptBaseBuild || opts?.acknowledge) setOfferFailed(true)
       setAppStep('error')
     }
-  }
-
-  // ── Foundation Block modal handlers ──────────────────────────────────────
-
-  // ADR-020 Option A — construction moved server-side. This used to be a
-  // synchronous local splice; now it's a real POST that can fail, so it needs
-  // loading/error handling it never needed before (INV-UI-004). On failure,
-  // the runner keeps whatever plan they already have (ADR-006) — the modal
-  // stays open with a retry affordance rather than silently closing.
-  async function handleFoundationAddBlock() {
-    if (!plan || !lastInputRef.current) { setFoundationModalOpen(false); return }
-    setFoundationAddStatus('loading')
-    try {
-      // AUTH-BEARER-MISSING-01 — the foundation route calls getUserFromRequest;
-      // a bare fetch sent no bearer, so the add silently 401'd on native.
-      const res = await authedFetch('/api/generate-plan/foundation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: lastInputRef.current, plan }),
-      })
-      if (!res.ok) throw new Error(`foundation add failed: ${res.status}`)
-      const data = await res.json() as { plan: Plan }
-      setPlan(data.plan)
-      setFoundationAddStatus('idle')
-      setFoundationModalOpen(false)
-    } catch (e) {
-      // FOUNDATION-ADD-FAIL-01 — do not swallow. The route records a durable ops
-      // event on a 500; this catches the client-side leg (a network drop before
-      // the route, carrying the status from the throw above) so it is not silent.
-      console.error('[foundation-add] failed', e)
-      setFoundationAddStatus('error')
-    }
-  }
-
-  // FOUNDATION-DECIDE-LATER-01 (SLT Fix A, 2026-09-18) — one handler for "proceed
-  // without a block", reached by "Start plan as-is" and by dismissing the sheet,
-  // which are the same outcome: the plan starts as generated. This used to be TWO
-  // byte-identical handlers (handleFoundationSkip / handleFoundationStartNow), and
-  // a third "Decide later" button that implied a re-offer which never came — the
-  // modal has exactly one trigger, at generation, so "later" was a promise the app
-  // could not keep. Deleted. "Start plan as-is" and dismissing are the two honest
-  // ways out; there is no hidden deferred state to lose.
-  function handleFoundationDismiss() {
-    setFoundationAddStatus('idle')
-    setFoundationModalOpen(false)
   }
 
   async function handleUsePlan() {
@@ -1972,36 +1912,6 @@ export default function GeneratePlanScreen({
           )}
         </div>
 
-        {/* Foundation Block choice modal — shown when gap > 28 days */}
-        {foundationModalOpen && (
-          <Sheet onClose={handleFoundationDismiss} ariaLabel="Foundation Block">
-            {() => (
-            <div style={{ padding: '6px 20px 24px' }}>
-              <div style={{ fontFamily: 'var(--font-ui)', fontSize: '18px', fontWeight: 800, color: 'var(--ink)', marginBottom: 'var(--space-2)' }}>
-                You've got some time.
-              </div>
-              <div style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.6, marginBottom: 'var(--space-5)' }}>
-                Your plan doesn't start for a while. A Foundation Block can ease you in: easy runs only, no pressure.
-              </div>
-
-              {foundationAddStatus === 'error' && (
-                <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--warn-strong)', marginBottom: 'var(--space-3)' }}>
-                  Couldn't add that. Try again.
-                </div>
-              )}
-              <Button variant="primary" fullWidth
-                onClick={handleFoundationAddBlock}
-                disabled={foundationAddStatus === 'loading'}>
-                {foundationAddStatus === 'loading' ? 'Adding…' : 'Add Foundation Block'}
-              </Button>
-              <Button variant="secondary" fullWidth 
-                onClick={handleFoundationDismiss} style={{ marginBottom: 'var(--space-3)' }}>
-                Start plan as-is
-              </Button>
-            </div>
-            )}
-          </Sheet>
-        )}
       </div>
     )
   }
@@ -2242,7 +2152,7 @@ export default function GeneratePlanScreen({
                   locked={locked}
                   lockLabel="PAID"
                   ariaLabel={d.label}
-                  onClick={() => (locked ? onUpgrade?.() : setDistanceKm(d.value))}
+                  onClick={() => { if (!locked) setFoundationChoice(null); locked ? onUpgrade?.() : setDistanceKm(d.value) }}
                 />
               )
             })}
@@ -2295,16 +2205,41 @@ export default function GeneratePlanScreen({
             </div>
             <div>
               <FieldLabel>Race date</FieldLabel>
-              <WizardInput type="date" value={raceDate} onChange={setRaceDate} />
+              <WizardInput type="date" value={raceDate} onChange={v => { setRaceDate(v); setFoundationChoice(null) }} />
               {raceDayReadback && <FieldReadback alert={!!runway && raceDateRefused(runway)}>
                 {runway?.kind === 'past'
                   ? <>That date has already passed.</>
                   : runway?.kind === 'too_close'
                   ? <>Too close to build a {raceLabelFor(raceDistanceKey(distanceKm!))}. Pick a race on or after {formatDate(runway.earliestRaceIso, 'weekday-long')}, or go back for a shorter distance.</>
+                  : runway?.kind === 'long'
+                  // With the block chosen, training starts when the block does.
+                  ? <>Race day: {raceDayReadback}. Training starts {formatDate(foundationChoice === 'add' ? runway.foundationStartIso : runway.mainStartIso, 'weekday-long')}, {runway.weeksToStart - (foundationChoice === 'add' ? runway.foundationWeeks : 0)} weeks from now.</>
                   : <>Race day: {raceDayReadback}.{runway?.kind === 'plan' && <> {runway.weeks} weeks of training from {formatDate(runway.startIso, 'weekday-long')}.</>}</>}
               </FieldReadback>}
               <FieldNote>Date locks the plan length. Everything works backwards from here.</FieldNote>
             </div>
+            {/* FOUNDATION-AT-DATE-STEP-01 (Design Board 2026-12-12) — only when the gap before the plan is the
+                runner's choice. It was a sheet over the plan reveal, after the whole wizard. No preselection:
+                in production a third of runners chose the other way. */}
+            {runway?.kind === 'long' && (
+              <div data-foundation-choice>
+                <FieldLabel>Before it starts</FieldLabel>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  <CardSelect
+                    label="Add a Foundation Block"
+                    sub={`${runway.foundationWeeks} ${runway.foundationWeeks === 1 ? 'week' : 'weeks'} of easy runs first. No pressure.`}
+                    active={foundationChoice === 'add'}
+                    onClick={() => setFoundationChoice('add')}
+                  />
+                  <CardSelect
+                    label="Start the plan as-is"
+                    sub={`Nothing before ${formatDate(runway.mainStartIso, 'weekday-long')}.`}
+                    active={foundationChoice === 'skip'}
+                    onClick={() => setFoundationChoice('skip')}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         )
       }

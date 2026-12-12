@@ -4,6 +4,10 @@
 **Auth:** Bearer token (any tier). No feature gate — Foundation Block is FREE infrastructure (ADR-020 §SLT-1).
 **Added:** 2026-09-03, ADR-020 Option A.
 
+> ⚠️ **No caller in the app since 2026-12-12 (`FOUNDATION-AT-DATE-STEP-01`).** The wizard asks the
+> question at the race-date step and sends `foundation_decision` with `/api/generate-plan`. The route
+> stays live for an older client; its retirement is `FOUNDATION-ROUTE-RETIRE-01`.
+
 ## Purpose
 
 Completes the deferred "Add Foundation Block" decision. Only reachable after an

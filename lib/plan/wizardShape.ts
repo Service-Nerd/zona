@@ -45,6 +45,8 @@ const WIZARD_KEYS = new Set<string>([
   'user_declared_level', 'preferred_long_run_day', 'benchmark', 'days_cannot_train',
   'max_weekday_mins', 'day_budgets', 'hard_session_relationship', 'injury_history', 'terrain',
   ...Object.values(ACK_FIELD), 'accept_base_build',
+  // FOUNDATION-AT-DATE-STEP-01 (2026-12-12): asked at the race date when the gap is the runner's choice.
+  'foundation_decision',
   // Not posted by the wizard, but put on EVERY generation's input by the route itself
   // (`resolveAthleteFirstName`), so it is on the product path. It changes no prescription.
   'athlete_name',
@@ -57,7 +59,6 @@ const NOT_WIZARD: Record<string, string> = {
   weeks_at_current_volume: 'WEEKS_AT_VOLUME_SET',
   volume_observed: 'VOLUME_OBSERVED_SET',
   after_walk_run_start: 'AFTER_WALK_RUN_START_SET',
-  foundation_decision: 'FOUNDATION_DECISION_SET',
   training_style: 'TRAINING_STYLE_SET',
   motivation_type: 'MOTIVATION_TYPE_SET',
 }
@@ -90,6 +91,10 @@ export function wizardShapeViolations(
   for (const k of Object.keys(i)) {
     if (NOT_WIZARD[k]) add(NOT_WIZARD[k], `\`${k}\` is not sent by the wizard (value ${JSON.stringify(i[k])})`)
     else if (!WIZARD_KEYS.has(k)) add('UNKNOWN_KEY', `\`${k}\` is not a field the wizard posts`)
+  }
+  // FOUNDATION-AT-DATE-STEP-01: the wizard offers two answers; `start_now` is API-only.
+  if ('foundation_decision' in i && !['add', 'skip'].includes(i.foundation_decision as string)) {
+    add('FOUNDATION_DECISION_VALUE', `\`foundation_decision\` is only ever sent as add or skip (value ${JSON.stringify(i.foundation_decision)})`)
   }
   for (const k of REQUIRED) if (!(k in i)) add('MISSING_FIELD', `\`${k}\` is always sent by the wizard`)
   for (const k of [...Object.values(ACK_FIELD), 'accept_base_build']) {

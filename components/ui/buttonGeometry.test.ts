@@ -246,6 +246,10 @@ describe('button geometry', () => {
   // ⚠️ RE-BASELINED 2026-12-10 (`ICON-ACTION-ROUTE-01`), delta PROVEN on the multiset: 197 -> 193, four boxes REMOVED and
   // none added in SessionPopupInner, no other file: the three underlined escapes (`{floor 0, h44, padY 6}` ×3) and
   // "+ Add another effort" (`{floor 44, h44, padY 6}`). They are ActionStrip's plain <button>s now, ≥52px tall.
+  // ⚠️ RE-BASELINED 2026-12-12 (`FOUNDATION-AT-DATE-STEP-01`), delta PROVEN on the diff: 194 -> 192, two boxes REMOVED in
+  // GeneratePlanScreen (`{floor 44, h47, full}` ×2, the foundation sheet's Add / Start-as-is) and none added; the question is
+  // CardSelect rows at the race-date step now. SessionPopupInner's four keys re-index only (same multiset, the match block's
+  // move in SESSION-MATCH-BLOCK-PLACEMENT-01, already reconciled as a permutation).
   it('🔴 geometry matches the committed baseline', () => {
     // A MOVE IS NOT AUTOMATICALLY WRONG — it is automatically something to
     // DECLARE. Re-baseline with `npm run button:geometry -- --write` and say in

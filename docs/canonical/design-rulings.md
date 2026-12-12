@@ -7117,3 +7117,7 @@ Founder, on the open session after a run arrived: Up next looked wrong, and the 
 | **EASY chip vs Zone 1 recovery vs a Zone 2 finish** (`SESSION-LABEL-AGREE-01`) | ↗️ **Coaching Board first** (what a shakeout is), then this board on the chip |
 
 ⛔ Veto: none. ⚠️ Nothing seen on a device; the founder's phone runs a build before `SESSION-SCREEN-V2-02`. Note: `docs/decisions/design-2026-12-12-session-screen-chrome-01.md`.
+
+## 🧭 2026-12-12 — `FOUNDATION-AT-DATE-STEP-01`: the long-runway question moves to the race-date step · 🟢 SHIP · Collins lost
+
+The remaining half of `SHORT-RUNWAY-HANDLING-01`. Production: the choice gap (>28 days) is real both ways (live 3 added / 3 not; archived 14 / 6). It was asked as a sheet over the reveal, after the whole wizard; the engine already accepts the answer at generation. **Ruling:** the date step reads back *"Training starts Monday D, N weeks from now"*; only for a choice gap, two `CardSelect` rows (*Add a Foundation Block* / *Start the plan as-is*), no preselection, Continue needs an answer; the wizard sends `foundation_decision`; the post-generation sheet goes. Collins (preselect *Add*) **lost**: a third of runners choose the other way. ⛔ Veto: none. Note: `docs/decisions/design-2026-12-12-foundation-at-date-step-01.md`.

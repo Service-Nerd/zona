@@ -679,9 +679,9 @@ export interface PlanMeta {
    * ADR-020 Option A — the gap classification `composePlanWithFoundation`
    * computed at generation time (`classifyGap` in lib/plan/foundationBlock.ts):
    * 'none' (<7 days, no block), 'auto' (7-28 days, block added automatically —
-   * already reflected in `weeks`), 'choice' (>28 days, block NOT added yet —
-   * the client shows the "Add Foundation Block" modal and, on 'add', calls
-   * POST /api/generate-plan/foundation). Inline union rather than an imported
+   * already reflected in `weeks`), 'choice' (>28 days: the block is added only
+   * when `foundation_decision` is 'add', which the wizard asks at the race-date
+   * step since FOUNDATION-AT-DATE-STEP-01). Inline union rather than an imported
    * GapClass to avoid a circular import (foundationBlock.ts imports
    * GeneratorInput/Week FROM this file).
    */

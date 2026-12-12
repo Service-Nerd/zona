@@ -11,6 +11,14 @@ it specific, no polish. The content system adds the voice.
 
 
 
+## FOUNDATION-AT-DATE-STEP-01: the long-runway question moves to the race date (2026-12-12)
+
+**Dev.** The engine already took `foundation_decision` at generation; the wizard just never sent it, so an "Add" went through a second route that re-ran the rule engine. The date step now asks it and sends it. The readback for a race beyond the plan's cap was left blank yesterday because its count was one over; the missing piece was the foundation weeks the engine adds by itself, and they are now counted by the same owners the engine uses. Tests compare the step's numbers to generated plans for both answers.
+
+**Product.** In production 14 of 20 runners on a long runway added the block and 6 did not, so it stays a real question with nothing preselected. It was asked after the whole wizard, over the plan reveal.
+
+**The honest bit.** Three ratchets moved because a sheet was deleted, which is the gates working, not noise. Not seen on a device; the old route is left live and filed for retirement.
+
 ## SESSION-MATCH-BLOCK-PLACEMENT-01 + UP-NEXT-AFTER-LOG-01 + SESSION-LARGE-TITLE-COLLAPSE-01 + RUN-CARD-WHEN-CASE-01: the open session gives the screen back (2026-12-12)
 
 **Dev.** Measured at 375×812 before changing anything: a matched run put 241 pt of card and buttons in the pinned bar, so nearly half the screen never scrolled. It now sits under the zone card and the bar is not rendered in that state. Up next lost its paid-only pre-run render, and the compact title waits for the large one to scroll under (`largeTitleCollapsed`). One check file, five mutations, each red.

@@ -285,25 +285,9 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
-  },
-  "app/dashboard/GeneratePlanScreen.tsx#Button6": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
-    "width": "full"
-  },
-  "app/dashboard/GeneratePlanScreen.tsx#Button7": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
     "width": "auto"
   },
-  "app/dashboard/GeneratePlanScreen.tsx#Button8": {
+  "app/dashboard/GeneratePlanScreen.tsx#Button6": {
     "floor": 44,
     "padY": null,
     "font": null,
@@ -617,25 +601,25 @@
   },
   "components/dashboard/SessionPopupInner.tsx#Button4": {
     "floor": 44,
+    "padY": 13,
+    "font": 12,
+    "radius": "10px",
+    "height": 44,
+    "width": "full"
+  },
+  "components/dashboard/SessionPopupInner.tsx#Button5": {
+    "floor": 44,
     "padY": null,
     "font": null,
     "radius": null,
     "height": 44,
     "width": "auto"
   },
-  "components/dashboard/SessionPopupInner.tsx#Button5": {
+  "components/dashboard/SessionPopupInner.tsx#Button6": {
     "floor": 44,
     "padY": 4,
     "font": 10,
     "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "components/dashboard/SessionPopupInner.tsx#Button6": {
-    "floor": 44,
-    "padY": 13,
-    "font": 12,
-    "radius": "10px",
     "height": 44,
     "width": "auto"
   },
@@ -645,7 +629,7 @@
     "font": 12,
     "radius": "10px",
     "height": 44,
-    "width": "full"
+    "width": "auto"
   },
   "components/dashboard/SessionPopupInner.tsx#Button8": {
     "floor": 44,

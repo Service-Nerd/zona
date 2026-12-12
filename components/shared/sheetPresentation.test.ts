@@ -79,7 +79,8 @@ describe('every migrated sheet goes through the primitive', () => {
     'components/shared/TrendCard.tsx',
     'components/training/RaceResultSheet.tsx',
     'app/dashboard/DashboardClient.tsx',
-    'app/dashboard/GeneratePlanScreen.tsx',
+    // GeneratePlanScreen.tsx left 2026-12-12: its only sheet (the foundation question) moved to the race-date step
+    // (FOUNDATION-AT-DATE-STEP-01), so it has no sheet to migrate.
   ]
 
   for (const file of migrated) {

@@ -11,21 +11,31 @@
 // in 4,587 of them. So the runner is shown the plan's count, and the refusal is phrased as a DATE,
 // never as "needs N weeks", which would sit beside a different N.
 //
-// ⚠️ THE LENGTH IS RETURNED ONLY WHEN THE PLAN STARTS NEXT MONDAY. When the race is further out than
-// the plan's cap, the plan starts later and a foundation week can be composed in front of it, so
-// the count measured one over in 1,973 of 7,156 such plans. Where it fits, it matched in 5,428 of
-// 5,428. The wizard then shows the race day alone, as it did before.
+// FOUNDATION-AT-DATE-STEP-01 (Design Board 2026-12-12) — A RACE BEYOND THE PLAN'S CAP. The plan then starts
+// later than next Monday, and `composePlanWithFoundation` may put foundation weeks in front of it. The 12-11
+// build stated nothing here because the count measured one over in 1,973 of 7,156 such plans: the foundation
+// weeks were missing from it. They are now counted by their own owners (`classifyGap`,
+// `plannedFoundationWeeks`): a gap the engine fills by itself is folded into the stated length, and a gap that
+// is the runner's choice is returned as `long`, for the wizard to ask (`FOUNDATION_DECISIONS`).
 //
 // Not covered: a returner's §44 block is two weeks later (`PREP_TIME_RETURNING_RUNNER_SHIFT_WEEKS`),
 // and returning status is asked after this step, so a returner can still be refused at the end.
 
 import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
 import { addDays, calcPlanLength, formatDate, nextMonday, parseDateLocal, planWeekCap, weeksBetweenLocal } from './length'
+import { classifyGap, gapDays, plannedFoundationWeeks } from './foundationBlock'
+
+/** The two answers the wizard offers for a choice gap. The engine also accepts `start_now`, which builds the
+ *  same plan as `skip`, so it is not offered. */
+export const FOUNDATION_DECISIONS = ['add', 'skip'] as const
+export type FoundationDecision = typeof FOUNDATION_DECISIONS[number]
 
 export type RaceDateRunway =
   | { kind: 'past' }
   | { kind: 'too_close'; earliestRaceIso: string }
   | { kind: 'plan'; weeks: number; startIso: string }
+  /** The main plan starts more than four weeks out and the runner chooses whether foundation weeks go first. */
+  | { kind: 'long'; mainWeeks: number; mainStartIso: string; weeksToStart: number; foundationWeeks: number; foundationStartIso: string }
   | { kind: 'unstated' }
 
 export function raceDateRunway(distanceKm: number, raceDateIso: string, today: Date): RaceDateRunway {
@@ -42,11 +52,28 @@ export function raceDateRunway(distanceKm: number, raceDateIso: string, today: D
     return { kind: 'too_close', earliestRaceIso: formatDate(addDays(parseDateLocal(startIso), block * 7)) }
   }
   const length = calcPlanLength(distanceKm, raceDateIso, startIso)
-  if (length.weeksAvailable > planWeekCap(distanceKm)) return { kind: 'unstated' }
-  return { kind: 'plan', weeks: length.totalWeeks, startIso: length.planStartIso }
+  if (length.weeksAvailable <= planWeekCap(distanceKm)) return { kind: 'plan', weeks: length.totalWeeks, startIso: length.planStartIso }
+  const todayIso = formatDate(utcToday)
+  const gap = gapDays(todayIso, length.planStartIso)
+  if (classifyGap(gap) === 'choice') {
+    const fw = plannedFoundationWeeks(todayIso, length.planStartIso, 'add')
+    return {
+      kind: 'long', mainWeeks: length.totalWeeks, mainStartIso: length.planStartIso,
+      weeksToStart: Math.floor(gap / 7), foundationWeeks: fw,
+      foundationStartIso: formatDate(addDays(parseDateLocal(length.planStartIso), -7 * fw)),
+    }
+  }
+  // A gap the engine fills on its own: the weeks it prepends are part of the plan the runner gets.
+  const auto = plannedFoundationWeeks(todayIso, length.planStartIso)
+  return { kind: 'plan', weeks: length.totalWeeks + auto, startIso: formatDate(addDays(parseDateLocal(length.planStartIso), -7 * auto)) }
 }
 
 /** The two outcomes the wizard refuses to continue past (Continue and submit both read this). */
 export function raceDateRefused(r: RaceDateRunway): boolean {
   return r.kind === 'past' || r.kind === 'too_close'
+}
+
+/** FOUNDATION-AT-DATE-STEP-01 — a choice gap needs an answer before the wizard continues. */
+export function foundationChoiceNeeded(r: RaceDateRunway): boolean {
+  return r.kind === 'long'
 }

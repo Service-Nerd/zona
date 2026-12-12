@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { raceDateRunway, raceDateRefused } from './raceDateRunway'
+import { raceDateRunway, raceDateRefused, foundationChoiceNeeded, FOUNDATION_DECISIONS } from './raceDateRunway'
 import { cohortGrid } from './cohortGrid'
 import { formatDate, nextMonday, addDays, parseDateLocal } from './length'
 import { validatePrepTime } from './inputs'
@@ -49,7 +49,7 @@ describe('the weeks shown are the plan the runner gets', () => {
       if (o.kind !== 'plan') continue
       stated++
       expect(o.plan.weeks.length, `${km} km, race ${race}`).toBe(r.weeks)
-      expect(o.plan.meta.plan_start).toBe(r.startIso)
+      expect(o.plan.weeks[0].date).toBe(r.startIso)
     }
     expect(stated, 'the arm must reach generated plans').toBeGreaterThan(5)
   })
@@ -62,7 +62,7 @@ describe('the weeks shown are the plan the runner gets', () => {
       if (o.kind !== 'plan') continue
       stated++
       expect(o.plan.weeks.length, `${x.race_distance_km} km, race ${race}`).toBe(r.weeks)
-      expect(o.plan.meta.plan_start).toBe(r.startIso)
+      expect(o.plan.weeks[0].date).toBe(r.startIso)
     }
     expect(stated).toBeGreaterThan(20)
   })
@@ -78,8 +78,30 @@ describe('the weeks shown are the plan the runner gets', () => {
     expect(raceDateRefused(raceDateRunway(10, yesterday, TODAY))).toBe(true)
     expect(raceDateRefused(raceDateRunway(10, raceIn(90), TODAY))).toBe(false)
   })
-  it('a race beyond the plan cap states nothing rather than a number that would be wrong', () => {
-    expect(raceDateRunway(10, raceIn(300), TODAY).kind).toBe('unstated')
+  it('FOUNDATION-AT-DATE-STEP-01: a race beyond the cap with a choice gap is `long`, and asks', () => {
+    const r = raceDateRunway(10, raceIn(300), TODAY)
+    expect(r.kind).toBe('long')
+    expect(foundationChoiceNeeded(r)).toBe(true)
+    expect(foundationChoiceNeeded(raceDateRunway(10, raceIn(90), TODAY))).toBe(false)
+  })
+  it('and both answers build exactly what the step said: the start, the gap, and the foundation weeks', () => {
+    let long = 0
+    for (const km of [5, 10, 21.1, 42.2]) for (const d of [130, 160, 200, 260, 330]) {
+      const race = raceIn(d); const r = raceDateRunway(km, race, TODAY)
+      if (r.kind !== 'long') continue
+      for (const decision of FOUNDATION_DECISIONS) {
+        const o: any = runEngine({ input: { ...input(km, race), foundation_decision: decision }, tier: 'paid', displayUnits: 'km', planStart: START, clock: TODAY } as any)
+        if (o.kind !== 'plan') continue
+        long++
+        const f = o.plan.weeks.filter((w: any) => w.n <= 0).length
+        expect(o.plan.meta.plan_start, `${km} km, race ${race}`).toBe(r.mainStartIso)
+        expect(o.plan.weeks.length - f).toBe(r.mainWeeks)
+        expect(f, `${km} km, race ${race}, ${decision}`).toBe(decision === 'add' ? r.foundationWeeks : 0)
+        expect(o.plan.weeks[0].date).toBe(decision === 'add' ? r.foundationStartIso : r.mainStartIso)
+      }
+      expect(r.weeksToStart).toBeGreaterThanOrEqual(4)
+    }
+    expect(long, 'the arm must reach generated long-runway plans').toBeGreaterThan(20)
   })
   it('no distance or no date states nothing', () => {
     expect(raceDateRunway(0, raceIn(90), TODAY).kind).toBe('unstated')
@@ -98,5 +120,33 @@ describe('the wizard wires it', () => {
   it('the readback renders the weeks and the refusal as an alert', () => {
     expect(src).toMatch(/<FieldReadback alert=\{!!runway && raceDateRefused\(runway\)\}>/)
     expect(src).toMatch(/\{runway\.weeks\} weeks of training from/)
+  })
+  it('FOUNDATION-AT-DATE-STEP-01: Continue waits for the foundation answer, and every exit asks it', () => {
+    expect(src).toMatch(/&& \(!foundationChoiceNeeded\(raceDateRunway\(distanceKm \?\? 0, raceDate, new Date\(\)\)\) \|\| foundationChoice !== null\)/)
+    expect(src).toMatch(/if \(foundationChoiceNeeded\(exitRunway\) && foundationChoice === null\) \{ setAppStep\('race-details'\); return \}/)
+  })
+  it('an answer the runway no longer needs is cleared and the step shown again (time only shrinks the gap)', () => {
+    expect(src).toMatch(/if \(!foundationChoiceNeeded\(exitRunway\) && foundationChoice !== null\) \{ setFoundationChoice\(null\); setAppStep\('race-details'\); return \}/)
+  })
+  it('a new race date or distance clears the answer, so nothing is ever preselected', () => {
+    expect(src).toMatch(/onChange=\{v => \{ setRaceDate\(v\); setFoundationChoice\(null\) \}\}/)
+    expect(src).toMatch(/if \(!locked\) setFoundationChoice\(null\); locked \? onUpgrade\?\.\(\) : setDistanceKm\(d\.value\)/)
+  })
+  it('with the block chosen, the readback names the block\'s start', () => {
+    expect(src).toMatch(/foundationChoice === 'add' \? runway\.foundationStartIso : runway\.mainStartIso/)
+  })
+  it('the answer is sent with the plan request, and only for a choice gap', () => {
+    expect(src).toMatch(/foundation_decision:\s+foundationChoiceNeeded\(raceDateRunway\(distanceKm!, raceDate, new Date\(\)\)\) \? foundationChoice \?\? undefined : undefined/)
+  })
+  it('the two choices render only on a long runway, with nothing preselected', () => {
+    const block = src.slice(src.indexOf("{runway?.kind === 'long' && ("), src.indexOf('data-foundation-choice') + 2000)
+    expect(block).toContain("active={foundationChoice === 'add'}")
+    expect(block).toContain("active={foundationChoice === 'skip'}")
+    expect(src).toMatch(/useState<FoundationDecision \| null>\(null\)/)
+  })
+  it('the post-generation foundation sheet and its follow-up call are gone', () => {
+    expect(src).not.toContain('/api/generate-plan/foundation')
+    expect(src).not.toContain('foundation_gap_class')
+    expect(src).not.toMatch(/<Sheet[^>]*Foundation/)
   })
 })

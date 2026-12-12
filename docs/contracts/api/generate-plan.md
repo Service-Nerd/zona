@@ -130,14 +130,14 @@ Body: GeneratorInput
   training_style?: 'predictable' | 'variety' | 'minimalist' | 'structured'
   motivation_type?: 'identity' | 'achievement' | 'health' | 'social'
 
-  // ADR-020 Option A (2026-09-03) — the runner's choice on the Foundation
-  // Block modal, shown only when meta.foundation_gap_class === 'choice' on a
-  // PRIOR response (>28-day gap between today and plan_start). Absent on the
-  // initial call — the decision doesn't exist yet. Send it on a follow-up
-  // POST /api/generate-plan/foundation call once the runner has chosen; see
-  // docs/contracts/api/generate-plan-foundation.md. A gap inside the 'auto'
-  // band (7-28 days) never needs this — the server adds the block without
-  // asking.
+  // FOUNDATION-AT-DATE-STEP-01 (2026-12-12) — the runner's answer to the
+  // long-runway question, asked at the wizard's race-date step. Sent only
+  // when the gap between today and plan_start is over 28 days ('choice');
+  // the wizard offers 'add' or 'skip' (`FOUNDATION_DECISIONS`). Absent, a
+  // choice gap gets no block. A gap inside the 'auto' band (7-28 days) never
+  // needs it: the server adds the block without asking. Before this the
+  // answer came after generation, via POST /api/generate-plan/foundation,
+  // which the app no longer calls.
   foundation_decision?: 'add' | 'skip' | 'start_now'
 }
 ```
