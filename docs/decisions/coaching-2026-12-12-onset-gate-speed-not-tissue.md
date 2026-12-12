@@ -49,3 +49,6 @@ McMillan would accept `recent_quality_training: 'regular'` on its own. Willy ref
 3. Invariant: `INV-PLAN-EARLY-ONSET-GATED` extended: early onset for an assessed-intermediate runner requires the record ≥ the minimum.
 
 **Not settled:** whether 4 in 6 is the right count (no outcome data); how a runner with no plan history (new to the app) can ever show a record.
+
+## ⚠️ Correction, same day: the ruling's premise about declarations was wrong
+Building it, I re-ran London with `user_declared_level: 'experienced'` (what the wizard sends when the runner picks that level) and `regular`: **first quality W3, the same plan as the prototype, recovery week in W2 and all.** GATE-INTENSITY-OVERRIDE-01 vetoes a declaration only over an assessed **beginner** (`levels.assessedIntensity !== 'beginner'`); over an assessed **intermediate**, a declared `experienced` binds intensity upward (§79) and already unlocks §89. So *"never by the wizard answer"* contradicts a live path, and the board ruled without knowing it. The W2 recovery week and the long-run step belong to that live early-onset path, not to the prototype. **Re-sitting needed** on one question: keep the declaration path, or require the measured record for it too.
