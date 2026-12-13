@@ -57,3 +57,13 @@ under a 12 km long run). The advertised peak was never deliverable. I3's gating 
 **What the board must now decide:** whether B ships with the true shape declared (and the published page fixed some
 other way), or the peak's shape is fixed first: size the build weeks to what the peak can deliver (lowers load), or
 let the long run absorb the freed km (raises it, Willy's question).
+
+## Final ruling (same day): CORRECT WITH AMENDMENT, ship B
+
+The founder chose option 1 (lower the build weeks). **§40d already rejected that fix on measurement** (*"Clamp the
+volume curve to what a week can hold: net negative … 636 new §1 breaches"*, recorded so it is not retried), so it is
+not built. §40d is also the treatment for what B surfaced: below `PEAK_INVERSION_MATERIAL_PCT` (10%) a peak under the
+plan maximum is a tolerated plateau, at or above it the plan is labelled maintenance with a note. The 516 flips and
+804 notes are that rule running on true distances. The published-plan I3 check gated on any shortfall, stricter than
+§40d; it now applies the same line. `/plans/sub-25-5k-plan` (5.3%) passes and shows 36 km honestly. Shipped
+`4284128e`, with the re-baselines and their cause in the commit.

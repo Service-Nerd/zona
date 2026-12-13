@@ -127,6 +127,12 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** I mocked "fold distance and pace into the header" and then found those tiles carry the per-session toggle and four separate rulings. Not built; filed as V2-02. Nothing here has been seen on a device.
 
+## S9-QUALITY-FLOOR-REACH-01 — hill sessions stop claiming distance nobody runs (2026-12-13)
+
+**Dev.** A hill session's km was the week's quality budget, lifted to 5 km. Nearly a third stated a distance their own time could not cover even at easy pace (8 km in 47 minutes). Now it is the session's moving time at easy pace. No minute of running changes.
+
+**The honest bit.** The board ruled it safe because no run changed, and I nearly shipped on that. Then the suite showed a page on the website peaking in the wrong week. The overstated hill sessions had been propping up peak weeks, and the labels that read weekly km had been reading fiction. I suspended the ruling, prototyped a fix, and found there was nothing to fix: the freed km already go to the easy runs wherever they fit, and in every affected plan they do not fit. The founder picked "trim the build weeks", and the constitution already says that was tried and rejected. What remained was a website check stricter than the rule it enforces.
+
 ## STRENGTH-PAIR-STRIDE-01 — strength sessions stop splintering into nine parts (2026-12-12)
 
 **Dev.** Accessory and core work was paired two at a time in order, so two exercises for the same body region side by side both went solo. Now each one takes the first later exercise that works a different region. Mean parts per session 5.99 → 5.09, and the 8 or 9 part sessions the founder saw on their phone are gone.
