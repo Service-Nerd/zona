@@ -66,6 +66,42 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
   //    ⚠️ The replacement is baselined rather than re-registered, because the guard's own
   //    message says this register is closed to new entries — *"a debt that can grow is not a
   //    debt, it is a habit."*
+  {
+    file: 'lib/engine/planner/tendonOnset.ts',
+    snippet: 'came back from the deload at ${before} km, above the ${pre.weekly_km} km week',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
+  {
+    file: 'lib/engine/planner/tendonOnset.ts',
+    snippet: 'Long run cut back to ${target} km',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
+  {
+    file: 'lib/engine/planner/volumeQualitySplit.ts',
+    snippet: 'held its long run for the first quality week (§89 Am. 2) and came back from the deload at ${before} km',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
+  {
+    file: 'lib/engine/planner/volumeQualitySplit.ts',
+    snippet: 'Trimmed its easy runs to ${r.after} km; long run and quality unchanged.',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
   // ↪ RE-PATHED, not fixed (ADR027-B4Y-BUILD-PLAN, 2026-12-04): moved with `buildRulePlanOnce`'s body.
   {
     file: 'lib/engine/planner/buildPlan.ts',

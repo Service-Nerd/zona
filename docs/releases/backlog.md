@@ -2736,7 +2736,14 @@ Successors: `ACHILLES-QUALITY-ONSET-01` 🏃, `GRID-NO-MENOPAUSAL-TENDON-01` ⚕
 
 ---
 
-### 🔴 `ACHILLES-QUALITY-ONSET-01` — ramp the quality ONSET for tendon histories, with easy volume HELD *(filed 2026-11-04)* 🏃 **COACHING BOARD** (INSUFFICIENT EVIDENCE — needs `measure:fitness`)
+### ✅ `ACHILLES-QUALITY-ONSET-01` — ramp the quality ONSET for tendon histories, with easy volume HELD *(filed 2026-11-04)* 🏃 **COACHING BOARD** — **SHIPPED 2026-12-13 as §89 Am. 2**
+✅ **Built as ruled** (long run held in the first quality week, re-anchored through the next deload). Board corpus: long growth at onset 962 → 0, easy runs shrinking more than a step 386 → 0, quality unchanged, BOUNCEBACK 1,313 → 913 with 0 plans gaining one, DELIVERED-RAMP 1,125 → 907, 0 errors, control rows identical, sweep clean. The wider-corpus residual is `ACHILLES-ONSET-FLAT-WEEK-01` below. Records: `coaching-rulings.md` § this item, `feature-registry.md`, `build-log.md`.
+
+### 🔲 `ACHILLES-ONSET-FLAT-WEEK-01` — an achilles runner's easy runs still shrink at onset when the week is held flat 🏃 **COACHING BOARD** *(filed 2026-12-13, found building ACHILLES-QUALITY-ONSET-01)*
+§89 Am. 2 pays for the first quality week with the long run's growth. Measured on `cohortGrid` every 13th row with achilles and achilles + shin splints (6,116 plans), two things the ruled mechanism cannot reach. **(1) Easy runs still shrink at onset by more than a rounding step in 315** (984 before; 308 of the 315 already did). **243:** same runs, §2 holds the onset week flat, and the quality session is longer than the easy run it replaces, so the remaining easy runs pay whatever the long run does (e.g. 3 runs: long 6.5, easy 5 + 5 → long 6.5, quality 6.5, easy 4). **72:** the onset week gains a run, so each easy run is shorter. **(2) Willy's "0 new bouncebacks" holds net, not per plan:** 3,402 → 2,496, but 127 plans gain one, typically 1 km two deloads on where the quality session grows on the comeback week and the long run may not go below the week before; `INV-PLAN-DELOAD-IS-A-REDUCTION` +63 plans. **(3) Coach-read objections, same runners:** the held long run is shorter than the first quality session in +44 plans (`QUALITY-LONGER-THAN-LONG-RUN`, e.g. tempo 7.0 km against a held long run of 6.5) and one quality session is over 35% of the week in +69 (`QUALITY-SHARE-35`); scorecard envelope +42 and +27. On the board's own corpus all three are zero. **Levers, none ruled:** shrink the long run below last week's, let the onset week grow past §2, or a smaller first quality session (the sitting rejected the dose lever on its corpus, not on this cohort). `INV-PLAN-TENDON-ONSET-EASY-HELD`'s easy-run arm is a **warn** until this is ruled. `measure:fitness` is blind to it. Sims' plantar question rides with it.
+
+<details><summary>Original item text</summary>
+
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT**: the first quality week of an achilles history holds the long run (N=1, `TENDON_ONSET_LONG_RUN_HOLD_WEEKS`), not the easy runs; §100 re-anchor carried through the next deload, 0 new bounceback warns; 'hold easy' and 'dose' INCORRECT (V1 makes hold impossible without a +26.9% onset jump and 96 plans losing quality km; dose inert). Per-run easy shrinkage 384 → 0, quality untouched. Prototype branch `proto/achilles-quality-onset-01` (not merged). **READY TO BUILD.** `docs/decisions/coaching-2026-11-20-achilles-quality-onset-01-prototype.md`.
 
 From the sitting above. Three seats want it; it changes what the engine prescribes and the sitting had no fitness
@@ -2756,6 +2763,9 @@ is not load management, it is withholding training."*
 ⚠️ **Not a threshold and must not become one** — §2 Am.2 and §94 Am.3 both bind.
 
 ---
+
+
+</details>
 
 ### ✅ `GRID-NO-MENOPAUSAL-TENDON-01` — post-menopausal × achilles history is in NEITHER measurement grid *(filed 2026-11-04)* ⚕️ **COACHING BOARD** (Sims, recorded at the §94 Am.5 sitting)
 

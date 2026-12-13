@@ -178,3 +178,22 @@ use a named owner and threaded state, not a module-level seam.
 - **One grid.** `targetedGridCore` is age 40, 30 km/week, 12 km longest run, 4 days; the masters cell is 6 rows.
 - **The item's restated 992 of 1,184 was not reproduced** (1,152 / 960 under the two definitions tried).
 - **`measure:fitness` is blind to this cohort** at its bucket granularity; it showed no change because it cannot.
+
+## Built — 2026-12-13
+
+§89 Amendment 2, as ruled: the long run is held in the first quality week (N=1), re-anchored through the next deload.
+
+- **Where:** the cap while the week is sized (`weekDistances.ts`); the hold again on the delivered plan after the
+  long-run passes, skipping a peak-phase onset week (§47's), then §45 once more (`lib/engine/planner/tendonOnset.ts`);
+  the comeback-week bounds and the re-anchor through the deload (`reanchorAfterTendonOnset`,
+  `boundTendonComebackLongRun`). Check: `INV-PLAN-TENDON-ONSET-EASY-HELD`.
+- **Board corpus, reproduced:** long growth 962 → 0; easy runs shrinking by more than one step 386 → 0 (128 by exactly
+  one step); quality unchanged; BOUNCEBACK 1,313 → 913, **0 plans gain one**; DELIVERED-RAMP 1,125 → 907 (104 plans
+  gain one); 0 errors; control rows byte-identical; sweep 16,469 plans, no new violations.
+- **Not in the prototype**, each found by measuring: the second hold (later passes cut the reference long run); the
+  peak-phase exemption (holding broke §47's alternation); the comeback bound (without it 669 wider-corpus plans gained
+  a bounceback); §9 and §45 re-applied after each cut (without them 313 progression-cap errors).
+- 🔻 **Wider corpus (`cohortGrid` every 13th row, 6,116 achilles plans):** easy runs still shrink at onset in 315 (984
+  before; 308 of them already did); bounceback 3,402 → 2,496 but 127 plans gain one. Both are
+  `ACHILLES-ONSET-FLAT-WEEK-01`; the easy-run arm is a warn until ruled.
+- **Still not measured:** plantar (Sims), and `measure:fitness` remains blind to the cohort.

@@ -96,6 +96,8 @@ export function buildWeekSessions(
   recentThresholdEligible = false,
   // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — plan-level record that §21 withheld a hill session.
   adjSink?: { hillsWithheld: boolean },
+  // §89 Am. 2 — see `WeekDistanceRequest.tendonOnsetLongCapKm`. Absent on every week it does not govern.
+  tendonOnsetLongCapKm?: number,
 ): Partial<Record<Day, Session>> {
   const blocked = blockedDays(input)
   const distKey = raceDistanceKey(input.race_distance_km)
@@ -128,7 +130,7 @@ export function buildWeekSessions(
   } = computeWeekDistances({
     weekN, phase, phases, weeklyKm, isDeload, isRaceWeek, input, distKey, pace,
     daysAvailable, includeQualityCount, buildRotationIndex, vo2MustOpenBuild,
-    peakRotationIndex, vo2BuildSlotIndex, intensityReentryActive,
+    peakRotationIndex, vo2BuildSlotIndex, intensityReentryActive, tendonOnsetLongCapKm,
   })
   // ⚠️ THESE THREE ARE READ BOTH INSIDE THAT SEAM AND AFTER IT, and they stay here rather than
   // joining the result. `minRatio` and `precision` are direct `GENERATION_CONFIG` reads — config

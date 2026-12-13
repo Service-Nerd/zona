@@ -22,7 +22,7 @@ import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuelli
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { normaliseDays } from '@/lib/plan/days'
 import { sessionKm, sessionKmSelfPaced, sessionKmOrZero, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
-import { hasInjuryKeyword, hasDeliveredCapInjury, hasVolumeCappedInjuryHistory } from '@/lib/plan/injuryScope'
+import { hasInjuryKeyword, hasDeliveredCapInjury, hasVolumeCappedInjuryHistory, hasTendonOnsetHistory } from '@/lib/plan/injuryScope'
 import { BENCHMARK_VDOT_MAX } from '@/lib/plan/benchmarkCheck'
 import { parsePaceMidpoint } from '@/lib/plan/paceParse'
 import { catalogueRowFor } from '@/lib/plan/catalogueLink'
@@ -3962,7 +3962,8 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
 Object.assign(PREDICATES, BATCH_42)
 
 /** Error rules a STORED plan only warns on: the producer can satisfy them, an adjustment to an old plan cannot. */
-const STORED_WARN: ReadonlySet<RuleId> = new Set<RuleId>(['INV-PLAN-TUNE-UP-CALLOUT', 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION'])
+const STORED_WARN: ReadonlySet<RuleId> = new Set<RuleId>(['INV-PLAN-TUNE-UP-CALLOUT', 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION',
+  'INV-PLAN-TENDON-ONSET-EASY-HELD'])
 
 const BATCH_43: Partial<Record<RuleId, Predicate>> = {
   // §40b Am. 5: an effort-governed session's stated distance, less one rounding step, is coverable inside its own
@@ -3983,6 +3984,41 @@ const BATCH_43: Partial<Record<RuleId, Predicate>> = {
   },
 }
 Object.assign(PREDICATES, BATCH_43)
+
+/** A week's easy runs: easy type, not the long run, not a shakeout. Their kilometres, self-paced. */
+const easyRunKms = (w: Week): number[] => daysOf(w).flatMap(({ session: s }) =>
+  s && s.type === 'easy' && !isLongRun(s) && !isShakeout(s) ? [sessionKmSelfPaced(s) ?? 0] : [])
+
+const BATCH_44: Partial<Record<RuleId, Predicate>> = {
+  // §89 Am. 2 (ACHILLES-QUALITY-ONSET-01): for a tendon history, the first non-deload week carrying a quality session
+  // (a) has a long run no longer than the last loading week's, and (b) easy runs whose mean is no smaller than that
+  // week's, less one rounding step. Re-derived from the plan; the producer's held-week list is not read.
+  'INV-PLAN-TENDON-ONSET-EASY-HELD': (plan, { profile }) => {
+    if (!hasTendonOnsetHistory(profile.injuries?.value ?? [])) return []
+    const ws = plan.weeks.filter(w => w.n >= 1 && w.type !== 'race')
+    const i = ws.findIndex(w => !isDeloadWeek(w) && daysOf(w).some(({ session: s }) => !!s && isQualitySession(s)))
+    if (i <= 0) return []
+    let j = i - 1
+    while (j >= 0 && isDeloadWeek(ws[j])) j--
+    if (j < 0) return []
+    const onset = ws[i], prev = ws[j]
+    const longOf = (w: Week) => Math.max(0, ...daysOf(w).map(({ session: s }) => s && isLongRun(s) ? sessionKmSelfPaced(s) ?? 0 : 0))
+    const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : null
+    const out: Raw[] = []
+    const [lo, lp] = [longOf(onset), longOf(prev)]
+    // A peak-phase onset week's long run is §47's: its alternation decides which peak long runs step back.
+    if (onset.phase !== 'peak' && lp > 0 && lo > lp + 0.01) out.push({ rule_id: 'INV-PLAN-TENDON-ONSET-EASY-HELD', week: onset.n, day: null,
+      detail: `the long run grows in the first quality week: ${lo} km against ${lp} km in week ${prev.n}` })
+    const [eo, ep] = [mean(easyRunKms(onset)), mean(easyRunKms(prev))]
+    // Warn, not error: the ruled mechanism cannot deliver this arm where the week is held flat by §2 and the quality
+    // session is longer than the easy run it replaces (ACHILLES-ONSET-FLAT-WEEK-01, back to the board).
+    if (eo != null && ep != null && eo < ep - GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM - 0.01) out.push({
+      rule_id: 'INV-PLAN-TENDON-ONSET-EASY-HELD', week: onset.n, day: null, severity: 'warn',
+      detail: `easy runs shrink in the first quality week: mean ${eo.toFixed(2)} km against ${ep.toFixed(2)} km in week ${prev.n}` })
+    return out
+  },
+}
+Object.assign(PREDICATES, BATCH_44)
 
 /** §117's readiness bar: finish goal, structurally a beginner, a DECLARED longest run (0 counts) under
  *  the race's share. Absence prescribes nothing. */

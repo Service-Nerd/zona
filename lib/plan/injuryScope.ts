@@ -153,3 +153,12 @@ export function hasVolumeCappedInjuryHistory(history: readonly string[] | null |
 export function hasDeliveredCapInjury(history: readonly string[] | null | undefined): boolean {
   return GENERATION_CONFIG.DELIVERED_CAP_INJURIES.some(k => hasInjuryKeyword(history, k))
 }
+
+/**
+ * Does §89 Am. 2's tendon onset rule govern this runner? (ACHILLES-QUALITY-ONSET-01, Coaching Board 2026-11-20.) The
+ * one answer: the producer (`buildPlan`) and the checker (`INV-PLAN-TENDON-ONSET-EASY-HELD`) both ask it, never an
+ * inline `hasInjuryKeyword(…, 'achilles')`.
+ */
+export function hasTendonOnsetHistory(history: readonly string[] | null | undefined): boolean {
+  return GENERATION_CONFIG.TENDON_ONSET_INJURY_KEYWORDS.some(k => hasInjuryKeyword(history, k))
+}

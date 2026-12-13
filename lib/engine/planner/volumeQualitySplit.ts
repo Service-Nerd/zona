@@ -345,11 +345,19 @@ function reanchorWeekAfterTrim(
   precision: number,
   minEasy: number,
   minRatio: number,
+  /**
+   * §89 Am. 2 (ACHILLES-QUALITY-ONSET-01, Willy's binding amendment) — walk THROUGH a deload instead of stopping at it.
+   * The deload itself is left alone; the week after it may not rise above the last loading week before it
+   * (`INV-PLAN-BOUNCEBACK-BOUNDED`'s own comparison), and the cascade then resumes at §2's cap. Off for V1's own
+   * re-anchor, whose reach is measured without it.
+   */
+  throughDeload = false,
 ): void {
   const capPct = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
   let deliveredKm = trimmedToKm
   const reanchored: number[] = []
   let firstBefore = 0
+  let afterDeload = false, passedDeload = false
 
   // CASCADE, not a single week. Capping only week N+1 moves the spike to N+2:
   // the curve keeps climbing while delivered volume restarts lower, so the gap
@@ -361,9 +369,17 @@ function reanchorWeekAfterTrim(
     const w = weeks[i]
     // Planned DROPS. §2's rise cap has nothing to say about them, and
     // INV-PLAN-DELOAD-IS-A-REDUCTION owns the first.
-    if (w.type === 'race' || w.type === 'deload' || w.phase === 'taper') break
+    if (w.type === 'race' || w.phase === 'taper') break
+    if (w.type === 'deload') {
+      // Only the NEXT deload, and only while the walk is still holding volume below the curve: a bounce over a week
+      // this walk did not lower is not this rule's, and capping it would reach plans the ruling never measured.
+      if (!throughDeload || passedDeload) break
+      afterDeload = passedDeload = true
+      continue
+    }
 
-    const allowedKm = deliveredKm * (1 + capPct / 100)
+    const allowedKm = afterDeload ? deliveredKm : deliveredKm * (1 + capPct / 100)
+    afterDeload = false
     if (w.weekly_km <= allowedKm) break   // curve has caught up — nothing left to damp
 
     const before = w.weekly_km
@@ -397,4 +413,38 @@ function reanchorWeekAfterTrim(
   })
 }
 
-
+/**
+ * §89 Am. 2 (ACHILLES-QUALITY-ONSET-01) — for each week whose long run was held at a tendon history's quality onset,
+ * the weeks after it ramp from what it DELIVERED, through the next deload. Same trimmer and floors as V1's re-anchor.
+ */
+export function reanchorAfterTendonOnset(
+  weeks: Week[],
+  heldWeekNs: number[],
+  pace: PaceGuide,
+  adjustments: RuleAdjustment[],
+  floors: SessionFloors,
+): void {
+  const precision = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+  const minRatio = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
+  for (const n of heldWeekNs) {
+    const i = weeks.findIndex(w => w.n === n)
+    if (i < 0) continue
+    // A held week can itself be the bounce after a deload. Its easy runs are held at the last loading week's, so it
+    // can land a kilometre over that week (measured: 32 achilles plans, every one +1 km). It is bounded to the
+    // pre-deload week by trimming easy runs at most one rounding step below that week's smallest, the tolerance
+    // §89 Am. 2's own check allows; where that cannot reach, the residual is the bounceback warn's to declare.
+    const pre = i >= 2 && weeks[i - 1].type === 'deload' && weeks[i - 2].type !== 'deload' ? weeks[i - 2] : null
+    if (pre && weeks[i].weekly_km > pre.weekly_km) {
+      const before = weeks[i].weekly_km
+      const r = trimWeekEasyToTarget(weeks[i], pre.weekly_km, pace, precision, floors.easy, minRatio,
+        smallestEasyKm(pre, pace) - precision)
+      if (r) adjustments.push({
+        rule:           'tendon-onset-bounce-bound',
+        violation:      `Week ${n} held its long run for the first quality week (§89 Am. 2) and came back from the deload at ${before} km, above the ${pre.weekly_km} km week ${pre.n} before it.`,
+        resolution:     `Trimmed its easy runs to ${r.after} km; long run and quality unchanged.`,
+        weeks_affected: [n],
+      })
+    }
+    reanchorWeekAfterTrim(weeks, i, weeks[i].weekly_km, pace, adjustments, precision, floors.easy, minRatio, true)
+  }
+}

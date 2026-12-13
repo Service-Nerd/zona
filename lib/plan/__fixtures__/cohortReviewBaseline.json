@@ -33,11 +33,11 @@
    "15": {
     "n": 220,
     "refusedPct": 0,
-    "cleanPct": 50.5,
+    "cleanPct": 50.3,
     "servedPct": 100,
     "doorPct": null,
     "objections": {
-     "LONG-RUN-SHORT": 36.5,
+     "LONG-RUN-SHORT": 36.7,
      "WEEK1-LEAP": 17.2,
      "STAGED:LONG-RUN-SHORT": 4.2,
      "STAGED:WEEK1-LEAP": 2.2,
@@ -47,11 +47,11 @@
    "25": {
     "n": 219,
     "refusedPct": 0,
-    "cleanPct": 94.2,
+    "cleanPct": 94,
     "servedPct": 100,
     "doorPct": null,
     "objections": {
-     "LONG-RUN-SHORT": 4.8,
+     "LONG-RUN-SHORT": 5,
      "BINGE-WEEK": 0.9
     }
    },
@@ -62,7 +62,8 @@
     "servedPct": 100,
     "doorPct": null,
     "objections": {
-     "BINGE-WEEK": 0.4
+     "BINGE-WEEK": 0.4,
+     "LONG-RUN-SHORT": 0
     }
    },
    "50": {

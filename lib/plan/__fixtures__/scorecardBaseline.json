@@ -1,7 +1,7 @@
 {
- "reason": "WEEKDAY-OVERRUN-BOUND-01 (§81 Am. 4): a capped weekday quality pick past §81's tolerance is re-selected within its category where a row fits. Sessions past tolerance 536 -> 167 (cohortGrid stride 53, capped). Maintenance 57.0 -> 56.2, constraint note 71.4 -> 64.4 (fewer overruns to declare). Objections -12, QUALITY-SHARE-35 -28, QUALITY-LONGER-THAN-LONG-RUN -19. Worse, small and declared: DELOAD-SHALLOW +6, LOADING-WEEK-JUMP-30 +3, slow-grid TAPER-FIRST-WEEK-KM-AT-PEAK +18 (-13 overall); shorter weekday sessions move weekly km",
- "written_at": "2026-12-13T17:07:25.706Z",
- "git_head": "164a0c23",
+ "reason": "ACHILLES-QUALITY-ONSET-01 (§89 Am. 2): an achilles runner's first quality week holds the long run, not the easy runs. Only achilles plans move (parity 7 of 6,642, all achilles). Envelope objections up, all from the held long run in low-volume achilles weeks: QUALITY-LONGER-THAN-LONG-RUN +42, QUALITY-SHARE-35 +27, LOADING-WEEK-JUMP-30 +8, DELOAD-SHALLOW +4; marathon cohort clean -0.2 at 15 and 25 km/wk (LONG-RUN-SHORT). Zero on the board's own corpus; filed with the board as ACHILLES-ONSET-FLAT-WEEK-01.",
+ "written_at": "2026-12-13T19:39:50.481Z",
+ "git_head": "54d30a58",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -857,7 +857,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@targetedGrid": {
-    "value": 37,
+    "value": 36,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@targetedGrid": {
@@ -1149,7 +1149,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@slowGoalGrid": {
-    "value": 41,
+    "value": 40,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@slowGoalGrid": {
@@ -1417,7 +1417,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@envelope": {
-    "value": 590,
+    "value": 594,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@envelope": {
@@ -1425,11 +1425,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@envelope": {
-    "value": 301,
+    "value": 309,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@envelope": {
-    "value": 265,
+    "value": 263,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@envelope": {
@@ -1437,7 +1437,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@envelope": {
-    "value": 314,
+    "value": 313,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@envelope": {
@@ -1453,11 +1453,11 @@
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN@envelope": {
-    "value": 271,
+    "value": 313,
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35@envelope": {
-    "value": 297,
+    "value": 324,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY@envelope": {
@@ -2245,7 +2245,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 4925,
+    "value": 4929,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {
@@ -2253,19 +2253,19 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1656,
+    "value": 1663,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
-    "value": 319,
+    "value": 317,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
-    "value": 190,
+    "value": 189,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
-    "value": 537,
+    "value": 536,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {
@@ -2281,11 +2281,11 @@
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN": {
-    "value": 508,
+    "value": 550,
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35": {
-    "value": 552,
+    "value": 579,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY": {

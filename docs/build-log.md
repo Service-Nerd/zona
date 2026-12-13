@@ -6,10 +6,11 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ACHILLES-QUALITY-ONSET-01 — an achilles runner's first hard week stops being paid for by their easy runs (2026-12-13)
 
+**Dev.** When a runner with an achilles history got their first quality session, the week was held at +5% and the easy runs were trimmed to make room for it and for the long run's usual step up. Now the long run pauses for that one week instead. On the board's sample: long run growing at onset 962 plans → 0, easy runs shrinking 386 → 0, quality untouched, 400 fewer comeback-week overshoots and none added.
 
-
-
+**The honest bit.** The prototype was one line of logic; the build needed four, and every one was found by a measurement going red: later passes undid the hold, the hold broke peak-week alternation, the week after the next deload overshot, and fixing that cascaded into 313 progression errors until the existing cleanup passes were re-run. My first wider check only looked at the new rule's own findings and missed new errors from other rules; the sweep caught it. On the wider corpus 315 plans still shrink their easy runs, because the week is held flat and the quality session is longer than the easy run it replaces. That needs a prescription nobody ruled on, so the check warns and it is back with the board.
 
 ## POSTRUN-CHROME-01: the post-run screen stops spending space on frames (2026-12-12)
 

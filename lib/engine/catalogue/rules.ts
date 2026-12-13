@@ -127,6 +127,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-TAPER-DELIVERED-DEPTH', principle_ref: '§6', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-TAPER-EASY-NON-INCREASING', principle_ref: '§6 Am. 3', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION', principle_ref: '§40b Am. 5', scope: 'session', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-TENDON-ONSET-EASY-HELD', principle_ref: '§89 Am. 2', scope: 'week', kind: 'hard', config_key: null, explain: null, severity_note: 'error on the long-run arm, warn on the easy-run arm: where the onset week is held flat and the quality session is longer than the easy run it replaces, holding the long run frees nothing for the easy runs' },
   { id: 'INV-PLAN-MASTERS-LOADING-RUN-BOUNDED', principle_ref: '§3 Am. 2', scope: 'plan', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-UNCOVERED-RUNWAY-DECLARED', principle_ref: '§57', related_refs: ['§76'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-SHORT-OPENING-BLOCK-DECLARED', principle_ref: '§119 Am. 1', related_refs: ['§34', '§40c'], scope: 'week', kind: 'hard', config_key: null, explain: null },

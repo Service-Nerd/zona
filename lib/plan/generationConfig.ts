@@ -2288,6 +2288,15 @@ export const GENERATION_CONFIG = {
   // declined to put them under the tight cap on that basis.
   DELIVERED_CAP_INJURIES: ['knee', 'itb', 'achilles', 'shin', 'calf', 'plantar'] as readonly string[],
 
+  // §89 Am. 2 (Coaching Board 2026-11-20, ACHILLES-QUALITY-ONSET-01) — for a tendon history, how many quality weeks at
+  // the start of the plan hold the long run at the last loading week's long run, so the new quality session is paid
+  // for by the long run's growth rather than the easy runs. Measured against 2 (+96 deload inversions) and 3 (marathon
+  // peak long run 69.9% -> 61.6% of race); 1 costs neither. Scope: `TENDON_ONSET_INJURY_KEYWORDS`.
+  TENDON_ONSET_LONG_RUN_HOLD_WEEKS: 1,
+  // The scope of the hold above. Achilles only: it is the one tendon history the board measured. Plantar fasciitis
+  // is the same argument (Sims, dissenting) and needs its own measurement first.
+  TENDON_ONSET_INJURY_KEYWORDS: ['achilles'] as readonly string[],
+
   // Quality sessions per taper week. Last entry is always race week (= 0).
   // Length = total taper-phase weeks INCLUDING race week. Capped per
   // CoachingPrinciples §49 (taper duration). Length must be ≤ MAX_TAPER_PHASE_WEEKS.

@@ -75,6 +75,9 @@ export interface WeekDistanceRequest {
   peakRotationIndex: number
   vo2BuildSlotIndex: number | undefined
   intensityReentryActive: boolean
+  /** §89 Am. 2 — a tendon history's onset week: the long run may not grow past this (the last loading week's long
+   *  run). Set by the week loop, which owns "which quality week is this"; absent on every other week. */
+  tendonOnsetLongCapKm?: number
 }
 
 export interface WeekDistances {
@@ -313,6 +316,11 @@ export function computeWeekDistances(req: WeekDistanceRequest): WeekDistances {
   // (longest_recent × 1.10 in weeks 1-2; LONG_RUN_CAP_MINUTES per distance).
   // Round-nearest would round 8.8 → 9.0 and break the cap by 0.5 km.
   longKm = Math.max(floorDist(longKm), minDist.long)
+  // §89 Am. 2 (ACHILLES-QUALITY-ONSET-01) — the week a tendon history meets its first quality session pays with the
+  // long run's growth, not the easy runs: no step past last loading week's long run. Only on a week that carries quality.
+  if (req.tendonOnsetLongCapKm != null && includeQualityCount > 0) {
+    longKm = Math.max(Math.min(longKm, req.tendonOnsetLongCapKm), minDist.long)
+  }
 
   return { longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal }
 }

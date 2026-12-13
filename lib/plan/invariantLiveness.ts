@@ -11,7 +11,7 @@ import { generateMaintenanceBlock } from '@/lib/plan/maintenance'
 import { cohortGrid, targetedGrid, targetedGridCore, targetedGridExtra, COHORT_PLAN_START } from '@/lib/plan/cohortGrid'
 import { runWalkPrescriptionApplies, runWalkOutOfScopeUnready } from './runWalkPlan'
 import { resolveLevels } from './fitnessAssessment'
-import { isLongRun } from '@/lib/plan/sessionRole'
+import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
@@ -85,6 +85,20 @@ export const MUTATIONS: Mutation[] = [
   // Here: blame weekly volume while parking the long run against its own
   // ceiling. That is precisely the live state found on 2026-09-18, where 71.0%
   // of real firings sat 2–3 minutes under the cap and blamed volume.
+  // §89 Am. 2 / INV-PLAN-TENDON-ONSET-EASY-HELD — the ruling's own falsification: restore the long run's growth in the
+  // first quality week. Reaches only a probe plan with an achilles history, which the rule scopes itself to.
+  { name: 'grow the long run in the first quality week', apply: p => {
+    const ws = realWeeks(p).filter(w => w.type !== 'race')
+    const dl = (w: (typeof ws)[number]) => w.type === 'deload' || w.badge === 'deload'
+    const i = ws.findIndex(w => !dl(w) && Object.values(w.sessions ?? {}).some(s => !!s && isQualitySession(s)))
+    if (i <= 0) return
+    for (const sn of Object.values(ws[i].sessions ?? {})) {
+      if (!sn || !isLongRun(sn)) continue
+      const s = sn as unknown as Poke & { distance_km?: number | null; duration_mins?: number | null }
+      if (typeof s.distance_km === 'number') s.distance_km += 3
+      if (typeof s.duration_mins === 'number') s.duration_mins += 20
+    }
+  } },
   // §135 / INV-PLAN-ADJUSTMENT-STAMP-TRUE — a "because of you" line naming an injury the runner never gave.
   { name: 'stamp an adjustment the runner did not earn', apply: p => {
     (p.meta as unknown as Poke).adjustments = [{ kind: 'no_hills', injuries: ['an injury they never listed'] }]

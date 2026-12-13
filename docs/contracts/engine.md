@@ -466,6 +466,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/qualityCategory.ts` | **L3: §5 / §93 / §97's quality-category rotation** — `preferredQualityCategory` and `buildRotationCategories`. A SHARED owner, not an export from a seam: the volume seam, the quality seam and one site outside both all call into it, so it could not move inside either (B4s); § L3 below |
 | `lib/engine/planner/qualityPlace.ts` | **L3: the week's quality session(s)** — `placeQuality`. The **eighth and last real seam** out of `buildWeekSessions`: 271 lines, **39 in, nothing out**, and it MUTATES `sessions` and `used`, which is why it went last. §36/§80/§120's taper alternation, §18 Am. 2's day, Stage B's budget swap, §21's hill exclusion, §22 Am. 3's rep pool, §8/CD-20's second session (B4u); § L3 below |
 | `lib/engine/planner/weekdayCapPick.ts` | **L3: §81 Am. 4's pick on a capped weekday** — `pickWithinWeekdayCap`, `weekdayOverrunBound`. Called by `placeQuality` for both quality slots: a pick past §81's tolerance is re-selected within its own category among rows that fit, never last week's row; none fits → the normal pick stands, declared (WEEKDAY-OVERRUN-BOUND-01) |
+| `lib/engine/planner/tendonOnset.ts` | **L3: §89 Am. 2's hold on the plan as delivered** — `holdTendonOnsetLongRun`. For a `hasTendonOnsetHistory` runner, after the long-run passes: the first non-deload quality week's long run is held to the last loading week's, its easy runs kept inside §9's ratio; returns the onset week for `reanchorAfterTendonOnset` (`volumeQualitySplit.ts`), which bounds a comeback onset week to the week before the deload and carries the re-anchor through the next deload (ACHILLES-QUALITY-ONSET-01) |
 | `lib/engine/planner/qualityAnchors.ts` | **L3: the row-anchor predicates** — `resolveAnchorPace`, `hasMixedWorkAnchors`, `hasCvAnchoredWork`, moved out of `ruleEngine.ts` so the seam above can reach them and imported BACK by it (5 / 1 / 1 remaining call sites, comment-free). ⚠️ `invariants.ts` keeps its own copies of the latter two DELIBERATELY (B4u) |
 | `lib/engine/planner/weekDistances.ts` | **L3: §9's WITHIN-week distance split** — `computeWeekDistances`. The seventh seam out of `buildWeekSessions`: 215 lines, **16 in, 6 out**, and it writes neither `sessions` nor `used`, so it is a pure transform. ⚠️ Not `composeWeekVolumes` (the per-WEEK km curve) and not `volumeQualitySplit` (a plan-level pass over that curve) — three close names, three questions (B4t); § L3 below |
 | `lib/engine/explain/noteSources.ts` | **L4: the note REGISTER, not the layer** — `NOTE_SOURCES` (15 live plan-level notes with incidence, what checks each, the decision path L4 must read, the L3 owner that must emit it), `L3_DECISION_PATHS` (the 9 L3 emits), `UNCHECKED_NOTES`, `SCORECARD_ONLY_NOTES`. **Generates no note and holds no copy** — copy is the founder's delegation, surfaces the Design Board's. Population is the CORPUS, so a sixteenth note fails the build until declared (B5 step 0); § L4 below |
@@ -711,7 +712,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **233 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **234 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -737,7 +738,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **233 = 181 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **234 = 182 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **233 → 234 on 2026-12-13:** `INV-PLAN-TENDON-ONSET-EASY-HELD`, §89 Amendment 2 (`ACHILLES-QUALITY-ONSET-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **232 → 233 on 2026-12-13:** `INV-PLAN-EFFORT-DISTANCE-FITS-DURATION`, §40b Amendment 5 (`S9-QUALITY-FLOOR-REACH-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **230 → 232 on 2026-12-12:** `S-PAIR-STRANDED` and `S-CLOCK-RECOUNT`, S10 Amendment 6 (`STRENGTH-PAIR-STRIDE-01`). Strength rules in `verifyStrength.ts`, so `PORTED_RULES` (179) and the held list (1) do not move.
 ⚠️ **228 → 229 on 2026-12-10:** `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED`, §3 Amendment 2 (claim 7). Shipped ported.
@@ -759,10 +761,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-11, after `WIZARD-ADJUSTED-FOR-YOU-01` (§135's `INV-PLAN-ADJUSTMENT-STAMP-TRUE`, shipped ported); strength count re-read 2026-12-12 after `STRENGTH-PAIR-STRIDE-01`. **`PORTED_RULES` is 180, all `INV-`** — the 52 strength rules are named in
+Measured 2026-12-13, after `ACHILLES-QUALITY-ONSET-01` (§89 Am. 2's `INV-PLAN-TENDON-ONSET-EASY-HELD`, shipped ported). **`PORTED_RULES` is 181, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
 *"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 180 + 52), and the 1 held rule is
-`181 − 180`, not `233 − 232` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 233
+`182 − 181`, not `234 − 233` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 234
 denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2816,7 +2818,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **180 of 181 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **181 of 182 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

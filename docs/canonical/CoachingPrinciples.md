@@ -8481,6 +8481,56 @@ board kept it; the failure worth guarding is a chip going inert silently. **Chec
 walks the chip list from its owner and asserts, per chip, the §89 veto and a strength tag (not a plan invariant: it is a
 counterfactual across two inputs). Sitting: `docs/decisions/coaching-2026-11-20-injury-hip-inert-01.md`.
 
+### §89 Amendment 2 — the first quality week of a tendon history pays with the long run's growth, not the easy runs *(Coaching Board 2026-11-20, `ACHILLES-QUALITY-ONSET-01`; built 2026-12-13)*
+
+**The rule.** For an achilles history (`TENDON_ONSET_INJURY_KEYWORDS`, owner `hasTendonOnsetHistory`), on the plan's
+first quality week (`TENDON_ONSET_LONG_RUN_HOLD_WEEKS` = 1) the long run does not grow past the last loading week's long
+run. The quality session is untouched. The weeks after it ramp from what it DELIVERED (§100's re-anchor), and that
+re-anchor carries through the next deload: the week after that deload may not come back above the week before it
+(Willy's binding amendment, `INV-PLAN-BOUNCEBACK-BOUNDED`).
+
+**Why.** V1 (§2 / CD-16) holds the week that introduces quality at +5% by trimming easy runs, so the new session and
+the long run's step were both being paid for by the easy runs: each easy run shrank in a third of achilles plans. The
+long run is the week's largest achilles load, and pausing its growth for one week is the step a coach takes without
+thinking. Holding the easy runs instead breaks V1 (rejected), and a smaller quality dose did not move the session.
+
+**How it is applied** (`lib/engine/planner/tendonOnset.ts`, `reanchorAfterTendonOnset`):
+1. While the week is sized, so its easy runs are sized against the held long run.
+2. Again on the delivered plan, after §45, §47 and §9's step-backs, which can cut the last loading week's long run after
+   the onset week was sized; the onset week's easy runs are then held inside §9's ratio in km and in minutes, and §45
+   runs once more over the weeks after. ⚠️ **A peak-phase onset week is left to §47**: its alternation decides which
+   peak long runs step back, and holding one to the week before made two peak-level long runs in a row (12 sweep findings, 7 wider-corpus plans).
+3. A comeback onset week (straight after a deload) is bounded to the week before the deload by trimming its easy runs,
+   at most one rounding step (`DISTANCE_ROUNDING_PRECISION_KM`).
+4. The comeback after the next deload is bounded the same way: easy runs first, then the long run, never below the
+   pre-deload week's long run; §9 and §45 are re-applied after it.
+
+📐 **Measured, `targetedGridCore` achilles rows + the masters × tendon cell (1,539), against HEAD.** Long run growing at
+onset **962 → 0**; easy runs shrinking by more than a rounding step **386 → 0** (128 shrink by exactly one step, the
+comeback weeks step 3 trims); quality **9,624 sessions / 68,166 km unchanged, 0 plans lose quality km**; 0 errors; 0
+refusals; marathon median peak long run 69.9% of race unchanged; long-run km −1.1%. Warns: `INV-PLAN-BOUNCEBACK-BOUNDED`
+1,313 → 913 with **0 plans gaining one**; `INV-PLAN-DELIVERED-RAMP` 1,125 → 907 (104 plans gain one);
+`INV-PLAN-INJURY-CAP-DELIVERED` 491 → 449; `INV-PLAN-DELOAD-IS-A-REDUCTION` 128 → 128. The other 4,611 grid rows: 0 plans
+changed. Property sweep (16,469 plans): no new violations.
+
+📐 **And on a wider corpus the sitting did not see** (`cohortGrid` every 13th row, achilles and achilles + shin splints,
+6,116 plans). Long run growing at onset **3,583 → 15** (the 15 are peak-phase onset weeks, §47's). Easy runs shrinking at
+onset **984 → 315**. 🔻 **The 315 are a cohort the ruled mechanism cannot reach:** in 243 the week has the same runs, §2
+holds it flat and the quality session is longer than the easy run it replaces, so the remaining easy runs pay whatever
+the long run does; in 72 the onset week gains a run. 308 of the 315 were the same before. 🔻 **And Willy's condition
+holds net, not per plan, here:** bounceback warns 3,402 → 2,496, but 127 plans gain one (1,004 lose one), typically 1 km
+two deloads on where the quality session grows on the comeback week and the long run may not go below the week before.
+`INV-PLAN-DELOAD-IS-A-REDUCTION` +63 plans. In low-volume weeks the held long run can be shorter than the first quality
+session (+44 plans) and quality can pass 35% of the week (+69). All of this is `ACHILLES-ONSET-FLAT-WEEK-01`, back to
+the board; on the board's own corpus every one of these is zero.
+
+**Scope.** Achilles only. ⚡ Sims dissents: plantar fasciitis is the same tissue argument and was not measured.
+**Check.** `INV-PLAN-TENDON-ONSET-EASY-HELD`: **error** when the long run grows at a non-peak onset week (0 plans on
+either corpus); **warn** when the mean easy run shrinks by more than one rounding step against the last loading week's
+(the 315 above). A stored plan only warns. ⚠️ `measure:fitness` cannot see this cohort (achilles sits in
+`other standard`); the figures above are the evidence. No outcome data: this proves how the week is composed, not
+that the runner is injured less (§2 Am. 2).
+
 ## 90. A recovery week reduces, and the injury cap holds at delivery — the curve is not the promise
 
 **Principle.** Two coaching promises are made to the runner about *what they will
