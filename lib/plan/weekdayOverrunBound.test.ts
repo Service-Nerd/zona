@@ -11,8 +11,7 @@ import { describe, it, expect } from 'vitest'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from '@/lib/engine'
 import { gateViolations } from '@/lib/engine/gate'
-import { catalogueRowFor } from './catalogueLink'
-import { isLongRun } from './sessionRole'
+import { isLongRun, isStructuredSession } from './sessionRole'
 import { weekdayBudgetFor, WEEKDAY_ORDER } from './weekdayOverrunNote'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
@@ -40,9 +39,10 @@ describe('§81 Am. 4 — capped weekday sessions past tolerance (corpus ratchet)
     for (const v of gateViolations(plan, input, 'saved')) if (v.severity === 'error') errors.push(`${i} ${v.code}`)
     for (const w of plan.weeks) for (const [day, s] of Object.entries(w.sessions ?? {}) as [string, Session | undefined][]) {
       if (!s || !(WEEKDAY_ORDER as readonly string[]).includes(day) || isLongRun(s)) continue
-      const row = catalogueRowFor(s)
+      // Structured, not "a non-aerobic row": a repurposed aerobic row can serve as quality (SC-02) and is re-selected
+      // like any other. Measured equal on this corpus today (167 either way).
       const cap = weekdayBudgetFor(input, day)?.cap
-      if (!row || row.category === 'aerobic' || cap == null) continue
+      if (!isStructuredSession(s) || cap == null) continue
       if ((s.duration_mins ?? 0) > bound(cap)) pastTolerance++
     }
   }

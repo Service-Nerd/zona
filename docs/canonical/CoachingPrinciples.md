@@ -7856,7 +7856,8 @@ its summed minutes is the expected, declared outcome, not a defect.
 tolerance (the day's cap × 1.5, `LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT`), the engine picks again
 from the **same category**, among rows that fit. It never shrinks a session, never changes its
 category and never drops it. Where nothing of that category fits, the normal pick stands and is
-declared (Amendment 2). Owner: `lib/engine/planner/weekdayCapPick.ts`.
+declared (Amendment 2). Owner: `lib/engine/planner/weekdayCapPick.ts`, for the selector's pick and for the odd-taper
+race-specific pick, which takes the most specific row that fits. A second-slot substitute is never the first slot's row (§93).
 
 **And the substitute is never last week's row.** The prototype allowed it, and the repeats it forced
 broke §53 and §36 (variety), which then pushed quality off three deload-adjacent weeks in six plans.

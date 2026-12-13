@@ -56,7 +56,7 @@ import { DAY_ORDER, dayGap, firstAvailableDay, type Day } from '@/lib/plan/days'
 import { hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { roundDistance } from '@/lib/plan/sessionDistance'
 import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
-import { pickWithinWeekdayCap } from './weekdayCapPick'
+import { pickWithinWeekdayCap, firstWithinWeekdayCap } from './weekdayCapPick'
 import type { makeQualitySession } from './qualitySession'
 import { PACE_ANCHORS } from '@/lib/plan/sessionStructureV2'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
@@ -271,16 +271,17 @@ export function placeQuality(args: PlaceQualityArgs): void {
 
     // §81 Am. 4 (WEEKDAY-OVERRUN-BOUND-01): a capped weekday pick past §81's tolerance is re-selected within its
     // category; see `weekdayCapPick.ts`. Sized without the cue context, the only state the sizer writes.
-    const pickWithinCap = (a: Parameters<typeof selectCatalogueSession>[0], day: Day, distKm: number, floorKm: number) =>
-      pickWithinWeekdayCap(a, day, input, r => {
-        try {
-          return makeQuality({
-            weekN, day, distKm, metric, zones, pace, qualityFloorKm: floorKm, catalogueRow: r, phase,
-            fitness: intensityFitness, isDeload, goalPace, goalPaceWeek, distLabel: distKey,
-            raceDistanceKm: input.race_distance_km,
-          }).duration_mins ?? Infinity
-        } catch { return Infinity }
-      })
+    const sizer = (day: Day, distKm: number, floorKm: number) => (r: SessionCatalogueRow) => {
+      try {
+        return makeQuality({
+          weekN, day, distKm, metric, zones, pace, qualityFloorKm: floorKm, catalogueRow: r, phase,
+          fitness: intensityFitness, isDeload, goalPace, goalPaceWeek, distLabel: distKey,
+          raceDistanceKm: input.race_distance_km,
+        }).duration_mins ?? Infinity
+      } catch { return Infinity }
+    }
+    const pickWithinCap = (a: Parameters<typeof selectCatalogueSession>[0], day: Day, distKm: number, floorKm: number,
+      avoidId?: string) => pickWithinWeekdayCap(a, day, input, sizer(day, distKm, floorKm), undefined, avoidId)
 
     if (qualDay && dayGap(qualDay, longDay) >= minDaysBetweenQualLong) {
       // Taper alternation: prefer goal_pace_sharpener directly on odd taper
@@ -316,11 +317,12 @@ export function placeQuality(args: PlaceQualityArgs): void {
         // §53 reads `quality_pool_sizes` per pick; this direct pick recorded none, so a one-row
         // taper pool looked like free choice (GOALPACE-5K-01: the beginner reps row's 4th use).
         if (raceSpecificTaperRows.length > 0) poolSink?.push(raceSpecificTaperRows.length)
-        cat1 = raceSpecificTaperRows[0] ?? selectCatalogueSession({
+        // §81 Am. 4 here too: on a capped weekday, the most specific row that fits.
+        cat1 = firstWithinWeekdayCap(raceSpecificTaperRows, qualDay, input, sizer(qualDay, qualKm, minDist.quality)) ?? pickWithinCap({
           catalogue, phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
           weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
           resolvableAnchors,
-        })
+        }, qualDay, qualKm, minDist.quality)
       } else {
         cat1 = pickWithinCap({
           catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
@@ -403,7 +405,7 @@ export function placeQuality(args: PlaceQualityArgs): void {
             catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 1, preferredCategory: altCategory,
             weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
             resolvableAnchors,
-          }, qual2Day, qual2Km, minDist.secondary_quality)
+          }, qual2Day, qual2Km, minDist.secondary_quality, cat1?.id)
           // SC-10 — size the second (softer) slot off the UNCAPPED base, never the
           // vo2max-capped primary, so a capped primary doesn't shrink a threshold
           // second session.

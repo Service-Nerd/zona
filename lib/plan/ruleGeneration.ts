@@ -11,10 +11,12 @@ import { enforceViolations } from './invariants'
 import { reconcileLoadResidualNote, RAMP_RESIDUAL_CODES } from './loadResidualNote'
 import { placeTuneUpClearOfRamp } from './tuneUpPlacement'
 import { assessBaseBuild, baseVolumeRefusal, BaseVolumeError } from './baseVolume'
-import { validateInputFields, coherentGoal } from './inputs'
+import { validateInputFields, coherentGoal, PrepTimeError, DaysAvailableError, InputEnumError, InputFieldError } from './inputs'
+import { LongRunReadinessError } from './longRunReadiness'
 import { V1_SESSION_CATALOGUE, isHillSession, type SessionCatalogueRow } from './sessionCatalogueData'
 import { catalogueRowFor } from './catalogueLink'
-import { hasHillRestrictingInjury } from './neuromuscular'
+import { hasHillRestrictingInjury, ruleLabelCarriesHillStrides } from './neuromuscular'
+import { perDayBudgetDays } from './weekdayOverrunNote'
 import { wallClock } from './wallClock'
 import { judgeForConstruction, judgeRulesForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
@@ -95,6 +97,24 @@ export function generateRulePlan(
   catalogue: SessionCatalogueRow[] = V1_SESSION_CATALOGUE,
   todayOverride?: string,
 ): Plan {
+  return generate(rawInput, tier, planStart, catalogue, todayOverride, false)
+}
+
+/** A refusal: the inputs cannot be served. Anything else a generation throws is a defect and must stay loud. */
+const isRefusal = (e: unknown) => e instanceof BaseVolumeError || e instanceof PrepTimeError || e instanceof DaysAvailableError
+  || e instanceof InputEnumError || e instanceof InputFieldError || e instanceof LongRunReadinessError
+
+// `twin`: §135's healthy-twin question (below). The twin is asked, never delivered, so it is not put to the
+// constitution (which throws in test and logs in production, for a plan no runner receives), its base-build refusal
+// skips the finish-goal probe (a third generation), and it does not ask its own twin.
+function generate(
+  rawInput: GeneratorInput,
+  tier: Tier,
+  planStart: string | undefined,
+  catalogue: SessionCatalogueRow[],
+  todayOverride: string | undefined,
+  twin: boolean,
+): Plan {
   // §22 / GOAL-COHERENCE-01 — normalised by its single owner, which the
   // validator calls too. See `coherentGoal` in inputs.ts for why one side
   // fixing this was not enough.
@@ -133,7 +153,7 @@ export function generateRulePlan(
     // against the plan it actually delivers. Mirrors the §44/§52 refusals.
     const bb = assessBaseBuild(plan, input)
     if (bb.exceeded) throw new BaseVolumeError(
-      baseVolumeRefusal(bb, input, finishGoalWouldGenerate(input, tier, planStart, todayOverride)))
+      baseVolumeRefusal(bb, input, !twin && finishGoalWouldGenerate(input, tier, planStart, todayOverride)))
 
     // §135 — "No hill sessions, for your <injury>" is TRUE only if the same runner without that injury would have had a
     // hill. The planner stamps it from this plan's own rotation, which diverges from the twin's the moment §21 changes
@@ -142,20 +162,20 @@ export function generateRulePlan(
     // re-selection, 2 of 75 with it, 0 of 73 with this check. Uncapped runners keep the planner's claim and pay no
     // second generation (1 false stamp of 125 on HEAD, filed as HILL-STAMP-TWIN-01). The twin carries no
     // hill-restricting injury, so it cannot recurse; a twin that will not generate leaves the claim as made.
-    const capped = input.max_weekday_mins != null || Object.keys(input.day_budgets ?? {}).length > 0
-    if (capped && plan.meta.adjustments?.some(a => a.kind === 'no_hills')) {
+    const capped = input.max_weekday_mins != null || perDayBudgetDays(input).length > 0
+    if (!twin && capped && plan.meta.adjustments?.some(a => a.kind === 'no_hills')) {
       const healthy = { ...input, injury_history: (input.injury_history ?? []).filter(i => !hasHillRestrictingInjury([i])) }
       let twinHasHill = true
       try {
-        const twin = generateRulePlan(healthy, tier, planStart, catalogue, todayOverride)
+        const twinPlan = generate(healthy, tier, planStart, catalogue, todayOverride, true)
         // A hill is a hill catalogue row or §28 Am. 1's hill strides, both of which §21 withholds. Strides carry no
-        // structured marker, only the label `neuromuscularLabel` writes; the twin is rule-engine output, never enriched.
-        twinHasHill = twin.weeks.some(w => Object.values(w.sessions ?? {}).some(sn => {
+        // structured marker; `ruleLabelCarriesHillStrides` reads the label its own module writes.
+        twinHasHill = twinPlan.weeks.some(w => Object.values(w.sessions ?? {}).some(sn => {
           if (!sn) return false
-          const row = catalogueRowFor(sn)
-          return (!!row && isHillSession(row)) || /\+ hill strides/.test(sn.label ?? '')
+          const row = catalogueRowFor(sn, catalogue)
+          return (!!row && isHillSession(row)) || ruleLabelCarriesHillStrides(sn.label)
         }))
-      } catch { /* refused twin: keep the planner's claim */ }
+      } catch (e) { if (!isRefusal(e)) throw e /* a refused twin keeps the planner's claim */ }
       if (!twinHasHill) {
         const rest = plan.meta.adjustments.filter(a => a.kind !== 'no_hills')
         if (rest.length) plan.meta.adjustments = rest
@@ -221,6 +241,7 @@ export function generateRulePlan(
     // ADR-027 B8: the gate, where the old checker ran until the ramp findings carried their numbers. Many tests call
     // `generateRulePlan` directly and rely on this throw in development and test; `runEngine` gates the result again.
     // `judged`, so a ramp check that crashes fails the build instead of silently dropping the runner's note (code review).
+    if (twin) return plan
     const violations = judged(plan)
     // INJURY-PEAK-JUMP-01 (Coaching Board 2026-10-28) — the ramp residual is written FROM the
     // checks' verdict (lib/plan/loadResidualNote.ts). A note cannot create a violation, so the

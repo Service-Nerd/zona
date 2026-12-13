@@ -25,9 +25,31 @@ export function weekdayOverrunBound(cap: number): number {
   return cap * (1 + GENERATION_CONFIG.LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT / 100)
 }
 
+/** The day's cap, on a weekday that has one. §81 caps weekdays only. */
+function capFor(day: string, input: Pick<GeneratorInput, 'day_budgets' | 'max_weekday_mins'>): number | undefined {
+  return (WEEKDAY_ORDER as readonly string[]).includes(day) ? weekdayBudgetFor(input, day)?.cap : undefined
+}
+
 /**
- * The quality row for `day`. `minsOf` sizes a row through the one sizer (`makeQualitySession`) and must not write
- * state; `select` is the selector, a parameter only so a test can watch what it is offered.
+ * The same rule for a path that picks from a RANKED list rather than through the selector (the odd-taper race-specific
+ * pick, most specific first): the first row within the bound, else the first row, which then stands and is declared.
+ */
+export function firstWithinWeekdayCap(
+  ranked: SessionCatalogueRow[],
+  day: string,
+  input: Pick<GeneratorInput, 'day_budgets' | 'max_weekday_mins'>,
+  sizeOf: (row: SessionCatalogueRow) => number,
+): SessionCatalogueRow | undefined {
+  const cap = capFor(day, input)
+  if (cap == null) return ranked[0]
+  return ranked.find(r => sizeOf(r) <= weekdayOverrunBound(cap)) ?? ranked[0]
+}
+
+/**
+ * The quality row for `day`. `sizeOf` sizes a row through the one sizer (`makeQualitySession`) and must not write
+ * state; `select` is the selector, a parameter only so a test can watch what it is offered. `avoidId` is a row a
+ * substitute may not be: the second slot passes the first slot's row, so a substitute never doubles a session in its
+ * own week (§93).
  */
 export function pickWithinWeekdayCap(
   a: SelectArgs,
@@ -35,11 +57,12 @@ export function pickWithinWeekdayCap(
   input: Pick<GeneratorInput, 'day_budgets' | 'max_weekday_mins'>,
   sizeOf: (row: SessionCatalogueRow) => number,
   select: typeof selectCatalogueSession = selectCatalogueSession,
+  avoidId?: string,
 ): SessionCatalogueRow | null {
   // Each row is sized once per pick: the sizer is the expensive part, and the trial is a member of its own category.
   const sized = new Map<string, number>()
   const minsOf = (r: SessionCatalogueRow) => sized.get(r.id) ?? (sized.set(r.id, sizeOf(r)), sized.get(r.id)!)
-  const cap = (WEEKDAY_ORDER as readonly string[]).includes(day) ? weekdayBudgetFor(input, day)?.cap : undefined
+  const cap = capFor(day, input)
   if (cap == null) return select(a)
   // §135's "hills were withheld for your injury" asks what the healthy twin would have been given, and on a capped day
   // the twin's pick goes through THIS rule. The claim is made only when the twin's NORMAL pick is a hill that the rule
@@ -51,18 +74,25 @@ export function pickWithinWeekdayCap(
       rowUsage: a.rowUsage ? new Map(a.rowUsage) : undefined, rowLast: a.rowLast ? new Map(a.rowLast) : undefined,
       poolSizes: undefined })
     const twinNormal = select(copy())
-    const twin = pickWithinWeekdayCap(copy(), day, input, minsOf, select)
+    const twin = pickWithinWeekdayCap(copy(), day, input, minsOf, select, avoidId)
     if (twin && twinNormal && twin.id === twinNormal.id && isHillSession(twin)) a.hillWithheldSink.hillsWithheld = true
     a = { ...a, hillWithheldSink: undefined }
   }
   const bound = weekdayOverrunBound(cap)
+  // The trial records the pool the normal pick would have recorded. §53's variety cap is built from those sizes, and a
+  // substitute chosen from a filtered list would record a smaller pool and loosen that cap for the whole plan.
+  const trialPool: number[] = []
   const trial = select({
     ...a, rowUsage: a.rowUsage ? new Map(a.rowUsage) : undefined, rowLast: a.rowLast ? new Map(a.rowLast) : undefined,
-    poolSizes: undefined, hillWithheldSink: undefined,
+    poolSizes: trialPool, hillWithheldSink: undefined,
   })
   if (!trial) return select(a)
   const lastId = a.rowLast?.get(a.preferredCategory ?? 'any')
   if (trial.id !== lastId && minsOf(trial) <= bound) return select(a)
-  const fresh = a.catalogue.filter(r => r.category === trial.category && r.id !== lastId && minsOf(r) <= bound)
-  return (fresh.length > 0 ? select({ ...a, catalogue: fresh }) : null) ?? select(a)
+  const fresh = a.catalogue.filter(r => r.category === trial.category && r.id !== lastId && r.id !== avoidId
+    && minsOf(r) <= bound)
+  const sub = fresh.length > 0 ? select({ ...a, catalogue: fresh, poolSizes: undefined }) : null
+  if (!sub) return select(a)
+  a.poolSizes?.push(...trialPool)
+  return sub
 }

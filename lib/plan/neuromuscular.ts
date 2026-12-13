@@ -187,6 +187,17 @@ export function neuromuscularNote(
     : '4×20s strides at 5K effort, full recovery between.'
 }
 
+const HILL_STRIDES = 'hill strides'
+
+/**
+ * Does a RULE-ENGINE label carry hill strides? The label is this module's own output, so reading it back here keeps one
+ * owner of the wording (D-17 forbids parsing it anywhere else). Not for enriched plans, whose labels the model rewrites:
+ * the one caller, §135's healthy-twin check in `ruleGeneration.ts`, reads a plan that is never enriched.
+ */
+export function ruleLabelCarriesHillStrides(label: string | undefined): boolean {
+  return !!label && label.includes(` + ${HILL_STRIDES}`)
+}
+
 /**
  * STRIDE-VISIBILITY-01 (SLT 2026-09-18, built 2026-09-19) — the label says the
  * session carries strides.
@@ -211,7 +222,7 @@ export function neuromuscularLabel(
   onPostLongRunDay = false, inIntensityReentryWindow = false,
 ): string {
   if (/\+ (strides|hill strides)/.test(baseLabel)) return baseLabel   // idempotent
-  const kind = isHillStrideWeek(weekN, fitnessLevel, injuryHistory, onPostLongRunDay, inIntensityReentryWindow) ? 'hill strides' : 'strides'
+  const kind = isHillStrideWeek(weekN, fitnessLevel, injuryHistory, onPostLongRunDay, inIntensityReentryWindow) ? HILL_STRIDES : 'strides'
   // Insert before the zone suffix so the existing "— Zone N" convention holds.
   const m = baseLabel.match(/^(.*?)(\s+—\s+Zone\s+.*)$/)
   return m ? `${m[1]} + ${kind}${m[2]}` : `${baseLabel} + ${kind}`

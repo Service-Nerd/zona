@@ -164,9 +164,11 @@ describe('S9-SECONDARY-FLOOR-PRECEDENCE-01 — the secondary slot keeps its own 
       'minDist.secondary_quality',
       'isSecondaryQuality(session, Object.values(week.sessions))',
     ])
-    const forwarded = Array.from(code.matchAll(/\}, (qualDay|qual2Day), \w+, (minDist\.\w+)\)/g)).map(m => `${m[1]} ${m[2]}`)
+    // Every place a slot's candidates are sized: the odd-taper ranked pick (`sizer(...)`), its fallback, the normal
+    // primary pick, and the secondary pick (which also passes the primary's row to avoid).
+    const forwarded = Array.from(code.matchAll(/(?:\}, |sizer\()(qualDay|qual2Day), \w+, (minDist\.\w+)[,)]/g)).map(m => `${m[1]} ${m[2]}`)
     expect(forwarded, 'the capped-weekday pick must size each slot at its own floor').toEqual([
-      'qualDay minDist.quality', 'qual2Day minDist.secondary_quality'])
+      'qualDay minDist.quality', 'qualDay minDist.quality', 'qualDay minDist.quality', 'qual2Day minDist.secondary_quality'])
 
     // 🔴 READ FROM `code`, NOT `src` — this assertion used `src` on its first cut, so a
     // future comment quoting the old expression (a shape this file writes constantly)
