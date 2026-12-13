@@ -1452,10 +1452,10 @@ export default function GeneratePlanScreen({
         const data = await res.json().catch(() => ({}))
         // 422 is a deliberate coaching refusal (§44/§52/§55/§111), not a fault.
         // The route puts the brand-voiced message in `error` and the levers in
-        // base/prep/days.alternatives. A 500 or a parse-empty body is a real
-        // error and keeps the "something went wrong" framing.
+        // base/prep/days/budget.alternatives (`budget`: §116 Am. 14, a base build that cannot climb inside the
+        // runner's weekday limit). A 500 or a parse-empty body is a real error and keeps the "something went wrong" framing.
         const isRefusal = res.status === 422
-        const payload = data.base ?? data.prep ?? data.days ?? {}
+        const payload = data.base ?? data.prep ?? data.days ?? data.budget ?? {}
         setError(data.error ?? (isRefusal ? 'This plan is not ready for you yet.' : 'Something went wrong building the plan.'))
         setErrorIsRefusal(isRefusal)
         setErrorAlternatives(Array.isArray(payload.alternatives) ? payload.alternatives : [])

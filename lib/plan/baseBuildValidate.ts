@@ -11,6 +11,7 @@ import { baseBuildRatioApplies, baseBuildRatioOf } from './baseVolume'
 import { prepBlockWeeks } from './inputs'
 import { walkRunStartPrescribed, walkRunStartApplies } from './walkRunStart'
 import { effectiveStartKm } from './startVolume'
+import { weekdayBudgetFor } from './weekdayOverrunNote'
 
 /** ONRAMP-INJURY-CLIMB-01 — was this ramp built under §116 Am. 16's injury rules? Read from the producer's stamp
  *  (`generateBaseBuildPlan` writes `meta.onramp_profile`). Unstamped plans predate it and were built on the
@@ -92,7 +93,11 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
   /** BASEBUILD-NO-LONG-RUN-01 — `longRun` is set from the producer's `meta.onramp_long_run` stamp (new plans only) and
    *  carries the two runner facts §116 Am. 13 reads: the long floor's anchor and the runner's run count. */
   opts: { spaced?: boolean; blocked?: readonly string[]; volumeCappedInjury: boolean
-    longRun?: { longestRecentRunKm: number | null | undefined; daysAvailable: number | undefined } }): Violation[] {
+    longRun?: { longestRecentRunKm: number | null | undefined; daysAvailable: number | undefined }
+    /** BASEBUILD-DURATION-01 — the runner's stated weekday limits (§116 Am. 14's budget-held test), and `placed`, the
+     *  producer's `meta.onramp_placed` stamp (new plans only) that holds the plan to the delivered-matches and share rules. */
+    budget?: { day_budgets?: GeneratorInput['day_budgets']; max_weekday_mins?: number | null }
+    placed?: boolean }): Violation[] {
   const v: Violation[] = []
   const ramp = weeks.filter(w => w.phase === 'base_build')
   if (ramp.length === 0) return v
@@ -130,8 +135,26 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
   const km = (w: Week | undefined) => w?.weekly_km ?? 0
   const followsDeload = (w: Week) => { const j = ramp.indexOf(w); return j > 0 && isDeload(ramp[j - 1]) }
   const build = ramp.filter(w => !isDeload(w))
+  // §116 Am. 14 — a week the runner's own weekday limit holds is lawful at or below the last: every easy run on a capped
+  // weekday sits within one rounding step (DISTANCE_ROUNDING_PRECISION_KM) of its stated minutes at the run's own pace,
+  // taken at the slow end of whole-minute rounding, and at least one does. Recomputed from the sessions, never a stamp.
+  const budgetHeld = (w: Week): boolean => {
+    if (!opts.budget) return false
+    let atLimit = 0
+    for (const [day, s] of Object.entries(w.sessions ?? {}) as [string, Session | undefined][]) {
+      if (!s || s.type !== 'easy' || isLongRun(s) || !['mon', 'tue', 'wed', 'thu', 'fri'].includes(day)) continue
+      const cap = weekdayBudgetFor(opts.budget, day)?.cap
+      if (cap == null) continue
+      const km = s.distance_km, mins = s.duration_mins
+      if (!km || !mins) return false
+      if ((km + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM) * ((mins + 0.5) / km) <= cap + 1e-9) return false
+      atLimit++
+    }
+    return atLimit > 0
+  }
   for (let i = 1; i < build.length; i++) {
     const prev = build[i - 1], curr = build[i]
+    if (budgetHeld(curr)) continue
     const mayEqual = opts.volumeCappedInjury && followsDeload(curr)
     if (mayEqual ? km(curr) < km(prev) : km(curr) <= km(prev)) {
       v.push({
@@ -142,6 +165,31 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
         message: `Base-build W${curr.n} (${curr.weekly_km}km) does not build on W${prev.n} (${prev.weekly_km}km). A ramp that does not climb is §57's flat block wearing §116's label.`,
         actual: `${curr.weekly_km}km`,
         expected: `${mayEqual ? ">=" : ">"} ${prev.weekly_km}km`,
+      })
+    }
+  }
+
+  // ── Amendment 14 — the week states what it placed, and §52 holds in the placed week ──
+  if (opts.placed) {
+    const tol = GENERATION_CONFIG.ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT / 100
+    const cap = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+    for (const w of ramp) {
+      const runs = runsOf(w).filter(s => s.type !== 'strength')
+      const kms = runs.map(s => sessionKmSelfPaced(s))
+      const stored = w.weekly_km ?? 0
+      if (runs.length && stored > 0 && kms.every(k => k != null)) {
+        const placed = kms.reduce((a: number, k) => a + (k ?? 0), 0)
+        if (Math.abs(stored - placed) > Math.max(stored * tol, 0.1 * runs.length) + 1e-9) v.push({
+          code: 'INV-PLAN-ONRAMP-DELIVERED-MATCHES', principle_ref: 'CoachingPrinciples §116 Amendment 14', severity: 'error', week: w.n,
+          message: `Base-build W${w.n} states ${stored}km but its runs place ${placed.toFixed(1)}km. The week must state what the runner is given.`,
+          actual: `${placed.toFixed(1)}km placed`, expected: `${stored}km within ${GENERATION_CONFIG.ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT}%`,
+        })
+      }
+      const all = kms.map(k => k ?? 0), total = all.reduce((a, k) => a + k, 0)
+      if (all.length >= 2 && total > 0 && Math.max(...all) / total > cap + 0.005) v.push({
+        code: 'INV-PLAN-ONRAMP-LR-SHARE', principle_ref: 'CoachingPrinciples §116 Amendment 14 (§52)', severity: 'error', week: w.n,
+        message: `Base-build W${w.n} puts ${Math.round(100 * Math.max(...all) / total)}% of the week in one run. §52 holds in the week the runner is given.`,
+        actual: `${Math.max(...all).toFixed(1)} of ${total.toFixed(1)}km`, expected: `<= ${GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY}%`,
       })
     }
   }
@@ -193,7 +241,8 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
     // is what §2 Am. 1's capped bounceback (×1.05³ × 0.85 = 0.984 per cycle) fails.
     const preDeloads = ramp.filter((w, j) => j + 1 < ramp.length && isDeload(ramp[j + 1]) && !isDeload(w))
     for (let j = 1; j < preDeloads.length; j++) {
-      if (km(preDeloads[j]) <= km(preDeloads[j - 1])) {
+      // §116 Am. 14: a pre-deload week the runner's weekday limit holds is exempt, as a held build week is above.
+      if (!budgetHeld(preDeloads[j]) && km(preDeloads[j]) <= km(preDeloads[j - 1])) {
         v.push({
           code: 'INV-PLAN-ONRAMP-CURVE-CLIMBS',
           principle_ref: 'CoachingPrinciples §116 Am. 16 (§2 Am. 3)',
@@ -287,7 +336,8 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
         const guardKm = opts.volumeCappedInjury ? w.weekly_km : lastBuild
         const forbids = cand < longFloor - 1e-9
           || (guardKm != null && cand + fl1(cand / ratio) * (rs.length - 1) <= guardKm + 0.05)
-        if (longs.length !== 1 && !(longs.length === 0 && forbids)) {
+        // §116 Am. 14: a week the runner's weekday limit holds may carry equal runs (mirrors the gate).
+        if (longs.length !== 1 && !(longs.length === 0 && (forbids || budgetHeld(w)))) {
           push(`Base-build W${w.n} has ${longs.length} long runs in a ${rs.length}-run week. §116 Am. 13: the ramp has one long run, and it bounds the week.`,
             `${longs.length} long runs`, '1')
         } else if (lrKm != null) {

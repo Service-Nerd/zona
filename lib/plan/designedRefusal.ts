@@ -32,6 +32,7 @@ const DESIGNED_REFUSAL_NAMES = [
   'DaysAvailableError',     // §52 — not enough days per week
   'BaseVolumeError',        // §111 — base volume too low for the distance
   'LongRunReadinessError',  // §113 — longest recent run too short
+  'BudgetCannotClimbError', // §116 Am. 14 — the stated budget holds the base build flat
 ] as const
 
 export function isDesignedRefusal(e: unknown): boolean {

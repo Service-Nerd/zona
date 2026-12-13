@@ -1,4 +1,7 @@
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
+import { vdotFor } from './runnerPace'
+import { parseDateLocal } from './length'
+import { buildPaceFromVDOT } from './paceBands'
 import { generateFoundationBlock } from './foundationBlock'
 import { stripZonesWithoutAMax } from '@/lib/engine/planner/zoneLabels'
 import { dropUnplacedTrialPromise } from '@/lib/engine/explain/planNoteTruth'
@@ -7,6 +10,7 @@ import { buildWeekCeilingKm, deloadVolumeFraction } from './deloadCadence'
 import { GENERATION_CONFIG } from './generationConfig'
 import { effectiveStartKm } from './startVolume'
 import { buildHRZonesWithFallback } from './hrZones'
+import { formatDuration } from '@/lib/format'
 
 /**
  * P-16 — the base-build on-ramp. §116.
@@ -311,8 +315,19 @@ export function generateBaseBuildPlan(
     && hr.zones.zone2Ceiling > 0
     && typeof hr.derived_max === 'number' && Number.isFinite(hr.derived_max) && hr.derived_max > 0
 
+  // §116 Am. 14 (BASEBUILD-DURATION-01) — THE RAMP IS SIZED IN THE RUNNER'S OWN TIME. With no pace the sessions carried
+  // no `duration_mins`, so §82's weekday limit could not bind (measured: 46.3% of weekday sessions over the stated cap,
+  // worst 188 min against 30). A benchmark derives one, from the engine's two owners; none still means decline (§122).
+  // `runnerPace`'s owner, not `wallClock.ts` (reached by the client through `runWalkPlan`, and that imports the L3
+  // re-pricer: clientBundleBoundary), priced at the block's own start date, never the wall clock (ARCH-ENG-005).
+  const { vdot, vdotRaw } = vdotFor(input, parseDateLocal(planStart))
+  const paceGuide = vdot != null && vdotRaw != null ? buildPaceFromVDOT(vdot, vdotRaw) : null
+  const easyPaceMinPerKm = paceGuide && Number.isFinite(paceGuide.minPerKmEasy) && paceGuide.minPerKmEasy > 0
+    ? paceGuide.minPerKmEasy : null
+
   const { weeks: built } = generateFoundationBlock({
-    easyTargets: { paceTarget: null, hrTarget: hrDerivable ? (hr.zones.easyHR ?? null) : null },
+    easyTargets: { paceTarget: easyPaceMinPerKm != null ? paceGuide!.easyPaceStr : null, hrTarget: hrDerivable ? (hr.zones.easyHR ?? null) : null },
+    ...(easyPaceMinPerKm != null ? { easyPaceMinPerKm } : {}),
     input,
     // The block generator dates weeks BACKWARDS from a plan start, so handing
     // it the start of the race plan would date the ramp into the past. The
@@ -322,14 +337,10 @@ export function generateBaseBuildPlan(
     curve: 'ramp',
     rampWeeklyKm: weeklyKm,
     volumeCappedInjury: rampProfileFor(input) === 'volume_capped_injury',
-    // §122 — the SECOND caller of generateFoundationBlock, and the one I missed on the
-    // first pass: the consumer check covered readers of `duration_mins` and not callers of
-    // the function whose signature widened. There is no finished plan to read a pace from
-    // at this point in generation, so the ramp's sessions carry no duration — which the
-    // §122 invariant permits, because it only requires one where a pace is derivable.
   })
 
-  // Restamp: a standalone plan counts from week 1, and carries its own phase.
+  // Restamp: a standalone plan counts from week 1, and carries its own phase. (§116 Am. 14's placed restatement happens
+  // in `generateFoundationBlock`, before the next week reads the figure.)
   const weeks: Week[] = built.map((w, i) => ({ ...w, n: i + 1, phase: 'base_build' }))
 
   const plan: Plan = {
@@ -367,6 +378,9 @@ export function generateBaseBuildPlan(
       // BASEBUILD-NO-LONG-RUN-01 — built under §116 Am. 13 (the long run governs the week), so the gate holds it to
       // INV-PLAN-ONRAMP-LONG-RUN (new plans only; the 4 stored base builds carry no stamp).
       onramp_long_run: true,
+      // BASEBUILD-DURATION-01 — sized in the runner's own time under §116 Am. 14: each week states what it placed, and
+      // §52's share holds in the placed week. Held to INV-PLAN-ONRAMP-DELIVERED-MATCHES and -LR-SHARE (new plans only).
+      onramp_placed: true,
       // ONRAMP-INJURY-CLIMB-01 — the curve rules this ramp was built under, so the stored-plan validator holds an
       // injury ramp to §116 Am. 16 without needing the input (an unstamped plan reads as `standard`: new plans only).
       onramp_profile: rampProfileFor(input),
@@ -420,3 +434,39 @@ function addWeeks(iso: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n * 7)
   return d.toISOString().split('T')[0]
 }
+
+/**
+ * §116 Am. 14 (BASEBUILD-DURATION-01) — the SINGLE owner of "this block never climbs": its last build week places no
+ * more than its first. Read off the PLACED weeks (`weekly_km`, restated from the sessions), never the curve. A block
+ * like this is the runner's stated budget holding every week at week one, and it is not offered as a base build
+ * (`budget_cannot_climb`; founder 2026-11-20: a refusal that names the levers). The 0.05 is the 0.1 km rounding unit's half.
+ */
+export function rampNeverClimbs(plan: Plan): boolean {
+  const build = plan.weeks.filter(w => w.phase === 'base_build' && w.type !== 'deload').map(w => w.weekly_km ?? 0)
+  return build.length > 1 && build[build.length - 1] <= build[0] + 0.05
+}
+
+/**
+ * §116 Am. 14 — the refusal for a block the runner's budget holds flat. A designed refusal (`designedRefusal.ts`), so it
+ * reaches the runner through the same 422 as §111, with the two levers that would let the block grow: another day, or
+ * more weekday time. Copy written at build time under the founder's standing delegation (2026-11-20).
+ */
+export class BudgetCannotClimbError extends Error {
+  budget: { alternatives: string[]; days_available: number; max_weekday_mins: number | null }
+  constructor(input: GeneratorInput) {
+    const days = input.days_available ?? 4
+    const cap = input.max_weekday_mins ?? null
+    super(`On ${days} days a week, inside your weekday time limit, this build can't grow past its first week. Change one thing below and we'll build it.`)
+    this.name = 'BudgetCannotClimbError'
+    const alternatives: string[] = []
+    // The day lever names the move the runner has to make: past their blocked days, a fourth day means freeing one.
+    const open = 7 - new Set(input.days_cannot_train ?? []).size
+    if (days < 7) alternatives.push(open > days
+      ? `Train ${days + 1} days a week instead of ${days}.`
+      : `Free up one more day, so you can train ${days + 1} days a week instead of ${days}.`)
+    const capLabel = cap != null ? formatDuration(cap) : null
+    alternatives.push(capLabel ? `Allow weekday runs more than ${capLabel}.` : `Allow weekday runs more time than you've set.`)
+    this.budget = { alternatives, days_available: days, max_weekday_mins: cap }
+  }
+}
+

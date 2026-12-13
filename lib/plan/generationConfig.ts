@@ -1862,6 +1862,11 @@ export const GENERATION_CONFIG = {
   // 102.2 km session, ruled INCORRECT).
   BASE_BUILD_LONG_RUN_STEP_MAX_KM:        1.5,
 
+  // §116 Amendment 14 (Coaching Board 2026-11-20, BASEBUILD-DURATION-01, option A) — a base-build week states what its
+  // sessions PLACE, to within this. The curve is budget-blind, so once §82's weekday limit binds a curve figure is a
+  // promise the sessions do not keep (b85d3e4f's first build: 135 of 189 plans overstated). Re-applied from b85d3e4f.
+  ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT:   2,
+
   // §2 Amendment 3 (Coaching Board 2026-11-07, `WEEK1-FROM-LONGEST-RUN-01`) —
   // THE TWO NUMBERS THAT DEFINE A LEAP WERE HARDCODED LITERALS, AND THE ENGINE
   // COULD NOT READ THEM.

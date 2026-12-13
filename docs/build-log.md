@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## BASEBUILD-DURATION-01 — the starter ramp finally respects the time you said you have (2026-12-13)
+
+**Dev.** Base-build runs never carried minutes, so the weekday time limit the runner typed in was ignored: a quarter of weekday ramp runs went past it. Giving the runs their minutes is one line; the hard part, and the reason this was reverted twice in November, is what happens next. A run held at 30 minutes stops the week growing, the week's stated total stops being true, and some ramps stop climbing at all. So now each week states what it actually places, no single run takes more than 60% of that week, and a ramp that can't grow past week one is refused with the two things that would fix it.
+
+**Product.** The refusal is the founder's call: "add a day, or allow more weekday time" is not turning the runner away. The copy says "free up one more day" when someone has already blocked every other day, because "train four days" isn't something they can do without unblocking one.
+
+**AI-building.** Every fix had a second-order effect I only saw by running the corpus. Restating the held week correctly put knee runners over their 5% weekly cap, because the cap is judged on what's placed and the next week was still sized on the curve. Bounding the week by last week's placed total then ratcheted a 110 km/week runner down to 37 km over fifteen weeks, because each week lost the same weekday trim again. And the gate-vs-validator agreement test reported 385 disagreements for one reason: it carried its own hand copy of production's options.
+
+**The honest bit.** The board asked me to say what this does to the over-2× scorecard line. Nothing: 253 → 253. That corpus never states a weekday limit, so this change can't reach it. It's still open.
+
 ## BASEBUILD-NO-LONG-RUN-01 — the starter ramp gets a long run, and stops growing three identical runs to 88 km (2026-12-13)
 
 **Dev.** The base-build ramp gave every run in a week the same length, because the long run's per-week step was capped and the week's 10% wasn't, so the long run fell behind and the code fell back to equal runs. Equal runs had no per-run bound at all: a 70 km/week runner reached three runs of 88.6 km. Now the long run leads and the easy runs are held under it. The invariant I wrote straight from the ruling fired on 944 plans the ruling itself produces, because its own climb guard makes some equal-run weeks correct. Then it fired on week 1 of the staged plan, which has no previous week to compare. Two exemptions, each found by running the checker over the new producer, not by reading the ruling.

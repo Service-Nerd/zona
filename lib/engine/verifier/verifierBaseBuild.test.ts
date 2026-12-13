@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import type { Plan, GeneratorInput, Session } from '@/types/plan'
 import { goldenSample, GOLDEN_AS_OF } from '@/lib/corpus/goldenCorpus'
-import { runEngine } from '@/lib/plan/engine'
+import { runEngine, spacingOpts } from '@/lib/plan/engine'
 import { volumeCappedRampOf, validateBaseBuildBlock, validateBaseBuildZoneLabels, validateStagedRace } from '@/lib/plan/baseBuildValidate'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
@@ -222,9 +222,9 @@ function baseBuildErrors(plan: Plan): Violation[] {
   // `plan_kind === 'base_build'`, and the dispatch above never sends a base-build plan there, so
   // it was unreachable for every plan production has saved. It takes the PLAN rather than weeks
   // because its escape hatch is `meta.hr_derived_max`.
-  return [...validateBaseBuildBlock(plan.weeks ?? [], startKm,
-    { spaced: meta.onramp_spaced === true, blocked: meta.generator_input?.days_cannot_train ?? [], volumeCappedInjury: volumeCappedRampOf(plan),
-      ...(meta.onramp_long_run === true ? { longRun: { longestRecentRunKm: meta.generator_input?.longest_recent_run_km, daysAvailable: meta.generator_input?.days_available } } : {}) }),
+  // `spacingOpts` is production's single owner of these options. This harness held a hand copy, which is how §116 Am. 14's
+  // `budget`/`placed` went missing here while production passed them (BASEBUILD-DURATION-01).
+  return [...validateBaseBuildBlock(plan.weeks ?? [], startKm, spacingOpts(plan, meta.generator_input ?? ({} as GeneratorInput))),
   ...validateBaseBuildZoneLabels(plan), ...validateStagedRace(plan)]
 }
 

@@ -39,6 +39,7 @@ export const REFUSAL_CODE_BY_ERROR_NAME = {
   DaysAvailableError:    { code: 'days_available',     principle_ref: '§52' },
   BaseVolumeError:       { code: 'base_volume',        principle_ref: '§111' },
   LongRunReadinessError: { code: 'long_run_readiness', principle_ref: '§113' },
+  BudgetCannotClimbError: { code: 'budget_cannot_climb', principle_ref: '§116' },
 } as const
 
 /** `evaluateCheckpoint`'s two refusals, today returned as `{ status, body.reason }`. */

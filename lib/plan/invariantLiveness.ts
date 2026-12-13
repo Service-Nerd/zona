@@ -1587,6 +1587,21 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
                 if (s && (s as unknown as Poke).role === 'long_run') { delete (s as unknown as Poke).role; (s as unknown as Poke).label = 'Easy' }
               }
           } },
+        // §116 Am. 14 (BASEBUILD-DURATION-01) — a ramp week states more than it places: the pre-amendment producer's
+        // shape, the curve figure kept while a weekday limit trimmed the runs.
+        { name: 'bb plan: a ramp week states 20% more than its runs hold', apply: pl => {
+            const w = pl.weeks.find(x => x.phase === 'base_build' && x.type !== 'deload')
+            if (w) (w as unknown as Poke).weekly_km = Math.round((w.weekly_km ?? 0) * 12) / 10
+          } },
+        // §116 Am. 14 — one run carries most of a ramp week (§52's 60%, measured as the board measured it).
+        { name: 'bb plan: one ramp run carries 80% of its week', apply: pl => {
+            const w = pl.weeks.find(x => x.phase === 'base_build' && x.type !== 'deload')
+            const runs = Object.values(w?.sessions ?? {}).filter(x => x && x.type !== 'rest' && x.type !== 'strength' && x.type !== 'cross-train') as Session[]
+            if (!w || runs.length < 2) return
+            const others = runs.slice(1).reduce((t, x) => t + (x.distance_km ?? 0), 0)
+            ;(runs[0] as unknown as Poke).distance_km = Math.round(others * 4 * 10) / 10
+            delete (runs[0] as unknown as Poke).duration_mins
+          } },
         { name: 'bb plan: strip the zone label too (must NOT fire — label gone, no claim)', apply: pl => {
             for (const w of pl.weeks)
               for (const s of Object.values(w.sessions ?? {})) {

@@ -10,11 +10,40 @@ import { calendarDaysBetween } from '@/lib/dates'
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionFloorsFor, heldEasyMins, type SessionFloors } from './sessionFloors'
 import { weekdayBudgetFor } from './weekdayOverrunNote'
+
+const WEEKDAY_DAYS: ReadonlySet<string> = new Set(['mon', 'tue', 'wed', 'thu', 'fri'])
 import { waterFillEasyKm } from './easyDistribution'
 import { normaliseDays, longRunDayFor, DAY_ORDER, spreadDays, type Day } from './days'
 import type { GeneratorInput } from '@/types/plan'
 import { deloadVolumeFraction } from './deloadCadence'
 import type { Week, Session } from '@/types/plan'
+import { sessionKm, sessionKmSelfPaced } from './sessionDistance'
+
+/**
+ * §116 Am. 14 (BASEBUILD-DURATION-01) — the SINGLE owner of what a ramp week PLACED: its runs, each measured by the
+ * per-session owner (`sessionKm` where the runner's pace is known, `sessionKmSelfPaced` otherwise), floored to 0.1 km.
+ * The ramp states this as `weekly_km`, and the producer's climb guard reads it, so the guard decides on the figure the
+ * gate re-derives (`INV-PLAN-ONRAMP-LONG-RUN`'s climb test reads the stated week). Two producers of it would drift.
+ */
+/**
+ * §116 Am. 14 — how far a ramp week's placed runs may sit from its stated figure before the week states what it placed:
+ * ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT, or 0.1 km per run, whichever is larger. The per-run term is a FACT, not a
+ * coaching number: every run is floored to 0.1 km (`floor1dp`), so a three-run week can honestly place 0.3 km under its
+ * plan with nothing holding it. `INV-PLAN-ONRAMP-DELIVERED-MATCHES` derives the same bound independently.
+ */
+export function placedDriftToleranceKm(statedKm: number, runs: number): number {
+  return Math.max(statedKm * GENERATION_CONFIG.ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT / 100, 0.1 * Math.max(1, runs))
+}
+
+export function placedWeekKm(sessions: Week['sessions'], easyPaceMinPerKm: number | null | undefined): number {
+  let total = 0
+  for (const x of Object.values(sessions ?? {}) as (Session | Session[] | undefined)[])
+    for (const one of (Array.isArray(x) ? x : [x])) {
+      if (!one || one.type === 'rest' || one.type === 'strength' || one.type === 'cross-train') continue
+      total += (easyPaceMinPerKm != null && easyPaceMinPerKm > 0 ? sessionKm(one, easyPaceMinPerKm) : sessionKmSelfPaced(one)) ?? 0
+    }
+  return floor1dp(total)
+}
 
 // ── Gap classification ─────────────────────────────────────────────────────
 
@@ -353,8 +382,14 @@ function buildFoundationSessions(
 
   // ONRAMP-SPACING-01 (R1): a base-building RAMP never puts runs on consecutive days where the open days allow (Sims,
   // Willy: a novice's tissue needs the day between). Race-plan foundation blocks keep their placement: not ruled.
+  // §116 Am. 14 (BASEBUILD-DURATION-01) — a ramp prefers the days the runner gave no weekday limit to. `spreadDays`
+  // weighs spacing far above `prefer`, so this only breaks ties between equally spaced day sets (b85d3e4f part 2).
+  const uncappedDays = spread
+    ? available.filter(d => d !== longDay && (!WEEKDAY_DAYS.has(d)
+        || weekdayBudgetFor({ day_budgets: dayBudgets, max_weekday_mins: maxWeekdayMins }, d) == null))
+    : []
   const easyDays = spread
-    ? spreadDays(available.filter(d => d !== longDay), plan.easyCount, longDay ? [longDay] : [])
+    ? spreadDays(available.filter(d => d !== longDay), plan.easyCount, longDay ? [longDay] : [], uncappedDays)
     : available.filter(d => d !== longDay).slice(0, plan.easyCount)
 
   // §122 Amendment 1 (Coaching Board 2026-10-03, FOUNDATION-LR-S9-01) — THE FOUNDATION
@@ -442,9 +477,8 @@ function buildFoundationSessions(
   // behaviour IS §82: where the ceiling sits below `floors.easy` it returns the floor,
   // which exceeds the budget on purpose rather than prescribe a session that trains
   // nothing. That case is stamped so it stays visible and declarable.
-  const WEEKDAY_SET = new Set(['mon', 'tue', 'wed', 'thu', 'fri'])
   const budgetFor = (d: string): number | null =>
-    WEEKDAY_SET.has(d) ? (weekdayBudgetFor({ day_budgets: dayBudgets, max_weekday_mins: maxWeekdayMins }, d)?.cap ?? null) : null
+    WEEKDAY_DAYS.has(d) ? (weekdayBudgetFor({ day_budgets: dayBudgets, max_weekday_mins: maxWeekdayMins }, d)?.cap ?? null) : null
 
   const perDayKm: number[] = (() => {
     if (!paceOk) return easyDays.map(() => eachKm)   // no pace => decline to resize, never guess
@@ -513,6 +547,30 @@ function buildFoundationSessions(
       ...(mins != null && budget != null && mins > budget ? { floor_protected: true } : {}),
     }
   })
+
+  // §116 Am. 14 (BASEBUILD-DURATION-01, Willy's condition C2) — §52 IN THE PLACED WEEK. The long run was sized against
+  // the curve, so once the runner's weekday limit trims the easy runs it can carry more than §52's share of the week the
+  // runner is actually given (measured: 96 ramp weeks of 3+ runs on the board's grid). Trim it to the share of the
+  // PLACED week, never grow it. From TWO runs, not §52's foundation three: the board measured C2 over every multi-run week
+  // ("§52 > 60% in base-build weeks = 0"), and a two-run week is exactly where a trimmed weekday run leaves the long run
+  // the whole week.
+  // The LARGEST run, not only the one labelled long: §52 reads any session, and #11's equal-run weeks (Am. 13) carry no
+  // label, so a trimmed weekday run left the other at 62% (3 weeks on the board's grid, once the long run was trimmed).
+  if (spread) {
+    const runs = Object.values(sessions).filter((x): x is Session => !!x && x.type === 'easy')
+    if (runs.length >= 2) {
+      const big = runs.reduce((m, x) => (x.distance_km ?? 0) > (m.distance_km ?? 0) ? x : m)
+      const restKm = runs.filter(x => x !== big).reduce((a, x) => a + Number(x.distance_km ?? 0), 0)
+      const pct = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY
+      const maxKm = floor1dp(restKm * pct / (100 - pct))
+      if ((big.distance_km ?? 0) > maxKm) {
+        big.distance_km = maxKm
+        // Only the leading number changes; the text stays as the producer wrote it (the deload cap below does the same).
+        if (big.detail) big.detail = big.detail.replace(/^\d+(\.\d+)?(?=km)/, maxKm.toFixed(1))
+        if (paceOk) big.duration_mins = Math.round(maxKm * (easyPaceMinPerKm as number))
+      }
+    }
+  }
 
   // ── §92 — strides, for a §89-gated runner only ────────────────────────────
   //
@@ -656,6 +714,8 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
   // §116 Am. 13 — what the previous week and the previous BUILD week delivered, once the long run governs.
   let prevDeliveredKm: number | null = null
   let prevBuildDeliveredKm: number | null = null
+  // §116 Am. 14 — how far the runner's weekday limit held the last week below its target (0 where it did not bind).
+  let prevBudgetTrimKm = 0
   for (let i = 0; i < weekCount; i++) {
     const position = i + 1
     // Volume: W1 = effective baseline, each subsequent week may grow by ≤ +10%.
@@ -680,6 +740,20 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // The fraction is the profile's own (§3's 70%, §116 Am. 16's 85% for a §12-capped runner), as `onRampCurve` uses.
     if (isRampDeloadHere && prevDeliveredKm != null) {
       weeklyKm = Math.min(weeklyKm, floor1dp(prevDeliveredKm * deloadVolumeFraction(volumeCappedInjury)))
+    }
+    // §116 Am. 14 + Am. 16 — a §12-capped ramp's injury limits hold on what the runner was GIVEN. Once a held week states
+    // what it placed, the next curve week rose up to 7.3% over the week actually run, against §2's 5% cap. So the target
+    // is the limit on the previous PLACED week (+INJURY_WEEKLY_INCREASE_CAP_PCT, or the pre-deload week straight after a
+    // deload, §2 Am. 3) PLUS the trim the runner's weekday limit took last week, which it will take again.
+    // ⚠️ WITHOUT the trim term this spirals: bounding a held ramp by its own placed week took a 110 km/week runner from
+    // 86.6 to 37.6 km over fifteen weeks, because each target lost the same weekday trim again.
+    let placedLimitKm: number | null = null
+    if (curve === 'ramp' && volumeCappedInjury && !isRampDeloadHere && prevDeliveredKm != null) {
+      const afterDeload = weeks.length > 0 && weeks[weeks.length - 1].type === 'deload'
+      placedLimitKm = afterDeload && prevBuildDeliveredKm != null
+        ? prevBuildDeliveredKm
+        : floor1dp(prevDeliveredKm * (1 + GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100))
+      if (prevBudgetTrimKm > 0) weeklyKm = Math.min(weeklyKm, floor1dp(placedLimitKm + prevBudgetTrimKm))
     }
     // §116 Am. 13 — on a ramp the long run's share is the DERIVED minimum that admits §9's ratio at the runner's run
     // count, r / (r + n − 1), never below §57's 35% and never above §52's 60%.
@@ -761,7 +835,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       longRunCap = weeklyKm * (GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100)
       lrCapByProgression = prevLongestRunKm
     }
-    const longRunKm: number = curve === 'ramp'
+    let longRunKm: number = curve === 'ramp'
       ? floor1dp(Math.min(longRunCap, lrCapByProgression))
       : floor1dp(Math.min(maxLongRunByHistory, longRunCap))
 
@@ -775,9 +849,9 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     const weekStartDate = new Date(planStartDate)
     weekStartDate.setUTCDate(weekStartDate.getUTCDate() - (weekCount - i) * 7)
 
-    const heldOut: { weekKm: number | null } = { weekKm: null }
-    const sessions = buildFoundationSessions(
-      weeklyKm,
+    let heldOut: { weekKm: number | null } = { weekKm: null }
+    const buildAt = (km: number) => { heldOut = { weekKm: null }; return buildFoundationSessions(
+      km,
       longRunKm,
       daysAvailable,
       input.days_cannot_train ?? [],
@@ -793,9 +867,24 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       curve === 'ramp',
       // §116 Am. 16 — a capped runner's week never falls below its own curve (see `volumeCappedInjury`), so its climb
       // guard is the week itself: where the long run's step binds, the week is equal runs, delivered on the curve.
-      isRampDeloadHere ? null : volumeCappedInjury ? weeklyKm : prevBuildDeliveredKm,
+      isRampDeloadHere ? null : volumeCappedInjury ? km : prevBuildDeliveredKm,
       heldOut,
-    )
+    ) }
+    let sessions = buildAt(weeklyKm)
+    // §116 Am. 14 — the trim term is last week's, and the layout can take a different one this week, so the PLACED week
+    // is what must sit inside the limit. Rebuild below it by the overshoot. Where the weekday runs are already at the
+    // runner's limit they cannot give the overshoot back, so the long run does (a lower week can only shrink what it holds).
+    for (let pass = 0; placedLimitKm != null && pass < 4; pass++) {
+      const placedNow = placedWeekKm(sessions, easyPaceMinPerKm)
+      const over = placedNow - placedLimitKm
+      if (over <= 1e-9) break
+      weeklyKm = floor1dp(weeklyKm - over)
+      sessions = buildAt(weeklyKm)
+      if (placedWeekKm(sessions, easyPaceMinPerKm) >= placedNow - 1e-9 && longRunKm > 0) {
+        longRunKm = floor1dp(Math.max(0, longRunKm - over))
+        sessions = buildAt(weeklyKm)
+      }
+    }
 
     // ONRAMP-SPACING-01 (R2, Willy): a ramp DELOAD never holds the block's longest run. Day-fitting can collapse a deload
     // to one run (persona D: 7.4 km after weeks of 4.8), and the per-run step check exempts deloads, so this is the only
@@ -870,6 +959,23 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
         ? sessionFloorsFor(input.longest_recent_run_km).easy
         : weeklyKm),
     })
+
+    // §116 Am. 14 (BASEBUILD-DURATION-01) — A RAMP WEEK STATES WHAT IT PLACED, where the two differ by more than
+    // `placedDriftToleranceKm`. Once a weekday limit binds, the curve figure is a week the runner is never given.
+    // ⚠️ ONLY past the tolerance: restating every week moved `weekly_km` by rounding on plans with no limit at all, put a
+    // knee ramp 0.05 km over §2's 5% cap, and (bounded on placed) flatlined it at 7.9 km for twelve weeks. Done HERE, before the next week reads it, so the
+    // climb guard (`prevBuildDeliveredKm`), the deload's base and the gate all read one figure.
+    if (curve === 'ramp') {
+      const last = weeks[weeks.length - 1]
+      const placed = placedWeekKm(sessions, easyPaceMinPerKm)
+      const runs = Object.values(sessions).filter(x => x && x.type !== 'rest' && x.type !== 'cross-train' && x.type !== 'strength').length
+      // A §12-capped week whose stated figure is over its limit states what it placed, even inside the rounding tolerance.
+      const restate = placed > 0 && (Math.abs(placed - last.weekly_km) > placedDriftToleranceKm(last.weekly_km, runs) + 1e-9
+        || (placedLimitKm != null && last.weekly_km > placedLimitKm + 1e-9))
+      // A deload keeps the last BUILD week's trim: the week after it is bounded by the pre-deload week (§2 Am. 3).
+      if (last.type !== 'deload') prevBudgetTrimKm = restate ? Math.max(0, last.weekly_km - placed) : 0
+      if (restate) last.weekly_km = placed
+    }
 
     // §116 — what the NEXT week's §45 cap measures against. Read off the built
     // sessions rather than the intended long run, because a week below the

@@ -79,7 +79,7 @@ does not restate it, because a second copy is how `deloadCadence` started.
 **On a designed refusal: the engine THROWS.** It does not return a refusal object.
 
 🔴 **This is the single most important fact for a hosted engine**, because the naive
-HTTP mapping of "threw" is **500**, and a designed refusal is the engine **working**. Four
+HTTP mapping of "threw" is **500**, and a designed refusal is the engine **working**. Five
 names, and identification is by `error.name` — which is deliberate, and survives
 serialisation across a process boundary where `instanceof` would not:
 
@@ -89,6 +89,7 @@ serialisation across a process boundary where `instanceof` would not:
 | `DaysAvailableError` | not enough days per week | §52 |
 | `BaseVolumeError` | base volume too low for the distance | §111 |
 | `LongRunReadinessError` | longest recent run too short | §113 |
+| `BudgetCannotClimbError` | the base build cannot climb inside the runner's weekday limit (`runEngine` constructs it where a ramp is generated and maps it; no generator throws it) | §116 Am. 14 |
 
 `isDesignedRefusal(e)` in `lib/plan/designedRefusal.ts` is **the single owner** of
 *"was that throw the engine working?"*. **Never match a refusal by its message** — that is a
@@ -548,6 +549,7 @@ input hash.
 | `DaysAvailableError` | `days_available` | §52 | `days_available` increase; `acknowledged_days_warning` on the warn tier |
 | `BaseVolumeError` | `base_volume` | §111 | `accept_base_build`; `race_date` later; `current_weekly_km` |
 | `LongRunReadinessError` | `long_run_readiness` | §113 | `accept_base_build`; `longest_recent_run_km` |
+| `BudgetCannotClimbError` | `budget_cannot_climb` | §116 Am. 14 | `days_available` increase; `max_weekday_mins` / `day_budgets` raised. Raised where a base-build ramp would never climb inside the runner's weekday limit: on accept, on a §111/§113 offer, and on a staged plan whose fallback offer cannot climb either. Body: `{ error, reason: 'budget_cannot_climb', budget: { days_available, max_weekday_mins, alternatives } }` |
 | `evaluateCheckpoint` → `reason: 'checkpoint_no_base_build'` (409) | `checkpoint_no_base_build` | §116 Am. 9 | none: the stored plan is not a base build |
 | `evaluateCheckpoint` → `reason: 'checkpoint_no_runs'` | `checkpoint_no_runs` | §116 Am. 9 | connect a health source; a later race |
 | `InputFieldError` | not a refusal: `invalid_input`, `field` = `InputFieldError.field` | §55 | |
@@ -712,7 +714,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **235 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **237 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -738,7 +740,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **235 = 183 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **237 = 185 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **235 → 237 on 2026-12-13:** `INV-PLAN-ONRAMP-DELIVERED-MATCHES` and `INV-PLAN-ONRAMP-LR-SHARE`, §116 Amendment 14 (`BASEBUILD-DURATION-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **234 → 235 on 2026-12-13:** `INV-PLAN-ONRAMP-LONG-RUN`, §116 Amendment 13 (`BASEBUILD-NO-LONG-RUN-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **233 → 234 on 2026-12-13:** `INV-PLAN-TENDON-ONSET-EASY-HELD`, §89 Amendment 2 (`ACHILLES-QUALITY-ONSET-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **232 → 233 on 2026-12-13:** `INV-PLAN-EFFORT-DISTANCE-FITS-DURATION`, §40b Amendment 5 (`S9-QUALITY-FLOOR-REACH-01`). Shipped ported; the held list is unchanged at 1.
@@ -762,10 +765,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-13, after `BASEBUILD-NO-LONG-RUN-01` (§116 Am. 13's `INV-PLAN-ONRAMP-LONG-RUN`, shipped ported). **`PORTED_RULES` is 182, all `INV-`** — the 52 strength rules are named in
+Measured 2026-12-13, after `BASEBUILD-DURATION-01` (§116 Am. 14's two rules, shipped ported). **`PORTED_RULES` is 184, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 182 + 52), and the 1 held rule is
-`183 − 182`, not `235 − 234` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 235
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 184 + 52), and the 1 held rule is
+`185 − 184`, not `237 − 236` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 237
 denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2819,7 +2822,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **182 of 183 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **184 of 185 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

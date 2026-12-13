@@ -148,7 +148,7 @@ export function generateGetRunningPlan(
 
   const weeks = getRunningWeeks(runwayWeeks)
   const curve = onRampCurve(startKm, weeks, rampProfileFor(input))
-  const endsAtKm = curve[curve.length - 1]
+  const curveEndKm = curve[curve.length - 1]
 
   // ⚠️ REUSES `generateBaseBuildPlan` WHOLESALE. Its assessment argument is the
   // only thing shaped for the marathon path, so it is constructed here rather
@@ -158,10 +158,14 @@ export function generateGetRunningPlan(
     outcome: 'offered',
     rampWeeks: weeks,
     remainingWeeks: Math.max(0, runwayWeeks - weeks),
-    targetKm: endsAtKm,
+    targetKm: curveEndKm,
     startKm,
   }
   const plan = generateBaseBuildPlan(input, planStart, assessment)
+  // §116 Am. 14 — the offer's "you will reach" is the week the runner is GIVEN: the last placed week, which a weekday
+  // limit can hold below the curve. The curve's endpoint was a promise the sessions did not keep (board condition C2).
+  const lastPlaced = plan.weeks.filter(w => w.phase === 'base_build').at(-1)?.weekly_km
+  const endsAtKm = lastPlaced != null && lastPlaced > 0 ? lastPlaced : curveEndKm
   const meta = plan.meta as unknown as Record<string, unknown>
   // ⚠️ `base_build`, NOT `get_running`. SLT 2026-09-20, Sutherland, and it is a
   // decision rather than a tweak: *"'Getting running' is what you say to a

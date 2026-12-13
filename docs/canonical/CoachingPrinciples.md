@@ -12161,6 +12161,56 @@ the grid and the envelope. The profile is read from the plan's `meta.onramp_prof
 readiness; `measure:fitness` and `cohort:shape` never build a ramp); delivered deloads below 80% of the prior week
 (placement, ADR-022's class); masters cadence on an injury ramp (Sims, recorded). Live plans: new plans only.
 
+### §116 Amendment 14 — THE RAMP IS SIZED IN THE RUNNER'S OWN TIME *(Coaching Board 2026-11-20, `BASEBUILD-DURATION-01`, option A; founder 2026-11-20; built 2026-12-13)*
+
+**The defect.** Base-build sessions carried no `duration_mins`, so §82's weekday cap was skipped on every ramp: 46.3% of
+weekday ramp sessions ran past the runner's STATED limit, worst 188 minutes against 30 (§118's get-running plan shares the
+generator). Threading the pace makes the cap bind, and a ramp that binds can stop climbing: two earlier builds were
+reverted for exactly that (§122 Am. 2 left `weekly_km` on the curve, §116 Am. 12 flatlined it).
+
+**The rule.** The ramp is sized in the runner's own time. It may hold at their stated budget, and a block that cannot
+climb at all is not offered as one.
+
+1. **Pace is threaded.** Every ramp run carries its minutes at the runner's easy pace, and spread weeks prefer the days
+   the runner left uncapped. §122 Am. 1 still exempts the long run from the weekday cap.
+2. **A week states what it places.** Where the placed runs sit further from the week's figure than
+   `ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT` (2%) or 0.1 km per run (each run is floored to 0.1 km), `weekly_km` is the placed
+   total. The curve figure is a week the runner is never given.
+3. **§52 in the placed week.** No run carries more than `LONG_RUN_MAX_PCT_OF_WEEKLY` (60%) of the week it is placed in,
+   from two runs up (the board's measure), whatever its label.
+4. **§12-capped runners (Am. 16) are bounded on what they were given.** A knee/shin ramp week sits within
+   `INJURY_WEEKLY_INCREASE_CAP_PCT` of the previous placed week, and straight after a deload no higher than the
+   pre-deload week (§2 Am. 3). The target adds back the trim the weekday limit took last week, and where the placed week
+   still overshoots it is rebuilt below the limit, the long run giving the overshoot back when the weekday runs cannot.
+5. **The budget-held exemption.** A build week may sit level with, or below, the one before (Am. 1, §2 Am. 3) when every
+   easy non-long run on a capped weekday is at the runner's limit. It is recomputed from the plan and the stated budget,
+   never trusted from a stamp: `(km + 0.5) × (mins + 0.5) / km > cap`, the 0.5 km being the grid a run is floored to and
+   the 0.5 min the slow end of whole-minute rounding.
+6. **A block that never climbs is refused, with the levers.** Where the placed ramp's last build week is no higher than
+   its first, the engine returns `budget_cannot_climb` (`BudgetCannotClimbError`) naming two levers: one more day (or, past
+   the runner's blocked days, freeing one) and a longer weekday limit. Evaluated wherever a ramp is generated: on accept,
+   on a §111/§113 offer, and on a staged plan, which falls back to the §118 offer under the same gate. The founder ruled
+   that naming the levers is not turning the runner away (NO-RUNNER-TURNED-AWAY-01).
+7. **Consumers read placed volume** (Willy, C2): `endsAtKm`, `door_km` and `reaches_door` read the last placed ramp week.
+
+**Measured** (board grid, every 7th row of 4,115): base builds served 978 → 971; 7 refused `budget_cannot_climb` (C1 ≤ 8):
+five 2-day runners with a 20–30 min weekday limit and two 3-day runners with both weekend days blocked and a 20 min limit;
+§52 weeks over 60% 0; placed-below-door 68 → 0; weekday sessions past the limit 24.2% → 3.5%, non-long 21.6% → 1.0%
+(what remains is 153 long runs §122 Am. 1 exempts and 56 floor-held runs, §82 Am. 2). `baseBuildShape` corpus (17,610 ramps): 0 gate errors; runners with no weekday limit 5,872 of 5,872
+prescription-identical (they gain minutes and pace only); over-2× longest recent run 29.2% → 24.5%; end-week median
+96.1 → 77.1 km (capped corpus 66.7 → 50), which is runners held at their stated time. `verify:parity`: 158 of 6,642
+cases change, exactly the grid's 158 base builds, 0 outcome flips. Golden sample: 4 of 54 base builds now refused, all
+3-day knee/shin runners with only Tue/Thu/Sat open and a 30 min limit. Scorecard
+`planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon` 253 → 253: that corpus states no weekday limit, so this
+amendment cannot reach it (the absolute-size question stays open). **Not covered:** a runner with no benchmark has no
+pace, and §122 declines the limit without one, so 211 of 604 limited base builds on the board grid carry no minutes
+(`BASEBUILD-DURATION-UNBENCHMARKED-01`; the race plan prices the same runner from `buildFallbackPace`).
+
+**Enforced** by `INV-PLAN-ONRAMP-DELIVERED-MATCHES`, `INV-PLAN-ONRAMP-LR-SHARE` (both on `meta.onramp_placed`, new plans
+only) and the budget-held exemption in `INV-PLAN-ONRAMP-CURVE-CLIMBS`, in the gate and in `validateBaseBuildBlock`.
+Falsified: with the restatement off DELIVERED-MATCHES fires 42,138 times and with the §52 trim off LR-SHARE fires 9,596;
+lifting the stated limit turns 2,126 of 11,738 limited plans red on CURVE-CLIMBS, 0 before.
+
 ### §116 Amendment 13 — THE RAMP HAS A LONG RUN, AND THE LONG RUN BOUNDS THE WEEK *(Coaching Board 2026-11-20, `BASEBUILD-NO-LONG-RUN-01`, option B; built 2026-12-13)*
 
 **The defect.** Below four runs a ramp week never carried a long run (§57's `FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN`), and

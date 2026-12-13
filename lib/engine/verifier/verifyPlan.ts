@@ -3041,7 +3041,7 @@ Object.assign(PREDICATES, BATCH_33)
 // Batch 34 — the base-build and staged plans (§116–§118). These read the records a base-build plan keeps on itself
 // (`base_build_start_km`, `onramp_spaced`, `onramp_profile`, `staged_race`, `generator_input`), as validatePlan's
 // base-build validators do: they are the plan's construction record, not a label it gives itself.
-type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_long_run?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
+type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_long_run?: boolean; onramp_placed?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
   staged_race?: { door_km: number; checkpoint_week: number; race_weeks: number }; walk_run_carried?: boolean; walk_run_resumed?: boolean }
 const bbMeta = (p: Plan) => p.meta as unknown as BBMeta
 const rampOf = (p: Plan) => (p.weeks ?? []).filter(w => w.phase === 'base_build')
@@ -3049,6 +3049,27 @@ const isDl = (w: Week) => w.type === 'deload' || w.badge === 'deload'
 const rampRuns = (w: Week) => Object.values(w.sessions ?? {}).filter((s): s is Session => !!s && s.type !== 'rest' && s.type !== 'cross-train')
 const rampKm = (w: Week | undefined) => w?.weekly_km ?? 0
 const longestRun = (w: Week) => Math.max(0, ...rampRuns(w).map(s => sessionKmSelfPaced(s) ?? 0))
+// §116 Am. 14 — a ramp week is HELD BY THE RUNNER'S BUDGET when every easy run on a weekday with a stated limit sits at
+// it, and at least one does: one more rounding step (DISTANCE_ROUNDING_PRECISION_KM, the grid the producer sizes on) at
+// that run's own pace would pass the stated minutes. Recomputed from the sessions and the runner's stated limits, never
+// from a stamp. Long runs are excluded: §122 Am. 1 exempts them from the weekday limit.
+const budgetHeld = (w: Week, gi: GeneratorInput | undefined): boolean => {
+  if (!gi) return false
+  let atLimit = 0
+  for (const [day, s] of Object.entries(w.sessions ?? {}) as [string, Session | undefined][]) {
+    if (!s || s.type !== 'easy' || isLongRun(s) || !(WEEKDAYS as ReadonlySet<string>).has(day)) continue
+    // The runner's stated limit for the day, read from the input here rather than through the planner's
+    // `weekdayBudgetFor` (independence: a shared reader would carry a bug to both sides).
+    const cap = (gi?.day_budgets as Record<string, number | undefined> | null | undefined)?.[day] ?? gi?.max_weekday_mins ?? undefined
+    if (cap == null) continue
+    const km = s.distance_km, mins = s.duration_mins
+    if (!km || !mins) return false
+    // `duration_mins` is whole minutes, so the run's pace is known only to ±0.5 min over its distance: take the slow end.
+    if ((km + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM) * ((mins + 0.5) / km) <= cap + 1e-9) return false
+    atLimit++
+  }
+  return atLimit > 0
+}
 const stagedOf = (p: Plan) => { const s = bbMeta(p).staged_race; return s && typeof s.door_km === 'number' && typeof s.checkpoint_week === 'number' ? s : null }
 
 /** §44's race-block weeks for a request: the distance's block, plus the returning-runner shift. */
@@ -3077,6 +3098,9 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
     for (let i = 1; i < build.length; i++) {
       const j = ramp.indexOf(build[i])
       const mayEqual = capped && j > 0 && isDl(ramp[j - 1])
+      // §116 Am. 14: a week the runner's own weekday limit holds may sit at or below the last; the budget, not the ramp,
+      // stopped it. Never-climbing blocks are withheld before generation returns (`budget_cannot_climb`).
+      if (budgetHeld(build[i], bbMeta(plan).generator_input)) continue
       if (mayEqual ? rampKm(build[i]) < rampKm(build[i - 1]) : rampKm(build[i]) <= rampKm(build[i - 1])) out.push({ rule_id: R, week: build[i].n, day: null, detail: vs('does not climb', rampKm(build[i]), rampKm(build[i - 1])) })
     }
     const last = ramp[ramp.length - 1]
@@ -3090,7 +3114,8 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         if (rampKm(w) > limit + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs(bounce ? 'returns above its pre-deload week' : 'over the injury cap', rampKm(w), limit) })
       }
       const pre = ramp.filter((w, j) => j + 1 < ramp.length && isDl(ramp[j + 1]) && !isDl(w))
-      for (let j = 1; j < pre.length; j++) if (rampKm(pre[j]) <= rampKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: vs('a cycle that does not gain', rampKm(pre[j]), rampKm(pre[j - 1])) })
+      // §116 Am. 14: a pre-deload week the runner's weekday limit holds is exempt, as a held build week is above.
+      for (let j = 1; j < pre.length; j++) if (!budgetHeld(pre[j], bbMeta(plan).generator_input) && rampKm(pre[j]) <= rampKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: vs('a cycle that does not gain', rampKm(pre[j]), rampKm(pre[j - 1])) })
     }
     return out
   },
@@ -3155,7 +3180,9 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         return long + held * (rs.length - 1) <= lastBuildKm + 0.05
       })()
       if (!isDl(w) && rs.length >= 2 && Math.max(0, ...kms) >= longFloor - 1e-9) {
-        if (longs.length !== 1 && !(longs.length === 0 && climbForbids)) out.push({ rule_id: R, week: w.n, day: null, detail: `${longs.length} long runs in a ${rs.length}-run week` })
+        // §116 Am. 14: a week the runner's weekday limit holds may carry equal runs: the volume the capped days could not
+        // take moved to the open days, which then out-grow the long run's ratio. Proven from the plan (`budgetHeld`).
+        if (longs.length !== 1 && !(longs.length === 0 && (climbForbids || budgetHeld(w, gi)))) out.push({ rule_id: R, week: w.n, day: null, detail: `${longs.length} long runs in a ${rs.length}-run week` })
         else if (lrKm != null) {
           const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
           if (over != null) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run under §9\'s ratio to an easy run', lrKm, over) })
@@ -3168,6 +3195,36 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       if (!isDl(w)) lastBuildKm = rampKm(w)
     }
     return out
+  },
+
+  // §116 Am. 14 (BASEBUILD-DURATION-01): a ramp built under it states, each week, what its runs place, to within
+  // ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT or 0.1 km per run (each run is floored to 0.1 km), whichever is larger.
+  'INV-PLAN-ONRAMP-DELIVERED-MATCHES': plan => {
+    if (bbMeta(plan).onramp_placed !== true) return []
+    const tol = GENERATION_CONFIG.ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT / 100
+    return rampOf(plan).flatMap(w => {
+      const runs = rampRuns(w).filter(s => s.type !== 'strength')
+      const kms = runs.map(s => sessionKmSelfPaced(s))
+      if (!runs.length || kms.some(k => k == null) || rampKm(w) <= 0) return []
+      const placed = kms.reduce((a: number, k) => a + (k ?? 0), 0)
+      return Math.abs(rampKm(w) - placed) > Math.max(rampKm(w) * tol, 0.1 * runs.length) + 1e-9
+        ? [{ rule_id: 'INV-PLAN-ONRAMP-DELIVERED-MATCHES' as RuleId, week: w.n, day: null, detail: vs('states a week its runs do not place', rampKm(w), r2(placed)) }] : []
+    })
+  },
+
+  // §116 Am. 14 (Willy, C2): on a ramp built under it, no run carries more than LONG_RUN_MAX_PCT_OF_WEEKLY of a week
+  // with two or more runs, measured on the PLACED week (§52, which a capped weekday run would otherwise breach).
+  'INV-PLAN-ONRAMP-LR-SHARE': plan => {
+    if (bbMeta(plan).onramp_placed !== true) return []
+    const cap = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+    return rampOf(plan).flatMap(w => {
+      const kms = rampRuns(w).filter(s => s.type !== 'strength').map(s => sessionKmSelfPaced(s) ?? 0)
+      const total = kms.reduce((a, k) => a + k, 0)
+      if (kms.length < 2 || total <= 0) return []
+      const top = Math.max(...kms)
+      return top / total > cap + 0.005
+        ? [{ rule_id: 'INV-PLAN-ONRAMP-LR-SHARE' as RuleId, week: w.n, day: null, detail: `a run at ${Math.round(100 * top / total)}% of the week: ${r2(top)} of ${r2(total)} km` }] : []
+    })
   },
 
   // §116 (R1): on a spaced ramp, runs sit on consecutive days no more often than the runner's open days force.

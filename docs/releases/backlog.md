@@ -5011,7 +5011,7 @@ which arms `INV-PLAN-ONRAMP-SPACED`; `validateStoredPlan` returns **0 violations
 week 3 is frequency rising against a lawful weekly increase, not a drop in load.
 
 🔺 **The one live half is STILL OPEN, and I closed it in error for about an hour.** No session carries a
-duration — `BASEBUILD-DURATION-01`. I closed this residual on §122 Amendment 2, then **that amendment was vacated the
+duration. ⚠️ **2026-12-13: §116 Am. 14 shipped and gives a BENCHMARKED runner's ramp its minutes; M7 has no benchmark, so this half now tracks `BASEBUILD-DURATION-UNBENCHMARKED-01`.** Before that: I closed this residual on §122 Amendment 2, then **that amendment was vacated the
 same day** when `/code-review` showed the fix flatlines the ramp under a weekday cap (135 of 189 swept base-builds
 overstate delivered volume). ⚠️ **A residual closed on a ruling is only as closed as the ruling**, and this one
 outlived its basis by one commit. M7 has no `benchmark`, so even the shipped form would not have reached it.
@@ -13902,7 +13902,22 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔴 `BASEBUILD-DURATION-01` — the base-build ramp ignores the runner's weekday budget 🏃 **COACHING BOARD** *(re-filed 2026-11-11 after a SECOND build and revert — read this before touching it)*
+### 🔲 `BASEBUILD-DURATION-UNBENCHMARKED-01` — a runner with no benchmark still has no minutes on the ramp, so their weekday limit cannot bind 🏃 **COACHING BOARD**
+
+**Filed 2026-12-13 by `BASEBUILD-DURATION-01`.** §116 Am. 14 threads the easy pace into the base-build ramp, but only from a
+benchmark (`vdotFor`), and §122's own rule is that with no pace the weekday limit declines. Measured on the board's grid
+(every 7th row, 4,115): **211 of 604 served base builds with a stated weekday limit (34.9%) belong to runners with no
+benchmark, and all 211 carry no minutes on any easy ramp run**, so the limit they typed is still ignored. ⚠️ **The main race
+plan does not decline:** `buildPlan.ts` prices an unbenchmarked runner from `buildFallbackPace(level)` (8.0 / 7.0 / 6.25
+min/km), so the same runner's ramp and race block disagree about whether their time limit exists. **The question for the
+board:** may the ramp price an unbenchmarked runner from the level table, as the race plan does, and if so, who does
+`budget_cannot_climb` then refuse? The refused cohort will move (the board's C1 was measured on benchmarked runners), so
+it needs a measurement, not a defect fix. Live: of the 4–5 stored base builds, 2 had no weekday budget at filing
+(2026-11-20).
+
+### ✅ `BASEBUILD-DURATION-01` — the base-build ramp ignores the runner's weekday budget 🏃 **COACHING BOARD** *(re-filed 2026-11-11 after a SECOND build and revert — read this before touching it)*
+
+✅ **SHIPPED 2026-12-13 as §116 Am. 14** (option A, the founder's refusal). Weekday ramp runs past the runner's limit 24.2% → 3.5% (non-long 21.6% → 1.0%, the rest exempt long runs and floor-held runs); 7 of 4,115 board-grid rows refused `budget_cannot_climb` (C1 ≤ 8, cohort named in §116 Am. 14); §52 over-60% weeks 0; placed-below-door 68 → 0; no-limit runners 5,872 of 5,872 prescription-identical; `verify:parity` 158 of 6,642 changed, exactly the base builds, 0 flips. **Acceptance line answered:** `planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon` 253 → 253, because that corpus states no weekday limit, so this amendment cannot reach it; on the base-build corpus that does vary it the over-2× rate falls 29.2% → 24.5%. The absolute-size question for ~2 km-longest-run runners is therefore still open, and is not this item's. **Not covered: runners with no benchmark** (211 of 604 limited base builds on the board grid) get no minutes, per §122; filed as `BASEBUILD-DURATION-UNBENCHMARKED-01`. Stored plans: the two new rules read `meta.onramp_placed`, so no stored plan is judged by them; the budget-held exemption only relaxes.
 
 🔴 **ADDED 2026-12-13 BY `BASEBUILD-NO-LONG-RUN-01` (§116 Am. 13, which this must now land after; its amendment becomes §116 Am. 14).** Re-measure on the Am. 13 producer, not the prototype. **Acceptance includes the scorecard line `planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon`, re-baselined 196 → 253 by Am. 13** (57 runners with a ~2 km longest recent run newly cross 2×, median 3.3 → 4.4 km, worst 2.30×): the board deferred that absolute-size question to this item (Disagreement 1), so say what this build does to it, with the number.
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT**: build option A (the three b85d3e4f parts); §116 Am. 13 lets a ramp hold at the stated budget (proven from the plan); new outcome `budget_cannot_climb` = placed block never climbs, refusing 8 of 1,081 (0.7%, all 3-day weekend-blocked); option C vetoed. Conditions: curve consumers read placed volume, §52 share 0, sequence with BASEBUILD-NO-LONG-RUN-01. ⚠️ What the 8 receive is escalated to the SLT/founder (NO-RUNNER-TURNED-AWAY-01). Prototype branch `proto/basebuild-duration-01` (not merged). **READY TO BUILD** once that is answered. `docs/decisions/coaching-2026-11-20-basebuild-duration-01-prototype.md`.

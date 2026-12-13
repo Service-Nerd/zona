@@ -265,6 +265,17 @@ export function checkpointTarget(input: GeneratorInput, planStart: string, minBa
   return null
 }
 
+/**
+ * §116 Am. 14 (board condition C2) — `reaches_door` is a claim about the WEEK THE RUNNER IS GIVEN, so it reads the last
+ * placed ramp week, not the curve's arithmetic. A weekday limit can hold the placed week under the curve, and a door the
+ * runner was told they reach and do not is the SLT's "the runner concludes you lied" (2026-09-20). The 0.05 is half the
+ * 0.1 km unit `weekly_km` is stated in.
+ */
+export function placedReachesDoor(weeks: Plan['weeks'], doorKm: number): boolean {
+  const last = weeks.filter(w => w.phase === 'base_build').at(-1)?.weekly_km
+  return last != null && last >= doorKm - 0.05
+}
+
 /** The staged plan: §116's ramp to the checkpoint target, carrying the race in `meta.staged_race`. */
 export function generateStagedRacePlan(input: GeneratorInput, planStart: string, minBaseKm: number): Plan | null {
   const runway = weeksBetweenLocal(planStart, input.race_date)
@@ -299,7 +310,7 @@ export function generateStagedRacePlan(input: GeneratorInput, planStart: string,
     target_found: target !== null,
     checkpoint_week: plan.weeks.length,
     race_weeks: placed.raceWeeks,
-    reaches_door: placed.reachesDoor,
+    reaches_door: placed.reachesDoor && placedReachesDoor(plan.weeks, doorKm),
   }
   meta.staged_race = staged
   return plan
@@ -525,7 +536,7 @@ function generateWalkRunStagedPlan(input: GeneratorInput, planStart: string, min
     target_found: target !== null,
     checkpoint_week: weeks.length,
     race_weeks: runway - weeks.length,
-    reaches_door: !!placed?.reachesDoor,
+    reaches_door: !!placed?.reachesDoor && placedReachesDoor(weeks, doorKm),
   }
   meta.staged_race = staged
   return { ...base, weeks }

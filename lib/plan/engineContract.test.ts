@@ -69,10 +69,11 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
   })
 
   it('every designed-refusal name in the code appears in the contract table', () => {
-    // The contract's most load-bearing claim: these FOUR are the engine working, and a
+    // The contract's most load-bearing claim: these FIVE are the engine working, and a
     // service must not map them to 500. A fifth added in code and not here would be
     // invisible to whoever writes the HTTP layer.
-    expect(DESIGNED_REFUSAL_ERROR_NAMES.length).toBe(4)
+    // 4 → 5 on 2026-12-13: `BudgetCannotClimbError`, §116 Am. 14 (BASEBUILD-DURATION-01).
+    expect(DESIGNED_REFUSAL_ERROR_NAMES.length).toBe(5)
     for (const name of DESIGNED_REFUSAL_ERROR_NAMES) {
       expect(CONTRACT, `refusal \`${name}\` is not in the contract`).toContain(name)
     }
