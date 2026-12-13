@@ -40,3 +40,20 @@ km, which B removes; in **2** the avoid runner gets MORE. Filed separately (`HAR
 **What would settle it:** a prototype of B **plus re-spreading the freed km (budget − moving distance) to that week's
 easy runs**, measured for: delivered peak back in the peak phase, `measure:fitness`, DELIVERED-RAMP / per-run step (the
 re-spread adds real running, Willy's question), `cohort:shape`, and the nine published plans. The build stays parked.
+
+## Prototype result (same day): there is nothing to re-spread
+
+`fillEasyRuns` already re-derives the easy volume from what is left (`weeklyKm − placedKm`), so B's freed km already
+flow to the easy runs wherever they can. Measured on all 460 plans that gain PEAK-IN-PEAK-PHASE (worktree
+`proto/s9-respread`, every peak week carrying a hill session): **easy runs at §9's long-run ratio cap 184, at the
+runner's own `max_weekday_mins` 276, headroom left 0.** Every one of the 516 profile flips has a 30-minute weekday cap.
+So "B + re-spread" is identical to B, and the only way to keep those peaks is to break §9 (the long run is the longest
+run) or the runner's stated weekday limit, or to grow the long run.
+
+**The published `/plans/sub-25-5k-plan` page today** states week 10's hill session as 7.5 km in 47 minutes and a 39 km
+peak; under B it is 5 km and 36 km, below build week 7 (38 km), with both weekday easy runs at the ratio cap (9.5 km
+under a 12 km long run). The advertised peak was never deliverable. I3's gating half fails on the true shape.
+
+**What the board must now decide:** whether B ships with the true shape declared (and the published page fixed some
+other way), or the peak's shape is fixed first: size the build weeks to what the peak can deliver (lowers load), or
+let the long run absorb the freed km (raises it, Willy's question).
