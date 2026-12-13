@@ -254,3 +254,42 @@ per-distance time cap reach B's long run, the remaining absolute bound.
   `off`): more runs than `days_available`. Not investigated.
 - `validatePlan` raises race-plan codes (`PREP-TIME-STATUS-ANNOTATED`, `DIFFICULTY-ANNOTATED`, `STRIDES-PRESENT`) on
   every base build; it is not this plan kind's gate, but any harness that runs it reports 100% error plans.
+
+---
+
+## ✅ Built 2026-12-13 as §116 Amendment 13
+
+Option B ported from the prototype into `lib/plan/foundationBlock.ts` (ramp only; §57's gap-fillers unchanged) with
+`BASE_BUILD_LONG_RUN_STEP_MAX_KM = 1.5` and the `meta.onramp_long_run` stamp. Invariant `INV-PLAN-ONRAMP-LONG-RUN`
+in the gate and in `validateBaseBuildBlock`, held finding-for-finding equal by `verifierBaseBuild.test.ts`.
+
+**Conditions, each discharged:**
+1. **Base-build measurement gate.** `lib/plan/baseBuildShape.ts` + `baseBuildShape.test.ts` (in the suite, ~3 s),
+   `npm run basebuild:shape`, baseline `lib/plan/__fixtures__/baseBuildShapeBaseline.json`. Both corpora of this sitting,
+   summarised separately. Falsified: the pre-amendment producer turns 4 of 6 arms red.
+2. **New plans only.** Re-measured read-only: production holds **5** base-build plans, not the 4 this sitting saw. None
+   carries the stamp, so none is re-judged. Rebuilt through the Adjust sheet, 2 of 5 change (longest +1.4 km).
+3. **Wider staged sample.** The full design grid through `runEngine` (5,760): 999 staged at HEAD and built, **0 kind
+   flips**, **0 race plans or refusals changed**, 921 of 999 staged plans change, **0 gate errors** and **0
+   `validateStagedDoorRatio` / `validateStagedRace` errors** on any staged plan.
+4. **Sequenced with `BASEBUILD-DURATION-01`.** This lands first; that item's amendment becomes §116 Am. 14.
+
+**Measured at the build** (identical to this sitting's prototype): `cohortGrid` stride 7, equal-run plans 1,975 → 0,
+long-run weeks 29.6% → 96.6%, longest median 33.2 → 29.5 km, max 88.6 → 43.4; over 2× longest recent run 45.8% →
+29.2%. Design cohort: equal-run plans 2,880 → 0; over 2× longest recent run **59.2% → 63.3%, which rises** and is
+recorded in §116 Am. 13 as a residual.
+
+**Three findings the sitting did not have:**
+- **Neither corpus varies injury, and the first build broke §116 Am. 16 for knee/shin runners.** A held week delivered
+  below the capped curve, so the next week rejoined the curve and came back from a deload above the pre-deload week
+  (`review:cohort`: `INV-PLAN-ONRAMP-CURVE-CLIMBS` on 7.8% of staged 4 km/week marathon plans). A capped ramp now never
+  holds a week below its own curve; its deload uses Am. 16's 85%. Measured on the `cohortGrid` sample as knee runners:
+  equal-run plans 2,303 → 0, long-run weeks 56.9% → 79.7%, longest median unchanged at 22.2 km, 0 gate errors. Held by
+  a third corpus, `capped`, in `baseBuildShape.test.ts`; the pre-fix producer turns it red.
+- **The invariant as specified fired on the ruling's own output.** The climb guard makes an equal-run week legitimate,
+  and the first week has no previous one, so arm (a) exempts a week where the candidate long run (inside its step and
+  share) is under the long floor or would leave the week below the last build week. Without that it fired on 944
+  build plans, then on the staged plan's week 1.
+- **The published staged page (`/plans`, "never run before")** shows each week's longest session. A deload now holds
+  the long run, so no row reads lower than the one above and the page drops its counted "N of these weeks are lighter"
+  sentence, as designed. Whether the row should show the deload is `STAGED-PAGE-ROW-FIGURE-01` (Design Board).

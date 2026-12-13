@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## BASEBUILD-NO-LONG-RUN-01 — the starter ramp gets a long run, and stops growing three identical runs to 88 km (2026-12-13)
+
+**Dev.** The base-build ramp gave every run in a week the same length, because the long run's per-week step was capped and the week's 10% wasn't, so the long run fell behind and the code fell back to equal runs. Equal runs had no per-run bound at all: a 70 km/week runner reached three runs of 88.6 km. Now the long run leads and the easy runs are held under it. The invariant I wrote straight from the ruling fired on 944 plans the ruling itself produces, because its own climb guard makes some equal-run weeks correct. Then it fired on week 1 of the staged plan, which has no previous week to compare. Two exemptions, each found by running the checker over the new producer, not by reading the ruling.
+
+**Product.** The marketing page for people who have never run shows each week's longest run. Deloads now keep the long run and trim the easy ones, so the table no longer shows a lighter week and its "two of these weeks are lighter" sentence quietly disappears. That is the counted-not-typed design working, and also a page that now explains less. Filed for the Design Board rather than changed by me.
+
+**AI-building.** The ruling said 4 live base builds; production has 5. A number in a ruling is a snapshot. And neither of the board's two test populations contained an injured runner, so the first version broke the injury rules for knee and shin runners: a week held short let the next one jump back to the original curve. The scorecard's cohort review caught it, not the new gate. The new gate now has a third population, the same runners with a knee history.
+
+**The honest bit.** It makes one thing worse and says so: for low-volume runners, plans prescribing a run more than twice their longest recent run go from 59% to 63%, because a runner who had only short equal runs now has one longer one.
+
+---
+
 ## ACHILLES-QUALITY-ONSET-01 — an achilles runner's first hard week stops being paid for by their easy runs (2026-12-13)
 
 **Dev.** When a runner with an achilles history got their first quality session, the week was held at +5% and the easy runs were trimmed to make room for it and for the long run's usual step up. Now the long run pauses for that one week instead. On the board's sample: long run growing at onset 962 plans → 0, easy runs shrinking 386 → 0, quality untouched, 400 fewer comeback-week overshoots and none added.

@@ -321,6 +321,7 @@ export function generateBaseBuildPlan(
     today: planStart,
     curve: 'ramp',
     rampWeeklyKm: weeklyKm,
+    volumeCappedInjury: rampProfileFor(input) === 'volume_capped_injury',
     // §122 — the SECOND caller of generateFoundationBlock, and the one I missed on the
     // first pass: the consumer check covered readers of `duration_mins` and not callers of
     // the function whose signature widened. There is no finished plan to read a pace from
@@ -363,6 +364,9 @@ export function generateBaseBuildPlan(
       base_build_onramp: true,
       // ONRAMP-SPACING-01 — built under R1 and R2, so the stored-plan validator holds it to them (new plans only).
       onramp_spaced: true,
+      // BASEBUILD-NO-LONG-RUN-01 — built under §116 Am. 13 (the long run governs the week), so the gate holds it to
+      // INV-PLAN-ONRAMP-LONG-RUN (new plans only; the 4 stored base builds carry no stamp).
+      onramp_long_run: true,
       // ONRAMP-INJURY-CLIMB-01 — the curve rules this ramp was built under, so the stored-plan validator holds an
       // injury ramp to §116 Am. 16 without needing the input (an unstamped plan reads as `standard`: new plans only).
       onramp_profile: rampProfileFor(input),

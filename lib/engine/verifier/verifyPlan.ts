@@ -3041,7 +3041,7 @@ Object.assign(PREDICATES, BATCH_33)
 // Batch 34 — the base-build and staged plans (§116–§118). These read the records a base-build plan keeps on itself
 // (`base_build_start_km`, `onramp_spaced`, `onramp_profile`, `staged_race`, `generator_input`), as validatePlan's
 // base-build validators do: they are the plan's construction record, not a label it gives itself.
-type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
+type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_long_run?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
   staged_race?: { door_km: number; checkpoint_week: number; race_weeks: number }; walk_run_carried?: boolean; walk_run_resumed?: boolean }
 const bbMeta = (p: Plan) => p.meta as unknown as BBMeta
 const rampOf = (p: Plan) => (p.weeks ?? []).filter(w => w.phase === 'base_build')
@@ -3114,6 +3114,59 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         if (isDl(w) && lastBuild != null && l > lastBuild + 0.05) out.push({ rule_id: R, week: w.n, day: null, detail: vs('a deload holding a longer run', l, lastBuild) })
         if (!isDl(w)) lastBuild = l
       }
+    }
+    return out
+  },
+
+  // §116 Am. 13 (BASEBUILD-NO-LONG-RUN-01): on a ramp built under it, the long run governs the week. (a) A non-deload week
+  // with two or more runs whose largest reaches the runner's long floor carries exactly one long run, unless the climb
+  // guard forbids one: a long run within its step, with the easy runs held under it, would leave the week below the last
+  // build week (§116 Am. 1), and the week is then equal runs by the ruling; (b) that run is at
+  // least LONG_RUN_MIN_RATIO_VS_EASY × every other run, to 0.1 km; (c) between build weeks it steps by no more than
+  // LONG_RUN_PROGRESSION_CAP_PCT or BASE_BUILD_LONG_RUN_STEP_MAX_KM, whichever is tighter, to 0.1 km.
+  'INV-PLAN-ONRAMP-LONG-RUN': plan => {
+    if (bbMeta(plan).onramp_long_run !== true) return []
+    const R = 'INV-PLAN-ONRAMP-LONG-RUN' as RuleId
+    const longFloor = floors(bbMeta(plan).generator_input?.longest_recent_run_km).long
+    const ratio = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
+    const out: Raw[] = []
+    const gi = bbMeta(plan).generator_input
+    const nRuns = Math.min(gi?.days_available ?? 4, 7 - normaliseDays(gi?.days_cannot_train ?? []).size,
+      GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
+    const stepCap = (prev: number) => Math.min(prev * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
+      prev + GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM)
+    let prevLong: number | null = null, prevLongest: number | null = null, lastBuildKm: number | null = null
+    for (const w of rampOf(plan)) {
+      const rs = rampRuns(w), kms = rs.map(s => sessionKmSelfPaced(s) ?? 0)
+      const longs = rs.filter(s => isLongRun(s))
+      const lr = longs.length === 1 ? longs[0] : null
+      const lrKm = lr ? sessionKmSelfPaced(lr) ?? 0 : null
+      // The long run the ramp could place: inside its step AND its share of the week (the derived r / (r + n − 1),
+      // floored at FOUNDATION_LONG_RUN_MAX_PCT, capped at LONG_RUN_MAX_PCT_OF_WEEKLY), n being the runner's open days.
+      const climbForbids = (() => {
+        const pct = Math.min(GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY,
+          Math.max(GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT, nRuns >= 2 ? 100 * ratio / (ratio + nRuns - 1) : 100))
+        const long = Math.floor(Math.min(prevLongest == null ? Infinity : stepCap(prevLongest), rampKm(w) * pct / 100) * 10 + 1e-9) / 10
+        if (long < longFloor - 1e-9) return true
+        const held = Math.floor((long / ratio) * 10 + 1e-9) / 10
+        // §116 Am. 16: a §12-capped ramp never holds a week below its own curve, so its guard is the week itself.
+        if (bbMeta(plan).onramp_profile === 'volume_capped_injury') return long + held * (rs.length - 1) <= rampKm(w) + 0.05
+        if (lastBuildKm == null) return false
+        return long + held * (rs.length - 1) <= lastBuildKm + 0.05
+      })()
+      if (!isDl(w) && rs.length >= 2 && Math.max(0, ...kms) >= longFloor - 1e-9) {
+        if (longs.length !== 1 && !(longs.length === 0 && climbForbids)) out.push({ rule_id: R, week: w.n, day: null, detail: `${longs.length} long runs in a ${rs.length}-run week` })
+        else if (lrKm != null) {
+          const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
+          if (over != null) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run under §9\'s ratio to an easy run', lrKm, over) })
+          if (prevLong != null && prevLong > 0) {
+            if (lrKm > stepCap(prevLong) + 0.1 + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run steps too far', lrKm, prevLong) })
+          }
+        }
+      }
+      prevLong = lrKm
+      if (kms.length) prevLongest = Math.max(...kms)
+      if (!isDl(w)) lastBuildKm = rampKm(w)
     }
     return out
   },

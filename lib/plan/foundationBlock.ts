@@ -13,6 +13,7 @@ import { weekdayBudgetFor } from './weekdayOverrunNote'
 import { waterFillEasyKm } from './easyDistribution'
 import { normaliseDays, longRunDayFor, DAY_ORDER, spreadDays, type Day } from './days'
 import type { GeneratorInput } from '@/types/plan'
+import { deloadVolumeFraction } from './deloadCadence'
 import type { Week, Session } from '@/types/plan'
 
 // ── Gap classification ─────────────────────────────────────────────────────
@@ -227,6 +228,9 @@ function buildFoundationSessions(
   easyTargets?: { paceTarget: string | null; hrTarget: string | null },
   /** ONRAMP-SPACING-01 — true for a §116/§118/staged ramp (`curve: 'ramp'`). */
   spread = false,
+  /** §116 Am. 13 — a ramp BUILD week's floor: the last build week's delivered km. Holding the easy runs under the
+   *  long run must not make a build week shrink (§116 Am. 1); where it would, the week falls back to equal runs. */
+  minBuildWeekKm: number | null = null,
 ): Week['sessions'] {
   // Normalise before comparing. The wizard sends full day names ('monday') and
   // DEFAULT_DAYS is short form ('mon'), so a raw `new Set(blockedDays)` matched
@@ -272,12 +276,28 @@ function buildFoundationSessions(
   // runs, which improves the long-vs-easy ratio but pushes toward the size
   // floor. The largest day-count clearing the floor therefore also gives the
   // best ratio — if it fails there, no smaller count can succeed.
+  //
+  // §116 Am. 13 (BASEBUILD-NO-LONG-RUN-01, Coaching Board 2026-11-20, option B) — ON A RAMP THE LONG RUN GOVERNS.
+  // A ramp carries a long run at any run count of two or more (`FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN` is §57's rule for
+  // a race plan's gap-filler, not a ramp's). Where the long run's bounded step falls behind the week, the easy runs are
+  // held at long / ratio rather than the long run being dropped for equal runs, which had no per-run bound at all
+  // (measured: 70 → 265.8 km/week, three runs of 88.6 km). The week then states what its sessions hold.
   let plan: { longKm: number; easyCount: number; eachKm: number } | null = null
-  for (let n = maxDays; n >= GENERATION_CONFIG.FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN; n--) {
+  const minSessions = spread ? 2 : GENERATION_CONFIG.FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN
+  for (let n = maxDays; n >= minSessions; n--) {
     if (longRunKm < minLongKm) break            // no admissible long run at all
-    const each = (weeklyKm - longRunKm) / (n - 1)
+    let each = (weeklyKm - longRunKm) / (n - 1)
     if (each < minEasyKm) continue              // too many days for this volume
-    if (longRunKm < minRatio * each) break      // inverted, and worse at fewer days
+    if (spread && longRunKm < minRatio * each) {
+      const held = Math.floor((longRunKm / minRatio) * 10) / 10
+      const governs = minBuildWeekKm == null || longRunKm + held * (n - 1) > minBuildWeekKm + 0.05
+      // A 0.1 km rounding inversion is held on any ramp week; a real one only where the held week still climbs.
+      if (governs || (minRatio * each - longRunKm) <= minRatio * 0.1 + 1e-9) {
+        if (held < minEasyKm) break
+        each = held
+      }
+    }
+    if (longRunKm < minRatio * each - (spread ? 1e-9 : 0)) break      // inverted, and worse at fewer days
     plan = { longKm: longRunKm, easyCount: n - 1, eachKm: each }
     break
   }
@@ -578,6 +598,10 @@ export interface FoundationBlockOptions {
   curve?: 'flat' | 'ramp'
   /** `'ramp'` only — the pre-computed weekly volumes from `onRampCurve`. */
   rampWeeklyKm?: number[]
+  /** `'ramp'` only — §116 Am. 16's §12-capped (knee/shin) profile. Required with a ramp so it cannot silently default
+   *  off. Am. 16's bounds are applied to the CURVE by `onRampCurve`; a week §116 Am. 13 held below its curve would let
+   *  the next week rejoin the curve above them, so a capped ramp never holds a week below its own curve. */
+  volumeCappedInjury?: boolean
 }
 
 export interface FoundationBlockResult {
@@ -590,8 +614,11 @@ export interface FoundationBlockResult {
 export function generateFoundationBlock(opts: FoundationBlockOptions): FoundationBlockResult {
   const {
     input, planStartDate, today, forceWeeks, earlyOnset = false, curve = 'flat',
-    rampWeeklyKm, easyPaceMinPerKm, easyTargets,
+    rampWeeklyKm, easyPaceMinPerKm, easyTargets, volumeCappedInjury = false,
   } = opts
+  if (curve === 'ramp' && opts.volumeCappedInjury === undefined) {
+    throw new Error('generateFoundationBlock: a ramp must state volumeCappedInjury (§116 Am. 16)')
+  }
 
   const gap = gapDays(today, planStartDate)
   // §116 — a ramp's length is decided by `onRampWeeksNeeded`, not by the gap.
@@ -616,6 +643,9 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
   // (3.2 km even-split -> 5.4 km long run, +69%). Amendment 2 measures the
   // per-RUN step, and the runner does not care which session is labelled long.
   let prevLongestRunKm: number | null = null
+  // §116 Am. 13 — what the previous week and the previous BUILD week delivered, once the long run governs.
+  let prevDeliveredKm: number | null = null
+  let prevBuildDeliveredKm: number | null = null
   for (let i = 0; i < weekCount; i++) {
     const position = i + 1
     // Volume: W1 = effective baseline, each subsequent week may grow by ≤ +10%.
@@ -626,7 +656,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // INV-PLAN-FOUNDATION-BLOCK correctly flagged the generator for exceeding a
     // bound the generator itself had computed ("got 6.2km, expected <= 6.2km",
     // 3,573 occurrences). Rounding must never carry a value past a cap.
-    const weeklyKm = curve === 'ramp'
+    let weeklyKm = curve === 'ramp'
       ? (rampWeeklyKm as number[])[i]
       : floor1dp(
           Math.min(
@@ -635,7 +665,24 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
           ),
         )
 
-    const longRunCap = weeklyKm * (GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT / 100)
+    // §116 Am. 13 — a ramp deload is a deload of what was DELIVERED, not of the curve the held weeks fell below.
+    const isRampDeloadHere = curve === 'ramp' && i > 0 && (rampWeeklyKm as number[])[i] < (rampWeeklyKm as number[])[i - 1]
+    // The fraction is the profile's own (§3's 70%, §116 Am. 16's 85% for a §12-capped runner), as `onRampCurve` uses.
+    if (isRampDeloadHere && prevDeliveredKm != null) {
+      weeklyKm = Math.min(weeklyKm, floor1dp(prevDeliveredKm * deloadVolumeFraction(volumeCappedInjury)))
+    }
+    // §116 Am. 13 — on a ramp the long run's share is the DERIVED minimum that admits §9's ratio at the runner's run
+    // count, r / (r + n − 1), never below §57's 35% and never above §52's 60%.
+    let longRunCap = weeklyKm * (GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT / 100)
+    if (curve === 'ramp') {
+      const nRuns = Math.min(input.days_available ?? 4,
+        DAY_ORDER.length - normaliseDays(input.days_cannot_train ?? []).size,
+        GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
+      const r = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
+      const derivedPct = nRuns >= 2 ? (r / (r + nRuns - 1)) * 100 : 100
+      longRunCap = weeklyKm * (Math.min(GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY,
+        Math.max(GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT, derivedPct)) / 100)
+    }
     // FLOOR, never round — same reason as weeklyKm above. A 23.1 km week caps
     // the long run at 8.085 km; `toFixed(1)` rounded that to 8.1, carrying it
     // past its own cap and tripping INV-PLAN-FOUNDATION-BLOCK ("got 8.1km,
@@ -687,12 +734,22 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // wearing a ceiling.
     //
     // So: BOTH, and the tighter one binds. No new numeric is introduced.
-    const lrCapByProgression: number = prevLongestRunKm != null
+    // §116 Am. 13 — the absolute arm is `BASE_BUILD_LONG_RUN_STEP_MAX_KM`, ratified for this job (it used to read
+    // §2 Am. 2's week-1 constant of the same value). Linear, so it does not compound the way a ratio does.
+    let lrCapByProgression: number = prevLongestRunKm != null
       ? Math.min(
           prevLongestRunKm * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
-          prevLongestRunKm + GENERATION_CONFIG.WEEK1_PER_RUN_STEP_MAX_KM,
+          prevLongestRunKm + (curve === 'ramp'
+            ? GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM : GENERATION_CONFIG.WEEK1_PER_RUN_STEP_MAX_KM),
         )
       : Infinity
+    // §116 Am. 13 — a ramp deload HOLDS the long run at the previous week's length (never grows it, R2) and takes its
+    // cut from the easy runs, bounded by §52's share, so the long run is not ratcheted down and the week after resumes
+    // on the build line.
+    if (isRampDeloadHere && prevLongestRunKm != null) {
+      longRunCap = weeklyKm * (GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100)
+      lrCapByProgression = prevLongestRunKm
+    }
     const longRunKm: number = curve === 'ramp'
       ? floor1dp(Math.min(longRunCap, lrCapByProgression))
       : floor1dp(Math.min(maxLongRunByHistory, longRunCap))
@@ -722,6 +779,9 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       // FOUNDATION-PACE-STRIPPED-01 — the targets the card reads.
       easyTargets,
       curve === 'ramp',
+      // §116 Am. 16 — a capped runner's week never falls below its own curve (see `volumeCappedInjury`), so its climb
+      // guard is the week itself: where the long run's step binds, the week is equal runs, delivered on the curve.
+      isRampDeloadHere ? null : volumeCappedInjury ? weeklyKm : prevBuildDeliveredKm,
     )
 
     // ONRAMP-SPACING-01 (R2, Willy): a ramp DELOAD never holds the block's longest run. Day-fitting can collapse a deload
@@ -748,6 +808,12 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       }
     }
 
+    // §116 Am. 13 — where the long run governed and the easy runs were held, the week states what its sessions hold.
+    let heldKm: number | null = null
+    if (curve === 'ramp' && deloadCappedKm == null) {
+      const sum = floor1dp(Object.values(sessions).reduce((a, x) => a + (x && x.type !== 'rest' && x.type !== 'cross-train' ? Number(x.distance_km ?? 0) : 0), 0))
+      if (sum < weeklyKm - 0.5) heldKm = sum
+    }
     weeks.push({
       n: weekN,
       date: weekStartDate.toISOString().split('T')[0],
@@ -757,15 +823,16 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       theme: curve === 'ramp'
         ? rampTheme({
             position, total: weekCount,
-            isDeload: i > 0 && weeklyKm < (rampWeeklyKm as number[])[i - 1],
-            isClimb: i > 0 && weeklyKm > (rampWeeklyKm as number[])[i - 1],
+            isDeload: isRampDeloadHere,
+            isClimb: i > 0 && !isRampDeloadHere && (rampWeeklyKm as number[])[i] > (rampWeeklyKm as number[])[i - 1],
           })
         : themeForPosition(position, weekCount),
       // §116 — a ramp DELOADS, and it marks them exactly as the main plan does
       // (`type: 'deload'`), so every checker that already exempts a deload
       // bounceback exempts this one too. A second marker would be a second
       // semantics for one concept — D-16.
-      type: curve === 'ramp' && i > 0 && weeklyKm < (rampWeeklyKm as number[])[i - 1]
+      // The CURVE steps down here. Not `weeklyKm`, which §116 Am. 13/16 may lower on a build week.
+      type: isRampDeloadHere
         ? 'deload'
         : 'normal',
       phase: 'foundation',
@@ -787,7 +854,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       // day-fitting picks n such that weeklyKm/n >= minEasyKm by construction.
       // ⚠️ A §82 Am. 2 held run (above) is not subtracted here: doing so tripped the +10% step check into the next week
       // (WEEKLY-KM-AFTER-CAP-01, filed).
-      weekly_km: deloadCappedKm ?? (Object.keys(sessions).length > 0
+      weekly_km: deloadCappedKm ?? heldKm ?? (Object.keys(sessions).length > 0
         && weeklyKm < sessionFloorsFor(input.longest_recent_run_km).easy
         ? sessionFloorsFor(input.longest_recent_run_km).easy
         : weeklyKm),
@@ -796,6 +863,8 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // §116 — what the NEXT week's §45 cap measures against. Read off the built
     // sessions rather than the intended long run, because a week below the
     // long-run session threshold has no long run and still has a longest run.
+    prevDeliveredKm = weeks[weeks.length - 1].weekly_km
+    if (weeks[weeks.length - 1].type !== 'deload') prevBuildDeliveredKm = prevDeliveredKm
     if (curve === 'ramp') {
       const kms = Object.values(sessions)
         .filter(x => x && x.type !== 'rest' && x.type !== 'cross-train')

@@ -205,6 +205,9 @@ export function spacingOpts(plan: Plan, input: GeneratorInput) {
     spaced: (plan.meta as unknown as Record<string, unknown>).onramp_spaced === true,
     blocked: input.days_cannot_train ?? [],
     volumeCappedInjury: volumeCappedRampOf(plan),
+    // BASEBUILD-NO-LONG-RUN-01 — §116 Am. 13 holds a ramp its producer stamped as built under it (new plans only).
+    ...((plan.meta as unknown as Record<string, unknown>).onramp_long_run === true
+      ? { longRun: { longestRecentRunKm: input.longest_recent_run_km, daysAvailable: input.days_available } } : {}),
   }
 }
 

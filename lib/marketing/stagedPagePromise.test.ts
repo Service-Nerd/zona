@@ -200,8 +200,12 @@ describe('SITE-STAGED-PLAN-01 — a staged page publishes a block, not a race', 
     }
     const lighter = measured.filter((w, i) =>
       i > 0 && maxKm(w) != null && maxKm(measured[i - 1]) != null && maxKm(w)! < maxKm(measured[i - 1])!).length
-    expect(lighter, 'no measured week is lighter than the one before — the sentence has nothing to describe')
-      .toBeGreaterThan(0)
+    // ⚠️ 2 → 0 on 2026-12-13 (§116 Am. 13, BASEBUILD-NO-LONG-RUN-01). The row figure is the week's LONGEST session, and
+    // a deload now holds the long run and takes its cut from the easy runs, so no row is below the row above and the page
+    // drops the sentence, which is the branch this derivation exists for. Whether the row should show the deload is
+    // `STAGED-PAGE-ROW-FIGURE-01` (Design Board). Held here: the published plan has deloads, and none reads as lighter.
+    expect(plan.weeks.filter(w => w.type === 'deload' && measured.includes(w)).length, 'the published block has no measured deload').toBeGreaterThan(0)
+    expect(lighter, 'a row is lower than the one above: the page will print a count again — re-read this').toBe(0)
   })
 
   it('does not render the engine\'s race bookkeeping', () => {

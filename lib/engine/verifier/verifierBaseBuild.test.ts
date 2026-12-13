@@ -216,14 +216,15 @@ afterAll(() => { vi.useRealTimers() })
  *  harness is its only caller now that production judges base-build plans through the gate. */
 function baseBuildErrors(plan: Plan): Violation[] {
   const startKm = Number((plan.meta as unknown as Record<string, unknown>).base_build_start_km ?? 0)
-  const meta = plan.meta as unknown as { onramp_spaced?: boolean; generator_input?: GeneratorInput }
+  const meta = plan.meta as unknown as { onramp_spaced?: boolean; onramp_long_run?: boolean; generator_input?: GeneratorInput }
   // ADR027-B3-STRICT-01 / sitting E1 — `validateBaseBuildZoneLabels` is composed here because
   // this is the base-build ROUTE. The check was written inside `validatePlan` gated on
   // `plan_kind === 'base_build'`, and the dispatch above never sends a base-build plan there, so
   // it was unreachable for every plan production has saved. It takes the PLAN rather than weeks
   // because its escape hatch is `meta.hr_derived_max`.
   return [...validateBaseBuildBlock(plan.weeks ?? [], startKm,
-    { spaced: meta.onramp_spaced === true, blocked: meta.generator_input?.days_cannot_train ?? [], volumeCappedInjury: volumeCappedRampOf(plan) }),
+    { spaced: meta.onramp_spaced === true, blocked: meta.generator_input?.days_cannot_train ?? [], volumeCappedInjury: volumeCappedRampOf(plan),
+      ...(meta.onramp_long_run === true ? { longRun: { longestRecentRunKm: meta.generator_input?.longest_recent_run_km, daysAvailable: meta.generator_input?.days_available } } : {}) }),
   ...validateBaseBuildZoneLabels(plan), ...validateStagedRace(plan)]
 }
 

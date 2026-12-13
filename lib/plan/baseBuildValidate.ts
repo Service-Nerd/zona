@@ -1,4 +1,6 @@
-import { isHardEffort } from './sessionRole'
+import { isHardEffort, isLongRun } from './sessionRole'
+import { sessionFloorsFor } from './sessionFloors'
+import { normaliseDays } from './days'
 import type { Week, Session } from '@/types/plan'
 import { GENERATION_CONFIG } from './generationConfig'
 import { sessionKmSelfPaced } from './sessionDistance'
@@ -87,7 +89,10 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
   /** ONRAMP-INJURY-CLIMB-01: `volumeCappedInjury` is REQUIRED (no default) and is read from the plan's own
    *  `meta.onramp_profile` stamp (`volumeCappedRampOf`), so a validator cannot hold an injury ramp to the healthy
    *  rules, or the reverse, by forgetting it. */
-  opts: { spaced?: boolean; blocked?: readonly string[]; volumeCappedInjury: boolean }): Violation[] {
+  /** BASEBUILD-NO-LONG-RUN-01 — `longRun` is set from the producer's `meta.onramp_long_run` stamp (new plans only) and
+   *  carries the two runner facts §116 Am. 13 reads: the long floor's anchor and the runner's run count. */
+  opts: { spaced?: boolean; blocked?: readonly string[]; volumeCappedInjury: boolean
+    longRun?: { longestRecentRunKm: number | null | undefined; daysAvailable: number | undefined } }): Violation[] {
   const v: Violation[] = []
   const ramp = weeks.filter(w => w.phase === 'base_build')
   if (ramp.length === 0) return v
@@ -251,6 +256,55 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
     prevLongest = longest
   }
 
+
+  // ── §116 Am. 13 (BASEBUILD-NO-LONG-RUN-01) — THE LONG RUN GOVERNS THE WEEK ──────────────────────
+  // (a) a non-deload week of two or more runs whose largest reaches the long floor carries exactly one long run, unless
+  // the climb guard forbids one (a long run inside its step and share, with the easy runs held under it, would leave the
+  // week below the last build week, §116 Am. 1); (b) it is at least §9's ratio to every other run; (c) between weeks it
+  // steps by no more than §45's ratio or BASE_BUILD_LONG_RUN_STEP_MAX_KM, whichever is tighter. All to 0.1 km.
+  if (opts.longRun) {
+    const ratio = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
+    const longFloor = sessionFloorsFor(opts.longRun.longestRecentRunKm).long
+    const nRuns = Math.min(opts.longRun.daysAvailable ?? 4, 7 - normaliseDays([...(opts.blocked ?? [])]).size,
+      GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
+    const pct = Math.min(GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY,
+      Math.max(GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT, nRuns >= 2 ? 100 * ratio / (ratio + nRuns - 1) : 100))
+    const step = (prev: number) => Math.min(prev * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
+      prev + GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM)
+    const fl1 = (n: number) => Math.floor(n * 10 + 1e-9) / 10
+    let prevLong: number | null = null, prevLongest: number | null = null, lastBuild: number | null = null
+    for (const w of ramp) {
+      const rs = runsOf(w), kms = rs.map(s => sessionKmSelfPaced(s) ?? 0)
+      const longs = rs.filter(s => isLongRun(s))
+      const lr = longs.length === 1 ? longs[0] : null
+      const lrKm = lr ? sessionKmSelfPaced(lr) ?? 0 : null
+      const push = (message: string, actual: string, expected: string) => v.push({
+        code: 'INV-PLAN-ONRAMP-LONG-RUN', principle_ref: 'CoachingPrinciples §116 Am. 13', severity: 'error', week: w.n,
+        message, actual, expected })
+      if (!isDeload(w) && rs.length >= 2 && Math.max(0, ...kms) >= longFloor - 1e-9) {
+        const cand = fl1(Math.min(prevLongest == null ? Infinity : step(prevLongest), w.weekly_km * pct / 100))
+        // §116 Am. 16: a §12-capped ramp never holds a week below its own curve, so its guard is the week itself.
+        const guardKm = opts.volumeCappedInjury ? w.weekly_km : lastBuild
+        const forbids = cand < longFloor - 1e-9
+          || (guardKm != null && cand + fl1(cand / ratio) * (rs.length - 1) <= guardKm + 0.05)
+        if (longs.length !== 1 && !(longs.length === 0 && forbids)) {
+          push(`Base-build W${w.n} has ${longs.length} long runs in a ${rs.length}-run week. §116 Am. 13: the ramp has one long run, and it bounds the week.`,
+            `${longs.length} long runs`, '1')
+        } else if (lrKm != null) {
+          const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
+          if (over != null) push(`Base-build W${w.n}'s long run (${lrKm.toFixed(1)}km) is under §9's ${ratio}× an easy run of ${over.toFixed(1)}km.`,
+            `${lrKm.toFixed(1)}km`, `>= ${(ratio * over).toFixed(1)}km`)
+          if (prevLong != null && prevLong > 0 && lrKm > step(prevLong) + 0.1 + 1e-9) {
+            push(`Base-build W${w.n}'s long run steps ${prevLong.toFixed(1)}km → ${lrKm.toFixed(1)}km, past §116 Am. 13's bound.`,
+              `${lrKm.toFixed(1)}km`, `<= ${step(prevLong).toFixed(1)}km`)
+          }
+        }
+      }
+      prevLong = lrKm
+      if (kms.length) prevLongest = Math.max(...kms)
+      if (!isDeload(w)) lastBuild = w.weekly_km
+    }
+  }
 
   if (opts.spaced) {
     // ── R2 (Willy): a DELOAD never holds the block's longest run ─────────────

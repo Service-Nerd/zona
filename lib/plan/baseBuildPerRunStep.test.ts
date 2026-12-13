@@ -169,8 +169,11 @@ describe('§116 Am. 12 — the build-week per-run step is §45\'s ratio', () => 
     // would otherwise make every assertion below vacuously true.
     expect(pairs, 'the grid stopped generating').toBeGreaterThan(2000)
     // The producer DOES reach the cap. This is the finding, asserted rather than remembered.
-    expect(atOrOverCap, 'the producer no longer lands on the cap — re-read this comment').toBeGreaterThanOrEqual(80)
-    expect(Array.from(shapes).sort()).toEqual(['2.5→3.0', '3.0→3.6', '4.5→5.4', '5.0→6.0'])
+    // ⚠️ 90 → 15 at-cap pairs on 2026-12-13 (§116 Am. 13, BASEBUILD-NO-LONG-RUN-01): the ramp's largest run is now its long
+    // run, and its step is the tighter of §45's ratio and BASE_BUILD_LONG_RUN_STEP_MAX_KM, so fewer pairs reach 20%. The
+    // finding still holds (15 pairs sit exactly on the cap, worst +20.0000%), so the tolerance is still load-bearing.
+    expect(atOrOverCap, 'the producer no longer lands on the cap — re-read this comment').toBeGreaterThanOrEqual(10)
+    expect(Array.from(shapes).sort()).toEqual(['2.5→3.0', '5.0→6.0', '6.0→7.2'])
     // And nothing exceeds the tolerance, which is the only reason the gate is quiet.
     expect(overTolerance, `${overTolerance} pairs breach cap + 0.5pp; worst +${worst.toFixed(4)}%`).toBe(0)
     expect(worst).toBeLessThanOrEqual(C.LONG_RUN_PROGRESSION_CAP_PCT + 0.5)

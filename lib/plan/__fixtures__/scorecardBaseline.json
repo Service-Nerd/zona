@@ -1,7 +1,7 @@
 {
- "reason": "ACHILLES-QUALITY-ONSET-01 (§89 Am. 2): an achilles runner's first quality week holds the long run, not the easy runs. Only achilles plans move (parity 7 of 6,642, all achilles). Envelope objections up, all from the held long run in low-volume achilles weeks: QUALITY-LONGER-THAN-LONG-RUN +42, QUALITY-SHARE-35 +27, LOADING-WEEK-JUMP-30 +8, DELOAD-SHALLOW +4; marathon cohort clean -0.2 at 15 and 25 km/wk (LONG-RUN-SHORT). Zero on the board's own corpus; filed with the board as ACHILLES-ONSET-FLAT-WEEK-01.",
- "written_at": "2026-12-13T19:39:50.481Z",
- "git_head": "54d30a58",
+ "reason": "BASEBUILD-NO-LONG-RUN-01, §116 Am. 13 (Coaching Board 2026-11-20, option B): the base-build ramp carries a long run. RAMP-SESSION-OVER-2X-LONGEST 196 -> 253 on beginnerMarathon: 57 runners (longest recent run median 2 km) newly cross 2x, 1.65x -> 2.20x median, worst 2.30x, 3.3 -> 4.4 km; 0 move the other way, the cohort's largest session falls 37.9 -> 27.4 km. The absolute-size question is the board's Disagreement 1, deferred to BASEBUILD-DURATION-01, which must re-measure this line. RAMP-POST-DELOAD-JUMP -15 and LOADING-WEEK-JUMP-30 -1 better.",
+ "written_at": "2026-12-13T21:25:49.835Z",
+ "git_head": "4c1bc062",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -1425,7 +1425,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@envelope": {
-    "value": 309,
+    "value": 308,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@envelope": {
@@ -1785,7 +1785,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP@beginnerMarathon": {
-    "value": 794,
+    "value": 779,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE@beginnerMarathon": {
@@ -1793,7 +1793,7 @@
     "better": "lower"
    },
    "planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon": {
-    "value": 196,
+    "value": 253,
     "better": "lower"
    },
    "planread.FOUNDATION-CLIFF@beginnerMarathon": {
@@ -2253,7 +2253,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1663,
+    "value": 1662,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
@@ -2329,7 +2329,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP": {
-    "value": 863,
+    "value": 848,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE": {
@@ -2337,7 +2337,7 @@
     "better": "lower"
    },
    "planread.RAMP-SESSION-OVER-2X-LONGEST": {
-    "value": 196,
+    "value": 253,
     "better": "lower"
    },
    "planread.FOUNDATION-CLIFF": {
@@ -3803,7 +3803,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP@beginnerMarathon": {
-    "value": 17,
+    "value": 16,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE@beginnerMarathon": {
@@ -4347,7 +4347,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP": {
-    "value": 22,
+    "value": 21,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE": {

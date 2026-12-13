@@ -5831,6 +5831,10 @@ honest object: **equal easy runs, and no session claiming to be a long run.** Th
 threshold is `GENERATION_CONFIG.FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN`. The same
 applies when `longest_recent_run_km` caps the long run below the easy runs.
 
+> **Cross-reference — §116 Amendment 13 (2026-11-20).** `FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN` governs a race plan's
+> gap-filling foundation block (`curve: 'flat'`) only. A base-build ramp carries a long run at two runs or more, and its
+> long run governs the week; see §116 Am. 13.
+
 The long run, when there is one, is stamped `role: 'long_run'` at construction
 (INV-CLASS-002). It was previously identified only by the word "Long" in its
 label — the exact display-coupling INV-CLASS-001 forbids.
@@ -12156,6 +12160,69 @@ the grid and the envelope. The profile is read from the plan's `meta.onramp_prof
 **Not proven:** that +37% median over a ramp is enough for the race block that follows (no harness measures post-ramp
 readiness; `measure:fitness` and `cohort:shape` never build a ramp); delivered deloads below 80% of the prior week
 (placement, ADR-022's class); masters cadence on an injury ramp (Sims, recorded). Live plans: new plans only.
+
+### §116 Amendment 13 — THE RAMP HAS A LONG RUN, AND THE LONG RUN BOUNDS THE WEEK *(Coaching Board 2026-11-20, `BASEBUILD-NO-LONG-RUN-01`, option B; built 2026-12-13)*
+
+**The defect.** Below four runs a ramp week never carried a long run (§57's `FOUNDATION_MIN_SESSIONS_FOR_LONG_RUN`), and
+at four or more the long run's bounded step fell behind §2's 10% week, so the week fell back to equal runs. Equal runs
+had no per-run bound at all, and §9 and §52 cap the long run as a share of a week that had none. Reproduced: a
+70 km/week runner built 69.9 → 265.8 km/week, week 15 three identical runs of 88.6 km. Every step was +10%, so
+Am. 12's per-run ratio could not see it. On `cohortGrid` every 7th row, 1,975 of 5,925 base builds (33.3%) were equal
+runs in every week.
+
+**The rule.** On a base-build ramp (`curve: 'ramp'`; §57's gap-fillers unchanged):
+
+1. A week of two or more runs carries a designated long run wherever the long-run floor allows. Its share of the week is
+   the derived minimum that admits §9's ratio at the runner's run count, `r / (r + n − 1)` with `r` =
+   `LONG_RUN_MIN_RATIO_VS_EASY`, never below `FOUNDATION_LONG_RUN_MAX_PCT` (35%) and never above
+   `LONG_RUN_MAX_PCT_OF_WEEKLY` (60%).
+2. **The long run governs.** It grows by at most `LONG_RUN_PROGRESSION_CAP_PCT` or `BASE_BUILD_LONG_RUN_STEP_MAX_KM`
+   (1.5 km), whichever is tighter. Where that step falls behind the week, the easy runs are held at
+   `long / LONG_RUN_MIN_RATIO_VS_EASY` instead of the long run being dropped, and `weekly_km` states what the sessions
+   hold.
+3. **The climb guard.** A build week never falls below the previous build week (§116 Am. 1). Where holding the easy runs
+   would make it, the week is equal runs, as before.
+4. **A deload** holds the long run at the previous week's length (never grows it, R2) and takes its cut, to
+   the profile's deload fraction (§3's `RECOVERY_WEEK_VOLUME_PCT`, or Am. 16's `INJURY_RECOVERY_WEEK_VOLUME_PCT` for a
+   §12-capped runner) of the **delivered** previous week, from the easy runs, bounded by §52's share.
+5. **A §12-capped (knee/shin) ramp never holds a week below its own curve.** Am. 16's bounds (+5% a week, the week
+   after a deload back to the pre-deload week and no higher) are applied to the curve; a held week would let the next
+   week rejoin the curve above them. So for a capped runner the climb guard is the week itself, and where the long run's
+   step binds the week is equal runs, delivered on the curve. Those runs cannot run away: the week grows at most 5%.
+
+`BASE_BUILD_LONG_RUN_STEP_MAX_KM` is the value the producer already used, read until now from §2 Am. 2's week-1
+constant `WEEK1_PER_RUN_STEP_MAX_KM`; the board renamed and ratified it for this job so that constant keeps its week-1
+meaning and its freeze. Linear on purpose: a ratio-only step (options C and D) compounds to a 102.2 km session and was
+ruled **INCORRECT**. Am. 12's invariant keeps the ratio; the absolute lives in the producer under its own name.
+
+**Measured at the build** (`cohortGrid` every 7th row, 5,925 base builds; HEAD → built): equal-run plans 1,975 → 0;
+multi-run weeks with a long run 29.6% → 96.6%; longest session median 33.2 → 29.5 km, p90 63.2 → 41.0, max 88.6 →
+43.4; over twice the runner's longest recent run 45.8% → 29.2%; end-of-ramp median 132.9 → 96.1 km/week. Design cohort
+(5,760, ≤ 30 km/week, a weekend day blocked in most rows): equal-run plans 2,880 → 0, end median for ≤ 15 km/week
+unchanged at 37.9. 0 gate errors either side. Figures identical to the board's prototype (`fe4e69ee`). **Neither
+corpus varies injury**, and the first build broke Am. 16 for knee/shin runners (found by `review:cohort`: 7.8% of
+staged 4 km/week marathon plans came back from a deload above the pre-deload week); item 4 above is the fix. The same
+`cohortGrid` sample as knee runners: equal-run plans 2,303 → 0, long-run weeks 56.9% → 79.7%, longest session median
+unchanged at 22.2 km, max 34.3 → 35.7, 0 gate errors either side.
+
+**The stated residual.** 29.2% of `cohortGrid` base builds still prescribe a session over twice the runner's longest
+recent run (linear beats compounding; it is not tissue-matched), and in the design cohort that share **rises**,
+59.2% → 63.3%, because a low-volume runner who had only short equal runs now has one longer run. The scorecard's
+beginner-marathon corpus shows the same: 57 of 1,285 base builds newly cross 2× (196 → 253), a ~2 km runner going from
+1.65× to 2.20× (3.3 → 4.4 km, worst 2.30×), none moving the other way, while that cohort's largest session falls
+37.9 → 27.4 km. Disagreement 1 of the
+sitting (Hutchinson vs McMillan) is settled only when the ramp carries a pace and §9's `LONG_RUN_CAP_MINUTES` reaches
+the ramp long run (`BASEBUILD-DURATION-01`, then a sitting).
+
+**New plans only.** The producer stamps `meta.onramp_long_run`; the 4 stored base builds carry no stamp and are not held
+to this. Rebuilt through the Adjust sheet, 3 of the 4 change (longest session up to +1.4 km).
+
+**Check:** `INV-PLAN-ONRAMP-LONG-RUN` (error), in the gate and in `validateBaseBuildBlock`: (a) one long run in a
+non-deload week of two or more runs whose largest reaches the long floor, unless the climb guard forbids one; (b) it is
+at least §9's ratio to every other run; (c) its step between weeks is inside item 2's bound, each to 0.1 km. For a
+capped ramp, arm (a)'s climb guard is the week's own volume (item 5).
+Falsified: with the stamp set on the pre-amendment producer it fires on 4,772 of 5,925 `cohortGrid` base builds,
+including all 1,975 equal-run plans; on the built producer, 0.
 
 ### §116 Amendment 12 — THE PER-RUN STEP IS A RATIO, AND THE ABSOLUTE WAS UNSATISFIABLE *(Coaching Board 2026-11-15, `ENGINE-BASEBUILD-UNVALIDATED-01`)*
 

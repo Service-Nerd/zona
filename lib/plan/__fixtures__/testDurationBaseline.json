@@ -269,6 +269,12 @@
       "title": "lands on the LAST NON-DELOAD build week, not merely the final one",
       "ms": 2236,
       "reason": "Generates plans across deload placements to prove \u00a725 Am. 2's race-pace long run lands on the last non-deload build week; the claim needs plans with a deload there. Entered unflagged. Alone: 1,436\u20131,458 ms on HEAD, 1,476\u20131,481 ms with WEEKDAY-OVERRUN-BOUND-01 (+2%). Recorded 2026-12-13."
+    },
+    {
+      "file": "lib/plan/baseBuildShape.test.ts",
+      "title": "every base build in the corpus passes the production gate",
+      "ms": 2470,
+      "reason": "BASEBUILD-NO-LONG-RUN-01 (2026-12-13), \u00a7116 Am. 13 condition 1. Runs the production gate over every base build in the three corpora (17,610 plans: cohortGrid stride 7, the design cohort, and the same cohortGrid rows as knee runners). The plans themselves take ~1 s; this arm is the rest. ALLOWED: the capped corpus is where the first build broke \u00a7116 Am. 16 and this arm is what turns red on it, so sampling it would remove the case it exists for."
     }
   ]
 }

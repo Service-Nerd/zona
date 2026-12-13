@@ -33,6 +33,7 @@
     "purge:users": "tsx scripts/purge-users.ts",
     "engine:step4": "node scripts/engine-step4-cohort.mjs",
     "cohort:shape": "tsx scripts/cohort-shape.ts",
+    "basebuild:shape": "tsx scripts/basebuild-shape.ts",
     "review:coaching": "NODE_ENV=production tsx scripts/review-coaching.ts",
     "scorecard": "NODE_ENV=production tsx scripts/scorecard.ts",
     "review:cohort": "NODE_ENV=production tsx scripts/cohort-review.ts",

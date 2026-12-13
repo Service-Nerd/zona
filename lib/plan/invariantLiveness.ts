@@ -1578,6 +1578,15 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
                 if (s) delete (s as unknown as Poke).hr_target
               }
           } },
+        // §116 Am. 13 (BASEBUILD-NO-LONG-RUN-01) — the ramp's long run loses its role: a week whose largest run
+        // reaches the long floor now carries none.
+        { name: 'bb plan: strip the long run\'s role from every ramp week', apply: pl => {
+            for (const w of pl.weeks.filter(w => w.phase === 'base_build'))
+              for (const s of Object.values(w.sessions ?? {})) {
+                // The label too: without a role, `isLongRun` falls back to the word "long" in it.
+                if (s && (s as unknown as Poke).role === 'long_run') { delete (s as unknown as Poke).role; (s as unknown as Poke).label = 'Easy' }
+              }
+          } },
         { name: 'bb plan: strip the zone label too (must NOT fire — label gone, no claim)', apply: pl => {
             for (const w of pl.weeks)
               for (const s of Object.values(w.sessions ?? {})) {

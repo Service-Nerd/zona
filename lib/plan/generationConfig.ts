@@ -1855,6 +1855,13 @@ export const GENERATION_CONFIG = {
   // a single session beyond the runner's demonstrated range.
   WEEK1_PER_RUN_STEP_MAX_KM:              1.5,
 
+  // §116 Amendment 13 (Coaching Board 2026-11-20, BASEBUILD-NO-LONG-RUN-01, option B) — a base-build ramp's long run
+  // grows by at most this much a week (and by §45's ratio, whichever is tighter). Same value the producer already used,
+  // read until now from §2 Am. 2's WEEK-1 constant above; the board renamed and ratified it for this job so that
+  // constant keeps its week-1 meaning and its freeze. Linear on purpose: a ratio-only step compounds (option C/D, a
+  // 102.2 km session, ruled INCORRECT).
+  BASE_BUILD_LONG_RUN_STEP_MAX_KM:        1.5,
+
   // §2 Amendment 3 (Coaching Board 2026-11-07, `WEEK1-FROM-LONGEST-RUN-01`) —
   // THE TWO NUMBERS THAT DEFINE A LEAP WERE HARDCODED LITERALS, AND THE ENGINE
   // COULD NOT READ THEM.

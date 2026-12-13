@@ -1,0 +1,35 @@
+{
+  "cohort": {
+    "plans": 5925,
+    "failed": 0,
+    "equalRunPlansPct": 0,
+    "longRunWeeksPct": 96.6,
+    "longestSessionMedianKm": 29.5,
+    "longestSessionP90Km": 41,
+    "longestSessionMaxKm": 43.4,
+    "overTwiceLongestPct": 29.2,
+    "endKmMedian": 96.1
+  },
+  "design": {
+    "plans": 5760,
+    "failed": 0,
+    "equalRunPlansPct": 0,
+    "longRunWeeksPct": 83.8,
+    "longestSessionMedianKm": 15.3,
+    "longestSessionP90Km": 26.2,
+    "longestSessionMaxKm": 27.4,
+    "overTwiceLongestPct": 63.3,
+    "endKmMedian": 42.6
+  },
+  "capped": {
+    "plans": 5925,
+    "failed": 0,
+    "equalRunPlansPct": 0,
+    "longRunWeeksPct": 79.7,
+    "longestSessionMedianKm": 22.2,
+    "longestSessionP90Km": 34.3,
+    "longestSessionMaxKm": 35.7,
+    "overTwiceLongestPct": 0,
+    "endKmMedian": 66.7
+  }
+}

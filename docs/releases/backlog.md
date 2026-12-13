@@ -5571,7 +5571,18 @@ before) and `effortGovernedPlan` (hills, no pace to price a km floor). Each is n
 until its entry is removed, and a sixth builder that skips it fails at once.
 ---
 
-### 🔲 `BASEBUILD-NO-LONG-RUN-01` — the base-build block has no long run, so §9, §52 and §106 all reach nothing 🏃 **COACHING BOARD**
+### 🔲 `STAGED-PAGE-ROW-FIGURE-01` — the published staged plan's rows no longer show its lighter weeks 🧭 **DESIGN BOARD**
+
+**Filed 2026-12-13 by `BASEBUILD-NO-LONG-RUN-01`.** `components/marketing/StagedPlanPage.tsx` renders each measured
+week as its LONGEST session (`weekFigure` / `weekMaxKm`). Before §116 Am. 13 every run in a ramp week was equal, so that
+figure was also the session distance and a deload read lower. Now a deload holds the long run and cuts the easy runs:
+the published block reads 2.7 → **2.7** (week 11, 7.2 → 5.0 km/week) and 4.0 → **4.0** (week 15, 10.6 → 7.4), the
+counted *"N of these weeks are lighter"* sentence drops to zero as designed, and the remaining *"The easy weeks are where
+the work lands."* now refers to weeks the table no longer shows. Honest, not wrong. **Question:** should the row show
+the week's total, the long run, or both, and does that sentence stay? Held by `stagedPagePromise.test.ts`, which now
+asserts 0 lighter rows and goes red when that changes.
+
+### ✅ `BASEBUILD-NO-LONG-RUN-01` — the base-build block has no long run, so §9, §52 and §106 all reach nothing 🏃 **COACHING BOARD** — **SHIPPED 2026-12-13 as §116 Am. 13**
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT, option B**: the base-build ramp has a designated long run and the long run bounds the week (identical-run plans 33.3% → 0; longest session max 88.6 → 43.4 km); §116 Am. 13 + `BASE_BUILD_LONG_RUN_STEP_MAX_KM` (1.5, renamed from the producer's week-1 constant) + `INV-PLAN-ONRAMP-LONG-RUN`; conditions: base-build measurement gate, new plans only, wider staged sample, **lands before `BASEBUILD-DURATION-01`** (that ruling's §116 Am. 13 becomes Am. 14). Prototype branch `proto/basebuild-no-long-run-01` (not merged). **READY TO BUILD.** `docs/decisions/coaching-2026-11-20-basebuild-no-long-run-01-prototype.md`.
 
 **Filed 2026-11-15 by the board as §116 Amendment 12's stated residual**
@@ -13881,6 +13892,8 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
 ### 🔴 `BASEBUILD-DURATION-01` — the base-build ramp ignores the runner's weekday budget 🏃 **COACHING BOARD** *(re-filed 2026-11-11 after a SECOND build and revert — read this before touching it)*
+
+🔴 **ADDED 2026-12-13 BY `BASEBUILD-NO-LONG-RUN-01` (§116 Am. 13, which this must now land after; its amendment becomes §116 Am. 14).** Re-measure on the Am. 13 producer, not the prototype. **Acceptance includes the scorecard line `planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon`, re-baselined 196 → 253 by Am. 13** (57 runners with a ~2 km longest recent run newly cross 2×, median 3.3 → 4.4 km, worst 2.30×): the board deferred that absolute-size question to this item (Disagreement 1), so say what this build does to it, with the number.
 ⚖️ **RULED 2026-11-20 on a prototype** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT**: build option A (the three b85d3e4f parts); §116 Am. 13 lets a ramp hold at the stated budget (proven from the plan); new outcome `budget_cannot_climb` = placed block never climbs, refusing 8 of 1,081 (0.7%, all 3-day weekend-blocked); option C vetoed. Conditions: curve consumers read placed volume, §52 share 0, sequence with BASEBUILD-NO-LONG-RUN-01. ⚠️ What the 8 receive is escalated to the SLT/founder (NO-RUNNER-TURNED-AWAY-01). Prototype branch `proto/basebuild-duration-01` (not merged). **READY TO BUILD** once that is answered. `docs/decisions/coaching-2026-11-20-basebuild-duration-01-prototype.md`.
 👤 **FOUNDER DECIDED 2026-11-20 — option A**: the runners whose placed base-build block never climbs (8 of 1,081 sampled; 3-day, both weekend days blocked, short weekday cap) get **a refusal that names the levers** (add a day, or raise the weekday time limit), not a declared hold plan. Founder's call on the `NO-RUNNER-TURNED-AWAY-01` collision: naming the levers counts as not turning the runner away. The escalation is discharged; **READY TO BUILD.**
 
