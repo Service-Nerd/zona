@@ -3985,9 +3985,13 @@ const BATCH_43: Partial<Record<RuleId, Predicate>> = {
 }
 Object.assign(PREDICATES, BATCH_43)
 
-/** A week's easy runs: easy type, not the long run, not a shakeout. Their kilometres, self-paced. */
-const easyRunKms = (w: Week): number[] => daysOf(w).flatMap(({ session: s }) =>
-  s && s.type === 'easy' && !isLongRun(s) && !isShakeout(s) ? [sessionKmSelfPaced(s) ?? 0] : [])
+/** A week's easy runs: easy type, not the long run, not a shakeout. Their kilometres, self-paced; one that cannot be
+ *  priced is left out rather than counted as no ground covered. */
+const easyRunKms = (w: Week): number[] => daysOf(w).flatMap(({ session: s }) => {
+  if (!s || s.type !== 'easy' || isLongRun(s) || isShakeout(s)) return []
+  const km = sessionKmSelfPaced(s)
+  return km == null ? [] : [km]
+})
 
 const BATCH_44: Partial<Record<RuleId, Predicate>> = {
   // §89 Am. 2 (ACHILLES-QUALITY-ONSET-01): for a tendon history, the first non-deload week carrying a quality session
@@ -4002,13 +4006,26 @@ const BATCH_44: Partial<Record<RuleId, Predicate>> = {
     while (j >= 0 && isDeloadWeek(ws[j])) j--
     if (j < 0) return []
     const onset = ws[i], prev = ws[j]
-    const longOf = (w: Week) => Math.max(0, ...daysOf(w).map(({ session: s }) => s && isLongRun(s) ? sessionKmSelfPaced(s) ?? 0 : 0))
+    const longOf = (w: Week): Session | null =>
+      daysOf(w).map(({ session: s }) => s).find((s): s is Session => !!s && isLongRun(s)) ?? null
     const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : null
     const out: Raw[] = []
-    const [lo, lp] = [longOf(onset), longOf(prev)]
+    // Like with like: two distance-anchored long runs by km, two duration-anchored by minutes (the producer holds a
+    // minutes-built week by its minutes), a mixed pair by self-paced km. An unpriceable side is no finding.
+    const [so, sp] = [longOf(onset), longOf(prev)]
+    const grown = (() => {
+      if (!so || !sp) return null
+      if (so.distance_km != null && sp.distance_km != null) return so.distance_km > sp.distance_km + 0.01 ? `${so.distance_km} km against ${sp.distance_km} km` : ''
+      if (so.distance_km == null && sp.distance_km == null && so.duration_mins != null && sp.duration_mins != null) {
+        return so.duration_mins > sp.duration_mins ? `${so.duration_mins} min against ${sp.duration_mins} min` : ''
+      }
+      const [lo, lp] = [sessionKmSelfPaced(so), sessionKmSelfPaced(sp)]
+      if (lo == null || lp == null) return null
+      return lo > lp + 0.01 ? `${lo.toFixed(1)} km against ${lp.toFixed(1)} km` : ''
+    })()
     // A peak-phase onset week's long run is §47's: its alternation decides which peak long runs step back.
-    if (onset.phase !== 'peak' && lp > 0 && lo > lp + 0.01) out.push({ rule_id: 'INV-PLAN-TENDON-ONSET-EASY-HELD', week: onset.n, day: null,
-      detail: `the long run grows in the first quality week: ${lo} km against ${lp} km in week ${prev.n}` })
+    if (onset.phase !== 'peak' && grown) out.push({ rule_id: 'INV-PLAN-TENDON-ONSET-EASY-HELD', week: onset.n, day: null,
+      detail: `the long run grows in the first quality week: ${grown} in week ${prev.n}` })
     const [eo, ep] = [mean(easyRunKms(onset)), mean(easyRunKms(prev))]
     // Warn, not error: the ruled mechanism cannot deliver this arm where the week is held flat by §2 and the quality
     // session is longer than the easy run it replaces (ACHILLES-ONSET-FLAT-WEEK-01, back to the board).

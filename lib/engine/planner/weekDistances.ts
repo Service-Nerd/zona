@@ -96,6 +96,8 @@ export interface WeekDistances {
   isFinishGoalPeakLongRun: boolean
   /** §93's peak-phase length. Returned rather than re-derived downstream - see the header. */
   peakWeeksTotal: number
+  /** §89 Am. 2 - the tendon onset cap shortened this week's long run (false when a race floor or the phase kept it). */
+  tendonCapBound: boolean
 }
 
 /**
@@ -317,10 +319,21 @@ export function computeWeekDistances(req: WeekDistanceRequest): WeekDistances {
   // Round-nearest would round 8.8 → 9.0 and break the cap by 0.5 km.
   longKm = Math.max(floorDist(longKm), minDist.long)
   // §89 Am. 2 (ACHILLES-QUALITY-ONSET-01) — the week a tendon history meets its first quality session pays with the
-  // long run's growth, not the easy runs: no step past last loading week's long run. Only on a week that carries quality.
-  if (req.tendonOnsetLongCapKm != null && includeQualityCount > 0) {
-    longKm = Math.max(Math.min(longKm, req.tendonOnsetLongCapKm), minDist.long)
+  // long run's growth, not the easy runs: no step past last loading week's long run. Only on a week that carries
+  // quality, and never in the peak (§47's alternation owns those long runs).
+  // ⚠️ It DOES hold below §35 / §80's ramped race floor, deliberately, for this one week: the board measured the
+  // hold that way (marathon peak long run unchanged at 69.9%), the ramp resumes the week after, and the post-pass
+  // hold cuts the delivered long run regardless. Honouring the floor here was tried in code review and measured:
+  // the loop then sized the week around a 19.5 km long run, the post-pass cut it to 11.5, and the easy runs stayed
+  // shrunk in 193 of 1,155 board-corpus onset weeks (0 before) — the exact failure this rule exists to prevent.
+  let tendonCapBound = false
+  if (req.tendonOnsetLongCapKm != null && includeQualityCount > 0 && phase !== 'peak') {
+    // Not floor-rounded: the cap is the last week's delivered long run, already on a card step when it was built in
+    // km; when it was built in minutes, rounding it down here undershoots that run (measured: 53 wider-corpus plans).
+    const capKm = Math.max(req.tendonOnsetLongCapKm, minDist.long)
+    tendonCapBound = capKm < longKm
+    longKm = Math.min(longKm, capKm)
   }
 
-  return { longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal }
+  return { longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal, tendonCapBound }
 }

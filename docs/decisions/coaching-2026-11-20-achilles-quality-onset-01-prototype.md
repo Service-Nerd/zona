@@ -194,6 +194,6 @@ use a named owner and threaded state, not a module-level seam.
   peak-phase exemption (holding broke §47's alternation); the comeback bound (without it 669 wider-corpus plans gained
   a bounceback); §9 and §45 re-applied after each cut (without them 313 progression-cap errors).
 - 🔻 **Wider corpus (`cohortGrid` every 13th row, 6,116 achilles plans):** easy runs still shrink at onset in 315 (984
-  before; 308 of them already did); bounceback 3,402 → 2,496 but 127 plans gain one. Both are
+  before; 308 of them already did); bounceback 3,402 → 2,533 but 147 plans gain one. Both are
   `ACHILLES-ONSET-FLAT-WEEK-01`; the easy-run arm is a warn until ruled.
 - **Still not measured:** plantar (Sims), and `measure:fitness` remains blind to the cohort.

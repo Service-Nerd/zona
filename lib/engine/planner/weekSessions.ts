@@ -96,8 +96,10 @@ export function buildWeekSessions(
   recentThresholdEligible = false,
   // §135 (WIZARD-ADJUSTED-FOR-YOU-01) — plan-level record that §21 withheld a hill session.
   adjSink?: { hillsWithheld: boolean },
-  // §89 Am. 2 — see `WeekDistanceRequest.tendonOnsetLongCapKm`. Absent on every week it does not govern.
-  tendonOnsetLongCapKm?: number,
+  // §89 Am. 2 — see `WeekDistanceRequest.tendonOnsetLongCapKm`. Absent on every week it does not govern. `bound` is
+  // written back: true when the cap actually shortened this week's long run, so the caller counts the held week even
+  // if its quality session found no day to sit on.
+  tendonOnsetCap?: { capKm: number; bound: boolean },
 ): Partial<Record<Day, Session>> {
   const blocked = blockedDays(input)
   const distKey = raceDistanceKey(input.race_distance_km)
@@ -126,12 +128,13 @@ export function buildWeekSessions(
   // `planner/weekDistances.ts` (ADR-027 B4t). Computed FIRST so §9's invariant (the long run is
   // the longest run of the week) is enforced before anything is placed.
   const {
-    longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal,
+    longKm, easyKm, qualKmPerSession, qualKmPrimary, isFinishGoalPeakLongRun, peakWeeksTotal, tendonCapBound,
   } = computeWeekDistances({
     weekN, phase, phases, weeklyKm, isDeload, isRaceWeek, input, distKey, pace,
     daysAvailable, includeQualityCount, buildRotationIndex, vo2MustOpenBuild,
-    peakRotationIndex, vo2BuildSlotIndex, intensityReentryActive, tendonOnsetLongCapKm,
+    peakRotationIndex, vo2BuildSlotIndex, intensityReentryActive, tendonOnsetLongCapKm: tendonOnsetCap?.capKm,
   })
+  if (tendonOnsetCap) tendonOnsetCap.bound = tendonCapBound
   // ⚠️ THESE THREE ARE READ BOTH INSIDE THAT SEAM AND AFTER IT, and they stay here rather than
   // joining the result. `minRatio` and `precision` are direct `GENERATION_CONFIG` reads — config
   // IS the owner, so a second read is not a second answer. `minDist` calls `sessionFloorsFor`,

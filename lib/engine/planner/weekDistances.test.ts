@@ -141,3 +141,26 @@ describe('computeWeekDistances (ADR-027 B4t)', () => {
     }
   })
 })
+
+describe('§89 Am. 2 — the tendon onset cap (code review of ACHILLES-QUALITY-ONSET-01)', () => {
+  const at = (phase: GeneratorPhase, cap?: number, goal: 'finish' | 'time_target' = 'finish', raceKm = 10) => {
+    const input = {
+      race_distance_km: raceKm, goal, current_weekly_km: 40, longest_recent_run_km: 14, days_per_week: 4,
+    } as unknown as GeneratorInput
+    return computeWeekDistances({
+      weekN: WEEK_OF[phase], phase, phases: PHASES, weeklyKm: 40, isDeload: false, isRaceWeek: false, input,
+      distKey: raceDistanceKey(raceKm), pace: PACE, daysAvailable: 4, includeQualityCount: 1,
+      buildRotationIndex: 0, vo2MustOpenBuild: false, peakRotationIndex: 0, vo2BuildSlotIndex: undefined,
+      intensityReentryActive: false, tendonOnsetLongCapKm: cap,
+    }).longKm
+  }
+  it('holds a build week, and leaves a peak week to §47', () => {
+    expect(at('build', 7)).toBeLessThan(at('build'))
+    expect(at('build', 7)).toBeLessThanOrEqual(7)
+    expect(at('peak', 7)).toBe(at('peak'))
+  })
+  it('holds below §35\'s ramped race floor for the one week, as the board measured it', () => {
+    expect(at('build', undefined, 'time_target', 42.195)).toBeGreaterThan(12)
+    expect(at('build', 12, 'time_target', 42.195)).toBe(12)
+  })
+})

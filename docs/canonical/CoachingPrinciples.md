@@ -8518,7 +8518,7 @@ changed. Property sweep (16,469 plans): no new violations.
 onset **984 → 315**. 🔻 **The 315 are a cohort the ruled mechanism cannot reach:** in 243 the week has the same runs, §2
 holds it flat and the quality session is longer than the easy run it replaces, so the remaining easy runs pay whatever
 the long run does; in 72 the onset week gains a run. 308 of the 315 were the same before. 🔻 **And Willy's condition
-holds net, not per plan, here:** bounceback warns 3,402 → 2,496, but 127 plans gain one (1,004 lose one), typically 1 km
+holds net, not per plan, here:** bounceback warns 3,402 → 2,533, but 147 plans gain one (989 lose one), typically 1 km
 two deloads on where the quality session grows on the comeback week and the long run may not go below the week before.
 `INV-PLAN-DELOAD-IS-A-REDUCTION` +63 plans. In low-volume weeks the held long run can be shorter than the first quality
 session (+44 plans) and quality can pass 35% of the week (+69). All of this is `ACHILLES-ONSET-FLAT-WEEK-01`, back to

@@ -1,13 +1,13 @@
 // ACHILLES-QUALITY-ONSET-01 — §89 Am. 2: the first quality week of an achilles history pays with the long run's
 // growth, not the easy runs. Unit arms on the hold, a plan-level arm on the comeback-week bound, and the scope.
 import { describe, it, expect } from 'vitest'
-import { holdTendonOnsetLongRun } from './tendonOnset'
+import { holdTendonOnsetLongRun, boundTendonComebackLongRun } from './tendonOnset'
 import { hasTendonOnsetHistory } from '@/lib/plan/injuryScope'
 import { COHORT_PLAN_START } from '@/lib/plan/cohortGrid'
 import { generateRulePlan } from '@/lib/engine'
 import { gateViolations } from '@/lib/engine/gate'
 import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
-import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
+import type { GeneratorInput, Plan, RuleAdjustment, Session, Week } from '@/types/plan'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 
 const pace = { minPerKmEasy: 6 } as PaceGuide
@@ -65,6 +65,31 @@ describe('ACHILLES-QUALITY-ONSET-01 — holdTendonOnsetLongRun', () => {
     expect(weeks[1].sessions.fri!.duration_mins).toBe(34)
   })
 
+  it('code review: the easy cap only shortens, and never below the easy floor in minutes', () => {
+    const mins = (m: number, extra: Partial<Session> = {}) =>
+      ({ type: 'easy', label: 'Easy', distance_km: null, duration_mins: m, ...extra }) as unknown as Session
+    // floors.easy 3 km at 6 min/km = 18 min. A 20-min held long run gives 20 / 1.25 = 16 min, below that floor.
+    const weeks = [
+      week(1, { sun: mins(20, { role: 'long_run' } as Partial<Session>), wed: mins(16), fri: mins(16) }),
+      week(2, { sun: mins(30, { role: 'long_run' } as Partial<Session>), wed: quality(4), fri: mins(24) }),
+    ]
+    holdTendonOnsetLongRun(weeks, pace, floors)
+    expect(weeks[1].sessions.fri!.duration_mins).toBe(18)
+    // In km: an easy run already under the cap and under the floor is left as it is, never raised.
+    const km = [week(1, { sun: long(4), wed: run(2) }), week(2, { sun: long(6), tue: quality(4), wed: run(2.5) })]
+    holdTendonOnsetLongRun(km, pace, floors)
+    expect(km[1].sessions.wed!.distance_km).toBe(2.5)
+  })
+
+  it('code review: the held distance is rounded down to the step a session card shows', () => {
+    const weeks = [
+      week(1, { sun: run(0, { role: 'long_run', distance_km: null, duration_mins: 67 } as unknown as Partial<Session>), wed: run(6) }),
+      week(2, { sun: long(14), tue: quality(6), wed: run(6) }),
+    ]
+    holdTendonOnsetLongRun(weeks, pace, floors)
+    expect(weeks[1].sessions.sun!.distance_km).toBe(11)   // 67 min / 6 = 11.17 km, floored to 0.5
+  })
+
   it('a PEAK-phase onset week is left to §47', () => {
     const weeks = [week(1, { sun: long(10), tue: run(7) }), week(2, { sun: long(12), tue: quality(7), thu: run(7) })]
     weeks[1].phase = 'peak'
@@ -75,6 +100,42 @@ describe('ACHILLES-QUALITY-ONSET-01 — holdTendonOnsetLongRun', () => {
   it('no quality week, or quality from week one: nothing to hold', () => {
     expect(holdTendonOnsetLongRun([week(1, { sun: long(10) }), week(2, { sun: long(12) })], pace, floors)).toBeNull()
     expect(holdTendonOnsetLongRun([week(1, { sun: long(10), tue: quality(6) })], pace, floors)).toBeNull()
+  })
+})
+
+describe('ACHILLES-QUALITY-ONSET-01 — boundTendonComebackLongRun (Willy: the comeback after the next deload)', () => {
+  const withKm = (w: Week, km: number) => Object.assign(w, { weekly_km: km })
+  const plan = (backLong: number, backQuality: number, backPhase: Week['phase'] = 'build') => {
+    const ws = [
+      withKm(week(1, { sun: long(10), tue: run(8), thu: run(8) }), 26),
+      withKm(week(2, { sun: long(10), tue: quality(7), thu: run(8) }), 25),
+      withKm(week(3, { sun: long(8), tue: run(6), thu: run(6) }, 'deload'), 20),
+      withKm(week(4, { sun: long(backLong), tue: quality(backQuality), thu: run(8) }), backLong + backQuality + 8),
+    ]
+    ws[3].phase = backPhase
+    return ws
+  }
+
+  it('cuts the comeback long run so the week is not above the week before the deload', () => {
+    const weeks = plan(14, 7), adj: RuleAdjustment[] = []
+    expect(boundTendonComebackLongRun(weeks, 2, pace, adj, floors)).toBe(4)
+    expect(weeks[3].sessions.sun!.distance_km).toBe(10)
+    expect(weeks[3].weekly_km).toBeLessThanOrEqual(weeks[1].weekly_km)
+    expect(adj.map(a => a.rule)).toEqual(['tendon-onset-comeback-long'])
+  })
+
+  it('never below the pre-deload week\'s long run, even when that leaves the week over', () => {
+    const weeks = plan(11, 10), adj: RuleAdjustment[] = []
+    expect(boundTendonComebackLongRun(weeks, 2, pace, adj, floors)).toBe(4)
+    expect(weeks[3].sessions.sun!.distance_km).toBe(10)
+  })
+
+  it('a comeback week that is not over, or is already in the taper, is left alone', () => {
+    const level = plan(10, 7)
+    expect(boundTendonComebackLongRun(level, 2, pace, [], floors)).toBeNull()
+    const taper = plan(14, 7, 'taper')
+    expect(boundTendonComebackLongRun(taper, 2, pace, [], floors)).toBeNull()
+    expect(taper[3].sessions.sun!.distance_km).toBe(14)
   })
 })
 

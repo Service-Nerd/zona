@@ -49,9 +49,9 @@ import { applyTaperDeliveredDepth } from '@/lib/engine/planner/taperDepth'
 import { applyTaperEasyCap } from '@/lib/engine/planner/taperEasyCap'
 import { applyRacePaceSegmentDuration } from '@/lib/engine/planner/segmentPricing'
 import { applyV2Vo2MaxOnsetTiming, vo2MaxOnsetDeadlineWeekN } from '@/lib/engine/planner/vo2Onset'
-import { applyV1VolumeQualityStimulusSplit, reanchorAfterTendonOnset } from '@/lib/engine/planner/volumeQualitySplit'
+import { applyV1VolumeQualityStimulusSplit, reanchorAfterTendonOnset, reanchorAfterTendonCut } from '@/lib/engine/planner/volumeQualitySplit'
 import { hasTendonOnsetHistory } from '@/lib/plan/injuryScope'
-import { holdTendonOnsetLongRun, boundTendonComebackLongRun } from '@/lib/engine/planner/tendonOnset'
+import { holdTendonOnsetLongRun, boundTendonComebackLongRun, tendonOnsetWeekOf } from '@/lib/engine/planner/tendonOnset'
 import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
 import { easySession } from '@/lib/engine/planner/easySessionBuild'
 import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/planner/peakStepBacks'
@@ -822,8 +822,9 @@ export function buildPlan(
       return adjustedKm >= recentPeakKm * (1 - GENERATION_CONFIG.THRESHOLD_LADDER_ALT_STABILITY_PCT / 100)
     })()
 
-    const tendonOnsetCapKm = tendonOnset && !isDeload && !isRaceWeek
-      && tendonQualityWeeks < GENERATION_CONFIG.TENDON_ONSET_LONG_RUN_HOLD_WEEKS ? tendonPrevLongKm : undefined
+    const tendonOnsetCap = tendonOnset && !isDeload && !isRaceWeek && tendonPrevLongKm != null
+      && tendonQualityWeeks < GENERATION_CONFIG.TENDON_ONSET_LONG_RUN_HOLD_WEEKS
+      ? { capKm: tendonPrevLongKm, bound: false } : undefined
     const sessions = buildWeekSessions(
       weekN, phase, isDeload, deloadWeeks, isRaceWeek,
       adjustedKm, input, zones, pace, metric, phases,
@@ -875,7 +876,7 @@ export function buildPlan(
       qualityPool,
       recentThresholdEligible,
       adjSink,
-      tendonOnsetCapKm,
+      tendonOnsetCap,
     )
     // Advance the rotation only on weeks that actually carried a build quality
     // slot — see isRotatingBuildWeek above.
@@ -937,7 +938,10 @@ export function buildPlan(
     if (tendonOnset) {
       const built = weeks[weeks.length - 1]
       // The first NON-DELOAD quality week is the onset week (the rule and its check say so).
-      if (!isDeload && Object.values(sessions).some(x => !!x && isQualitySession(x))) tendonQualityWeeks++
+      // Counted when the cap shortened the long run, or when quality was placed: one held week only.
+      if (!isDeload && (tendonOnsetCap?.bound || Object.values(sessions).some(x => !!x && isQualitySession(x)))) {
+        tendonQualityWeeks++
+      }
       if (!isDeload && !isRaceWeek) {
         const lr = longRunSessionOf(built)
         tendonPrevLongKm = lr ? sessionKmOrZero(lr, pace.minPerKmEasy) : undefined
@@ -1145,12 +1149,23 @@ export function buildPlan(
 
   // §89 Am. 2 — after every pass that decides a long run, hold the tendon onset week's on the plan as delivered. A cut
   // lowers the step the next week takes from it, so §45 runs once more over the weeks after (it only ever reduces).
-  const tendonHold = tendonOnset
-    ? holdTendonOnsetLongRun(weeks, pace, sessionFloorsFor(input.longest_recent_run_km)) : null
-  if (tendonHold?.held) {
-    applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
+  const tendonFloors = sessionFloorsFor(input.longest_recent_run_km)
+  if (tendonOnset && holdTendonOnsetLongRun(weeks, pace, tendonFloors)?.held) {
+    applyLongRunProgressionCap(weeks, pace, tendonFloors, easyMaxKmForDay)
   }
-  const tendonOnsetWeek = tendonHold?.week ?? null
+  // §89 Am. 2, Willy's condition — the weeks after the onset week ramp from what it delivered, through the next deload;
+  // a comeback week still over the pre-deload week has its long run cut, then §45 and §2's re-anchor run from it.
+  // Read the onset week from the plan each time: V2 and the quality yields below can move it. Peak onsets are §47's.
+  const settleTendonOnset = (n: number | null) => {
+    const onset = n == null ? undefined : weeks.find(w => w.n === n)
+    if (!onset || onset.phase === 'peak') return
+    reanchorAfterTendonOnset(weeks, onset.n, pace, ruleAdjustments, tendonFloors)
+    const cut = boundTendonComebackLongRun(weeks, onset.n, pace, ruleAdjustments, tendonFloors)
+    if (cut != null) {
+      applyLongRunProgressionCap(weeks, pace, tendonFloors, easyMaxKmForDay)
+      reanchorAfterTendonCut(weeks, cut, pace, ruleAdjustments, tendonFloors)
+    }
+  }
 
   // ── V1–V7 post-passes ───────────────────────────────────────────────────────
   // Order matters:
@@ -1235,13 +1250,7 @@ export function buildPlan(
   applyV1VolumeQualityStimulusSplit(weeks, pace, ruleAdjustments, sessionFloorsFor(input.longest_recent_run_km))
   // §89 Am. 2 — the weeks after a held onset week ramp from what it DELIVERED, through the next deload (Willy's
   // binding amendment: a lower pre-deload week must not be bounced back over).
-  if (tendonOnsetWeek != null) {
-    reanchorAfterTendonOnset(weeks, [tendonOnsetWeek], pace, ruleAdjustments, sessionFloorsFor(input.longest_recent_run_km))
-    // §45 once more: cutting the comeback long run raises the step the week after it takes. It only ever reduces.
-    if (boundTendonComebackLongRun(weeks, tendonOnsetWeek, pace, ruleAdjustments, sessionFloorsFor(input.longest_recent_run_km))) {
-      applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
-    }
-  }
+  if (tendonOnset) settleTendonOnset(tendonOnsetWeekOf(weeks))
   applyV4LongRunRepeatCeiling(weeks, input, pace, ruleAdjustments)
 
   // §47 Amendment 2 (Coaching Board 2026-09-16) — the peak step-back is a VOLUME
@@ -2680,8 +2689,12 @@ export function buildPlan(
   // §89 Am. 2 — the yields above convert the EARLIEST quality first, so they can take the held week's quality away and
   // make a later week the first quality week, with its long run grown (measured: one ultra plan in the
   // INTENSITY-RUNWAY-01 sample). Hold that week too; §45 then runs over the weeks after it.
-  if (tendonOnset && holdTendonOnsetLongRun(weeks, pace, sessionFloorsFor(input.longest_recent_run_km))?.held) {
-    applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
+  if (tendonOnset) {
+    const late = holdTendonOnsetLongRun(weeks, pace, tendonFloors)
+    if (late?.held) {
+      applyLongRunProgressionCap(weeks, pace, tendonFloors, easyMaxKmForDay)
+      settleTendonOnset(late.week)
+    }
   }
   // ── LOPSIDED-ORDER-01 (2026-09-20) — WHY §52's DETECTION LIVES DOWN HERE ────
   //

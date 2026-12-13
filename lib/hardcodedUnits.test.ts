@@ -102,6 +102,24 @@ const BASELINE: ReadonlyArray<{ file: string; snippet: string; reason: string }>
       'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
       '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
   },
+  {
+    file: 'lib/engine/planner/volumeQualitySplit.ts',
+    snippet: 'delivered after §89 Am. 2 held its long run.',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
+  {
+    file: 'lib/engine/planner/volumeQualitySplit.ts',
+    snippet: 'to delivered volume (now ${deliveredKm} km), no rise past the last loading week',
+    reason:
+      'DEVELOPER-FACING: a `meta.rule_adjustments` record (§89 Am. 2, ACHILLES-QUALITY-ONSET-01). Measured 2026-12-13: ' +
+      'the field has two readers, `lib/plan/schema.ts` and the verifier, and no file under `app/` or `components/` ' +
+      'names it. EXIT CONDITION: if a screen or a prompt ever renders `rule_adjustments`, these go through ' +
+      '`formatDistance`, together with the V1 strings beside them in the UNITS-PROSE-01 register.',
+  },
   // ↪ RE-PATHED, not fixed (ADR027-B4Y-BUILD-PLAN, 2026-12-04): moved with `buildRulePlanOnce`'s body.
   {
     file: 'lib/engine/planner/buildPlan.ts',

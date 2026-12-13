@@ -58,7 +58,7 @@ describe('ADR-027 B4k — §2/V1 and its trim cluster have one owner', () => {
     // §89 Am. 2 (ACHILLES-QUALITY-ONSET-01) added a SECOND entry, not a leaked helper: the tendon onset re-anchor
     // reuses the trimmer and the re-anchor from inside the owner instead of copying them out.
     expect(Object.keys(owner).sort(), 'a helper has leaked into the module surface')
-      .toEqual(['applyV1VolumeQualityStimulusSplit', 'reanchorAfterTendonOnset'])
+      .toEqual(['applyV1VolumeQualityStimulusSplit', 'reanchorAfterTendonCut', 'reanchorAfterTendonOnset'])
 
     const re = stripComments(['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
     for (const fn of CLUSTER.filter(f => f !== 'applyV1VolumeQualityStimulusSplit')) {
