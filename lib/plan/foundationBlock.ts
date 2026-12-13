@@ -231,6 +231,10 @@ function buildFoundationSessions(
   /** §116 Am. 13 — a ramp BUILD week's floor: the last build week's delivered km. Holding the easy runs under the
    *  long run must not make a build week shrink (§116 Am. 1); where it would, the week falls back to equal runs. */
   minBuildWeekKm: number | null = null,
+  /** §116 Am. 13 — written when the easy runs were HELD under the long run and the hold governed (not a 0.1 km rounding
+   *  hold): the week the held plan totals, before any later §82 trim or water-fill clamp. Only this restates
+   *  `weekly_km`; a §82 hold never does (WEEKLY-KM-AFTER-CAP-01). */
+  heldOut: { weekKm: number | null } = { weekKm: null },
 ): Week['sessions'] {
   // Normalise before comparing. The wizard sends full day names ('monday') and
   // DEFAULT_DAYS is short form ('mon'), so a raw `new Set(blockedDays)` matched
@@ -295,9 +299,12 @@ function buildFoundationSessions(
       if (governs || (minRatio * each - longRunKm) <= minRatio * 0.1 + 1e-9) {
         if (held < minEasyKm) break
         each = held
+        // Only a hold that GOVERNED restates the week: it climbs past the guard by construction. A 0.1 km rounding hold
+        // skips the guard, so restating it could leave the week level with the last one.
+        if (governs) heldOut.weekKm = Math.floor((longRunKm + held * (n - 1)) * 10 + 1e-9) / 10
       }
     }
-    if (longRunKm < minRatio * each - (spread ? 1e-9 : 0)) break      // inverted, and worse at fewer days
+    if (longRunKm < minRatio * each - (spread ? 1e-9 : 0)) { heldOut.weekKm = null; break }      // inverted, and worse at fewer days
     plan = { longKm: longRunKm, easyCount: n - 1, eachKm: each }
     break
   }
@@ -620,6 +627,9 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     throw new Error('generateFoundationBlock: a ramp must state volumeCappedInjury (§116 Am. 16)')
   }
 
+  // The run count this file has always defaulted to when the runner gave none; one binding so the long-run share and
+  // the day-fitting cannot read different defaults.
+  const daysAvailable = input.days_available ?? 4
   const gap = gapDays(today, planStartDate)
   // §116 — a ramp's length is decided by `onRampWeeksNeeded`, not by the gap.
   const weekCount = curve === 'ramp'
@@ -675,7 +685,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // count, r / (r + n − 1), never below §57's 35% and never above §52's 60%.
     let longRunCap = weeklyKm * (GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT / 100)
     if (curve === 'ramp') {
-      const nRuns = Math.min(input.days_available ?? 4,
+      const nRuns = Math.min(daysAvailable,
         DAY_ORDER.length - normaliseDays(input.days_cannot_train ?? []).size,
         GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
       const r = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
@@ -736,10 +746,11 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // So: BOTH, and the tighter one binds. No new numeric is introduced.
     // §116 Am. 13 — the absolute arm is `BASE_BUILD_LONG_RUN_STEP_MAX_KM`, ratified for this job (it used to read
     // §2 Am. 2's week-1 constant of the same value). Linear, so it does not compound the way a ratio does.
-    let lrCapByProgression: number = prevLongestRunKm != null
+    const stepFrom = prevLongestRunKm
+    let lrCapByProgression: number = stepFrom != null
       ? Math.min(
-          prevLongestRunKm * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
-          prevLongestRunKm + (curve === 'ramp'
+          stepFrom * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
+          stepFrom + (curve === 'ramp'
             ? GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM : GENERATION_CONFIG.WEEK1_PER_RUN_STEP_MAX_KM),
         )
       : Infinity
@@ -764,10 +775,11 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     const weekStartDate = new Date(planStartDate)
     weekStartDate.setUTCDate(weekStartDate.getUTCDate() - (weekCount - i) * 7)
 
+    const heldOut: { weekKm: number | null } = { weekKm: null }
     const sessions = buildFoundationSessions(
       weeklyKm,
       longRunKm,
-      input.days_available ?? 4,
+      daysAvailable,
       input.days_cannot_train ?? [],
       input.preferred_long_run_day,
       earlyOnset,
@@ -782,6 +794,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       // §116 Am. 16 — a capped runner's week never falls below its own curve (see `volumeCappedInjury`), so its climb
       // guard is the week itself: where the long run's step binds, the week is equal runs, delivered on the curve.
       isRampDeloadHere ? null : volumeCappedInjury ? weeklyKm : prevBuildDeliveredKm,
+      heldOut,
     )
 
     // ONRAMP-SPACING-01 (R2, Willy): a ramp DELOAD never holds the block's longest run. Day-fitting can collapse a deload
@@ -789,7 +802,7 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
     // place it can be stopped. Each run is capped at the previous week's longest; the week is simply lighter, which is
     // what a deload is, and `weekly_km` then states what the sessions hold.
     let deloadCappedKm: number | null = null
-    if (curve === 'ramp' && i > 0 && weeklyKm < (rampWeeklyKm as number[])[i - 1] && prevLongestRunKm != null && prevLongestRunKm > 0) {
+    if (isRampDeloadHere && prevLongestRunKm != null && prevLongestRunKm > 0) {
       const cap = floor1dp(prevLongestRunKm)
       let capped = false
       for (const [d, s] of Object.entries(sessions)) {
@@ -808,12 +821,10 @@ export function generateFoundationBlock(opts: FoundationBlockOptions): Foundatio
       }
     }
 
-    // §116 Am. 13 — where the long run governed and the easy runs were held, the week states what its sessions hold.
-    let heldKm: number | null = null
-    if (curve === 'ramp' && deloadCappedKm == null) {
-      const sum = floor1dp(Object.values(sessions).reduce((a, x) => a + (x && x.type !== 'rest' && x.type !== 'cross-train' ? Number(x.distance_km ?? 0) : 0), 0))
-      if (sum < weeklyKm - 0.5) heldKm = sum
-    }
+    // §116 Am. 13 — where the long run governed and the easy runs were HELD, the week states the held plan's total.
+    // Only the held path restates it: a §82 weekday trim does not (WEEKLY-KM-AFTER-CAP-01), so its total is not used.
+    const heldKm: number | null = curve === 'ramp' && deloadCappedKm == null && heldOut.weekKm != null && heldOut.weekKm < weeklyKm
+      ? heldOut.weekKm : null
     weeks.push({
       n: weekN,
       date: weekStartDate.toISOString().split('T')[0],

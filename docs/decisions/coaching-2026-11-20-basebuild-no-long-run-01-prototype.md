@@ -293,3 +293,18 @@ recorded in §116 Am. 13 as a residual.
 - **The published staged page (`/plans`, "never run before")** shows each week's longest session. A deload now holds
   the long run, so no row reads lower than the one above and the page drops its counted "N of these weeks are lighter"
   sentence, as designed. Whether the row should show the deload is `STAGED-PAGE-ROW-FIGURE-01` (Design Board).
+
+### Code review of `837fbf61` (2026-12-13)
+
+- **Fixed:** `base_build_target_km` was the curve's target while held weeks end the block under it, so the handover
+  card promised more than the plan prescribes. Measured: **7,942 of 17,610** `basebuild:shape` corpus plans. Now never
+  above the last week. **Fixed:** `weekly_km` was restated on any >0.5 km shortfall, which also caught §82 weekday
+  trims (`WEEKLY-KM-AFTER-CAP-01`); now only a hold that governed restates it. **Fixed:** the step check measured from
+  the previous LONG run, so the first long run after an equal-run week was never checked; now from the previous
+  longest run, as the producer bounds it. Each arm falsified in `baseBuildShape.test.ts`.
+- **Declined, measured:** bounding the first measured week's long run by the runner's longest recent run. It put 15%
+  of design-cohort plans back to equal runs (longest session back to 37.9 km), added `INV-PLAN-ONRAMP-CURVE-CLIMBS`
+  errors, and left the over-2× rate it targeted unchanged at 63.3%. The absolute-size question stays with
+  `BASEBUILD-DURATION-01`, whose item now carries the scorecard line as acceptance.
+- **Filed:** `STAGED-CHECKPOINT-DOOR-MEAN-01` (the door sits on the curve's last week, the checkpoint reads a two-week
+  mean: pre-existing, and Am. 13 adds 6 per the reviewer's probe).

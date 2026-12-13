@@ -377,7 +377,10 @@ export function generateBaseBuildPlan(
       race_distance_km: input.race_distance_km,
       plan_start: planStart,
       // What it is FOR, so the handover is legible to the runner and to us.
-      base_build_target_km: assessment.targetKm,
+      // §116 Am. 13 — where the long run governs, a held week delivers under the curve and the block can END under the
+      // target. This figure is what the handover card prints ("from X to Y a week"), so it is never more than the last
+      // week prescribes. An unheld block's last week is at or above the target, so its value is unchanged.
+      base_build_target_km: Math.min(assessment.targetKm, weeks[weeks.length - 1]?.weekly_km ?? assessment.targetKm),
       base_build_start_km: assessment.startKm,
       // §50 / §14 Am. — the SAME field set `ruleEngine` writes, so the two producers
       // cannot describe their HR provenance differently. `INV-PLAN-HR-ASSUMPTIONS-SURFACED`

@@ -12178,8 +12178,9 @@ runs in every week.
    `LONG_RUN_MAX_PCT_OF_WEEKLY` (60%).
 2. **The long run governs.** It grows by at most `LONG_RUN_PROGRESSION_CAP_PCT` or `BASE_BUILD_LONG_RUN_STEP_MAX_KM`
    (1.5 km), whichever is tighter. Where that step falls behind the week, the easy runs are held at
-   `long / LONG_RUN_MIN_RATIO_VS_EASY` instead of the long run being dropped, and `weekly_km` states what the sessions
-   hold.
+   `long / LONG_RUN_MIN_RATIO_VS_EASY` instead of the long run being dropped, and `weekly_km` states the held week's
+   total. The block can therefore end under the curve's target, so `base_build_target_km` (which the handover card
+   prints) is never more than the last week prescribes.
 3. **The climb guard.** A build week never falls below the previous build week (§116 Am. 1). Where holding the easy runs
    would make it, the week is equal runs, as before.
 4. **A deload** holds the long run at the previous week's length (never grows it, R2) and takes its cut, to

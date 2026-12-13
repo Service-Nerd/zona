@@ -5571,6 +5571,17 @@ before) and `effortGovernedPlan` (hills, no pace to price a km floor). Each is n
 until its entry is removed, and a sixth builder that skips it fails at once.
 ---
 
+### 🔲 `STAGED-CHECKPOINT-DOOR-MEAN-01` — a staged runner who runs every planned km can still read "short" at the checkpoint 🏃 **COACHING BOARD**
+
+**Filed 2026-12-13 from the code review of `837fbf61` (`BASEBUILD-NO-LONG-RUN-01`).** The checkpoint door is placed
+against the ramp curve's FINAL week, but `observedCheckpointKm` (`lib/plan/stagedRacePlan.ts`) reads the mean of the
+last `BASE_BUILD_CHECKPOINT_OBSERVED_WEEKS` non-deload weeks, and the earlier of those is always lower. **Pre-existing:**
+the reviewer's probe found 153 of 315 door-reaching staged plans whose last-two-week planned mean is under `door_km`.
+**§116 Am. 13 adds to it:** a held week delivers under the curve, so 6 more of those 315 read short (e.g. marathon,
+15 km/week, 3 days, door 40: observed 39.7). ⚠️ **Both figures are the reviewer's probe and were not re-run before
+filing**; re-measure first. **Question for the board:** place the door against the planned mean the checkpoint
+actually reads, or extend the ramp until that mean reaches it (which changes the staged plan's length).
+
 ### 🔲 `STAGED-PAGE-ROW-FIGURE-01` — the published staged plan's rows no longer show its lighter weeks 🧭 **DESIGN BOARD**
 
 **Filed 2026-12-13 by `BASEBUILD-NO-LONG-RUN-01`.** `components/marketing/StagedPlanPage.tsx` renders each measured

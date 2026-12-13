@@ -272,7 +272,7 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
     const step = (prev: number) => Math.min(prev * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
       prev + GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM)
     const fl1 = (n: number) => Math.floor(n * 10 + 1e-9) / 10
-    let prevLong: number | null = null, prevLongest: number | null = null, lastBuild: number | null = null
+    let prevLongest: number | null = null, lastBuild: number | null = null
     for (const w of ramp) {
       const rs = runsOf(w), kms = rs.map(s => sessionKmSelfPaced(s) ?? 0)
       const longs = rs.filter(s => isLongRun(s))
@@ -294,14 +294,14 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
           const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
           if (over != null) push(`Base-build W${w.n}'s long run (${lrKm.toFixed(1)}km) is under §9's ${ratio}× an easy run of ${over.toFixed(1)}km.`,
             `${lrKm.toFixed(1)}km`, `>= ${(ratio * over).toFixed(1)}km`)
-          if (prevLong != null && prevLong > 0 && lrKm > step(prevLong) + 0.1 + 1e-9) {
-            push(`Base-build W${w.n}'s long run steps ${prevLong.toFixed(1)}km → ${lrKm.toFixed(1)}km, past §116 Am. 13's bound.`,
-              `${lrKm.toFixed(1)}km`, `<= ${step(prevLong).toFixed(1)}km`)
+          // From the previous week's LONGEST run of any kind, as the producer bounds it.
+          if (prevLongest != null && lrKm > step(prevLongest) + 0.1 + 1e-9) {
+            push(`Base-build W${w.n}'s long run steps ${prevLongest.toFixed(1)}km → ${lrKm.toFixed(1)}km, past §116 Am. 13's bound.`,
+              `${lrKm.toFixed(1)}km`, `<= ${step(prevLongest).toFixed(1)}km`)
           }
         }
       }
-      prevLong = lrKm
-      if (kms.length) prevLongest = Math.max(...kms)
+      if (kms.length && Math.max(...kms) > 0) prevLongest = Math.max(...kms)
       if (!isDeload(w)) lastBuild = w.weekly_km
     }
   }

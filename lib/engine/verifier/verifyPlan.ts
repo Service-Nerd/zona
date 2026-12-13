@@ -3135,7 +3135,7 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
     const stepCap = (prev: number) => Math.min(prev * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
       prev + GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM)
-    let prevLong: number | null = null, prevLongest: number | null = null, lastBuildKm: number | null = null
+    let prevLongest: number | null = null, lastBuildKm: number | null = null
     for (const w of rampOf(plan)) {
       const rs = rampRuns(w), kms = rs.map(s => sessionKmSelfPaced(s) ?? 0)
       const longs = rs.filter(s => isLongRun(s))
@@ -3159,13 +3159,12 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         else if (lrKm != null) {
           const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
           if (over != null) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run under §9\'s ratio to an easy run', lrKm, over) })
-          if (prevLong != null && prevLong > 0) {
-            if (lrKm > stepCap(prevLong) + 0.1 + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run steps too far', lrKm, prevLong) })
-          }
+          // The step is from the previous week's LONGEST run of any kind, as the producer bounds it, so the first long run
+          // after an equal-run week is checked too.
+          if (prevLongest != null && lrKm > stepCap(prevLongest) + 0.1 + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run steps too far', lrKm, prevLongest) })
         }
       }
-      prevLong = lrKm
-      if (kms.length) prevLongest = Math.max(...kms)
+      if (kms.length && Math.max(...kms) > 0) prevLongest = Math.max(...kms)
       if (!isDl(w)) lastBuildKm = rampKm(w)
     }
     return out

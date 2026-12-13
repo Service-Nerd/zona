@@ -1,7 +1,7 @@
 {
- "reason": "BASEBUILD-NO-LONG-RUN-01, §116 Am. 13 (Coaching Board 2026-11-20, option B): the base-build ramp carries a long run. RAMP-SESSION-OVER-2X-LONGEST 196 -> 253 on beginnerMarathon: 57 runners (longest recent run median 2 km) newly cross 2x, 1.65x -> 2.20x median, worst 2.30x, 3.3 -> 4.4 km; 0 move the other way, the cohort's largest session falls 37.9 -> 27.4 km. The absolute-size question is the board's Disagreement 1, deferred to BASEBUILD-DURATION-01, which must re-measure this line. RAMP-POST-DELOAD-JUMP -15 and LOADING-WEEK-JUMP-30 -1 better.",
- "written_at": "2026-12-13T21:25:49.835Z",
- "git_head": "4c1bc062",
+ "reason": "Code review of 837fbf61 (BASEBUILD-NO-LONG-RUN-01): weekly_km is now restated only where the §116 Am. 13 hold governed, not on any >0.5 km shortfall (which also caught §82 weekday trims, WEEKLY-KM-AFTER-CAP-01). RAMP-POST-DELOAD-JUMP 779 -> 794, back to its pre-Am.13 value: measured on beginnerMarathon, the shortfall rule gives 779 and the governed-only rule 794, so the -15 in 837fbf61 was a side effect on weeks the ruling does not cover.",
+ "written_at": "2026-12-13T22:02:51.703Z",
+ "git_head": "837fbf61",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -1785,7 +1785,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP@beginnerMarathon": {
-    "value": 779,
+    "value": 794,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE@beginnerMarathon": {
@@ -2329,7 +2329,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP": {
-    "value": 848,
+    "value": 863,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE": {
@@ -3803,7 +3803,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP@beginnerMarathon": {
-    "value": 16,
+    "value": 17,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE@beginnerMarathon": {
@@ -4347,7 +4347,7 @@
     "better": "lower"
    },
    "planread.RAMP-POST-DELOAD-JUMP": {
-    "value": 21,
+    "value": 22,
     "better": "lower"
    },
    "planread.RAMP-MASTERS-CADENCE": {
