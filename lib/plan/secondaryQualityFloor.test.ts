@@ -155,12 +155,18 @@ describe('S9-SECONDARY-FLOOR-PRECEDENCE-01 — the secondary slot keeps its own 
     // ⚠️ A VACUITY ARM, BECAUSE A MISSPELLED PATH IN `SITES` WOULD THROW, BUT A FILE THAT
     // LOST ITS CALL SITES WOULD NOT - it would simply shorten this list, which is the failure
     // mode above wearing a different hat.
-    expect(floors.length, 'a call site disappeared - do not shorten the expectation, find it').toBe(3)
+    // §81 Am. 4 (WEEKDAY-OVERRUN-BOUND-01) added a FOURTH: the capped-weekday pick sizes each candidate row with the
+    // floor its caller forwards, so the arm below holds what the two callers forward.
+    expect(floors.length, 'a call site disappeared - do not shorten the expectation, find it').toBe(4)
     expect(floors).toEqual([
+      'floorKm, catalogueRow: r, phase',
       'minDist.quality',
       'minDist.secondary_quality',
       'isSecondaryQuality(session, Object.values(week.sessions))',
     ])
+    const forwarded = Array.from(code.matchAll(/\}, (qualDay|qual2Day), \w+, (minDist\.\w+)\)/g)).map(m => `${m[1]} ${m[2]}`)
+    expect(forwarded, 'the capped-weekday pick must size each slot at its own floor').toEqual([
+      'qualDay minDist.quality', 'qual2Day minDist.secondary_quality'])
 
     // 🔴 READ FROM `code`, NOT `src` — this assertion used `src` on its first cut, so a
     // future comment quoting the old expression (a shape this file writes constantly)

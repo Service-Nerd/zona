@@ -117,6 +117,12 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit.** The founder delegated the words. I picked the plainest ones the brand allows.
 
+## WEEKDAY-OVERRUN-BOUND-01 — a 30-minute weekday stops getting an 80-minute session when a shorter one exists (2026-12-13)
+
+**Dev.** A runner who said 30 minutes on weekdays could still get an 86-minute quality session, because the selector picked by rotation and only then sized it. Now, on a capped weekday, a pick past one and a half times the cap is swapped for another session of the same kind that fits. Nothing is shrunk, nothing changes kind, nothing is dropped. Past the line: 536 sessions → 167 in the sample.
+
+**The honest bit.** The board ruled on a prototype that got to 124. Mine stops at 167, because the prototype's extra clearance came from repeating last week's session, and those repeats were exactly what broke variety and cost six plans a quality week, which the ruling forbade. I also found the change could make the plan's "no hills, for your injury" note false, so capped runners now get it checked against the healthy twin. Uncapped runners already had the same flaw, at one in 125; filed, not fixed.
+
 ## SESSION-SCREEN-V2-01 + SESSION-ACTIONBAR-PIN-01 — the open session gets its colour, and its buttons finally stay put (2026-12-10)
 
 **Dev.** The founder liked Runna's session header: colour, a big title, the logo behind. Three mockups in, the useful one rendered the REAL session screen and layered the idea on top, and that is what found the bug: the action bar is `position: sticky`, and it never stuck. Its card was `overflow: hidden`, which makes a scroll container, and a sticky element pins to the nearest one, even one that can never scroll. Same class as the header that "was never sticky" in October. `overflow: clip` keeps the rounded corners without the trap. Bar bottom 985 → 737 on an 812 screen.

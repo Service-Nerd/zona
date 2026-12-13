@@ -46,11 +46,13 @@ const BEGINNER_MARATHON = {
   days_available: 3,
 }
 
+// 25, not 30: at 30 §81 Am. 4 (WEEKDAY-OVERRUN-BOUND-01) now picks quality sessions that fit, so the cap no longer binds
+// this runner and the plan builds, which is the change working. At 25 nothing of its kind fits and the note stands.
 const TIME_CAPPED_HM = {
   race_distance_km: 21.1, race_date: '2026-09-06',
   current_weekly_km: 30, longest_recent_run_km: 14,
   training_age: '2-5yr', recent_quality_training: 'occasional',
-  days_available: 4, max_weekday_mins: 30,
+  days_available: 4, max_weekday_mins: 25,
 }
 
 describe('§38 — the days bottleneck', () => {
@@ -74,7 +76,7 @@ describe('§38 — the days bottleneck', () => {
 describe('§38 — the weekday time bottleneck', () => {
   it('names the time lever when the cap is what binds', () => {
     const { note } = gen(TIME_CAPPED_HM)
-    expect(note, 'a 30-minute weekday cap no longer constrains this runner').toBeTruthy()
+    expect(note, 'a 25-minute weekday cap no longer constrains this runner').toBeTruthy()
     expect(note!.toLowerCase()).toMatch(/minutes|longer session/)
   })
 })

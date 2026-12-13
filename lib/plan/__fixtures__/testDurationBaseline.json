@@ -201,8 +201,8 @@
     {
       "file": "lib/plan/noteDurationFormat.test.ts",
       "title": "generated notes read in hours past the hour, and still exist",
-      "ms": 1317,
-      "reason": "Generates a large plan corpus; the cost is the coverage."
+      "ms": 2442,
+      "reason": "Generates a large plan corpus; the cost is the coverage. \u26a0\ufe0f 1,317 \u2192 2,442 ms re-baselined 2026-12-13 at suite load 1.19x. Alone it runs 1,250\u20131,261 ms on HEAD and 1,306\u20131,316 ms with WEEKDAY-OVERRUN-BOUND-01 (+4%), so the step is load, not that change."
     },
     {
       "file": "lib/plan/weeklyKmAfterCap.test.ts",
@@ -257,6 +257,18 @@
       "title": "3. the residual is NOT suppressed \u2014 large leaps still exist and are still counted",
       "ms": 1004,
       "reason": "Generates a corpus to prove the \u00a72 residual is REAL rather than suppressed \u2014 the arm exists because a bound that hides its own violations reads identical to one that prevents them. The cost is the generation; asserting on a fixture would assert the fixture. Newly over the reporting line on 2026-12-01's report, measured at this run's load."
+    },
+    {
+      "file": "lib/plan/goalPaceUnbenchmarked.test.ts",
+      "title": "\ud83d\udd34 no withheld plan's note carries two band labels, including where a louder arm opened it",
+      "ms": 2018,
+      "reason": "Generates the withheld-goal cohort to prove no note carries two band labels; one sampled plan could not show that no louder arm ever opens one. Entered unflagged from GOALPACE-UNBENCHMARKED-MARATHON-01. Alone: 1,125\u20131,129 ms on HEAD, 1,197\u20131,207 ms with WEEKDAY-OVERRUN-BOUND-01 (+6%). Recorded 2026-12-13."
+    },
+    {
+      "file": "lib/plan/racePaceLrBuildWindow.test.ts",
+      "title": "lands on the LAST NON-DELOAD build week, not merely the final one",
+      "ms": 2236,
+      "reason": "Generates plans across deload placements to prove \u00a725 Am. 2's race-pace long run lands on the last non-deload build week; the claim needs plans with a deload there. Entered unflagged. Alone: 1,436\u20131,458 ms on HEAD, 1,476\u20131,481 ms with WEEKDAY-OVERRUN-BOUND-01 (+2%). Recorded 2026-12-13."
     }
   ]
 }

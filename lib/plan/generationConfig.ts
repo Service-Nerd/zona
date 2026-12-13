@@ -2940,6 +2940,10 @@ export const GENERATION_CONFIG = {
   // affects — 823 of 896 plans put the long run over the weekday cap, median
   // overrun 127%, p90 347%. At 50% the honest split is ~22% keep a race plan,
   // ~78% are told plainly that these constraints support maintenance.
+  //
+  // Second consumer (§81 Am. 4, WEEKDAY-OVERRUN-BOUND-01, 2026-12-13): the same margin
+  // is the bound past which a capped weekday's quality pick is re-selected within its
+  // category (`lib/engine/planner/weekdayCapPick.ts`). The board ruled no new numeric.
   LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT: 50,
 
   // §18 Amendment 2 (Coaching Board, LONGRUN-BLOCKED-DAY-01, 2026-10-22) — where the

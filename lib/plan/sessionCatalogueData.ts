@@ -1501,7 +1501,7 @@ export interface CatalogueSelectorArgs {
 
 // Hill rows are tagged via main_set_structure.terrain === 'hills' OR id includes 'hill'.
 // Defensive across both since not every future hill row will have terrain set.
-function isHillSession(row: SessionCatalogueRow): boolean {
+export function isHillSession(row: SessionCatalogueRow): boolean {
   const m = row.main_set_structure as {
     terrain?: string
     blocks?: Array<{ steps?: Array<{ terrain?: string }> }>

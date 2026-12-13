@@ -16,7 +16,7 @@ import type { Week } from '@/types/plan'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
 
 /** Monday-first, so a list of a runner's own limits reads in the order they train. */
-const WEEKDAY_ORDER: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri']
+export const WEEKDAY_ORDER: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri']
 
 /** The limit for this day, and whether the runner set it for the day itself or for every weekday. */
 export function weekdayBudgetFor(

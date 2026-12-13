@@ -12,7 +12,9 @@ import { reconcileLoadResidualNote, RAMP_RESIDUAL_CODES } from './loadResidualNo
 import { placeTuneUpClearOfRamp } from './tuneUpPlacement'
 import { assessBaseBuild, baseVolumeRefusal, BaseVolumeError } from './baseVolume'
 import { validateInputFields, coherentGoal } from './inputs'
-import { V1_SESSION_CATALOGUE, type SessionCatalogueRow } from './sessionCatalogueData'
+import { V1_SESSION_CATALOGUE, isHillSession, type SessionCatalogueRow } from './sessionCatalogueData'
+import { catalogueRowFor } from './catalogueLink'
+import { hasHillRestrictingInjury } from './neuromuscular'
 import { wallClock } from './wallClock'
 import { judgeForConstruction, judgeRulesForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
@@ -132,6 +134,34 @@ export function generateRulePlan(
     const bb = assessBaseBuild(plan, input)
     if (bb.exceeded) throw new BaseVolumeError(
       baseVolumeRefusal(bb, input, finishGoalWouldGenerate(input, tier, planStart, todayOverride)))
+
+    // §135 — "No hill sessions, for your <injury>" is TRUE only if the same runner without that injury would have had a
+    // hill. The planner stamps it from this plan's own rotation, which diverges from the twin's the moment §21 changes
+    // a pool's size. §81 Am. 4's capped re-selection (WEEKDAY-OVERRUN-BOUND-01) widens that divergence, so for a capped
+    // runner the twin is built and asked: sampled at cohortGrid stride 199, capped false stamps 0 of 81 before the
+    // re-selection, 2 of 75 with it, 0 of 73 with this check. Uncapped runners keep the planner's claim and pay no
+    // second generation (1 false stamp of 125 on HEAD, filed as HILL-STAMP-TWIN-01). The twin carries no
+    // hill-restricting injury, so it cannot recurse; a twin that will not generate leaves the claim as made.
+    const capped = input.max_weekday_mins != null || Object.keys(input.day_budgets ?? {}).length > 0
+    if (capped && plan.meta.adjustments?.some(a => a.kind === 'no_hills')) {
+      const healthy = { ...input, injury_history: (input.injury_history ?? []).filter(i => !hasHillRestrictingInjury([i])) }
+      let twinHasHill = true
+      try {
+        const twin = generateRulePlan(healthy, tier, planStart, catalogue, todayOverride)
+        // A hill is a hill catalogue row or §28 Am. 1's hill strides, both of which §21 withholds. Strides carry no
+        // structured marker, only the label `neuromuscularLabel` writes; the twin is rule-engine output, never enriched.
+        twinHasHill = twin.weeks.some(w => Object.values(w.sessions ?? {}).some(sn => {
+          if (!sn) return false
+          const row = catalogueRowFor(sn)
+          return (!!row && isHillSession(row)) || /\+ hill strides/.test(sn.label ?? '')
+        }))
+      } catch { /* refused twin: keep the planner's claim */ }
+      if (!twinHasHill) {
+        const rest = plan.meta.adjustments.filter(a => a.kind !== 'no_hills')
+        if (rest.length) plan.meta.adjustments = rest
+        else delete (plan.meta as { adjustments?: unknown }).adjustments
+      }
+    }
 
     // COPY-STALE-GEN-01 (2026-09-19) — WEEK COPY IS REFRESHED ON THE GENERATION
     // PATH, NOT ONLY ON RESHAPE.

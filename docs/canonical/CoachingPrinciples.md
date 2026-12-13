@@ -7850,6 +7850,42 @@ reading of a day's cap for L1 and L3 (`WEEKDAY-BUDGET-BYPASSERS-01`). **Invarian
 existing overrun-declared invariants are the check; no week-level invariant, because a week over
 its summed minutes is the expected, declared outcome, not a defect.
 
+### Amendment 4 — a capped weekday's quality session is chosen to fit, within its category (Coaching Board, 2026-11-20; built 2026-12-13, `WEEKDAY-OVERRUN-BOUND-01`)
+
+**The rule.** When the quality session picked for a capped weekday would run past this section's
+tolerance (the day's cap × 1.5, `LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT`), the engine picks again
+from the **same category**, among rows that fit. It never shrinks a session, never changes its
+category and never drops it. Where nothing of that category fits, the normal pick stands and is
+declared (Amendment 2). Owner: `lib/engine/planner/weekdayCapPick.ts`.
+
+**And the substitute is never last week's row.** The prototype allowed it, and the repeats it forced
+broke §53 and §36 (variety), which then pushed quality off three deload-adjacent weeks in six plans.
+Neither is allowed by the ruling (C1, C2), so a substitute that would repeat is not taken. That
+costs clearance: **past tolerance 536 → 167, not → 124** (cohortGrid stride 53, 521 capped inputs).
+The ratchet is 167, re-derived on the built rule; the 124 was the prototype's and required the
+repeats.
+
+📐 **Measured, built rule against HEAD, same corpus.** Plans with a session past tolerance 166 → 85;
+worst still +177% (race-specific, no shorter row in its category, declared). 163 plans changed;
+**0 category changes, 0 weeks losing quality (C1), 0 new error codes (C2), 0 refusal flips.** 6 plans
+move maintenance → build. **C3** `measure:fitness`: other-standard median build 40.0% → 39.1%,
+other-masters 17.6% → 17.8%, never-builds unchanged in every cohort. **C4** `cohort:shape`:
+maintenance 57.0% → 56.2% (5K 59.3% → 56.3%), constraint note 71.4% → 64.4%. **C5** warns on the
+same corpus: `LR-MAX-WEEKLY-PCT` +16 (shorter weekday sessions make the long run a larger share of
+a smaller week), `DELOAD-RETURN-RAMP` +2, `PEAK-NOT-BELOW-START` +1, `DELOAD-IS-A-REDUCTION` +1,
+`PEAK-IN-PEAK` −2, `DELIVERED-RAMP` −1.
+
+**§135, held true.** A different rotation can make the plan's own "no hills, for your injury" note
+false: the healthy twin would also have had no hill. For a capped runner the twin is now generated
+and asked before the note is kept (stride-199 sample: false notes on capped plans 0 of 81 before
+this amendment, 2 of 75 with it unguarded, 0 of 73 guarded). Uncapped runners keep the planner's
+claim; HEAD's one false stamp among them is filed separately.
+
+**Config.** No new constant (§81 Am. 2's tolerance is reused). **Check.** Not a per-plan invariant,
+which would share the producer's bound: a corpus gate, `lib/plan/weekdayOverrunBound.test.ts`, with
+its own copy of the tolerance, ratchet 167, and no error codes; falsified by disabling the pick
+(536, red) and by allowing repeats (variety errors, red).
+
 ## 82. Easy runs are floor-protected against the weekday cap
 
 **Coaching Board, 2026-09-03. Unanimous.**

@@ -56,6 +56,7 @@ import { DAY_ORDER, dayGap, firstAvailableDay, type Day } from '@/lib/plan/days'
 import { hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { roundDistance } from '@/lib/plan/sessionDistance'
 import { weekdayBudgetFor } from '@/lib/plan/weekdayOverrunNote'
+import { pickWithinWeekdayCap } from './weekdayCapPick'
 import type { makeQualitySession } from './qualitySession'
 import { PACE_ANCHORS } from '@/lib/plan/sessionStructureV2'
 import type { SessionFloors } from '@/lib/plan/sessionFloors'
@@ -268,6 +269,19 @@ export function placeQuality(args: PlaceQualityArgs): void {
         && (tier !== 'free' || r.is_free_tier) && requiredPaceAnchors(r).every(a => resolvableAnchors.has(a)))
       ? repCatalogue : weekCatalogue
 
+    // §81 Am. 4 (WEEKDAY-OVERRUN-BOUND-01): a capped weekday pick past §81's tolerance is re-selected within its
+    // category; see `weekdayCapPick.ts`. Sized without the cue context, the only state the sizer writes.
+    const pickWithinCap = (a: Parameters<typeof selectCatalogueSession>[0], day: Day, distKm: number, floorKm: number) =>
+      pickWithinWeekdayCap(a, day, input, r => {
+        try {
+          return makeQuality({
+            weekN, day, distKm, metric, zones, pace, qualityFloorKm: floorKm, catalogueRow: r, phase,
+            fitness: intensityFitness, isDeload, goalPace, goalPaceWeek, distLabel: distKey,
+            raceDistanceKm: input.race_distance_km,
+          }).duration_mins ?? Infinity
+        } catch { return Infinity }
+      })
+
     if (qualDay && dayGap(qualDay, longDay) >= minDaysBetweenQualLong) {
       // Taper alternation: prefer goal_pace_sharpener directly on odd taper
       // indices so the selector's deterministic mod doesn't accidentally
@@ -308,11 +322,11 @@ export function placeQuality(args: PlaceQualityArgs): void {
           resolvableAnchors,
         })
       } else {
-        cat1 = selectCatalogueSession({
+        cat1 = pickWithinCap({
           catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 0, preferredCategory,
           weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
           resolvableAnchors,
-        })
+        }, qualDay, qualKm, minDist.quality)
       }
       if (process.env.DEBUG_ROT) console.error(`      cat1 -> ${cat1?.id}:${cat1?.category} (pref=${preferredCategory})`)
       sessions[qualDay] = makeQuality({
@@ -383,18 +397,19 @@ export function placeQuality(args: PlaceQualityArgs): void {
           // quality slot — measured at 0 of 6 build/peak weeks — despite
           // QUALITY_SESSIONS_PER_WEEK_MAX allowing 2. The allowance and the
           // catalogue filter disagreed; the allowance is right.
-          const cat2 = selectCatalogueSession({
+          const secondaryFraction = GENERATION_CONFIG.SECONDARY_QUALITY_PCT_OF_PRIMARY / 100
+          const qual2Km = Math.max(roundDistance(qualKmPerSession * secondaryFraction), minDist.secondary_quality)
+          const cat2 = pickWithinCap({
             catalogue: qualityPool(catalogue), phase, distanceKey: distKey, fitness: intensityFitness, tier, weekN, slotIndex: 1, preferredCategory: altCategory,
             weeklyKm, excludeHillSessions, excludeHighTissueStress, rowUsage, rowLast, poolSizes: poolSink, recentThresholdEligible, hillWithheldSink,
             resolvableAnchors,
-          })
-          const secondaryFraction = GENERATION_CONFIG.SECONDARY_QUALITY_PCT_OF_PRIMARY / 100
+          }, qual2Day, qual2Km, minDist.secondary_quality)
           // SC-10 — size the second (softer) slot off the UNCAPPED base, never the
           // vo2max-capped primary, so a capped primary doesn't shrink a threshold
           // second session.
           sessions[qual2Day] = makeQuality({
             weekN, day: qual2Day,
-            distKm: Math.max(roundDistance(qualKmPerSession * secondaryFraction), minDist.secondary_quality),
+            distKm: qual2Km,
             qualityFloorKm: minDist.secondary_quality,
             metric, zones, pace,
             catalogueRow: cat2, phase, fitness: intensityFitness, isDeload, goalPace,

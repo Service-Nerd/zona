@@ -193,3 +193,23 @@ None.
   changed session is total duration.
 - `cohort:shape`, `invariant:liveness`, `verify:parity` and the full suite were not run.
 - Nothing has run on a device; no runner-facing copy changed.
+
+## Built — 2026-12-13
+
+Shipped as **§81 Amendment 4** (Amendment 3 had been taken by `WEEK-VOLUME-CAPACITY-01` on 2026-12-06).
+One departure from the sitting, recorded rather than smoothed: **a substitute is never last week's row**, so
+the ratchet is **167, not 124**. The prototype's 124 included forced repeats, and those repeats were the cause
+of both the VARIETY error (C2) and the 12 lost-quality ripple weeks (C1): a repeated row changed the usage
+counts, the taper repeated a row, §36 fired under §95's position-2 placement, and quality yielded to the
+deloads. Holding C1 and C2 costs 43 sessions of clearance.
+
+Built rule against HEAD, cohortGrid stride 53, 521 capped inputs: past tolerance 536 → 167; C1 0; C2 0 new
+error codes; 0 category changes; 0 refusal flips; C3 other-standard median build 40.0% → 39.1%, other-masters
+17.6% → 17.8%, never-builds unchanged; C4 maintenance 57.0% → 56.2%, constraint note 71.4% → 64.4%; C5
+`LR-MAX-WEEKLY-PCT` +16 warns. Full suite, sweep, matrix, scorecard (re-baselined with reasons), `cohort:shape`
+and `measure:fitness` run. Not run: `verify:parity` (this changes output by design), a device.
+
+Found in the build: §135's "no hills, for your injury" note is stamped from the plan's own rotation, and the
+re-selection can make it false (the healthy twin would also have had no hill). For capped runners the twin is
+now generated and asked before the note is kept. Uncapped runners carry HEAD's own rate (1 of 125 sampled),
+filed as `HILL-STAMP-TWIN-01`.

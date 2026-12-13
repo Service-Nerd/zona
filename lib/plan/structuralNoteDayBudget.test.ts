@@ -102,7 +102,9 @@ describe('STRUCTURAL-NOTE-DAY-BUDGET-01 — the plan note reads the day the sess
     // A FLOOR, because a sample that reaches none of them would pass every arm below by
     // selecting nothing — `CLEAN - 0 files` was the first cut's answer to an empty population
     // once already. Set well under 71 so a lawful engine change does not need this line edited.
-    expect(fired.length).toBeGreaterThan(30)
+    // ⚠️ One did: §81 Am. 4 (WEEKDAY-OVERRUN-BOUND-01, 2026-12-13) re-selects capped weekday quality that fits, so
+    // the note fires in 16 of this sample, not 71. The floor is under that again.
+    expect(fired.length).toBeGreaterThan(10)
   })
 
   it('never fires when nothing is over its own day: 614 of 810 firings used to be exactly this', () => {
