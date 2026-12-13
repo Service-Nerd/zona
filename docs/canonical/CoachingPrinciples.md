@@ -4681,8 +4681,10 @@ A defect invisible to either axis on its own — the third time in one day that 
 
 **Principle.** An effort-governed session's stated distance is its own structure's moving time (total minus standing
 recovery) at easy pace. It is an estimate, never a target, and never the weekly quality budget. **This amends
-Amendment 2's "DISTANCE is deliberately untouched" by name:** that worry was a derived distance under the 5 km floor;
-measured on both grids the minimum is 5.0 km.
+Amendment 2's "DISTANCE is deliberately untouched" by name:** that worry was a derived distance under the 5 km floor.
+On cohortGrid and targetedGrid the minimum is 5.0 km; the slow-runner corpus prescribes no hill session, so the slow
+case is unmeasured. Past about 7:45/km easy the 45s variant would state ~4.5 km, and it meets §9's floor by its
+minutes (`QUALITY_FLOOR_MINS`), not its km, which is why no km floor is applied.
 
 **Why.** Distance used to be the week's quality budget, lifted to the 5 km floor, so **2,649 of 9,088 hill sessions
 (29.1%) stated a distance their own duration could not cover even at easy pace** (8 km in 47 minutes). Under this

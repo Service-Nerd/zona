@@ -3961,12 +3961,16 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
 }
 Object.assign(PREDICATES, BATCH_42)
 
+/** Error rules a STORED plan only warns on: the producer can satisfy them, an adjustment to an old plan cannot. */
+const STORED_WARN: ReadonlySet<RuleId> = new Set<RuleId>(['INV-PLAN-TUNE-UP-CALLOUT', 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION'])
+
 const BATCH_43: Partial<Record<RuleId, Predicate>> = {
   // §40b Am. 5: an effort-governed session's stated distance, less one rounding step, is coverable inside its own
-  // duration at the plan's easy pace. Read from the plan (the verifier's own easy pace, the row by its stamp), never
-  // from the producer's arithmetic. No easy pace, or a session missing either number, is not judged.
-  'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION': plan => {
-    const easy = easyMinPerKm(plan)
+  // duration at the plan's easy pace. Read from the plan (its own easy runs, else the verifier's pricing pace from the
+  // plan's anchors or the level's fallback; the row by its stamp), never from the producer's arithmetic. A session
+  // missing either number is not judged.
+  'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION': (plan, ctx) => {
+    const easy = easyMinPerKm(plan) ?? pricingEasyPace(plan, ctx)
     if (easy == null) return []
     const slack = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     return plan.weeks.flatMap(w => daysOf(w).flatMap(({ day, session: s }) => {
@@ -4064,7 +4068,10 @@ export function verifyPlan(plan: Plan, ctx: VerifyContext, policy: VerifierPolic
     // §32 Am. 1 binds the PRODUCER, which can always move or drop the offer. A plan already stored cannot, so under
     // `stored` (the adjust path and the daily audit) that arm warns: a reshape is never refused over an optional
     // line, and a plan built before Am. 1 is not reported as broken (live-plan policy: new plans only).
-    return { ...f, severity: policy === 'stored' && f.rule_id === 'INV-PLAN-TUNE-UP-CALLOUT' && severity === 'error' ? 'warn' as const : severity }
+    // §40b Am. 5's distance check likewise: a plan stored before it states the budget km, which the producer can fix and
+    // an adjustment cannot, so a stored plan warns rather than having a runner's change refused (measured 2026-12-13:
+    // 1 live plan, 1 session).
+    return { ...f, severity: policy === 'stored' && STORED_WARN.has(f.rule_id) && severity === 'error' ? 'warn' as const : severity }
   })
 }
 

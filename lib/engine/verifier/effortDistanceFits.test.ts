@@ -32,10 +32,17 @@ describe('§40b Am. 5 — effort-governed distance from its own structure', () =
     for (const s of hills(p)) s.distance_km = (s.distance_km ?? 0) + 0.5
     expect(fired(p)).toEqual([])
   })
-  it('a plan with no easy run carrying both numbers is not judged', () => {
+  it('a plan with no easy run carrying both numbers is still judged, at the verifier\'s pricing pace', () => {
     const p = fresh()
     for (const s of hills(p)) s.distance_km = 20
     for (const w of p.weeks) for (const s of Object.values(w.sessions ?? {})) if (s && s.type === 'easy') s.distance_km = null as never
-    expect(fired(p)).toEqual([])
+    expect(fired(p).length).toBe(hills(p).length)
+  })
+  it('🔴 a STORED plan warns, so a runner\'s adjustment to a plan built before §40b Am. 5 is never refused', () => {
+    const p = fresh()
+    for (const s of hills(p)) s.distance_km = 7
+    const stored = gateViolations(p, INPUT, 'stored').filter(v => v.code === CODE)
+    expect(stored.length).toBe(hills(p).length)
+    expect(stored.every(v => v.severity === 'warn')).toBe(true)
   })
 })

@@ -84,6 +84,31 @@ describe('§110 — `avoid` gets fewer hard sessions, never none', () => {
     expect(avoid).toBeGreaterThan(0)
   })
 
+  it('§110 — avoid gets FEWER quality minutes where its levers reach (removing them goes red)', () => {
+    // One of HARD-AVERSE-DOSE-REACH-01's 56 pairs, inlined (cohortGrid row 4403 on 2026-12-13): measured 350 → 260
+    // quality minutes. Falsified: disabling the caution brake (`buildPlan.ts`, `cautionBrake`) turns this red.
+    // ⚠️ Disabling §110 Am.1's own dose lever (`weekDistances.ts`, `hardAverseDose`) leaves EVERY case here green:
+    // nothing in this file proves Am.1 moves a minute. That is HARD-AVERSE-DOSE-REACH-01's open question.
+    const base = {
+      age: 35, primary_metric: 'distance', plan_start: '2026-04-27', race_distance_km: 5, race_date: '2026-07-19',
+      goal: 'time_target', target_time: '0:25:00', resting_hr: 55, max_hr: 184, current_weekly_km: 35,
+      longest_recent_run_km: 14, user_declared_level: 'experienced', recent_quality_training: 'regular',
+      injury_history: [], max_weekday_mins: 30, training_age: '5yr+', days_available: 3,
+      days_cannot_train: ['tuesday', 'thursday'],
+    }
+    const qMins = (p: { weeks: Array<{ sessions?: Record<string, Session | undefined> }> }) =>
+      p.weeks.flatMap(w => Object.values(w.sessions ?? {}).filter(Boolean) as Session[])
+        .filter(s => s.type === 'quality')
+        .reduce((t, s) => t + (s.duration_mins ?? 0), 0)
+    const run = (h: string) => {
+      const r = generateRulePlan({ ...base, hard_session_relationship: h } as unknown as GeneratorInput, 'paid', base.plan_start) as unknown as Record<string, unknown>
+      return qMins((r.plan ?? r) as never)
+    }
+    const neutral = run('neutral'), avoid = run('avoid')
+    expect(avoid).toBeLessThan(neutral)
+    expect(avoid).toBeGreaterThan(0)
+  })
+
   it('§40c — the suppression is DECLARED, not absorbed silently', () => {
     // Before §110 `hard_pref_note` fired for `love` only, so the runner was
     // never told. §40c also requires the note to NAME THE LEVER.

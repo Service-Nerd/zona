@@ -317,7 +317,9 @@ export function checkPlanShape(plan: Plan): ShapeFinding[] {
       // above it the plan is declared maintenance with a note. Gating below the line was stricter than the
       // constitution, and it surfaced only when §40b Am. 5 stopped a hill session overstating the peak week
       // (S9-QUALITY-FLOOR-REACH-01: the sub-25 5K page, 36 km against a 38 km build week, 5.3%).
-      const planMax = Math.max(baseMax, buildMax)
+      // The planner's denominator (buildPlan.ts, the §40d owner): every loading week, not base and build only, so the
+      // two cannot disagree about one plan. Same comparison too: material at >= the line.
+      const planMax = Math.max(0, ...weeks.filter(isLoading).map(trainingKm))
       const material = (planMax - peakMax) / planMax * 100 >= GENERATION_CONFIG.PEAK_INVERSION_MATERIAL_PCT
       push('I3', worst?.n ?? 0,
         `peak tops out at ${peakMax} km, below base ${baseMax} km / build ${buildMax} km — the plan peaks before its peak phase`,

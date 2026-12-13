@@ -1223,21 +1223,11 @@ export function makeQualitySession(args: {
   // own headline prescription pace (quality pace, the same number paceTarget
   // shows), so reusing it here keeps the distance estimate honest against
   // what the runner is actually told to run.
-  // §40b Amendment 2 deliberately does NOT touch an effort-governed session's
-  // DISTANCE — it keeps the existing volume-share path below, and the ruling was
-  // about duration only.
-  //
-  // The first cut did derive distance from the corrected duration (moving minutes ÷
-  // easy pace) and that was scope creep with a real defect in it: a slow runner's
-  // 45s-variant hill session came out at 4.5 km, under `MIN_SESSION_DISTANCE_KM.quality`
-  // (5 km, §52b/INPUT-FLOOR-01) — caught by `easyRunFloorProtection.test.ts`, not by
-  // reasoning. Unlike `pacedRepPlan`, this shape cannot grow its way out: the rep
-  // count IS the variant (the stimulus identity), so there is no dial to turn.
-  //
-  // Leaving distance alone is also the more honest model. Duration and distance stop
-  // implying one another here, and they should: a hill session covers less ground per
-  // minute than easy running, and eight standing recoveries cover none at all. Nothing
-  // surfaces a pace for this session (§40b), so no contradiction reaches the runner.
+  // §40b Amendment 5 (2026-12-13) supersedes Amendment 2's "leave distance alone": an effort-governed session's
+  // distance is now its structure's moving time at easy pace (the `effortPlan` arm below), because the volume-share
+  // value it used to carry stated distances the session could not cover (2,649 of 9,088 hill sessions). Amendment 2's
+  // worry, a slow runner's 45s variant at 4.5 km, stands as a 47-minute session and meets §9's floor by its MINUTES
+  // (§9 Amendment, QUALITY_FLOOR_MINS), which is why no km floor is applied here.
   // §8 Amendment (Coaching Board 2026-09-04) — SEGMENT-PRICED distance.
   //
   // These three branches used to divide the WHOLE session duration by the WORK
