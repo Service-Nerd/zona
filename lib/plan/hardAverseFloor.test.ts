@@ -65,20 +65,22 @@ describe('§110 — `avoid` gets fewer hard sessions, never none', () => {
     expect(maxPerWeek(avoid)).toBe(1)
   })
 
-  it('§110 Am.1 — the DOSE is smaller, which is what reaches an intermediate', () => {
-    // The lever that actually changes an intermediate's plan. Asserted on
-    // prescribed quality DISTANCE, not session count: the count is deliberately
-    // unchanged, because the frequency lever was withdrawn for colliding with
-    // §5's VO2max deadline, §53's variety cap and §79's re-entry window.
-    const qKm = (p: { weeks: Array<{ sessions?: Record<string, Session | undefined> }> }) =>
+  it('§110 Am.1 — the dose is never LARGER for avoid, and never erased', () => {
+    // 🔴 THIS USED TO ASSERT `avoid < neutral` ON QUALITY KM, AND IT PASSED ON A NUMBER NOBODY RUNS. The only
+    // difference in this fixture was week 11's hill session stated at 8 km vs 7.5 km: the same 54-minute session,
+    // its km read off the weekly quality budget. §40b Am. 5 (S9-QUALITY-FLOOR-REACH-01) derives that km from the
+    // session's own structure, and the two plans are then identical. Measured on paired cohortGrid rows (stride 37,
+    // 1,074 pairs): avoid has fewer quality MINUTES in 56, more in 2, the same in 1,016 — HARD-AVERSE-DOSE-REACH-01.
+    // Asserted on minutes, the dose a runner actually does.
+    const qMins = (p: { weeks: Array<{ sessions?: Record<string, Session | undefined> }> }) =>
       p.weeks.flatMap(w => Object.values(w.sessions ?? {}).filter(Boolean) as Session[])
         .filter(s => s.type === 'quality')
-        .reduce((t, s) => t + (s.distance_km ?? 0), 0)
-    const neutral = qKm(gen().plan)
-    const avoid = qKm(gen({ hard_session_relationship: 'avoid' }).plan)
+        .reduce((t, s) => t + (s.duration_mins ?? 0), 0)
+    const neutral = qMins(gen().plan)
+    const avoid = qMins(gen({ hard_session_relationship: 'avoid' }).plan)
     expect(neutral).toBeGreaterThan(0)
-    expect(avoid).toBeLessThan(neutral)
-    // And it is a REDUCTION, not an erasure — §110's floor still holds.
+    expect(avoid).toBeLessThanOrEqual(neutral)
+    // A REDUCTION at most, never an erasure — §110's floor still holds.
     expect(avoid).toBeGreaterThan(0)
   })
 

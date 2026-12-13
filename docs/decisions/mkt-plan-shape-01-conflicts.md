@@ -142,7 +142,10 @@ safety benefit) and rejected on 2026-09-06.
 
 ### I3 — "loading weeks non-decreasing within each block" · **18 findings**
 
-The first half ("peak ≥ base and build") **gates** and is clean. The second half
+The first half ("peak ≥ base and build") **gates at §40d's materiality line** (`PEAK_INVERSION_MATERIAL_PCT`, 10%):
+below it a peak under the plan maximum is a tolerated plateau and the finding is advisory. Until 2026-12-13 it gated
+on any shortfall, stricter than the constitution; that surfaced when §40b Am. 5 stopped a hill session overstating
+`/plans/sub-25-5k-plan`'s peak week (39 → 36 km against a 38 km build week, 5.3%). The second half
 conflicts with **§47**: peak long runs alternate step-back / peak-level by design,
 and `applyPeakStepBackVolume` lowers the step-back week's volume with them.
 

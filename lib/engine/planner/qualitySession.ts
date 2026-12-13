@@ -1283,7 +1283,13 @@ export function makeQualitySession(args: {
           // Every rung is T-anchored (pyramidPlan asserts it), so one work pace
           // prices the whole main set exactly, as tempo_continuous does.
           ? segmentPricedKm(fixedShape.mainMins, fixedShape.workPaceMinPerKm)
-          : distKm
+          : effortPlan
+            // §40b Am. 5 (S9-QUALITY-FLOOR-REACH-01, Coaching Board 2026-11-20, option B): an effort-governed session's
+            // distance is its own structure's MOVING time (standing recovery covers no ground) at easy pace. Before
+            // this it was the week's quality budget, lifted to the 5 km floor, and 29.5% of hill sessions stated a
+            // distance their own duration could not cover even at easy pace. An estimate, never a target (§40b).
+            ? (durationForMainSet(effortPlan.mainMins) - effortPlan.standingMins) / pace.minPerKmEasy
+            : distKm
   const rounded = roundDistance(effectiveDistKm)
 
   // CLASSIFY-STIMULUS-01 — stamp the stimulus from the trusted generator label

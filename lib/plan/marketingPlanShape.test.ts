@@ -90,6 +90,15 @@ describe('MKT-PLAN-SHAPE-01 — published plan shape', () => {
       expect(ids).toContain('I3')
     })
 
+    it('§40d — a peak under the plan maximum by less than the materiality line is a plateau: advisory, not gating (I3)', () => {
+      const f = checkPlanShape(plan([
+        week(1, 'build', 'normal', [8, 8, 8], 14),     // 38
+        week(2, 'peak', 'normal', [7.5, 7.5, 7], 14),  // 36, 5.3% under: the sub-25 5K page under §40b Am. 5
+      ])).filter(x => x.id === 'I3' && x.message.startsWith('peak tops out'))
+      expect(f.length).toBe(1)
+      expect(f[0].gate).toBe(false)
+    })
+
     it('P1-B — a recovery week that barely recovers (I4)', () => {
       const ids = checkPlanShape(plan([
         week(1, 'build', 'normal', [10, 10, 10], 13),  // 43

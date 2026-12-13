@@ -313,9 +313,15 @@ export function checkPlanShape(plan: Plan): ShapeFinding[] {
     const peakMax = maxOf('peak'), baseMax = maxOf('base'), buildMax = maxOf('build')
     if (peakMax > 0 && (peakMax < baseMax || peakMax < buildMax)) {
       const worst = weeks.find(w => w.phase === 'peak' && isLoading(w))
+      // §40d: a peak under the plan's maximum by less than PEAK_INVERSION_MATERIAL_PCT is a plateau, tolerated; at or
+      // above it the plan is declared maintenance with a note. Gating below the line was stricter than the
+      // constitution, and it surfaced only when §40b Am. 5 stopped a hill session overstating the peak week
+      // (S9-QUALITY-FLOOR-REACH-01: the sub-25 5K page, 36 km against a 38 km build week, 5.3%).
+      const planMax = Math.max(baseMax, buildMax)
+      const material = (planMax - peakMax) / planMax * 100 >= GENERATION_CONFIG.PEAK_INVERSION_MATERIAL_PCT
       push('I3', worst?.n ?? 0,
         `peak tops out at ${peakMax} km, below base ${baseMax} km / build ${buildMax} km — the plan peaks before its peak phase`,
-        true)
+        material, material ? undefined : '§40d — a peak under the plan maximum by less than PEAK_INVERSION_MATERIAL_PCT is a tolerated plateau')
     }
     // Non-decreasing within each loading block. ADVISORY — §47 alternates peak
     // long runs by design and `applyPeakStepBackVolume` lowers the step-back

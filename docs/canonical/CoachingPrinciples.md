@@ -4677,6 +4677,36 @@ A defect invisible to either axis on its own — the third time in one day that 
 
 **Config.** `GENERATION_CONFIG.EFFORT_GOVERNED_RECOVERY_SECS` (60) and `EFFORT_GOVERNED_TRANSITION_MINS` (2). Sized by `effortGovernedPlan` in `ruleEngine.ts` — the sibling of `pacedRepPlan` for the rows it declines. Enforced by `INV-PLAN-EFFORT-GOVERNED-DURATION-LOWER-BOUND` (**error** as of phase 2).
 
+### Amendment 5 — an effort-governed session's distance comes from its own structure — added 2026-11-20, built 2026-12-13 (Coaching Board, S9-QUALITY-FLOOR-REACH-01, option B)
+
+**Principle.** An effort-governed session's stated distance is its own structure's moving time (total minus standing
+recovery) at easy pace. It is an estimate, never a target, and never the weekly quality budget. **This amends
+Amendment 2's "DISTANCE is deliberately untouched" by name:** that worry was a derived distance under the 5 km floor;
+measured on both grids the minimum is 5.0 km.
+
+**Why.** Distance used to be the week's quality budget, lifted to the 5 km floor, so **2,649 of 9,088 hill sessions
+(29.1%) stated a distance their own duration could not cover even at easy pace** (8 km in 47 minutes). Under this
+amendment, 0. No duration and no work structure changes.
+
+**Weekly volume counts it too (re-sitting 2026-12-13).** Every classification read from weekly km now sees the hill
+day at the distance it covers. Measured: 516 plans change `volume_profile` and 804 their tile note, every one with no
+run changed (372 5K plans whose peak was propped up by the overstated hill; 144 10K 3-day plans that were called
+lopsided because of it). `measure:fitness` moves (other standard never-builds 10.0% → 10.2%) for the same reason.
+**That is §40d working on true numbers, and §40d is the treatment.** The freed km cannot be re-spread: `fillEasyRuns`
+already returns them to the easy runs, and in all 460 plans whose peak moves the easy runs sit at §9's long-run ratio
+(184) or the runner's own weekday limit (276), headroom 0. Lowering the build weeks to what the peak can deliver is
+§40d's rejected *"clamp the volume curve"* (net negative, 636 new §1 breaches) and is not retried. Below
+`PEAK_INVERSION_MATERIAL_PCT` a peak under the plan maximum is a tolerated plateau; the published-plan shape check (I3)
+now applies the same line instead of a stricter one.
+
+**Note on the §9 Amendment.** The 5 km floor at the primary quality call site reaches no structured row (each prices
+its own distance) and, after this, no effort-governed row. It remains only as the guard for the no-catalogue-row inline
+fallback (measured reach 0).
+
+**Config.** None new. **Invariant.** `INV-PLAN-EFFORT-DISTANCE-FITS-DURATION` (error). Producer:
+`lib/engine/planner/qualitySession.ts`. Sittings: `docs/decisions/coaching-2026-11-20-s9-quality-floor-reach-01-prototype.md`,
+`docs/decisions/coaching-2026-12-13-s9-quality-floor-reach-01-resitting.md`.
+
 ---
 
 ## 41. Effort copy matches the work prescribed

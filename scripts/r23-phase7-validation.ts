@@ -600,6 +600,8 @@ const DECLARED_DEBT: Record<string, string> = {
     'Same cause and same commit as the entry above. Board-routed as TAPER-DEPTH-AFTER-RACE-EVE-01.',
   '10K intermediate — 12 weeks, 4 days/wk / Taper reduction (%)':
     'Same class: 46.7% (inside the 12pp line) → 50.0% at b116732e. §120 Am. 4 withholds this unbenchmarked 50:00 goal against its own CV, so the peak and taper quality are threshold work instead of goal pace (peak week 45 → 46 km, taper 24 → 23). Board-routed with TAPER-DEPTH-AFTER-RACE-EVE-01.',
+  'ASSESSED — returning runner lift (5yr+, 15km/wk, no benchmark) / Taper reduction (%)':
+    '36.4% (11.9pp off, inside the 12pp line) → 39.1% under §40b Am. 5 (S9-QUALITY-FLOOR-REACH-01): a hill session\'s km became its own moving distance, which changes no run\'s duration or structure but moves the peak week the reduction is measured against. Same deeper-taper class; board-routed with TAPER-DEPTH-AFTER-RACE-EVE-01.',
 }
 
 console.log('R23 Phase 7 Validation\n' + '═'.repeat(70))

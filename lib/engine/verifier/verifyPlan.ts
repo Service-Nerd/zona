@@ -3961,6 +3961,25 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
 }
 Object.assign(PREDICATES, BATCH_42)
 
+const BATCH_43: Partial<Record<RuleId, Predicate>> = {
+  // §40b Am. 5: an effort-governed session's stated distance, less one rounding step, is coverable inside its own
+  // duration at the plan's easy pace. Read from the plan (the verifier's own easy pace, the row by its stamp), never
+  // from the producer's arithmetic. No easy pace, or a session missing either number, is not judged.
+  'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION': plan => {
+    const easy = easyMinPerKm(plan)
+    if (easy == null) return []
+    const slack = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
+    return plan.weeks.flatMap(w => daysOf(w).flatMap(({ day, session: s }) => {
+      if (!s || s.distance_km == null || s.duration_mins == null) return []
+      if (!isEffortGovernedRow(catalogueRowFor(s))) return []
+      const needs = (s.distance_km - slack) * easy
+      return needs > s.duration_mins ? [{ rule_id: 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION' as RuleId, week: w.n, day,
+        detail: `${s.distance_km} km needs ${needs.toFixed(0)} min at easy pace, the session lasts ${s.duration_mins}` }] : []
+    }))
+  },
+}
+Object.assign(PREDICATES, BATCH_43)
+
 /** §117's readiness bar: finish goal, structurally a beginner, a DECLARED longest run (0 counts) under
  *  the race's share. Absence prescribes nothing. */
 function runWalkUnderBar({ input, profile }: VerifyContext): boolean {
