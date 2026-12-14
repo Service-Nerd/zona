@@ -6,7 +6,7 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 import { runEngine } from '@/lib/plan/engine'
 import { gateViolations } from '@/lib/engine/gate'
 import { buildBaseBuildCases, type BaseBuildCase } from '@/lib/plan/baseBuildShape'
-import { rampNeverClimbs, BudgetCannotClimbError } from '@/lib/plan/baseBuildOnRamp'
+import { rampNeverClimbs, budgetCannotClimb, BudgetCannotClimbError } from '@/lib/plan/baseBuildOnRamp'
 import { placedWeekKm, placedDriftToleranceKm } from '@/lib/plan/foundationBlock'
 import { COHORT_PLAN_START } from '@/lib/plan/cohortGrid'
 import { generateGetRunningPlan } from '@/lib/plan/getRunningPlan'
@@ -89,8 +89,41 @@ describe('§116 Am. 14 — a block that cannot climb is refused with the levers'
   })
 
   it('the day lever says "train" when a day is still open, and the limit lever never invents a figure', () => {
-    const open = new BudgetCannotClimbError({ ...capped, days_cannot_train: [], max_weekday_mins: undefined } as GeneratorInput)
-    expect(open.budget.alternatives).toEqual(['Train 4 days a week instead of 3.', "Allow weekday runs more time than you've set."])
+    const open = new BudgetCannotClimbError({ ...capped, days_cannot_train: [], max_weekday_mins: undefined, day_budgets: { tue: 20 } } as unknown as GeneratorInput)
+    expect(open.budget.alternatives).toEqual(['Train 4 days a week instead of 3.', 'Allow more time on the weekdays you have limited.'])
+  })
+
+  // Code review of e9878cce: the day lever was read off raw `days_available`, so it offered a day the engine cannot place.
+  it('the day lever counts the runs the engine can place: none at the weekly maximum, "free up" when the blocks bind', () => {
+    const atMax = new BudgetCannotClimbError({ ...capped, days_available: 6, days_cannot_train: [] } as GeneratorInput)
+    expect(atMax.budget.alternatives).toEqual(['Allow weekday runs more than 30 min.'])
+    expect(atMax.message).toContain('More weekday time would let it grow.')
+    const blocked = new BudgetCannotClimbError({ ...capped, days_available: 4, days_cannot_train: ['mon', 'wed', 'fri', 'sun'] } as GeneratorInput)
+    expect(blocked.budget.alternatives[0]).toBe('Free up one more day, so you can train 4 days a week instead of 3.')
+    expect(blocked.message, 'it stands on its own: the in-app rebuild shows only the message').not.toMatch(/below/)
+  })
+
+  it('a flat ramp with no stated limit is not this refusal (its copy would blame a limit the runner never set)', () => {
+    const flat = { weeks: [1, 2, 3].map(n => ({ n, phase: 'base_build', type: 'normal', weekly_km: 10, sessions: {} })) } as unknown as Plan
+    expect(rampNeverClimbs(flat)).toBe(true)
+    expect(budgetCannotClimb(flat, { ...capped, max_weekday_mins: undefined } as GeneratorInput)).toBe(false)
+    expect(budgetCannotClimb(flat, capped)).toBe(true)
+  })
+
+  // Code review of e9878cce: a flat offer REPLACED §111/§113's refusal, dropping its alternatives and its telemetry rule.
+  it('a §113 refusal whose offer the limit holds flat keeps its own reason and carries the levers instead of the offer', () => {
+    const raceDate = new Date(Date.parse(`${planStart}T00:00:00Z`) + 9 * 7 * 864e5).toISOString().slice(0, 10)
+    const input = {
+      age: 35, race_distance_km: 21.1, race_date: raceDate, goal: 'finish', current_weekly_km: 10, longest_recent_run_km: 2,
+      injury_history: [], recent_quality_training: 'none', training_age: '<6mo', user_declared_level: 'beginner',
+      hard_session_relationship: 'neutral', preferred_long_run_day: 'sun', days_available: 2, days_cannot_train: [],
+      max_weekday_mins: 20, benchmark: { type: 'race', distance_km: 5, time: '0:30:00' },
+    } as unknown as GeneratorInput
+    const out = runEngine({ input, tier: 'free', displayUnits: 'km', planStart, today } as never) as { kind: string; body?: Record<string, unknown> }
+    expect(out.kind).toBe('refusal')
+    expect(out.body?.reason).toBe('long_run_readiness')
+    expect(out.body?.get_running).toBeUndefined()
+    expect((out.body?.budget as { alternatives: string[] }).alternatives).toEqual(['Train 3 days a week instead of 2.', 'Allow weekday runs more than 20 min.'])
   })
 })
 

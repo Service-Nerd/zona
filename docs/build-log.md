@@ -14,6 +14,8 @@ it specific, no polish. The content system adds the voice.
 
 **AI-building.** Every fix had a second-order effect I only saw by running the corpus. Restating the held week correctly put knee runners over their 5% weekly cap, because the cap is judged on what's placed and the next week was still sized on the curve. Bounding the week by last week's placed total then ratcheted a 110 km/week runner down to 37 km over fifteen weeks, because each week lost the same weekday trim again. And the gate-vs-validator agreement test reported 385 disagreements for one reason: it carried its own hand copy of production's options.
 
+**Code review, same day.** It found seven things, and the four that mattered were all the refusal. It offered "train 7 days instead of 6" past the engine's six-day maximum; it blamed a time limit on runners who never set one; it replaced the race refusal entirely, so the runner lost "try a later race" and our telemetry counted the wrong rule; and the walk-run path still promised the curve's end, not the week placed. Now the race refusal keeps its own reason and carries the levers beside its alternatives, and the levers only appear when there is a limit to raise.
+
 **The honest bit.** The board asked me to say what this does to the over-2× scorecard line. Nothing: 253 → 253. That corpus never states a weekday limit, so this change can't reach it. It's still open.
 
 ## BASEBUILD-NO-LONG-RUN-01 — the starter ramp gets a long run, and stops growing three identical runs to 88 km (2026-12-13)

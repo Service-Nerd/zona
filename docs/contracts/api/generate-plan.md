@@ -279,8 +279,8 @@ fresh `meta`, so there is no aliased object left to stamp by mistake.
 { "error": "string" }                                    // bare guard-rail string
 { "error": "string", "reason": "block|warn_unacknowledged", "prep": {…}, "requires_acknowledgment": bool }   // §44 prep-time
 { "error": "string", "reason": "block|warn_unacknowledged", "days": {…}, "requires_acknowledgment": bool }    // §52 days
-{ "error": "string", "reason": "base_volume", "base": { "message", "alternatives": string[], "min_base_km", "peak_km", "ratio", "cap" } }   // §111 base-build
-{ "error": "string", "reason": "budget_cannot_climb", "budget": { "alternatives": string[], "days_available": number, "max_weekday_mins": number | null } }   // §116 Am. 14: the base build cannot climb inside the weekday limit (BASEBUILD-DURATION-01); no offer rides it
+{ "error": "string", "reason": "base_volume", "base": { "message", "alternatives": string[], "min_base_km", "peak_km", "ratio", "cap" }, "get_running"?: {…}, "budget"?: {…} }   // §111 base-build; `budget` (§116 Am. 14) in place of `get_running` when the runner's weekday limit holds that block flat
+{ "error": "string", "reason": "budget_cannot_climb", "budget": { "alternatives": string[], "days_available": number, "max_weekday_mins": number | null } }   // §116 Am. 14: the base build cannot climb inside the stated weekday limit (BASEBUILD-DURATION-01), on `accept_base_build` only; no offer rides it
 { "error": "string", "field": "…", "value": …, "range": {…} }   // §55 input range
 ```
 

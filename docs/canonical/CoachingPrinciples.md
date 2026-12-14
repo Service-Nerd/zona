@@ -12186,14 +12186,16 @@ climb at all is not offered as one.
    easy non-long run on a capped weekday is at the runner's limit. It is recomputed from the plan and the stated budget,
    never trusted from a stamp: `(km + 0.5) × (mins + 0.5) / km > cap`, the 0.5 km being the grid a run is floored to and
    the 0.5 min the slow end of whole-minute rounding.
-6. **A block that never climbs is refused, with the levers.** Where the placed ramp's last build week is no higher than
-   its first, the engine returns `budget_cannot_climb` (`BudgetCannotClimbError`) naming two levers: one more day (or, past
-   the runner's blocked days, freeing one) and a longer weekday limit. Evaluated wherever a ramp is generated: on accept,
-   on a §111/§113 offer, and on a staged plan, which falls back to the §118 offer under the same gate. The founder ruled
+6. **A block that never climbs is refused, with the levers.** Where the runner stated a weekday limit and the placed
+   ramp's last build week is no higher than its first, the block is not offered. The levers are one more day (or, where
+   every open day is used, freeing one; none at the weekly maximum) and a longer weekday limit. On accept the engine
+   returns `budget_cannot_climb` (`BudgetCannotClimbError`). On a §111/§113 refusal the refusal keeps its own reason and
+   alternatives and carries the levers in `budget` in place of the offer; a staged plan that cannot climb falls through to
+   that refusal, which carries the §118 offer if its block climbs. A flat ramp with no stated limit is not this refusal. The founder ruled
    that naming the levers is not turning the runner away (NO-RUNNER-TURNED-AWAY-01).
 7. **Consumers read placed volume** (Willy, C2): `endsAtKm`, `door_km` and `reaches_door` read the last placed ramp week.
 
-**Measured** (board grid, every 7th row of 4,115): base builds served 978 → 971; 7 refused `budget_cannot_climb` (C1 ≤ 8):
+**Measured** (board grid, every 7th row of 4,115): base builds served 978 → 971; 7 given the levers instead of a block (C1 ≤ 8; on §111 3, on §113 4):
 five 2-day runners with a 20–30 min weekday limit and two 3-day runners with both weekend days blocked and a 20 min limit;
 §52 weeks over 60% 0; placed-below-door 68 → 0; weekday sessions past the limit 24.2% → 3.5%, non-long 21.6% → 1.0%
 (what remains is 153 long runs §122 Am. 1 exempts and 56 floor-held runs, §82 Am. 2). `baseBuildShape` corpus (17,610 ramps): 0 gate errors; runners with no weekday limit 5,872 of 5,872

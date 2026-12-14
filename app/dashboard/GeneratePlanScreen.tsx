@@ -1458,7 +1458,11 @@ export default function GeneratePlanScreen({
         const payload = data.base ?? data.prep ?? data.days ?? data.budget ?? {}
         setError(data.error ?? (isRefusal ? 'This plan is not ready for you yet.' : 'Something went wrong building the plan.'))
         setErrorIsRefusal(isRefusal)
-        setErrorAlternatives(Array.isArray(payload.alternatives) ? payload.alternatives : [])
+        // §116 Am. 14 — a §111/§113 refusal whose base build the runner's weekday limit holds flat carries the levers in
+        // `budget` beside its own alternatives (in place of the offer), so both lists are shown.
+        const own: string[] = Array.isArray(payload.alternatives) ? payload.alternatives : []
+        const levers: string[] = payload !== data.budget && Array.isArray(data.budget?.alternatives) ? data.budget.alternatives : []
+        setErrorAlternatives([...own, ...levers])
         // P-15 — the §118 offer, when the route attached one. It only rides a
         // BASE-VOLUME refusal: a prep-time or days refusal gets no offer and
         // must render none, which is why this reads `data.get_running` rather

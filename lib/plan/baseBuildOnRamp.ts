@@ -11,6 +11,7 @@ import { GENERATION_CONFIG } from './generationConfig'
 import { effectiveStartKm } from './startVolume'
 import { buildHRZonesWithFallback } from './hrZones'
 import { formatDuration } from '@/lib/format'
+import { normaliseDays } from './days'
 
 /**
  * P-16 — the base-build on-ramp. §116.
@@ -266,6 +267,8 @@ export function generateBaseBuildPlan(
   input: GeneratorInput,
   planStart: string,
   assessment: OnRampAssessment,
+  /** The date the runner's pace is priced at (§10's staleness), when the ramp starts later than the plan. */
+  pricedAt: string = planStart,
 ): Plan {
   const weeklyKm = onRampCurve(assessment.startKm, assessment.rampWeeks, rampProfileFor(input))
 
@@ -320,7 +323,7 @@ export function generateBaseBuildPlan(
   // worst 188 min against 30). A benchmark derives one, from the engine's two owners; none still means decline (§122).
   // `runnerPace`'s owner, not `wallClock.ts` (reached by the client through `runWalkPlan`, and that imports the L3
   // re-pricer: clientBundleBoundary), priced at the block's own start date, never the wall clock (ARCH-ENG-005).
-  const { vdot, vdotRaw } = vdotFor(input, parseDateLocal(planStart))
+  const { vdot, vdotRaw } = vdotFor(input, parseDateLocal(pricedAt))
   const paceGuide = vdot != null && vdotRaw != null ? buildPaceFromVDOT(vdot, vdotRaw) : null
   const easyPaceMinPerKm = paceGuide && Number.isFinite(paceGuide.minPerKmEasy) && paceGuide.minPerKmEasy > 0
     ? paceGuide.minPerKmEasy : null
@@ -454,19 +457,39 @@ export function rampNeverClimbs(plan: Plan): boolean {
 export class BudgetCannotClimbError extends Error {
   budget: { alternatives: string[]; days_available: number; max_weekday_mins: number | null }
   constructor(input: GeneratorInput) {
-    const days = input.days_available ?? 4
+    // The runs the engine can actually place, as the producer and the verifier count them: the stated days, inside the
+    // open days, inside the weekly maximum (MAX_TRAINING_DAYS_PER_WEEK) (code review: raw `days_available` offered "7 instead of 6" past the cap).
+    const open = 7 - normaliseDays(input.days_cannot_train ?? []).size
+    const runs = Math.min(input.days_available ?? 4, open, GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK)
     const cap = input.max_weekday_mins ?? null
-    super(`On ${days} days a week, inside your weekday time limit, this build can't grow past its first week. Change one thing below and we'll build it.`)
+    const perDay = Object.values(input.day_budgets ?? {}).some(v => v != null)
+    const dayLever = runs < GENERATION_CONFIG.MAX_TRAINING_DAYS_PER_WEEK
+    // The message stands on its own: the in-app rebuild surfaces show only this line, never the list.
+    super(`On ${runs} days a week, inside your weekday time limit, this build can't grow past its first week. ${dayLever ? 'One more day, or more weekday time, would let it grow.' : 'More weekday time would let it grow.'}`)
     this.name = 'BudgetCannotClimbError'
     const alternatives: string[] = []
-    // The day lever names the move the runner has to make: past their blocked days, a fourth day means freeing one.
-    const open = 7 - new Set(input.days_cannot_train ?? []).size
-    if (days < 7) alternatives.push(open > days
-      ? `Train ${days + 1} days a week instead of ${days}.`
-      : `Free up one more day, so you can train ${days + 1} days a week instead of ${days}.`)
-    const capLabel = cap != null ? formatDuration(cap) : null
-    alternatives.push(capLabel ? `Allow weekday runs more than ${capLabel}.` : `Allow weekday runs more time than you've set.`)
-    this.budget = { alternatives, days_available: days, max_weekday_mins: cap }
+    // The day lever names the move the runner has to make: where every open day is already used, it means freeing one.
+    if (dayLever) alternatives.push(open > runs
+      ? `Train ${runs + 1} days a week instead of ${runs}.`
+      : `Free up one more day, so you can train ${runs + 1} days a week instead of ${runs}.`)
+    // A per-day limit may be the one that binds, so a single figure is only quoted when there is a single limit.
+    const capLabel = !perDay && cap != null ? formatDuration(cap) : null
+    alternatives.push(capLabel ? `Allow weekday runs more than ${capLabel}.` : 'Allow more time on the weekdays you have limited.')
+    this.budget = { alternatives, days_available: runs, max_weekday_mins: cap }
   }
+}
+
+/** The runner STATED a weekday limit: the only cause `budget_cannot_climb` names, so the only case it may refuse. */
+export function hasStatedWeekdayLimit(input: GeneratorInput): boolean {
+  return input.max_weekday_mins != null || Object.values(input.day_budgets ?? {}).some(v => v != null)
+}
+
+/**
+ * §116 Am. 14 — the single decision behind `budget_cannot_climb`: the placed ramp never climbs AND the runner stated a
+ * weekday limit. A flat ramp with no limit is not this refusal (its copy would blame a limit the runner never set) and
+ * keeps the behaviour it had before (code review of e9878cce).
+ */
+export function budgetCannotClimb(plan: Plan, input: GeneratorInput): boolean {
+  return hasStatedWeekdayLimit(input) && rampNeverClimbs(plan)
 }
 

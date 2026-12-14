@@ -549,7 +549,7 @@ input hash.
 | `DaysAvailableError` | `days_available` | §52 | `days_available` increase; `acknowledged_days_warning` on the warn tier |
 | `BaseVolumeError` | `base_volume` | §111 | `accept_base_build`; `race_date` later; `current_weekly_km` |
 | `LongRunReadinessError` | `long_run_readiness` | §113 | `accept_base_build`; `longest_recent_run_km` |
-| `BudgetCannotClimbError` | `budget_cannot_climb` | §116 Am. 14 | `days_available` increase; `max_weekday_mins` / `day_budgets` raised. Raised where a base-build ramp would never climb inside the runner's weekday limit: on accept, on a §111/§113 offer, and on a staged plan whose fallback offer cannot climb either. Body: `{ error, reason: 'budget_cannot_climb', budget: { days_available, max_weekday_mins, alternatives } }` |
+| `BudgetCannotClimbError` | `budget_cannot_climb` | §116 Am. 14 | `days_available` increase; `max_weekday_mins` / `day_budgets` raised. Raised on accept where the runner stated a weekday limit and the base-build ramp would never climb inside it. On a §111/§113 refusal the same levers ride as `budget` in place of `get_running`, and the refusal keeps its own reason. Body: `{ error, reason: 'budget_cannot_climb', budget: { days_available, max_weekday_mins, alternatives } }` |
 | `evaluateCheckpoint` → `reason: 'checkpoint_no_base_build'` (409) | `checkpoint_no_base_build` | §116 Am. 9 | none: the stored plan is not a base build |
 | `evaluateCheckpoint` → `reason: 'checkpoint_no_runs'` | `checkpoint_no_runs` | §116 Am. 9 | connect a health source; a later race |
 | `InputFieldError` | not a refusal: `invalid_input`, `field` = `InputFieldError.field` | §55 | |

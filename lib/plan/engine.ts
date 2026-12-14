@@ -53,7 +53,7 @@ import { nextMonday, formatDate } from './length'
 import { PrepTimeError, DaysAvailableError, InputFieldError } from './inputs'
 import { isDesignedRefusal } from './designedRefusal'
 import { BaseVolumeError } from './baseVolume'
-import { assessOnRamp, onRampEnabled, rampNeverClimbs, BudgetCannotClimbError } from './baseBuildOnRamp'
+import { assessOnRamp, onRampEnabled, budgetCannotClimb, BudgetCannotClimbError } from './baseBuildOnRamp'
 import { generateStagedRacePlan, stagedRaceOf, observedCheckpointKm, observedLongestRunKm, checkpointRaceInput, probeCheckpointInput, extendedStagedPlan, runWalkFinishInput, halfSameDayInput, stagingDoorKm, longestSessionKm, raceBlockVerdict, addWeeksIso, type CheckpointOption, type CheckpointChoice } from './stagedRacePlan'
 import { notPassedHeading, notPassedWhy, NO_RUNS_HEADING, CHOOSE_HEADING } from './checkpointCopy'
 import { isBaseBuildPlan } from './validateStoredPlan'
@@ -363,7 +363,7 @@ export function runEngine(req: EngineRequest): EngineOutcome {
   if (req.acceptBaseBuild && getRunningApplies(input)) {
     const { plan } = generateGetRunningPlan(input, planStart, runway)
     // §116 Am. 14 — a block the runner's budget holds flat is not offered as one (`budget_cannot_climb`).
-    if (rampNeverClimbs(plan)) {
+    if (budgetCannotClimb(plan, input)) {
       const refused = mapRefusal(new BudgetCannotClimbError(input), input, planStart, displayUnits, profile)
       if (refused) return refused
     }
@@ -414,15 +414,9 @@ export function runEngine(req: EngineRequest): EngineOutcome {
     const doorKm = onRampEnabled() ? stagingDoorKm(err, input, planStart) : null
     if (doorKm !== null) {
       const staged = generateStagedRacePlan(input, planStart, doorKm)
-      // §116 Am. 14 — a staged ramp the budget holds flat is withheld. The runner falls back to §118's offer if THAT block
-      // climbs (the refusal below carries it); otherwise the refusal names the levers.
-      if (staged && rampNeverClimbs(staged)) {
-        const offer = getRunningApplies(input) ? generateGetRunningPlan(input, planStart, runway).plan : null
-        if (!offer || rampNeverClimbs(offer)) {
-          const refused = mapRefusal(new BudgetCannotClimbError(input), input, planStart, displayUnits, profile)
-          if (refused) return refused
-        }
-      } else if (staged) {
+      // §116 Am. 14 — a staged ramp the runner's stated budget holds flat is withheld, and the runner falls through to
+      // the refusal below: §111/§113's own answer, carrying §118's offer if THAT block climbs and the levers if not.
+      if (staged && !budgetCannotClimb(staged, input)) {
         enforceViolations(gateViolations(staged, input, 'saved'))
         const s = stagedRaceOf(staged)!
         return {
@@ -516,6 +510,16 @@ function raceDoorOpens(input: GeneratorInput, planStart: string): (plan: Plan, e
   }
 }
 
+/**
+ * §116 Am. 14 — what rides a §111/§113 refusal: §118's offer when its block climbs, or, when the runner's stated weekday
+ * limit holds it flat, the levers (`budget`) IN PLACE of the offer. The refusal keeps its own reason, body and telemetry
+ * (code review of e9878cce: replacing it dropped §111's alternatives and recorded the wrong rule).
+ */
+function offerOrLevers(getRunning: ReturnType<typeof getRunningOffer>, input: GeneratorInput): Record<string, unknown> {
+  if (getRunning === 'budget_cannot_climb') return { budget: new BudgetCannotClimbError(input).budget }
+  return getRunning ? { get_running: getRunning } : {}
+}
+
 function getRunningOffer(
   input: GeneratorInput, planStart: string, runway: number, displayUnits: DistanceUnits,
   reaches: (plan: Plan, endsAtKm: number, weeks: number) => boolean,
@@ -524,7 +528,7 @@ function getRunningOffer(
   const { plan, endsAtKm, weeks } = generateGetRunningPlan(input, planStart, runway)
   // §116 Am. 14 — never offer a block the runner's budget holds flat. Said, not swallowed: the caller answers with the
   // levers (founder 2026-11-20), because a refusal that once carried an offer and now carries nothing is a dead end.
-  if (rampNeverClimbs(plan)) return 'budget_cannot_climb'
+  if (budgetCannotClimb(plan, input)) return 'budget_cannot_climb'
   const reachesRaceDoor = reaches(plan, endsAtKm, weeks)
   // ADR-015 owns every distance string; this module never formats one itself.
   // ⚠️ NO FALLBACK STRING. The first cut wrote `?? `${Math.round(endsAtKm)} km`` and PREF-SWEEP-01's guard caught
@@ -674,12 +678,11 @@ function mapRefusal(
       // could claim *"a race plan opens up at the end of it"* about a race day that has already passed.
       raceDoorOpens(input, planStart),
     )
-    if (getRunning === 'budget_cannot_climb') return mapRefusal(new BudgetCannotClimbError(input), input, planStart, displayUnits, profile)
     return {
       kind: 'refusal', status: 422, telemetry,
       body: {
         error: err.message, reason: 'long_run_readiness', readiness: err.readiness,
-        ...(getRunning ? { get_running: getRunning } : {}),
+        ...offerOrLevers(getRunning, input),
       },
     }
   }
@@ -721,15 +724,13 @@ function mapRefusal(
     const doorOpens = raceDoorOpens(input, planStart)
     const getRunning = getRunningOffer(input, planStart, runway, displayUnits,
       (plan, endsAtKm, weeks) => endsAtKm >= err.base.min_base_km && doorOpens(plan, endsAtKm, weeks))
-    if (getRunning === 'budget_cannot_climb') return mapRefusal(new BudgetCannotClimbError(input), input, planStart, displayUnits, profile)
-
     return {
       kind: 'refusal', status: 422, telemetry,
       body: {
         error: err.message,
         reason: 'base_volume',
         base: err.base,
-        ...(getRunning ? { get_running: getRunning } : {}),
+        ...offerOrLevers(getRunning, input),
       },
     }
   }

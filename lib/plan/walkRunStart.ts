@@ -220,7 +220,9 @@ export function composeWalkRunStart(
     remainingWeeks: args.remainingWeeks,
     targetKm: endsAtKm,
     startKm,
-  })
+  // §116 Am. 14 — paced at the plan's real start, not the ramp's (seven weeks on): §10 ages a benchmark by how long ago
+  // the runner ran, and pricing at `rampStart` slowed the ramp's easy pace by those weeks (code review of e9878cce).
+  }, args.planStart)
   const ramp: Week[] = rampWeeks === 0 ? [] : base.weeks.map((w, i) => ({
     ...w,
     n: wrWeeks + i + 1,
@@ -232,7 +234,10 @@ export function composeWalkRunStart(
     ...generateWalkRunWeeks(input, args.planStart, typeof hr === 'string' ? hr : null, schedule),
     ...ramp,
   ]
-  return { weeks, base, startKm, endsAtKm }
+  // §116 Am. 14 (C2) — "you will reach" is the last week the runner is GIVEN, which a weekday limit can hold below the
+  // curve. Every caller (the get-running offer and the staged walk-run plan) reads it from here (code review of e9878cce).
+  const lastPlaced = ramp.filter(w => w.phase === 'base_build').at(-1)?.weekly_km
+  return { weeks, base, startKm, endsAtKm: lastPlaced != null && lastPlaced > 0 ? lastPlaced : endsAtKm }
 }
 
 /** E3 — the resumed walk-run weeks: `WALK_RUN_RESUME_WEEKS` held at the ladder's last level (§117's 6/1), no deload. */

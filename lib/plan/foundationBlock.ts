@@ -559,11 +559,13 @@ function buildFoundationSessions(
   if (spread) {
     const runs = Object.values(sessions).filter((x): x is Session => !!x && x.type === 'easy')
     if (runs.length >= 2) {
-      const big = runs.reduce((m, x) => (x.distance_km ?? 0) > (m.distance_km ?? 0) ? x : m)
-      const restKm = runs.filter(x => x !== big).reduce((a, x) => a + Number(x.distance_km ?? 0), 0)
+      // Measured by the owner (`sessionKm`), never `distance_km ?? 0`: a duration-anchored run covers ground (code review).
+      const kmOf = (x: Session) => (paceOk ? sessionKm(x, easyPaceMinPerKm as number) : sessionKmSelfPaced(x)) ?? 0
+      const big = runs.reduce((m, x) => kmOf(x) > kmOf(m) ? x : m)
+      const restKm = runs.filter(x => x !== big).reduce((a, x) => a + kmOf(x), 0)
       const pct = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY
       const maxKm = floor1dp(restKm * pct / (100 - pct))
-      if ((big.distance_km ?? 0) > maxKm) {
+      if (restKm > 0 && kmOf(big) > maxKm) {
         big.distance_km = maxKm
         // Only the leading number changes; the text stays as the producer wrote it (the deload cap below does the same).
         if (big.detail) big.detail = big.detail.replace(/^\d+(\.\d+)?(?=km)/, maxKm.toFixed(1))
