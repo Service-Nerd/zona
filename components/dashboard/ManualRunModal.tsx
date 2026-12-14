@@ -387,9 +387,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
               variant={reflectResponse ? 'primary' : 'secondary'}
               fullWidth
               style={{
-                padding: '14px', borderRadius: '12px', fontSize: '13px',
-                letterSpacing: '0.06em', textTransform: 'uppercase',
-              }}
+                padding: '14px', borderRadius: '12px' }}
             >
               {reflectResponse ? 'Done' : 'Skip for now'}
             </Button>

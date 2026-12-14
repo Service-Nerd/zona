@@ -278,9 +278,7 @@ export default function ReflectionInput({ weekN, sessionDay }: ReflectionInputPr
         disabled={!submitEnabled}
         fullWidth
         style={{
-          marginTop: '10px', padding: '12px', borderRadius: '12px', fontSize: '12px',
-          letterSpacing: '0.06em', textTransform: 'uppercase',
-        }}
+          marginTop: '10px', padding: '12px', borderRadius: '12px' }}
       >
         Read it back
       </Button>

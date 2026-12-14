@@ -19,6 +19,7 @@
 // ui-patterns.md § Form Fields & Pickers → CardSelect.
 
 import { StatusBadge } from './StatusBadge'
+import { ChoiceMark } from './ChoiceMark'
 
 export function CardSelect({
   label,
@@ -63,12 +64,17 @@ export function CardSelect({
           display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative',
         }}
       >
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: active ? 700 : 500, color: active ? 'var(--moss-strong)' : 'var(--ink)' }}>{label}</span>
+        {/* CTA-STANDARD-01 — the title clears the ring (measured: "Marathon" ran into it on a 320 phone). The sub line
+            sits below the ring and keeps the full width. */}
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: active ? 700 : 500, color: active ? 'var(--moss-strong)' : 'var(--ink)', paddingRight: 'var(--space-5)' }}>{label}</span>
         {sub && <span style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)' }}>{sub}</span>}
         {/* TIER-BADGE-01 — was a hand-rolled 9px/700/0.08em span. One of the two
             divergent copies `StatusBadge` was created to absorb. */}
-        {locked && lockLabel && (
+        {locked && lockLabel ? (
           <StatusBadge label={lockLabel} tone="held" style={{ position: 'absolute', top: '8px', right: '10px' }} />
+        ) : (
+          // CTA-STANDARD-01 — a card choice reads as a choice before it is chosen. A locked tile shows its badge instead.
+          <span style={{ position: 'absolute', top: '10px', right: '10px', lineHeight: 0 }}><ChoiceMark selected={active} /></span>
         )}
       </button>
     )
@@ -98,7 +104,10 @@ export function CardSelect({
       {/* 🔴 THE TWIN, ELEVEN LINES OF PROPS FROM THE ONE I FIXED FIRST. `CardSelect` has
           TWO layouts and each rolled its own lock label; I converted `tile` and the gate
           caught `row` on its first run. Recorded class: the remedy applied to one twin. */}
-      {lockLabel && <StatusBadge label={lockLabel} tone="held" style={{ marginTop: '2px', flexShrink: 0 }} />}
+      {lockLabel
+        ? <StatusBadge label={lockLabel} tone="held" style={{ marginTop: '2px', flexShrink: 0 }} />
+        // CTA-STANDARD-01 — the choice mark (a locked row shows its badge instead, as the tile does).
+        : <span style={{ marginLeft: 'var(--space-3)', lineHeight: 0, alignSelf: 'center' }}><ChoiceMark selected={active} /></span>}
     </button>
   )
 }

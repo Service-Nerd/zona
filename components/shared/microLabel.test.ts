@@ -317,10 +317,11 @@ describe('MICRO-LABEL-DRIFT-01 — the register can only fall', () => {
   // two halves are counted separately and neither can drift behind the other's total.
   it('the excluded set is partitioned: buttons are governed elsewhere, spans are not', () => {
     const { buttons, spans } = chipCount()
-    // Governed by BUTTON-SYSTEM-01's register, not by this file. If this reaches 0 the
-    // button gate has lost them, not this one.
-    expect(buttons, 'no Button in the excluded set — check buttonInlineOverride.test.ts still owns them')
-      .toBeGreaterThan(4)
+    // Was `> 4`: these were the small tracked uppercase BUTTONS, and CTA-STANDARD-01 (Design Board 2026-12-14)
+    // converted every one to the §38 sentence-case label, so the population is now EMPTY ON PURPOSE. A new one
+    // is a regression: buttonInlineOverride.test.ts refuses `textTransform` on a Button, and this refuses the rest.
+    expect(buttons, 'a Button carries a micro-label style again; CTA-STANDARD-01 made button labels sentence case')
+      .toBe(0)
     // The genuinely ungoverned remainder. ⚠️ NOT an upper bound on correctness: these
     // are governed by NOTHING, and whether a chip gets a role is a Design Board
     // question (MICRO-LABEL-CHIPS-01). This arm only stops the number moving unseen.

@@ -6040,6 +6040,10 @@ the rule for what the action row does while nothing is picked.
 
 #### 🔴 The primary EMERGES — it does not sit there waiting
 
+> ⚖️ **AMENDED by `CTA-STANDARD-01` (2026-12-14), see § 38b.** The picker's primary is now *Link this run*,
+> shown **disabled** until a run is picked, so the layout never changes under the thumb. What this rule protects
+> still holds: before a pick nothing in the row is loud, because a disabled primary is quieter than the secondary.
+
 > **When a screen has a preferred action, the action row carries no primary until the runner takes
 > it.** The preferred action *is* the primary.
 
@@ -6127,6 +6131,27 @@ decision about that screen, not a sweep.
 **Named exceptions** (the gate fails if one is no longer on a `<Button>` in its file): `MeScreen.tsx`
 `background: var(--strava)` · `app/auth/login/page.tsx` `background: var(--ink)` · `BackButton.tsx`
 `padding: 0` (the arrow sits on the screen's content edge).
+
+### 38b. Choice vs action *(Design Board 2026-12-14, `CTA-STANDARD-01`; option C by the founder)*
+
+A runner on the link picker could not tell the runs, the manual row, *Back* and *Just mark it done* apart: a card
+choice and a secondary button wore the same surface (`--card` + 1px edge). **The cue goes on the CHOICE**; actions
+keep their surfaces (`GHOST-AFFORDANCE-01`).
+
+| | Looks like | Owner |
+|---|---|---|
+| **Choice** (pick one of several cards) | an empty ring (`--chrome-edge`) before it is picked; `--moss-strong` fill + tick, `--moss-soft` ground after. The ring is `aria-hidden`: the card's `aria-pressed` carries the state | `ChoiceMark`, on `CardSelect` (row and tile) and interactive `RunStatCard`. A locked card shows its badge instead |
+| **A recorded run not linked yet** | Today's unlinked card, on every screen: dashed `--line-strong` edge + the kicker *Not linked yet · 07:12*. A picked run turns solid moss | `unlinkedRunKicker` (`lib/ui/doneActuals.ts`), shared by Today and `RunStatCard` |
+| **Action** | a `Button`, label in **sentence case** (§ 38). Never `textTransform` or a micro-label spread on the button itself; a heading *inside* a compound button is not the button's label | `buttonInlineOverride.test.ts` |
+| **Back** | the header's, only. A sub-view (the link picker, the skip confirmation) registers with the screen so the header back steps back to the session first | `subViewBackTarget` (`lib/ui/sessionSubViewBack.ts`) |
+
+**The picker, as built:** runs first → *Not in the list? Enter it manually* (a surfaced row) → *Link this run*
+(primary, disabled until picked) → *Mark done without a run* (secondary, → reflect). **Stacked, full width, `regular`**,
+a recorded departure from `SESSION-ACTIONS-01`'s 2:1 row: measured at 375, the secondary label needs 175px, so 2:1
+wrapped it to a 62px row, and at natural widths the primary came out narrower than the secondary (138 vs 193).
+
+⚠️ The skip confirmation keeps its *Back*: it is the "no" of a yes/no, not navigation. Chips and segments are
+unchanged; they already read as choices.
 
 ### 39. IconButton — a control whose whole label is a glyph *(Design Board 2026-09-25, `ICON-BUTTON-01`)*
 

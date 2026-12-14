@@ -64,15 +64,19 @@ describe('LINK-HIERARCHY-01', () => {
     expect(CARD, 'legacy aliases resolve to real tokens').not.toMatch(/--teal|--border-col|--text-primary/)
   })
 
-  it('🔴 the primary EMERGES only when a run is picked', () => {
-    // Before selection the row has NO primary, deliberately: the primary is the
-    // run card. ⚠️ `SESSION-ACTIONS-01` flagged a primary-less row as a defect,
-    // so this one is asserted as intentional rather than left to be "fixed".
-    const i = SRC.indexOf("selectedActivity ? saveCompletion('complete'")
-    expect(i, 'the link CTA has moved — re-anchor').toBeGreaterThan(-1)
-    const cta = SRC.slice(i - 400, i + 200)
-    expect(cta, 'the escape hatch must not be the loudest control on the screen')
-      .toMatch(/variant=\{selectedActivity \? 'primary' : 'secondary'\}/)
+  it('🔴 the primary is the LINK, and it cannot fire before a run is picked (CTA-STANDARD-01)', () => {
+    // Was: the primary EMERGED on selection (a row with no primary, deliberately). CTA-STANDARD-01 (Design Board
+    // 2026-12-14) keeps the layout fixed under the thumb instead: "Link this run" is always the primary, shown and
+    // disabled until a run is picked. The escape hatch is the SECONDARY beneath it, and it never routes to a bare
+    // stub (RESHAPE-FIX-WAVE2B): it goes to reflect.
+    const i = SRC.indexOf('data-picker-actions')
+    expect(i, 'the picker action row has moved — re-anchor').toBeGreaterThan(-1)
+    const row = SRC.slice(i, SRC.indexOf('</div>', SRC.indexOf('Mark done without a run', i)))
+    expect(row).toMatch(/variant="primary"[\s\S]*disabled=\{saving \|\| !selectedActivity\}[\s\S]*'Link this run'/)
+    expect(row, 'the escape hatch is the secondary, BELOW the primary (stacked: see the measurement at the call site)')
+      .toMatch(/variant="primary"[\s\S]*'Link this run'[\s\S]*variant="secondary"[\s\S]*setView\('reflect'\)[\s\S]*Mark done without a run/)
+    expect(SRC.slice(SRC.indexOf('data-picker-actions'), SRC.indexOf('data-picker-actions') + 200), 'stacked').toMatch(/flexDirection: 'column'/)
+    expect(row, 'the old uppercase "Just mark it done" is gone').not.toMatch(/Just mark it done/)
   })
 
   it('🔴 both action rows are `compact`, because `regular` WRAPPED', () => {
@@ -112,10 +116,16 @@ describe('LINK-HIERARCHY-01', () => {
       expect(tagAround(needle), `${what}: a wrapped label is what "too big/fat" was`)
         .toMatch(/size="compact"/)
     }
-    // ⚠️ BOTH `Back` buttons, not the first one — there are two, and an
-    // `indexOf` would have graded one and ignored the other.
+    // CTA-STANDARD-01: the picker's bottom Back is GONE (the header back steps back to the session from it), so ONE
+    // remains: the skip confirmation's, which is the "no" of a yes/no, not navigation. Every `Back` is still graded.
     const backs = Array.from(SRC.matchAll(/<Button[\s\S]{0,200}?>Back<\/Button>/g))
-    expect(backs.length, 'expected two Back buttons; the screen has changed').toBe(2)
+    expect(backs.length, 'expected one Back button (the skip confirmation); the screen has changed').toBe(1)
     for (const b of backs) expect(b[0]).toMatch(/size="compact"/)
+    const picker = SRC.slice(SRC.indexOf("view === 'complete' && ("), SRC.indexOf("view === 'skip' && ("))
+    expect(picker, 'no second Back on the picker (CTA-STANDARD-01)').not.toMatch(/>\s*Back\s*<\/Button>/)
+    // The picker's actions are a STACK now (see the call site), so they are `regular`: CTA-COMPACT-SCOPE-01 owns that
+    // rule and buttonSizeScope.test.ts enforces it. Asserted here only so this file states the picker's shape.
+    const actions = picker.slice(picker.indexOf('data-picker-actions'), picker.indexOf('</div>', picker.indexOf('Mark done without a run')))
+    for (const btn of Array.from(actions.matchAll(/<Button\b[^]*?fullWidth/g))) expect(btn[0]).not.toMatch(/size="compact"/)
   })
 })

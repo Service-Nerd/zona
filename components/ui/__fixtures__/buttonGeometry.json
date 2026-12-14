@@ -450,9 +450,9 @@
   "components/dashboard/ManualRunModal.tsx#Button2": {
     "floor": 44,
     "padY": 14,
-    "font": 13,
+    "font": null,
     "radius": "12px",
-    "height": 44,
+    "height": 45,
     "width": "full"
   },
   "components/dashboard/ManualRunModal.tsx#Button3": {
@@ -578,9 +578,9 @@
   "components/dashboard/SessionPopupInner.tsx#Button1": {
     "floor": 44,
     "padY": 14,
-    "font": 13,
+    "font": null,
     "radius": "12px",
-    "height": 44,
+    "height": 45,
     "width": "full"
   },
   "components/dashboard/SessionPopupInner.tsx#Button2": {
@@ -594,15 +594,15 @@
   "components/dashboard/SessionPopupInner.tsx#Button3": {
     "floor": 44,
     "padY": 14,
-    "font": 13,
+    "font": null,
     "radius": "12px",
-    "height": 44,
+    "height": 45,
     "width": "full"
   },
   "components/dashboard/SessionPopupInner.tsx#Button4": {
     "floor": 44,
     "padY": 13,
-    "font": 12,
+    "font": null,
     "radius": "10px",
     "height": 44,
     "width": "full"
@@ -626,7 +626,7 @@
   "components/dashboard/SessionPopupInner.tsx#Button7": {
     "floor": 44,
     "padY": 13,
-    "font": 12,
+    "font": null,
     "radius": "10px",
     "height": 44,
     "width": "auto"
@@ -634,7 +634,7 @@
   "components/dashboard/SessionPopupInner.tsx#Button8": {
     "floor": 44,
     "padY": null,
-    "font": 12,
+    "font": null,
     "radius": "10px",
     "height": 44,
     "width": "auto"
@@ -658,9 +658,9 @@
   "components/dashboard/SessionPopupInner.tsx#Button11": {
     "floor": 44,
     "padY": null,
-    "font": 12,
+    "font": null,
     "radius": "10px",
-    "height": 44,
+    "height": 47,
     "width": "auto"
   },
   "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]12": {
@@ -676,19 +676,16 @@
     "padY": null,
     "font": null,
     "radius": null,
-    "height": 44,
-    "width": "auto"
+    "height": 47,
+    "width": "full"
   },
   "components/dashboard/SessionPopupInner.tsx#Button14": {
     "floor": 44,
     "padY": null,
     "font": null,
     "radius": null,
-    "height": 44,
-    "width": "auto",
-    "unreadable": [
-      "MICRO_LABELS"
-    ]
+    "height": 47,
+    "width": "full"
   },
   "components/dashboard/SessionPopupInner.tsx#Button[btn-inline-target]15": {
     "floor": 0,
@@ -1507,7 +1504,7 @@
   "components/training/ReflectionInput.tsx#Button1": {
     "floor": 44,
     "padY": 12,
-    "font": 12,
+    "font": null,
     "radius": "12px",
     "height": 44,
     "width": "full"

@@ -399,9 +399,41 @@ describe('BUTTON-INLINE-OVERRIDE-01', () => {
     )).toBe(2)
   })
 
-  it('does NOT fire on the deliberate uppercase CTA treatment', () => {
+  it('the uppercase treatment is not a PADDING/RADIUS override (it is its own arm below)', () => {
     expect(countOverrides(
       `<Button variant="primary" style={{ letterSpacing: '0.06em', textTransform: 'uppercase' }}>Match a run</Button>`
     )).toBe(0)
   })
+
+  // 🔴 CTA-STANDARD-01 (Design Board 2026-12-14). This file used to say the uppercase-with-tracking CTA was "a real
+  // treatment used deliberately". No ruling ever named it, and on a device it made one button in a row look like a
+  // section heading. §38 says labels are sentence case; this arm makes that true. A HEADING inside a compound button
+  // (an eyebrow span, a disclosure title) is not the button's style object, so it is not read here.
+  it('🔴 no Button styles its own label uppercase (CTA-STANDARD-01)', () => {
+    const found: string[] = []
+    for (const rel of tsxFiles()) {
+      for (const style of buttonStyles(strip(fs.readFileSync(path.join(ROOT, rel), 'utf8'))))
+        if (uppercaseLabel(style)) found.push(`${rel}: ${style.replace(/\s+/g, ' ').slice(0, 90)}`)
+    }
+    expect(found, `Button labels are sentence case (ui-patterns § 38):\n${found.join('\n')}`).toEqual([])
+  })
+
+  it('🔴 the uppercase arm fires on every spelling it refuses, and not on a lowercase one', () => {
+    for (const st of [
+      `<Button style={{ textTransform: 'uppercase' }}>x</Button>`,
+      `<Button onClick={() => go()} style={{ flex: 2, textTransform: isOn ? 'uppercase' : 'none' }}>x</Button>`,
+      `<Button style={{ ...MICRO_LABELS.sectionLabel, flex: 2 }}>x</Button>`,
+      `<Button style={{ ...MICRO_LABELS.eyebrow }}>x</Button>`,
+    ]) expect(buttonStyles(st).some(uppercaseLabel), st).toBe(true)
+    for (const st of [
+      `<Button style={{ textTransform: 'none', flex: 1 }}>x</Button>`,
+      `<Button style={{ flex: 1 }}><span style={{ ...MICRO_LABELS.eyebrow }}>heading</span></Button>`,
+    ]) expect(buttonStyles(st).some(uppercaseLabel), st).toBe(false)
+  })
 })
+
+/** The Button's OWN style forces an uppercase label: a `textTransform` that can be 'uppercase', or a micro-label
+ *  spread (eyebrow / sectionLabel), which is uppercase tracked type by definition. */
+function uppercaseLabel(style: string): boolean {
+  return /textTransform:[^,}]*'uppercase'/.test(style) || /\.\.\.MICRO_LABELS\.(eyebrow|sectionLabel)\b/.test(style)
+}

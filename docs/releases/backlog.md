@@ -71,6 +71,20 @@ the exemption register carries a reason per entry.
 
 ---
 
+## 📋 FILED 2026-12-14 — the action layer: one standard for how a screen offers choices and actions, founder instruction
+
+### ✅ `CTA-STANDARD-01` — choices and actions look the same, so a runner cannot tell what to tap *(filed 2026-12-14)* 🧭 **DESIGN BOARD**
+
+**Founder, on a device, the unlinked-race link picker:** *"It's not obvious these are runs or it's a clickable manual cta or the back or just mark it done … we need to look at the ctas … understand all other screens which use these same ctas and come up with a standard approach and add consistency to all screens."* First device sight of `LINK-PICKER-STAT-CARDS-01`, which was ruled and built *"not seen on a device"*.
+
+**Measured on the picker (`SessionPopupInner.tsx` `view === 'complete'`):** five controls share one surface (white fill, 1px edge): the manual row, each run card, **Back**, **Just mark it done**. A run card has no unselected cue (no radio, tick or chevron) until tapped. **Back** duplicates the header's back arrow. *Just mark it done* is forced uppercase while every neighbour is sentence case.
+
+**Measured across the app (169 `<Button>` in `app/` + `components/`, previews excluded):** **14 are forced uppercase** (`MICRO_LABELS` / `textTransform`) against §38's sentence-case rule, with no ruling saying when; `buttonInlineOverride.test.ts` deliberately does not flag it. **8 flex rows pair buttons side by side**, two of them a bottom `Back` (the picker and the skip view). Choice controls come from **six components** (`CardSelect` 13, `Chip` 17, `SegmentedControl` 11, `RunStatCard` 2, `DayGridSelector` 2, `FatigueChips` 4) plus hand-rolled card-buttons. **Not measured:** how each renders its unselected state; that is the sitting's first evidence.
+
+✅ **BUILT 2026-12-14** (option C, founder). Card choices carry a ring (`ChoiceMark`); every unlinked run wears Today's dashed *Not linked yet* look; the picker leads with runs, then *Not in the list? Enter it manually*, then a stack: *Link this run* (disabled until picked) and *Mark done without a run*; the header back steps back from the picker and the skip view; **9** uppercase action buttons converted (the count below said 14 and included five headings). Not seen on a device. ⚠️ The counts below are the filing's.
+
+⚖️ **RULED 2026-12-14, SHIP WITH AMENDMENT** (`design-rulings.md`): card choices get a ring; the picker leads with runs, actions stay surfaced (`GHOST-AFFORDANCE-01`), 2:1 row; the header back steps to the session before the bottom Back goes; 14 uppercase buttons convert. **Ask as filed:** one standard, three layers: (1) a CHOICE (pick one of several) looks selectable before it is selected; (2) an ACTION row has one primary, its alternatives quiet, and never a second Back; (3) when the uppercase CTA treatment applies, if ever. Then convert every surface that departs. ⚠️ Partly reverses `LINK-PICKER-STAT-CARDS-01` (manual row first). Runna marks unlinked runs grey per the founder; **not verified** (their help pages describe the flow, not the look).
+
 ## 📋 FILED 2026-12-10 — Runna comparison (London 2027) and screenshot review, founder instruction
 
 Source: `docs/analysis/zonna-vs-runna-london-2027.md` (dry-run plan vs Runna, one runner) and the Design Board

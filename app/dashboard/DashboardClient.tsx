@@ -7401,6 +7401,9 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   const isAnalysisPending = !!hasPaidAccess && !!linkedActivityId && !analysis
   const [pollGaveUp, setPollGaveUp] = useState(false)
   const [unlinkConfirm, setUnlinkConfirm] = useState(false)
+  // CTA-STANDARD-01 — the session body registers how to step back from a sub-view; the header back asks it first.
+  const subViewBackRef = useRef<(() => boolean) | null>(null)
+  const registerSubViewBack = useCallback((h: (() => boolean) | null) => { subViewBackRef.current = h }, [])
   const [unlinking, setUnlinking] = useState(false)
   const isComplete = session.completion?.status === 'complete'
   // SESSION-LOGGED-HERO-01 (Design Board 2026-10-22) — a reopened logged session leads with the run, for EVERY tier:
@@ -7512,7 +7515,9 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           zIndex: Z_LAYERS.screenHeader,
         }}
       >
-        <BackButton onClick={onBack} />
+        {/* CTA-STANDARD-01 — a sub-view inside the session (the link picker, the skip confirmation) steps back to the
+            session first; only the session itself leaves. Replaces the picker's second, bottom "Back". */}
+        <BackButton onClick={() => { if (subViewBackRef.current?.()) return; onBack() }} />
 
         {/* SESSION-SCREEN-V2-01 — the compact title shows only once the large one below has scrolled
             under the pinned row (the iOS large-title pattern); until then it is hidden from AT too. */}
@@ -7742,6 +7747,7 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
               aiNotes={aiNotes}
               preloadedRuns={preloadedRuns}
               onClose={onBack}
+              onRegisterBack={registerSubViewBack}
               onSaved={onSaved}
               preferredUnits={preferredUnits ?? 'km'}
               zone2Ceiling={zone2Ceiling ?? null}

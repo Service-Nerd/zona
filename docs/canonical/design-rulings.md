@@ -7137,3 +7137,30 @@ Founder screenshot of a logged run: *"The kit card looks odd and it looks like w
 ⛔ Veto: none. Routed: the completion copy under an over-ceiling line (founder); "Easy run" vs "shakeout" (`SESSION-LABEL-AGREE-01`, Coaching Board). ⚠️ Not seen on a device; mockup owed before commit. Note: `docs/decisions/design-2026-12-12-postrun-chrome-01.md`.
 
 ✅ **BUILT 2026-12-12** after the founder saw the mockup and asked *"Does it fit with the rest of the app?"*. Measured at 375: verdict box 99 → 49pt, share gaps 24 above and below → 8 above and 16 above the verdict box, 8 above anything without its own margin (code review caught the first cut cancelling the gap entirely). The chip change is in the shared `RunFeedbackCard`, so the logged session screen gets it too. Check `lib/ui/postRunChrome.test.ts`, four mutations each red.
+
+## 🧭 2026-12-14 — `CTA-STANDARD-01`: a choice looks like a choice, an action row has one grammar · 🟢 SHIP WITH AMENDMENT · BUILT 2026-12-14
+
+Founder, on a device, the unlinked race's link picker (first device sight of `LINK-PICKER-STAT-CARDS-01`): *"It's not obvious these are runs or it's a clickable manual cta or the back or just mark it done … come up with a standard approach and add consistency to all screens."* Evidence: census of `app/` + `components/` (previews excluded): 169 `<Button>`, **14 forced uppercase** against §38, 6 choice components; card choices (`CardSelect`, `RunStatCard`) render unselected as `--card` + 1px edge, the same look as `secondary`. Mockup at 375px with real tokens.
+
+| Ruling | |
+|---|---|
+| **Card-shaped choices show an unselected cue**: an empty ring (`--chrome-edge`) at the right, filled `--moss-strong` with a tick and `--moss-soft` tint when picked. `CardSelect`, `RunStatCard`. Chips and segments unchanged | 🟢 **SHIP WITH AMENDMENT**: Collins, cards only; Silvanto, existing tokens only |
+| **Picker: runs first**; *"Not in the list? Enter it manually"* a surfaced row under the list; action row 2:1, `secondary` *Mark done without a run* LEFT, `primary` *Link this run* RIGHT, disabled until a run is picked | 🟢 **SHIP**: partly reverses `LINK-PICKER-STAT-CARDS-01`'s manual-first order (Sierra, ADR-011: linking carries HR) |
+| **The mockup's ghost text links for the two actions** | 🔴 **DON'T SHIP**: reverses `GHOST-AFFORDANCE-01`, the founder's own device finding. Collins argued "quiet is right here" and **lost** |
+| **Bottom *Back* removed**, on the picker and the skip view, **only once the header back steps to `detail` from a sub-view** | 🟢 **SHIP WITH AMENDMENT**: Wroblewski. Measured: the header back calls `onBack` and leaves the session (`DashboardClient:7744`); the bottom one calls `setView('detail')`. Removing it alone strands the runner |
+| **Button labels are sentence case**: the 14 convert; `buttonInlineOverride.test.ts` flags `textTransform` on a `Button` | 🟢 **SHIP**: no ruling ever named the exception the test's comment assumes. Silvanto: restores §38, no veto |
+| **Every paired action row conforms to `SESSION-ACTIONS-01`** (secondary left, primary right, 2:1) | 🟢 **SHIP**: the build audits the census's rows and converts departures |
+| **"Runna greys unlinked runs"** | ⚪ **NOT A REASON**: unverified; their help pages describe the flow, not the look |
+
+**Built 2026-12-14, and four things the sitting had are corrected or amended on measurement:**
+
+| | |
+|---|---|
+| **Run cards: option C (founder)** | A recorded run not linked yet wears Today's unlinked look everywhere: dashed `--line-strong` + *Not linked yet · time*, one owner (`unlinkedRunKicker`). Picked = solid moss |
+| **9 uppercase action buttons, not 14** | The census counted five HEADINGS inside compound or disclosure buttons (`DashboardClient`, `PlanCalendar`, three in `TodayScreen`). Those keep their eyebrow; the arm reads only the button's own style |
+| **The picker's actions are STACKED, not a 2:1 row** | Measured at 375: *Mark done without a run* needs 175px; 2:1 gave 122 and wrapped it to 62px; natural widths left the primary narrower than the secondary (138 vs 193). Stacked full width, `regular` (CTA-COMPACT-SCOPE-01). ⚠️ A build amendment, not a board ruling: the next sitting may overturn it |
+| **The skip view keeps its *Back*** | It is the "no" of a confirmation, not navigation. The header back now steps back from it too. The "8 paired rows" were the census regex: **the picker was the only row that departed** |
+
+Pattern: `ui-patterns.md` § 38b, and § 38a's *primary emerges* amended (shown disabled instead). Constant: `CHOICE_MARK_PX`, `UNLINKED_RUN_KICKER`. Checks, each falsified: `choiceMark.markup.test.ts`, the `textTransform` arm in `buttonInlineOverride.test.ts`, `sessionSubViewBack.test.ts`, `linkHierarchy.test.ts`. Original line follows.
+
+Pattern owed: `ui-patterns.md` § Choice vs action. Constant: none new (tokens reused). Checks owed: a choice-card markup arm asserting the unselected ring (falsified by removing it), the `textTransform` arm (falsified by restoring one), and a no-bottom-Back arm. ⛔ Veto: none. ⚠️ Not seen on a device; ring legibility at 320pt to be measured in the build. Note: `docs/decisions/design-2026-12-14-cta-standard-01.md`.

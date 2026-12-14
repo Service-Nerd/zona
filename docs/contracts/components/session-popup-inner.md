@@ -17,6 +17,7 @@ interface SessionPopupInnerProps {
   preloadedRuns: any[]
   onClose: () => void
   onSaved?: () => void
+  onRegisterBack?: (handler: (() => boolean) | null) => void   // CTA-STANDARD-01: the screen's header back asks this first; true = a sub-view stepped back to the session
   preferredUnits: 'km' | 'mi'
   zone2Ceiling: number | null
   preferredMetric?: 'distance' | 'duration'
@@ -158,3 +159,5 @@ the long-run finish pace, *Reset to global* when custom, and the km/min `Segment
 metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false). Props unchanged.
 
 > 2026-12-12 `SESSION-MATCH-BLOCK-PLACEMENT-01` (Design Board `SESSION-SCREEN-CHROME-01`): with `autoMatch` set on an unlogged run session in the detail view, the match block (`RunStatCard`, confirm, `ActionStrip`) renders in the body directly under the zone card (`data-match-block`), and the pinned bar (`data-pinned-action-bar`) is **not rendered**. Every other state keeps its pinned bar. The bar holds controls, never a card (`PINNED_BAR_FORBIDDEN`, `lib/ui/sessionChrome.ts`). Props unchanged. Check: `lib/ui/sessionChrome.test.ts`.
+
+> 2026-12-14 `CTA-STANDARD-01`: `onRegisterBack` added. `SessionScreen` registers it so its header back steps from the link picker or the skip confirmation back to the session (`subViewBackTarget`, `lib/ui/sessionSubViewBack.ts`) before it leaves. The picker lost its bottom Back because of it; its actions are a stack: primary "Link this run" (disabled until a run is picked), secondary "Mark done without a run" (→ reflect). The manual row sits under the runs as "Not in the list? Enter it manually".

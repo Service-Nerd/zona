@@ -55,7 +55,7 @@ import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
-import { doneActualsLine } from '@/lib/ui/doneActuals'
+import { doneActualsLine, unlinkedRunKicker } from '@/lib/ui/doneActuals'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import RPEScale from '@/components/shared/RPEScale'
 import { InlineError } from '@/components/shared/InlineError'
@@ -2288,7 +2288,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                   padding: '10px 14px', fontFamily: 'var(--font-ui)',
                 }}>
                   {/* ACTIVITY-NAME-WRITER-01: a runner's own title when there is one; otherwise the facts lead. */}
-                  <div style={{ ...MICRO_LABELS.eyebrow, color: 'var(--mute)' }}>{['Not linked yet', when].filter(Boolean).join(' · ')}</div>
+                  <div style={{ ...MICRO_LABELS.eyebrow, color: 'var(--mute)' }}>{unlinkedRunKicker(when)}</div>
                   {runnerAuthoredTitle(act.source, act.name) && (
                     <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-2)', marginTop: '2px' }}>{runnerAuthoredTitle(act.source, act.name)}</div>
                   )}

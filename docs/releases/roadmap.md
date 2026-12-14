@@ -664,6 +664,7 @@ Source: `docs/analysis/zonna-vs-runna-london-2027.md`, Design Board `docs/decisi
 | 🧭 **Unlinked run card under the planned session** (TODAY-UNLINKED-RUN-CARD-01) | ✅ | M | Ruled. Reuses RUN-UNMATCHED-PROMPT-01 eligibility. |
 | 🧭 **One-tap effort on the Today card** (TODAY-ONE-TAP-EFFORT-01) | ✅ | M | Ruled. One effort record. |
 | 🧭 **Link picker: stat cards + Log manually** (LINK-PICKER-STAT-CARDS-01) | ✅ | M | Ruled SHIP, unlinked state only. |
+| 🧭 **One standard for choices and actions, every screen** (CTA-STANDARD-01) | ✅ | M | Founder, on a device 2026-12-14: the link picker's runs, manual row, Back and Mark done looked alike. Built 2026-12-14: a ring on card choices, Today's dashed look on every unlinked run, one Back, 9 uppercase buttons to sentence case. |
 | 🧭 **ZoneRings watermark on the session header** (SESSION-WATERMARK-01) | ✅ | S | Insufficient evidence: mockup, 8 hues, contrast. |
 | 🧭 **Open session screen v2: header with zone · distance · time, mark behind, actions under it** (SESSION-SCREEN-V2-01) | ✅ | M | Ruled SHIP WITH AMENDMENT; no icon row before a run. Absorbs the watermark. |
 | 🧭 **Fold distance and pace into the session header** (SESSION-SCREEN-V2-02) | ✅ 2026-12-10 | M | Built: distance, pace and the km/min switch sit in the zone card; the two boxes are gone. |

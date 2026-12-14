@@ -14,8 +14,12 @@ interface RunStatCardProps {
   selected?: boolean                 // moss surface + aria-pressed
   onSelect?: () => void              // present -> a real <button data-run-card> at the 44px floor; absent -> a plain card
   footer?: ReactNode                 // optional line under the stats
+  unlinked?: boolean                 // CTA-STANDARD-01: a recorded run not linked yet. Today's look: dashed --line-strong edge + the "Not linked yet" kicker
+  timeOfDay?: string | null          // appended to the kicker ("Not linked yet · 07:12") through unlinkedRunKicker, the one owner Today shares
 }
 ```
 
 
 > 2026-12-12 `RUN-CARD-WHEN-CASE-01`: when `title` is absent, `when` takes the title slot through `asStandaloneLabel` (`lib/format.ts`), so it reads *This evening*, not *this evening*. The secondary `when` beside a real title is unchanged. Props unchanged.
+
+> 2026-12-14 `CTA-STANDARD-01` (Design Board, option C by the founder): `unlinked` + `timeOfDay` added. An interactive card (`onSelect`) now carries a `ChoiceMark`: an empty ring before it is picked, moss tick after, `aria-hidden` because the card's `aria-pressed` carries the state. Selected wins over unlinked: a picked run turns solid moss. A non-interactive card (the matched run on the session screen) carries no ring.

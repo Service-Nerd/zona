@@ -35,6 +35,15 @@ export function linkedRun(comp: Completion | undefined, runs: Run[] | undefined)
 }
 
 /** The three numbers a runner recognises a run by, each null when unknown. Shared by the done line and RunStatCard. */
+/** CTA-STANDARD-01 — the kicker on a recorded run that is not linked to a session yet. ONE owner: Today's unlinked
+ *  card (TODAY-UNLINKED-RUN-CARD-01) and the link picker's run cards say the same thing, so they cannot drift. */
+export const UNLINKED_RUN_KICKER = 'Not linked yet'
+
+/** The kicker line, with the time of day when there is one: "Not linked yet · 07:12". */
+export function unlinkedRunKicker(timeOfDay: string | null | undefined): string {
+  return [UNLINKED_RUN_KICKER, timeOfDay].filter(Boolean).join(' · ')
+}
+
 export function runStatParts(km: number | null | undefined, secs: number | null | undefined, units: DistanceUnits) {
   const s = secs && secs > 0 ? secs : null
   const k = km && km > 0 ? km : null

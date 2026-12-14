@@ -64,7 +64,7 @@ import { SESSION_COLORS, getSessionColor, getSessionLabel } from '@/lib/session-
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { calendarDaysBetween } from '@/lib/dates'
 import { computeAerobicPace } from '@/lib/analysis/aerobicPace'
-import { convertDistanceString, convertPaceString, formatDate, formatDistance, resolveSessionMetric } from '@/lib/format'
+import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import { createClient } from '@/lib/supabase/client'
 import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSessionHRDisplay, rpeColour } from '@/components/dashboard/dashboardHelpers'
@@ -75,6 +75,7 @@ import { upsertCompletion } from '@/lib/supabase/completions'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
 import { useEffect, useRef, useState } from 'react'
+import { subViewBackTarget, type SessionView } from '@/lib/ui/sessionSubViewBack'
 import { zoneNumberForType } from '@/components/shared/ZoneBar'
 import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
 
@@ -123,7 +124,7 @@ function parseEffortCount(name?: string | null): number {
   return m ? parseInt(m[1], 10) : 1
 }
 
-export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRuns, onClose, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, hasPaidAccess, onUpgrade, goalPace, guidance, onLinkedComplete, autoMatch, runAnalysis = null }: {
+export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRuns, onClose, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, hasPaidAccess, onUpgrade, goalPace, guidance, onLinkedComplete, autoMatch, runAnalysis = null, onRegisterBack }: {
   /** P-01 — the completion pill's verdict comes from here. `null` is the honest
    *  majority case (no HR, or a free-tier runner without `activity_intelligence`)
    *  and resolves to `unknown`, never to `held`. */
@@ -135,6 +136,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
    *  writes coach_notes too, which is the defect this replaced). */
   aiNotes: boolean
   onClose: () => void; onSaved?: () => void
+  /** CTA-STANDARD-01 — the screen's header back asks this first. It returns TRUE when it consumed the tap (a
+   *  sub-view stepped back to the session), so the header leaves the session only from the session itself. */
+  onRegisterBack?: (handler: (() => boolean) | null) => void
   preferredUnits: 'km' | 'mi'; zone2Ceiling: number | null; preferredMetric?: 'distance' | 'duration'
   onSessionMetricChange?: (weekN: number, sessionKey: string, metric: 'distance' | 'duration' | null) => void
   /** Current per-session override for this session from the DB-backed parent map
@@ -162,7 +166,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
    */
   autoMatch?: { activity: any; confidence: 'high' | 'medium' } | null
 }) {
-  const [view, setView] = useState<'detail' | 'complete' | 'skip' | 'success' | 'reflect' | 'skip-reflect'>('detail')
+  const [view, setView] = useState<SessionView>('detail')
   const [showManualModal, setShowManualModal] = useState(false)
   // UNMEASURED-DISTANCE-01: a distance the runner just entered, shown before the next refetch.
   const [reportedKmSaved, setReportedKmSaved] = useState<number | null>(null)
@@ -193,6 +197,17 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   // Staged activity link — set in saveCompletion, fired in handleReflectDone so
   // RPE + fatigue are already in the DB when analyse-run reads the completion row.
   const pendingLinkRef = useRef<number | null>(null)
+  // CTA-STANDARD-01 — the picker had its own bottom "Back" because the header back LEFT the session. The header now
+  // steps back from the picker and the skip confirmation to the session, so the picker needs no second Back.
+  useEffect(() => {
+    if (!onRegisterBack) return
+    onRegisterBack(() => {
+      const to = subViewBackTarget(view)
+      if (to) { setView(to); return true }
+      return false
+    })
+    return () => onRegisterBack(null)
+  }, [onRegisterBack, view])
   const [sessionMetric, setSessionMetric] = useState<'distance' | 'duration' | null>(savedMetricOverride)
   const supabase = createClient()
   // Mirrors resolveSessionMetric's priority chain (lib/format.ts, ADR-015)
@@ -854,9 +869,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           variant={reflectResponse ? 'primary' : 'secondary'}
           fullWidth
           style={{
-            padding: '14px', borderRadius: '12px', fontSize: '13px',
-            letterSpacing: '0.06em', textTransform: 'uppercase',
-          }}
+            padding: '14px', borderRadius: '12px' }}
         >
           {reflectResponse ? 'Done' : 'Skip for now'}
         </Button>
@@ -969,9 +982,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           variant={reflectResponse ? 'primary' : 'secondary'}
           fullWidth
           style={{
-            padding: '14px', borderRadius: '12px', fontSize: '13px',
-            letterSpacing: '0.06em', textTransform: 'uppercase',
-          }}
+            padding: '14px', borderRadius: '12px' }}
         >
           {reflectResponse ? 'Close' : 'Close without answering'}
         </Button>
@@ -1013,15 +1024,15 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           km={km}
           secs={typeof activity.moving_time === 'number' ? activity.moving_time : null}
           units={preferredUnits}
+          unlinked
+          timeOfDay={formatTimeOfDay(activity.start_date)}
         />
         <Button
           onClick={handleMarkComplete}
           variant={isHigh ? 'primary' : 'secondary'}
           fullWidth
           style={{
-            borderRadius: '10px', padding: '13px', fontSize: '12px',
-            letterSpacing: '0.06em', textTransform: 'uppercase',
-          }}
+            borderRadius: '10px', padding: '13px' }}
         >
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {isHigh ? (matchTitle ? `Log ${matchTitle}` : 'Log this run') : 'Looks like this one?'}
@@ -1767,10 +1778,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                     onClick={updateLog}
                     variant={isRpeSet ? 'primary' : 'secondary'}
                     style={{
-                      flex: 1, borderRadius: '10px', padding: '13px', fontSize: '12px',
-                      letterSpacing: isRpeSet ? '0.06em' : '0.04em',
-                      textTransform: isRpeSet ? 'uppercase' : 'none',
-                    }}
+                      flex: 1, borderRadius: '10px', padding: '13px' }}
                   >
                     Update log
                   </Button>
@@ -1803,7 +1811,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                           nothing is lost by removing its sibling here.
 
                           "run", not "session": the runner ran. */}
-                      <Button variant="primary" size="compact" onClick={handleMarkComplete} style={{ flex: 1, minWidth: '120px', fontSize: '12px', letterSpacing: '0.06em', textTransform: 'uppercase', borderRadius: '10px' }}>
+                      <Button variant="primary" size="compact" onClick={handleMarkComplete} style={{ flex: 1, minWidth: '120px', borderRadius: '10px' }}>
                         Log this run
                       </Button>
                       <div style={{ display: 'flex', gap: 'var(--space-2)', width: '100%' }}>
@@ -1825,7 +1833,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                       <Button variant="ghost"  onClick={() => setView('skip')} style={{ flex: 1 }}>
                         Skip
                       </Button>
-                      <Button variant="primary"  onClick={() => setView('reflect')} disabled={saving} style={{ flex: 2, fontSize: '12px', letterSpacing: '0.06em', textTransform: 'uppercase', borderRadius: '10px' }}>
+                      <Button variant="primary"  onClick={() => setView('reflect')} disabled={saving} style={{ flex: 2, borderRadius: '10px' }}>
                         Mark as done
                       </Button>
                     </div>
@@ -1861,19 +1869,6 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           {/* LINK-PICKER-STAT-CARDS-01 (Design Board 2026-12-10) — on an UNLINKED session, manual entry is the
               first row, not a link under the list: "no watch" is a real answer. The linked state keeps
               "Wrong one?" (2026-10-08) and the manual link below. */}
-          {linkedActivityId == null && (
-            <button type="button" data-log-manually onClick={() => setShowManualModal(true)} style={{
-              width: '100%', minHeight: TAP_TARGET_MIN_PX + 8, display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-              background: 'var(--card)', border: '1px solid var(--chrome-edge)', borderRadius: '12px', padding: '12px 14px',
-              marginBottom: 'var(--space-2)', textAlign: 'left', font: 'inherit', cursor: 'pointer', color: 'var(--ink-2)',
-            }}>
-              <Glyph name="edit" />
-              <span>
-                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 600, color: 'var(--ink)' }}>Enter it manually</span>
-                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', marginTop: '1px' }}>No watch, treadmill, or a run that didn&apos;t sync</span>
-              </span>
-            </button>
-          )}
           {showRunList && (loadingClaimed ? (
             <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0' }}>Loading activities...</div>
           ) : claimedError ? (
@@ -1903,6 +1898,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                     units={preferredUnits}
                     selected={isSelected}
                     onSelect={() => setSelectedActivity(isSelected ? null : run)}
+                    unlinked={run.id !== linkedActivityId}
+                    timeOfDay={formatTimeOfDay(run.start_date)}
                   />
                 )
               })}
@@ -1910,37 +1907,43 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           ) : (
             <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0', marginBottom: 'var(--space-2)' }}>{matchEmptyCopy(emptyCause)}</div>
           ))}
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <Button variant="secondary" size="compact" onClick={() => setView('detail')} style={{ flex: 1 }}>Back</Button>
-            {/* RESHAPE-FIX-WAVE2B (Defect 10): the 2026-06-26 incident's
-                phantom completion came from this exact button — tapped
-                with no activity selected, it wrote a bare stub the engine
-                then displayed as "Long run done on Thursday." Behaviour:
-                with an activity selected → save it (existing path). With
-                no activity → route to reflect where RPE chip-tap creates
-                the row with body-state metadata. No path from this view
-                produces a bare stub now. */}
-            {/* 🔴 (4) THE HIERARCHY WAS INVERTED AND THE SCREEN ARGUED WITH ITSELF.
-                The runner taps a green **MATCH A RUN** and lands here, where the
-                loudest control said **LOG WITHOUT ACTIVITY** while the run they
-                came to link sat above as an invisible div. This screen promoted
-                the opposite of the action that reached it.
-
-                ⚠️ THE PREFERENCE IS DOCTRINAL, NOT TASTE. ADR-011: HealthKit is
-                the SOR and carries the HR stream; a manual log carries none, and
-                CLAUDE.md states the consequence — those runners "get no HR-based
-                coaching". Linking is materially better COACHING, not tidier data.
-
-                So the primary EMERGES once a run is picked. Before that the row
-                has no primary, deliberately: **the primary is the run card.**
-                ⚠️ `SESSION-ACTIONS-01` flagged a primary-less row as a defect —
-                this one is intentional and says so, so it is not "fixed" later. */}
-            <Button variant={selectedActivity ? 'primary' : 'secondary'} size="compact"
-              onClick={() => selectedActivity ? saveCompletion('complete', selectedActivity) : setView('reflect')}
-              disabled={saving}
-              style={{ ...MICRO_LABELS.sectionLabel, flex: 2 }}>
-              {saving ? 'Saving...' : (selectedActivity ? 'Link this run' : 'Just mark it done')}
-            </Button>
+          {/* CTA-STANDARD-01 — under the list, not above it: linking carries HR (ADR-011), so the runs lead and manual
+              entry is the fallback. Still a surfaced row (GHOST-AFFORDANCE-01). */}
+          {linkedActivityId == null && !loadingClaimed && (
+            <button type="button" data-log-manually onClick={() => setShowManualModal(true)} style={{
+              width: '100%', minHeight: TAP_TARGET_MIN_PX + 8, display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
+              background: 'var(--card)', border: '1px solid var(--chrome-edge)', borderRadius: '12px', padding: '12px 14px',
+              marginBottom: 'var(--space-2)', textAlign: 'left', font: 'inherit', cursor: 'pointer', color: 'var(--ink-2)',
+            }}>
+              <Glyph name="edit" />
+              <span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 600, color: 'var(--ink)' }}>{stravaRuns.length > 0 ? 'Not in the list? Enter it manually' : 'Enter it manually'}</span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', marginTop: '1px' }}>No watch, treadmill, or a run that didn&apos;t sync</span>
+              </span>
+            </button>
+          )}
+          {/* CTA-STANDARD-01 (Design Board 2026-12-14) — the picker's actions. No bottom "Back": the header back steps
+              back to the session from here (onRegisterBack). The primary is the LINK (ADR-011: linking carries HR),
+              shown and disabled until a run is picked so the layout never changes under the thumb; with no runs to
+              pick it is not shown at all. "Mark done without a run" routes to reflect, never a bare stub
+              (RESHAPE-FIX-WAVE2B, Defect 10).
+              📐 STACKED, a recorded departure from the 2:1 row: measured at 375 the secondary label needs 175px, so at
+              2:1 it wrapped to a 62px row (SESSION-ACTIONS-01's "too fat"), and at natural widths the primary came out
+              NARROWER than the secondary (138 vs 193). Stacked, the primary is the full-width moss CTA at every width,
+              and a stack is `regular`, never `compact` (CTA-COMPACT-SCOPE-01: compact exists because a ROW wraps). */}
+          <div data-picker-actions style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            {(stravaRuns.length > 0 || selectedActivity) && (
+              <Button variant="primary" fullWidth
+                onClick={() => selectedActivity && saveCompletion('complete', selectedActivity)}
+                disabled={saving || !selectedActivity}>
+                {saving ? 'Saving...' : 'Link this run'}
+              </Button>
+            )}
+            {linkedActivityId == null && (
+              <Button variant="secondary" fullWidth onClick={() => setView('reflect')} disabled={saving}>
+                Mark done without a run
+              </Button>
+            )}
           </div>
 
           {/* 🔴 LOG-ONE-INTENTION-01 — the manual-entry route MOVED here; it was
