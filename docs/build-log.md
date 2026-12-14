@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## CTA-STANDARD-01 — you can tell a run from a button now (2026-12-14)
+
+**Dev.** The link picker had five things on one white surface with one grey edge: two runs, a manual-entry row, Back and "Just mark it done". A choice and a button looked identical because they were drawn identically. The fix puts the cue on the choice (an empty ring that fills when you pick it) and gives every not-yet-linked run the dashed "Not linked yet" look Today already used, from one shared constant so the two screens can't drift. The picker's own Back went, because the header back now steps back to the session instead of leaving it.
+
+**Product.** The founder picked the look from three mockups: a grey line, a grey background, or matching Today. Matching Today won because it's the same object, so it should look the same wherever it appears. The Design Board kept the two actions as real buttons, not text links; that was the founder's own device finding from September and the board wasn't going to undo it.
+
+**AI-building.** The census said 14 uppercase buttons. Nine were. The other five were headings inside bigger tap targets, and my regex couldn't tell a button's label from a heading the button contains. Same story with "8 paired rows": regex noise, one real departure. The ruled 2:1 row also broke the moment I measured it: "Mark done without a run" needs 175px and got 122, so it wrapped. Stacking fixed it, and I recorded that as my call, not the board's.
+
+**Code review, same day.** Nine findings. The one that mattered: I'd hidden the manual-entry row while the run list loaded, which meant a runner with no watch couldn't log anything until the network answered, and then the buttons jumped. Also the empty ring was ~1.4:1 contrast (fixed to the muted ink), and the picker's dashed edge was 1.5px where Today's was 1px, in a change whose whole point was "the same".
+
+**The honest bit.** Nobody has held this in their hand yet. I checked it at 375 and 320 in a browser, and I checked the header-back wiring in the source and the decision function, not by tapping through the real session screen, because the preview page only renders the session body.
+
 ## BASEBUILD-DURATION-01 — the starter ramp finally respects the time you said you have (2026-12-13)
 
 **Dev.** Base-build runs never carried minutes, so the weekday time limit the runner typed in was ignored: a quarter of weekday ramp runs went past it. Giving the runs their minutes is one line; the hard part, and the reason this was reverted twice in November, is what happens next. A run held at 30 minutes stops the week growing, the week's stated total stops being true, and some ramps stop climbing at all. So now each week states what it actually places, no single run takes more than 60% of that week, and a ramp that can't grow past week one is refused with the two things that would fix it.

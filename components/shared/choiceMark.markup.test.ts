@@ -12,7 +12,8 @@ import React from 'react'
 import { renderToStaticMarkup as html } from 'react-dom/server'
 import { CardSelect } from './CardSelect'
 import RunStatCard from './RunStatCard'
-import { UNLINKED_RUN_KICKER } from '@/lib/ui/doneActuals'
+import { UNLINKED_RUN_KICKER, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
+import { readFileSync } from 'node:fs'
 
 const run = (p: Partial<React.ComponentProps<typeof RunStatCard>> = {}) =>
   html(React.createElement(RunStatCard, { title: null, when: 'Thu 11 Dec', km: 5.6, secs: 2489, units: 'km', ...p }))
@@ -50,7 +51,8 @@ describe('CTA-STANDARD-01 — card choices carry the choice mark', () => {
 describe('CTA-STANDARD-01 — an unlinked run looks the same on Today and in the picker', () => {
   it('🔴 dashed edge and the "Not linked yet" kicker, with the time of day', () => {
     const h = run({ unlinked: true, timeOfDay: '07:12', onSelect: () => {} })
-    expect(h).toContain('1.5px dashed var(--line-strong)')
+    expect(h).toContain(UNLINKED_RUN_EDGE)
+    expect(UNLINKED_RUN_EDGE, 'Today and the picker share one 1px edge, so picking moves nothing').toBe('1px dashed var(--line-strong)')
     expect(h).toContain(`${UNLINKED_RUN_KICKER} · 07:12`)
   })
 
@@ -58,6 +60,16 @@ describe('CTA-STANDARD-01 — an unlinked run looks the same on Today and in the
     const h = run({ unlinked: true, timeOfDay: '07:12', onSelect: () => {}, selected: true })
     expect(h).not.toContain('dashed')
     expect(h).toContain('1px solid var(--moss-mid)')
+  })
+
+  it('🔴 Today reads the SAME edge constant, so the two cannot drift (the review found 1px vs 1.5px)', () => {
+    const today = readFileSync('components/dashboard/TodayScreen.tsx', 'utf8')
+    expect(today).toMatch(/border: UNLINKED_RUN_EDGE/)
+    expect(today).not.toMatch(/dashed var\(--line-strong\)/)
+  })
+
+  it('🔴 the empty ring is drawn in --mute: --chrome-edge (14% black) is ~1.4:1 on white, under WCAG 1.4.11\'s 3:1', () => {
+    expect(run({ onSelect: () => {} })).toContain('2px solid var(--mute)')
   })
 
   it('a linked run (not unlinked) keeps the plain edge and no kicker', () => {

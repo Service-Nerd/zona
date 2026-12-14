@@ -2,9 +2,10 @@
 // second, bottom Back is gone because of it. Both halves are pinned: the decision, and that the screen asks it.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { subViewBackTarget, type SessionView } from './sessionSubViewBack'
+import { subViewBackTarget, SUB_VIEW_BACK, type SessionView } from './sessionSubViewBack'
 
-const ALL: SessionView[] = ['detail', 'complete', 'skip', 'success', 'reflect', 'skip-reflect']
+// From the exhaustive Record, so the population is the type's, not a hand-typed copy of it.
+const ALL = Object.keys(SUB_VIEW_BACK) as SessionView[]
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
 describe('CTA-STANDARD-01 — the session header back', () => {
@@ -13,7 +14,8 @@ describe('CTA-STANDARD-01 — the session header back', () => {
     expect(subViewBackTarget('skip')).toBe('detail')
   })
 
-  it('leaves the session from everywhere else (enumerated, so a new view must be decided)', () => {
+  it('leaves the session from everywhere else (SUB_VIEW_BACK is a Record, so a new view must be decided to compile)', () => {
+    expect(ALL.length).toBe(6)
     for (const v of ALL.filter(v => v !== 'complete' && v !== 'skip')) expect(subViewBackTarget(v), v).toBeNull()
   })
 

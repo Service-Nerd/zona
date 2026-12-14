@@ -18,7 +18,7 @@ export function ChoiceMark({ selected }: { selected: boolean }) {
       style={{
         width: CHOICE_MARK_PX, height: CHOICE_MARK_PX, flexShrink: 0, borderRadius: '50%', boxSizing: 'border-box',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        border: selected ? 'none' : '2px solid var(--chrome-edge)',
+        border: selected ? 'none' : '2px solid var(--mute)',
         background: selected ? 'var(--moss-strong)' : 'transparent',
       }}
     >

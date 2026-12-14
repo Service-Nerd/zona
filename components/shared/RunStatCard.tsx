@@ -5,7 +5,7 @@
 // with aria-pressed (LINK-PICKER-LIST-SHAPE-01 made the picker row a button for exactly that reason).
 import type { ReactNode } from 'react'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
-import { runStatParts, unlinkedRunKicker } from '@/lib/ui/doneActuals'
+import { runStatParts, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
 import { ChoiceMark } from './ChoiceMark'
 import { MICRO_LABELS } from './microLabels'
 import { asStandaloneLabel, type DistanceUnits } from '@/lib/format'
@@ -55,7 +55,7 @@ export default function RunStatCard({ title, when, km, secs, units, selected, on
     background: selected ? 'var(--moss-soft)' : 'var(--card)',
     // Dashed = recorded, not attached yet; it turns solid moss when picked, which is the link happening.
     border: selected ? '1px solid var(--moss-mid)'
-      : unlinked ? '1.5px dashed var(--line-strong)'
+      : unlinked ? UNLINKED_RUN_EDGE
       : `1px solid ${onSelect ? 'var(--chrome-edge)' : 'var(--line)'}`,
     borderRadius: '12px', padding: '12px 14px', minHeight: TAP_TARGET_MIN_PX,
   }

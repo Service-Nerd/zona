@@ -7160,6 +7160,7 @@ Founder, on a device, the unlinked race's link picker (first device sight of `LI
 | **9 uppercase action buttons, not 14** | The census counted five HEADINGS inside compound or disclosure buttons (`DashboardClient`, `PlanCalendar`, three in `TodayScreen`). Those keep their eyebrow; the arm reads only the button's own style |
 | **The picker's actions are STACKED, not a 2:1 row** | Measured at 375: *Mark done without a run* needs 175px; 2:1 gave 122 and wrapped it to 62px; natural widths left the primary narrower than the secondary (138 vs 193). Stacked full width, `regular` (CTA-COMPACT-SCOPE-01). ⚠️ A build amendment, not a board ruling: the next sitting may overturn it |
 | **The skip view keeps its *Back*** | It is the "no" of a confirmation, not navigation. The header back now steps back from it too. The "8 paired rows" were the census regex: **the picker was the only row that departed** |
+| **Code review, same day** | The empty ring is `--mute`, not `--chrome-edge` (~1.4:1 on white, under WCAG 1.4.11's 3:1). The picker's edge is Today's 1px, one constant (`UNLINKED_RUN_EDGE`); it had been 1.5px. *Link this run* cannot re-link the run already linked |
 
 Pattern: `ui-patterns.md` § 38b, and § 38a's *primary emerges* amended (shown disabled instead). Constant: `CHOICE_MARK_PX`, `UNLINKED_RUN_KICKER`. Checks, each falsified: `choiceMark.markup.test.ts`, the `textTransform` arm in `buttonInlineOverride.test.ts`, `sessionSubViewBack.test.ts`, `linkHierarchy.test.ts`. Original line follows.
 

@@ -72,11 +72,20 @@ describe('LINK-HIERARCHY-01', () => {
     const i = SRC.indexOf('data-picker-actions')
     expect(i, 'the picker action row has moved — re-anchor').toBeGreaterThan(-1)
     const row = SRC.slice(i, SRC.indexOf('</div>', SRC.indexOf('Mark done without a run', i)))
-    expect(row).toMatch(/variant="primary"[\s\S]*disabled=\{saving \|\| !selectedActivity\}[\s\S]*'Link this run'/)
+    // …and cannot re-link the run already linked: a linked session seeds `selectedActivity` with it (code review).
+    expect(row).toMatch(/variant="primary"[\s\S]*disabled=\{saving \|\| !selectedActivity \|\| selectedActivity\.id === linkedActivityId\}[\s\S]*'Link this run'/)
     expect(row, 'the escape hatch is the secondary, BELOW the primary (stacked: see the measurement at the call site)')
       .toMatch(/variant="primary"[\s\S]*'Link this run'[\s\S]*variant="secondary"[\s\S]*setView\('reflect'\)[\s\S]*Mark done without a run/)
     expect(SRC.slice(SRC.indexOf('data-picker-actions'), SRC.indexOf('data-picker-actions') + 200), 'stacked').toMatch(/flexDirection: 'column'/)
     expect(row, 'the old uppercase "Just mark it done" is gone').not.toMatch(/Just mark it done/)
+  })
+
+  it('🔴 manual entry is there while the list loads (code review: gating it on loading hid it and then shifted the stack)', () => {
+    const i = SRC.indexOf('data-log-manually')
+    expect(i, 'the manual row has moved — re-anchor').toBeGreaterThan(-1)
+    const guard = SRC.slice(SRC.lastIndexOf('{linkedActivityId == null', i), i)
+    expect(guard).toMatch(/^\{linkedActivityId == null && \(/)
+    expect(guard).not.toMatch(/loading/i)
   })
 
   it('🔴 both action rows are `compact`, because `regular` WRAPPED', () => {

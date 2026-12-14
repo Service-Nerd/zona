@@ -339,3 +339,7 @@ opposite set.
 ## The unlinked run's time and the done line's pace (2026-12-10, after a browser walk-through)
 
 No prop change. The unlinked card's time is `formatTimeOfDay` (`lib/format.ts`, en-GB 24-hour), not a bare `toLocaleTimeString`, which read differently on server and browser. The done line finds a Strava-API run by its `id` (it has no `strava_activity_id`) and works pace from the run's measured distance before the completion's rounded km, so it agrees with the session screen's card.
+
+## The unlinked card's kicker and edge have one owner (2026-12-14, `CTA-STANDARD-01`)
+
+No prop change. The kicker is `unlinkedRunKicker(when)` and the edge is `UNLINKED_RUN_EDGE` (`lib/ui/doneActuals.ts`), shared with the link picker's `RunStatCard`, so a recorded run not linked yet looks the same on both screens.

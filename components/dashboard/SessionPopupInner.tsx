@@ -1909,7 +1909,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           ))}
           {/* CTA-STANDARD-01 — under the list, not above it: linking carries HR (ADR-011), so the runs lead and manual
               entry is the fallback. Still a surfaced row (GHOST-AFFORDANCE-01). */}
-          {linkedActivityId == null && !loadingClaimed && (
+          {linkedActivityId == null && (
             <button type="button" data-log-manually onClick={() => setShowManualModal(true)} style={{
               width: '100%', minHeight: TAP_TARGET_MIN_PX + 8, display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
               background: 'var(--card)', border: '1px solid var(--chrome-edge)', borderRadius: '12px', padding: '12px 14px',
@@ -1935,7 +1935,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             {(stravaRuns.length > 0 || selectedActivity) && (
               <Button variant="primary" fullWidth
                 onClick={() => selectedActivity && saveCompletion('complete', selectedActivity)}
-                disabled={saving || !selectedActivity}>
+                disabled={saving || !selectedActivity || selectedActivity.id === linkedActivityId}>
                 {saving ? 'Saving...' : 'Link this run'}
               </Button>
             )}

@@ -105,3 +105,5 @@ it is the one that keeps all four pills on a single line at 375pt.
 No prop change. `saveReflect` writes through `saveSessionEffort` (`lib/supabase/sessionEffort.ts`). The copy it
 replaced tested `sessionType === 'long'`, a type the engine never emits, so a long run rated 8+ here never asked the
 plan to adjust; the owner uses `isLongRun` on `{ type, label }`.
+
+> 2026-12-14 `CTA-STANDARD-01`: no prop change. The reflect close (*Done* / *Skip for now*) is sentence case at the § 38 label size; it was uppercase 12px.

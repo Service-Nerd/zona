@@ -424,6 +424,8 @@ describe('BUTTON-INLINE-OVERRIDE-01', () => {
       `<Button onClick={() => go()} style={{ flex: 2, textTransform: isOn ? 'uppercase' : 'none' }}>x</Button>`,
       `<Button style={{ ...MICRO_LABELS.sectionLabel, flex: 2 }}>x</Button>`,
       `<Button style={{ ...MICRO_LABELS.eyebrow }}>x</Button>`,
+      `<Button style={{ textTransform: "uppercase" }}>x</Button>`,
+      '<Button style={{ textTransform: `uppercase` }}>x</Button>',
     ]) expect(buttonStyles(st).some(uppercaseLabel), st).toBe(true)
     for (const st of [
       `<Button style={{ textTransform: 'none', flex: 1 }}>x</Button>`,
@@ -435,5 +437,5 @@ describe('BUTTON-INLINE-OVERRIDE-01', () => {
 /** The Button's OWN style forces an uppercase label: a `textTransform` that can be 'uppercase', or a micro-label
  *  spread (eyebrow / sectionLabel), which is uppercase tracked type by definition. */
 function uppercaseLabel(style: string): boolean {
-  return /textTransform:[^,}]*'uppercase'/.test(style) || /\.\.\.MICRO_LABELS\.(eyebrow|sectionLabel)\b/.test(style)
+  return /textTransform:[^,}]*['"`]uppercase['"`]/.test(style) || /\.\.\.MICRO_LABELS\.(eyebrow|sectionLabel)\b/.test(style)
 }

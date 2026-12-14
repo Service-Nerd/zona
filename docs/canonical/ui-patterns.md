@@ -6140,8 +6140,8 @@ keep their surfaces (`GHOST-AFFORDANCE-01`).
 
 | | Looks like | Owner |
 |---|---|---|
-| **Choice** (pick one of several cards) | an empty ring (`--chrome-edge`) before it is picked; `--moss-strong` fill + tick, `--moss-soft` ground after. The ring is `aria-hidden`: the card's `aria-pressed` carries the state | `ChoiceMark`, on `CardSelect` (row and tile) and interactive `RunStatCard`. A locked card shows its badge instead |
-| **A recorded run not linked yet** | Today's unlinked card, on every screen: dashed `--line-strong` edge + the kicker *Not linked yet · 07:12*. A picked run turns solid moss | `unlinkedRunKicker` (`lib/ui/doneActuals.ts`), shared by Today and `RunStatCard` |
+| **Choice** (pick one of several cards) | an empty ring (`--mute`, for 3:1 under WCAG 1.4.11; `--chrome-edge` was ~1.4:1) before it is picked; `--moss-strong` fill + tick, `--moss-soft` ground after. The ring is `aria-hidden`: the card's `aria-pressed` carries the state | `ChoiceMark`, on `CardSelect` (row and tile) and interactive `RunStatCard`. A locked card shows its badge instead |
+| **A recorded run not linked yet** | Today's unlinked card, on every screen: `UNLINKED_RUN_EDGE` (1px dashed `--line-strong`, so picking moves nothing) + the kicker *Not linked yet · 07:12*. A picked run turns solid moss | `unlinkedRunKicker` (`lib/ui/doneActuals.ts`), shared by Today and `RunStatCard` |
 | **Action** | a `Button`, label in **sentence case** (§ 38). Never `textTransform` or a micro-label spread on the button itself; a heading *inside* a compound button is not the button's label | `buttonInlineOverride.test.ts` |
 | **Back** | the header's, only. A sub-view (the link picker, the skip confirmation) registers with the screen so the header back steps back to the session first | `subViewBackTarget` (`lib/ui/sessionSubViewBack.ts`) |
 
