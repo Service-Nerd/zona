@@ -13952,6 +13952,18 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
+### 🔲 `PLAN-REVEAL-ORIENTATION-01` — the plan reveal and "your plan is set" state each fact once, and every card says what it is for 🧭 **DESIGN BOARD** (ruled 2026-12-15, not built)
+
+**Ruled SHIP WITH AMENDMENT** (`docs/decisions/design-board-2026-12-15-plan-reveal-orientation.md`, mockup `mockups-2026-12-15-plan-reveal-and-orientation.html`). From the founder's device screenshots. On one plan: 35 → 64 km said 3×, "4 days" 4×, 765 km vs "About 760km", three unlabelled cards, a ~3px gap between the readback and First up, card margins 16/20/24px, the first session on both screens in two formats, and 4 of 5 zone descriptions cut off at 375px. The build follows the ruling's four points, re-measures Orientation's height at 375px, and lands the pattern, constant and falsified markup checks in one commit. ⚠️ `FirstRunCard` stays on the reveal (SLT, `FIRSTRUN-MOMENTS-01b`); Orientation's own first-session card is the one that goes.
+
+### 🔲 `PLAN-REVEAL-COACH-INTRO-RESTATE-01` — the paid coach intro restates numbers the reveal already shows 👤 **FOUNDER** (voice) then ⚙️ **NO BOARD** (prompt)
+
+The coach intro on the founder's plan restated 35 → 64 km, the 28 km long run and "4 days", all already on the same screen. Phase 2 of `PLAN-REVEAL-ORIENTATION-01`: hand the prompt the numbers on screen and ask it to say what they mean, not repeat them. Run the reframe-style golden cases before shipping. Until then the paragraph renders as written.
+
+### 🔲 `DIFFICULTY-NOTE-WEEKS-01` — "17 weeks of training" sits under a panel that says 18 🏃 **COACHING BOARD** (meaning) then 🧭 **DESIGN BOARD** (placement)
+
+The engine's demanding-band note counts weeks before race week; the hero counts every week. Both true, read as a contradiction. Decide which count the note should state, or say "plus race week".
+
 ### ✅ `BASEBUILD-DURATION-UNBENCHMARKED-01` — a runner with no benchmark still has no minutes on the ramp, so their weekday limit cannot bind 🏃 **COACHING BOARD**
 
 ✅ **SHIPPED 2026-12-15 as §116 Am. 15** (Coaching Board CORRECT). With no benchmark the ramp prices easy runs from `buildFallbackPace(structural)`, the race plan's own answer. Re-measured first: **222 of 617** (not 211 of 604; the engine had moved). After: 222/222 carry minutes, runs without minutes 6,021 → 0, weekday over-limit 3.2% (benchmarked 3.5%). **The refused cohort did not move**: 0 outcome changes on the board grid and in parity (158/158 BASE_BUILD both sides), levers 7 → 7. Gate: `INV-PLAN-ONRAMP-PRICED`. Willy's condition: re-read real paces against the table at n ≥ 30 unbenchmarked runners (n = 8 today). M7's residual (below) closes with it: 21/21 runs carry minutes.

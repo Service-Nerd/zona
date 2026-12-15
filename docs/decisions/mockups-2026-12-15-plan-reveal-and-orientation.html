@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan reveal + Orientation: review and recommendation (2026-12-15)</title>
+<style>
+  /* Real Warm Slate values from app/globals.css (2026-12-15). Mockup only. */
+  :root{
+    --bg:#F3F0EB; --bg-soft:#EDE9E1; --card:#FFFFFF; --ink:#1A1A1A; --ink-2:#3D3A36; --mute:#6D6963;
+    --line:rgba(26,26,26,0.08); --moss:#6B8E6B; --moss-strong:#557055; --moss-soft:rgba(107,142,107,0.1);
+    --warn:#B8853A; --warn-strong:#88622B; --warn-bg:#F5EBD4; --s-easy:#3D6FB0; --s-race:#C86A2A;
+    --z1:#4E8068; --z3:#B8853A; --z4:#C86A2A; --z5:#D4705A; --danger:#B84545;
+    --r-md:14px; --r-lg:18px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:#E6E2DA;color:var(--ink);padding:32px 24px 64px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-0.02em;max-width:1200px;margin:0 auto 6px}
+  .lede{max-width:1200px;margin:0 auto 28px;color:var(--ink-2);font-size:15px;line-height:1.55}
+  section.pair{max-width:1200px;margin:0 auto 56px}
+  section.pair>h2{font-size:20px;font-weight:800;margin-bottom:4px}
+  section.pair>.job{color:var(--ink-2);font-size:14px;margin-bottom:20px}
+  .row{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .col>.tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  .col>.tag.rec{color:var(--moss-strong)}
+  .phone{width:375px;background:var(--bg);border-radius:36px;border:1px solid rgba(0,0,0,.12);overflow:hidden;position:relative;padding:20px 20px 28px}
+  .notes{width:340px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+  .notes ol{padding-left:20px;display:flex;flex-direction:column;gap:9px}
+  .notes b{color:var(--ink)}
+  .notes .sev{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-right:4px;vertical-align:1px}
+  .sev.bug{background:#F3DADA;color:#7A2A2A} .sev.dup{background:var(--warn-bg);color:var(--warn-strong)} .sev.lay{background:var(--bg-soft);color:var(--ink-2)} .sev.pur{background:var(--moss-soft);color:var(--moss-strong)}
+
+  /* ── shared app anatomy ── */
+  .eyebrow{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  .eyebrow.moss{color:var(--moss-strong)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px}
+  .rail-easy{box-shadow:inset 3px 0 0 var(--s-easy)}
+  .rail-warn{box-shadow:inset 3px 0 0 var(--warn)}
+  .rail-moss{box-shadow:inset 3px 0 0 var(--moss)}
+  .title{font-size:26px;font-weight:800;letter-spacing:-0.02em;line-height:1.1}
+  .sub{font-size:13px;color:var(--mute);margin-top:4px}
+  .body{font-size:13px;color:var(--ink-2);line-height:1.6}
+  .pill{display:inline-flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 16px 6px 6px;font-size:14px;font-weight:600;color:var(--ink-2)}
+  .pill i{width:32px;height:32px;border-radius:50%;background:var(--bg-soft);display:grid;place-items:center;font-style:normal}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .metrics b{display:block;font-size:24px;font-weight:800;letter-spacing:-0.02em}
+  .metrics span{font-size:11px;color:var(--mute)}
+  .arc{display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:14px}
+  .arc i{flex:1;background:#B9B2A6;border-radius:3px 3px 0 0}
+  .arc i.now{background:var(--moss)} .arc i.race{background:var(--s-race)}
+  .phases{display:flex;gap:4px;margin-top:8px;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
+  .phases div{border-top:3px solid #CFC9BE;padding-top:4px} .phases div.on{border-color:var(--moss);color:var(--moss-strong)}
+  .gap4{height:16px} .gap5{height:24px} .gap0{height:3px}
+  .btn{display:block;text-align:center;background:var(--moss-strong);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:14px}
+  .chev{float:right;color:var(--mute);font-size:18px;line-height:1}
+  .chip{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:6px}
+  .chip.warn{background:var(--warn-bg);color:var(--warn-strong)}
+  .facts{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:7px}
+  .facts li{display:flex;gap:10px;font-size:13px;color:var(--ink-2);line-height:1.45}
+  .facts li b{min-width:74px;color:var(--ink);font-weight:700}
+  .ai{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--moss);margin-right:6px;vertical-align:1px}
+  .zone{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 14px}
+  .zone .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0}
+  .zone .t{flex:1;min-width:0} .zone .t b{font-size:14px;display:block} .zone .t span{font-size:11.5px;color:var(--mute);line-height:1.35;display:block}
+  .zone .hr{font-size:14px;font-weight:700;white-space:nowrap}
+  .trunc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home{font-size:9px;font-weight:700;letter-spacing:.08em;background:var(--moss-soft);color:var(--moss-strong);padding:2px 6px;border-radius:5px;margin-left:6px;vertical-align:2px}
+  .wm{text-align:center;font-size:34px;font-weight:800;letter-spacing:-0.03em}
+  .wm em{font-style:normal;color:var(--moss)}
+  .mk{position:absolute;right:6px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+  .rel{position:relative}
+  .strike{outline:2px dashed var(--danger);outline-offset:3px;border-radius:var(--r-lg)}
+  .moved{outline:2px dashed var(--s-easy);outline-offset:3px;border-radius:var(--r-lg)}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--ink-2);max-width:1200px;margin:0 auto 24px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:18px;height:12px;border-radius:4px;display:inline-block}
+  .sys{max-width:1200px;margin:0 auto;background:var(--card);border-radius:var(--r-lg);padding:22px 26px;border:1px solid var(--line)}
+  .sys h2{font-size:18px;font-weight:800;margin-bottom:10px}
+  .sys table{border-collapse:collapse;width:100%;font-size:13px}
+  .sys td,.sys th{text-align:left;padding:7px 10px;border-top:1px solid var(--line);vertical-align:top;line-height:1.5}
+  .sys th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border-top:0}
+</style>
+</head>
+<body>
+<h1>After generation: the plan reveal and "your plan is set"</h1>
+<p class="lede">Review, recommendation and mockups. Left phone in each pair is what shipped (from the founder's device screenshots, 2026-12-15, the London Marathon plan); right phone is the recommendation. Numbers on the phones match the numbered findings. Nothing here is built. The Design Board rules on the recommendation; one finding is a defect fix that needs no board.</p>
+<div class="legend">
+  <span><i style="outline:2px dashed var(--danger)"></i>removed (said elsewhere, or says nothing)</span>
+  <span><i style="outline:2px dashed var(--s-easy)"></i>moved to the other screen</span>
+  <span>Phase rows and the per-phase km figures are placeholders, not this plan's numbers.</span>
+</div>
+
+<!-- ═══════════════ PAIR 1: PLAN REVEAL ═══════════════ -->
+<section class="pair">
+  <h2>1 · The plan reveal (wizard's last step)</h2>
+  <p class="job"><b>Its job:</b> "Is this the plan I want? Start it, or change an answer." Everything on it should help that one decision.</p>
+  <div class="row">
+
+    <div class="col"><div class="tag">Shipped</div>
+    <div class="phone">
+      <span class="pill"><i>‹</i>Adjust inputs</span>
+      <div class="gap4"></div>
+      <div class="rel"><div class="title">London Marathon</div><div class="sub">starts 21 December 2026 · 42.2km</div><span class="mk" style="top:0">1</span></div>
+      <div class="gap4"></div>
+      <div class="card rel"><div class="metrics"><div><b>18</b><span>weeks</span></div><div><b>64km</b><span>biggest week</span></div><div><b>765km</b><span>in total</span></div></div>
+        <div class="body" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">Miss a week and it reshapes around what you did, instead of leaving you to catch up on a week that has gone.</div><span class="mk" style="top:8px">2</span></div>
+      <div class="gap5"></div>
+      <div class="eyebrow">Wk 1 of 18</div>
+      <div class="arc"><i class="now" style="height:55%"></i><i style="height:62%"></i><i style="height:45%"></i><i style="height:62%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:66%"></i><i style="height:72%"></i><i style="height:80%"></i><i style="height:58%"></i><i style="height:80%"></i><i style="height:86%"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:83%"></i><i style="height:66%"></i><i style="height:46%"></i><i class="race" style="height:22%"></i></div>
+      <div class="body" style="margin-top:8px">Week 3 is easier on purpose.</div>
+      <div class="phases"><div class="on" style="flex:6">BASE</div><div style="flex:6">BUILD</div><div style="flex:2">PEAK</div><div style="flex:4">TAPER</div></div>
+      <div class="gap4"></div>
+      <div class="card rel"><b style="font-size:15px">Built from your answers</b><span class="chev">›</span><div class="sub">Marathon · 35km a week · 4 days · tap to check</div><span class="mk" style="top:-8px;right:-6px">3</span></div>
+      <div class="gap0"></div>
+      <div class="card rel"><div class="eyebrow moss">First up</div><div style="font-size:20px;font-weight:800;margin-top:6px">Tuesday. 46 min. Easy.</div><span class="mk" style="top:8px">4</span></div>
+      <div class="gap4"></div>
+      <div class="card rel"><div class="eyebrow moss">The shape of it</div><div style="margin-top:6px"><span style="font-size:15px;color:var(--ink-2)">About </span><b style="font-size:30px;letter-spacing:-.02em">760km</b></div><div class="body">of training between now and race day. Then 42.2km on the day.</div><div class="sub" style="margin-top:8px">The longest single run is 3h 07, once, in March.</div><span class="mk" style="top:8px">5</span></div>
+      <div class="gap4"></div>
+      <div class="card rail-warn rel"><div class="body">Demanding: 17 weeks of training before race week is a tight but workable timeline for the time you're chasing. Hold the easy days and it stays honest.</div><span class="mk" style="top:8px">6</span></div>
+      <div class="gap4"></div>
+      <div class="card rel"><div><b style="font-size:26px;color:var(--danger)">8</b> <span class="body">Lower confidence</span></div><div class="sub" style="font-size:12px;line-height:1.5">Long run peaks at 28 km, you'll face new ground in the final 3.7 km on race day. · Current weekly volume is 35 km; plan asks for 64 km at peak. Hold the easy-day discipline… · Four training days is tight for marathon pacing…</div><span class="mk" style="top:8px">7</span></div>
+      <div class="gap4"></div>
+      <div class="card rail-moss rel"><div class="body">You're chasing 4:00 on 4 days a week… Your current base is 35 km/week; this plan builds you to 64 km at peak… The long run caps at 28 km, 3.7 km short… the volume ceiling is what 4 days allows…</div><span class="mk" style="top:8px">8</span></div>
+      <div class="gap5"></div>
+      <div class="eyebrow">Plan shape</div>
+      <div style="height:8px"></div>
+      <div class="card rail-easy rel"><b style="font-size:14px">Base · 6 weeks</b><div class="sub">35–48 km a week</div><span class="mk" style="top:8px">9</span></div>
+    </div></div>
+
+    <div class="notes"><ol>
+      <li><span class="sev bug">defect</span><b>The confidence score is on the wrong scale.</b> The model returns 1–10 (<code>schema.ts:290</code>); the badge reads 80+ as high and 60+ as moderate. So <b>every</b> score shows as "Lower confidence", in <code>--danger</code> red, the colour the training UI may never use. 8/10 is a good score and it reads as a warning. Live since R20, for every paid runner.</li>
+      <li><span class="sev pur">purpose</span>"Starts 21 December" and, one screen later, "24 April 2027". The title names the race but the subtitle gives the plan's start date, so the race date never appears on the screen where you decide.</li>
+      <li><span class="sev lay">layout</span><b>Answers to First up: about 3px.</b> Every other gap is 16–24px. The readback is the last card of the top block with no bottom margin, and First up opens the scrolling block with no top margin (<code>GeneratePlanScreen.tsx:1748/1774</code>).</li>
+      <li><span class="sev dup">twice</span>First session is here as "Tuesday. 46 min. Easy." and again on the next screen as "Easy run — Zone 2, Tuesday 22 December". Two formats, two screens, one fact.</li>
+      <li><span class="sev dup">twice</span><b>765km in the panel, "About 760km" four cards down.</b> Same figure, two values. The card's only new fact is the longest run.</li>
+      <li><span class="sev dup">clash</span>"17 weeks of training" under a panel that says 18 weeks. Both are true (race week excluded), but they read as a contradiction.</li>
+      <li><span class="sev dup">3×</span>Cards 6, 7 and 8 are three takes on one question, "how hard is this?": 35 → 64 km is said <b>three</b> times, the 28 km long run <b>twice</b>, four days <b>three</b> times (four with the readback), "hold the easy days" <b>three</b> times.</li>
+      <li><span class="sev pur">purpose</span>Three cards with no eyebrow. The rail colours (amber, none, moss) suggest three meanings, and nothing says what they are.</li>
+      <li><span class="sev lay">layout</span>Plan shape repeats the arc's phase strip (BASE / BUILD / PEAK / TAPER) as a list. Keep it: it is the only place that gives km per phase, which is new information. Margins vary between cards: 16, 24, 16, 20px; radius 14 vs 18.</li>
+    </ol></div>
+
+    <div class="col"><div class="tag rec">Recommended</div>
+    <div class="phone">
+      <span class="pill"><i>‹</i>Adjust inputs</span>
+      <div class="gap4"></div>
+      <div class="title">London Marathon</div><div class="sub">Sat 24 April 2027 · starts Mon 21 Dec · 42.2km</div>
+      <div class="gap4"></div>
+      <div class="card">
+        <div class="eyebrow moss">The plan</div>
+        <div class="metrics" style="margin-top:8px"><div><b>18</b><span>weeks</span></div><div><b>64km</b><span>biggest week</span></div><div><b>765km</b><span>in total</span></div></div>
+        <div class="arc"><i class="now" style="height:55%"></i><i style="height:62%"></i><i style="height:45%"></i><i style="height:62%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:66%"></i><i style="height:72%"></i><i style="height:80%"></i><i style="height:58%"></i><i style="height:80%"></i><i style="height:86%"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:83%"></i><i style="height:66%"></i><i style="height:46%"></i><i class="race" style="height:22%"></i></div>
+        <div class="phases"><div class="on" style="flex:6">BASE</div><div style="flex:6">BUILD</div><div style="flex:2">PEAK</div><div style="flex:4">TAPER</div></div>
+        <div class="body" style="margin-top:10px">Week 3 is easier on purpose. Longest run 3h 07, once, in March.</div>
+      </div>
+      <div class="gap4"></div>
+      <div class="card rail-warn">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="eyebrow" style="color:var(--warn-strong)">How hard this is</div><span class="chip warn">Demanding</span></div>
+        <ul class="facts">
+          <li><b>35 → 64km</b>a week, from your base to the peak</li>
+          <li><b>28km</b>longest run, 3.7km short of race day</li>
+          <li><b>4 days</b>leaves room to miss one week, not two</li>
+        </ul>
+        <div class="body" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span class="ai"></span>A credible 4:00 if the easy days stay easy. Kit's read: <b>8/10</b>.</div>
+      </div>
+      <div class="gap4"></div>
+      <div class="card"><b style="font-size:15px">Built from your answers</b><span class="chev">›</span><div class="sub">Marathon · 35km a week · 4 days · tap to change one</div></div>
+      <div class="gap5"></div>
+      <div class="eyebrow">Phase by phase</div>
+      <div style="height:8px"></div>
+      <div class="card rail-easy"><b style="font-size:14px">Base · 6 weeks</b><div class="sub">35–48 km a week</div></div>
+      <div style="height:8px"></div>
+      <div class="card" style="box-shadow:inset 3px 0 0 var(--warn)"><b style="font-size:14px">Build · 6 weeks</b><div class="sub">48–58 km a week</div></div>
+      <div class="gap5"></div>
+      <div class="btn">Use this plan</div>
+    </div></div>
+
+  </div>
+</section>
+
+<!-- ═══════════════ PAIR 2: ORIENTATION ═══════════════ -->
+<section class="pair">
+  <h2>2 · "Your plan is set" (after saving)</h2>
+  <p class="job"><b>Its job:</b> "Here's how you run it: your zones, and the first run." The founder likes this screen's look, so the recommendation keeps it and takes away only the repetition.</p>
+  <div class="row">
+
+    <div class="col"><div class="tag">Shipped</div>
+    <div class="phone">
+      <div class="wm">Zo<em>nna</em></div>
+      <div class="eyebrow rel" style="text-align:center;margin-top:6px">Hold the zone.<span class="mk" style="top:-4px">1</span></div>
+      <div class="gap5"></div>
+      <div class="title" style="font-size:24px">Russ, your plan is set.</div>
+      <div class="sub" style="font-size:14px">18 weeks. One session at a time.</div>
+      <div class="gap5"></div>
+      <div class="card rel strike"><div class="eyebrow">Goal race</div><b style="font-size:17px;display:block;margin-top:4px">London Marathon</b><div class="sub">24 April 2027 · 18 weeks, 4 days</div><span class="mk" style="top:8px">2</span></div>
+      <div class="gap4"></div>
+      <div class="card rail-easy rel"><div class="eyebrow" style="color:var(--ink-2)">First session</div><b style="font-size:15px;display:block;margin-top:4px">Easy run — Zone 2</b><div class="sub">Tuesday 22 December</div><span class="mk" style="top:8px">3</span></div>
+      <div style="height:8px"></div>
+      <div class="eyebrow moss rel">● Hold the zone<span class="mk" style="top:-4px">1</span></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:6px">These are <span style="color:var(--moss)">your zones.</span></div>
+      <div class="body rel" style="margin-top:6px">Every session tells you which one. Hold the line. That's the whole job.<span class="mk" style="top:0">4</span></div>
+      <div class="gap4"></div>
+      <div class="zone trunc rel"><div class="n" style="background:var(--z1)">1</div><div class="t"><b>Recovery</b><span>Active recovery · warm-up · cool…</span></div><div class="hr">117–130</div><span class="mk" style="top:-8px;right:-6px">5</span></div>
+      <div style="height:8px"></div>
+      <div class="zone trunc rail-easy"><div class="n" style="background:var(--s-easy)">2</div><div class="t"><b>Aerobic<span class="home">YOUR HOME</span></b><span>Aerobic base · conversational · fa…</span></div><div class="hr">130–144</div></div>
+      <div style="height:8px"></div>
+      <div class="zone trunc"><div class="n" style="background:var(--z3)">3</div><div class="t"><b>Grey zone</b><span>Neither easy nor hard · the one th…</span></div><div class="hr">144–158</div></div>
+      <div class="gap4"></div>
+      <div class="card rel" style="background:var(--bg-soft)"><div class="eyebrow moss">The whole job</div><div class="body" style="margin-top:4px">Easy when it's easy. Hard when it's hard. The grey middle is where amateurs go to stall…</div><span class="mk" style="top:8px">4</span></div>
+    </div></div>
+
+    <div class="notes"><ol>
+      <li><span class="sev dup">twice</span>"Hold the zone." is the header tagline <i>and</i> the section eyebrow, 30 lines apart.</li>
+      <li><span class="sev dup">twice</span>The goal race card repeats what the reveal just showed. The countdown ("18 weeks, 4 days") is the one new part, and it fits in the line under the title.</li>
+      <li><span class="sev pur">purpose</span>The first session is the screen's real call to action ("this is what you do next"), but it sits <b>above</b> the zones it depends on, in a different format from the reveal's version, and with an em dash in a runner-facing label.</li>
+      <li><span class="sev dup">twice</span>"That's the whole job." ends the subtitle, and the next card is titled <b>The whole job</b>. Say it once: the card is the better place.</li>
+      <li><span class="sev lay">layout</span><b>Four of five zone descriptions are cut off</b> with "…" at 375px ("the one th…", "fa…"). The words that cut out are the ones that explain the zone. Let them wrap to two lines, or shorten the copy so nothing truncates.</li>
+      <li><span class="sev lay">consistency</span>The reveal and this screen use different card anatomy: here every card has an eyebrow; on the reveal, three cards have none. <b>Recommendation: this screen's anatomy becomes the rule for both</b> (see the table below).</li>
+    </ol></div>
+
+    <div class="col"><div class="tag rec">Recommended</div>
+    <div class="phone">
+      <div class="wm">Zo<em>nna</em></div>
+      <div class="eyebrow" style="text-align:center;margin-top:6px">Hold the zone.</div>
+      <div class="gap5"></div>
+      <div class="title" style="font-size:24px">Russ, your plan is set.</div>
+      <div class="sub" style="font-size:14px">London Marathon in 18 weeks, 4 days. One session at a time.</div>
+      <div class="gap5"></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:-.02em">These are <span style="color:var(--moss)">your zones.</span></div>
+      <div class="body" style="margin-top:6px">Every session tells you which one. Hold the line.</div>
+      <div class="gap4"></div>
+      <div class="zone"><div class="n" style="background:var(--z1)">1</div><div class="t"><b>Recovery</b><span>Warm-ups, cool-downs, the day after a hard one</span></div><div class="hr">117–130</div></div>
+      <div style="height:8px"></div>
+      <div class="zone rail-easy"><div class="n" style="background:var(--s-easy)">2</div><div class="t"><b>Aerobic<span class="home">YOUR HOME</span></b><span>Conversational. Most of your running lives here</span></div><div class="hr">130–144</div></div>
+      <div style="height:8px"></div>
+      <div class="zone"><div class="n" style="background:var(--z3)">3</div><div class="t"><b>Grey zone</b><span>Neither easy nor hard. The one to avoid</span></div><div class="hr">144–158</div></div>
+      <div style="height:8px"></div>
+      <div class="zone"><div class="n" style="background:var(--z4)">4</div><div class="t"><b>Threshold</b><span>Hard, sustained race effort</span></div><div class="hr">158–171</div></div>
+      <div class="gap4"></div>
+      <div class="card" style="background:var(--bg-soft)"><div class="eyebrow moss">The whole job</div><div class="body" style="margin-top:4px">Easy when it's easy. Hard when it's hard. The grey middle is where amateurs go to stall, and where most of your improvement is hiding.</div></div>
+      <div class="gap4"></div>
+      <div class="card rail-easy moved"><div class="eyebrow moss">First up</div><div style="font-size:20px;font-weight:800;margin-top:6px">Tuesday 22 Dec. 46 min. Easy.</div><div class="sub">Zone 2 the whole way.</div></div>
+      <div class="gap4"></div>
+      <div class="sub" style="text-align:center">Zones personalised from your heart rate data.</div>
+      <div style="height:12px"></div>
+      <div class="btn">I'm ready</div>
+    </div></div>
+
+  </div>
+</section>
+
+<div class="sys">
+  <h2>One rule set for both screens (and the cards that reach Today and Plan)</h2>
+  <table>
+    <tr><th>Rule</th><th>Why</th><th>Fixes</th></tr>
+    <tr><td><b>Every card opens with an eyebrow that names its job</b> (<i>The plan · How hard this is · First up · The whole job</i>)</td><td>The purpose is visible without the runner having to work it out; this is already how the Orientation screen works.</td><td>Reveal 8</td></tr>
+    <tr><td><b>One fact, one place.</b> A number is stated once per journey; a later card may refer to it, never restate it</td><td>Three versions of 35 → 64 km is how 765 and 760 came to disagree</td><td>Reveal 4–7, Orientation 2, 4</td></tr>
+    <tr><td><b>Gaps: 16px between cards, 24px before a new section.</b> Radius <code>--radius-lg</code> on every card</td><td>The 3px gap came from two blocks with no spacing owner</td><td>Reveal 3, 9</td></tr>
+    <tr><td><b>A rail means something.</b> Session colour on a session; amber on coaching; nothing on everything else</td><td>A moss rail on a coach paragraph and an amber rail on a difficulty note were two colours for one subject</td><td>Reveal 8</td></tr>
+    <tr><td><b>A date says which date it is:</b> race date leads, plan start follows</td><td>"Starts 21 December" sat beside a race title</td><td>Reveal 2</td></tr>
+    <tr><td><b>No red, and no number without its scale</b> ("8/10", not "8")</td><td>CLAUDE.md: no red in the training UI</td><td>Reveal 1</td></tr>
+    <tr><td><b>Model text does not restate numbers the screen already shows.</b> The prompt receives the numbers on screen and is told to say what they mean, not to repeat them</td><td>The coach intro restated four figures from cards above it. Needs a prompt change (routes to <code>brand.md</code> voice plus the AI prompt), so it is a separate step</td><td>Reveal 7</td></tr>
+  </table>
+  <p class="body" style="margin-top:14px"><b>What the mockups do not settle:</b> none of this has been seen on a device. The merged "How hard this is" card needs the coach-intro prompt changed, or the AI paragraph shown in full beneath the three facts. The floating "Adjust inputs" pill covering text as you scroll (screenshots 2–3) is the founder's own ruling (<code>BACK-ARROW-FLOAT-02</code>) and is left as it is. Free runners have no confidence score and no coach intro, so for them the card shows the three facts alone.</p>
+</div>
+</body>
+</html>
