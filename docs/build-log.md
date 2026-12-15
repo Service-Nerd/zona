@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-TRIAL-CONFIDENCE-DROPPED-01 — trial runners were sent a score, then had it thrown away (2026-12-15)
+
+**Dev.** Two lines in two functions asked the same question in two different ways. The September fix changed the one that builds the prompt and left the one that merges the reply. Both had green tests, because each test checked its own half.
+
+**Product.** 23 of 25 live trial plans have no confidence score and no coach intro, while the site promises "14 days, no limits". New plans get them now; existing ones keep what they have.
+
+**AI-building.** We were paying for output we then discarded. The new test asks the only question that mattered: for each tier, is what we ask the model for the same as what we keep?
+
+**The honest bit.** Code review found this, not a runner, and only because I was fixing the badge that shows it.
+
+---
+
 ## PLAN-REVEAL-ORIENTATION-01 — the plan reveal said its numbers three times (2026-12-15)
 
 **Dev.** Every card owned its own margin, so the gaps came out as 3, 16, 20 and 24px and two blocks touched. One flex column with a `gap` from a named constant fixed all of it; the only awkward one was a card also used on the Plan screen, which got an `inStack` switch rather than a second spacing rule.

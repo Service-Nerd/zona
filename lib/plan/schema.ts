@@ -286,7 +286,7 @@ export const PlanMetaSchema = z.object({
   generated_at:      z.string().optional(),
   generator_version: z.string().optional(),
 
-  // INV-PLAN-008: confidence fields are PAID-only — free plans must never emit these
+  // INV-PLAN-008: confidence fields are never on a FREE plan (trial and paid carry them, ENRICH-TRIAL-CONFIDENCE-DROPPED-01)
   confidence_score:  z.number().int().min(1).max(10).optional(),
   confidence_risks:  z.array(z.string()).optional(),
 

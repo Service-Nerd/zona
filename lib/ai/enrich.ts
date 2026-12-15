@@ -1,8 +1,8 @@
 // PAID/TRIAL — AI enricher
-// Adds coaching voice, week labels, session coach notes, and (paid-only) confidence score
+// Adds coaching voice, week labels, session coach notes, and (trial/paid) confidence score
 // to rule-engine output. Failure is always silent — returns original plan unchanged.
 //
-// Tier-divergent: trial/paid → enriched labels + voice; paid-only → confidence_score + coach_intro.
+// Tier-divergent: trial/paid → enriched labels + voice + confidence_score + coach_intro (isFeatureAllowed('confidence_score')); free → none.
 // See ADR-006 for the hybrid generation architecture.
 
 import {
@@ -786,15 +786,19 @@ export function mergePlan(
   // The engine's own `meta.notes` stays. `aiFieldReaders.test.ts` holds every field the
   // enricher may return to a reader on a runner surface.
   const intro = enriched.meta.coach_intro
-  // `coach_intro` is paid-only (INV-PLAN-008). A rejection here is about the TOKEN, never the tier.
-  if (intro && tier === 'paid') {
+  // ENRICH-TRIAL-CONFIDENCE-DROPPED-01 (2026-12-15): the merge asks the SAME gate the prompt asks (`wantPaidFields`
+  // in `enrich()`). TIER-TRIAL-CONFIDENCE-01 fixed the prompt half and left `tier === 'paid'` here, so from
+  // 2026-09-20 a trial runner was asked for the score and the intro, paid the output tokens, and had both thrown
+  // away. Free still gets neither (INV-PLAN-008). A rejection below is about the TOKEN, never the tier.
+  const keepsPaidFields = isFeatureAllowed('confidence_score', tier)
+  if (intro && keepsPaidFields) {
     const token = firstPlaceholder(intro)
     if (token) onRejectWeekCopy?.({ weekN: null, field: 'coach_intro', token })
     else plan.meta.coach_intro = intro
   }
 
-  // Paid-only meta fields (INV-PLAN-008)
-  if (tier === 'paid') {
+  // Paid-and-trial meta fields (INV-PLAN-008: never on free)
+  if (keepsPaidFields) {
     if (enriched.meta.confidence_score != null) plan.meta.confidence_score = enriched.meta.confidence_score
     // 🔴 ENRICH-RISK-TOKEN-01 (2026-11-08) — THE FIELD NOBODY ADDED TO THE LIST.
     //

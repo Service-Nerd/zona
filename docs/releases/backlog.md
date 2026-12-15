@@ -13952,10 +13952,6 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔲 `ENRICH-TRIAL-CONFIDENCE-DROPPED-01` — trial runners are asked for a confidence score and coach intro, then both are thrown away ⚙️ **NO BOARD** (defect restoring documented intent)
-
-Found by code review of `CONFIDENCE-SCALE-01` (2026-12-15), not yet re-measured. `enrich.ts` asks the model for `confidence_score`, `confidence_risks` and `coach_intro` when `isFeatureAllowed('confidence_score', tier)`, which is true for `trial` (TIER-TRIAL-CONFIDENCE-01), but `mergePlan` keeps them only when `tier === 'paid'` (~lines 790, 797). If that holds, a trial runner pays the output tokens and sees neither. Re-measure first: confirm the two lines and read one live trial plan's meta.
-
 ### 🔲 `ENRICH-CONFIDENCE-FLOOR-01` — a heavily-deducted confidence score below 1 can discard the whole enrichment ⚙️ **NO BOARD**
 
 Found by the same review, not yet measured on a live plan. The rubric starts at 10 with no floor (fixed deductions up to 6, plus 1 per injury); the schema is `min(1)`, so a 0 fails `EnrichedPlanSchema` and the runner gets rule copy for everything (labels, themes, notes). Fix: floor at 1 in the prompt, or clamp before validation; test with a 0.

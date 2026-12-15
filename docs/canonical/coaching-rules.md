@@ -490,4 +490,4 @@ Inputs:
 - Consistency likelihood
 - Injury risk
 
-Output: score (1–10), risks, suggested adjustments. PAID-only (INV-PLAN-008).
+Output: score (1–10), risks, suggested adjustments. Trial and paid, never free (INV-PLAN-008).

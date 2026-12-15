@@ -181,7 +181,7 @@ export interface PlanMeta {
                                // (PEAK-TARGET-CONTRACT-01, 2026-12-07)
 
   // R18 — confidence score produced at generation time
-  confidence_score?: number    // 1–10 — PAID plans only (INV-PLAN-008)
+  confidence_score?: number    // 1–10 — trial and paid plans, never free (INV-PLAN-008)
   confidence_risks?: string[]  // e.g. ["low base volume", "tight timeline"] — PAID only
 
   // R23 — hybrid generation fields (added 2026-04-21)
@@ -368,7 +368,7 @@ Hand-authored gists use only `type`, `label`, `detail`. The app prefers structur
 | INV-PLAN-005 | `primary_metric` determines default display (distance or duration). Both fields may coexist in a session. |
 | INV-PLAN-006 | Strength session stubs carry no HR target and no zone until R21. |
 | INV-PLAN-007 | `zone` and `hr_target` are always formatted strings (e.g. `"Zone 2"`, `"< 145 bpm"`). Never numeric or object types. The rule engine computes numeric values internally and formats to strings before output. R23 reaffirms this. |
-| INV-PLAN-008 | Free plans (`meta.tier === 'free'`) never carry `confidence_score` or `confidence_risks`. These fields are PAID-only. UI consumers may rely on their absence as a tier signal. `coach_notes` is a tuple of max 3 strings — never more. |
+| INV-PLAN-008 | Free plans (`meta.tier === 'free'`) never carry `confidence_score` or `confidence_risks`. They reach trial and paid plans (`isFeatureAllowed('confidence_score', tier)`; trial was asked but not kept until 2026-12-15, `ENRICH-TRIAL-CONFIDENCE-DROPPED-01`). ⚠️ Their PRESENCE is not a paid signal: a trial plan carries them. Read the tier from `meta.tier` or `resolveTier`, never from these fields. `coach_notes` is a tuple of max 3 strings — never more. |
 | INV-PLAN-009 | Sessions on R23+ plans carry a deterministic `id` of the form `w{N}-{day}` (e.g. `w5-wed`). This ID is used by R20 (reshaper) for targeted session updates. Legacy plans (pre-R23) have no session IDs — consumers must handle absence gracefully. |
 | INV-PLAN-010 | Quality session main-set content originates from the `session_catalogue` Supabase table (R23 rebuild onward). The rule engine selects rows; it does not synthesise session strings inline. See `docs/canonical/session-catalogue.md`. |
 | INV-PLAN-011 | Every numeric the generator uses lives in `lib/plan/generationConfig.ts → GENERATION_CONFIG` (or its sibling config modules `sessionFormat.ts`, `planSignatures.ts`, `featureGates.ts`). No magic numbers in `lib/plan/ruleEngine.ts` or any consumer. See `docs/architecture/ADR-009-config-driven-generation.md`. |

@@ -191,8 +191,9 @@ race plan will mis-read it; `validateStoredPlan` owns the dispatch.
 ```
 
 The plan always contains at minimum rule-engine output. For trial/paid users, AI-enriched labels,
-week themes, and session coach notes are included. For paid users only: `confidence_score`,
-`confidence_risks`, and `coach_intro` are added. The `meta.tier` field indicates which tier
+week themes, and session coach notes are included. For trial and paid users (never free, INV-PLAN-008):
+`confidence_score`, `confidence_risks`, and `coach_intro` are added. Until 2026-12-15 the merge kept them for paid
+only, though trial was asked for them (`ENRICH-TRIAL-CONFIDENCE-DROPPED-01`). The `meta.tier` field indicates which tier
 produced the plan.
 
 **Free first-plan (CA-01):** for a **free** user generating their **first** plan (no row yet in

@@ -144,11 +144,11 @@ async function main() {
     // 🔴 THE TIER IS RESOLVED, NOT ASSUMED, AND THE FIRST CUT ASSUMED IT.
     // This read `const tier = 'paid'` with a comment saying "these runners are
     // paid/trial" as though the difference did not matter. It does: `mergePlan`
-    // gates `coach_intro`, `confidence_score` and `confidence_risks` on paid
-    // (INV-PLAN-008), and BOTH affected runners are **trial** — so the dry run
-    // was reporting "would restore voice" while about to grant paid-only fields
-    // to runners not entitled to them, and a trial that has since lapsed would
-    // leave them holding paid artefacts on the free tier.
+    // gates `coach_intro`, `confidence_score` and `confidence_risks` on the tier
+    // (INV-PLAN-008). ⚠️ Since ENRICH-TRIAL-CONFIDENCE-DROPPED-01 (2026-12-15) a
+    // TRIAL runner is entitled to all three and only FREE is refused; when this
+    // was written the merge kept them for paid only. Resolving the tier still
+    // matters: a trial that has since lapsed must not receive them on free.
     // Found only because the founder asked whether I was confident to run it.
     // `getUserTier` is the single owner of the admin → subscription → grant →
     // trial → free order (TIER-OWNER-01); re-deriving it here is how that order
