@@ -7125,6 +7125,23 @@ else, so no card promises them. ⚠️ The first cut of these words promised int
 pins every named family to catalogue rows reachable at that distance through `rowFitsLevel`, at any volume, and
 generates the §89 pair (declared experienced vs intermediate, regular vs occasional) to hold "start sooner".
 
+**Widened the same day to every wizard card (`WIZARD-HARD-SESSION-CARD-CLAIMS-01`, Coaching Board 2026-12-15).** Three
+cards promised what the engine does not do, and the engine was right each time, so the cards changed and the engine
+did not:
+- *Got a base* said **"Up to two"** harder sessions a week, read off `QUALITY_SESSIONS_PER_WEEK_MAX.intermediate = 2`.
+  That number is a CEILING the count never reaches for this card: the second session needs STRUCTURAL experienced
+  (this section: the count keys off structure, a declaration binds only downward), peak phase and 5+ days (§8/CD-20).
+  Measured: 180 of 180 declared-intermediate plans have at most one. Now **"One harder session a week"**.
+- *Avoid them* said *"No intervals unless absolutely necessary"*; 144 of 144 avoid 5K/10K plans keep intervals, and
+  §110 says they must (the brake removes the surplus, never the substance). Now *"Keep it mostly easy. One harder
+  session a week at most, and not straight away."* ⚠️ *"starting later"* was offered and rejected on measurement: later
+  than the same runner answering *Fine either way* in only 39 of 300 pairs; no avoid plan has a hard session in week 1.
+- *Bring it on* said *"More quality, more structure"*; the answer adds no hard session (Willy: tissue tolerance does
+  not read enthusiasm). Now *"I like working hard. The plan still builds up to it."*
+
+🔑 **Pin a card to the PLAN, never to a config ceiling.** `levelCardClaims.test.ts` now generates the plans each card
+describes; the first cut asserted the config value and was green on a false card.
+
 ## 80. Finish-goal long run — time on feet, not distance
 
 **Principle.** For finish-goal HM and marathon plans, the peak long run must reach `FINISH_GOAL_PEAK_LR_RATIO_VS_RACE_DURATION` (70%) of **projected race duration**, subject to `LONG_RUN_CAP_MINUTES`, which still wins. Projected duration is computed at easy pace — a finish-goal runner will not race at threshold, and run-walk is expected. Every finish-goal peak long run carries explicit permission to walk. When the cap prevents reaching the floor, the plan says so.

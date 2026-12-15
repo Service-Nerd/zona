@@ -68,7 +68,7 @@ import {
   DIFFICULTY_SHORTFALL_NOTE,
 } from '@/lib/engine/client'
 import { levelWhyLine } from '@/lib/ui/levelWhyLine'
-import { levelCardCopy, HARD_SESSIONS_SUBTITLE } from '@/lib/ui/levelCardCopy'
+import { levelCardCopy, HARD_SESSIONS_SUBTITLE, HARD_SESSION_COPY } from '@/lib/ui/levelCardCopy'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import { useScrolledContainer } from '@/lib/ui/useScrolledContainer'
@@ -308,12 +308,6 @@ const RECENT_QUALITY_COPY: Record<RecentQuality, { label: string; sub: string }>
 const RECENT_QUALITY_OPTIONS: { label: string; sub: string; value: RecentQuality }[] =
   WIZARD_RECENT_QUALITY.map(value => ({ value, ...RECENT_QUALITY_COPY[value] }))
 
-const HARD_SESSION_COPY: Record<HardSessionRelationship, { label: string; sub: string }> = {
-  avoid:   { label: 'Avoid them.',      sub: 'Keep it aerobic. No intervals unless absolutely necessary.' },
-  neutral: { label: 'Fine either way.', sub: 'Structure as the plan needs. No strong preference.' },
-  love:    { label: 'Bring it on.',     sub: 'More quality, more structure. I like working hard.' },
-  overdo:  { label: 'I overdo it.',     sub: 'Rein me in. I know I\'ll push too hard if I can.' },
-}
 const TERRAIN_COPY: Record<WizardTerrain, { label: string; sub: string }> = {
   road:  { label: 'Road.',  sub: 'Pavement, tracks, flat surfaces. Speed-focused.' },
   trail: { label: 'Trail.', sub: 'Off-road, elevation, technical terrain. Effort-focused.' },

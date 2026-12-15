@@ -73,7 +73,7 @@ the exemption register carries a reason per entry.
 
 ## 📋 FILED 2026-12-15 — the plan wizard asks about hard sessions three times, founder on a device
 
-### 🔲 `WIZARD-HARD-SESSION-CARD-CLAIMS-01` — two "You and hard sessions" cards promise what the engine does not do · 🏃 COACHING BOARD (what each answer does) → 👤 FOUNDER (words)
+### ✅ `WIZARD-HARD-SESSION-CARD-CLAIMS-01` — two "You and hard sessions" cards promise what the engine does not do · 🏃 COACHING BOARD (what each answer does) → 👤 FOUNDER (words)
 
 Found by code review of `WIZARD-HARD-SESSION-OVERLAP-01`, 2026-12-15; pre-existing. §79 Am. 6 now says a wizard card's
 claims must be true of the engine, and two on the step beside the level cards are not:
@@ -82,6 +82,9 @@ claims must be true of the engine, and two on the step beside the level cards ar
   every week.
 - **"Bring it on."** says *"More quality, more structure."* The weekly cap is 2 whatever the answer; `love` only
   stretches the long-run alternation, and only at 5yr+ (HSR-INERT-01).
+
+⚖️ **RULED AND BUILT 2026-12-15:** the cards say what the engine does (no engine change, §79 Am. 6 widened), and the
+same measurement found *Got a base*'s "Up to two" false (180/180 intermediate plans have one). Words: founder.
 
 Either the engine does what the cards say (Coaching Board), or the cards say what it does (founder words), then pin
 `HARD_SESSION_COPY` with a claims test like `lib/ui/levelCardClaims.test.ts`.

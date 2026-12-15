@@ -12,7 +12,8 @@ import { V1_SESSION_CATALOGUE, rowFitsLevel, type SessionCatalogueRow } from '@/
 import { GENERATION_CONFIG, type RaceDistanceKey } from '@/lib/plan/generationConfig'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import type { GeneratorInput, Plan } from '@/types/plan'
-import { levelCardCopy, INTERMEDIATE_FAMILIES, HARD_SESSIONS_SUBTITLE } from './levelCardCopy'
+import { isQualitySession } from '@/lib/plan/sessionRole'
+import { levelCardCopy, INTERMEDIATE_FAMILIES, HARD_SESSIONS_SUBTITLE, HARD_SESSION_COPY } from './levelCardCopy'
 
 const KM: Record<RaceDistanceKey, number> = { '5K': 5, '10K': 10, HM: 21.1, MARATHON: 42.2, '50K': 50, '100K': 100 }
 const DISTANCES = Object.keys(KM) as RaceDistanceKey[]
@@ -28,6 +29,18 @@ const FAMILY: Record<string, (r: SessionCatalogueRow) => boolean> = {
   'hill hikes': r => r.id === 'vert_hike_repeats',
   'race pace':  r => r.category === 'race_specific',
 }
+const race = (wk: number) => { const d = new Date(2026, 3, 27); d.setDate(d.getDate() + wk * 7); return d.toISOString().slice(0, 10) }
+const goalTime = (km: number) => km <= 5 ? '0:22:00' : km <= 10 ? '0:46:00' : km < 30 ? '1:42:00' : km < 45 ? '3:35:00' : '5:00:00'
+const genAt = (km: number, o: Partial<GeneratorInput>): Plan => generateRulePlan({
+  race_date: race(24), race_distance_km: km, goal: 'time_target', target_time: goalTime(km),
+  current_weekly_km: 30, longest_recent_run_km: 10, days_available: 4, age: 40, training_age: '5yr+',
+  recent_quality_training: 'regular', hard_session_relationship: 'neutral',
+  resting_hr: 50, max_hr: 186, preferred_long_run_day: 'sun', ...o,
+} as GeneratorInput, 'paid', '2026-04-27')
+const qualityIn = (w: Plan['weeks'][number]) => Object.values(w.sessions ?? {}).filter(s => s && isQualitySession(s)).length
+const busiest = (p: Plan) => Math.max(...p.weeks.map(qualityIn))
+const totalQuality = (p: Plan) => p.weeks.reduce((a, w) => a + qualityIn(w), 0)
+const firstQualityWeek = (p: Plan) => p.weeks.find(w => qualityIn(w) > 0)?.n ?? 0
 const reach = (d: RaceDistanceKey, level: 'intermediate' | 'experienced', anyVolume = false) =>
   V1_SESSION_CATALOGUE.filter(r => r.distance_eligibility.includes(d) && rowFitsLevel(r, level)
     && (anyVolume || r.min_weekly_km == null))
@@ -40,10 +53,18 @@ describe('"Building the base." — Mostly easy running. A harder session only if
   })
 })
 
-describe('"Got a base." — Up to two harder sessions a week: <the families this distance reaches>.', () => {
-  it('🔴 "up to two": the weekly quality cap is 2', () => {
-    expect(Q.intermediate).toBe(2)
-    for (const d of DISTANCES) expect(levelCardCopy(KM[d]).intermediate.sub).toMatch(/^Up to two harder sessions a week: /)
+describe('"Got a base." — One harder session a week: <the families this distance reaches>.', () => {
+  // 🔴 READ FROM THE PLAN, NEVER THE CONFIG. This arm used to assert `QUALITY_SESSIONS_PER_WEEK_MAX.intermediate === 2`
+  // and the card said "Up to two" for a day: the second session needs STRUCTURAL experienced (§79 keys the count off
+  // structure, and a declaration binds only downward), peak phase and 5+ days, so an intermediate plan never has two.
+  beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-04-20T09:00:00Z')) })
+  afterAll(() => { vi.useRealTimers() })
+  it('🔴 "one a week": a declared-intermediate plan never has two, even at 70 km on 6 days', () => {
+    for (const d of DISTANCES) {
+      expect(levelCardCopy(KM[d]).intermediate.sub).toMatch(/^One harder session a week: /)
+      const p = genAt(KM[d], { user_declared_level: 'intermediate', current_weekly_km: 70, longest_recent_run_km: 24, days_available: 6 })
+      expect(busiest(p), `${d} intermediate`).toBe(1)
+    }
   })
 
   for (const d of DISTANCES) {
@@ -59,7 +80,7 @@ describe('"Got a base." — Up to two harder sessions a week: <the families this
   }
 
   it('🔴 the families the founder approved for 5K and 10K are unchanged', () => {
-    expect(levelCardCopy(5).intermediate.sub).toBe('Up to two harder sessions a week: tempo, threshold, intervals, hills.')
+    expect(levelCardCopy(5).intermediate.sub).toBe('One harder session a week: tempo, threshold, intervals, hills.')
     expect(levelCardCopy(10).intermediate.sub).toBe(levelCardCopy(5).intermediate.sub)
   })
 })
@@ -98,6 +119,41 @@ describe('"The full toolkit." — Everything above, and hard sessions can start 
       const exp = gen({ user_declared_level: 'experienced', recent_quality_training: 'occasional' })
       expect(exp.meta.early_quality_onset).not.toBe(true)
     })
+  })
+})
+
+describe('"You and hard sessions." — each card says what the plan does with the answer', () => {
+  // The runner the brake has something to brake: structural experienced, peak, 6 days, so "Fine either way" reaches two.
+  const STRONG = { user_declared_level: 'experienced', current_weekly_km: 70, longest_recent_run_km: 24, days_available: 6 } as const
+  beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-04-20T09:00:00Z')) })
+  afterAll(() => { vi.useRealTimers() })
+
+  it('🔴 "Avoid them … One harder session a week at most": two for "fine either way", one for "avoid" (§110)', () => {
+    expect(HARD_SESSION_COPY.avoid.sub).toMatch(/One harder session a week at most/)
+    expect(busiest(genAt(10, { ...STRONG, hard_session_relationship: 'neutral' })), 'the twin must reach two, or this arm proves nothing').toBe(2)
+    expect(busiest(genAt(10, { ...STRONG, hard_session_relationship: 'avoid' }))).toBe(1)
+  })
+
+  it('🔴 "… and not straight away": no "avoid" plan has a hard session in week 1', () => {
+    expect(HARD_SESSION_COPY.avoid.sub).toMatch(/not straight away/)
+    for (const d of DISTANCES) {
+      const p = genAt(KM[d], { ...STRONG, hard_session_relationship: 'avoid' })
+      expect(firstQualityWeek(p), d).toBeGreaterThan(1)
+    }
+  })
+
+  it('🔴 the "avoid" card no longer promises fewer intervals: 5K/10K plans keep them (§110: substance stays)', () => {
+    expect(HARD_SESSION_COPY.avoid.sub).not.toMatch(/interval/i)
+  })
+
+  it('🔴 "Bring it on … The plan still builds up to it": "love" adds no hard session over "fine either way"', () => {
+    expect(HARD_SESSION_COPY.love.sub).not.toMatch(/more quality|more structure/i)
+    for (const d of ['5K', '10K', 'MARATHON'] as const) {
+      const love = genAt(KM[d], { ...STRONG, hard_session_relationship: 'love' })
+      const neutral = genAt(KM[d], { ...STRONG, hard_session_relationship: 'neutral' })
+      expect(totalQuality(love), d).toBeLessThanOrEqual(totalQuality(neutral))
+      expect(firstQualityWeek(love), `${d}: love never starts sooner`).toBeGreaterThanOrEqual(firstQualityWeek(neutral))
+    }
   })
 })
 

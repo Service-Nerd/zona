@@ -7180,3 +7180,5 @@ Founder, on a device, generating their own plan: *"It asks me these 2 questions 
 
 Pattern: `ui-patterns.md` § Wizard step inventory gains the line *a step's copy may not re-ask another step's question*. Check: `lib/ui/levelCardClaims.test.ts` (built with the words). ⛔ Veto: none. Already fixed in passing (`935405ce`): the level step's doubled subtitle and *"Reign"*. ⚠️ Not seen on a device. Note: `docs/decisions/board-2026-12-15-wizard-hard-session-overlap.md`.
 
+**2026-12-15 — `WIZARD-HARD-SESSION-CARD-CLAIMS-01`** · copy only, no layout change: *Got a base*, *Avoid them*, *Bring it on* re-worded to what the plan does (Coaching Board §79 Am. 6, words: founder). Copy owned with the level copy in `lib/ui/levelCardCopy.ts`; check: `lib/ui/levelCardClaims.test.ts`, by plan output. ⚠️ Not seen on a device.
+

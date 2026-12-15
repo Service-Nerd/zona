@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## WIZARD-HARD-SESSION-CARD-CLAIMS-01 — I shipped "up to two" and the engine gives one (2026-12-15)
+
+**Dev.** Fixing the "Avoid them" and "Bring it on" cards meant measuring what each answer does, and the measurement found a false line I had pushed two hours earlier. "Got a base: Up to two harder sessions a week" came from the config, where intermediate's ceiling is 2. The engine never reaches it for that card: a second hard session needs a runner whose volume and history already rate them experienced. 180 intermediate plans out of 180 have one.
+
+**Product.** "Avoid them" promised no intervals, and a 5K plan keeps them because they're the race work. The founder's first choice of words, "starting later", was true for 39 of 300 runners; "not straight away" is true for all of them. Small words, but a runner reads "later" as "later than if I'd said otherwise".
+
+**AI-building.** The lesson is in my own notes already, as "a correct calculation can point at the wrong constant", and I repeated it. The test now generates the plan each card describes instead of reading a number that sounds like the answer.
+
+**The honest bit.** Two copy ships in one day, each corrected by the next measurement. Nothing has been seen on a phone.
+
 ## WIZARD-HARD-SESSION-OVERLAP-01 — the level cards stopped asking about your past (2026-12-15)
 
 **Dev.** The founder generated their own plan and noticed two screens asking what felt like the same question. In the engine they aren't the same: one sets timing, one sets how hard the plan may go, one sets temperament. The overlap was in the words. The level cards described the runner's history ("Used to some hard running") when the engine reads them as an allowance. Now each card says what the plan will contain.
