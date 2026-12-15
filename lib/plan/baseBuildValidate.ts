@@ -95,9 +95,10 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
   opts: { spaced?: boolean; blocked?: readonly string[]; volumeCappedInjury: boolean
     longRun?: { longestRecentRunKm: number | null | undefined; daysAvailable: number | undefined }
     /** BASEBUILD-DURATION-01 — the runner's stated weekday limits (§116 Am. 14's budget-held test), and `placed`, the
-     *  producer's `meta.onramp_placed` stamp (new plans only) that holds the plan to the delivered-matches and share rules. */
+     *  producer's `meta.onramp_placed` stamp (new plans only) that holds the plan to the delivered-matches and share rules.
+     *  `priced` is §116 Am. 15's `meta.onramp_priced` stamp (new plans only): every run carries its minutes. */
     budget?: { day_budgets?: GeneratorInput['day_budgets']; max_weekday_mins?: number | null }
-    placed?: boolean }): Violation[] {
+    placed?: boolean; priced?: boolean }): Violation[] {
   const v: Violation[] = []
   const ramp = weeks.filter(w => w.phase === 'base_build')
   if (ramp.length === 0) return v
@@ -185,6 +186,12 @@ export function validateBaseBuildBlock(weeks: Week[], startKm: number,
           actual: `${placed.toFixed(1)}km placed`, expected: `${stored}km within ${GENERATION_CONFIG.ONRAMP_DELIVERED_DRIFT_TOLERANCE_PCT}%`,
         })
       }
+      // §116 Am. 15: every run carries its minutes (the level table prices a runner with no benchmark).
+      if (opts.priced && runs.some(s => !(typeof s.duration_mins === 'number' && s.duration_mins > 0))) v.push({
+        code: 'INV-PLAN-ONRAMP-PRICED', principle_ref: 'CoachingPrinciples §116 Amendment 15', severity: 'error', week: w.n,
+        message: `Base-build W${w.n} has a run with no minutes, so the runner's weekday limit cannot bind.`,
+        actual: 'a run without duration_mins', expected: 'every run priced',
+      })
       const all = kms.map(k => k ?? 0), total = all.reduce((a, k) => a + k, 0)
       if (all.length >= 2 && total > 0 && Math.max(...all) / total > cap + 0.005) v.push({
         code: 'INV-PLAN-ONRAMP-LR-SHARE', principle_ref: 'CoachingPrinciples §116 Amendment 14 (§52)', severity: 'error', week: w.n,

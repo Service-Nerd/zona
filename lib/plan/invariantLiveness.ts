@@ -1602,6 +1602,12 @@ export function probeLiveness(sampleSize = 64): LivenessReport {
             ;(runs[0] as unknown as Poke).distance_km = Math.round(others * 4 * 10) / 10
             delete (runs[0] as unknown as Poke).duration_mins
           } },
+        // §116 Am. 15 — one ramp run loses its minutes and nothing else, so only INV-PLAN-ONRAMP-PRICED can see it.
+        { name: 'bb plan: one ramp run carries no minutes', apply: pl => {
+            const w = pl.weeks.find(x => x.phase === 'base_build')
+            const run = Object.values(w?.sessions ?? {}).find(x => x && x.type !== 'rest' && x.type !== 'strength' && x.type !== 'cross-train')
+            if (run) delete (run as unknown as Poke).duration_mins
+          } },
         { name: 'bb plan: strip the zone label too (must NOT fire — label gone, no claim)', apply: pl => {
             for (const w of pl.weeks)
               for (const s of Object.values(w.sessions ?? {})) {

@@ -211,6 +211,8 @@ export function spacingOpts(plan: Plan, input: GeneratorInput) {
     // BASEBUILD-DURATION-01 — §116 Am. 14: the stated weekday limits (the budget-held test) and the producer's stamp.
     budget: { day_budgets: input.day_budgets, max_weekday_mins: input.max_weekday_mins },
     placed: (plan.meta as unknown as Record<string, unknown>).onramp_placed === true,
+    // BASEBUILD-DURATION-UNBENCHMARKED-01 — §116 Am. 15's stamp: every run carries its minutes (new plans only).
+    priced: (plan.meta as unknown as Record<string, unknown>).onramp_priced === true,
   }
 }
 

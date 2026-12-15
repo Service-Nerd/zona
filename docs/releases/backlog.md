@@ -5061,7 +5061,7 @@ which arms `INV-PLAN-ONRAMP-SPACED`; `validateStoredPlan` returns **0 violations
 week 3 is frequency rising against a lawful weekly increase, not a drop in load.
 
 🔺 **The one live half is STILL OPEN, and I closed it in error for about an hour.** No session carries a
-duration. ⚠️ **2026-12-13: §116 Am. 14 shipped and gives a BENCHMARKED runner's ramp its minutes; M7 has no benchmark, so this half now tracks `BASEBUILD-DURATION-UNBENCHMARKED-01`.** Before that: I closed this residual on §122 Amendment 2, then **that amendment was vacated the
+duration. ⚠️ **2026-12-13: §116 Am. 14 shipped and gives a BENCHMARKED runner's ramp its minutes; M7 has no benchmark, so this half now tracks `BASEBUILD-DURATION-UNBENCHMARKED-01`.** ✅ **Closed 2026-12-15 by §116 Am. 15: M7's ramp carries minutes on 21 of 21 runs.** Before that: I closed this residual on §122 Amendment 2, then **that amendment was vacated the
 same day** when `/code-review` showed the fix flatlines the ramp under a weekday cap (135 of 189 swept base-builds
 overstate delivered volume). ⚠️ **A residual closed on a ruling is only as closed as the ruling**, and this one
 outlived its basis by one commit. M7 has no `benchmark`, so even the shipped form would not have reached it.
@@ -13952,7 +13952,9 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔲 `BASEBUILD-DURATION-UNBENCHMARKED-01` — a runner with no benchmark still has no minutes on the ramp, so their weekday limit cannot bind 🏃 **COACHING BOARD**
+### ✅ `BASEBUILD-DURATION-UNBENCHMARKED-01` — a runner with no benchmark still has no minutes on the ramp, so their weekday limit cannot bind 🏃 **COACHING BOARD**
+
+✅ **SHIPPED 2026-12-15 as §116 Am. 15** (Coaching Board CORRECT). With no benchmark the ramp prices easy runs from `buildFallbackPace(structural)`, the race plan's own answer. Re-measured first: **222 of 617** (not 211 of 604; the engine had moved). After: 222/222 carry minutes, runs without minutes 6,021 → 0, weekday over-limit 3.2% (benchmarked 3.5%). **The refused cohort did not move**: 0 outcome changes on the board grid and in parity (158/158 BASE_BUILD both sides), levers 7 → 7. Gate: `INV-PLAN-ONRAMP-PRICED`. Willy's condition: re-read real paces against the table at n ≥ 30 unbenchmarked runners (n = 8 today). M7's residual (below) closes with it: 21/21 runs carry minutes.
 
 **Filed 2026-12-13 by `BASEBUILD-DURATION-01`.** §116 Am. 14 threads the easy pace into the base-build ramp, but only from a
 benchmark (`vdotFor`), and §122's own rule is that with no pace the weekday limit declines. Measured on the board's grid

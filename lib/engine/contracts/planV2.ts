@@ -186,6 +186,7 @@ const META_V2_ADDITIONS = {
   onramp_spaced: z.boolean().optional(),
   onramp_long_run: z.boolean().optional(),
   onramp_placed: z.boolean().optional(),
+  onramp_priced: z.boolean().optional(),
   onramp_profile: z.enum(['standard', 'volume_capped_injury']).optional(),
   staged_race: StagedRaceV2Schema.optional(),
   walk_run_carried: z.boolean().optional(),

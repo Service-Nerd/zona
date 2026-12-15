@@ -3,33 +3,33 @@
     "plans": 5925,
     "failed": 0,
     "equalRunPlansPct": 0,
-    "longRunWeeksPct": 96.1,
-    "longestSessionMedianKm": 27.5,
-    "longestSessionP90Km": 38.9,
+    "longRunWeeksPct": 95.5,
+    "longestSessionMedianKm": 22.5,
+    "longestSessionP90Km": 36.5,
     "longestSessionMaxKm": 43.4,
-    "overTwiceLongestPct": 24.5,
-    "endKmMedian": 77.1
+    "overTwiceLongestPct": 19.6,
+    "endKmMedian": 51.8
   },
   "design": {
     "plans": 5760,
     "failed": 0,
     "equalRunPlansPct": 0,
-    "longRunWeeksPct": 83.8,
-    "longestSessionMedianKm": 15.3,
-    "longestSessionP90Km": 26.2,
+    "longRunWeeksPct": 83.7,
+    "longestSessionMedianKm": 12.6,
+    "longestSessionP90Km": 21.3,
     "longestSessionMaxKm": 27.4,
-    "overTwiceLongestPct": 63.3,
-    "endKmMedian": 42.6
+    "overTwiceLongestPct": 56.1,
+    "endKmMedian": 26
   },
   "capped": {
     "plans": 5925,
     "failed": 0,
     "equalRunPlansPct": 0,
-    "longRunWeeksPct": 76.6,
-    "longestSessionMedianKm": 19.7,
+    "longRunWeeksPct": 73.3,
+    "longestSessionMedianKm": 17.9,
     "longestSessionP90Km": 32.6,
     "longestSessionMaxKm": 35.7,
     "overTwiceLongestPct": 0,
-    "endKmMedian": 50
+    "endKmMedian": 43.3
   }
 }

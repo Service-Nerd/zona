@@ -1,5 +1,5 @@
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
-import { vdotFor } from './runnerPace'
+import { vdotFor, derivedLevelsFor, buildFallbackPace } from './runnerPace'
 import { parseDateLocal } from './length'
 import { buildPaceFromVDOT } from './paceBands'
 import { generateFoundationBlock } from './foundationBlock'
@@ -12,6 +12,7 @@ import { effectiveStartKm } from './startVolume'
 import { buildHRZonesWithFallback } from './hrZones'
 import { formatDuration } from '@/lib/format'
 import { normaliseDays } from './days'
+import { INPUT_ENUMS } from './inputs'
 
 /**
  * P-16 — the base-build on-ramp. §116.
@@ -297,8 +298,7 @@ export function generateBaseBuildPlan(
   // conversation, slow down."* — is UNCHANGED and stays FIRST. The talk test governs; the
   // number is the backstop.
   //
-  // ⚠️ `paceTarget` stays null, deliberately. There is no finished plan to read a pace
-  // from here — the same reason the ramp's sessions carry no `duration_mins` (§122, below).
+  // The easy pace and each run's minutes come from §116 Am. 14 / Am. 15, below: a benchmark, else the level table.
   const hr = buildHRZonesWithFallback(input)
   // 🔴 AMENDMENT 2, AND THE SCHEMA CAUGHT ME NOT IMPLEMENTING IT. The first cut wrote
   // these fields unconditionally. With no `age` and no `max_hr` there is nothing for
@@ -320,11 +320,18 @@ export function generateBaseBuildPlan(
 
   // §116 Am. 14 (BASEBUILD-DURATION-01) — THE RAMP IS SIZED IN THE RUNNER'S OWN TIME. With no pace the sessions carried
   // no `duration_mins`, so §82's weekday limit could not bind (measured: 46.3% of weekday sessions over the stated cap,
-  // worst 188 min against 30). A benchmark derives one, from the engine's two owners; none still means decline (§122).
+  // worst 188 min against 30). A benchmark derives one, from the engine's two owners; with none, the level table does (Am. 15).
   // `runnerPace`'s owner, not `wallClock.ts` (reached by the client through `runWalkPlan`, and that imports the L3
   // re-pricer: clientBundleBoundary), priced at the block's own start date, never the wall clock (ARCH-ENG-005).
   const { vdot, vdotRaw } = vdotFor(input, parseDateLocal(pricedAt))
-  const paceGuide = vdot != null && vdotRaw != null ? buildPaceFromVDOT(vdot, vdotRaw) : null
+  // §116 Am. 15 (BASEBUILD-DURATION-UNBENCHMARKED-01): with no benchmark the ramp is priced from the level table, the same
+  // answer the race plan gives this runner (`buildPlan.ts`, `buildRunnerProfile.ts`: `buildFallbackPace(structural)`), so the
+  // weekday limit binds for them too. Before it, 222 of 617 limited base builds on the board grid carried no minutes.
+  // ⚠️ This runs BEFORE `validateInputFields` on the accept-base-build path, so an out-of-enum level gives no pace
+  // (absence, as before Am. 15) rather than a TypeError in place of the named refusal: `buildRunnerProfile.ts`'s guard.
+  const structural = derivedLevelsFor(input, parseDateLocal(pricedAt)).structural
+  const paceGuide = vdot != null && vdotRaw != null ? buildPaceFromVDOT(vdot, vdotRaw)
+    : INPUT_ENUMS.fitness_level.includes(structural) ? buildFallbackPace(structural) : null
   const easyPaceMinPerKm = paceGuide && Number.isFinite(paceGuide.minPerKmEasy) && paceGuide.minPerKmEasy > 0
     ? paceGuide.minPerKmEasy : null
 
@@ -384,6 +391,9 @@ export function generateBaseBuildPlan(
       // BASEBUILD-DURATION-01 — sized in the runner's own time under §116 Am. 14: each week states what it placed, and
       // §52's share holds in the placed week. Held to INV-PLAN-ONRAMP-DELIVERED-MATCHES and -LR-SHARE (new plans only).
       onramp_placed: true,
+      // BASEBUILD-DURATION-UNBENCHMARKED-01 — priced under §116 Am. 15, so every run carries its minutes. Held to
+      // INV-PLAN-ONRAMP-PRICED (new plans only: a ramp stamped `onramp_placed` between Am. 14 and Am. 15 has none).
+      ...(easyPaceMinPerKm != null ? { onramp_priced: true } : {}),
       // ONRAMP-INJURY-CLIMB-01 — the curve rules this ramp was built under, so the stored-plan validator holds an
       // injury ramp to §116 Am. 16 without needing the input (an unstamped plan reads as `standard`: new plans only).
       onramp_profile: rampProfileFor(input),

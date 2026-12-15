@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## BASEBUILD-DURATION-UNBENCHMARKED-01 — one runner, one pace (2026-12-15)
+
+**Dev.** A runner with no benchmark typed a weekday time limit and the first block ignored it, because the ramp only priced runs from a benchmark. Their race plan priced them from the level table all along. The fix is one fallback, the race plan's own function.
+
+**Product.** The worry filed with the item was that pricing these runners would turn some away. Measured on 4,115 inputs: nobody changed outcome. 222 runners now have minutes on every run, and 39 ramps end lower because the limit they typed now holds.
+
+**AI-building.** My first validator check showed thousands of new errors. They were mine: I'd called it without the options production passes. Production's argument builder gave zero.
+
+**The honest bit.** The table is checked against eight real runners. The board asked for thirty before trusting it further.
+
 ## WIZARD-HARD-SESSION-CARD-CLAIMS-01 — I shipped "up to two" and the engine gives one (2026-12-15)
 
 **Dev.** Fixing the "Avoid them" and "Bring it on" cards meant measuring what each answer does, and the measurement found a false line I had pushed two hours earlier. "Got a base: Up to two harder sessions a week" came from the config, where intermediate's ceiling is 2. The engine never reaches it for that card: a second hard session needs a runner whose volume and history already rate them experienced. 180 intermediate plans out of 180 have one.

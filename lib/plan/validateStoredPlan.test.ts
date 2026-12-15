@@ -56,8 +56,11 @@ describe('AUDIT-PLAN-KIND-01 — the audit judges a base-build plan by §116', (
       const phantom = errs(validateStoredPlan(asRaceKind(plan)))
       // The old behaviour, pinned — so this arm cannot pass by the phantoms
       // quietly going away for some unrelated reason.
+      // Was > 20 until §116 Am. 15 (BASEBUILD-DURATION-UNBENCHMARKED-01): the ramp's runs now carry minutes, so the race
+      // validator's duration phantoms went. Six race-only rules still fire at cwk=6 (prep-time, difficulty, compression ×2,
+      // onramp floor, run-walk), which is the misjudgement this arm pins.
       expect(phantom.length, `cwk=${cwk}: the race validator no longer fires; this arm is now vacuous`)
-        .toBeGreaterThan(20)
+        .toBeGreaterThanOrEqual(5)
       expect(phantom.map(v => v.code)).toContain('INV-PLAN-PREP-TIME-STATUS-ANNOTATED')
 
       expect(errs(validateStoredPlan(plan)).map(v => v.message), `cwk=${cwk}`).toEqual([])

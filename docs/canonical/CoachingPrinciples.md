@@ -12211,6 +12211,41 @@ the grid and the envelope. The profile is read from the plan's `meta.onramp_prof
 readiness; `measure:fitness` and `cohort:shape` never build a ramp); delivered deloads below 80% of the prior week
 (placement, ADR-022's class); masters cadence on an injury ramp (Sims, recorded). Live plans: new plans only.
 
+### §116 Amendment 15 — A RUNNER WITH NO BENCHMARK IS PRICED FROM THE LEVEL TABLE, AS THEIR RACE PLAN IS *(Coaching Board 2026-12-15, `BASEBUILD-DURATION-UNBENCHMARKED-01`; built 2026-12-15)*
+
+**The defect.** Am. 14 sized the ramp in the runner's own time, but took the easy pace only from a benchmark (`vdotFor`),
+and §122 declines a weekday limit with no pace. So a runner who gave no benchmark got a ramp with no minutes and the
+limit they typed was ignored, while their race plan priced them from `buildFallbackPace` (8.0 / 7.0 / 6.25 min/km).
+One runner, two answers to whether their time limit exists. Re-measured on the board grid (stride 7, 4,115 rows,
+production path): **222 of 617 limited base builds (36.0%) carried no minutes** (the item said 211 of 604; the engine
+had moved).
+
+**The rule.** With no benchmark, the ramp prices its easy runs from `buildFallbackPace(structural)`, the race plan's own
+owner and level (`derivedLevelsFor`). No new numeric. §122 is unchanged and now unreachable on the ramp: the table
+always gives a pace for a known level.
+
+**Evidence.** Board grid: **0 outcome changes** (race / staged / levers / offer / refused all identical; `budget_cannot_climb`
+levers 7 → 7, so the refusal cohort the filing worried about does not move) and **0 benchmarked rows changed**. 222 of 222
+limited unbenchmarked runners gain minutes; their weekday runs past the limit 3.2% against 3.5% for benchmarked runners.
+40 unbenchmarked ramps are now held by the stated limit (39 end lower, 0 higher). Runs without minutes 6,021 → 0 of
+16,667. The 66 unbenchmarked runners with no limit gain minutes and the easy band only (0 km changes). Real paces,
+read-only, unbenchmarked runners with 3+ logged runs (**n = 8, thin**): beginners ran faster than the table (4 of 4,
+median 0.90×), intermediates within 6% (median 1.01×), so the table does not understate their minutes. Caveat: median of
+all runs, not easy runs only.
+
+**Seats.** Hutchinson: one runner, one pace. McMillan: an approximate pace that respects the limit beats no pace that
+ignores it. Willy, recorded condition: **re-read real paces against the table at n ≥ 30 unbenchmarked runners**; a
+table faster than reality would understate minutes and let a run pass the limit. Seiler, Sims: no objection.
+
+**Enforced** by `INV-PLAN-ONRAMP-PRICED` (on its own stamp, `meta.onramp_priced`, new plans only, so a ramp built under
+Am. 14 alone is not refused): every ramp run carries `duration_mins`, in the gate and in `validateBaseBuildBlock`.
+Falsified (`lib/plan/baseBuildPriced.test.ts`, 5 cases): the fallback removed, 3 red; the rule gated on `onramp_placed`, so a ramp built under Am. 14 alone is refused, 1 red; the predicate or the validator arm inert, 1 red each; the level guard removed, 1 red (a TypeError in place of the named refusal). 0 gate errors of any kind on the `baseBuildShape` corpus.
+`verify:parity`: 158 of 6,642 cases change, the grid's 158 base builds, 0 outcome flips (all 158 BASE_BUILD both sides).
+`baseBuildShape` re-baselined: weeks carrying a long run 96.1 → 95.5% (cohort) and 76.6 → 73.3% (capped), which is
+Am. 14's budget-held exemption now reaching these runners; end-week median 77.1 → 51.8 km (cohort), 42.6 → 26 (design),
+50 → 43.3 (capped); over-2× longest recent run 24.5 → 19.6% (cohort), 63.3 → 56.1% (design): runners held at the time
+they stated. `measure:fitness` and `cohort:shape` unchanged against their baselines (they build no base build).
+
 ### §116 Amendment 14 — THE RAMP IS SIZED IN THE RUNNER'S OWN TIME *(Coaching Board 2026-11-20, `BASEBUILD-DURATION-01`, option A; founder 2026-11-20; built 2026-12-13)*
 
 **The defect.** Base-build sessions carried no `duration_mins`, so §82's weekday cap was skipped on every ramp: 46.3% of
@@ -12256,7 +12291,8 @@ cases change, exactly the grid's 158 base builds, 0 outcome flips. Golden sample
 `planread.RAMP-SESSION-OVER-2X-LONGEST@beginnerMarathon` 253 → 253: that corpus states no weekday limit, so this
 amendment cannot reach it (the absolute-size question stays open). **Not covered:** a runner with no benchmark has no
 pace, and §122 declines the limit without one, so 211 of 604 limited base builds on the board grid carry no minutes
-(`BASEBUILD-DURATION-UNBENCHMARKED-01`; the race plan prices the same runner from `buildFallbackPace`).
+(`BASEBUILD-DURATION-UNBENCHMARKED-01`; the race plan prices the same runner from `buildFallbackPace`). **Closed by
+Am. 15** (2026-12-15).
 
 **Enforced** by `INV-PLAN-ONRAMP-DELIVERED-MATCHES`, `INV-PLAN-ONRAMP-LR-SHARE` (both on `meta.onramp_placed`, new plans
 only) and the budget-held exemption in `INV-PLAN-ONRAMP-CURVE-CLIMBS`, in the gate and in `validateBaseBuildBlock`.

@@ -180,6 +180,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-ONRAMP-LONG-RUN', principle_ref: '§116 Am. 13', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-ONRAMP-DELIVERED-MATCHES', principle_ref: '§116 Am. 14', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-ONRAMP-LR-SHARE', principle_ref: '§116 Am. 14', related_refs: ['§52'], scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-ONRAMP-PRICED', principle_ref: '§116 Am. 15', related_refs: ['§122'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-5K10K-LR-PACE-CAP', principle_ref: '§24b', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-LR-SEGMENT-RECORDED', principle_ref: '§107', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RACE-PACE-LR-BUILD-WINDOW', principle_ref: '§25 Am. 2', scope: 'week', kind: 'soft', config_key: null, explain: null },

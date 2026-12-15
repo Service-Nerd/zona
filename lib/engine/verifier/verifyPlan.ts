@@ -3041,7 +3041,7 @@ Object.assign(PREDICATES, BATCH_33)
 // Batch 34 — the base-build and staged plans (§116–§118). These read the records a base-build plan keeps on itself
 // (`base_build_start_km`, `onramp_spaced`, `onramp_profile`, `staged_race`, `generator_input`), as validatePlan's
 // base-build validators do: they are the plan's construction record, not a label it gives itself.
-type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_long_run?: boolean; onramp_placed?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
+type BBMeta = { base_build_start_km?: number; onramp_spaced?: boolean; onramp_long_run?: boolean; onramp_placed?: boolean; onramp_priced?: boolean; onramp_profile?: string; generator_input?: GeneratorInput
   staged_race?: { door_km: number; checkpoint_week: number; race_weeks: number }; walk_run_carried?: boolean; walk_run_resumed?: boolean }
 const bbMeta = (p: Plan) => p.meta as unknown as BBMeta
 const rampOf = (p: Plan) => (p.weeks ?? []).filter(w => w.phase === 'base_build')
@@ -3209,6 +3209,16 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       const placed = kms.reduce((a: number, k) => a + (k ?? 0), 0)
       return Math.abs(rampKm(w) - placed) > Math.max(rampKm(w) * tol, 0.1 * runs.length) + 1e-9
         ? [{ rule_id: 'INV-PLAN-ONRAMP-DELIVERED-MATCHES' as RuleId, week: w.n, day: null, detail: vs('states a week its runs do not place', rampKm(w), r2(placed)) }] : []
+    })
+  },
+
+  // §116 Am. 15 (BASEBUILD-DURATION-UNBENCHMARKED-01): on a ramp stamped `onramp_priced`, every run carries its minutes, so the
+  // runner's weekday limit can bind whether or not they gave a benchmark (the level table prices the rest).
+  'INV-PLAN-ONRAMP-PRICED': plan => {
+    if (bbMeta(plan).onramp_priced !== true) return []
+    return rampOf(plan).flatMap(w => {
+      const n = rampRuns(w).filter(s => s.type !== 'strength' && !(typeof s.duration_mins === 'number' && s.duration_mins > 0)).length
+      return n > 0 ? [{ rule_id: 'INV-PLAN-ONRAMP-PRICED' as RuleId, week: w.n, day: null, detail: `${n} run(s) with no minutes, so a weekday limit cannot bind` }] : []
     })
   },
 
