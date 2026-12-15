@@ -182,12 +182,12 @@ export interface PlanMeta {
 
   // R18 — confidence score produced at generation time
   confidence_score?: number    // 1–10 — trial and paid plans, never free (INV-PLAN-008)
-  confidence_risks?: string[]  // e.g. ["low base volume", "tight timeline"] — PAID only
+  confidence_risks?: string[]  // e.g. ["low base volume", "tight timeline"] — trial and paid, never free
 
   // R23 — hybrid generation fields (added 2026-04-21)
   tier?: 'free' | 'trial' | 'paid'  // tier at which plan was generated
   compressed?: boolean               // true if available weeks < ideal plan length for distance
-  coach_intro?: string               // PAID only — enricher-generated intro paragraph in ZONNA voice
+  coach_intro?: string               // trial and paid, never free — enricher-generated intro paragraph in ZONNA voice
 
   // CoachingPrinciples §78 — weeks carrying a 5K time trial. DERIVED FROM THE
   // PRODUCED PLAN, not from intent: a week appears here only if the benchmark

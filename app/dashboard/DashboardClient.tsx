@@ -5407,7 +5407,7 @@ function PlanScreen({ plan, stravaRuns, allOverrides, allCompletions, onOverride
           Plan-level intro generated once on a free user's first plan. The one
           AI surface a free user gets; carries CoachByline provenance. Persists
           in meta.plan_intro, so it survives save/reload. Only set for free
-          first-plans — paid plans carry coach_intro instead and never this. */}
+          first-plans — trial and paid plans carry coach_intro instead and never this. */}
       {plan.meta.plan_intro && (
         <div style={{ padding: '16px 16px 0' }}>
           {/* COACH-INTRO-TOKEN-01 — plan-level prose through the one owner, so an

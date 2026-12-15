@@ -383,7 +383,8 @@ export default function UpgradeScreen({ onBack, trialExpired = false, grantExpir
             ⚠️ EVERY ROW IS VERIFIED, NOT WRITTEN. `TIER-TRIAL-CONFIDENCE-01`
             was a live false claim of exactly this kind — the marketing site
             said "Two weeks, full access" while the trial silently did not
-            receive `confidence_score`. It was fixed at the root, and the claim
+            receive `confidence_score`. It was fixed at the prompt on 2026-09-20 and
+            at the merge only on 2026-12-15 (ENRICH-TRIAL-CONFIDENCE-DROPPED-01), and the claim
             was re-checked before being written here: 0 of 21 gated features
             are denied to `trial`. Day 11 is not a marketing choice either;
             `trialEmailWindow` sends the nudge three days before expiry.

@@ -13952,10 +13952,6 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔲 `ENRICH-CONFIDENCE-FLOOR-01` — a heavily-deducted confidence score below 1 can discard the whole enrichment ⚙️ **NO BOARD**
-
-Found by the same review, not yet measured on a live plan. The rubric starts at 10 with no floor (fixed deductions up to 6, plus 1 per injury); the schema is `min(1)`, so a 0 fails `EnrichedPlanSchema` and the runner gets rule copy for everything (labels, themes, notes). Fix: floor at 1 in the prompt, or clamp before validation; test with a 0.
-
 ### 🔲 `PLAN-REVEAL-COACH-INTRO-RESTATE-01` — the paid coach intro restates numbers the reveal already shows 👤 **FOUNDER** (voice) then ⚙️ **NO BOARD** (prompt)
 
 The coach intro on the founder's plan restated 35 → 64 km, the 28 km long run and "4 days", all already on the same screen. Phase 2 of `PLAN-REVEAL-ORIENTATION-01`: hand the prompt the numbers on screen and ask it to say what they mean, not repeat them. Run the reframe-style golden cases before shipping. Until then the paragraph renders as written.

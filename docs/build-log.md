@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-CONFIDENCE-FLOOR-01 — one number could throw away a whole plan's coaching (2026-12-15)
+
+**Dev.** The model scores by deducting from 10 and nothing stopped it going below 1. The schema rejects that, and a rejected reply loses every label, theme and note, not just the score. The fix is a clamp before validation, tested through the real schema so it fails if the clamp stops being called.
+
+**Product.** It has never happened: the lowest live score is 6. It needed a runner with four or more injuries on a hard plan, which is exactly the runner who most needs the coaching to arrive.
+
+**AI-building.** I also told the prompt "never below 1", but that is a request, not a guarantee. The code is the guarantee.
+
+**The honest bit.** Found by code review of a different fix, not by any runner.
+
+---
+
 ## ENRICH-TRIAL-CONFIDENCE-DROPPED-01 — trial runners were sent a score, then had it thrown away (2026-12-15)
 
 **Dev.** Two lines in two functions asked the same question in two different ways. The September fix changed the one that builds the prompt and left the one that merges the reply. Both had green tests, because each test checked its own half.

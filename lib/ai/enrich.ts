@@ -22,6 +22,7 @@ import type { Plan, GeneratorInput } from '@/types/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { withoutEmDashesDeep } from '@/lib/analysis/runnerProse'
 import { isFeatureAllowed } from '@/lib/featureAccess'
+import { CONFIDENCE_SCALE } from '@/lib/ui/confidenceBand'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
@@ -66,7 +67,7 @@ RETURN SCHEMA:
 }
 
 CONFIDENCE SCORE (1–10, include only when requested):
-- Start at 10. Deduct:
+- Start at 10. Deduct (never below 1):
   - 2 if plan is compressed (fewer weeks than ideal for the distance)
   - 1–2 if current weekly volume < 50% of expected peak
   - 1 if days_available <= 3
@@ -440,7 +441,8 @@ export async function enrich(
   // ⚠️ AND THE PROMPT ALREADY FORBIDS IT — `buildVoiceHeader` has carried "Never use an
   // em dash" since BRAND-EMDASH-APP-01, across all 14 surfaces, and the model did it
   // anyway on 18.1% of live run reads. A prompt instruction is not a mechanism.
-  const cleaned = withoutEmDashesDeep(parsed)
+  const { parsed: cleaned, repair: scoreRepair } = clampConfidenceScore(withoutEmDashesDeep(parsed))
+  if (scoreRepair) void recordOpsEvent('plan_enrich_score_clamped', { ...scoreRepair, tier }, userId)
 
   // Validate shape — only allowed fields accepted
   const result = EnrichedPlanSchema.safeParse(cleaned)
@@ -721,6 +723,35 @@ export interface WeekCopyRejection {
 }
 
 export { quotesGoalPace } from '@/lib/engine'
+
+/**
+ * ENRICH-CONFIDENCE-FLOOR-01 (2026-12-15) — the rubric starts at 10 and deducts with no floor: 6 fixed points plus 1
+ * per injury, and the wizard offers six injuries, so a hard plan for a runner with four or more scores 0 or below.
+ * `EnrichedPlanSchema` holds the score to an integer on the confidence scale, and a schema failure is NOT retried and
+ * discards the WHOLE enrichment (labels, themes, notes), so one bad number cost the runner all of Kit's copy.
+ * Measured 2026-12-15: 0 of 72 live failures, lowest live score 6, so latent. The prompt says "never below 1"; this
+ * holds it, because a rule in a prompt is not a constraint.
+ *
+ * A finite number is rounded and clamped into 1..`CONFIDENCE_SCALE` (the scale's one owner, bound to the schema and
+ * the prompt by `confidenceBand.test.ts`). Anything else under the key (null when the model declines to score, a
+ * string, Infinity) is DELETED: the score is optional, so the runner loses the badge and keeps the coaching. Every
+ * change is returned as a `repair` so `enrich()` can record it; a clamped 1 must not look like a real 1.
+ */
+export interface ScoreRepair { raw: string; kept: number | null }
+export function clampConfidenceScore<T>(parsed: T): { parsed: T; repair: ScoreRepair | null } {
+  const meta = (parsed as { meta?: Record<string, unknown> } | null)?.meta
+  if (!meta || typeof meta !== 'object' || !('confidence_score' in meta)) return { parsed, repair: null }
+  const s = meta.confidence_score
+  if (typeof s === 'number' && Number.isFinite(s)) {
+    const kept = Math.min(CONFIDENCE_SCALE, Math.max(1, Math.round(s)))
+    if (kept === s) return { parsed, repair: null }
+    meta.confidence_score = kept
+    return { parsed, repair: { raw: String(s), kept } }
+  }
+  if (s === undefined) return { parsed, repair: null }
+  delete meta.confidence_score
+  return { parsed, repair: { raw: JSON.stringify(s) ?? String(s), kept: null } }
+}
 
 export function mergePlan(
   original: Plan,

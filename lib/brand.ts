@@ -310,7 +310,8 @@ export const PRICING = {
    * ⚠️ EVERY ROW IS VERIFIED AGAINST WHAT THE SYSTEM ACTUALLY DOES, because
    * `TIER-TRIAL-CONFIDENCE-01` was a live false claim of exactly this kind:
    * the marketing site said "Two weeks, full access" while the trial silently
-   * did not receive `confidence_score`. It was fixed at the root rather than
+   * did not receive `confidence_score`. ⚠️ The 2026-09-20 fix reached the prompt only; the merge still dropped the
+   * fields until ENRICH-TRIAL-CONFIDENCE-DROPPED-01 (2026-12-15). It was fixed rather than
    * softened, so the claim is now true — and it was checked again here before
    * being written down: **0 of 21 gated features are denied to `trial`.**
    *

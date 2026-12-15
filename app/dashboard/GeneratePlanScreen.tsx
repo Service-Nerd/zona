@@ -546,7 +546,7 @@ function DifficultyBody({ band, note, cited, alternatives }: {
 }
 
 /** PLAN-REVEAL-ORIENTATION-01 (Design Board 2026-12-15) — ONE card for "how hard is this?", which the reveal asked
- *  three times: the FREE demand band (engine), the PAID confidence score (model) and the PAID coach intro (model).
+ *  three times: the FREE demand band (engine), the trial/paid confidence score (model) and the trial/paid coach intro (model).
  *  Each part keeps its own words and its own provenance (AIMark on model output only); the risk lines are dropped
  *  while the coach intro is present, because on the founder's plan they restated it line for line. Renders nothing
  *  when there is nothing to say (a comfortable free plan), and the amber rail only when the band is a warning. */

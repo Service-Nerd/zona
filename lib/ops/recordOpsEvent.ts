@@ -217,6 +217,10 @@ export type OpsEventKind =
   // ⚠️ Counted and reported, never alerting — the `preSignupRedemptions` /
   // `OPS-SUBS-UNHANDLED-SEEN-01` treatment. A rejection is the system working.
   | 'plan_enrich_week_copy_rejected'
+  // ENRICH-CONFIDENCE-FLOOR-01 (2026-12-15) — the model's confidence score was outside the scale (clamped) or not a
+  // number (dropped) before validation. Counted so "how often does the floor fire?" has an answer; a clamped 1 is
+  // otherwise indistinguishable from a real one. Never alerting.
+  | 'plan_enrich_score_clamped'
   // MAINT-ENRICH-VALIDATE-01 (2026-11-08) — the MAINTENANCE enricher put a `{{placeholder}}`
   // in a week's `coach_debrief`, which its own prompt forbids ("Use ONLY this exact token,
   // only in coach_notes"), so the merge kept the week without one.
