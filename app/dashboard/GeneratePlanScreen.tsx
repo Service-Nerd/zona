@@ -87,6 +87,7 @@ import SignOutLink from '@/components/shared/SignOutLink'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
 import { convertDistanceString, formatBenchmarkReadback, formatClockTime, formatDate, formatDistance, formatDuration } from '@/lib/format'
 import AnswersReadback from '@/components/shared/AnswersReadback'
+import { confidenceBand } from '@/lib/ui/confidenceBand'
 import { readbackGroups, readbackSummary, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
@@ -487,12 +488,12 @@ function PhaseSummaryCard({ phase, weeks, units, title, line }: { phase: string;
 }
 
 function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) {
-  const colour = score >= 80 ? 'var(--moss)' : score >= 60 ? 'var(--warn)' : 'var(--danger)'
-  const label  = score >= 80 ? 'High confidence' : score >= 60 ? 'Moderate confidence' : 'Lower confidence'
+  // CONFIDENCE-SCALE-01: the score is 1–10; this read it as 0–100, so every runner saw "Lower confidence" in red.
+  const { colour, label, text } = confidenceBand(score)
   return (
     <div style={{ paddingTop: 'var(--space-4)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: '4px' }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{score}</span>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{text}</span>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)' }}>{label}</span>
       </div>
       {risks?.length ? (

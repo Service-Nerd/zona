@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## CONFIDENCE-SCALE-01 — every paid runner's plan said "Lower confidence", in red (2026-12-15)
+
+**Dev.** The model scores 1 to 10. The badge was written for 0 to 100. So an 8 failed the "80 or more" test, then the "60 or more" one, and landed in the bottom band, painted in the error colour. The schema said 1 to 10 the whole time.
+
+**Product.** Found because the founder generated their own plan and read "8, Lower confidence" under a plan the coach had called credible. Every paid runner since R20 saw the same thing.
+
+**AI-building.** Two files agreed on the number and disagreed on its scale, and nothing compared them. The test now reads the scale from the schema, so if one changes the other fails.
+
+**The honest bit.** Months of paid plans opened with a warning nobody earned. Nothing in the suite could see it, because no test rendered a real score.
+
 ## BASEBUILD-DURATION-UNBENCHMARKED-01 — one runner, one pace (2026-12-15)
 
 **Dev.** A runner with no benchmark typed a weekday time limit and the first block ignored it, because the ramp only priced runs from a benchmark. Their race plan priced them from the level table all along. The fix is one fallback, the race plan's own function.
