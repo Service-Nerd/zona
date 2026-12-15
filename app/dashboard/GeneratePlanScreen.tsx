@@ -67,6 +67,7 @@ import {
   DIFFICULTY_SHORTFALL_LEAD,
   DIFFICULTY_SHORTFALL_NOTE,
 } from '@/lib/engine/client'
+import { levelWhyLine } from '@/lib/ui/levelWhyLine'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import { useScrolledContainer } from '@/lib/ui/useScrolledContainer'
@@ -310,7 +311,7 @@ const HARD_SESSION_COPY: Record<HardSessionRelationship, { label: string; sub: s
   avoid:   { label: 'Avoid them.',      sub: 'Keep it aerobic. No intervals unless absolutely necessary.' },
   neutral: { label: 'Fine either way.', sub: 'Structure as the plan needs. No strong preference.' },
   love:    { label: 'Bring it on.',     sub: 'More quality, more structure. I like working hard.' },
-  overdo:  { label: 'I overdo it.',     sub: 'Reign me in. I know I\'ll push too hard if I can.' },
+  overdo:  { label: 'I overdo it.',     sub: 'Rein me in. I know I\'ll push too hard if I can.' },
 }
 const TERRAIN_COPY: Record<WizardTerrain, { label: string; sub: string }> = {
   road:  { label: 'Road.',  sub: 'Pavement, tracks, flat surfaces. Speed-focused.' },
@@ -2379,15 +2380,16 @@ export default function GeneratePlanScreen({
         const LEVELS: { value: FitnessLevel; label: string; sub: string }[] =
           WIZARD_LEVELS.map(value => ({ value, ...LEVEL_COPY[value] }))
 
-        const whyLine = rec.isReturning
-          ? "You've got the miles in your legs, just not this month. That's not beginner, that's coming back."
-          : 'Based on your volume and history. Change it if we’ve read you wrong.'
+        // WIZARD-LEVEL-SUBTITLE-DOUBLED-01: null unless it says something the step subtitle does not.
+        const whyLine = levelWhyLine(rec.isReturning)
 
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--mute)', lineHeight: 1.5, marginBottom: '4px' }}>
-              {whyLine}
-            </div>
+            {whyLine && (
+              <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--mute)', lineHeight: 1.5, marginBottom: '4px' }}>
+                {whyLine}
+              </div>
+            )}
             {LEVELS.map(l => (
               <CardSelect
                 key={l.value}
