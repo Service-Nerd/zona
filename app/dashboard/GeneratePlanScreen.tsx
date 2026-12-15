@@ -68,6 +68,7 @@ import {
   DIFFICULTY_SHORTFALL_NOTE,
 } from '@/lib/engine/client'
 import { levelWhyLine } from '@/lib/ui/levelWhyLine'
+import { LEVEL_CARD_COPY, HARD_SESSIONS_SUBTITLE } from '@/lib/ui/levelCardCopy'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import { useScrolledContainer } from '@/lib/ui/useScrolledContainer'
@@ -318,11 +319,8 @@ const TERRAIN_COPY: Record<WizardTerrain, { label: string; sub: string }> = {
   trail: { label: 'Trail.', sub: 'Off-road, elevation, technical terrain. Effort-focused.' },
   mixed: { label: 'Mixed.', sub: 'Both. Adapt pace targets to the surface.' },
 }
-const LEVEL_COPY: Record<FitnessLevel, { label: string; sub: string }> = {
-  beginner:     { label: 'Building the base.', sub: 'Newer to it, or rebuilding. Easy running, no hard sessions yet.' },
-  intermediate: { label: 'Got a base.',        sub: 'Used to some hard running. Tempo and threshold in the mix.' },
-  experienced:  { label: 'The full toolkit.',  sub: 'Consistent miles, comfortable with intervals, threshold, hills.' },
-}
+// WIZARD-HARD-SESSION-OVERLAP-01: what the plan GIVES, owned by lib/ui/levelCardCopy.ts with its claims test.
+const LEVEL_COPY = LEVEL_CARD_COPY
 
 const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; optional?: boolean; eyebrow?: string; interstitial?: boolean; cta?: string }> = {
   'distance':        { title: 'How far?',              subtitle: 'Start with the finish line. Work backwards from there.' },
@@ -347,7 +345,7 @@ const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; option
   'teach-easy-day':  { title: 'Easy should feel easy.', subtitle: '', eyebrow: 'The easy day', interstitial: true, cta: 'Continue' },
   'your-week':       { title: 'Which days do you run?',  subtitle: 'Tap the days you train. Tap a weekend day again to make it your long run.' },
   'weekday-ceiling': { title: 'How long on a weekday?',  subtitle: 'Your cap Monday–Friday. Weekends stay open. Skip if you\'re flexible.', optional: true },
-  'hard-sessions':   { title: 'You and hard sessions.', subtitle: 'Intervals, tempo, threshold. Where do you land?' },
+  'hard-sessions':   { title: 'You and hard sessions.', subtitle: HARD_SESSIONS_SUBTITLE },
   'terrain':         { title: 'Where do you run?',      subtitle: 'Road, trail, or a bit of both. Off-road, we coach by effort, not pace.' },
   'injuries':        { title: 'Anything to flag?',      subtitle: 'Old injuries that still show up. Skip if you\'re clean.', optional: true },
   'strength':        { title: STRENGTH_WIZARD.title, subtitle: STRENGTH_WIZARD.subtitle, optional: true },
