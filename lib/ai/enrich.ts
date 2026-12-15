@@ -23,6 +23,7 @@ import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { withoutEmDashesDeep } from '@/lib/analysis/runnerProse'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { CONFIDENCE_SCALE } from '@/lib/ui/confidenceBand'
+import { onScreenFigures, restatedFigures, type ScreenFigure } from '@/lib/ai/introRestate'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
@@ -81,7 +82,7 @@ ${BRAND.name.toUpperCase()} VOICE:
 - Week labels: descriptive, lowercase after dash. e.g. "Base — Zone 2 discipline", "Build — extending the work", "Taper — trust the work"
 - Week themes: one honest sentence. e.g. "HR discipline this week. Slower than feels right. That is correct."
 - Coach notes: plain and specific. Max 3 per session. e.g. "Keep HR below your zone 2 ceiling — walk if needed.", "This is the session that builds the engine, not the race."
-- coach_intro (when requested): 2–3 sentences from coach to athlete. Honest assessment of the plan, what the athlete should focus on, and one thing that will make the difference. ${BRAND.name} tone — no cringe.
+- coach_intro (when requested): 1–2 sentences from coach to athlete: the ONE thing this runner should focus on to make this plan work, and why it matters for them specifically (their injury, schedule, goal or how they relate to hard sessions). It sits directly under the plan's numbers, so it is not an assessment of the plan: never describe its length, volume, peak, long run or days, and never state a figure listed as ON SCREEN, in digits or in words. ${BRAND.name} tone — no cringe.
 - Plan demand consistency: when the athlete brief states a plan demand (comfortable / demanding / very_demanding), no field may contradict it — never call a "very_demanding" plan a breeze or a "comfortable" one brutal. Match that honesty; do NOT restate the label verbatim (the app already shows it).
 
 PLACEHOLDERS IN coach_notes — REQUIRED:
@@ -248,7 +249,12 @@ export async function enrich(
    *  leaves no trace. Making the compiler ask each call site is the same
    *  reasoning `decideTrialEmails` uses for its access argument. */
   units: DistanceUnits,
+  /** PLAN-REVEAL-COACH-INTRO-RESTATE-01: the plan the reveal RENDERS (foundation weeks composed on). The enricher
+   *  works on the foundation-free plan (§57), so the week count and total it holds are not the ones on screen.
+   *  Absent (scripts): the enriched plan stands in. */
+  screenPlan?: Plan,
 ): Promise<EnrichResult> {
+  const screenFigures = onScreenFigures(screenPlan ?? plan, input, units)
   if (!process.env.ANTHROPIC_API_KEY) {
     return { plan, outcome: { status: 'failed', reason: 'no_api_key' } }
   }
@@ -295,7 +301,7 @@ export async function enrich(
           cache_control: { type: 'ephemeral' },
         },
       ],
-      messages: [{ role: 'user', content: buildUserMessage(plan, input, wantPaidFields, units) }],
+      messages: [{ role: 'user', content: buildUserMessage(plan, input, wantPaidFields, units, screenFigures) }],
       userId,
     })
 
@@ -462,6 +468,12 @@ export async function enrich(
   // where `userId` and the rest of the `plan_enrich_*` family already live.
   const weekCopyRejected: WeekCopyRejection[] = []
   const merged = mergePlan(plan, result.data, tier, r => weekCopyRejected.push(r))
+  // PLAN-REVEAL-COACH-INTRO-RESTATE-01 — counted, never rejected: a repeated number is noise, not harm, and the
+  // prompt is a request. This is what says whether the request is honoured.
+  if (merged.meta.coach_intro) {
+    const restated = restatedFigures(merged.meta.coach_intro, screenFigures)
+    if (restated.length) void recordOpsEvent('plan_enrich_intro_restated', { figures: restated, tier }, userId)
+  }
   if (weekCopyRejected.length > 0) {
     // 🔴 THE `userId` ARGUMENT, NOT A `detail` KEY — code review, 2026-11-08. This read
     // `{ user_id: userId, ... }` inside `detail`, so `ops_events.user_id` was NULL on every
@@ -621,6 +633,15 @@ function preserveEngineNote(
        : kept.length === 1 ? [kept[0], line]
        : [line]
 }
+// PLAN-REVEAL-COACH-INTRO-RESTATE-01 — the figures already on the runner's screen beside the coach intro, from the
+// same owner the detector uses (`onScreenFigures`), so "on screen" means one thing on both sides.
+function onScreenLine(figs: ScreenFigure[]): string {
+  if (!figs.length) return ''
+  const name: Record<string, string> = { weeks: 'plan length', biggest_week: 'biggest week', total: 'total training', checkpoint_target: 'checkpoint target',
+    longest_run: 'longest run', days: 'days a week', current_weekly: 'current weekly volume' }
+  return `\n- ON SCREEN beside coach_intro (do not restate these in coach_intro): ${figs.map(f => `${name[f.kind]} ${f.shown}`).join(', ')}`
+}
+
 
 // Exported for testing — pure function of its inputs (no I/O). Builds the enrichment
 // user prompt.
@@ -629,7 +650,8 @@ function preserveEngineNote(
 // `promptDistanceFormatters` is the single owner that keeps it matching the
 // card. Ten prompt builders already call it; these were the ones that never
 // did, and they handed the model a raw km figure with the unit hardcoded.
-export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFields: boolean, units: DistanceUnits): string {
+export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFields: boolean, units: DistanceUnits,
+  screenFigures: ScreenFigure[] = onScreenFigures(plan, input, units)): string {
   const { fmtPlanned, fmtRace } = promptDistanceFormatters(units)
   // Send a slim plan representation — numeric fields are context, not targets for change
   const slimWeeks = plan.weeks.map(w => ({
@@ -687,7 +709,7 @@ ${plan.meta.difficulty_band ? `- Plan demand (already assessed by the engine —
 ${input.injury_history?.length ? `- Injury history: ${input.injury_history.join(', ')}` : ''}
 ${input.training_style ? `- Training style: ${input.training_style}` : ''}
 ${input.hard_session_relationship ? `- Hard session relationship: ${input.hard_session_relationship}` : ''}
-${wantPaidFields ? '- Include confidence_score, confidence_risks, and coach_intro in meta.' : '- Do NOT include confidence_score, confidence_risks, or coach_intro.'}
+${wantPaidFields ? '- Include confidence_score, confidence_risks, and coach_intro in meta.' : '- Do NOT include confidence_score, confidence_risks, or coach_intro.'}${wantPaidFields ? onScreenLine(screenFigures) : ''}
 
 PLAN (numeric values are FINAL — do not change):
 ${JSON.stringify(slimWeeks, null, 0)}

@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PLAN-REVEAL-COACH-INTRO-RESTATE-01 — telling the model not to repeat itself mostly did not work (2026-12-15)
+
+**Dev.** One owner lists the figures on screen; the prompt gets that list and a detector checks every intro against it, so "on screen" cannot mean two things. Repeats are counted, never rejected.
+
+**Product.** 9 of 12 live intros opened with numbers the runner was already looking at. The fix that worked was not a better rule: it was giving the paragraph a different job. "The one thing to focus on" has no reason to quote the plan.
+
+**AI-building.** I ran the same five live plans through each prompt version. A plain rule halved the repeats. A bad/good example made it worse: the model copied the "good" sentence almost word for word, so every runner would have read the same line. Measuring each version before shipping is what caught that.
+
+**The honest bit.** Five plans, two runs: enough to see the direction, not a rate. The counter in production is what will say whether it holds.
+
+---
+
 ## ENRICH-CONFIDENCE-FLOOR-01 — one number could throw away a whole plan's coaching (2026-12-15)
 
 **Dev.** The model scores by deducting from 10 and nothing stopped it going below 1. The schema rejects that, and a rejected reply loses every label, theme and note, not just the score. The fix is a clamp before validation, tested through the real schema so it fails if the clamp stops being called.

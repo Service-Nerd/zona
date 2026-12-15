@@ -221,6 +221,9 @@ export type OpsEventKind =
   // number (dropped) before validation. Counted so "how often does the floor fire?" has an answer; a clamped 1 is
   // otherwise indistinguishable from a real one. Never alerting.
   | 'plan_enrich_score_clamped'
+  // PLAN-REVEAL-COACH-INTRO-RESTATE-01 (2026-12-15) — the coach intro repeated a figure the reveal already shows
+  // (weeks, biggest week, total, longest run, days, current weekly volume). Counted, never rejected or alerting.
+  | 'plan_enrich_intro_restated'
   // MAINT-ENRICH-VALIDATE-01 (2026-11-08) — the MAINTENANCE enricher put a `{{placeholder}}`
   // in a week's `coach_debrief`, which its own prompt forbids ("Use ONLY this exact token,
   // only in coach_notes"), so the merge kept the week without one.

@@ -119,7 +119,7 @@ export async function enrichPlanForRunner(req: EnrichPlanRequest): Promise<Plan>
     // the AI must never see or touch foundation-week copy (§57;
     // ADR-020's own blast-radius table confirms this is correct by
     // design, not an oversight).
-    const result = await enrich(rulePlan, input, tier, user.id, displayUnits)
+    const result = await enrich(rulePlan, input, tier, user.id, displayUnits, composedRule)
     // Re-attach foundation weeks the enricher never saw. Mirrors,
     // almost verbatim, what GeneratePlanScreen used to do client-side
     // at the final_plan merge point — now server-side, ahead of the

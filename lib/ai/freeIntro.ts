@@ -7,7 +7,7 @@
 // deliberately small taste of the voice, naming where the work actually is.
 //
 // Deliberately NOT the paid enricher (lib/ai/enrich.ts):
-//   - trial/paid coach_intro = 2–3 sentences + confidence assessment, full enrichment
+//   - trial/paid coach_intro = 1–2 sentences on the one thing to focus on (not an assessment), full enrichment
 //   - free plan_intro  = one line, no confidence, no week labels/notes
 // Distinct field (meta.plan_intro), distinct call, distinct scope.
 //

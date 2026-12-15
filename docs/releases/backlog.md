@@ -13952,9 +13952,9 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔲 `PLAN-REVEAL-COACH-INTRO-RESTATE-01` — the paid coach intro restates numbers the reveal already shows 👤 **FOUNDER** (voice) then ⚙️ **NO BOARD** (prompt)
+### 🔲 `ENRICH-SESSION-KEY-INVALID-01` — the model can invent a session key and lose the runner all of Kit's copy ⚙️ **NO BOARD**
 
-The coach intro on the founder's plan restated 35 → 64 km, the 28 km long run and "4 days", all already on the same screen. Phase 2 of `PLAN-REVEAL-ORIENTATION-01`: hand the prompt the numbers on screen and ask it to say what they mean, not repeat them. Run the reframe-style golden cases before shipping. Until then the paragraph renders as written.
+Seen once in testing (2026-12-15, `PLAN-REVEAL-COACH-INTRO-RESTATE-01`'s A/B run on stored live plans): the reply put a session under `note_wed_strides`, `EnrichedPlanSchema` refused it (`Invalid key in record`), and a schema failure is not retried and discards the whole enrichment. Measured: 0 of 72 live `plan_enrich_failed` events, so latent. Fix shape: drop unknown session keys before validation (the `clampConfidenceScore` pattern) and record it, rather than failing the reply.
 
 ### 🔲 `DIFFICULTY-NOTE-WEEKS-01` — "17 weeks of training" sits under a panel that says 18 🏃 **COACHING BOARD** (meaning) then 🧭 **DESIGN BOARD** (placement)
 
