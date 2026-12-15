@@ -13952,6 +13952,14 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
+### 🔲 `ENRICH-TRIAL-CONFIDENCE-DROPPED-01` — trial runners are asked for a confidence score and coach intro, then both are thrown away ⚙️ **NO BOARD** (defect restoring documented intent)
+
+Found by code review of `CONFIDENCE-SCALE-01` (2026-12-15), not yet re-measured. `enrich.ts` asks the model for `confidence_score`, `confidence_risks` and `coach_intro` when `isFeatureAllowed('confidence_score', tier)`, which is true for `trial` (TIER-TRIAL-CONFIDENCE-01), but `mergePlan` keeps them only when `tier === 'paid'` (~lines 790, 797). If that holds, a trial runner pays the output tokens and sees neither. Re-measure first: confirm the two lines and read one live trial plan's meta.
+
+### 🔲 `ENRICH-CONFIDENCE-FLOOR-01` — a heavily-deducted confidence score below 1 can discard the whole enrichment ⚙️ **NO BOARD**
+
+Found by the same review, not yet measured on a live plan. The rubric starts at 10 with no floor (fixed deductions up to 6, plus 1 per injury); the schema is `min(1)`, so a 0 fails `EnrichedPlanSchema` and the runner gets rule copy for everything (labels, themes, notes). Fix: floor at 1 in the prompt, or clamp before validation; test with a 0.
+
 ### 🔲 `PLAN-REVEAL-ORIENTATION-01` — the plan reveal and "your plan is set" state each fact once, and every card says what it is for 🧭 **DESIGN BOARD** (ruled 2026-12-15, not built)
 
 **Ruled SHIP WITH AMENDMENT** (`docs/decisions/design-board-2026-12-15-plan-reveal-orientation.md`, mockup `mockups-2026-12-15-plan-reveal-and-orientation.html`). From the founder's device screenshots. On one plan: 35 → 64 km said 3×, "4 days" 4×, 765 km vs "About 760km", three unlabelled cards, a ~3px gap between the readback and First up, card margins 16/20/24px, the first session on both screens in two formats, and 4 of 5 zone descriptions cut off at 375px. The build follows the ruling's four points, re-measures Orientation's height at 375px, and lands the pattern, constant and falsified markup checks in one commit. ⚠️ `FirstRunCard` stays on the reveal (SLT, `FIRSTRUN-MOMENTS-01b`); Orientation's own first-session card is the one that goes.

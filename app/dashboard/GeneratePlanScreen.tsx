@@ -87,6 +87,7 @@ import SignOutLink from '@/components/shared/SignOutLink'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
 import { convertDistanceString, formatBenchmarkReadback, formatClockTime, formatDate, formatDistance, formatDuration } from '@/lib/format'
 import AnswersReadback from '@/components/shared/AnswersReadback'
+import AIMark from '@/components/shared/AIMark'
 import { confidenceBand } from '@/lib/ui/confidenceBand'
 import { readbackGroups, readbackSummary, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
@@ -495,6 +496,8 @@ function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: '4px' }}>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{scoreText}</span>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)' }}>{label}</span>
+        {/* The score and its risks are model output (`enrich()`): provenance is visible (ui-patterns § AIMark). */}
+        <AIMark size={11} />
       </div>
       {risks?.length ? (
         <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', lineHeight: 1.55 }}>

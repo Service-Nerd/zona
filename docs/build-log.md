@@ -12,7 +12,7 @@ it specific, no polish. The content system adds the voice.
 
 **Product.** Found because the founder generated their own plan and read "8, Lower confidence" under a plan the coach had called credible. Every paid runner since R20 saw the same thing.
 
-**AI-building.** Two files agreed on the number and disagreed on its scale, and nothing compared them. The test now reads the scale from the schema, so if one changes the other fails.
+**AI-building.** Two files agreed on the number and disagreed on its scale, and nothing compared them. The test now asserts the badge's scale matches the schema's bound and the range the prompt states, so changing any one of the three turns it red.
 
 **The honest bit.** Months of paid plans opened with a warning nobody earned. Nothing in the suite could see it, because no test rendered a real score.
 

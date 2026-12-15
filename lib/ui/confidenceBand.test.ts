@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { PlanMetaSchema } from '@/lib/plan/schema'
-import { confidenceBand, CONFIDENCE_SCALE } from './confidenceBand'
+import { confidenceBand, CONFIDENCE_SCALE, CONFIDENCE_HIGH_FROM, CONFIDENCE_MODERATE_FROM } from './confidenceBand'
 
 // CONFIDENCE-SCALE-01 — the badge reads the score on the producer's scale, and never paints it red.
 describe('confidence badge — read on the scale the model scores on', () => {
@@ -13,11 +13,20 @@ describe('confidence badge — read on the scale the model scores on', () => {
     expect(shape.safeParse(0).success).toBe(false)
   })
 
+  it('the producer\'s prompt states the same range: the third copy of the scale', () => {
+    const prompt = readFileSync('lib/ai/enrich.ts', 'utf8')
+    expect(prompt).toContain(`CONFIDENCE SCORE (1–${CONFIDENCE_SCALE},`)
+    expect(prompt).toContain(`Start at ${CONFIDENCE_SCALE}.`)
+  })
+
   it('every score the schema allows gets a band, and the top of the scale is not "Lower"', () => {
-    const labels = Array.from({ length: CONFIDENCE_SCALE }, (_, i) => confidenceBand(i + 1).label)
-    expect(labels.slice(7)).toEqual(['High confidence', 'High confidence', 'High confidence'])
-    expect(labels.slice(5, 7)).toEqual(['Moderate confidence', 'Moderate confidence'])
-    expect(labels.slice(0, 5).every(l => l === 'Lower confidence')).toBe(true)
+    for (let s = 1; s <= CONFIDENCE_SCALE; s++) {
+      const want = s >= CONFIDENCE_HIGH_FROM ? 'High confidence' : s >= CONFIDENCE_MODERATE_FROM ? 'Moderate confidence' : 'Lower confidence'
+      expect(confidenceBand(s).label, `score ${s}`).toBe(want)
+    }
+    expect(confidenceBand(CONFIDENCE_SCALE).label).toBe('High confidence')
+    expect(confidenceBand(1).label).toBe('Lower confidence')
+    expect([CONFIDENCE_HIGH_FROM, CONFIDENCE_MODERATE_FROM]).toEqual([8, 6])
   })
 
   it('the founder’s 8 reads high, with its scale', () => {
