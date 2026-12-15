@@ -39,7 +39,7 @@ const KNOWN_MISSING = new Set([
   // FOUNDATION_MAX_WEEKS left this register 2026-09-15 — §57's
   // FOUNDATION-LONG-RUNWAY-01 amendment explains the 3, and why raising it was
   // vetoed on measurement (the ×1.10 ceiling binds from week 2).
-  'FOUNDATION_GAP_NUDGE_DAYS', 'FOUNDATION_GAP_AUTO_DAYS',
+  'FOUNDATION_GAP_AUTO_DAYS',
   'FOUNDATION_WEEKLY_INCREASE_PCT', 'FRESH_RETURN_EFFECTIVE_BASELINE_FRACTION',
   // STIMULUS_RANK left this baseline on 2026-11-29: §5 Amendment 3 is its principle.
   'LR_MAX_CONSECUTIVE_REPEATS', 'LR_REPEAT_INCREMENT_KM',

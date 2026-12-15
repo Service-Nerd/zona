@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## DIFFICULTY-NOTE-WEEKS-01 — two true numbers that read as a lie (2026-12-15)
+
+**Dev.** Rewording a sentence broke a check nobody was looking at: the scorecard found the note by regex, so the new wording would have quietly fallen out of its population and every plan would have passed. The test now feeds the engine's own note into the check.
+
+**Product.** The note counts weeks before race week; the hero counts every week. Neither was wrong. "17 weeks of training, then race week" says why they differ in four words.
+
+**AI-building.** My first measurement said foundation weeks made the note false for 360 of 360 plans. It came from a "today" I invented that the product never sends. In the shape the product actually uses, it happens 0 times. The board would have ruled on a defect that does not exist.
+
+**The honest bit.** Then I made the same mistake one level down. My corrected measurement used a Tuesday-shaped "today", and code review pointed out that on a Monday the plan starts seven days out and gets one easy week in front. The board had already ruled on "never"; it sat again. Only one live plan carries this note (mine), and it keeps the old wording until regenerated.
+
+---
+
 ## ENRICH-SESSION-KEY-INVALID-01 — one bad key, the whole reply lost (2026-12-15)
 
 **Dev.** A strict schema plus "a failure is not retried" means the reply is all or nothing. Repairing the key before validating keeps the rest: a real day written another way is renamed, a key naming no day is dropped. Code review caught that my first cut dropped `Wed` as if it were invented, and that a reply wrong in EVERY key would have been emptied and reported `applied`; that case is now left to fail, so the failure metrics still see it.

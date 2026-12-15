@@ -27,6 +27,7 @@ import { storedPlanHadZones, stripZonesWithoutAMax } from '@/lib/engine/planner/
 import type { Violation } from './invariants'
 import { gateViolations, judgeForConstruction } from '@/lib/engine/gate'
 import { GENERATION_CONFIG } from './generationConfig'
+import { withEasyWeeks } from './difficultyNoteWeeks'
 import type { Plan, GeneratorInput } from '@/types/plan'
 
 export interface ComposePlanWithFoundationResult {
@@ -139,6 +140,10 @@ export function composePlanWithFoundation(
         ...(uncoveredWeeks > 0 ? { uncovered_runway_weeks: uncoveredWeeks } : {}),
         ...(uncoveredWeeks >= GENERATION_CONFIG.FOUNDATION_UNCOVERED_WEEKS_NOTE_THRESHOLD
           ? { uncovered_runway_note: uncoveredRunwayNote(uncoveredWeeks, foundationWeeksBuilt) } : {}),
+        // DIFFICULTY-NOTE-WEEKS-01 — the note names the foundation weeks the runner will see, counted off the assembled
+        // weeks so a stored plan composed again is counted too. Absent note: left absent.
+        ...(rest.difficulty_note !== undefined
+          ? { difficulty_note: withEasyWeeks(rest.difficulty_note, assembled.weeks.filter(w => w.n <= 0).length) } : {}),
       } as Plan['meta'],
     }
   }

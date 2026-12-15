@@ -197,7 +197,7 @@ only, though trial was asked for them (`ENRICH-TRIAL-CONFIDENCE-DROPPED-01`). Si
 prompt lists the reveal's figures as ON SCREEN not to be restated (`PLAN-REVEAL-COACH-INTRO-RESTATE-01`); repeats are
 counted as `plan_enrich_intro_restated`. A session key that is not a day key is repaired before validation (a day written another way,
 `Wed` or `wednesday`, is renamed; a key naming no day is dropped) and recorded as `enrich_session_key_repaired`;
-a reply with no valid day key still fails (`ENRICH-SESSION-KEY-INVALID-01`). The `meta.tier` field indicates which tier
+a reply with no valid day key still fails. `difficulty_note` is compose-owned in the final meta merge: composition names any foundation weeks in it (`DIFFICULTY-NOTE-WEEKS-01`) (`ENRICH-SESSION-KEY-INVALID-01`). The `meta.tier` field indicates which tier
 produced the plan.
 
 **Free first-plan (CA-01):** for a **free** user generating their **first** plan (no row yet in

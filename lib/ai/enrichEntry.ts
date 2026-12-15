@@ -15,7 +15,8 @@ import { enrich, type EnrichOutcome } from './enrich'
 /** The meta keys `composePlanWithFoundation` decides: added, replaced or removed. The runway pair it writes from
  *  the runway; the ramp pair it re-derives from the ASSEMBLED plan (`reconcileLoadResidualNote`), so the rule plan's
  *  copy can name the wrong week once foundation weeks exist. */
-const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note', 'load_residual_note', 'load_residual_week', 'load_residual_weeks'] as const
+// `difficulty_note` since DIFFICULTY-NOTE-WEEKS-01: compose names the foundation weeks in it, and enrich's meta is the rule plan's.
+const COMPOSE_OWNED_META = ['uncovered_runway_weeks', 'uncovered_runway_note', 'load_residual_note', 'load_residual_week', 'load_residual_weeks', 'difficulty_note'] as const
 
 // ── L6, behind one door (ENGINE-ENRICH-ENTRY-01, 2026-11-30) ─────────────────
 //

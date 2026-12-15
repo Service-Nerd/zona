@@ -3094,10 +3094,18 @@ export function buildPlan(
     discountPct: vdotFor(input, now).discountPct,
   })
 
+  // DIFFICULTY-NOTE-WEEKS-01 (Coaching Board + founder, 2026-12-15) — the count is §44's: weeks of training BEFORE
+  // race week, which is the unit `PREP_TIME_THRESHOLDS` is set in. The reveal's hero counts every week, race week
+  // included, so the sentence names race week after the number ("17 weeks of training, then race week") rather than
+  // changing it; 18-against-18 would read as no shortfall at all. Foundation weeks never count toward the verdict
+  // (§57 Am.), but the runner SEES them (a Monday generation composes one `auto` easy week in front: 360 of 360), so
+  // COMPOSITION names them first (`withEasyWeeks`, lib/plan/difficultyNoteWeeks.ts), never this line: a bare plan has
+  // no foundation weeks, and not every caller generates on the day it composes. The requirement says "weeks of
+  // training" so "1 easy week, then 15 … usually wants 16" cannot be summed into no shortfall (code review).
   const difficultyNoteBase: string | undefined =
     difficultyBand === 'comfortable' ? undefined
     : prepTime.status === 'warn'
-      ? `Very demanding: ${prepTime.weeks_available} weeks of training before race week, below the ${prepTime.weeks_required_ok} this race usually wants. It can be run; the timeline is the constraint, not your effort.`
+      ? `Very demanding: ${prepTime.weeks_available} weeks of training, then race week. This race usually wants ${prepTime.weeks_required_ok} weeks of training. It can be run; the timeline is the constraint, not your effort.`
     : compressionClassification === 'constrained_by_inputs'
       ? `Demanding: your inputs (days available, weekday time, or starting volume) cap how far the plan can build. Freeing one of those lifts the ceiling.`
     // §120 Amendment 2 — founder's words, 2026-10-27. In the interval arm's place, because that arm's sentence ("race-pace
@@ -3114,7 +3122,7 @@ export function buildPlan(
       // sessions feel harder than their interval sessions — and why.
       ? `Demanding: the pace you're targeting is quicker than ${input.benchmark ? 'your benchmark' : 'the fitness level you entered'} currently supports, so race-pace sessions will bite harder than the interval work. That gap is the plan's job.`
     : (input.goal === 'time_target' && prepMargin < GENERATION_CONFIG.DIFFICULTY_COMFORTABLE_MARGIN_WEEKS)
-      ? `Demanding: ${prepTime.weeks_available} weeks of training before race week is a tight but workable timeline for the time you're chasing. Hold the easy days and it stays honest.`
+      ? `Demanding: ${prepTime.weeks_available} weeks of training, then race week. That's a tight but workable timeline for the time you're chasing. Hold the easy days and it stays honest.`
     // §44 Amendment 2 (GOAL-PAST-CV-SILENT-01) — 🎯 McMILLAN'S BINDING CONDITION:
     // THIS MAY NOT BE THE INTERVAL-BAND SENTENCE. That one says race-pace
     // sessions "will bite harder than the interval work", which for this runner

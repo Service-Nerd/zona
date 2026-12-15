@@ -5164,7 +5164,7 @@ exports[`golden plans > P4-experienced-5d-marathon-time-target — full plan sna
     "days_available_status": "ok",
     "days_required_ok": 4,
     "difficulty_band": "very_demanding",
-    "difficulty_note": "Very demanding: 15 weeks of training before race week, below the 16 this race usually wants. It can be run; the timeline is the constraint, not your effort.",
+    "difficulty_note": "Very demanding: 15 weeks of training, then race week. This race usually wants 16 weeks of training. It can be run; the timeline is the constraint, not your effort.",
     "fitness_intensity_level": "experienced",
     "fitness_level": "intermediate",
     "fitness_signal_note": "Your race benchmark and your training volume point to different levels (intermediate on benchmark, experienced on volume). The plan uses the more cautious of the two for how much you run, and the less cautious for how hard. Building volume is where injuries come from, holding back intensity is where progress is lost.",

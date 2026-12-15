@@ -212,13 +212,22 @@ export const NOTE_TRUTH: PlanPredicate[] = [
     id: 'NT-DIFFICULTY-WEEKS-WRONG', section: '§44', cls: 'NOTE-TRUTH', source: 'read: HM (prep-weeks off by one), marathon',
     description: 'The difficulty note states a number of weeks that is not the plan\'s',
     test: p => {
-      // Two shapes. The old "on N weeks" claimed the plan's length; the founder's 2026-12-05 wording
-      // claims "N weeks of training before race week", so it is judged against exactly that.
+      // Three shapes. The old "on N weeks" claimed the plan's length; the 2026-12-05 wording claimed "N weeks of
+      // training before race week"; the 2026-12-15 wording (DIFFICULTY-NOTE-WEEKS-01) says "N weeks of training, then
+      // race week", optionally after "K easy weeks, then", and K is judged against the composed foundation weeks.
       const old = /on (\d+) weeks/.exec(metaNote(p, 'difficulty_note'))
       if (old) { const n = p.weeks.filter(w => w.n > 0).length; return Number(old[1]) !== n ? `note ${old[1]}, plan ${n}` : null }
-      const pre = /(\d+) weeks of training before race week/.exec(metaNote(p, 'difficulty_note'))
+      // DIFFICULTY-NOTE-WEEKS-01 (2026-12-15) reworded it to "N weeks of training, then race week"; both shapes are
+      // read, so a wording change cannot silently take a note out of this check's population.
+      const pre = /(\d+) weeks of training(?: before race week|, then race week)/.exec(metaNote(p, 'difficulty_note'))
       const n = p.weeks.filter(w => w.n > 0 && w.type !== 'race').length
-      return pre && Number(pre[1]) !== n ? `note ${pre[1]} before race week, plan ${n}` : null
+      if (pre && Number(pre[1]) !== n) return `note ${pre[1]} weeks of training, plan ${n}`
+      // The new wording must name exactly the foundation weeks the plan has, none included: a missing clause on a
+      // composed plan is the contradiction this exists to catch (code review), and a clause on a bare plan is a lie.
+      if (!/, then race week/.test(metaNote(p, 'difficulty_note'))) return null
+      const easy = Number(/(\d+) easy weeks?, then/.exec(metaNote(p, 'difficulty_note'))?.[1] ?? 0)
+      const fnd = p.weeks.filter(w => w.n <= 0).length
+      return easy !== fnd ? `note ${easy} easy weeks, plan ${fnd}` : null
     },
   },
   {

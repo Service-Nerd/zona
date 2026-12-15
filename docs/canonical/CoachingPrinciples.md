@@ -5778,6 +5778,23 @@ This is enforced by `INV-PLAN-FOUNDATION-BLOCK`.
 
 When calculating available prep weeks, `preparationWeeks = foundation_weeks + plan_weeks`. This prevents the engine from double-penalising a runner whose gap is large.
 
+> ⚠️ **AMENDED 2026-12-15 (DIFFICULTY-NOTE-WEEKS-01, Coaching Board): foundation weeks do NOT count toward §44's
+> prep time.** The sentence above was written with the block (`e4b98d51`) and **never implemented**: `validatePrepTime`
+> counts `plan_start → race_date` and nothing reads a foundation count. It is also wrong on this document's own terms:
+> CB-1 below rules the block is *"habit and routine, not adaptation"*, and §1 and §22's SC-05 already exclude foundation
+> weeks from the periodisation arc, so counting them would credit the runner with preparation they did not get (Seiler,
+> Sims). **The verdict stays on the race block.**
+>
+> 🔴 **RE-SAT THE SAME DAY, because the first sitting's measurement was wrong (code review).** It said foundation weeks
+> never co-occur with a demanding-band note (0 of 360). That held only for a plan generated Tuesday to Sunday. **On a
+> Monday, the plan starts seven days out, `FOUNDATION_GAP_NUDGE_DAYS = 7` makes the gap `auto`, and one easy week is
+> composed in front: 360 of 360.** The verdict ruling is unchanged (one habit week does not make a tight block less
+> tight); the sentence is not. **What the runner reads:** §44's count, then race week, with any foundation weeks named
+> FIRST, so the parts sum to the count the reveal shows: "1 easy week, then 15 weeks of training, then race week. This
+> race usually wants 16 weeks of training." The requirement names its unit so the easy week cannot be summed into it.
+> The clause is written by COMPOSITION (`withEasyWeeks`, counted off the assembled weeks), never at generation: a bare
+> plan has no foundation weeks, and not every caller generates on the day it composes.
+
 ### Week numbering
 
 Foundation weeks use `n` values ≤ 0 (e.g., −2, −1, 0 for a 3-week block). Week 1 of the main plan is always `n: 1`. The stride-insertion guard `weekN > 0` (§28) relies on this convention.
