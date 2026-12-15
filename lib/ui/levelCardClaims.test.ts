@@ -50,7 +50,7 @@ describe('"Got a base." — Up to two harder sessions a week: <the families this
     it(`🔴 ${d}: every family the line names is reachable at intermediate, at any volume`, () => {
       const sub = levelCardCopy(KM[d]).intermediate.sub
       const rows = reach(d, 'intermediate')
-      for (const f of INTERMEDIATE_FAMILIES[d]) {
+      for (const f of INTERMEDIATE_FAMILIES[d].split(', ')) {
         expect(FAMILY[f], `"${f}" has no definition in this test`).toBeDefined()
         expect(sub, d).toContain(f)
         expect(rows.filter(FAMILY[f]).map(r => r.id), `${d} names "${f}" but no row reaches it`).not.toEqual([])

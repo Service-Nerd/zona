@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-12",
+  "measured": "2026-12-15",
   "totals": {
-    "files": 200,
-    "deep_imports": 548,
-    "alias_imports": 150,
+    "files": 201,
+    "deep_imports": 549,
+    "alias_imports": 151,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -81,6 +81,7 @@
     "lib/ui/completionCopy.ts": 1,
     "lib/ui/handoverCopy.ts": 1,
     "lib/ui/kitReceipts.ts": 1,
+    "lib/ui/levelCardCopy.ts": 1,
     "lib/ui/loadRatioContext.ts": 1,
     "lib/ui/planChangeReadback.ts": 1,
     "lib/ui/sessionSilhouette.ts": 1,
