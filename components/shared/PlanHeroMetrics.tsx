@@ -7,7 +7,9 @@ import {
   STAGED_HERO_TARGET_LABEL,
   STAGED_HERO_CHECKPOINT_LABEL,
 } from '@/lib/engine/client'
+import type { ReactNode } from 'react'
 import type { Plan } from '@/types/plan'
+import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { formatDistance, formatDate } from '@/lib/format'
 import { PAID_FEATURES } from '@/lib/marketing/pricing'
 
@@ -45,6 +47,9 @@ export default function PlanHeroMetrics({
   plan,
   units,
   canReshape,
+  eyebrow,
+  thirdMetric,
+  children,
 }: {
   plan: Plan
   units: 'km' | 'mi'
@@ -54,6 +59,13 @@ export default function PlanHeroMetrics({
    * 7, and the same class as the "full access" claim that was false for weeks.
    */
   canReshape: boolean
+  /** PLAN-REVEAL-ORIENTATION-01: the card's job, named (the reveal's "The plan"). Absent: no eyebrow, as before. */
+  eyebrow?: string
+  /** PLAN-REVEAL-ORIENTATION-01: replaces "in total" on a race plan when the caller states the total ONCE elsewhere
+   *  (the reveal's scale line). Absent: the total renders here, as before. Staged plans are unaffected. */
+  thirdMetric?: { value: string; label: string }
+  /** Rendered inside the card, under the metrics: the reveal puts its arc and the total's sentence here. */
+  children?: ReactNode
 }) {
   const weeklyKms = plan.weeks.map(w => w.weekly_km ?? 0)
   const peakKm    = weeklyKms.length ? Math.max(...weeklyKms) : 0
@@ -86,6 +98,11 @@ export default function PlanHeroMetrics({
       background: 'var(--card)', borderRadius: 'var(--radius-lg)',
       border: '1px solid var(--line)', padding: '16px 18px',
     }}>
+      {eyebrow && (
+        <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--moss-strong)', marginBottom: 'var(--space-3)' }}>
+          {eyebrow}
+        </div>
+      )}
       <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
         {staged && view ? (<>
           {metric(String(view.totalWeeks), 'weeks')}
@@ -97,9 +114,11 @@ export default function PlanHeroMetrics({
           {/* The total is withheld, not estimated, when any week has no stated distance.
               "Empty means calm, not broken" (ux-principles) — and an invented number for a
               walk-run week is the one thing §116 forbids. */}
-          {unstatedWeeks === 0
-            ? metric(formatDistance(totalKm, units) ?? '—', 'in total')
-            : null}
+          {thirdMetric
+            ? metric(thirdMetric.value, thirdMetric.label)
+            : unstatedWeeks === 0
+              ? metric(formatDistance(totalKm, units) ?? '—', 'in total')
+              : null}
         </>)}
       </div>
 
@@ -107,6 +126,8 @@ export default function PlanHeroMetrics({
           not a second string making the same claim — that row is already
           covered by `pricing.test.ts` and `pricingRowTruth.test.ts`, and a
           restatement here would be a second owner of one promise. */}
+      {children && <div style={{ marginTop: 'var(--space-4)' }}>{children}</div>}
+
       {canReshape && RESHAPE_ROW && (
         <div style={{
           fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)',

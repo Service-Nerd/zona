@@ -7,11 +7,15 @@
  * preview and the Plan screen, so the two cannot describe the same weeks differently. The words are the founder's,
  * from `lib/plan/checkpointCopy.ts`.
  */
-export default function StagedRaceBlockCard({ title, line }: { title: string; line: string }) {
+export default function StagedRaceBlockCard({ title, line, inStack = false }: {
+  title: string; line: string
+  /** PLAN-REVEAL-ORIENTATION-01: inside a gap-owned stack (the reveal) the card carries no margin of its own. */
+  inStack?: boolean
+}) {
   return (
     <div data-staged-race-block="" style={{
       background: 'var(--card)', border: '1px solid var(--line)', borderLeft: '3px dashed var(--line-strong)',
-      borderRadius: 'var(--radius-md)', padding: '14px 16px', marginBottom: 'var(--space-3)',
+      borderRadius: inStack ? 'var(--radius-lg)' : 'var(--radius-md)', padding: '14px 16px', marginBottom: inStack ? 0 : 'var(--space-3)',
     }}>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 700, color: 'var(--ink)', marginBottom: '4px' }}>
         {title}

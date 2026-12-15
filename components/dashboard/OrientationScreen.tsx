@@ -19,8 +19,6 @@ import { DEMO_FIRST_READ } from '@/lib/marketing/demoSurfaces'
 import { freeRunRead } from '@/lib/analysis/freeRunRead'
 import FreeRunReadCard from '@/components/shared/FreeRunRead'
 import { daysUntilRace, formatDate, formatRaceCountdown } from '@/lib/format'
-import { parseLocalDate, sessionDisplayLabel } from '@/lib/engine/client'
-import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { onHue } from '@/lib/ui/hueText'
 import type { Plan } from '@/types/plan'
 
@@ -29,40 +27,16 @@ export default function OrientationScreen({ plan, firstName, zone2Ceiling, resti
   restingHR: number | null; maxHR: number | null
   onDismiss: () => void
 }) {
-  const raceName   = plan.meta.race_name || 'your race'
+  // No name, no placeholder: "your race · 18 November" read as a typo in the subtitle that now carries it.
+  const raceName   = plan.meta.race_name?.trim() || null
   // ⚠️ THE STRING, NOT `new Date(str)`: UTC-midnight parsing loses the calendar
   // day before the owner sees it, and the owner cannot recover it.
   const raceDate   = plan.meta.race_date || null
   const raceDateStr = raceDate ? formatDate(raceDate, 'long') : null
-  const totalWeeks = plan.weeks.length
   const daysToRace = daysUntilRace(raceDate)
 
-  // Find first upcoming non-rest session
-  const DOW_KEYS = ['mon','tue','wed','thu','fri','sat','sun']
-  const now = new Date(); now.setHours(0, 0, 0, 0)
-  let firstSession: { day: string; label: string; type: string } | null = null
-  for (const week of plan.weeks) {
-    const wDate = parseLocalDate((week as any).date)
-    for (const key of DOW_KEYS) {
-      const s = (week as any).sessions?.[key]
-      if (!s || s.type === 'rest') continue
-      const d = new Date(wDate)
-      d.setDate(d.getDate() + DOW_KEYS.indexOf(key))
-      if (d >= now) {
-        firstSession = {
-          // `?? ''` — the owner returns null on an unparseable date where a
-          // bare toLocaleDateString rendered the string "Invalid Date".
-          day: formatDate(d, 'weekday-long') ?? '',
-          label: sessionDisplayLabel(s) || getSessionLabel(s),  // SESSION-LABEL-STALE-01
-          type: s.type,
-        }
-        break
-      }
-    }
-    if (firstSession) break
-  }
-
-  const accent = firstSession ? getSessionColor(firstSession) : 'var(--accent)'
+  const raceLine = [raceName, raceDateStr, daysToRace !== null && daysToRace > 0 ? formatRaceCountdown(daysToRace, { suffix: 'to go' }) : null]
+    .filter(Boolean).join(' · ')
   const greeting = firstName ? `${firstName}, your` : 'Your'
 
   return (
@@ -93,31 +67,13 @@ export default function OrientationScreen({ plan, firstName, zone2Ceiling, resti
         <div style={{ fontFamily: 'var(--font-brand)', fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.4px', lineHeight: 1.25, marginBottom: 'var(--space-2)' }}>
           {greeting} plan is set.
         </div>
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 'var(--space-6)' }}>
-          {totalWeeks} weeks. One session at a time.
+        {/* PLAN-REVEAL-ORIENTATION-01 (Design Board 2026-12-15) — the race is said once, here, with its countdown. The
+            "Goal race" card restated the header, and the "First session" card restated the reveal's First up and
+            Today's own card in a third format; both went. The week count went too: the reveal states it, and a
+            plan that starts later than today put two different week numbers one line apart. */}
+        <div data-orientation-sub style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 'var(--space-6)' }}>
+          {raceLine ? `${raceLine}. ` : ''}One session at a time.
         </div>
-
-        {/* Race card */}
-        {(raceName || raceDateStr) && (
-          <div style={{ background: 'var(--card-bg)', borderRadius: '14px', border: '0.5px solid var(--border-col)', padding: '16px', marginBottom: 'var(--space-3)' }}>
-            <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Goal race</div>
-            <div style={{ fontFamily: 'var(--font-brand)', fontSize: '17px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.2 }}>{raceName}</div>
-            {raceDateStr && (
-              <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                {raceDateStr}{daysToRace !== null && daysToRace > 0 ? ` · ${formatRaceCountdown(daysToRace)}` : ''}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* First session card */}
-        {firstSession && (
-          <div style={{ background: 'var(--card-bg)', borderRadius: '14px', border: `0.5px solid var(--border-col)`, borderLeft: `4px solid ${accent}`, padding: '14px 16px', marginBottom: 'var(--space-3)' }}>
-            <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--ink-2)', marginBottom: '4px' }}>First session</div>
-            <div style={{ fontFamily: 'var(--font-brand)', fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.2 }}>{firstSession.label}</div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>{firstSession.day}</div>
-          </div>
-        )}
 
         {/* ── ZONE INTRO ──────────────────────────────────────────────
             First visible use of "Hold the zone" anywhere in the product UI.
@@ -130,23 +86,8 @@ export default function OrientationScreen({ plan, firstName, zone2Ceiling, resti
           const zones = haveHR ? calculateZones(restingHR!, maxHR!) : null
           return (
             <>
-              {/* Hold the zone eyebrow */}
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
-                marginBottom: 'var(--space-2)',
-              }}>
-                <span style={{
-                  width: '6px', height: '6px', borderRadius: '50%',
-                  background: 'var(--moss)',
-                  animation: 'ai-mark-pulse 2s ease-in-out infinite',
-                }} />
-                <span style={{
-                  fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 700,
-                  color: 'var(--moss-strong)',
-                  letterSpacing: '0.14em', textTransform: 'uppercase',
-                }}>Hold the zone</span>
-              </div>
-
+              {/* The voice anchor is said once, under the wordmark, from BRAND (PLAN-REVEAL-ORIENTATION-01: a second,
+                  hardcoded copy sat here). */}
               {/* Headline */}
               <div style={{
                 fontFamily: 'var(--font-ui)', fontSize: '24px', fontWeight: 800,
@@ -159,7 +100,7 @@ export default function OrientationScreen({ plan, firstName, zone2Ceiling, resti
                 fontFamily: 'var(--font-ui)', fontSize: '13px',
                 color: 'var(--mute)', lineHeight: 1.55, marginBottom: 'var(--space-4)',
               }}>
-                Every session tells you which one. Hold the line. That&apos;s the whole job.
+                Every session tells you which one. Hold the line.
               </div>
 
               {/* Zone list — 5 rows */}
@@ -212,9 +153,8 @@ export default function OrientationScreen({ plan, firstName, zone2Ceiling, resti
                         </div>
                         <div style={{
                           fontFamily: 'var(--font-ui)', fontSize: '11px',
-                          color: 'var(--mute)', marginTop: '2px',
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        }}>{z.desc}</div>
+                          color: 'var(--mute)', marginTop: '2px', lineHeight: 1.35,
+                        }} data-zone-desc>{z.desc}</div>
                       </div>
                       {/* HR range or em-dash if no HR data */}
                       <div style={{

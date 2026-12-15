@@ -18,8 +18,19 @@ import type { PlanScale } from '@/lib/engine/client'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
 export default function PlanScaleCard({
-  totalDistance, raceDistance, hardestRun, hardestMonth,
-}: PlanScale) {
+  totalDistance, raceDistance, hardestRun, hardestMonth, variant = 'card',
+}: PlanScale & {
+  /** PLAN-REVEAL-ORIENTATION-01: `line` is the total's one sentence, no card, no longest-run line. The reveal puts it
+   *  inside its plan card and states the longest run as a metric, so neither number is said twice. */
+  variant?: 'card' | 'line'
+}) {
+  if (variant === 'line') {
+    return (
+      <div data-plan-scale-line style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.6, marginTop: 'var(--space-3)' }}>
+        About <span style={{ fontWeight: 700, color: 'var(--ink)' }}>{totalDistance}</span> of training between now and race day. Then {raceDistance} on the day.
+      </div>
+    )
+  }
   return (
     <div
       style={{

@@ -66,6 +66,7 @@ import {
   citedShortfallNotes,
   DIFFICULTY_SHORTFALL_LEAD,
   DIFFICULTY_SHORTFALL_NOTE,
+  weeksWithoutStatedDistance,
 } from '@/lib/engine/client'
 import { levelWhyLine } from '@/lib/ui/levelWhyLine'
 import { levelCardCopy, HARD_SESSIONS_SUBTITLE, HARD_SESSION_COPY } from '@/lib/ui/levelCardCopy'
@@ -89,6 +90,7 @@ import { convertDistanceString, formatBenchmarkReadback, formatClockTime, format
 import AnswersReadback from '@/components/shared/AnswersReadback'
 import AIMark from '@/components/shared/AIMark'
 import { confidenceBand } from '@/lib/ui/confidenceBand'
+import { CARD_STACK_GAP, SECTION_GAP, CARD_RADIUS } from '@/lib/ui/cardStack'
 import { readbackGroups, readbackSummary, READBACK_EDIT_NOTE, READBACK_REBUILD_CTA } from '@/lib/ui/wizardReadback'
 import PlanIntroCard from '@/components/shared/PlanIntroCard'
 import RunwayRevealCard from '@/components/shared/RunwayRevealCard'
@@ -464,9 +466,8 @@ function PhaseSummaryCard({ phase, weeks, units, title, line }: { phase: string;
       background: 'var(--card)',
       border: '1px solid var(--line)',
       borderLeft: `3px solid ${colour}`,
-      borderRadius: 'var(--radius-md)',
+      borderRadius: CARD_RADIUS,
       padding: '14px 16px',
-      marginBottom: 'var(--space-3)',
     }}>
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
@@ -492,7 +493,7 @@ function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) 
   // CONFIDENCE-SCALE-01: the score is 1–10; this read it as 0–100, so every runner saw "Lower confidence" in red.
   const { colour, label, text: scoreText } = confidenceBand(score)
   return (
-    <div style={{ paddingTop: 'var(--space-4)' }}>
+    <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: '4px' }}>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{scoreText}</span>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)' }}>{label}</span>
@@ -516,7 +517,7 @@ function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) 
 // verdict on the runner. Sits above the PAID ConfidenceBadge: feasibility (free)
 // over quality (paid), so the two never read as competing scores. very_demanding
 // additionally lists the §44 plan-level alternatives (never an upsell).
-function DifficultyCard({ band, note, cited, alternatives }: {
+function DifficultyBody({ band, note, cited, alternatives }: {
   band?: 'comfortable' | 'demanding' | 'very_demanding'
   note?: string
   /** VOLUME-SHORTFALL-NOTE-SILENT-01 — the shortfall notes `note` points at. The preview shows no
@@ -526,7 +527,7 @@ function DifficultyCard({ band, note, cited, alternatives }: {
 }) {
   if (!band || band === 'comfortable' || !note) return null
   return (
-    <div style={{ background: 'var(--card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--line)', borderLeft: '3px solid var(--warn)', padding: '14px 16px', margin: '16px 0' }}>
+    <div>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.65 }}>
         {note === DIFFICULTY_SHORTFALL_NOTE ? DIFFICULTY_SHORTFALL_LEAD : note}
         {(cited ?? []).map(c => <div key={c} data-difficulty-cited style={{ marginTop: 'var(--space-2)' }}>{c}</div>)}
@@ -540,6 +541,43 @@ function DifficultyCard({ band, note, cited, alternatives }: {
           ))}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** PLAN-REVEAL-ORIENTATION-01 (Design Board 2026-12-15) — ONE card for "how hard is this?", which the reveal asked
+ *  three times: the FREE demand band (engine), the PAID confidence score (model) and the PAID coach intro (model).
+ *  Each part keeps its own words and its own provenance (AIMark on model output only); the risk lines are dropped
+ *  while the coach intro is present, because on the founder's plan they restated it line for line. Renders nothing
+ *  when there is nothing to say (a comfortable free plan), and the amber rail only when the band is a warning. */
+function HowHardCard({ band, note, cited, alternatives, score, risks, coachIntro }: {
+  band?: 'comfortable' | 'demanding' | 'very_demanding'
+  note?: string
+  cited?: string[]
+  alternatives?: string[]
+  score: number | null
+  risks?: string[]
+  coachIntro: string | null
+}) {
+  const warns = !!band && band !== 'comfortable' && !!note
+  if (!warns && score == null && !coachIntro) return null
+  return (
+    <div data-how-hard style={{
+      background: 'var(--card)', borderRadius: CARD_RADIUS, border: '1px solid var(--line)',
+      ...(warns ? { borderLeft: '3px solid var(--warn)' } : {}), padding: '16px 18px',
+      display: 'flex', flexDirection: 'column', gap: 'var(--space-3)',
+    }}>
+      <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: warns ? 'var(--warn-strong)' : 'var(--mute)' }}>
+        How hard this is
+      </div>
+      {warns && <DifficultyBody band={band} note={note} cited={cited} alternatives={alternatives} />}
+      {score != null && <ConfidenceBadge score={score} risks={coachIntro ? undefined : risks} />}
+      {coachIntro && (
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.65 }}>
+          <span style={{ marginRight: 'var(--space-2)', verticalAlign: '-1px' }}><AIMark size={11} /></span>
+          {coachIntro}
+        </div>
+      )}
     </div>
   )
 }
@@ -1693,195 +1731,112 @@ export default function GeneratePlanScreen({
             and the float gives it a --card ground because the captioned form is a GHOST
             button whose label has no background of its own. */}
         <FloatingBackButton onClick={goBack} ariaLabel="Adjust inputs" caption="Adjust inputs" />
-        <div style={{ padding: '16px 20px 0', flexShrink: 0 }}>
-          <div style={{ marginTop: 'var(--space-4)' }}>
-            {/* BACK-HEADER-OWNER-01 — the documented screen-title role, from its owner.
-                A BLOCK title on its own line, so the 26px role and not the compact row
-                one. It rendered 22px, which is the same divergence SUBPAGE-TYPE-SCALE-01
-                converted on five screens; this one was invisible to that gate because its
-                population was a hardcoded six-file list. */}
-            <div className="screen-header__title">
-              {staged?.raceName || meta.race_name || 'Your plan'}
-            </div>
-            {/* BACK-HEADER-OWNER-01 — the documented screen-SUBTITLE role. Metadata under
-                a title at 13px `--mute`, which is the sub role doing its job one pixel
-                out — NOT a 15px `--ink-2` lead paragraph, which is the distinction
-                SUBPAGE-TYPE-SCALE-01 drew and which still holds. */}
-            <div className="screen-header__sub" style={{ marginTop: '4px' }}>
-              {/* DATE-OWNER-01 — this rendered the RAW ISO STRING (`2026-12-07`)
-                  to a runner, on the screen where they commit to a plan. */}
-              starts {formatDate(meta.plan_start, 'long')} · {formatDistance(meta.race_distance_km, preferredUnits, { exact: true })}
-            </div>
-          </div>
-          {/* P-06(c) — the shape of the block, led by its numbers. The week
-              count moves INTO the panel rather than being said twice: it was
-              in the subtitle above, and two renderings of one figure is how
-              they drift. */}
-          <div style={{ marginTop: 'var(--space-4)' }}>
-            <PlanHeroMetrics plan={plan} units={preferredUnits} canReshape={!!hasPaidAccess} />
-          </div>
-
-          {/* DESIGN-REVEAL-SHAPE-01 (Design Board § 6p) — THE SHAPE, at the one
-              moment it matters.
-              🔴 Measured at the sitting: `PlanArc` rendered on the Plan screen,
-              in `TabbedPhone` and on its preview page — and NOT HERE. This
-              screen imported `PlanHeroMetrics` and never `PlanArc`, so at the
-              moment the plan arrived the runner met its NUMBERS and never its
-              SHAPE; the shape appeared later, on a tab they had to navigate to.
-              P-06(c) gave this panel the biggest week and the total. This gives
-              it the arc those numbers describe, and one sentence saying why a
-              week is smaller before it reads as a bug. */}
-          {/* Derived at render, never stored — a series written at generation
-              goes stale the moment a plan is reshaped, which is this repo's
-              recorded stale-mid-pipeline class (and the same reason P-06(c)'s
-              hero numbers are derived here too). */}
-          <div style={{ marginTop: 'var(--space-5)' }}>
-            <PlanArc
-              totalWeeks={staged?.totalWeeks ?? plan.weeks.length}
-              currentWeek={1}
-              doneWeeks={0}
-              weekKm={planArcSeries(plan.weeks).km}
-              weekPhase={planArcSeries(plan.weeks).phase.map(phaseDisplayLabel)}
-              raceWeek={plan.weeks.find(w => w.type === 'race')?.n}
-              reveal
-              outline={staged && stagedRace ? { weeks: staged.raceWeeks, label: raceBlockTitle(stagedRace) } : undefined}
-            />
-          </div>
-          {/* WIZARD-ANSWERS-READBACK-01 (Design Board 2026-12-07, B) — what the plan was built
-              from, closed by default, directly under the shape it explains. */}
-          <div style={{ marginTop: 'var(--space-4)' }}>
-            <AnswersReadback
-              groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues(),
-                adjustmentLinesByStep(plan.meta?.adjustments))}
-              summary={readbackSummary(answerSummary(), adjustmentSummaryClause(plan.meta?.adjustments))}
-              onEdit={beginEdit}
-            />
-          </div>
-        </div>
-
-        {/* Content scrolls internally (flex:1 + overflow); the CTA below is a
-            flexShrink:0 footer, so it sits beneath this — no overlap, no sticky
-            float. (Was position:sticky over an unbounded minHeight:100% wrapper,
-            which floated the CTA over the plan on native — D7 padding was papering
-            over a broken scroll model. Now matches the wizard footer.) */}
-        {/* STICKY-INERT-SCREENS-01 — `overflowY: 'auto'` removed, not repaired with
-            `minHeight: 0`: it could never overflow under a `minHeight: 100%` outer, and
-            making it real would nest a scroll pane inside the page scroller. */}
-        <div style={{ flex: 1, padding: '0 20px 24px' }}>
-          {/* FIRSTRUN-MOMENTS-01a — the uncovered-runway note, surfaced at the
-              reveal led by the number (it was stamped on meta and shown nowhere).
-              First card so a long-runway first-timer reads the relief without
-              scrolling. Rendered ONLY here — it is not in planRationaleNotes, so
-              there is no second copy lower down or on the Plan screen. */}
-          {meta.uncovered_runway_note && meta.uncovered_runway_weeks != null && (
-            <div style={{ marginBottom: 'var(--space-4)' }}>
-              <RunwayRevealCard weeks={meta.uncovered_runway_weeks} note={meta.uncovered_runway_note} />
-            </div>
-          )}
-          {/* FIRSTRUN-MOMENTS-01b — the first session, pulled out of the wall of
-              weeks, so a first-timer reads one thing they could do tomorrow. Sits
-              under the runway relief (01a): "you're early" then "here's where it
-              starts". Absent when there is nothing concrete to promise. */}
-          {(() => {
-            const firstRun = firstRunOfPlan(weeks, preferredUnits, trainingAge)
-            return firstRun ? (
-              <div style={{ marginBottom: 'var(--space-4)' }}>
-                <FirstRunCard {...firstRun} />
+        {/* PLAN-REVEAL-ORIENTATION-01 (Design Board 2026-12-15) — one stack, one spacing owner, each fact once:
+            The plan (metrics, arc, the total once) → runway → First up (FIRSTRUN-MOMENTS-01b stays here) → How hard
+            this is → Why this plan → charity → the answers → phases. Before it the reveal said 35 → 64 km three
+            times, the total twice with two values, and left ~3px between the readback and First up. */}
+        {(() => {
+          const scale = planScale(plan, preferredUnits)
+          const firstRun = firstRunOfPlan(weeks, preferredUnits, trainingAge)
+          const raceDateStr = formatDate(stagedRace?.race_date ?? meta.race_date, 'long')
+          // HERO-WALKRUN-TOTAL-01: a plan with any week of no stated distance gets no total at all, in either slot. A
+          // walk-run week is time on feet, and `planScale` would price it into an invented "about 180 km".
+          const totalIsHonest = weeksWithoutStatedDistance(plan) === 0
+          // Staged plans get no scale line: their built weeks are not the plan (Design Board 2026-10-25, S2), so a
+          // total of them is the "33 km for a marathon" the hero already refuses.
+          const showTotalLine = !staged && !!scale?.hardestRun && totalIsHonest
+          return (
+            <div style={{ flex: 1, padding: '16px 20px 24px' }}>
+              <div style={{ marginTop: 'var(--space-4)' }}>
+                {/* BACK-HEADER-OWNER-01 — the documented screen-title role, from its owner. */}
+                <div className="screen-header__title">
+                  {staged?.raceName || meta.race_name || 'Your plan'}
+                </div>
+                {/* PLAN-REVEAL-ORIENTATION-01 — the race date leads; the plan's start follows, named as a start. It read
+                    "starts 21 December" beside a race title, so the race date never appeared on this screen. */}
+                <div className="screen-header__sub" style={{ marginTop: '4px' }}>
+                  {raceDateStr ? `${raceDateStr} · ` : ''}starts {formatDate(meta.plan_start, 'weekday-short')} · {formatDistance(stagedRace?.race_distance_km ?? meta.race_distance_km, preferredUnits, { exact: true })}
+                </div>
               </div>
-            ) : null
-          })()}
-          {/* FIRSTRUN-MOMENTS-01d + 01e — the third beat: "you're early" (01a),
-              "here's where it starts" (01b), then the honest size of it. Derived
-              LIVE, never stamped: the longest-run line is a promise about a plan
-              that can reshape (Hutchinson's binding condition at the SLT). */}
-          {(() => {
-            const scale = planScale(plan, preferredUnits)
-            return scale ? (
-              <div style={{ marginBottom: 'var(--space-4)' }}>
-                <PlanScaleCard {...scale} />
-              </div>
-            ) : null
-          })()}
-          {/* FIRSTRUN-MOMENTS-01f — the fourth beat, and only for the cohort it
-              is true of: one checkable fact, stated once. Sits last because
-              "you are not alone" lands after the plan has been made concrete,
-              not before it. */}
-          {charityCohort && (
-            <div style={{ marginBottom: 'var(--space-4)' }}>
-              <CharityCohortCard {...charityCohort} />
-            </div>
-          )}
-          {/* FREE demand band — feasibility read, above the PAID confidence score */}
-          <DifficultyCard band={meta.difficulty_band} note={meta.difficulty_note} cited={citedShortfallNotes(meta, preferredUnits)} alternatives={meta.prep_time_alternatives} />
-          {meta.confidence_score != null && (
-            <div style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)', padding: '4px 16px 20px', margin: '16px 0' }}>
-              <ConfidenceBadge score={meta.confidence_score} risks={meta.confidence_risks?.map(r => convertDistanceString(r, preferredUnits) ?? r)} />
-            </div>
-          )}
 
-          {meta.coach_intro && (
-            <div style={{ background: 'var(--card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--line)', borderLeft: '3px solid var(--moss)', padding: '14px 16px', margin: '16px 0' }}>
-              <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.65 }}>
-                {/* UNITS-PROSE-01 — model output is STORED in plan_json, so a
-                    plan enriched before the reader switched units still names
-                    kilometres. The prompt now speaks the reader's units, but
-                    every plan generated before that does not. */}
-                {planProse(meta.coach_intro)}
+              <div data-reveal-stack style={{ display: 'flex', flexDirection: 'column', gap: CARD_STACK_GAP, marginTop: 'var(--space-4)' }}>
+                {/* The plan: P-06(c)'s numbers, DESIGN-REVEAL-SHAPE-01's arc, and FIRSTRUN-MOMENTS-01d's total, ONCE.
+                    The longest run (01e, derived live) takes the total's metric slot; the total lives in its sentence. */}
+                <PlanHeroMetrics
+                  plan={plan}
+                  units={preferredUnits}
+                  canReshape={!!hasPaidAccess}
+                  eyebrow="The plan"
+                  thirdMetric={!staged && scale?.hardestRun ? { value: scale.hardestRun, label: 'longest run' } : undefined}
+                >
+                  <PlanArc
+                    totalWeeks={staged?.totalWeeks ?? plan.weeks.length}
+                    currentWeek={1}
+                    doneWeeks={0}
+                    weekKm={planArcSeries(plan.weeks).km}
+                    weekPhase={planArcSeries(plan.weeks).phase.map(phaseDisplayLabel)}
+                    raceWeek={plan.weeks.find(w => w.type === 'race')?.n}
+                    reveal
+                    outline={staged && stagedRace ? { weeks: staged.raceWeeks, label: raceBlockTitle(stagedRace) } : undefined}
+                  />
+                  {showTotalLine && scale && <PlanScaleCard {...scale} variant="line" />}
+                </PlanHeroMetrics>
+
+                {/* FIRSTRUN-MOMENTS-01a — the uncovered-runway relief, read before the first run. */}
+                {meta.uncovered_runway_note && meta.uncovered_runway_weeks != null && (
+                  <RunwayRevealCard weeks={meta.uncovered_runway_weeks} note={meta.uncovered_runway_note} />
+                )}
+                {/* FIRSTRUN-MOMENTS-01b (SLT, Wood) — the one thing they could do on the first day, before the detail. */}
+                {firstRun && <FirstRunCard {...firstRun} />}
+
+                <HowHardCard
+                  band={meta.difficulty_band}
+                  note={meta.difficulty_note}
+                  cited={citedShortfallNotes(meta, preferredUnits)}
+                  alternatives={meta.prep_time_alternatives}
+                  score={meta.confidence_score ?? null}
+                  risks={meta.confidence_risks?.map(r => convertDistanceString(r, preferredUnits) ?? r)}
+                  coachIntro={meta.coach_intro ? planProse(meta.coach_intro) : null}
+                />
+
+                {/* CA-01 — FREE first-plan "why this plan" (Kit). Never co-exists with the paid coach intro. */}
+                {meta.plan_intro && <PlanIntroCard text={planProse(meta.plan_intro) || meta.plan_intro} />}
+
+                {/* FIRSTRUN-MOMENTS-01f — "you are not alone", once the plan is concrete. */}
+                {charityCohort && <CharityCohortCard {...charityCohort} />}
+
+                {/* WIZARD-ANSWERS-READBACK-01 — what it was built from, and the door to change one answer. */}
+                <AnswersReadback
+                  groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues(),
+                    adjustmentLinesByStep(plan.meta?.adjustments))}
+                  summary={readbackSummary(answerSummary(), adjustmentSummaryClause(plan.meta?.adjustments))}
+                  onEdit={beginEdit}
+                />
+              </div>
+
+              {/* PreviewPhaseStrip stays removed (Design Board 2026-09-23): the arc above carries the phases as height. */}
+              <div style={{ marginTop: SECTION_GAP }}>
+                <div style={{ fontFamily: 'var(--font-ui)', ...MICRO_LABELS.eyebrow, color: 'var(--mute)', marginBottom: 'var(--space-3)' }}>
+                  Plan shape
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: CARD_STACK_GAP }}>
+                  {PHASES.map(phase => {
+                    const phaseWeeks = weeks.filter(w => w.phase === phase)
+                    if (!phaseWeeks.length) return null
+                    const stagedLine = phase === 'base_build' && staged && stagedRace
+                      ? basePhaseLine(stagedRace, staged.checkpointWeekStart, preferredUnits, Math.max(0, ...phaseWeeks.map(w => w.weekly_km ?? 0)))
+                      : phase === 'walk_run_start' ? WALK_RUN_START_LINE : undefined
+                    return <PhaseSummaryCard key={phase} phase={phase} weeks={phaseWeeks} units={preferredUnits}
+                      title={phase === 'base_build' ? BASE_BUILDING_TITLE : phase === 'walk_run_start' ? WALK_RUN_START_TITLE : undefined} line={stagedLine} />
+                  })}
+                  {staged && stagedRace && (
+                    <StagedRaceBlockCard inStack title={raceBlockTitle(stagedRace)} line={raceBlockLineFor(stagedRace, staged.raceBlockStart)} />
+                  )}
+                </div>
               </div>
             </div>
-          )}
-
-          {/* CA-01 — FREE first-plan "why this plan" intro (Kit's voice). Never
-              co-exists with the paid coach_intro above. */}
-          {meta.plan_intro && (
-            <div style={{ margin: '16px 0' }}>
-              <PlanIntroCard text={planProse(meta.plan_intro) || meta.plan_intro} />
-            </div>
-          )}
-
-          <div style={{ margin: '20px 0 0' }}>
-            {/* ── PreviewPhaseStrip REMOVED — Design Board, 2026-09-23 ──────────
-                🔴 TWO BAR-LIKE ROWS WHERE HEIGHT MEANT DIFFERENT THINGS. `PlanArc`
-                sits ~90 lines above on the same scroll and encodes weekly volume
-                as bar height. This strip was also a row of bars, and its height
-                carried NO meaning — 60% for foundation, 100% for everything else.
-                A runner who has just learned that tall means hard met bars that
-                were all the same height. Collins: *"that is not redundancy, it is
-                a contradiction."*
-
-                Its only unique channel was colour = phase, and the `Plan shape`
-                cards name those phases in words IMMEDIATELY BELOW. Its volume was
-                in a `title=` attribute, which on a phone is unreachable.
-
-                ⚠️ AND REMOVING IT FIXED A SECOND CONTRADICTION: it rendered
-                `Race · Wk {mainWeeks.length}` = 20 while `PlanHeroMetrics` renders
-                `plan.weeks.length` = 23. **Two week-counts for one plan, on one
-                scroll**, differing by the foundation block.
-
-                ⚠️ The "N weeks before your plan" framing is NOT lost — the
-                foundation `PhaseSummaryCard` carries "3 weeks" and its description
-                opens "Pre-plan easy running". Verified before deleting. */}
-          </div>
-
-          <div style={{ marginTop: 'var(--space-5)' }}>
-            <div style={{ fontFamily: 'var(--font-ui)', ...MICRO_LABELS.eyebrow, color: 'var(--mute)', marginBottom: 'var(--space-3)' }}>
-              Plan shape
-            </div>
-            {PHASES.map(phase => {
-              const phaseWeeks = weeks.filter(w => w.phase === phase)
-              if (!phaseWeeks.length) return null
-              // A STAGED base build names its checkpoint (Design Board amendment 2), in the founder's words.
-              const stagedLine = phase === 'base_build' && staged && stagedRace
-                ? basePhaseLine(stagedRace, staged.checkpointWeekStart, preferredUnits, Math.max(0, ...phaseWeeks.map(w => w.weekly_km ?? 0)))
-                : phase === 'walk_run_start' ? WALK_RUN_START_LINE : undefined
-              return <PhaseSummaryCard key={phase} phase={phase} weeks={phaseWeeks} units={preferredUnits}
-                title={phase === 'base_build' ? BASE_BUILDING_TITLE : phase === 'walk_run_start' ? WALK_RUN_START_TITLE : undefined} line={stagedLine} />
-            })}
-            {staged && stagedRace && (
-              <StagedRaceBlockCard title={raceBlockTitle(stagedRace)} line={raceBlockLineFor(stagedRace, staged.raceBlockStart)} />
-            )}
-          </div>
-        </div>
+          )
+        })()}
 
         <div style={{ flexShrink: 0, background: 'var(--bg)', borderTop: '1px solid var(--line)', padding: '12px 20px calc(12px + env(safe-area-inset-bottom))' }}>
           {/* PLAN-SAVE-SILENT-FAIL-01 — the in-app error line, centred to sit with the

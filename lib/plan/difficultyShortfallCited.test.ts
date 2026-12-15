@@ -56,14 +56,14 @@ describe('citedShortfallNotes — the notes the card points at, before any cap',
 describe('render sites', () => {
   const strip = (s: string) => s.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '').replace(/^\s*\/\/.*$/gm, '')
   const wiz = strip(readFileSync(join(process.cwd(), 'app/dashboard/GeneratePlanScreen.tsx'), 'utf8'))
-  const card = wiz.slice(wiz.indexOf('function DifficultyCard('), wiz.indexOf('function TeaserCard('))
+  const card = wiz.slice(wiz.indexOf('function DifficultyBody('), wiz.indexOf('function HowHardCard('))
   it('the card shows the lead instead of the pointer, then the cited note', () => {
     // The pointer never renders on the preview, even if no cited note resolves.
     expect(card).toMatch(/\{note === DIFFICULTY_SHORTFALL_NOTE \? DIFFICULTY_SHORTFALL_LEAD : note\}/)
     expect(card.indexOf('data-difficulty-cited')).toBeGreaterThan(card.indexOf('DIFFICULTY_SHORTFALL_LEAD'))
   })
   it('the preview passes the cited note in the runner\'s units', () => {
-    expect(wiz).toMatch(/<DifficultyCard [^>]*cited=\{citedShortfallNotes\(meta, preferredUnits\)\}/)
+    expect(wiz).toMatch(/<HowHardCard[\s\S]{0,200}cited=\{citedShortfallNotes\(meta, preferredUnits\)\}/)   // PLAN-REVEAL-ORIENTATION-01: the note renders inside How hard this is
   })
   it('the planner writes the shared constant, not its own copy of the sentence', () => {
     const src = readFileSync(join(process.cwd(), 'lib/engine/planner/buildPlan.ts'), 'utf8')

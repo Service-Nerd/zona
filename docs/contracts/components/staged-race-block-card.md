@@ -16,6 +16,7 @@ commit.
 type Props = {
   title: string   // raceBlockTitle(staged): "Marathon training"
   line: string    // raceBlockLine(raceBlockStart): "from 23 Nov. Built after your checkpoint."
+  inStack?: boolean  // PLAN-REVEAL-ORIENTATION-01: inside a gap-owned stack (the reveal), no margin and --radius-lg
 }
 ```
 

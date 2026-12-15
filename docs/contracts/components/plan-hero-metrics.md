@@ -15,6 +15,9 @@ type Props = {
   plan: Plan
   units: 'km' | 'mi'
   canReshape: boolean   // dynamic_reshape_r20: false for free, true for trial and paid; gates the adaptation line
+  eyebrow?: string      // PLAN-REVEAL-ORIENTATION-01: the card's job ("The plan" on the reveal). Absent: none
+  thirdMetric?: { value: string; label: string }  // replaces "in total" on a race plan when the caller states the total once elsewhere
+  children?: ReactNode  // rendered inside the card under the metrics (the reveal's arc and total sentence)
 }
 ```
 
@@ -27,11 +30,14 @@ type Props = {
   Never the built weeks' "in total": on a marathon that read *"33 km in total"* above *"Wk 1 of 26"*. Labels from
   `lib/plan/checkpointCopy.ts`, founder-approved 2026-10-25.
 - The adaptation line renders only when `canReshape`, and is the `/pricing` row's own sentence.
+- **PLAN-REVEAL-ORIENTATION-01 (2026-12-15):** on the reveal the third metric is the **longest run** and the total moves
+  into `PlanScaleCard variant="line"` inside the card, so the total is said once, not as 765 here and "about 760" below.
+  Staged plans ignore `thirdMetric`. All three new props are optional; the harness caller is unchanged.
 
 ## Callers
 
 `GeneratePlanScreen` (the plan preview) and the local harness `/staged-preview` (404 in production).
-Tested by `components/shared/planHeroMetrics.test.ts` and `components/shared/stagedRaceScreens.markup.test.ts`.
+Tested by `components/shared/planHeroMetrics.test.ts`, `components/shared/stagedRaceScreens.markup.test.ts` and `components/shared/planRevealOrientation.markup.test.ts`.
 
 ## The total is withheld, never estimated (`HERO-WALKRUN-TOTAL-01`, 2026-11-14)
 

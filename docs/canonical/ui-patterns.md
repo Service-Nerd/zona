@@ -7170,3 +7170,35 @@ where we put things the runner may read; the tile is where they go to look for t
 
 Check: `lib/coaching/benchmarkAbsent.test.ts` (13 cases, falsified three ways: dropping the
 partial-absence guard, speaking from week 1, and blaming the producer in the copy).
+
+---
+
+## One stack, each fact once — the plan reveal and Orientation *(PLAN-REVEAL-ORIENTATION-01, Design Board 2026-12-15)*
+
+**The rule:** a screen built from cards has **one owner of the gap between them** and states **each fact once**.
+The cards sit in one flex column whose `gap` is `CARD_STACK_GAP` (16px); a new section opens with `SECTION_GAP`
+(24px); cards use `CARD_RADIUS` (`--radius-lg`). **A card in the stack carries no margin of its own**: a component
+also used outside a stack takes an opt-out (`StagedRaceBlockCard inStack`) rather than a second spacing rule.
+
+**Why:** measured on the founder's device, the reveal had card gaps of 3, 16, 20 and 24px because each card owned its
+margin, and stated the 35 → 64 km build three times, the total twice with two values, and "how hard is this?" as
+three separate cards. Orientation said the voice anchor twice (once hardcoded), the race twice, and the first session
+in a third format.
+
+**The reveal, in order:** *The plan* (weeks · biggest week · longest run, the arc, the total in one sentence) →
+runway → `FirstRunCard` (FIRSTRUN-MOMENTS-01b: stays here) → *How hard this is* (band and note, the score as `8/10`,
+Kit's intro with `<AIMark />`; the risk lines are hidden while the intro is present) → Kit's free intro → charity →
+the answers → *Plan shape*. The race date leads the subtitle.
+
+**The total is never estimated** (HERO-WALKRUN-TOTAL-01 carries into the merged card): the total sentence renders only
+when every week states a distance, and never on a staged plan, whose built weeks are not the plan. The longest run is
+a duration, so it stays honest on a walk-run plan.
+
+**Orientation:** the race and its countdown live in the subtitle; no race card, no first-session card (the reveal and
+Today both carry it), the voice anchor once from `BRAND`, and zone descriptions wrap rather than cut off.
+
+**A card states its job** by an eyebrow or by its title; controls are exempt (Collins' dissent, resolved).
+**Rails carry meaning only:** amber on *How hard this is* only when the band is a warning.
+
+Check: `components/shared/planRevealOrientation.markup.test.ts` (14 cases, falsified five ways: the walk-run total gate removed, First up moved below
+How hard, a second total card, the hardcoded eyebrow restored, the zone descriptions truncated).

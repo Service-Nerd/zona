@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PLAN-REVEAL-ORIENTATION-01 — the plan reveal said its numbers three times (2026-12-15)
+
+**Dev.** Every card owned its own margin, so the gaps came out as 3, 16, 20 and 24px and two blocks touched. One flex column with a `gap` from a named constant fixed all of it; the only awkward one was a card also used on the Plan screen, which got an `inStack` switch rather than a second spacing rule.
+
+**Product.** Counting, not looking, found the problem: 35 → 64 km three times, two different totals, "4 days" four times, and "how hard is this?" as three cards. Each fact now appears once. The board kept First up on the reveal against my own mockup, because the leadership board had put it there on purpose.
+
+**AI-building.** The prose was where the repeats lived: Kit's intro restates the numbers above it. Fixing the layout did not fix that; it is filed as its own prompt change for the founder to voice.
+
+**The honest bit.** I could only render Orientation. The reveal sits behind sign-in, so its layout is checked by a markup test and not by eye, and none of it has been on a phone.
+
+---
+
 ## CONFIDENCE-SCALE-01 — every paid runner's plan said "Lower confidence", in red (2026-12-15)
 
 **Dev.** The model scores 1 to 10. The badge was written for 0 to 100. So an 8 failed the "80 or more" test, then the "60 or more" one, and landed in the bottom band, painted in the error colour. The schema said 1 to 10 the whole time.
