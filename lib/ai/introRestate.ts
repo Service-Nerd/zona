@@ -12,9 +12,7 @@
 import type { Plan, GeneratorInput } from '@/types/plan'
 import type { DistanceUnits } from '@/lib/format'
 import { formatDistance } from '@/lib/format'
-import { planScale } from '@/lib/plan/planScale'
-import { weeksWithoutStatedDistance } from '@/lib/plan/sessionDistance'
-import { stagedRaceOf, stagedDisplay } from '@/lib/plan/stagedRacePlan'
+import { planScale, weeksWithoutStatedDistance, stagedRaceOf, stagedDisplay } from '@/lib/engine'
 
 export type ScreenFigureKind = 'weeks' | 'biggest_week' | 'total' | 'longest_run' | 'days' | 'current_weekly' | 'checkpoint_target'
 

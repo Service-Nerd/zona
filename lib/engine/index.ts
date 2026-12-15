@@ -291,7 +291,9 @@ export { applyVdotDiscount } from '@/lib/plan/runnerPace'
 export { displayDerivedSet } from '@/lib/plan/runWalkPlan'
 export { EnrichedPlanSchema, PlanSchema } from '@/lib/plan/schema'
 export { composeSession } from '@/lib/plan/sessionComposer'
-export { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+export { sessionKmSelfPaced, weeksWithoutStatedDistance } from '@/lib/plan/sessionDistance'
+export { planScale } from '@/lib/plan/planScale'
+export { stagedRaceOf, stagedDisplay } from '@/lib/plan/stagedRacePlan'
 export {
   coachingSessionType,
   isHardEffort,
