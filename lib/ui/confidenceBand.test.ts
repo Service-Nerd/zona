@@ -33,7 +33,7 @@ describe('confidence badge — read on the scale the model scores on', () => {
     const start = src.indexOf('function ConfidenceBadge(')
     const fn = src.slice(start, src.indexOf('\n}\n', start) + 2)   // the badge's own body, not the next component's comment
     expect(fn).toMatch(/\n\}$/)
-    expect(fn).toMatch(/^\s*const \{ colour, label, text \} = confidenceBand\(score\)/m)
+    expect(fn).toMatch(/^\s*const \{ colour, label, text: scoreText \} = confidenceBand\(score\)/m)
     expect(fn).not.toMatch(/score >= \d/)
     expect(fn).not.toMatch(/--danger/)
   })

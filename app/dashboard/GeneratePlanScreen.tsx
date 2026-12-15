@@ -489,11 +489,11 @@ function PhaseSummaryCard({ phase, weeks, units, title, line }: { phase: string;
 
 function ConfidenceBadge({ score, risks }: { score: number; risks?: string[] }) {
   // CONFIDENCE-SCALE-01: the score is 1–10; this read it as 0–100, so every runner saw "Lower confidence" in red.
-  const { colour, label, text } = confidenceBand(score)
+  const { colour, label, text: scoreText } = confidenceBand(score)
   return (
     <div style={{ paddingTop: 'var(--space-4)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: '4px' }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{text}</span>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '28px', fontWeight: 800, color: colour }}>{scoreText}</span>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--ink-2)' }}>{label}</span>
       </div>
       {risks?.length ? (

@@ -106,8 +106,8 @@ const NOT_TITLES: Record<string, string> = {
   //    keeps Collins' three-level heading system intact rather than inventing a fourth.
   //    ⚠️ `--font-brand` and `--font-ui` BOTH RESOLVE TO INTER (CLAUDE.md), so the
   //    font-token difference in the old note had no rendered effect at all.
-  'app/dashboard/GeneratePlanScreen.tsx:score':
-    'the readiness SCORE. A number the screen exists to show, like the VDOT above.',
+  'app/dashboard/GeneratePlanScreen.tsx:scoreText':
+    'the plan reveal\'s confidence SCORE, shown as "8/10" (CONFIDENCE-SCALE-01). A number the card exists to show, not a title.',
   'app/dashboard/DashboardClient.tsx:connect.ask':
     'the connect-runs full-screen ask. A RULED role (INTERSTITIAL-TITLE-ROLE-01): a centred interstitial with a wordmark, no back arrow and no title row, so it is not a pushed-screen title. See ui-patterns.md § The interstitial ask.',
   'app/dashboard/DashboardClient.tsx:notify.ask':
