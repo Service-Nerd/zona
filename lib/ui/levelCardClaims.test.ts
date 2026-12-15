@@ -12,7 +12,7 @@ import { V1_SESSION_CATALOGUE, rowFitsLevel, type SessionCatalogueRow } from '@/
 import { GENERATION_CONFIG, type RaceDistanceKey } from '@/lib/plan/generationConfig'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import type { GeneratorInput, Plan } from '@/types/plan'
-import { isQualitySession } from '@/lib/plan/sessionRole'
+import { isHardEffort } from '@/lib/plan/sessionRole'
 import { levelCardCopy, INTERMEDIATE_FAMILIES, HARD_SESSIONS_SUBTITLE, HARD_SESSION_COPY } from './levelCardCopy'
 
 const KM: Record<RaceDistanceKey, number> = { '5K': 5, '10K': 10, HM: 21.1, MARATHON: 42.2, '50K': 50, '100K': 100 }
@@ -29,15 +29,19 @@ const FAMILY: Record<string, (r: SessionCatalogueRow) => boolean> = {
   'hill hikes': r => r.id === 'vert_hike_repeats',
   'race pace':  r => r.category === 'race_specific',
 }
-const race = (wk: number) => { const d = new Date(2026, 3, 27); d.setDate(d.getDate() + wk * 7); return d.toISOString().slice(0, 10) }
-const goalTime = (km: number) => km <= 5 ? '0:22:00' : km <= 10 ? '0:46:00' : km < 30 ? '1:42:00' : km < 45 ? '3:35:00' : '5:00:00'
+// UTC throughout: a local-midnight date formatted with toISOString() is a different day in London and in CI.
+const race = (wk: number) => { const d = new Date(Date.UTC(2026, 3, 26)); d.setUTCDate(d.getUTCDate() + wk * 7); return d.toISOString().slice(0, 10) }
+// Road distances: a time goal a real runner at this volume would set. Ultras: a finish goal, the product's usual one.
+const goalFor = (km: number): Partial<GeneratorInput> => km > 43 ? { goal: 'finish' }
+  : { goal: 'time_target', target_time: km <= 5 ? '0:22:00' : km <= 10 ? '0:46:00' : km < 30 ? '1:42:00' : '3:35:00' }
 const genAt = (km: number, o: Partial<GeneratorInput>): Plan => generateRulePlan({
-  race_date: race(24), race_distance_km: km, goal: 'time_target', target_time: goalTime(km),
+  race_date: race(24), race_distance_km: km, ...goalFor(km),
   current_weekly_km: 30, longest_recent_run_km: 10, days_available: 4, age: 40, training_age: '5yr+',
   recent_quality_training: 'regular', hard_session_relationship: 'neutral',
   resting_hr: 50, max_hr: 186, preferred_long_run_day: 'sun', ...o,
 } as GeneratorInput, 'paid', '2026-04-27')
-const qualityIn = (w: Plan['weeks'][number]) => Object.values(w.sessions ?? {}).filter(s => s && isQualitySession(s)).length
+// A runner reads a maximal time trial as a harder session, so count hard EFFORTS (sessionRole: "the copy").
+const qualityIn = (w: Plan['weeks'][number]) => Object.values(w.sessions ?? {}).filter(s => s && isHardEffort(s)).length
 const busiest = (p: Plan) => Math.max(...p.weeks.map(qualityIn))
 const totalQuality = (p: Plan) => p.weeks.reduce((a, w) => a + qualityIn(w), 0)
 const firstQualityWeek = (p: Plan) => p.weeks.find(w => qualityIn(w) > 0)?.n ?? 0
@@ -64,6 +68,10 @@ describe('"Got a base." — One harder session a week: <the families this distan
       expect(levelCardCopy(KM[d]).intermediate.sub).toMatch(/^One harder session a week: /)
       const p = genAt(KM[d], { user_declared_level: 'intermediate', current_weekly_km: 70, longest_recent_run_km: 24, days_available: 6 })
       expect(busiest(p), `${d} intermediate`).toBe(1)
+      // The RATE, not only the ceiling: once hard work starts, every build and peak week carries exactly one.
+      const working = p.weeks.filter(w => (w.phase === 'build' || w.phase === 'peak') && w.badge !== 'deload')
+      expect(working.length, `${d}: no build or peak weeks, so this proves nothing`).toBeGreaterThan(0)
+      for (const w of working) expect(qualityIn(w), `${d} week ${w.n} (${w.phase})`).toBe(1)
     }
   })
 
@@ -96,7 +104,6 @@ describe('"The full toolkit." — Everything above, and hard sessions can start 
   // "can start sooner if you've been doing them": the same runner declared experienced starts quality earlier than
   // declared intermediate, and only when recent hard sessions were regular (§89).
   describe('🔴 "start sooner if you\'ve been doing them" (§89)', () => {
-    const race = (wk: number) => { const d = new Date(2026, 3, 27); d.setDate(d.getDate() + wk * 7); return d.toISOString().slice(0, 10) }
     const runner = (o: Partial<GeneratorInput>): GeneratorInput => ({
       race_date: race(12), race_distance_km: 10, goal: 'time_target', target_time: '0:45:00',
       current_weekly_km: 30, longest_recent_run_km: 10, days_available: 4, age: 40, training_age: '5yr+',
@@ -138,8 +145,16 @@ describe('"You and hard sessions." — each card says what the plan does with th
     expect(HARD_SESSION_COPY.avoid.sub).toMatch(/not straight away/)
     for (const d of DISTANCES) {
       const p = genAt(KM[d], { ...STRONG, hard_session_relationship: 'avoid' })
+      expect(firstQualityWeek(p), `${d}: no hard session at all`).toBeGreaterThan(0)
       expect(firstQualityWeek(p), d).toBeGreaterThan(1)
+      expect(busiest(p), `${d}: one a week at most`).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('🔴 the plan\'s own note says what the card says, not "later than usual" (true for 39 of 300)', () => {
+    const p = genAt(10, { ...STRONG, hard_session_relationship: 'avoid' })
+    expect(p.meta.hard_pref_note).toMatch(/one a week at most, and not straight away/)
+    expect(p.meta.hard_pref_note).not.toMatch(/later than usual/)
   })
 
   it('🔴 the "avoid" card no longer promises fewer intervals: 5K/10K plans keep them (§110: substance stays)', () => {
@@ -151,6 +166,7 @@ describe('"You and hard sessions." — each card says what the plan does with th
     for (const d of ['5K', '10K', 'MARATHON'] as const) {
       const love = genAt(KM[d], { ...STRONG, hard_session_relationship: 'love' })
       const neutral = genAt(KM[d], { ...STRONG, hard_session_relationship: 'neutral' })
+      expect(totalQuality(neutral), `${d}: the twin has no hard sessions, so this proves nothing`).toBeGreaterThan(0)
       expect(totalQuality(love), d).toBeLessThanOrEqual(totalQuality(neutral))
       expect(firstQualityWeek(love), `${d}: love never starts sooner`).toBeGreaterThanOrEqual(firstQualityWeek(neutral))
     }

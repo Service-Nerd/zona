@@ -3596,9 +3596,12 @@ export function buildPlan(
       const hasQuality = weeks.some(w => w.n >= 1 && Object.values(w.sessions ?? {})
         .some(sn => sn?.type === 'quality'))
       if (input.hard_session_relationship === 'avoid') {
+        // WIZARD-HARD-SESSION-CARD-CLAIMS-01 (2026-12-15): this said "starts them later than usual", which is later than
+        // the same runner answering "Fine either way" in 39 of 300 pairs; no avoid plan has quality in week 1. Same words
+        // as the wizard card, pinned by lib/ui/levelCardClaims.test.ts.
         return {
           hard_pref_note: hasQuality
-            ? 'You said you avoid hard sessions. The plan keeps one a week at most and starts them later than usual. One is enough to prepare for the race; two is what you were trying to avoid.'
+            ? 'You said you avoid hard sessions. The plan keeps one a week at most, and not straight away. One is enough to prepare for the race; two is what you were trying to avoid.'
             : 'You said you avoid hard sessions. This plan has none to avoid: at your current base, easy running is what builds the most, so there was nothing to hold back.',
         }
       }

@@ -7131,7 +7131,10 @@ did not:
 - *Got a base* said **"Up to two"** harder sessions a week, read off `QUALITY_SESSIONS_PER_WEEK_MAX.intermediate = 2`.
   That number is a CEILING the count never reaches for this card: the second session needs STRUCTURAL experienced
   (this section: the count keys off structure, a declaration binds only downward), peak phase and 5+ days (§8/CD-20).
-  Measured: 180 of 180 declared-intermediate plans have at most one. Now **"One harder session a week"**.
+  Measured: 180 of 180 declared-intermediate plans never have two, and every build and peak week has exactly one (912
+  of 912; base and deload weeks none, taper none or one). Now **"One harder session a week"**: the rhythm once hard work
+  starts. The plan's own `avoid` note said *"starts them later than usual"* too; it now uses the card's words (parity:
+  14 of 6,642 changed, all `avoid`).
 - *Avoid them* said *"No intervals unless absolutely necessary"*; 144 of 144 avoid 5K/10K plans keep intervals, and
   §110 says they must (the brake removes the surplus, never the substance). Now *"Keep it mostly easy. One harder
   session a week at most, and not straight away."* ⚠️ *"starting later"* was offered and rejected on measurement: later
