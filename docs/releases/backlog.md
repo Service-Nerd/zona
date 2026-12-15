@@ -71,6 +71,26 @@ the exemption register carries a reason per entry.
 
 ---
 
+## 📋 FILED 2026-12-15 — the plan wizard asks about hard sessions three times, founder on a device
+
+### 🔲 `WIZARD-HARD-SESSION-OVERLAP-01` — three wizard steps read as one question, and the level recommendation can contradict the answer before it *(filed 2026-12-15)* 🏃 **COACHING BOARD** first (what the level answer means and what may recommend it), then 🧭 **DESIGN BOARD** (how the steps are encoded), then 👤 **FOUNDER** (the words)
+
+**Founder, generating their own plan on a device:** *"It asks me these 2 questions at different points in the setup. Is this an overlap?"* (screenshots: *Where are you right now?* and *You and hard sessions.*)
+
+**Measured, from the code (`app/dashboard/GeneratePlanScreen.tsx`, `lib/plan/fitnessAssessment.ts`):** three steps touch hard sessions, and the engine reads each one differently. Nothing is ignored, so this is **not an engine duplicate**:
+
+| Step | Asks | Engine effect |
+|---|---|---|
+| `recent-quality` *Been doing the hard stuff?* | what you DID, last month or two | §89 early onset only (`regular` + experienced + injury-free) |
+| `your-level` *Where are you right now?* | your level | `user_declared_level`: ALWAYS sets the intensity allowance (quality count, §1 ceiling); moves structure only DOWNWARD |
+| `hard-sessions` *You and hard sessions.* | temperament | §96 brake (`overdo`, `avoid`), `love` stretch gated on `5yr+` |
+
+**The overlap is in the meaning the runner reads, and it has a defect in it.** All three level cards describe the runner by hard sessions (*"no hard sessions yet"*, *"Used to some hard running. Tempo and threshold in the mix"*, *"comfortable with intervals, threshold, hills"*), so the third step reads as a repeat. And **the level RECOMMENDATION never reads the `recent-quality` answer**: `recommendFitnessLevel(weeklyKm, longestKm, trainingAgeExperienced)`. A runner who answers *"Mostly easy. Nothing structured lately"* can be shown *"Got a base. Used to some hard running. · Recommended"* two steps later, reachable for any runner with enough volume. Because the level card always sets intensity, accepting that recommendation hands the runner the intermediate quality allowance they just told us they have not been doing.
+
+⚖️ **RULED 2026-12-15, both boards** (`coaching-rulings.md`, `design-rulings.md`, §79 Am. 6): no engine change; the recommendation stays volume-led; three steps, same order; the level sub-lines say what the plan GIVES and must be true of the engine (measured: intermediate already reaches intervals, hills, threshold; experienced adds two rows); the `hard-sessions` subtitle frames temperament. **Owed: the founder's words**, then the build. Live: 6 of 40 runners answering "Mostly easy" were shown "Used to some hard running · Recommended".
+
+**Questions, in order:** (1) Coaching Board: should `recent-quality` feed the level recommendation, or the cards stop claiming hard-session history? Is the card's meaning *"how hard may the plan go"* (what the engine does) or *"what you have done"* (what the copy says)? (2) Design Board: three steps, two, or one; where `recent-quality` and `hard-sessions` sit relative to `your-level`; whether the cards describe volume and consistency instead. (3) Founder: the words. ⚠️ Settled ground: `WIZARD-PAID-INPUTS-TIER-01` (2026-11-20) ruled the free sequence is the paid sequence (`hard-sessions` after `weekday-ceiling`, no reorder) and that hard-sessions card copy *"waits for the Coaching Board"*; HSR-INERT-01 (closed) settled what `love` and `overdo` do. Already fixed in passing (`935405ce`): the level step's doubled subtitle and *"Reign"*.
+
 ## 📋 FILED 2026-12-14 — the action layer: one standard for how a screen offers choices and actions, founder instruction
 
 ### ✅ `CTA-STANDARD-01` — choices and actions look the same, so a runner cannot tell what to tap *(filed 2026-12-14)* 🧭 **DESIGN BOARD**

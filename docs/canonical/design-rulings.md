@@ -7165,3 +7165,18 @@ Founder, on a device, the unlinked race's link picker (first device sight of `LI
 Pattern: `ui-patterns.md` § 38b, and § 38a's *primary emerges* amended (shown disabled instead). Constant: `CHOICE_MARK_PX`, `UNLINKED_RUN_KICKER`. Checks, each falsified: `choiceMark.markup.test.ts`, the `textTransform` arm in `buttonInlineOverride.test.ts`, `sessionSubViewBack.test.ts`, `linkHierarchy.test.ts`. Original line follows.
 
 Pattern owed: `ui-patterns.md` § Choice vs action. Constant: none new (tokens reused). Checks owed: a choice-card markup arm asserting the unselected ring (falsified by removing it), the `textTransform` arm (falsified by restoring one), and a no-bottom-Back arm. ⛔ Veto: none. ⚠️ Not seen on a device; ring legibility at 320pt to be measured in the build. Note: `docs/decisions/design-2026-12-14-cta-standard-01.md`.
+
+## 🧭 2026-12-15 — `WIZARD-HARD-SESSION-OVERLAP-01`: three wizard steps, three jobs, three different sets of words · 🟢 SHIP WITH AMENDMENT · RULED, WORDS OWED
+
+Founder, on a device, generating their own plan: *"It asks me these 2 questions at different points in the setup. Is this an overlap?"* Coaching Board ruled first (§79 Am. 6): no engine change, the level card says what the plan GIVES. Evidence: 40 live plans (read-only), the catalogue's `fitness_level_min`, the wizard's three steps.
+
+| Ruling | |
+|---|---|
+| **Keep all three steps, same order** (`recent-quality` → `your-level` … `hard-sessions`) | 🟢 **SHIP**: three engine jobs (timing, allowance, temperament). Settled ground `WIZARD-PAID-INPUTS-TIER-01`: no reorder |
+| **Collapse to two steps** | 🔴 **DON'T SHIP. Collins lost**: a declared `experienced` is the wizard's only route to §89's earlier onset (coaching ruling 2026-12-12) |
+| **Level cards keep their labels; the sub-line says what the plan will contain, and nothing else** | 🟢 **SHIP**: Sierra. Today the sub-line claims history, which the step before already asked |
+| **`hard-sessions` subtitle frames temperament** ("how you are with them"), not a list of session types | 🟢 **SHIP**: Zhuo. It currently repeats the level cards' list |
+| **The words** | 👤 **FOUNDER** |
+
+Pattern: `ui-patterns.md` § Wizard step inventory gains the line *a step's copy may not re-ask another step's question*. Check: `lib/ui/levelCardClaims.test.ts` (built with the words). ⛔ Veto: none. Already fixed in passing (`935405ce`): the level step's doubled subtitle and *"Reign"*. ⚠️ Not seen on a device. Note: `docs/decisions/board-2026-12-15-wizard-hard-session-overlap.md`.
+

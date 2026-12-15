@@ -4139,6 +4139,11 @@ reads as a template, not a decision.
 The full sequence, so a new step can be placed by comparison instead of by guess.
 Keep this in sync with `getStepSequence` in `GeneratePlanScreen.tsx`.
 
+> **A step's copy may not re-ask another step's question** (`WIZARD-HARD-SESSION-OVERLAP-01`, 2026-12-15). Three
+> steps touch hard sessions and each has one job: `recent-quality` asks what you DID (timing), `your-level` offers
+> what the plan will GIVE (allowance), `hard-sessions` asks how you ARE with them (temperament). Copy that drifts
+> into a neighbour's job reads as the same question twice, which is what the founder hit on a device.
+
 | Step | Question | Control | Why |
 |---|---|---|---|
 | `distance` | How far? | **CardSelect** (tile) | Judgement, and each option carries a distance + lock state |

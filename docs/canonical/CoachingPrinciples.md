@@ -7095,6 +7095,27 @@ proven wakeable by two mutations in `invariantLiveness.ts`.
 
 ---
 
+### Amendment 6 — the wizard's level card says what the plan will GIVE, never what the runner has DONE *(Coaching Board 2026-12-15, `WIZARD-HARD-SESSION-OVERLAP-01`)*
+
+**Principle.** The level the runner picks is an **allowance**: it always sets intensity and binds structure only
+downward (above). So the card that offers it describes what the plan will contain, and every claim on it is true
+of the engine. It does not describe the runner's history; *Been doing the hard stuff?* asks that, and its only job
+is timing (§89).
+
+**Why.** Founder, on a device: the level step and *You and hard sessions.* read as one question. Measured on 40
+live plans: the cards claimed history (*"Used to some hard running"*), the recommendation reads volume (correctly,
+by this section), so **6 of 40 runners who answered "Mostly easy" were shown "Used to some hard running ·
+Recommended"** and 4 accepted it; 31 of 40 accept whatever is recommended. And the claims were false of the engine:
+`intermediate` already reaches 24 catalogue rows including intervals, hills and threshold; `experienced` adds two
+(`intervals_30_30`, `intervals_rolling`), with the same two-a-week cap.
+
+**Not changed.** The recommendation stays volume-led: lowering it on a "Mostly easy" answer gives zero hard
+sessions for the whole block, which this section rejects for exactly this runner. *You and hard sessions.* stays
+its own step: temperament is not history (5 of 40 said "Bring it on" with no recent hard sessions).
+
+**Config.** None. **Check.** Not a plan invariant (it governs a surface, not a plan): the card claims are pinned by a
+test against the catalogue facts they rely on (`lib/ui/levelCardClaims.test.ts`, built with the founder's words).
+
 ## 80. Finish-goal long run — time on feet, not distance
 
 **Principle.** For finish-goal HM and marathon plans, the peak long run must reach `FINISH_GOAL_PEAK_LR_RATIO_VS_RACE_DURATION` (70%) of **projected race duration**, subject to `LONG_RUN_CAP_MINUTES`, which still wins. Projected duration is computed at easy pace — a finish-goal runner will not race at threshold, and run-walk is expected. Every finish-goal peak long run carries explicit permission to walk. When the cap prevents reaching the floor, the plan says so.
