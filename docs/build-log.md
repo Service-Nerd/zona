@@ -6,6 +6,20 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## WIZARD-HARD-SESSION-OVERLAP-01 — the level cards stopped asking about your past (2026-12-15)
+
+**Dev.** The founder generated their own plan and noticed two screens asking what felt like the same question. In the engine they aren't the same: one sets timing, one sets how hard the plan may go, one sets temperament. The overlap was in the words. The level cards described the runner's history ("Used to some hard running") when the engine reads them as an allowance. Now each card says what the plan will contain.
+
+**Product.** 40 live plans store their wizard answers. 6 runners said "Mostly easy" on one screen and were shown "Used to some hard running · Recommended" on the next, and 31 of 40 accept whatever is recommended. That's the cost of a card that claims history: people accept a description of themselves that the previous screen contradicted.
+
+**AI-building.** The founder approved words in a mockup, and code review found them false for four distances out of six. "Got a base" promised intervals and hills, which a half, marathon or ultra plan never contains, and "the toughest interval sets" exist only for a 10K at 35 km a week. My first claims test was green throughout because it wrote its own level filter and ignored distance. The fix was to ask the founder two more questions and pin every named family to the engine's own filter, for every distance.
+
+**The honest bit.** I checked the copy in the browser harness, not on a phone. The founder's own marathon plan would have shown a false card if the review had run after the push instead of before.
+
+## WIZARD-LEVEL-SUBTITLE-DOUBLED-01 — one subtitle, and "rein" (2026-12-15)
+
+**Dev.** Two lines said "based on what you told us" in different words. The second now shows only for a returning runner, where it says something new. "Reign me in" had been ruled wrong three weeks earlier and never fixed; a test holds both now.
+
 ## CTA-STANDARD-01 — you can tell a run from a button now (2026-12-14)
 
 **Dev.** The link picker had five things on one white surface with one grey edge: two runs, a manual-entry row, Back and "Just mark it done". A choice and a button looked identical because they were drawn identically. The fix puts the cue on the choice (an empty ring that fills when you pick it) and gives every not-yet-linked run the dashed "Not linked yet" look Today already used, from one shared constant so the two screens can't drift. The picker's own Back went, because the header back now steps back to the session instead of leaving it.

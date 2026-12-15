@@ -11,6 +11,6 @@
 
 **Design Board.** SHIP WITH AMENDMENT: three steps, same order; level sub-lines become what the plan contains; `hard-sessions` subtitle frames temperament. Collins lost collapsing to two.
 
-**Owed.** The founder's words, then the build with `lib/ui/levelCardClaims.test.ts`.
+**Built** (`97aa86d7` + review fix): founder's words, per distance; `experienced` says hard sessions can start sooner (§89), because the experienced-only interval rows reach only a 10K at 35 km a week. Pinned by `lib/ui/levelCardClaims.test.ts`.
 
 **Not settled.** How it reads in the hand.

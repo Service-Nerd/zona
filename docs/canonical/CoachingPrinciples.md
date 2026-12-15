@@ -7113,8 +7113,17 @@ Recommended"** and 4 accepted it; 31 of 40 accept whatever is recommended. And t
 sessions for the whole block, which this section rejects for exactly this runner. *You and hard sessions.* stays
 its own step: temperament is not history (5 of 40 said "Bring it on" with no recent hard sessions).
 
-**Config.** None. **Check.** Not a plan invariant (it governs a surface, not a plan): the card claims are pinned by a
-test against the catalogue facts they rely on (`lib/ui/levelCardClaims.test.ts`, built with the founder's words).
+**What the cards say (founder's words, true per distance).** `intermediate` names only the families the chosen
+distance reaches (5K/10K: tempo, threshold, intervals, hills; half and marathon: tempo, threshold, race pace; ultra:
+tempo, threshold, hill hikes, race pace). `experienced` says what it really adds for most runners: **hard sessions
+can start sooner**, which is §89's onset, open only to a regular, deep-training-age, injury-free runner, so the card
+says *"if you've been doing them"*. The two `experienced`-only interval rows reach a 10K at 35 km a week and nobody
+else, so no card promises them. ⚠️ The first cut of these words promised intervals and hills to every distance and
+"the toughest interval sets" to every experienced runner; code review caught both before push.
+
+**Config.** None. **Check.** Not a plan invariant (it governs a surface, not a plan): `lib/ui/levelCardClaims.test.ts`
+pins every named family to catalogue rows reachable at that distance through `rowFitsLevel`, at any volume, and
+generates the §89 pair (declared experienced vs intermediate, regular vs occasional) to hold "start sooner".
 
 ## 80. Finish-goal long run — time on feet, not distance
 

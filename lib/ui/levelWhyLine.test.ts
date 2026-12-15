@@ -17,8 +17,8 @@ describe('the level step says its reason once', () => {
   })
 
   it('🔴 the wizard renders the line only when there is one, and the duplicate wording is gone', () => {
-    expect(WIZARD).toMatch(/const whyLine = levelWhyLine\(rec\.isReturning\)/)
-    expect(WIZARD).toMatch(/\{whyLine && \(/)
+    expect(WIZARD).toMatch(/^\s*const whyLine = levelWhyLine\(rec\.isReturning\)/m)
+    expect(WIZARD).toMatch(/^\s*\{whyLine && \(/m)
     expect(WIZARD).not.toMatch(/Based on your volume and history/)
   })
 })

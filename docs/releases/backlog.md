@@ -73,7 +73,20 @@ the exemption register carries a reason per entry.
 
 ## 📋 FILED 2026-12-15 — the plan wizard asks about hard sessions three times, founder on a device
 
-### 🔲 `WIZARD-HARD-SESSION-OVERLAP-01` — three wizard steps read as one question, and the level recommendation can contradict the answer before it *(filed 2026-12-15)* 🏃 **COACHING BOARD** first (what the level answer means and what may recommend it), then 🧭 **DESIGN BOARD** (how the steps are encoded), then 👤 **FOUNDER** (the words)
+### 🔲 `WIZARD-HARD-SESSION-CARD-CLAIMS-01` — two "You and hard sessions" cards promise what the engine does not do · 🏃 COACHING BOARD (what each answer does) → 👤 FOUNDER (words)
+
+Found by code review of `WIZARD-HARD-SESSION-OVERLAP-01`, 2026-12-15; pre-existing. §79 Am. 6 now says a wizard card's
+claims must be true of the engine, and two on the step beside the level cards are not:
+- **"Avoid them."** says *"No intervals unless absolutely necessary."* `avoid` caps quality at one a week
+  (`HARD_AVERSE_QUALITY_PER_WEEK_MAX`) and removes no interval rows, so a 5K or 10K runner can get an interval session
+  every week.
+- **"Bring it on."** says *"More quality, more structure."* The weekly cap is 2 whatever the answer; `love` only
+  stretches the long-run alternation, and only at 5yr+ (HSR-INERT-01).
+
+Either the engine does what the cards say (Coaching Board), or the cards say what it does (founder words), then pin
+`HARD_SESSION_COPY` with a claims test like `lib/ui/levelCardClaims.test.ts`.
+
+### ✅ `WIZARD-HARD-SESSION-OVERLAP-01` — three wizard steps read as one question, and the level recommendation can contradict the answer before it *(filed 2026-12-15)* 🏃 **COACHING BOARD** first (what the level answer means and what may recommend it), then 🧭 **DESIGN BOARD** (how the steps are encoded), then 👤 **FOUNDER** (the words)
 
 **Founder, generating their own plan on a device:** *"It asks me these 2 questions at different points in the setup. Is this an overlap?"* (screenshots: *Where are you right now?* and *You and hard sessions.*)
 

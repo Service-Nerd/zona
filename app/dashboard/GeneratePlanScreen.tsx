@@ -68,7 +68,7 @@ import {
   DIFFICULTY_SHORTFALL_NOTE,
 } from '@/lib/engine/client'
 import { levelWhyLine } from '@/lib/ui/levelWhyLine'
-import { LEVEL_CARD_COPY, HARD_SESSIONS_SUBTITLE } from '@/lib/ui/levelCardCopy'
+import { levelCardCopy, HARD_SESSIONS_SUBTITLE } from '@/lib/ui/levelCardCopy'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import PlanHeroMetrics from '@/components/shared/PlanHeroMetrics'
 import { useScrolledContainer } from '@/lib/ui/useScrolledContainer'
@@ -319,8 +319,6 @@ const TERRAIN_COPY: Record<WizardTerrain, { label: string; sub: string }> = {
   trail: { label: 'Trail.', sub: 'Off-road, elevation, technical terrain. Effort-focused.' },
   mixed: { label: 'Mixed.', sub: 'Both. Adapt pace targets to the surface.' },
 }
-// WIZARD-HARD-SESSION-OVERLAP-01: what the plan GIVES, owned by lib/ui/levelCardCopy.ts with its claims test.
-const LEVEL_COPY = LEVEL_CARD_COPY
 
 const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; optional?: boolean; eyebrow?: string; interstitial?: boolean; cta?: string }> = {
   'distance':        { title: 'How far?',              subtitle: 'Start with the finish line. Work backwards from there.' },
@@ -1170,7 +1168,7 @@ export default function GeneratePlanScreen({
       'longest-run': longestRun != null ? formatDistance(longestRun, units) : null,
       'training-age': trainingAge ? TRAINING_AGE_LABEL[trainingAge] : null,
       'recent-quality': recentQuality ? stripStop(RECENT_QUALITY_COPY[recentQuality].label) : null,
-      'your-level': stripStop(LEVEL_COPY[fitnessLevel ?? rec.level].label),
+      'your-level': stripStop(levelCardCopy(distanceKm)[fitnessLevel ?? rec.level].label),
       'birth-year': ageDeclined ? BIRTH_YEAR_DECLINE.option : birthYear != null ? String(birthYear) : null,
       'benchmark': bench,
       'your-week': `${daysLabel(wi.daysAvailable)}${longDay ? `, long run ${longDay}` : ''}`,
@@ -2376,7 +2374,7 @@ export default function GeneratePlanScreen({
         const overrodeDown = FITNESS_RANK[effective] < FITNESS_RANK[rec.level]
 
         const LEVELS: { value: FitnessLevel; label: string; sub: string }[] =
-          WIZARD_LEVELS.map(value => ({ value, ...LEVEL_COPY[value] }))
+          WIZARD_LEVELS.map(value => ({ value, ...levelCardCopy(distanceKm)[value] }))
 
         // WIZARD-LEVEL-SUBTITLE-DOUBLED-01: null unless it says something the step subtitle does not.
         const whyLine = levelWhyLine(rec.isReturning)
