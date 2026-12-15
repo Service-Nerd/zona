@@ -3,6 +3,7 @@
 // "Reign me in".
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { HARD_SESSION_COPY } from './levelCardCopy'
 import { levelWhyLine, LEVEL_RETURNING_LINE } from './levelWhyLine'
 
 const WIZARD = readFileSync('app/dashboard/GeneratePlanScreen.tsx', 'utf8')
@@ -25,7 +26,9 @@ describe('the level step says its reason once', () => {
 
 describe('the overdo card', () => {
   it('🔴 "Rein me in", not "Reign" (ruled 2026-11-20)', () => {
-    expect(WIZARD).toMatch(/Rein me in\./)
+    // The copy moved to lib/ui/levelCardCopy.ts (WIZARD-HARD-SESSION-CARD-CLAIMS-01); read it there, and keep the
+    // wizard from growing a second "Reign".
+    expect(HARD_SESSION_COPY.overdo.sub).toMatch(/^Rein me in\./)
     expect(WIZARD).not.toMatch(/Reign me in/)
   })
 })
