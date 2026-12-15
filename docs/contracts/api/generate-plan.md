@@ -195,7 +195,9 @@ week themes, and session coach notes are included. For trial and paid users (nev
 `confidence_score`, `confidence_risks`, and `coach_intro` are added. Until 2026-12-15 the merge kept them for paid
 only, though trial was asked for them (`ENRICH-TRIAL-CONFIDENCE-DROPPED-01`). Since 2026-12-15 `coach_intro` is 1–2 sentences on the one thing to focus on, not an assessment of the plan, and the
 prompt lists the reveal's figures as ON SCREEN not to be restated (`PLAN-REVEAL-COACH-INTRO-RESTATE-01`); repeats are
-counted as `plan_enrich_intro_restated`. The `meta.tier` field indicates which tier
+counted as `plan_enrich_intro_restated`. A session key that is not a day key is repaired before validation (a day written another way,
+`Wed` or `wednesday`, is renamed; a key naming no day is dropped) and recorded as `enrich_session_key_repaired`;
+a reply with no valid day key still fails (`ENRICH-SESSION-KEY-INVALID-01`). The `meta.tier` field indicates which tier
 produced the plan.
 
 **Free first-plan (CA-01):** for a **free** user generating their **first** plan (no row yet in

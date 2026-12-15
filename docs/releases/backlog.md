@@ -13952,10 +13952,6 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 > FIRST match in priority order**, so a silent trigger may be unreachable or merely always
 > outranked — `TRIGGER-BACKTEST-02` (masking analysis) is stubbed and not built.
 
-### 🔲 `ENRICH-SESSION-KEY-INVALID-01` — the model can invent a session key and lose the runner all of Kit's copy ⚙️ **NO BOARD**
-
-Seen once in testing (2026-12-15, `PLAN-REVEAL-COACH-INTRO-RESTATE-01`'s A/B run on stored live plans): the reply put a session under `note_wed_strides`, `EnrichedPlanSchema` refused it (`Invalid key in record`), and a schema failure is not retried and discards the whole enrichment. Measured: 0 of 72 live `plan_enrich_failed` events, so latent. Fix shape: drop unknown session keys before validation (the `clampConfidenceScore` pattern) and record it, rather than failing the reply.
-
 ### 🔲 `DIFFICULTY-NOTE-WEEKS-01` — "17 weeks of training" sits under a panel that says 18 🏃 **COACHING BOARD** (meaning) then 🧭 **DESIGN BOARD** (placement)
 
 The engine's demanding-band note counts weeks before race week; the hero counts every week. Both true, read as a contradiction. Decide which count the note should state, or say "plus race week".

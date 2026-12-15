@@ -16,6 +16,7 @@ import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { firstPlaceholder } from '@/lib/engine'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
+import { repairSessionKeys } from '@/lib/ai/sessionKeys'
 import { BRAND } from '@/lib/brand'
 import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import type { DistanceUnits } from '@/lib/format'
@@ -149,6 +150,9 @@ export async function enrichMaintenanceBlock(
   // MAINT-ENRICH-EMDASH-01: em dashes are repaired in `callAnthropic`'s returned text, the one owner for every model
   // answer; the prompt asks as well, because the race enricher's prompt asked and the model wrote them anyway. This
   // enricher has no exempt `label`/`detail` field, so it needs no post-parse repair of its own.
+  // ENRICH-SESSION-KEY-INVALID-01 — the same repair as the race enricher; one invented key used to discard the reply.
+  const { repair: keyRepair } = repairSessionKeys(parsed)
+  if (keyRepair) void recordOpsEvent('enrich_session_key_repaired', { enricher: 'maintenance', ...keyRepair }, userId)
   const result = MaintEnrichmentSchema.safeParse(parsed)
   if (!result.success) {
     console.error('[enrichMaintenance] schema validation failed', result.error.issues.slice(0, 5))

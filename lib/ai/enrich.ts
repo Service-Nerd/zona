@@ -24,6 +24,7 @@ import { withoutEmDashesDeep } from '@/lib/analysis/runnerProse'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { CONFIDENCE_SCALE } from '@/lib/ui/confidenceBand'
 import { onScreenFigures, restatedFigures, type ScreenFigure } from '@/lib/ai/introRestate'
+import { repairSessionKeys } from '@/lib/ai/sessionKeys'
 import { ANTHROPIC_MODEL } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { BRAND } from '@/lib/brand'
@@ -449,6 +450,9 @@ export async function enrich(
   // anyway on 18.1% of live run reads. A prompt instruction is not a mechanism.
   const { parsed: cleaned, repair: scoreRepair } = clampConfidenceScore(withoutEmDashesDeep(parsed))
   if (scoreRepair) void recordOpsEvent('plan_enrich_score_clamped', { ...scoreRepair, tier }, userId)
+  // ENRICH-SESSION-KEY-INVALID-01 — a wrong session key costs that entry, not the whole reply.
+  const { repair: keyRepair } = repairSessionKeys(cleaned)
+  if (keyRepair) void recordOpsEvent('enrich_session_key_repaired', { enricher: 'plan', ...keyRepair, tier }, userId)
 
   // Validate shape — only allowed fields accepted
   const result = EnrichedPlanSchema.safeParse(cleaned)

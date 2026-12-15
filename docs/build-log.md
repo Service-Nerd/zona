@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-SESSION-KEY-INVALID-01 — one bad key, the whole reply lost (2026-12-15)
+
+**Dev.** A strict schema plus "a failure is not retried" means the reply is all or nothing. Repairing the key before validating keeps the rest: a real day written another way is renamed, a key naming no day is dropped. Code review caught that my first cut dropped `Wed` as if it were invented, and that a reply wrong in EVERY key would have been emptied and reported `applied`; that case is now left to fail, so the failure metrics still see it.
+
+**Product.** Nobody in production has hit it yet; it showed up once while testing the intro prompt. Cheap to close before someone does.
+
+**AI-building.** The maintenance enricher had the identical schema and the identical hole. Fixing one enricher and not its twin is a pattern this repo has recorded eight times, so the helper went into both.
+
+**The honest bit.** These are the first tests here that push a fake model reply through the real enrichers. Before them, the order "repair, then validate" was only ever checked by reading the source.
+
+---
+
 ## PLAN-REVEAL-COACH-INTRO-RESTATE-01 — telling the model not to repeat itself mostly did not work (2026-12-15)
 
 **Dev.** One owner lists the figures on screen; the prompt gets that list and a detector checks every intro against it, so "on screen" cannot mean two things. Repeats are counted, never rejected.
