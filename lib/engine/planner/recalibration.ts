@@ -123,17 +123,20 @@ export function applyRecalibration(
 
   // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
   // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it.
-  // On an anchor-banded plan, a quality session NOT re-priced (an earlier week, an overridden step) keeps the pace of the
-  // fitness it was priced at, so it records that VDOT, whatever the HR fields hold: an HR correction or a resting HR
-  // added later then bands it right. `null` when it was priced with no VDOT (an unbenchmarked plan built before §84 Am.
+  // On an anchor-banded plan, a quality session that carries an HR band and was NOT re-priced (an earlier week, an
+  // overridden step) keeps the pace of the fitness it was priced at, so it records that VDOT: an HR correction then
+  // bands it right. `null` when it was priced with no VDOT (an unbenchmarked plan built before §84 Am.
   // 3, on the zone table). A re-priced session, or one whose prior equals the new anchor, carries no stamp.
-  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
-  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
+  // EXACT, as the stamp rule below is: generation stores the VDOT unrounded, so 41.04 → 41.0 is a move (forward paces
+  // can differ by a second and be re-priced) and the past weeks must be stamped at 41.04. A repeat on rounded meta is not.
+  const moved = plan.meta.vdot !== storedRawVdot || plan.meta.vdot_training_anchor !== storedVdot
   if (moved && oldPace && plan.meta.hr_band_source === 'anchor') {
     plan.weeks.forEach((w, i) => {
       for (const [day, was] of Object.entries(w.sessions)) {
         const s = updated.weeks[i].sessions[day as keyof typeof w.sessions]
-        if (!was || !s || !isQualitySession(s) || typeof s.hr_target !== 'string') continue   // effort-governed: no band
+        if (!was || !s || !isQualitySession(s)) continue
+        // No HR band (an effort-governed row, or a runner with no max HR): nothing to describe, and no stale stamp kept.
+        if (typeof s.hr_target !== 'string') { if (s.hr_band_vdot !== undefined) writeScoped(s, 'hr', 'hr_band_vdot', undefined); continue }
         const prior = repriced.has(s) ? storedVdot : bandVdotFor(plan.meta, was)   // an older stamp is its own prior
         // Exact equality only: a past band priced at an unrounded generation VDOT must not be re-judged at the rounded one.
         const stamp = prior === storedVdot ? undefined : prior
@@ -280,7 +283,10 @@ function repriceStructuredSession(
   // because re-deriving the distance round-trips through the rounded duration
   // and lands a rounding step away from the stored value. A recalibration that
   // changes nothing must change nothing.
-  if (factor == null || factor === 1) return false
+  // RECAL-HR-BAND-01: factor 1 means every accountable step already reads the new anchor's band, so the session IS at
+  // the new fitness (reported as re-priced, so it carries no stamp); null means it was left behind.
+  if (factor === 1) return true
+  if (factor == null) return false
 
   // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
   // THIS FUNCTION'S FIRST VERSION. Recomputing it through `qualityHeaderPace`

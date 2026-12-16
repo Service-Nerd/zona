@@ -96,8 +96,16 @@ describe('benchmarked plan, 5K time trial at week 8', () => {
     expect(hrPace(corrected, { ...BENCHED, resting_hr: 52, max_hr: 190 } as GeneratorInput)).toEqual([])
   })
 
-  it('re-entering the benchmark the plan was built from moves nothing and records nothing', () => {
-    expect(stamps(applyRecalibration(before, BENCH_10K, FROM, NOW))).toEqual([])
+  it('re-entering the benchmark the plan was built from: generation\'s unrounded VDOT is kept on the past weeks', () => {
+    // Generation stores e.g. 38.8117; the recalibration stores 38.8. Exactly equal is the only "no move", so the past
+    // weeks, priced at 38.8117, keep that value and are not re-judged at 38.8.
+    expect(before.meta.vdot_training_anchor).not.toBe(Math.round((before.meta.vdot_training_anchor as number) * 10) / 10)
+    const same = applyRecalibration(before, BENCH_10K, FROM, NOW)
+    const pastQ = slots(same, n => n < FROM).filter(([, , s]) => s.type === 'quality' && typeof s.hr_target === 'string')
+    expect(pastQ.length).toBeGreaterThan(0)
+    expect(pastQ.every(([, , s]) => s.hr_band_vdot === before.meta.vdot_training_anchor)).toBe(true)
+    expect(past(same)).toBe(past(before))
+    expect(hrPace(same, BENCHED)).toEqual([])
   })
 
   it('no resting HR: paces are re-priced and the history still recorded, so a resting HR added later bands right', () => {

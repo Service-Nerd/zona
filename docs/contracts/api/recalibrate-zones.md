@@ -81,8 +81,8 @@ owner of applying HR to a plan.
 at, so only the sessions it re-priced change. It may stamp `hr_band_vdot` on quality sessions in ANY week, past ones
 included (`null` = priced with no VDOT, zone table).** ADR-026 made the
 quality band a function of the VDOT, so "a benchmark moves no HR" stopped being true. Pairs are written per catalogue
-row, so the flat-threshold defect above cannot return. When the VDOT moved, every quality session it did NOT re-price records
-`hr_band_vdot`, the VDOT its pace and band still describe (omitted when exactly equal to the new anchor), whatever the HR fields hold; the HR owner and
+row, so the flat-threshold defect above cannot return. When the VDOT moved (exact comparison), every quality session carrying an HR band that it did NOT re-price records
+`hr_band_vdot`, the VDOT its pace and band still describe (omitted when exactly equal to the new anchor); the HR owner and
 `INV-PLAN-HR-MATCHES-PACE` read it per session.
 A plan with no VDOT is re-priced from the level table at `meta.fitness_level` (it was not re-priced at all before).
 
