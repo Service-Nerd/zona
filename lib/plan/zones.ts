@@ -176,15 +176,19 @@ export function applyHrToPlan<T extends {
   // ⚠️ `catalogue_id` IS READ (ADR-026 — the band comes from the row's anchors), so it is
   // declared rather than reached through `as never`: a caller stripping it would silently get
   // the zone-table band back on every quality session.
-  weeks?: Array<{ sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string } | undefined> }>
+  weeks?: Array<{ n?: number; sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string } | undefined> }>
 }>(plan: T, restingHr: number, maxHr: number): T {
   if (!plan?.weeks?.length) return plan
   if (!Number.isFinite(restingHr) || !Number.isFinite(maxHr) || maxHr <= 0) return plan
 
   const z = computeZones(maxHr, restingHr)
 
+  // RECAL-HR-BAND-01 — weeks before a recalibration keep the older fitness's pace, and the band only this plan's CURRENT
+  // VDOT can describe would mismatch it. They are history: an HR correction leaves them as they are.
+  const anchorFrom = typeof plan.meta?.vdot_anchor_from_week === 'number' ? plan.meta.vdot_anchor_from_week : 0
   const weeks = plan.weeks.map(w => {
     if (!w?.sessions) return w
+    if ((w.n ?? Infinity) < anchorFrom) return w
     const sessions: Record<string, unknown> = {}
     for (const [day, s] of Object.entries(w.sessions)) {
       if (!s) { sessions[day] = s; continue }

@@ -14491,7 +14491,7 @@ explicitly rather than leaving it to a comment.
 
 **Config.** `GENERATION_CONFIG.RECALIBRATION_SCOPE` — the declared list of fields a recalibration may write, enforced at the write by `lib/plan/recalibrationScope.ts → writeScoped`, which throws outside production on an undeclared field. **No new tolerance:** the comparison margin is §19's existing 3%, reused. The board has already rejected inventing a constant where one exists (`HM-ANCHOR-VS-GOAL-01` — *"right question, wrong unit"*).
 
-⚠️ *Amended 2026-12-16 (`RECAL-HR-BAND-01`, defect fix under §84 Am. 2): the band is written again, as a `zone` + `hr_target` pair from `applyHrToPlan`, forward weeks only, because ADR-026 made it a function of the VDOT. The flat write described next cannot return: the pair is per catalogue row.*
+⚠️ *Amended 2026-12-16 (`RECAL-HR-BAND-01`, defect fix under §84 Am. 2): the band is written again, as a `zone` + `hr_target` pair from `applyHrToPlan`, forward weeks only, anchor-banded quality/interval sessions only, on plans whose paces it re-prices, because ADR-026 made it a function of the VDOT. The flat write described next cannot return: the pair is per catalogue row.*
 
 ⚠️ **`hr_target` IS NOT IN THAT LIST, and removing it fixed a second live defect.** The old writer put `zones.qualityHR` on every quality, tempo and intervals session, so a VO2max row kept `zone: "Zone 4–5"` and was given **threshold** HR — **45 sessions across 36 plans, at every recalibration magnitude including a no-op.** HR zones derive from max and resting HR (§14), neither of which a *benchmark* moves, so the correct write is no write.
 

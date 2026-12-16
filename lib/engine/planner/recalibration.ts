@@ -62,11 +62,10 @@ export function applyRecalibration(
   // the generation side; nothing validated a recalibrated plan, so this copy
   // survived.
   //
-  // The correct write is NO WRITE. HR zones derive from max and resting HR
-  // (§14), neither of which a BENCHMARK changes, so the values `computeZones`
-  // would return here are the ones generation already stored. Writing them can
-  // only ever be a no-op or a corruption, and it was a corruption.
-  // `applyHrToPlan` remains the owner of applying HR to a plan.
+  // That flat write is gone. Since ADR-026 the quality band IS a function of the
+  // VDOT, so a benchmark does move it: RECAL-HR-BAND-01 (below the re-pricing)
+  // re-derives the zone + HR PAIR per catalogue row through `applyHrToPlan`, for
+  // anchor-banded quality sessions whose pace was re-priced, and nothing else.
   const pace  = buildPaceFromVDOT(storedVdot, storedRawVdot)
 
   const updated: Plan = JSON.parse(JSON.stringify(plan))
@@ -116,31 +115,32 @@ export function applyRecalibration(
     }
   }
 
-  // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the anchor moves the
-  // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it. Banded by the owner an HR
-  // correction uses; only weeks ≥ `fromWeekN` are copied back, through the declared scope, and only where the answer
-  // differs, so a no-op recalibration stays byte-identical.
+  // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
+  // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it.
+  // ⚠️ ONLY WHERE THE PACE WAS RE-PRICED. With no stamped VDOT (`oldPace` null) `repriceWeeksFrom` re-prices no quality
+  // step, so moving the band would put pace and HR on two different fitnesses (code review): that plan is left exactly
+  // as it was, the pre-existing gap `RECAL-UNBENCHMARKED-REPRICE-01`. And only anchor-banded quality/interval sessions:
+  // an easy run's band and a pre-ADR-026 zone-table band are not the VDOT's, so a benchmark has nothing to say about them.
+  // Copied back through the declared scope only where the owner's answer differs, so a no-op stays byte-identical.
   const rhr = updated.meta.resting_hr, mhr = updated.meta.max_hr
-  if (typeof rhr === 'number' && typeof mhr === 'number') {
+  const reband = oldPace != null && updated.meta.hr_band_source === 'anchor' && typeof rhr === 'number' && typeof mhr === 'number'
+  if (reband) {
     const banded = applyHrToPlan(updated as never, rhr, mhr) as unknown as Plan
     updated.weeks.forEach((w, i) => {
       if (w.n < fromWeekN) return
       for (const [day, s] of Object.entries(w.sessions)) {
         const b = banded.weeks[i].sessions[day as keyof typeof w.sessions]
-        if (!s || !b) continue
+        if (!s || !b || !isQualitySession(s)) continue
         if (b.zone !== s.zone) writeScoped(s, 'hr', 'zone', b.zone)
         if (b.hr_target !== s.hr_target) writeScoped(s, 'hr', 'hr_target', b.hr_target)
       }
     })
+    // The VDOT moved, so weeks before `fromWeekN` carry an older fitness's pace and band: record where the current
+    // anchor starts. Compared at the stored precision: generation stamps the VDOT unrounded.
+    const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
+    const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
+    if (moved) writeScoped(updated.meta, 'meta', 'vdot_anchor_from_week', fromWeekN)
   }
-  // The VDOT moved, so weeks before `fromWeekN` carry an older fitness's pace and band: record where the current anchor
-  // starts. A measured VDOT now exists, so the level-table estimate (§84 Am. 3) no longer describes the plan.
-  // Compared at the stored precision: generation stamps the VDOT unrounded, so a raw compare reads every first
-  // recalibration as a move.
-  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
-  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
-  if (moved) writeScoped(updated.meta, 'meta', 'vdot_anchor_from_week', fromWeekN)
-  if (updated.meta.vdot_band_estimate !== undefined) writeScoped(updated.meta, 'meta', 'vdot_band_estimate', undefined)
 
   return updated
 }
