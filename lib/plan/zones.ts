@@ -217,6 +217,7 @@ export function applyHrToPlan<T extends {
         // 🔴 §22 goal-paced work is OUT of ADR-026's scope: its pace is the runner's goal, not a fraction of VDOT, so the
         // generator keeps it on the zone table. This path derived it from the row's anchors anyway, so an HR correction
         // moved a goal-paced `tempo_cruise` from Zone 3 to Zone 4 (found 2026-12-16 building §84 Am. 3). Read the stamp.
+        // The stamp only, never the label (hrBand.ts: the band decision reads no label, which the enricher may rewrite).
         const goalPaced = s.stimulus === 'race_pace'
         const derived = !derivesBands || goalPaced ? null : bandForAnchors(anchorsForQualityPrescription(catalogueRowFor(s)), {
           maxHr, restingHr,

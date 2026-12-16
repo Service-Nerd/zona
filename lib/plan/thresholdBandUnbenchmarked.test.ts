@@ -113,6 +113,20 @@ describe('the HR recalculation reproduces what generation wrote', () => {
   })
 })
 
+describe('INV-PLAN-HR-MATCHES-PACE is forward-only, as its producer is', () => {
+  const hrPace = (p: Plan) => gateViolations(p, MARATHON, 'saved').filter(v => v.code === 'INV-PLAN-HR-MATCHES-PACE')
+  const skewed = () => {
+    const p = JSON.parse(JSON.stringify(gen(MARATHON))) as Plan
+    for (const s of sessions(p)) if (THRESHOLD_ROWS.has(s.catalogue_id ?? '') && s.stimulus !== 'race_pace') s.hr_target = '120–130 bpm'
+    return p
+  }
+  it('an anchor-stamped plan whose band disagrees with its pace fires', () => expect(hrPace(skewed()).length).toBeGreaterThan(0))
+  it('a plan built before ADR-026 (no stamp) keeps its zone-table band and is not judged against an anchor', () => {
+    const p = skewed(); delete (p.meta as { hr_band_source?: string }).hr_band_source
+    expect(hrPace(p)).toEqual([])
+  })
+})
+
 describe('§83 Am. — INV-PLAN-INTENSITY-ORDERING classifies by the stamped row, never the zone string', () => {
   const ordering = (p: Plan, i: GeneratorInput) => gateViolations(p, i, 'saved').filter(v => v.code === 'INV-PLAN-INTENSITY-ORDERING')
 
@@ -122,11 +136,15 @@ describe('§83 Am. — INV-PLAN-INTENSITY-ORDERING classifies by the stamped row
     expect(ordering(p, MARATHON)).toEqual([])
   })
 
-  it('relabelling every zone does not move the verdict', () => {
+  it('a threshold session relabelled Zone 5 and priced faster than VO2max work still fires (the label cannot hide it)', () => {
     const p = gen(TENK_GOAL)
-    const relabelled = JSON.parse(JSON.stringify(p)) as Plan
-    for (const s of sessions(relabelled)) if (s.type === 'quality' && s.stimulus !== 'race_pace') s.zone = 'Zone 5'
-    expect(ordering(relabelled, TENK_GOAL)).toEqual(ordering(p, TENK_GOAL))
+    const broken = JSON.parse(JSON.stringify(p)) as Plan
+    const thr = sessions(broken).filter(s => s.type === 'quality' && s.stimulus !== 'race_pace' && catalogueRowFor(s)?.category === 'threshold' && s.pace_target)
+    expect(thr.length).toBeGreaterThan(0)
+    // Under the zone-string classifier every one of these joins the VO2max side, the threshold side empties and the
+    // inversion is invisible. By row they stay threshold work.
+    for (const s of thr) { s.zone = 'Zone 5'; s.pace_target = '3:00–3:10 /km' }
+    expect(ordering(broken, TENK_GOAL).length).toBeGreaterThan(0)
   })
 
   it('FALSIFICATION: a threshold session priced faster than every VO2max-class session still fires', () => {

@@ -2966,9 +2966,13 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
 
   // §84 Am. 2 (ADR-026): a quality session's HR band is its pace anchor re-expressed in heart rate.
   // §84 Am. 3: an unbenchmarked plan's band is judged against the VDOT its level table implies, which the verifier
-  // re-derives from the runner's structural level and its own copy of the table rather than trusting the stamp.
+  // re-derives from the runner's structural level and its own copy of the table, not from the stamp's value. Whether the
+  // estimate applies at all IS read from the stamp, and must be: a plan built before §84 Am. 3 carries no stamp and keeps
+  // its zone-table band (forward-only), so a missing stamp cannot be told from an old plan.
   'INV-PLAN-HR-MATCHES-PACE': (plan, ctx) => {
     const { input } = ctx
+    // Forward-only, as the producer is: a plan built before ADR-026 carries zone-table bands and no stamp.
+    if (plan.meta.hr_band_source !== 'anchor') return []
     const vdot = typeof plan.meta.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor : typeof plan.meta.vdot === 'number' ? plan.meta.vdot
       : typeof plan.meta.vdot_band_estimate === 'number' ? estimatedVdotForLevel(levelStructural(ctx)) : null
     const max = (plan.meta.max_hr ?? input.max_hr ?? null) as number | null, rhr = (plan.meta.resting_hr ?? input.resting_hr ?? null) as number | null
