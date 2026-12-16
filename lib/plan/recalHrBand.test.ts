@@ -194,12 +194,13 @@ describe('RECAL-HR-BAND-01 guards', () => {
     expect(hrPace(twice, BENCHED).filter(v => v.week === n)).toEqual([])
   })
 
-  it('a time trial back to the original fitness clears the stamps it no longer needs', () => {
-    const before = gen(BENCHED)
-    const there = applyRecalibration(before, TT, FROM, NOW)
-    expect(stamps(there).length).toBeGreaterThan(0)
-    const back = applyRecalibration(there, BENCH_10K, FROM, NOW)
-    expect(stamps(back).filter(([n]) => (n as number) < FROM)).toEqual([])
+  it('a stamp exactly equal to the new anchor is dropped; past weeks stay self-consistent on the way back', () => {
+    const there = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
+    const ttTwiceWeek = 12
+    const further = applyRecalibration(there, TT2, ttTwiceWeek, NOW)          // weeks 8–11 stamped at `there`'s anchor
+    const back = applyRecalibration(further, TT, ttTwiceWeek, NOW)             // the anchor returns to exactly that value
+    expect(stamps(further).some(([, v]) => v === there.meta.vdot_training_anchor)).toBe(true)
+    expect(stamps(back).filter(([, v]) => v === back.meta.vdot_training_anchor)).toEqual([])
     expect(hrPace(back, BENCHED)).toEqual([])
   })
 

@@ -133,9 +133,10 @@ export function applyRecalibration(
     plan.weeks.forEach((w, i) => {
       for (const [day, was] of Object.entries(w.sessions)) {
         const s = updated.weeks[i].sessions[day as keyof typeof w.sessions]
-        if (!was || !s || !isQualitySession(s)) continue
+        if (!was || !s || !isQualitySession(s) || typeof s.hr_target !== 'string') continue   // effort-governed: no band
         const prior = repriced.has(s) ? storedVdot : bandVdotFor(plan.meta, was)   // an older stamp is its own prior
-        const stamp = prior != null && r1(prior) === storedVdot ? undefined : prior   // at stored precision
+        // Exact equality only: a past band priced at an unrounded generation VDOT must not be re-judged at the rounded one.
+        const stamp = prior === storedVdot ? undefined : prior
         if (stamp !== s.hr_band_vdot) writeScoped(s, 'hr', 'hr_band_vdot', stamp)
       }
     })

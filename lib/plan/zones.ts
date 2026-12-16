@@ -176,7 +176,7 @@ export function applyHrToPlan<T extends {
   // ⚠️ `catalogue_id` IS READ (ADR-026 — the band comes from the row's anchors), so it is
   // declared rather than reached through `as never`: a caller stripping it would silently get
   // the zone-table band back on every quality session.
-  weeks?: Array<{ n?: number; sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string; hr_band_vdot?: number } | undefined> }>
+  weeks?: Array<{ n?: number; sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string; hr_band_vdot?: number | null } | undefined> }>
 }>(plan: T, restingHr: number, maxHr: number): T {
   if (!plan?.weeks?.length) return plan
   if (!Number.isFinite(restingHr) || !Number.isFinite(maxHr) || maxHr <= 0) return plan
