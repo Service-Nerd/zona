@@ -76,6 +76,12 @@ every recalibration magnitude including a no-op.** HR zones derive from max and 
 neither of which a *benchmark* moves, so the correct write is no write. `applyHrToPlan` remains the
 owner of applying HR to a plan.
 
+✅ **AMENDED 2026-12-16 (`RECAL-HR-BAND-01`): it writes `zone` + `hr_target` again, as a pair, on weeks ≥ `fromWeekN`,
+taken from `applyHrToPlan`.** ADR-026 made the quality band a function of the VDOT, so "a benchmark moves no HR" stopped
+being true: after a 5K time trial, forward sessions read a pace and an HR band from two different VDOTs. Pairs are
+written per catalogue row, so the flat-threshold defect above cannot return. It also stamps `meta.vdot_anchor_from_week`
+when the VDOT moved, and clears `meta.vdot_band_estimate`.
+
 **Three guarantees callers may rely on:**
 
 1. **The work-minute dose is never written.** A structured session's `duration_mins` comes from its

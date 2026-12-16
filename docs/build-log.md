@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-HR-BAND-01 — a ruling whose reason expired (2026-12-16)
+
+**Dev.** Recalibration deliberately wrote no heart rate, with a good reason at the time: a benchmark doesn't change max or resting HR. ADR-026 then made the threshold band a function of fitness, and nobody went back to the sentence. The fix routes the band through the same owner an HR correction uses, for forward weeks only, and stamps the week the new fitness starts so the check stops judging old weeks against new numbers. My first no-op test failed for a reason older than today: generation stores the VDOT unrounded and recalibration rounds it, so "same benchmark again" was never byte-identical on a fresh plan.
+
+**Product.** After a time trial, the heart-rate target now moves with the pace. The gap was about 2 bpm, so few would have noticed; the plan's own consistency check did.
+
+**AI-building.** Not an AI change. Code review found it while reviewing yesterday's release, which is the case for reviewing every wave.
+
+**The honest bit.** I first justified the fix with a clause of the principle that the board had vetoed. The veto was about distance and load, which a heart-rate band does not touch, but the citation was still wrong and went in a comment before I read the amendment.
+
+---
+
 ## THRESHOLD-BAND-UNBENCHMARKED-01 + ANCHOR-BAND-ORDERING-PAIR-01 — threshold no longer starts where easy ends (2026-12-16)
 
 **Dev.** ADR-026 derived the threshold heart rate from a VDOT, and a runner with no race time had none, so they kept the old band whose floor is the easy ceiling. The level pace table turned out to be a VDOT in disguise (its easy and threshold paces imply the same score within 2.5), and the band barely depends on the score (2 bpm across 25–55), so the fix is one closed-form inverse of a curve already in the code. The prototype then tripped a safety rule 792 times: the intensity-ordering check sorted sessions by their zone TEXT, which ADR-026 had made a per-runner value. That was an open item with 13 failures already, so both shipped together. Building it surfaced a third defect: the heart-rate recalculation re-derived goal-paced sessions from the catalogue row, so any HR correction moved a marathon-pace tempo from Zone 3 to Zone 4.

@@ -2976,7 +2976,9 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     const vdot = typeof plan.meta.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor : typeof plan.meta.vdot === 'number' ? plan.meta.vdot
       : typeof plan.meta.vdot_band_estimate === 'number' ? estimatedVdotForLevel(levelStructural(ctx)) : null
     const max = (plan.meta.max_hr ?? input.max_hr ?? null) as number | null, rhr = (plan.meta.resting_hr ?? input.resting_hr ?? null) as number | null
-    return plan.weeks.filter(governed).flatMap(w => running(w).flatMap(({ day, session: s }) => {
+    // RECAL-HR-BAND-01: after a recalibration, weeks before it keep the older fitness's pace and band.
+    const from = typeof plan.meta.vdot_anchor_from_week === 'number' ? plan.meta.vdot_anchor_from_week : 0
+    return plan.weeks.filter(w => governed(w) && w.n >= from).flatMap(w => running(w).flatMap(({ day, session: s }) => {
       if (s.type !== 'quality' || typeof s.hr_target !== 'string') return []
       const m = /^\s*(\d+)\s*[–-]\s*(\d+)\s*bpm\s*$/.exec(s.hr_target)
       if (!m) return []

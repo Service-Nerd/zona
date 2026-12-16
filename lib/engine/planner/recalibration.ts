@@ -20,6 +20,7 @@ import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
 import { applyVdotDiscount, calcVDOTFromBenchmark } from '@/lib/plan/runnerPace'
+import { applyHrToPlan } from '@/lib/plan/zones'
 
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.
@@ -114,6 +115,32 @@ export function applyRecalibration(
       writeScoped(session, 'race_opening', 'coach_notes', at >= 0 ? notes.map((n, k) => k === at ? opening : n) : [opening, ...notes.slice(0, 2)])
     }
   }
+
+  // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the anchor moves the
+  // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it. Banded by the owner an HR
+  // correction uses; only weeks ≥ `fromWeekN` are copied back, through the declared scope, and only where the answer
+  // differs, so a no-op recalibration stays byte-identical.
+  const rhr = updated.meta.resting_hr, mhr = updated.meta.max_hr
+  if (typeof rhr === 'number' && typeof mhr === 'number') {
+    const banded = applyHrToPlan(updated as never, rhr, mhr) as unknown as Plan
+    updated.weeks.forEach((w, i) => {
+      if (w.n < fromWeekN) return
+      for (const [day, s] of Object.entries(w.sessions)) {
+        const b = banded.weeks[i].sessions[day as keyof typeof w.sessions]
+        if (!s || !b) continue
+        if (b.zone !== s.zone) writeScoped(s, 'hr', 'zone', b.zone)
+        if (b.hr_target !== s.hr_target) writeScoped(s, 'hr', 'hr_target', b.hr_target)
+      }
+    })
+  }
+  // The VDOT moved, so weeks before `fromWeekN` carry an older fitness's pace and band: record where the current anchor
+  // starts. A measured VDOT now exists, so the level-table estimate (§84 Am. 3) no longer describes the plan.
+  // Compared at the stored precision: generation stamps the VDOT unrounded, so a raw compare reads every first
+  // recalibration as a move.
+  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
+  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
+  if (moved) writeScoped(updated.meta, 'meta', 'vdot_anchor_from_week', fromWeekN)
+  if (updated.meta.vdot_band_estimate !== undefined) writeScoped(updated.meta, 'meta', 'vdot_band_estimate', undefined)
 
   return updated
 }

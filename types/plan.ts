@@ -1025,6 +1025,10 @@ export interface PlanMeta {
   /** §84 Amendment 3 — on an unbenchmarked plan, the VDOT the level pace table implies, read for the HR band ONLY.
    *  Not a measurement: `vdot` stays absent. Absent on a benchmarked plan and on any plan built before 2026-12-16. */
   vdot_band_estimate?: number
+  /** RECAL-HR-BAND-01 — the first week priced, and HR-banded, from the current `vdot_training_anchor`. Stamped by a
+   *  recalibration that moved the VDOT; earlier weeks keep the pace and band of the fitness they were built at, so
+   *  `INV-PLAN-HR-MATCHES-PACE` judges only from here. Absent on a plan never recalibrated (every week is judged). */
+  vdot_anchor_from_week?: number
 
   // 2026-04-28 / H-01 — prep-time validation surface (CoachingPrinciples §44).
   // 'ok' on adequately-resourced plans, 'warned' on plans generated under an
