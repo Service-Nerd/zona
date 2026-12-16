@@ -6,6 +6,10 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-UNBENCHMARKED-REPRICE-01 — the plan nobody had priced (2026-12-16)
+
+Found while fixing the HR bands: a plan with no race time had no VDOT on it, so a time trial had nothing to compare against and re-priced none of its quality work. The level table it was built from was the missing guide. Shipped inside RECAL-HR-BAND-01.
+
 ## RECAL-HR-BAND-01 — a ruling whose reason expired (2026-12-16)
 
 **Dev.** Recalibration deliberately wrote no heart rate, with a good reason at the time: a benchmark doesn't change max or resting HR. ADR-026 then made the threshold band a function of fitness, and nobody went back to the sentence. The fix routes the band through the same owner an HR correction uses, for forward weeks only, and stamps the week the new fitness starts so the check stops judging old weeks against new numbers. Three code-review rounds followed, and each found the plan-level stamp leaking somewhere new: skipping past weeks in the check, then in the HR owner, then a plan with no resting HR. A per-week history was the next guess and leaked too: pricing is decided per session (an overridden step is skipped in a forward week). So a session left behind now records the fitness it was priced at, and everything reads it per session. That also fixed a second gap the review surfaced: a plan with no race time was never re-priced by a time trial at all. My first no-op test failed for a reason older than today: generation stores the VDOT unrounded and recalibration rounds it, so "same benchmark again" was never byte-identical on a fresh plan.
