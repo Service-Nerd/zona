@@ -46,8 +46,13 @@ export function applyRecalibration(
   // `INV-PLAN-STEP-PACE-FROM-GUIDE` call a correctly re-priced CV step
   // off-guide. Rounding first costs nothing a runner can perceive and makes the
   // plan self-describing (§125).
-  const storedRawVdot = Math.round(rawVdot * 10) / 10
-  const storedVdot    = Math.round(vdot * 10) / 10
+  // RECAL-HR-BAND-01 — and a benchmark that lands on the plan's own fitness AT THAT PRECISION is no move: generation
+  // stamps the VDOT unrounded, so the plan keeps its exact values rather than being re-priced a rounding step away.
+  const r1 = (v: number) => Math.round(v * 10) / 10
+  const same = typeof plan.meta.vdot === 'number' && typeof plan.meta.vdot_training_anchor === 'number'
+    && r1(plan.meta.vdot) === r1(rawVdot) && r1(plan.meta.vdot_training_anchor) === r1(vdot)
+  const storedRawVdot = same ? plan.meta.vdot as number : r1(rawVdot)
+  const storedVdot    = same ? plan.meta.vdot_training_anchor as number : r1(vdot)
 
   // 🔴 HR IS NOT WRITTEN BY A RECALIBRATION, AND IT USED TO BE — A SECOND LIVE
   // DEFECT, FOUND BY THE COMPOSITION GATE RATHER THAN BY THIS FIX.
@@ -127,9 +132,7 @@ export function applyRecalibration(
   // overridden step) keeps the pace of the fitness it was priced at, so it records that VDOT: an HR correction then
   // bands it right. `null` when it was priced with no VDOT (an unbenchmarked plan built before §84 Am.
   // 3, on the zone table). A re-priced session, or one whose prior equals the new anchor, carries no stamp.
-  // EXACT, as the stamp rule below is: generation stores the VDOT unrounded, so 41.04 → 41.0 is a move (forward paces
-  // can differ by a second and be re-priced) and the past weeks must be stamped at 41.04. A repeat on rounded meta is not.
-  const moved = plan.meta.vdot !== storedRawVdot || plan.meta.vdot_training_anchor !== storedVdot
+  const moved = !same && (plan.meta.vdot !== storedRawVdot || plan.meta.vdot_training_anchor !== storedVdot)
   if (moved && oldPace && plan.meta.hr_band_source === 'anchor') {
     plan.weeks.forEach((w, i) => {
       for (const [day, was] of Object.entries(w.sessions)) {
@@ -283,10 +286,7 @@ function repriceStructuredSession(
   // because re-deriving the distance round-trips through the rounded duration
   // and lands a rounding step away from the stored value. A recalibration that
   // changes nothing must change nothing.
-  // RECAL-HR-BAND-01: factor 1 means every accountable step already reads the new anchor's band, so the session IS at
-  // the new fitness (reported as re-priced, so it carries no stamp); null means it was left behind.
-  if (factor === 1) return true
-  if (factor == null) return false
+  if (factor == null || factor === 1) return false
 
   // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
   // THIS FUNCTION'S FIRST VERSION. Recomputing it through `qualityHeaderPace`
