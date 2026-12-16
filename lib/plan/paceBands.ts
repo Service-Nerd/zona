@@ -63,6 +63,9 @@ export interface PaceGuide {
    * no VDOT, which is 22 of 43 live plans. Those sessions get no anchor-derived band.
    */
   vdot: number | null
+  /** §84 Amendment 3 — on a guide priced from the level table (`vdot: null`), the VDOT its own T pace implies, for the
+   *  HR band ONLY. Never a pace input and never `meta.vdot`: nothing was measured. Absent on a VDOT-priced guide. */
+  vdotEstimate?: number
   /** §120 Amendment 2 (GOAL-PACE-REACHABLE-01) — set ONLY by `generateRulePlan`, from `goalPaceReach`, when the stated
    *  goal is past `GOAL_PACE_MAX_STRETCH_PCT` beyond current race fitness. Carried on the pace guide because it IS a
    *  fact about this runner's paces ("goal pace is not one they can train at yet") and every place that prices goal
@@ -112,6 +115,16 @@ export function velocityAtFraction(vdot: number, fraction: number): number {
   const disc = b * b - 4 * a * c
   if (disc < 0) return 100  // fallback ~10 min/km
   return (-b + Math.sqrt(disc)) / (2 * a)
+}
+
+/**
+ * The VDOT at which `paceAtFraction(vdot, fraction)` is this pace: the same quadratic, solved the other way.
+ * §84 Amendment 3 (THRESHOLD-BAND-UNBENCHMARKED-01): the level pace table is a VDOT in disguise, so the HR band of a
+ * runner with no benchmark is derived from the VDOT their own threshold pace implies, one derivation for pace and HR.
+ */
+export function vdotAtPace(minPerKm: number, fraction: number): number {
+  const v = 1000 / minPerKm
+  return (-4.60 + 0.182258 * v + 0.000104 * v * v) / fraction
 }
 
 // Pace in min/km at a given VO2 fraction of VDOT

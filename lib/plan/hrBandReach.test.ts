@@ -61,14 +61,17 @@ function walk(inputs: GeneratorInput[]): Seen {
       maxHr: mhr,
       restingHr: plan.meta?.resting_hr ?? null,
       vdot: typeof plan.meta?.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor
-        : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot : null,
+        : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot
+        // §84 Am. 3 — an unbenchmarked plan is banded at the VDOT its level table implies.
+        : typeof plan.meta?.vdot_band_estimate === 'number' ? plan.meta.vdot_band_estimate : null,
     }
     const expectedFor = (sn: Session, band: string): { zone?: string; hr: string } => {
       if (band === 'shakeout') return { hr: z.shakeoutHR! }
       if (band === 'easy') return { hr: z.easyHR! }
       const row = catalogueRowFor(sn)
       const anchors = band === 'intervals' ? ['I'] : anchorsForQualityPrescription(row)
-      const derived = bandForAnchors(anchors, runner)
+      // §22 goal-paced work is out of ADR-026's scope: the generator keeps it on the zone table (its pace is the goal).
+      const derived = (sn as { stimulus?: string }).stimulus === 'race_pace' ? null : bandForAnchors(anchors, runner)
       if (derived) return { zone: derived.zone, hr: derived.hr }
       return band === 'intervals'
         ? { zone: z.intervalsZone!, hr: z.intervalsHR! }

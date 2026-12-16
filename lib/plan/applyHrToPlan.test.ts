@@ -18,6 +18,8 @@ import { generateRulePlan } from './ruleEngine'
 import { applyHrToPlan, computeZones } from './zones'
 import { isShakeout } from './sessionRole'
 import { hrBandFor } from './hrBand'
+import { bandForAnchors, anchorsForQualityPrescription } from './anchorBand'
+import { catalogueRowFor } from './catalogueLink'
 import type { GeneratorInput } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
 
@@ -78,12 +80,22 @@ describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', (
     // which band each session is in, exactly as the code under test does.
     const quality = fixed.weeks.flatMap(w => Object.values(w.sessions)).filter(s => s?.type === 'quality')
     expect(quality.length).toBeGreaterThan(0)
+    // §84 Am. 3: this fixture has no benchmark, so its bands are derived from the VDOT its level table implies
+    // (stamped as `vdot_band_estimate`), at the CORRECTED heart rates; goal-paced work keeps the zone table.
+    expect(typeof fixed.meta.vdot_band_estimate, 'fixture must carry the estimate').toBe('number')
+    const runner = { maxHr: CORRECTED.mhr, restingHr: CORRECTED.rhr, vdot: fixed.meta.vdot_band_estimate }
+    let derivedSeen = 0
     for (const s of quality) {
       const band = hrBandFor(s as never)
-      if (band === 'intervals') expect(s!.hr_target).toBe(z.intervalsHR)
+      const goalPaced = (s as { stimulus?: string }).stimulus === 'race_pace'
+      const derived = goalPaced || band === null ? null
+        : bandForAnchors(band === 'intervals' ? ['I'] : anchorsForQualityPrescription(catalogueRowFor(s as never)), runner)
+      if (derived) { derivedSeen++; expect(s!.hr_target).toBe(derived.hr) }
+      else if (band === 'intervals') expect(s!.hr_target).toBe(z.intervalsHR)
       else if (band === 'quality') expect(s!.hr_target).toBe(z.qualityHR)
       // band === null: unresolvable row, deliberately untouched by applyHrToPlan
     }
+    expect(derivedSeen, 'no session took a derived band, so the estimate path is unreached').toBeGreaterThan(0)
     expect(fixed.meta.zone2_ceiling).toBe(z.zone2Ceiling)
   })
 

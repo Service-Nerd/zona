@@ -1022,6 +1022,9 @@ export interface PlanMeta {
    * live runner's plan by +16 bpm with no notice.
    */
   hr_band_source?: 'anchor'
+  /** §84 Amendment 3 — on an unbenchmarked plan, the VDOT the level pace table implies, read for the HR band ONLY.
+   *  Not a measurement: `vdot` stays absent. Absent on a benchmarked plan and on any plan built before 2026-12-16. */
+  vdot_band_estimate?: number
 
   // 2026-04-28 / H-01 — prep-time validation surface (CoachingPrinciples §44).
   // 'ok' on adequately-resourced plans, 'warned' on plans generated under an

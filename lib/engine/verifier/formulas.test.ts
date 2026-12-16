@@ -1,7 +1,7 @@
 // ADR027-B3-VERIFIER — the checker's own maths gives the same numbers as the planner's, across a grid of runners.
 // The two are separate on purpose (a mistake in one must not pass the other), so this is what stops them drifting.
 import { describe, it, expect } from 'vitest'
-import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, bandForPaceAnchors, PACE_FRACTIONS, anchorBands, bandAround, fastEnd, paceText, FALLBACK_EASY_MIN_PER_KM, startVolume } from './formulas'
+import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, bandForPaceAnchors, PACE_FRACTIONS, anchorBands, bandAround, fastEnd, paceText, FALLBACK_EASY_MIN_PER_KM, FALLBACK_T_MIN_PER_KM, estimatedVdotForLevel, startVolume } from './formulas'
 import { buildPaceFromVDOT, VDOT_FRACTIONS, paceBandStr, bandCeiling, formatPace } from '@/lib/plan/paceBands'
 import { fitnessAnchorMap } from '@/lib/plan/fitnessAnchorMap'
 import { buildFallbackPace } from '@/lib/plan/ruleEngine'
@@ -46,6 +46,11 @@ describe('ADR027-B3-VERIFIER — the checker\'s maths agrees with the planner\'s
 
   it('🔴 the fallback easy pace for a runner with no benchmark', () => {
     for (const lvl of ['beginner', 'intermediate', 'experienced'] as const) expect(FALLBACK_EASY_MIN_PER_KM[lvl]).toBe(buildFallbackPace(lvl).minPerKmEasy)
+    // §84 Am. 3: the T column and the estimate it implies agree with the producer's.
+    for (const lvl of ['beginner', 'intermediate', 'experienced'] as const) {
+      expect(FALLBACK_T_MIN_PER_KM[lvl]).toBe(buildFallbackPace(lvl).minPerKmQuality)
+      expect(estimatedVdotForLevel(lvl)).toBe(buildFallbackPace(lvl).vdotEstimate)
+    }
   })
 
   it('🔴 the start volume, for every request shape', () => {

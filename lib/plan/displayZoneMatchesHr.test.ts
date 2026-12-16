@@ -75,7 +75,8 @@ describe('§84 — zone string and hr_target describe one band', () => {
     // §84's Config claim was true for this pair. Pinned so a future edit to the
     // zone pairing cannot break the half that worked.
     const plan = generateRulePlan(TENK, 'paid', PLAN_START)
-    const vo2 = sessionsOf(plan).filter(s => s.zone === 'Zone 4–5' && s.hr_target)
+    // §84 Am. 3: an unbenchmarked runner's VO2max band is anchored now, so it reads Zone 5 rather than the table's Zone 4–5.
+    const vo2 = sessionsOf(plan).filter(s => (s.zone === 'Zone 4–5' || s.zone === 'Zone 5') && s.hr_target)
     expect(vo2.length).toBeGreaterThan(0)
     expect(codes(plan, TENK)).not.toContain('INV-PLAN-DISPLAY-ZONE-MATCHES-WORK')
   })

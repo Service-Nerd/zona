@@ -3743,6 +3743,10 @@ export function buildPlan(
     // its runner is prompted. INV-CLASS applied to a migration: a structural signal the producer
     // stamps, never a date comparison or a guess from the numbers.
     hr_band_source: 'anchor' as const,
+    // §84 Amendment 3 (THRESHOLD-BAND-UNBENCHMARKED-01) — the VDOT the level table's T pace implies, stamped so
+    // `applyHrToPlan` derives the same band on an HR correction. Only on an unbenchmarked plan: a measured VDOT wins,
+    // and its ABSENCE on a plan built before this release keeps that plan on the zone table (forward-only, ADR-026 §8).
+    ...(pace.vdot == null && pace.vdotEstimate != null ? { vdot_band_estimate: pace.vdotEstimate } : {}),
 
     // CoachingPrinciples §44 — prep-time status surface. 'ok' or 'warned'.
     // 'block' outcomes never reach this code path (PrepTimeError thrown above).

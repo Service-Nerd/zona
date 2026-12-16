@@ -140,6 +140,17 @@ export function anchorBands(trainingVdot: number, rawVdot: number): Record<'E' |
  *  private to `ruleEngine.ts`, not in config: copied so the checker agrees, and raised for the board. */
 export const FALLBACK_EASY_MIN_PER_KM = { beginner: 8.0, intermediate: 7.0, experienced: 6.25 } as const
 
+/** 🔻 The threshold pace (min/km) of the same table, copied for the same reason, held equal by a test. */
+export const FALLBACK_T_MIN_PER_KM = { beginner: 7.0, intermediate: 5.75, experienced: 5.0 } as const
+
+/** §84 Amendment 3 — the VDOT a runner with no benchmark is banded at: the one at which the level table's T pace sits at
+ *  the middle of the T fractions. Daniels' oxygen cost at that velocity, over the fraction; 1dp, as the plan stores it.
+ *  Written from this module's own curve, not imported from the producer, so a drift between them is visible. */
+export function estimatedVdotForLevel(level: keyof typeof FALLBACK_T_MIN_PER_KM): number {
+  const v = 1000 / FALLBACK_T_MIN_PER_KM[level]
+  return Math.round(((-4.60 + 0.182258 * v + 0.000104 * v * v) / ((PACE_FRACTIONS.T[0] + PACE_FRACTIONS.T[1]) / 2)) * 10) / 10
+}
+
 /** The weekly volume a plan builds FROM, for a request: a fresh return starts at a fraction of the declared volume
  *  (unless the volume was observed), and a runner under six months is capped at the week-1 ceiling. */
 export function startVolume(i: GeneratorInput): number {

@@ -33,7 +33,8 @@ type PhaseType = GeneratorPhase
  * `ZoneTargets.restingHr` is `null` on the %MaxHR branch — which is exactly when no band exists.
  */
 function runnerBand(zones: ZoneTargets, pace: PaceGuide): BandRunner {
-  return { maxHr: zones.maxHr, restingHr: zones.restingHr, vdot: pace.vdot }
+  // §84 Am. 3: a level-table guide carries the VDOT its own T pace implies; the HR band reads it, the pace never does.
+  return { maxHr: zones.maxHr, restingHr: zones.restingHr, vdot: pace.vdot ?? pace.vdotEstimate ?? null }
 }
 
 // Catalogue-aware quality session builder. Uses catalogue row's name and voice

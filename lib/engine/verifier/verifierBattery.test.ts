@@ -1241,10 +1241,13 @@ describe('ADR027-B3-VERIFIER — the race rules on the golden corpus and the liv
     // 2026-12-06 (ADR-027 B8), and the same 75 from 3 rules the old agreement harness recorded. Raising it is a
     // measurement to state in the commit, like any baseline.
     // 2026-12-10, LONG-RUN-CAP-INJURY-VALUE-01: PEAK-IN-PEAK-PHASE 60 → 58 (back plans no longer held at 120 min).
+    // 2026-12-16, ANCHOR-BAND-ORDERING-PAIR-01: 58 → 61. Two corpus rows (`w:free:10:none:…2695`, `w:free:21.1:none:…3231`)
+    // THREW at HEAD on INV-PLAN-INTENSITY-ORDERING's zone-string classifier (7.5 vs 7.81, 7.58 vs 7.78) and generate
+    // now (threw 2 → 0, base 37 → 39); their mutated copies add 3 PEAK-IN-PEAK-PHASE declines. No other entry moved.
     const m = new Map<string, number>()
     for (const c of runs) for (const x of c.new) if (isUnverified(x)) m.set(x.rule, (m.get(x.rule) ?? 0) + 1)
     expect(Object.fromEntries(m)).toEqual({
-      'INV-PLAN-PEAK-IN-PEAK-PHASE': 58, 'INV-PLAN-PEAK-OVER-BASE': 13, 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': 2 })
+      'INV-PLAN-PEAK-IN-PEAK-PHASE': 61, 'INV-PLAN-PEAK-OVER-BASE': 13, 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES': 2 })
   })
 
   it('🔴 a valid engine plan raises no "could not evaluate" finding', () => {

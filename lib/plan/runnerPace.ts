@@ -10,7 +10,7 @@ import type { GeneratorInput, BenchmarkInput } from '@/types/plan'
 import { parseDateLocal } from '@/lib/plan/length'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { resolveLevels, type FitnessLevel, type ResolvedLevels } from '@/lib/plan/fitnessAssessment'
-import { paceBandStr } from '@/lib/plan/paceBands'
+import { paceBandStr, vdotAtPace, VDOT_FRACTIONS } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import { parseBenchmarkTime, calcVDOT } from '@/lib/plan/vdot'
 
@@ -194,8 +194,11 @@ export function buildFallbackPace(fitness: FitnessLevel): PaceGuide {
     marathonPaceStr, hmPaceStr,
     minPerKmMarathon: mpMins, minPerKmHM: hmMins,
     source: 'fitness_level',
-    // ADR-026 — no VDOT, so no anchor-derived HR band. Absence written as absence, not 0.
+    // ADR-026 — no measured VDOT. Absence written as absence, not 0.
     vdot: null,
+    // §84 Amendment 3 — the VDOT this table's T pace implies (≈ 27.6 / 35.4 / 42.1), for the HR band only, so the band
+    // and the pace beside it are one derivation (ADR-026 R1). 1dp, as recalibration stores a VDOT.
+    vdotEstimate: Math.round(vdotAtPace(base.minPerKmQuality, (VDOT_FRACTIONS.T[0] + VDOT_FRACTIONS.T[1]) / 2) * 10) / 10,
   }
 }
 

@@ -3905,7 +3905,9 @@ no run link would fire the triggers that can fire and stay silent for exactly th
 journey's break (`STEP4-RUNS-NO-COMPLETIONS-01`). The honest order is 4a first (which makes the unmatched population
 visible), then this.
 
-### 🔲 `ANCHOR-BAND-ORDERING-PAIR-01` — 🔺 ADR-026's condition 3 was declared BINDING, was not met, and the gate it predicted has been red for nine days *(filed 2026-11-26, found by VERIFY-RED-ON-MAIN-01; the condition itself is from 2026-11-20)* 🏃 **COACHING BOARD**
+### ✅ `ANCHOR-BAND-ORDERING-PAIR-01` — 🔺 ADR-026's condition 3 was declared BINDING, was not met, and the gate it predicted has been red for nine days *(filed 2026-11-26, found by VERIFY-RED-ON-MAIN-01; the condition itself is from 2026-11-20)* 🏃 **COACHING BOARD**
+
+✅ **SHIPPED 2026-12-16 with `THRESHOLD-BAND-UNBENCHMARKED-01` (§83 Amendment 2, Coaching Board).** The check sorts sides by the stamped row (`vo2max` category or not), never the zone string; goal-paced work and unresolvable rows keep the zone string, so §22's renamed sessions do not move (the reason this item refused a category re-key). `@slow-goal` sweep baseline 13 → 0; 2 golden battery rows that threw on it now generate.
 
 **ADR-026's conditions read: *"(3) `INV-PLAN-PACE-ZONE-COHERENT` amended in the same commit or the release goes red —
 it asserts `'threshold zone (Z3)'` and would fire on correct plans."* The item records *"(3) remains open and
@@ -13956,7 +13958,9 @@ the gap so widening a corpus fails loudly and the arm gets replaced by a floor. 
 
 Found by code review on DIFFICULTY-NOTE-WEEKS-01. `weeks_required_ok` includes `PREP_TIME_RETURNING_RUNNER_SHIFT_WEEKS` (+2), so a runner coming back from a break reads "This race usually wants 18" where the race's own threshold is 16. The old sentence ("below the N this race usually wants") had the same flaw. Fix shape: "you'd usually want N coming back from a break" when `shifted_for_returning_runner`, or state the race's own number. Wording is the founder's.
 
-### 🔲 `THRESHOLD-BAND-UNBENCHMARKED-01` — a runner with no recent race time keeps the old threshold heart rate, which starts at their easy ceiling 🏃 **COACHING BOARD**
+### ✅ `THRESHOLD-BAND-UNBENCHMARKED-01` — a runner with no recent race time keeps the old threshold heart rate, which starts at their easy ceiling 🏃 **COACHING BOARD**
+
+✅ **SHIPPED 2026-12-16 (§84 Amendment 3).** HR band from the VDOT the level table implies (27.6 / 35.4 / 42.1), stamped `meta.vdot_band_estimate`; no pace moves; forward-only. Also fixed: `applyHrToPlan` re-derived goal-paced sessions from the row. Residual kept: no resting HR, zone table.
 
 ⚖️ **RULED 2026-12-16 (Coaching Board): CORRECT WITH AMENDMENT, not built.** HR band from the VDOT implied by the level pace table (≈ 27.6 / 35.4 / 42.2); no pace moves. **Blocked on `ANCHOR-BAND-ORDERING-PAIR-01`**: the prototype fires `INV-PLAN-INTENSITY-ORDERING` 792 times on its zone-string classifier, and with that rule neutralised `cohortShape` + `planFitness` are 24/24 green. Conditions and numbers in `coaching-rulings.md`.
 

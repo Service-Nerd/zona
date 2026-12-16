@@ -7686,6 +7686,22 @@ stands.
 decided by rounding). Not changed: §79 (no VO2 rows for beginners); the HR on segmented LONG RUNS (§24b, §25), filed
 separately as `SEGMENTED-LR-HR-01`.
 
+### §83 Amendment 2 — intensity ordering compares sessions by what they ARE, not by the zone they read (Coaching Board 2026-12-16, `ANCHOR-BAND-ORDERING-PAIR-01`)
+
+**Principle.** The ordering check (*threshold work is not prescribed faster than VO2max work*) sorts each quality session
+by its stamped catalogue row: a `vo2max` row is VO2max work, any other row is threshold-class work. Goal-paced work
+(`stimulus: 'race_pace'`) keeps the zone its pace put it in, by the Amendment above; a session whose row cannot be
+resolved keeps the zone string (plans from before ADR-018, built in the zone-table era).
+
+**Why.** The check sorted by the ZONE STRING, and ADR-026 made that string a function of the runner's own anchor: a
+T-pace tempo reads `Zone 4` for a trained runner and joined the VO2max side, so the pair compared changed per runner.
+13 sweep plans and 2 battery rows failed on that; §84 Amendment 3 would have added 792. The invariant's own comment
+predicted it at the causing commit. Not the raw row category for goal-paced work: 26,928 cohort sessions sit on the
+VO2max side because §22 renamed them, and their pace is what put them there.
+
+**Check.** `INV-PLAN-INTENSITY-ORDERING`, re-keyed; `@slow-goal` sweep baseline 13 → 0. Falsified in
+`thresholdBandUnbenchmarked.test.ts` (a T-anchored `Zone 4` session priced faster than every VO2max session fires).
+
 ## 81. Structured sessions are exempt from the weekday cap — and the plan says when they don't fit
 
 **Coaching Board MWM-02, 2026-09-03.**
@@ -8101,6 +8117,31 @@ the band; `lib/plan/anchorBand.ts` is the single owner of the conversion. **Enfo
 `INV-PLAN-HR-MATCHES-PACE` and by `INV-PLAN-DISPLAY-ZONE-MATCHES-WORK`, whose Amendment 1 test of **equality**
 becomes **containment** — a derived band sits inside a zone rather than equal to it, and a target that leaks outside
 the zone it names still fails.
+
+### Amendment 3 — a runner with no benchmark is banded at the VDOT their level table implies (Coaching Board 2026-12-16, `THRESHOLD-BAND-UNBENCHMARKED-01`)
+
+**Principle.** A plan priced from the level pace table (no benchmark) derives its threshold and interval HR bands from
+the VDOT that table's own T pace implies: the VDOT at which the middle of the T fractions is the table T pace
+(beginner 27.6, intermediate 35.4, experienced 42.1; the table's E pace implies the same within 2.5). Pace does not move.
+The estimate is stamped as `meta.vdot_band_estimate`, never as `meta.vdot`: nothing was measured. This amends Amendment
+2's *"the upstream remedy is a benchmark date and a resting HR, not a different band"* for the benchmark half only.
+
+**Why.** With no VDOT every threshold session kept the zone table, whose floor IS the easy ceiling, so the residual
+Amendment 2 declared was the majority: 5 of the 9 live plans built since ADR-026 that carry threshold work, 25 of 25
+threshold sessions on `Zone 3`. The band barely depends on the VDOT (at most 2 bpm across VDOT 25–55), so an estimate
+is enough, and taking it from the table that set the pace keeps ADR-026 R1's one derivation. Measured on 26,028
+unbenchmarked grid plans: threshold sessions on `Zone 3` 87,468 → 3,312 (goal-paced, out of scope); `cohortShape` and
+`planFitness` unchanged once §83 Amendment 2 re-keyed the ordering check.
+
+**Not changed.** A runner with no resting HR has no reserve and keeps the zone table (4 of the 9 live plans). Goal-paced
+work keeps the zone table, now on the HR recalculation path too: `applyHrToPlan` had derived it from the row and moved a
+goal-paced `tempo_cruise` from Zone 3 to Zone 4 on any HR correction (2 of 15,303 grid plans before this; 0 after).
+Forward-only: a plan built before 2026-12-16 carries no estimate and keeps its band. ⚕️ Sims' objection to Amendment 2
+stands, with an estimate on top of the male-derived chain.
+
+**Config.** No new numeric: `vdotAtPace` (`lib/plan/paceBands.ts`) inverts the existing curve at `VDOT_FRACTIONS.T`.
+**Enforced by** `INV-PLAN-HR-MATCHES-PACE`, which re-derives the estimate from the runner's structural level and its own
+copy of the table (`estimatedVdotForLevel`, held equal to the producer by a test).
 
 ---
 

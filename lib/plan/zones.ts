@@ -176,7 +176,7 @@ export function applyHrToPlan<T extends {
   // ⚠️ `catalogue_id` IS READ (ADR-026 — the band comes from the row's anchors), so it is
   // declared rather than reached through `as never`: a caller stripping it would silently get
   // the zone-table band back on every quality session.
-  weeks?: Array<{ sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string } | undefined> }>
+  weeks?: Array<{ sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string } | undefined> }>
 }>(plan: T, restingHr: number, maxHr: number): T {
   if (!plan?.weeks?.length) return plan
   if (!Number.isFinite(restingHr) || !Number.isFinite(maxHr) || maxHr <= 0) return plan
@@ -214,17 +214,26 @@ export function applyHrToPlan<T extends {
         // anchor VDOT (§10) — the same number the pace was built from. Without it the band is
         // `null` and the session keeps the zone table, which is the honest answer rather than a
         // band derived from a different VDOT than the pace.
-        const derived = !derivesBands ? null : bandForAnchors(anchorsForQualityPrescription(catalogueRowFor(s)), {
+        // 🔴 §22 goal-paced work is OUT of ADR-026's scope: its pace is the runner's goal, not a fraction of VDOT, so the
+        // generator keeps it on the zone table. This path derived it from the row's anchors anyway, so an HR correction
+        // moved a goal-paced `tempo_cruise` from Zone 3 to Zone 4 (found 2026-12-16 building §84 Am. 3). Read the stamp.
+        const goalPaced = s.stimulus === 'race_pace'
+        const derived = !derivesBands || goalPaced ? null : bandForAnchors(anchorsForQualityPrescription(catalogueRowFor(s)), {
           maxHr, restingHr,
           vdot: typeof plan.meta?.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor
-            : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot : null,
+            : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot
+            // §84 Am. 3 — an unbenchmarked plan's estimate, so an HR correction keeps the band generation gave it.
+            : typeof plan.meta?.vdot_band_estimate === 'number' ? plan.meta.vdot_band_estimate : null,
         })
         sessions[day] = { ...s, zone: derived?.zone ?? z.qualityZone, hr_target: derived?.hr ?? z.qualityHR }
       } else if (band === 'intervals') {
-        const derived = !derivesBands ? null : bandForAnchors(['I'], {
+        // The same §22 exclusion: a goal pace in the interval band (a fast 5K goal) is not an I fraction either.
+        const derived = !derivesBands || s.stimulus === 'race_pace' ? null : bandForAnchors(['I'], {
           maxHr, restingHr,
           vdot: typeof plan.meta?.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor
-            : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot : null,
+            : typeof plan.meta?.vdot === 'number' ? plan.meta.vdot
+            // §84 Am. 3 — an unbenchmarked plan's estimate, so an HR correction keeps the band generation gave it.
+            : typeof plan.meta?.vdot_band_estimate === 'number' ? plan.meta.vdot_band_estimate : null,
         })
         sessions[day] = { ...s, zone: derived?.zone ?? z.intervalsZone, hr_target: derived?.hr ?? z.intervalsHR }
       } else if (band === 'shakeout') {

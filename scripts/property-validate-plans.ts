@@ -1682,7 +1682,9 @@ const BASELINE: Record<string, number> = {
   // suite, NOT `verify:ci`. So the only reader was CI, which nobody watches. **Locked at 13 so a
   // FOURTEENTH reads as new**, which is the whole point of this register; the entry is removed when
   // the board rules the pairing, not before.
-  'INV-PLAN-INTENSITY-ORDERING@slow-goal':   13,
+  // ✅ 13 -> 0 (ANCHOR-BAND-ORDERING-PAIR-01, Coaching Board 2026-12-16, §83 Am.): the rule classifies by the stamped
+  // row, never the zone string, so the pair it compares is the pair it was written for. Locked at 0.
+  'INV-PLAN-INTENSITY-ORDERING@slow-goal':   0,
 
   // 87 -> 75 -> 0 (LABEL-VARIETY-01, 2026-08-21). The LABEL count is now zero:
   // the peak goal-pace override takes the row's shape word ("…-pace ladder",

@@ -35,7 +35,7 @@ import { COPY_CLAIMS_INTENSITY_NAMED, COPY_CLAIMS_INTENSITY_IMPLIED, COPY_CLAIMS
 import { weekIntensityFlags, isOverloadWeek } from '@/lib/plan/weekIntensityFlags'
 import { planWeekCap } from '@/lib/plan/length'
 import { calendarWeeksBetween } from '@/lib/dates'
-import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandForPaceAnchors, anchorBands, bandAround, fastEnd, FALLBACK_EASY_MIN_PER_KM, startVolume } from './formulas'
+import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandForPaceAnchors, anchorBands, bandAround, fastEnd, FALLBACK_EASY_MIN_PER_KM, estimatedVdotForLevel, startVolume } from './formulas'
 
 export type VerifierDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 
@@ -2183,8 +2183,13 @@ const BATCH_23: Partial<Record<RuleId, Predicate>> = {
     return !s.run_walk_strategy ? [{ rule_id: 'INV-PLAN-RUNWALK-PRESCRIBED' as RuleId, week: w.n, day: null, detail: 'no interval' }] : []
   })),
 
-  // §83, §44: the fastest Zone-3 quality session is not faster than the fastest Zone-4/5 one beyond the tolerance,
-  // unless the plan declares the goal beyond measured fitness with a non-comfortable difficulty band.
+  // §83, §44: the fastest threshold-class quality session is not faster than the fastest VO2max-class one beyond the
+  // tolerance, unless the plan declares the goal beyond measured fitness with a non-comfortable difficulty band.
+  // 🔑 §83 Amendment (ANCHOR-BAND-ORDERING-PAIR-01, 2026-12-16): the CLASS is the session's stamped row (VO2max
+  // category or not), never the zone string, which ADR-026 made a function of the runner's own anchor: a T-pace tempo
+  // reads `Zone 4` for a trained runner and joined the VO2max side, so the pair compared changed per runner. Goal-paced
+  // work (stimulus `race_pace`) keeps the zone string, because its band is the zone table by ruling and its pace put it
+  // there; so does a session whose row cannot be resolved (zone-table era). Re-derived here, not imported (independence).
   'INV-PLAN-INTENSITY-ORDERING': plan => {
     const tol = GENERATION_CONFIG.INTENSITY_ORDERING_TOLERANCE_PCT / 100
     let vo2: { mid: number; week: number } | null = null, thr: { mid: number; week: number } | null = null
@@ -2193,7 +2198,10 @@ const BATCH_23: Partial<Record<RuleId, Predicate>> = {
       const mid = parsePaceMidpoint(s.pace_target)
       if (mid == null) continue
       const z = (s.zone ?? '').toLowerCase()
-      const isVo2 = z.includes('zone 4') || z.includes('zone 5'), isThr = z.includes('zone 3') && !isVo2
+      const labelVo2 = z.includes('zone 4') || z.includes('zone 5'), labelThr = z.includes('zone 3') && !labelVo2
+      const row = classifyStimulus(s) === 'race_pace' ? null : catalogueRowFor(s)
+      const isVo2 = row ? row.category === 'vo2max' : labelVo2
+      const isThr = row ? row.category !== 'vo2max' : labelThr
       if (isVo2 && (vo2 == null || mid < vo2.mid)) vo2 = { mid, week: w.n }
       if (isThr && (thr == null || mid < thr.mid)) thr = { mid, week: w.n }
     }
@@ -2957,8 +2965,12 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
   }),
 
   // §84 Am. 2 (ADR-026): a quality session's HR band is its pace anchor re-expressed in heart rate.
-  'INV-PLAN-HR-MATCHES-PACE': (plan, { input }) => {
-    const vdot = typeof plan.meta.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor : typeof plan.meta.vdot === 'number' ? plan.meta.vdot : null
+  // §84 Am. 3: an unbenchmarked plan's band is judged against the VDOT its level table implies, which the verifier
+  // re-derives from the runner's structural level and its own copy of the table rather than trusting the stamp.
+  'INV-PLAN-HR-MATCHES-PACE': (plan, ctx) => {
+    const { input } = ctx
+    const vdot = typeof plan.meta.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor : typeof plan.meta.vdot === 'number' ? plan.meta.vdot
+      : typeof plan.meta.vdot_band_estimate === 'number' ? estimatedVdotForLevel(levelStructural(ctx)) : null
     const max = (plan.meta.max_hr ?? input.max_hr ?? null) as number | null, rhr = (plan.meta.resting_hr ?? input.resting_hr ?? null) as number | null
     return plan.weeks.filter(governed).flatMap(w => running(w).flatMap(({ day, session: s }) => {
       if (s.type !== 'quality' || typeof s.hr_target !== 'string') return []

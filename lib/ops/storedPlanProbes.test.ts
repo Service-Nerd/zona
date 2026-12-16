@@ -23,6 +23,7 @@ import { describe, it, expect } from 'vitest'
 import { schemaCodesFor, hrBandCodesFor, storedPlanCodes } from './storedPlanProbes'
 import { generateRulePlan } from '../plan/ruleEngine'
 import { computeZones } from '../plan/zones'
+import { catalogueRowFor } from '../plan/catalogueLink'
 import type { GeneratorInput } from '@/types/plan'
 
 const PLAN_START = '2026-04-27'
@@ -129,7 +130,8 @@ describe('hrBandCodesFor — the band no other check can see', () => {
     const z = computeZones(p.meta.max_hr, p.meta.resting_hr)
     let moved = 0
     for (const w of p.weeks) for (const s of Object.values(w.sessions ?? {}) as Record<string, unknown>[]) {
-      if (s?.hr_target === z.intervalsHR) { s.zone = z.qualityZone; s.hr_target = z.qualityHR; moved++ }
+      // §84 Am. 3: this fixture has no benchmark, so its VO2max band is anchored (not `z.intervalsHR`); find it by row.
+      if (s && s.stimulus !== 'race_pace' && catalogueRowFor(s as never)?.category === 'vo2max') { s.zone = z.qualityZone; s.hr_target = z.qualityHR; moved++ }
     }
     expect(moved, 'fixture must contain an intervals-band session').toBeGreaterThan(0)
     expect(hrBandCodesFor(p)).toEqual(['HR-BAND-MISMATCH'])
@@ -186,7 +188,8 @@ describe('storedPlanCodes — the merge the route branches on', () => {
     const z = computeZones(p.meta.max_hr, p.meta.resting_hr)
     let moved = 0
     for (const w of p.weeks) for (const s of Object.values(w.sessions ?? {}) as Record<string, unknown>[]) {
-      if (s?.hr_target === z.intervalsHR) { s.zone = z.qualityZone; s.hr_target = z.qualityHR; moved++ }
+      // §84 Am. 3: this fixture has no benchmark, so its VO2max band is anchored (not `z.intervalsHR`); find it by row.
+      if (s && s.stimulus !== 'race_pace' && catalogueRowFor(s as never)?.category === 'vo2max') { s.zone = z.qualityZone; s.hr_target = z.qualityHR; moved++ }
     }
     expect(moved).toBeGreaterThan(0)
     expect(storedPlanCodes(p, [])).toEqual(['HR-BAND-MISMATCH'])

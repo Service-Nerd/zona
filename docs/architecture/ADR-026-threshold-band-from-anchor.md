@@ -4,6 +4,9 @@
 > **B1** `ANCHOR-BAND-OWNER-01` — the Daniels fractions get one owner; the band is built, gated and NOT wired.
 > **B2** `ZONE-STRING-CLASSIFIER-01` — the prescription guards stop classifying by the display string.
 > **B3** `ANCHOR-BAND-FLIP-01` — the band is wired, the invariants amended, the Zone 4 copy added.
+> **Follow-up 2026-12-16** `THRESHOLD-BAND-UNBENCHMARKED-01` + `ANCHOR-BAND-ORDERING-PAIR-01` — a runner with no benchmark is banded at
+> the VDOT their level table implies (§84 Am. 3), and the ordering check sorts by row, not zone text (§83 Am. 2). §6b.2's
+> residual now applies only to plans with no resting or max HR (no HR reserve).
 >
 > 📐 **Measured on 5,678 cohort plans / 34,520 quality sessions carrying a band: 11,969 (34.7%) take a new zone and
 > HR.** `Zone 4` ×9,384 · `Zone 4–5` ×1,681 · `Zone 5` ×904. 🎯 **McMillan's condition, reported separately:

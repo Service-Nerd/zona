@@ -50,7 +50,9 @@ const headerPeak = (s: Session): number | null => {
 const sheetPeak = (s: Session): number | null => {
   const k = zoneKeyForZoneString(s.zone)
   if (!k) return null
-  return k === 'Z4-5' ? 5 : k === 'Z3' ? 3 : k === 'Z2' ? 2 : 1
+  // ADR-026 emits `Zone 4` and `Zone 5` separately and the sheet resolves them separately; this helper knew only
+  // `Z4-5`, which went unseen while this file's fixture had no benchmark (zone-table bands). §84 Am. 3 anchors it.
+  return k === 'Z4-5' || k === 'Z5' ? 5 : k === 'Z4' ? 4 : k === 'Z3' ? 3 : k === 'Z2' ? 2 : 1
 }
 
 describe('ZONE-SHEET-01 — the sheet agrees with the header', () => {
@@ -69,9 +71,8 @@ describe('ZONE-SHEET-01 — the sheet agrees with the header', () => {
     const mismatches = all
       .filter(s => s.zone)
       .map(s => ({ label: s.label, zone: s.zone, header: headerPeak(s), sheet: sheetPeak(s) }))
-      // Z4 and Z5 share one sheet key ('Z4-5'), so a header peak of 4 or 5 both
-      // map to 5. Anything else must match exactly.
-      .filter(m => (m.header === 4 || m.header === 5 ? m.sheet !== 5 : m.header !== m.sheet))
+      // Since ADR-026 every zone has its own sheet key, so the peaks must match exactly.
+      .filter(m => m.header !== m.sheet)
     expect(mismatches).toEqual([])
   })
 

@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## THRESHOLD-BAND-UNBENCHMARKED-01 + ANCHOR-BAND-ORDERING-PAIR-01 — threshold no longer starts where easy ends (2026-12-16)
+
+**Dev.** ADR-026 derived the threshold heart rate from a VDOT, and a runner with no race time had none, so they kept the old band whose floor is the easy ceiling. The level pace table turned out to be a VDOT in disguise (its easy and threshold paces imply the same score within 2.5), and the band barely depends on the score (2 bpm across 25–55), so the fix is one closed-form inverse of a curve already in the code. The prototype then tripped a safety rule 792 times: the intensity-ordering check sorted sessions by their zone TEXT, which ADR-026 had made a per-runner value. That was an open item with 13 failures already, so both shipped together. Building it surfaced a third defect: the heart-rate recalculation re-derived goal-paced sessions from the catalogue row, so any HR correction moved a marathon-pace tempo from Zone 3 to Zone 4.
+
+**Product.** For the majority of runners who skip the race-time step, threshold sessions now read Zone 4, about 159–167 bpm for a typical runner, instead of a band starting exactly where easy running stops. No pace moves. Runners with no resting HR are unchanged; existing plans are unchanged until regenerated.
+
+**AI-building.** Not an AI change. The pattern that mattered was isolation: switching the ordering rule off in a scratch copy showed all 24 cohort and fitness checks green, which proved the HR change itself moved no plan and every red came from the classifier.
+
+**The honest bit.** I told the founder ADR-026 had not been built; it had, three weeks earlier. The real gap was narrower and I found it only by generating their plan with and without a race time. And my first falsification test was aimed at the wrong side of the comparison and could not have failed.
+
+---
+
 ## ENRICH-LR-SEGMENT-NOTE-01 — the header said race pace, the note said easy (2026-12-16)
 
 **Dev.** Three separate holes lined up: the model was never shown the segment, the merge only protected strides and fuelling, and the check that should have caught it returned "fine" when the line was missing. Any one of them closed would have saved the runner. Restoring lines one at a time also had a bug of its own: each restore kept two voice lines and appended its own, so the second restore evicted the first.
