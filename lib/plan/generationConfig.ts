@@ -277,7 +277,7 @@ export const GENERATION_CONFIG = {
     // band is the band its anchor meant at the OLD fitness.
     derived_step_fields: ['pace'],
     // Plan-level, so the plan records what it was priced at.
-    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct', 'vdot_anchor_from_week'],
+    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct', 'vdot_anchor_history'],
     // 🔑 RECAL-HR-BAND-01 (2026-12-16, defect fix restoring §84 Am. 2; NOT §125 clause 3, which Am. 3 vetoed for DISTANCE on load grounds a band does not touch). The HR band is written again, as a
     // PAIR and by the HR owner (`applyHrToPlan`, per catalogue row), never as the flat threshold write the note above
     // records. ADR-026 made the quality band a function of the VDOT, so the "a benchmark moves no HR" premise below

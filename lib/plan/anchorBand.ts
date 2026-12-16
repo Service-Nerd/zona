@@ -326,3 +326,21 @@ export function anchorsForQualityPrescription(
   if (row.category === 'aerobic' || row.category === 'ultra_specific') return ['T']
   return workAnchorsOf(row)
 }
+
+/**
+ * RECAL-HR-BAND-01 — the VDOT week `weekN`'s quality bands are derived from. The current anchor (measured, else §84
+ * Am. 3's level-table estimate), except for weeks a recalibration did not re-price, which keep the VDOT recorded in
+ * `meta.vdot_anchor_history`. One owner, so generation's stamp, the recalibration and an HR correction agree.
+ */
+export function bandVdotForWeek(
+  meta: { vdot_training_anchor?: unknown; vdot?: unknown; vdot_band_estimate?: unknown; vdot_anchor_history?: unknown } | undefined,
+  weekN: number | undefined,
+): number | null {
+  const base = typeof meta?.vdot_training_anchor === 'number' ? meta.vdot_training_anchor
+    : typeof meta?.vdot === 'number' ? meta.vdot
+    : typeof meta?.vdot_band_estimate === 'number' ? meta.vdot_band_estimate : null
+  const history = Array.isArray(meta?.vdot_anchor_history) ? meta.vdot_anchor_history as Array<{ from_week: number; prior: number | null }> : []
+  if (weekN == null) return base
+  for (const e of [...history].sort((a, b) => a.from_week - b.from_week)) if (weekN < e.from_week) return e.prior
+  return base
+}

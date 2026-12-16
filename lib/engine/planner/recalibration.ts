@@ -19,8 +19,9 @@ import { rescalePaceBand, paceBandCentreSecs } from '@/lib/plan/rescalePaceBand'
 import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
-import { applyVdotDiscount, calcVDOTFromBenchmark } from '@/lib/plan/runnerPace'
+import { applyVdotDiscount, calcVDOTFromBenchmark, buildFallbackPace } from '@/lib/plan/runnerPace'
 import { applyHrToPlan } from '@/lib/plan/zones'
+import { bandVdotForWeek } from '@/lib/plan/anchorBand'
 
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.
@@ -85,11 +86,15 @@ export function applyRecalibration(
   // own — §22's goal substitution is the live example — and is left exactly
   // alone. Re-pricing it would silently re-aim a goal-paced rep at the runner's
   // new threshold, which is §22's override undone.
+  // RECAL-HR-BAND-01 — a plan with no stamped VDOT was priced from the level table at `meta.fitness_level` (the
+  // structural level `buildPlan` reads), so that table is its as-priced guide, exactly as `recal-live-repair.ts` uses.
+  // Without it nothing on an unbenchmarked plan was re-priced: its first time trial moved only the easy pace.
+  const level = plan.meta.fitness_level
   const oldPace = plan.meta.vdot != null && plan.meta.vdot_training_anchor != null
     ? buildPaceFromVDOT(plan.meta.vdot_training_anchor, plan.meta.vdot)
-    : null
+    : level === 'beginner' || level === 'intermediate' || level === 'experienced' ? buildFallbackPace(level) : null
 
-  repriceWeeksFrom(updated, oldPace, pace, fromWeekN)
+  const repriced = repriceWeeksFrom(updated, oldPace, pace, fromWeekN)
 
   // §80 Amendment 2 (McMillan, binding) — a race opening that quotes CURRENT race fitness follows the time trial. Only
   // a session that already carries `race_opening_pace` is rewritten: whether goal pace is withheld at all is a
@@ -117,29 +122,28 @@ export function applyRecalibration(
 
   // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
   // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it.
-  // ⚠️ ONLY WHERE THE PACE WAS RE-PRICED. With no stamped VDOT (`oldPace` null) `repriceWeeksFrom` re-prices no quality
-  // step, so moving the band would put pace and HR on two different fitnesses (code review): that plan is left exactly
-  // as it was, the pre-existing gap `RECAL-UNBENCHMARKED-REPRICE-01`. And only anchor-banded quality/interval sessions:
-  // an easy run's band and a pre-ADR-026 zone-table band are not the VDOT's, so a benchmark has nothing to say about them.
-  // Copied back through the declared scope only where the owner's answer differs, so a no-op stays byte-identical.
+  // Only sessions `repriceWeeksFrom` actually re-priced: a step it left alone (§22's goal substitution, an override)
+  // keeps its pace, so it keeps its band. And only on an anchor-banded plan: a pre-ADR-026 zone-table band and an easy
+  // run's band are not the VDOT's. Copied through the declared scope only where the owner's answer differs.
   const rhr = updated.meta.resting_hr, mhr = updated.meta.max_hr
-  const reband = oldPace != null && updated.meta.hr_band_source === 'anchor' && typeof rhr === 'number' && typeof mhr === 'number'
-  if (reband) {
+  if (repriced.size && updated.meta.hr_band_source === 'anchor' && typeof rhr === 'number' && typeof mhr === 'number') {
     const banded = applyHrToPlan(updated as never, rhr, mhr) as unknown as Plan
     updated.weeks.forEach((w, i) => {
-      if (w.n < fromWeekN) return
       for (const [day, s] of Object.entries(w.sessions)) {
         const b = banded.weeks[i].sessions[day as keyof typeof w.sessions]
-        if (!s || !b || !isQualitySession(s)) continue
+        if (!s || !b || !repriced.has(s)) continue
         if (b.zone !== s.zone) writeScoped(s, 'hr', 'zone', b.zone)
         if (b.hr_target !== s.hr_target) writeScoped(s, 'hr', 'hr_target', b.hr_target)
       }
     })
-    // The VDOT moved, so weeks before `fromWeekN` carry an older fitness's pace and band: record where the current
-    // anchor starts. Compared at the stored precision: generation stamps the VDOT unrounded.
-    const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
-    const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
-    if (moved) writeScoped(updated.meta, 'meta', 'vdot_anchor_from_week', fromWeekN)
+  }
+  // The weeks before `fromWeekN` keep the fitness they were priced at: record it, whatever the HR fields hold, so a
+  // later HR correction (or a resting HR added later) bands them at their own VDOT. Compared at stored precision.
+  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
+  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
+  if (moved && oldPace) {
+    const kept = (plan.meta.vdot_anchor_history ?? []).filter(e => e.from_week < fromWeekN)
+    writeScoped(updated.meta, 'meta', 'vdot_anchor_history', [...kept, { from_week: fromWeekN, prior: bandVdotForWeek(plan.meta, fromWeekN - 1) }])
   }
 
   return updated
@@ -165,9 +169,11 @@ export function repriceWeeksFrom(
   oldPace: PaceGuide | null,
   pace: PaceGuide,
   fromWeekN: number,
-): void {
+): Set<Session> {
   const oldAnchors = oldPace ? fitnessAnchorMap(oldPace) : null
   const newAnchors = fitnessAnchorMap(pace)
+  // RECAL-HR-BAND-01 — the structured sessions whose pace actually moved, so the HR band moves only where the pace did.
+  const repriced = new Set<Session>()
 
   for (const week of plan.weeks) {
     if (week.n < fromWeekN) continue
@@ -185,10 +191,11 @@ export function repriceWeeksFrom(
         // ruling to a population it never saw is how this repo has shipped
         // defects before. Filed as RECAL-EASY-DURATION-01.
       } else if (isQualitySession(session)) {
-        repriceStructuredSession(session, { oldAnchors, newAnchors, pace })
+        if (repriceStructuredSession(session, { oldAnchors, newAnchors, pace })) repriced.add(session)
       }
     }
   }
+  return repriced
 }
 
 /**
@@ -213,10 +220,10 @@ function repriceStructuredSession(
     newAnchors: PaceAnchorMap
     pace: PaceGuide
   },
-): void {
+): boolean {
   const { oldAnchors, newAnchors, pace } = ctx
   const aligned = oldAnchors ? alignDerivedToStructure(session) : null
-  if (!aligned) return
+  if (!aligned) return false
 
   // The factor the runner's fitness moved by, taken from the FIRST work step
   // whose anchor is accountable. One factor per session, so the header, the
@@ -262,7 +269,7 @@ function repriceStructuredSession(
   // because re-deriving the distance round-trips through the rounded duration
   // and lands a rounding step away from the stored value. A recalibration that
   // changes nothing must change nothing.
-  if (factor == null || factor === 1) return
+  if (factor == null || factor === 1) return false
 
   // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
   // THIS FUNCTION'S FIRST VERSION. Recomputing it through `qualityHeaderPace`
@@ -308,4 +315,5 @@ function repriceStructuredSession(
   //     mainSetMinutes(duration_mins), bandCentre(pace_target), pace.minPerKmEasy))
   // and `scripts/recalibration-sizing-residual.ts` regenerates the numbers above
   // on demand.
+  return true
 }
