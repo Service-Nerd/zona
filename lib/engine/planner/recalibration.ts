@@ -82,7 +82,7 @@ export function applyRecalibration(
   writeScoped(updated.meta, 'meta', 'vdot', storedRawVdot)
   writeScoped(updated.meta, 'meta', 'vdot_training_anchor', storedVdot)
   writeScoped(updated.meta, 'meta', 'benchmark', benchmark)
-  if (discountPct > 0 && !keepAnchor) writeScoped(updated.meta, 'meta', 'vdot_discount_applied_pct', discountPct)   // a kept anchor keeps its discount
+  if (discountPct > 0 && !(keepRaw && keepAnchor)) writeScoped(updated.meta, 'meta', 'vdot_discount_applied_pct', discountPct)   // no move keeps its discount
 
   // §125 — EVERY QUANTITY THAT DESCENDS FROM PACE IS RE-DERIVED WITH IT.
   //
@@ -248,7 +248,7 @@ function repriceStructuredSession(
   // ramp and the distance all move together rather than being recomputed
   // independently and disagreeing.
   let factor: number | null = null
-  let changed = false   // RECAL-HR-BAND-01: any step now reads a different pace, so the session is at the new fitness
+  let changed = false   // RECAL-HR-BAND-01: a WORK step (or the ramp) now reads a different pace: the session is at the new fitness
 
   for (const { derived, structural, } of aligned) {
     if (structural.target.kind !== 'pace') continue        // effort / zone — §24b
@@ -265,7 +265,7 @@ function repriceStructuredSession(
       const a = paceBandCentreSecs(was), b = paceBandCentreSecs(now)
       if (a != null && b != null && a > 0) factor = b / a
     }
-    if (now !== derived.pace) changed = true
+    if (now !== derived.pace && structural.role === 'work') changed = true   // the band describes the work
     writeScoped(derived, 'derived_step', 'pace', now)
   }
 
@@ -289,7 +289,7 @@ function repriceStructuredSession(
   // because re-deriving the distance round-trips through the rounded duration
   // and lands a rounding step away from the stored value. A recalibration that
   // changes nothing must change nothing.
-  // RECAL-HR-BAND-01: a session any of whose steps moved IS re-priced, even when the header factor is 1 or unknown.
+  // RECAL-HR-BAND-01: a session whose work moved IS re-priced, even when the header factor is 1 or unknown.
   if (factor == null || factor === 1) return changed
 
   // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
