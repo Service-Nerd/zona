@@ -202,7 +202,39 @@ const HILL_TYPES = new Set(['hills', 'hill_repeats'])
  * the user's day (CoachingPrinciples §59).
  * Returns null if no adjustment warranted or guards prevent it.
  */
+/** The §25 race-pace line ("Final 40% at MP: 5:41 /km."): a percentage, so it stays true on a trimmed run. */
+const RACE_SEGMENT_LINE = /^Final \d+% at /
+
+/**
+ * ENRICH-LR-SEGMENT-NOTE-01 (code review, fix round) — a reshape that KEEPS a long run's race-pace finish stamped
+ * (`lr_segment_pace` survives `...s`, so the card's header still says "Finish at 5:41 /km") keeps the note that says how
+ * much of the run that is. Four builders replace the notes with one line of their own and dropped it, so the runner was
+ * told to finish at race pace by the header and given no share by the note.
+ *
+ * ⚠️ IT RESTORES CONSISTENCY, IT DECIDES NOTHING. Whether a trim, fatigue, readiness or injury reshape SHOULD keep the
+ * finish is a coaching question, filed as RESHAPE-LR-SEGMENT-NOTE-01. Until it is ruled the stamp stays (as before) and
+ * the note now agrees with it. Matched by session `id`, never by day: a reorder moves sessions between days.
+ */
+function keepRaceSegmentLine(p: ProposedAdjustment | null): ProposedAdjustment | null {
+  if (!p) return p
+  const before = new Map(p.sessionsBefore.filter(Boolean).map(s => [s.id, s]))
+  let changed = false
+  const sessionsAfter = p.sessionsAfter.map(s => {
+    if (!s?.lr_segment_pace || (s.coach_notes ?? []).some(n => !!n && RACE_SEGMENT_LINE.test(n))) return s
+    const line = before.get(s.id)?.coach_notes?.find((n): n is string => !!n && RACE_SEGMENT_LINE.test(n))
+    if (!line) return s
+    changed = true
+    const own = (s.coach_notes ?? []).filter((n): n is string => !!n).slice(0, 2)
+    return { ...s, coach_notes: [...own, line] as unknown as [string, string?, string?] }
+  })
+  return changed ? { ...p, sessionsAfter } : p
+}
+
 export function checkAdjustmentTriggers(input: AdjustmentCheckInput): ProposedAdjustment | null {
+  return keepRaceSegmentLine(proposeAdjustment(input))
+}
+
+function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | null {
   // RESHAPE-FIX-WAVE1 (Defect 1, defensive): the entire engine assumes
   // `currentWeekSessions` is a 7-element array indexed mon=0 … sun=6.
   // Pre-fix, the caller used `Object.values(week.sessions).filter(Boolean)`

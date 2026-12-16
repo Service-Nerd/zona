@@ -93,7 +93,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-FOUNDATION-WEEKDAY-WITHIN-BUDGET', principle_ref: '§122', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-LR-RACE-RATIO', principle_ref: '§24', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RACE-SPECIFIC-LONG-RUN', principle_ref: '§25', scope: 'week', kind: 'hard', config_key: null, explain: null },
-  { id: 'INV-PLAN-LR-RACE-SEGMENT-PCT', principle_ref: '§25 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-LR-RACE-SEGMENT-PCT', principle_ref: '§25 Am. 1', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-LONG-RUN-HAS-AN-AXIS', principle_ref: '§66 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-VDOT-PLAUSIBLE', principle_ref: '§55 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-NO-RACE-EVE-SESSION', principle_ref: '§39 Am. 1', scope: 'week', kind: 'hard', config_key: null, explain: null },

@@ -248,6 +248,17 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       s.coach_notes = [...(s.coach_notes ?? []).filter(n => !/^Final \d+% at /.test(n ?? '')), `Final ${GENERATION_CONFIG.LR_RACE_SEGMENT_PCT_MAX + 1}% at goal pace.`] as unknown as typeof s.coach_notes
       return true
     }],
+    // ENRICH-LR-SEGMENT-NOTE-01 — the shape the enricher produced on 25 of 36 live §25 long runs: the segment is
+    // stamped, the note that tells the runner about it is gone. The arm returned [] on absence until this case existed.
+    ['a race-pace long run whose segment note was stripped', (p: Plan) => {
+      const s = p.weeks.flatMap(w => Object.values(w.sessions ?? {})).find(x => x && isLongRun(x) && x.lr_segment_pace && x.catalogue_id)
+        ?? p.weeks.flatMap(w => Object.values(w.sessions ?? {})).find(x => x && isLongRun(x))
+      if (!s) return false
+      s.lr_segment_pace = s.lr_segment_pace ?? '5:41 /km'
+      s.catalogue_id = s.catalogue_id ?? 'mp_long_run'
+      s.coach_notes = (s.coach_notes ?? []).filter(n => !/^Final \d+% at /.test(n ?? '')) as unknown as typeof s.coach_notes
+      return true
+    }],
     ['a build week with its quality removed', (p: Plan) => {
       const w = p.weeks.find(x => (x.phase === 'build' || x.phase === 'peak') && x.type !== 'deload' && x.type !== 'race' && !x.quality_downgraded
         && Object.values(x.sessions ?? {}).some(s => s?.type === 'quality'))
@@ -1004,6 +1015,7 @@ const TARGETS: Record<string, string[]> = {
   'a volume-blaming shortfall note on an injury-capped plan': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a volume-blaming shortfall note with the long run at its minute cap': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a race-pace long run one point past the segment band': ['INV-PLAN-LR-RACE-SEGMENT-PCT'],
+  'a race-pace long run whose segment note was stripped': ['INV-PLAN-LR-RACE-SEGMENT-PCT'],
   'an unready half-marathon finish-goal beginner': ['INV-PLAN-RUNWALK-SHORTDIST-SCOPE'],
 }
 /** Rules that read only module data (the catalogue, the signatures), never the plan. */

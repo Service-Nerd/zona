@@ -1684,13 +1684,21 @@ const BATCH_17: Partial<Record<RuleId, Predicate>> = {
     .map(() => ({ rule_id: 'INV-PLAN-LONG-RUN-HAS-AN-AXIS' as RuleId, week: w.n, day: null, detail: 'long run with no distance or duration' }))),
 
   // §25 Am. 1: a race-pace long run's "Final N% at" note sits inside the ratified band.
-  'INV-PLAN-LR-RACE-SEGMENT-PCT': plan => plan.weeks.flatMap(w => daysOf(w).flatMap(({ session: s }) => {
+  // ENRICH-LR-SEGMENT-NOTE-01: a session carrying a catalogue row (the 5K/10K segmented run carries none, and states its
+  // segments in a different shape) whose note is MISSING fires too. It returned [] on absence, so a long run
+  // the enricher had stripped of its only race-pace instruction passed, and the per-session revert never saw it.
+  // The violation names its day so that revert can restore that session's copy and leave the week's voice alone.
+  'INV-PLAN-LR-RACE-SEGMENT-PCT': plan => plan.weeks.flatMap(w => daysOf(w).flatMap(({ day, session: s }) => {
     if (!s || !isLongRun(s) || !s.lr_segment_pace) return []
     const note = (s.coach_notes ?? []).find(n => typeof n === 'string' && /^Final \d+% at /.test(n))
-    const pct = note ? Number(/^Final (\d+)%/.exec(note)?.[1]) : NaN
+    if (!note) {
+      return s.catalogue_id
+        ? [{ rule_id: 'INV-PLAN-LR-RACE-SEGMENT-PCT' as RuleId, week: w.n, day, detail: 'race-pace segment note missing' }] : []
+    }
+    const pct = Number(/^Final (\d+)%/.exec(note)?.[1])
     if (!Number.isFinite(pct)) return []
     return pct < GENERATION_CONFIG.LR_RACE_SEGMENT_PCT_MIN || pct > GENERATION_CONFIG.LR_RACE_SEGMENT_PCT_MAX
-      ? [{ rule_id: 'INV-PLAN-LR-RACE-SEGMENT-PCT' as RuleId, week: w.n, day: null, detail: `final ${pct}% at race pace` }] : []
+      ? [{ rule_id: 'INV-PLAN-LR-RACE-SEGMENT-PCT' as RuleId, week: w.n, day, detail: `final ${pct}% at race pace` }] : []
   })),
 
   // §1: an ordinary build or peak week for an intermediate or experienced runner (who does not avoid hard sessions
@@ -4081,8 +4089,12 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
 Object.assign(PREDICATES, BATCH_42)
 
 /** Error rules a STORED plan only warns on: the producer can satisfy them, an adjustment to an old plan cannot. */
+// ENRICH-LR-SEGMENT-NOTE-01 (code review): §25's note is authored by the producer and re-attached by the enrichment
+// merge; an adjustment cannot re-author it, and four `planAdjustment` reshapes replace a long run's notes while keeping
+// its segment stamp. Strict at generation and enrichment, a warning on a stored plan, so a runner's trim is never
+// refused over a note (whether those reshapes should keep the finish is filed: RESHAPE-LR-SEGMENT-NOTE-01).
 const STORED_WARN: ReadonlySet<RuleId> = new Set<RuleId>(['INV-PLAN-TUNE-UP-CALLOUT', 'INV-PLAN-EFFORT-DISTANCE-FITS-DURATION',
-  'INV-PLAN-TENDON-ONSET-EASY-HELD'])
+  'INV-PLAN-TENDON-ONSET-EASY-HELD', 'INV-PLAN-LR-RACE-SEGMENT-PCT'])
 
 const BATCH_43: Partial<Record<RuleId, Predicate>> = {
   // §40b Am. 5: an effort-governed session's stated distance, less one rounding step, is coverable inside its own

@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-LR-SEGMENT-NOTE-01 — the header said race pace, the note said easy (2026-12-16)
+
+**Dev.** Three separate holes lined up: the model was never shown the segment, the merge only protected strides and fuelling, and the check that should have caught it returned "fine" when the line was missing. Any one of them closed would have saved the runner. Restoring lines one at a time also had a bug of its own: each restore kept two voice lines and appended its own, so the second restore evicted the first.
+
+**Product.** 25 of 36 marathon-pace long runs in live plans had lost the instruction. The card's header still said "Finish at 5:41 /km", so a careful runner was fine; one who reads the note ran 30 km easy.
+
+**AI-building.** The model wrote exactly what it was shown: an easy run in Zone 2–3. It was never told about the finish, so "trust the easy pace anyway" was a fair reading of its input.
+
+**The honest bit.** I told the founder the marathon pace "is in the coach note" from one plan, where a different safety net had happened to restore it. My test plans ran the engine without the rewrite step, so they could not show the defect. He found it by reading his own plan.
+
+---
+
 ## DIFFICULTY-NOTE-WEEKS-01 — two true numbers that read as a lie (2026-12-15)
 
 **Dev.** Rewording a sentence broke a check nobody was looking at: the scorecard found the note by regex, so the new wording would have quietly fallen out of its population and every plan would have passed. The test now feeds the engine's own note into the check.

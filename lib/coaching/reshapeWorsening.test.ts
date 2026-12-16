@@ -46,7 +46,7 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
 const PRESENCE = new Set([
   'a race-week run beyond the shakeouts on a plan that is not time-targeted (§39 scope)',
   'the race-week easy run falls after a shakeout (§39 Am. 2)',
-  'VO2 label, not VO2 work', 'VO2 session inside the re-entry window', 'Zone 2-3 long run with no segment pace',
+  'race-pace segment note missing', 'VO2 label, not VO2 work', 'VO2 session inside the re-entry window', 'Zone 2-3 long run with no segment pace',
   'a marked restoration week', 'a race-specific session', 'a zone with no target', 'an HR target',
   'anchored work step with no pace', 'beginner carrier day has no stride note',
   'blames volume for an injury cap', 'coming-back wording for a non-returning cause', 'compressed is not the OR of the split',

@@ -135,6 +135,14 @@ GOOD: "Threshold effort. Comfortably hard, and no harder."          (no zone nam
 BAD:  "Zone 4 work — hold it."          on a Zone 3 session          (contradicts the header)
 BAD:  "Push into the threshold zone (Z4)."                           (three-zone vocabulary)
 
+RACE-PACE SEGMENT — an engine-authored instruction you must NOT contradict (CoachingPrinciples §25):
+Some long runs arrive with a "segment" field: the engine's own lines naming which part of the run is run at a
+faster pace, and which pace, e.g. "Final 40% at MP: 5:41 /km." The engine re-attaches those lines to the card itself,
+so do NOT copy them and never reword their numbers. Write voice that fits them: the run starts easy and finishes at
+the pace the segment names (marathon pace, half-marathon pace). Never name a different pace than the segment does,
+NEVER describe the whole run as easy, as one zone, or as "the easy pace", and never tell the runner the pace does not
+matter.
+
 STRIDES — an engine-authored line you must KEEP (CoachingPrinciples §28):
 Some easy runs arrive with a "strides" field: the exact stride note the engine
 has already placed on that run, e.g. "4×20s strides at 5K effort, full recovery
@@ -511,6 +519,14 @@ export async function enrich(
 // "every week" — only the merge can — so the model is asked AND the merge enforces.
 const STRIDE_NOTE_RE = /strides/i
 
+// ENRICH-LR-SEGMENT-NOTE-01 — the race-pace segment of a long run ("Final 40% at MP: 5:41 /km." from §25's producer;
+// "Middle 20% (≈…) at marathon pace: …" and "Final 30% (≈…) at HM pace: …" from §24b's) is PRESCRIPTION. The model was
+// shown none of it (the session reached it as an easy run in Zone 2–3), wrote "trust the easy pace anyway", and the merge
+// had no rule to put the line back: 25 of 36 such sessions in live plans had lost it on 2026-12-16.
+const SEGMENT_NOTE_RE = /^(?:Middle|Final) \d+% /
+// §24b's opening line ("Easy for the first 50%. …") is prescription too: it is the share of the run held easy (code review).
+const SEGMENT_EASY_SHARE_RE = /^Easy for the first \d+%/
+
 /**
  * 🔴 THE RULE, STATED ONCE: **the enricher may add VOICE. It may not add or
  * remove PRESCRIPTION.**
@@ -615,27 +631,54 @@ function preserveStrideNote(
 }
 
 /**
- * Re-attach an engine-authored note the enricher dropped. Same scalpel as the
- * stride line: the enriched voice is kept, the prescription line is restored
- * last, and the result never exceeds the schema's three notes.
+ * Re-attach every engine-authored PRESCRIPTION line the enricher dropped, reworded or invented, in ONE pass.
  *
- * ⚠️ MATCHED BY EXACT STRING, deliberately. `INV-PLAN-LONG-SESSION-FUELLING-NOTE`
- * asserts `n === FUELLING_PRACTICE_NOTE`, so a paraphrase fails it — restoring
- * anything looser would satisfy this function and still trip the invariant.
+ * ⚠️ ONE PASS, NOT ONE CALL PER LINE. Each restore keeps at most two voice notes and appends its line last, so a second
+ * sequential call evicts the line the first one restored: a marathon-pace long run carries BOTH the segment line and the
+ * fuelling note, and restoring them one after another would hand back one of the two (ENRICH-LR-SEGMENT-NOTE-01).
+ *
+ * The engine's exact text wins: an enriched line matching a matcher is dropped and the engine's copy is used, so a
+ * reworded line in the engine's own shape cannot survive, and a matching line the engine never wrote is not prescription
+ * the plan holds. ⚠️ A paraphrase in another shape ("the last 40% at 5:30") is voice to this function; the prompt is what
+ * discourages it, and the prompt cannot guarantee it.
+ * Voice fills what is left of the schema's three notes; a stride line already settled by `preserveStrideNote` is kept
+ * ahead of other voice so this pass cannot evict it.
+ *
+ * ⚠️ FUELLING IS MATCHED BY EXACT STRING, deliberately. `INV-PLAN-LONG-SESSION-FUELLING-NOTE` asserts
+ * `n === FUELLING_PRACTICE_NOTE`, so a paraphrase fails it.
  */
-function preserveEngineNote(
+type PrescriptionMatcher = {
+  matches: (n: string) => boolean
+  /** Drop an enriched line in this shape even where the engine wrote none (an invented prescription). Off for shapes
+   *  whose wording is also ordinary voice, so a model line that merely starts the same way is not lost (code review). */
+  stripInvented?: boolean
+}
+
+function preserveEngineLines(
   engineNotes: readonly (string | undefined)[] | undefined,
   enrichedNotes: [string, string?, string?],
-  matches: (n: string) => boolean,
+  matchers: ReadonlyArray<PrescriptionMatcher>,
 ): [string, string?, string?] {
-  const line = engineNotes?.find((n): n is string => !!n && matches(n))
-  if (!line) return enrichedNotes
+  const eng = (engineNotes ?? []).filter((n): n is string => !!n)
+  // A matcher is ACTIVE where the engine wrote a line in its shape, or where invented lines in that shape are removed.
+  const active = matchers.filter(m => m.stripInvented || eng.some(m.matches))
+  const isPrescription = (n: string) => active.some(m => m.matches(n))
+  const required = eng.filter(isPrescription)
   const notes = enrichedNotes.filter((n): n is string => !!n)
-  if (notes.some(matches)) return enrichedNotes
-  const kept = notes.slice(0, 2)
-  return kept.length === 2 ? [kept[0], kept[1], line]
-       : kept.length === 1 ? [kept[0], line]
-       : [line]
+  const voiceAll = notes.filter(n => !isPrescription(n))
+  if (!required.length && voiceAll.length === notes.length) return enrichedNotes      // nothing to restore or remove
+  // A stride line settled by `preserveStrideNote` is never the one evicted, and stays last among the voice, as the
+  // engine (§4b) and `preserveStrideNote` both place it.
+  const room = Math.max(0, 3 - required.length)
+  const strides = voiceAll.filter(n => STRIDE_NOTE_RE.test(n)).slice(0, room)
+  const others = voiceAll.filter(n => !STRIDE_NOTE_RE.test(n)).slice(0, room - strides.length)
+  const out = [...others, ...strides, ...required].slice(0, 3)
+  if (!out.length) {
+    // Every enriched note was an invented prescription line: hand back the engine's own notes, never an empty card and
+    // never the invented line (code review). An engine session with no notes gets none back.
+    return eng.slice(0, 3) as [string, string?, string?]
+  }
+  return out as [string, string?, string?]
 }
 // PLAN-REVEAL-COACH-INTRO-RESTATE-01 — the figures already on the runner's screen beside the coach intro, from the
 // same owner the detector uses (`onScreenFigures`), so "on screen" means one thing on both sides.
@@ -678,6 +721,13 @@ export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFiel
         // the one line it MUST keep (the stride note) is surfaced explicitly.
         // Without this the model cannot preserve a note it never sees.
         const strideNote = s?.coach_notes?.find((n): n is string => !!n && STRIDE_NOTE_RE.test(n))
+        // ENRICH-LR-SEGMENT-NOTE-01 — the same reason: without it the model sees an easy run in Zone 2–3 and tells the
+        // runner to keep it easy, contradicting the race-pace finish the card's header states.
+        // ⚠️ The engine string as the card shows it, not through `promptDistanceFormatters`: the model is told not to copy
+        // it (the merge re-attaches the engine's own line), so the field is context for the voice around it, not copy.
+        const segment = (s?.coach_notes ?? []).filter((n): n is string => !!n && SEGMENT_NOTE_RE.test(n))
+        // §24b's easy share travels with its segments, so the prompt shows the model what the merge will put back.
+        const easyShare = segment.length ? (s?.coach_notes ?? []).filter((n): n is string => !!n && SEGMENT_EASY_SHARE_RE.test(n)) : []
         return [day, {
           type: s?.type,
           distance_km: s?.distance_km,
@@ -685,6 +735,7 @@ export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFiel
           zone: s?.zone,
           hr_target: s?.hr_target,
           ...(strideNote ? { strides: strideNote } : {}),
+          ...(segment.length ? { segment: [...easyShare, ...segment] } : {}),
         }]
       })
     ),
@@ -1002,14 +1053,18 @@ export function mergePlan(
         // §24e — the fuelling note is engine-authored PRESCRIPTION, exactly like
         // the stride line, and had no preservation for a year. Dropped in 20 of
         // 33 measured enrichment failures.
-        notes = preserveEngineNote(session.coach_notes, notes,
-          n => n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX))
+        // §25 / §24b (ENRICH-LR-SEGMENT-NOTE-01) — the race-pace segment line(s) of a long run, in the SAME pass as the
+        // fuelling note the same session carries, so restoring one cannot evict the other.
         // §80 Am. 2 — the race opening that quotes CURRENT race fitness is engine prescription: AI voice may sit
         // beside it, never replace it (code review), and recalibration finds it by its prefix.
-        if (session.type === 'race' && session.race_opening_pace) {
-          notes = preserveEngineNote(session.coach_notes, notes, n => n.startsWith(RACE_OPENING_PREFIX))
-        }
-        session.coach_notes = notes
+        const raceOpening = session.type === 'race' && !!session.race_opening_pace
+        notes = preserveEngineLines(session.coach_notes, notes, [
+          { matches: n => n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX) },
+          { matches: n => SEGMENT_NOTE_RE.test(n), stripInvented: true },
+          { matches: n => SEGMENT_EASY_SHARE_RE.test(n) },
+          ...(raceOpening ? [{ matches: (n: string) => n.startsWith(RACE_OPENING_PREFIX) }] : []),
+        ])
+        session.coach_notes = notes.length ? notes : session.coach_notes
       }
     }
   }
