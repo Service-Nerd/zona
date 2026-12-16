@@ -102,6 +102,20 @@ describe('benchmarked plan, 5K time trial at week 8', () => {
     const same = applyRecalibration(before, BENCH_10K, FROM, NOW)
     expect(JSON.stringify(same.weeks)).toBe(JSON.stringify(before.weeks))
     expect(same.meta.vdot_training_anchor).toBe(before.meta.vdot_training_anchor)
+    expect(same.meta.vdot).toBe(before.meta.vdot)
+    expect(hrPace(same, BENCHED)).toEqual([])
+  })
+
+  it('small moves: a forward session left stamped has no step pace changed, and the gate stays 0', () => {
+    for (const time of ['0:49:40', '0:49:50', '0:50:10', '0:50:20', '0:49:30', '0:50:30']) {
+      const after = applyRecalibration(before, { ...BENCH_10K, time }, FROM, NOW)
+      expect(hrPace(after, BENCHED)).toEqual([])
+      for (const [n, d, s] of slots(after, w => w >= FROM)) {
+        if (s.hr_band_vdot === undefined) continue
+        const was = sessionAt(before, n, d)
+        expect(JSON.stringify(s.derived_set)).toBe(JSON.stringify(was?.derived_set))
+      }
+    }
   })
 
   it('no resting HR: paces are re-priced and the history still recorded, so a resting HR added later bands right', () => {

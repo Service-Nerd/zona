@@ -46,13 +46,14 @@ export function applyRecalibration(
   // `INV-PLAN-STEP-PACE-FROM-GUIDE` call a correctly re-priced CV step
   // off-guide. Rounding first costs nothing a runner can perceive and makes the
   // plan self-describing (§125).
-  // RECAL-HR-BAND-01 — and a benchmark that lands on the plan's own fitness AT THAT PRECISION is no move: generation
-  // stamps the VDOT unrounded, so the plan keeps its exact values rather than being re-priced a rounding step away.
+  // RECAL-HR-BAND-01 — EXCEPT where a VDOT lands on the plan's own value at that precision: generation stamps the VDOT
+  // unrounded, so that one keeps its exact value (each decided separately) rather than moving a rounding step, and the
+  // plan is not re-priced for a fitness that did not move. So meta is rounded only where the VDOT actually moved.
   const r1 = (v: number) => Math.round(v * 10) / 10
-  const same = typeof plan.meta.vdot === 'number' && typeof plan.meta.vdot_training_anchor === 'number'
-    && r1(plan.meta.vdot) === r1(rawVdot) && r1(plan.meta.vdot_training_anchor) === r1(vdot)
-  const storedRawVdot = same ? plan.meta.vdot as number : r1(rawVdot)
-  const storedVdot    = same ? plan.meta.vdot_training_anchor as number : r1(vdot)
+  const keepRaw    = typeof plan.meta.vdot === 'number' && r1(plan.meta.vdot) === r1(rawVdot)
+  const keepAnchor = typeof plan.meta.vdot_training_anchor === 'number' && r1(plan.meta.vdot_training_anchor) === r1(vdot)
+  const storedRawVdot = keepRaw ? plan.meta.vdot as number : r1(rawVdot)
+  const storedVdot    = keepAnchor ? plan.meta.vdot_training_anchor as number : r1(vdot)
 
   // 🔴 HR IS NOT WRITTEN BY A RECALIBRATION, AND IT USED TO BE — A SECOND LIVE
   // DEFECT, FOUND BY THE COMPOSITION GATE RATHER THAN BY THIS FIX.
@@ -81,7 +82,7 @@ export function applyRecalibration(
   writeScoped(updated.meta, 'meta', 'vdot', storedRawVdot)
   writeScoped(updated.meta, 'meta', 'vdot_training_anchor', storedVdot)
   writeScoped(updated.meta, 'meta', 'benchmark', benchmark)
-  if (discountPct > 0) writeScoped(updated.meta, 'meta', 'vdot_discount_applied_pct', discountPct)
+  if (discountPct > 0 && !keepAnchor) writeScoped(updated.meta, 'meta', 'vdot_discount_applied_pct', discountPct)   // a kept anchor keeps its discount
 
   // §125 — EVERY QUANTITY THAT DESCENDS FROM PACE IS RE-DERIVED WITH IT.
   //
@@ -132,7 +133,7 @@ export function applyRecalibration(
   // overridden step) keeps the pace of the fitness it was priced at, so it records that VDOT: an HR correction then
   // bands it right. `null` when it was priced with no VDOT (an unbenchmarked plan built before §84 Am.
   // 3, on the zone table). A re-priced session, or one whose prior equals the new anchor, carries no stamp.
-  const moved = !same && (plan.meta.vdot !== storedRawVdot || plan.meta.vdot_training_anchor !== storedVdot)
+  const moved = plan.meta.vdot !== storedRawVdot || plan.meta.vdot_training_anchor !== storedVdot
   if (moved && oldPace && plan.meta.hr_band_source === 'anchor') {
     plan.weeks.forEach((w, i) => {
       for (const [day, was] of Object.entries(w.sessions)) {
@@ -247,6 +248,7 @@ function repriceStructuredSession(
   // ramp and the distance all move together rather than being recomputed
   // independently and disagreeing.
   let factor: number | null = null
+  let changed = false   // RECAL-HR-BAND-01: any step now reads a different pace, so the session is at the new fitness
 
   for (const { derived, structural, } of aligned) {
     if (structural.target.kind !== 'pace') continue        // effort / zone — §24b
@@ -263,6 +265,7 @@ function repriceStructuredSession(
       const a = paceBandCentreSecs(was), b = paceBandCentreSecs(now)
       if (a != null && b != null && a > 0) factor = b / a
     }
+    if (now !== derived.pace) changed = true
     writeScoped(derived, 'derived_step', 'pace', now)
   }
 
@@ -276,7 +279,7 @@ function repriceStructuredSession(
   const nowRamp = transitionBand(newAnchors[from], newAnchors[to])
   if (wasRamp && nowRamp) {
     for (const { derived } of aligned) {
-      if (derived.pace === wasRamp) writeScoped(derived, 'derived_step', 'pace', nowRamp)
+      if (derived.pace === wasRamp) { if (nowRamp !== wasRamp) changed = true; writeScoped(derived, 'derived_step', 'pace', nowRamp) }
     }
   }
 
@@ -286,7 +289,8 @@ function repriceStructuredSession(
   // because re-deriving the distance round-trips through the rounded duration
   // and lands a rounding step away from the stored value. A recalibration that
   // changes nothing must change nothing.
-  if (factor == null || factor === 1) return false
+  // RECAL-HR-BAND-01: a session any of whose steps moved IS re-priced, even when the header factor is 1 or unknown.
+  if (factor == null || factor === 1) return changed
 
   // ⚠️ THE HEADER IS SCALED, NOT RECOMPUTED, AND THAT IS THE WHOLE LESSON OF
   // THIS FUNCTION'S FIRST VERSION. Recomputing it through `qualityHeaderPace`
