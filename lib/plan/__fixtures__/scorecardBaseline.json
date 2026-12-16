@@ -1,7 +1,7 @@
 {
- "reason": "Code review of 837fbf61 (BASEBUILD-NO-LONG-RUN-01): weekly_km is now restated only where the §116 Am. 13 hold governed, not on any >0.5 km shortfall (which also caught §82 weekday trims, WEEKLY-KM-AFTER-CAP-01). RAMP-POST-DELOAD-JUMP 779 -> 794, back to its pre-Am.13 value: measured on beginnerMarathon, the shortfall rule gives 779 and the governed-only rule 794, so the -15 in 837fbf61 was a side effect on weeks the ruling does not cover.",
- "written_at": "2026-12-13T22:02:51.703Z",
- "git_head": "837fbf61",
+ "reason": "FOUNDER-PLAN-REVIEW-01: Q4 §24 Am. 2 moves cap-bound time-goal HM/marathons maintenance -> build (cohort_shape maintenance 56.2 -> 55.1, HM 47.1 -> 44.5, marathon 72.5 -> 70.2, constraint note -1.1); Q3 §94 Am. 8 costs 24 masters 10K plans the +2% builds line (other masters never-builds 14.8 -> 14.9); Q2 §119 Am. 2 moves 5 marathon plans' deloads so a §47 step-back return (29, 24 step-back, 30) reads as a +6 km step (LONG-RUN-STEP-OVER-5KM +4: the predicate counts a step-back as a loading week; 30 is 1 km over the last heavy long run)",
+ "written_at": "2026-12-16T21:53:04.217Z",
+ "git_head": "171aecba",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -92,7 +92,7 @@
     "better": "pass"
    },
    "review.objections.total": {
-    "value": 2903,
+    "value": 2900,
     "better": "lower"
    },
    "review.objections.BEGINNER_MARATHON_priority_one.LONG-RUN-SHORT": {
@@ -104,7 +104,7 @@
     "better": "lower"
    },
    "review.objections.cohortGrid.NEVER-BUILDS": {
-    "value": 1054,
+    "value": 1051,
     "better": "lower"
    },
    "review.objections.cohortGrid.BINGE-WEEK": {
@@ -160,7 +160,7 @@
     "better": "lower"
    },
    "review.objections.NEVER-BUILDS": {
-    "value": 1091,
+    "value": 1088,
     "better": "lower"
    },
    "review.objections.BINGE-WEEK": {
@@ -222,7 +222,7 @@
     "better": "stable"
    },
    "fitness.other_masters.never_builds_pct": {
-    "value": 14.8,
+    "value": 14.9,
     "better": "lower",
     "tol": 0.01
    },
@@ -302,7 +302,7 @@
     "better": "stable"
    },
    "cohort_shape.maintenancePct": {
-    "value": 56.2,
+    "value": 55.1,
     "better": "stable",
     "tol": 0.5
    },
@@ -322,7 +322,7 @@
     "tol": 0.5
    },
    "cohort_shape.constraintNotePct": {
-    "value": 64.4,
+    "value": 63.3,
     "better": "stable",
     "tol": 0.5
    },
@@ -337,7 +337,7 @@
     "tol": 0.5
    },
    "cohort_shape.meanDeliveredPeakKm": {
-    "value": 37.06,
+    "value": 37.01,
     "better": "stable",
     "tol": 0.3
    },
@@ -352,7 +352,7 @@
     "tol": 0.5
    },
    "cohort_shape.difficultyComfortablePct": {
-    "value": 22.4,
+    "value": 22.3,
     "better": "stable",
     "tol": 0.5
    },
@@ -362,17 +362,17 @@
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.10": {
-    "value": 51.6,
+    "value": 51.7,
     "better": "stable",
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.21.1": {
-    "value": 47.1,
+    "value": 44.5,
     "better": "stable",
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.42.2": {
-    "value": 72.5,
+    "value": 70.2,
     "better": "stable",
     "tol": 0.5
    },
@@ -565,7 +565,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 1157,
+    "value": 1147,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -573,11 +573,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@cohortGrid": {
-    "value": 133,
+    "value": 118,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@cohortGrid": {
-    "value": 53,
+    "value": 57,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@cohortGrid": {
@@ -1141,7 +1141,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@slowGoalGrid": {
-    "value": 248,
+    "value": 224,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@slowGoalGrid": {
@@ -1425,7 +1425,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@envelope": {
-    "value": 308,
+    "value": 294,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@envelope": {
@@ -2245,7 +2245,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 4929,
+    "value": 4919,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {
@@ -2253,11 +2253,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1662,
+    "value": 1609,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
-    "value": 317,
+    "value": 321,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
@@ -2591,7 +2591,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@cohortGrid": {
-    "value": 4,
+    "value": 2,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@cohortGrid": {
@@ -3159,7 +3159,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@slowGoalGrid": {
-    "value": 19,
+    "value": 16,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@slowGoalGrid": {
@@ -4271,7 +4271,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 54,
+    "value": 49,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {

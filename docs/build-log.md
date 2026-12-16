@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## FOUNDER-PLAN-REVIEW-01 — dry-run it before you say yes (2026-12-16)
+
+The founder generated their own marathon plan three times. Each time they asked whether it was safe to, each time I said yes, and each time a review afterwards found something. This time the order flipped: reproduce the plan locally from its stored inputs, read every week, rule on every finding, fix, and only then say go.
+
+Five things came out, and none was a one-plan quirk. A progressive tempo showed a Zone 3 heart rate beside a threshold pace on every anchored plan that had one, because one easy-paced third of the session nulled the whole band. A recovery week landed in week 2 after a single week of training on one plan in eight. The last big week before the taper jumped 16%, because an earlier ruling had fixed how the jump was measured and never touched what built it. And a 4:00 marathoner was told their plan was "built to get you round", because the classifier asked for a 32 km long run that the race's own 3.5-hour cap forbids at their pace. The checker had read the rule correctly for months; the classifier never had.
+
+The honest bit: the first fix for that last one silenced a different, correct note. Back-injury runners held to two hours were suddenly "meeting the floor". A suite I didn't touch went red, which is the only reason it got caught. Every population number that moved got isolated by switching each change off in turn, including the one that got slightly worse, and it is written down with its reason.
+
 ## RECAL-UNBENCHMARKED-REPRICE-01 — the plan nobody had priced (2026-12-16)
 
 Found while fixing the HR bands: a plan with no race time had no VDOT on it, so a time trial had nothing to compare against and re-priced none of its quality work. The level table it was built from was the missing guide. Shipped inside RECAL-HR-BAND-01.

@@ -66,11 +66,13 @@ describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', (
     expect(dz(gateViolations(fixed as never, input, 'saved'))).toEqual([])
   })
 
-  it('writes the NEW band, not merely a consistent one', () => {
+  // §84 Am. 4 (FOUNDER-PLAN-REVIEW-01 Q5): a beginner keeps the zone table, so the derived path is reached through
+  // the same runner one level up; the beginner itself is pinned to the zone table below.
+  it.each([['intermediate', true], ['beginner', false]] as const)('writes the NEW band, not merely a consistent one (%s)', (level, estimated) => {
     // A fix that set both fields to the OLD value would also pass the invariant.
     // This pins the actual numbers the runner should now be training at.
     const z = computeZones(CORRECTED.mhr, CORRECTED.rhr)
-    const plan = generateRulePlan(AT_GENERATION, 'paid', PLAN_START)
+    const plan = generateRulePlan({ ...AT_GENERATION, fitness_level: level } as GeneratorInput, 'paid', PLAN_START)
     const fixed = applyHrToPlan(plan as never, CORRECTED.rhr, CORRECTED.mhr) as never as typeof plan
     // 🔴 THIS ASSERTION USED TO READ `for (const s of quality) expect(...).toBe(z.qualityHR)`
     // AND IT IS HOW PLAN-VO2MAX-BAND-01 SHIPPED. A VO2max session is typed
@@ -82,7 +84,7 @@ describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', (
     expect(quality.length).toBeGreaterThan(0)
     // §84 Am. 3: this fixture has no benchmark, so its bands are derived from the VDOT its level table implies
     // (stamped as `vdot_band_estimate`), at the CORRECTED heart rates; goal-paced work keeps the zone table.
-    expect(typeof fixed.meta.vdot_band_estimate, 'fixture must carry the estimate').toBe('number')
+    expect(typeof fixed.meta.vdot_band_estimate, 'estimate stamped only off the beginner table').toBe(estimated ? 'number' : 'undefined')
     const runner = { maxHr: CORRECTED.mhr, restingHr: CORRECTED.rhr, vdot: fixed.meta.vdot_band_estimate }
     let derivedSeen = 0
     for (const s of quality) {
@@ -95,7 +97,8 @@ describe('PLAN-ZONE-VS-HRTARGET-01 — an HR correction reaches the sessions', (
       else if (band === 'quality') expect(s!.hr_target).toBe(z.qualityHR)
       // band === null: unresolvable row, deliberately untouched by applyHrToPlan
     }
-    expect(derivedSeen, 'no session took a derived band, so the estimate path is unreached').toBeGreaterThan(0)
+    if (estimated) expect(derivedSeen, 'no session took a derived band, so the estimate path is unreached').toBeGreaterThan(0)
+    else expect(derivedSeen, 'a beginner took a derived band').toBe(0)
     expect(fixed.meta.zone2_ceiling).toBe(z.zone2Ceiling)
   })
 

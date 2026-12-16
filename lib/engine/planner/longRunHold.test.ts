@@ -118,35 +118,28 @@ describe('§9 Am. 4–5 — the demonstrated long run is held in base and build 
   // A deload whose long run already exceeds the run a hold would reach: holding the week before it
   // would put a held run below the deload, the gate would object, and §95 would move the whole plan's
   // deloads (8 cohortGrid plans). The week is left as built instead (cohortGrid case).
-  it('a week before a longer deload is not held, so the deload layout does not move', () => {
-    // 🔴 PINNED START (expired 2026-12-14). Started "next Monday", the deloads land where this case exists only for
-    // starts up to 2026-12-14; from 12-21 on there is no loading week before a longer deload and the first assertion
-    // reads 0. The engine is a pure function of its start date and this case has no benchmark, so §10's ramp cannot
-    // age it: pinning the START is safe here, unlike pinning a benchmark date (PINNED-CLOCK-01).
-    const start = '2026-12-07'
-    const on = (offset: number) => { const r = new Date(2026, 11, 7 + offset); return `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, '0')}-${String(r.getDate()).padStart(2, '0')}` }
-    const genAt = (o: Partial<GeneratorInput>, off = false): Plan => {
-      hold.forceOff = off
-      try { return generateRulePlan(base(o), 'paid', start) } finally { hold.forceOff = false }
+  // FOUNDER-PLAN-REVIEW-01: the generated case this used to pin (a 3-day half whose deload carried a longer long run
+  // than the loading week before it) came from §95's legacy early-deload layout, which §119 Am. 2 removed; 0 of 5,678
+  // sampled cohortGrid plans reach it now. The guard stays, so it is held on constructed weeks instead.
+  // ⚠️ What this no longer asserts: that a GENERATED plan's deload layout is unmoved by the hold. No generated case
+  // reaches the guard, so that property has no arm; the old one compared layouts on a plan that no longer exercises it.
+  it('a week before a longer deload is not held, and its donor runs are put back', () => {
+    const pace = { minPerKmEasy: 6 } as PaceGuide
+    const easy = (km: number): Session => ({ type: 'easy', label: 'Easy run', distance_km: km, duration_mins: km * 6 } as Session)
+    const long = (km: number): Session => ({ type: 'easy', role: 'long_run', label: 'Long run', distance_km: km, duration_mins: km * 6 } as Session)
+    const wk = (n: number, type: string, lr: number): Plan['weeks'][number] =>
+      ({ n, phase: 'build', type, weekly_km: 27 + lr, sessions: { tue: easy(9), thu: easy(9), fri: easy(9), sun: long(lr) } } as unknown as Plan['weeks'][number])
+    const run = (deloadLr: number) => {
+      const weeks = [wk(1, 'loading', 12), wk(2, 'deload', deloadLr), wk(3, 'loading', 18)]
+      applyDemonstratedLongRunHold(weeks, base({ longest_recent_run_km: 16, current_weekly_km: 30 }), pace)
+      return weeks
     }
-    const over = {
-      race_date: on(110), race_distance_km: 21.1, goal: 'finish', target_time: undefined, age: 35,
-      resting_hr: 55, max_hr: 184, current_weekly_km: 70, longest_recent_run_km: 28, training_age: '2-5yr',
-      user_declared_level: 'experienced', recent_quality_training: 'regular', max_weekday_mins: 60, benchmark: undefined,
-      days_available: 3, days_cannot_train: ['tuesday', 'thursday'], preferred_long_run_day: undefined,
-      acknowledged_days_warning: undefined,
-    } as Partial<GeneratorInput>
-    const layout = (p: Plan) => p.weeks.map(w => w.badge === 'deload' || w.type === 'deload').join()
-    const h = genAt(over)
-    // The guard's own case is present: a loading week, below the demonstrated run, whose next deload
-    // has the longer long run, left unheld (code review: the layout alone passes without the guard).
-    const dl = (w?: Plan['weeks'][number]) => !!w && (w.badge === 'deload' || w.type === 'deload')
-    const guarded = h.weeks.filter((w, k) => !dl(w) && w.phase === 'build' && dl(h.weeks[k + 1])
-      && (longOf(h.weeks[k + 1])?.distance_km ?? 0) > (longOf(w)?.distance_km ?? 0) && !longOf(w)?.long_run_held
-      && (longOf(w)?.distance_km ?? 99) < 28)
-    expect(guarded.length).toBeGreaterThan(0)
-    expect(heldWeeks(h).some(w => w.phase === 'build')).toBe(true)
-    expect(layout(h)).toBe(layout(genAt(over, true)))
+    const blocked = run(16.5)
+    expect(longOf(blocked[0])?.long_run_held).toBeUndefined()
+    expect(longOf(blocked[0])?.distance_km).toBe(12)
+    expect(blocked[0].sessions.tue?.distance_km).toBe(9)          // the donors are put back
+    // Control: the same week before a shorter deload IS held, so the case above is the guard and not a no-op.
+    expect(longOf(run(10)[0])?.long_run_held).toBe(true)
   })
 
   // §40c's shortfall note counts weekday easy runs pinned at the cap. The hold shortens some of them to

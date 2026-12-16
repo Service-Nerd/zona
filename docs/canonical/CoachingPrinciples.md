@@ -3258,6 +3258,26 @@ Implemented in `buildWeekSessions()` peak-phase long-run sizing. The race-distan
 
 ---
 
+### Amendment 2 — the floor is the lower of the ratio and what the race's time cap allows (Coaching Board 2026-12-16, `FOUNDER-PLAN-REVIEW-01`)
+
+The floor a time-goal half or marathon's peak long run must reach is the LOWER of its ratio of race distance and
+what §9/§40's time cap for the race allows at the runner's easy pace, the pace the cap is applied at. A long run that
+stops at the cap meets the floor. `INV-PLAN-PEAK-LR-RACE-RATIO` already read §24 this way; the plan's classifier did
+not, so a runner whose long run stopped at the 210-minute marathon cap was reclassified `maintenance` and told the
+plan was "built to get you round". Measured on cohortGrid: the cap sat below the floor for **3,264 of 3,408** time-goal
+marathon plans, every one `maintenance`.
+
+- **The cap is unchanged and still wins** (Willy). Nothing about the long run moves; only the classification does.
+- **The RACE's cap only.** §9 Am. 3's injury ceiling holding a run short is a shortfall the note must name
+  (`NOTE-LEVER-INJURY-CAP-01`), not a floor met.
+- **Amendment 1's "do not re-file" is superseded on this evidence.** Its premise ("the cap allows 33.5 km against a
+  31.65 km floor, so it never binds") was true of the population it measured and false of a 4:00 marathoner at
+  6:56/km easy (30.3 km). Its §45 ruling stands.
+- The checker prices the cap at the SLOWER of its re-derived easy pace and the run's own, because the question is
+  whether the cap could have held the run (296 beginner plans read 16.0 km "under 16.4" at the faster one).
+
+**Measured:** maintenance 56.2% → 55.1% of cohortGrid (HM 47.1 → 44.5, marathon 72.5 → 70.2).
+
 ## 24b. Long-run structure — 5K/10K peak phase (time-targeted)
 
 **Principle.** For time-targeted 5K and 10K plans, the final two peak weeks embed two pace segments in the long run. The middle 20% of the run is at marathon pace (≈79% VDOT); the final 30% is at HM pace (≈84% VDOT). Both segments must be faster than the aerobic body of the run but substantially slower than race pace — the intent is to teach sustained effort under fatigue, not to simulate 5K race speed. Outside the final two peak weeks, the long run remains purely aerobic.
@@ -8145,6 +8165,21 @@ copy of the table (`estimatedVdotForLevel`, held equal to the producer by a test
 
 ---
 
+### Amendment 4 — not for a beginner, until §24b is ruled for them (Coaching Board 2026-12-16, `FOUNDER-PLAN-REVIEW-01`)
+
+Amendment 3's level-table VDOT is not stamped for a **beginner**: their quality bands stay on the zone table. ADR-026
+was accepted with beginners excluded pending §24b, and Amendment 3 did not carry that condition forward, so the
+canonical 5K beginner's first threshold session read Zone 4 and `verify:coaching` rule 7 (§8) called it HIGH (CI red
+on `main` from the THRESHOLD release). ⚠️ **A benchmarked beginner is outside this amendment and still takes anchored
+bands** (ADR-026's exclusion was never applied to them); the Q1 note below moves their progressive tempo onto the same
+band as their other threshold sessions. Whether ADR-026's exclusion covers every structural beginner is filed as
+`BEGINNER-BENCHMARKED-ANCHOR-01`.
+
+**And a note on Amendment 2 from the same sitting:** a quality row's band is derived from its **bandable** work
+anchors. A non-bandable anchor beside a bandable one (`progressive_tempo` is `[E, T]`) is a ceiling and does not null
+the band; it had sent **4,625 of 4,625** anchor plans' progressive tempos back to the zone table (`Zone 3`) beside a
+threshold pace. A defect restoring Amendment 2's intent; planner and `INV-PLAN-HR-MATCHES-PACE` both.
+
 ## 85. Intensity has an inventory, or the runner's answer means nothing
 
 **Principle.** A runner who declares upward MUST be able to receive work an
@@ -9642,6 +9677,21 @@ disagreements: McMillan on actionability (resolved by the attribution amendment)
 Willy vs the chair on whether to fix §45 now (filed, not folded in).
 
 ---
+
+### §94 Amendment 8 — the producer honours Amendment 7 (Coaching Board 2026-12-16, `FOUNDER-PLAN-REVIEW-01`)
+
+The week after a §47 peak step-back is DELIVERED within §2's cap over the higher of the step-back week and the week
+before it, the base Amendment 7 measures it from. Amendment 7 changed only the measurement, so the planner still built
+57 / 55 / 66 (+16%) before the taper, carried by two 14 km weekday easy runs. The excess comes off **easy runs only**,
+never the long run or quality, never below the easy floor (`applyDeloadReturnCap`, the pass that already bounds the
+step-back week itself). Healthy runners only, as Amendment 7. **All or nothing:** where easy runs alone cannot reach the
+bound (the long run carries the rise), the week is left as built, because a part-way trim moved §111's refusal line for
+24 low-base marathon cases and fixed none of them; nor where the next loading week would then sit more than 10% above
+it, nor on a week followed by a deload (§3). A residual stays declared by `INV-PLAN-DELIVERED-RAMP`.
+
+**Measured:** mean delivered peak 37.06 → 37.02 km; warned ramp weeks down 37 / 24 / 11 across the three training-age cohorts; `review:cohort` unchanged. **Cost, declared:** 24 masters 10K plans of the shape `…25, 22 (step-back), 29` lose the 1 km that had put
+them over `measure:fitness`'s +2% "builds" line (`other masters` never-builds 14.8% → 14.9%); the rise they lose is
+the +16% jump this amendment removes.
 
 ## 95. A recovery week must not fall on a phase's second week either
 
@@ -13614,6 +13664,18 @@ together, **asserted in both directions**, because a note with no stamp tells a
 runner a week is an early recovery week when the placement is in fact compliant.
 
 ---
+
+### Amendment 2 — §95's preference yields before §119 is broken (Coaching Board 2026-12-16, `FOUNDER-PLAN-REVIEW-01`)
+
+Where the held search (§95's position-2 preference kept) finds no placement, it runs again with that preference
+released before the legacy walk stands. Amendment 1's two bounds are unchanged: the recovery count may not fall
+(Willy) and the worst loading run may not lengthen (Sims). §95 is a preference (`warn`); §119 is the principle.
+
+Measured on the case that raised it (marathon, base 1–2, build 3–10, cadence 4): the held search is infeasible (week
+3 opens a phase, week 4 is position 2, week 5 lengthens the opening run), so the walk put a recovery week at **week 2
+after one loading week**. Released: `{4, 7, 10}`, same count. **717 of 5,664** sampled plans carried the week-2 case.
+One cohortGrid plan's week 10 becomes a loading week and carries two goal-pace sessions over its weekday cap
+(`weekdayOverrunBound` 167 → 169).
 
 ## 120. "Race pace" means the pace of the race you are training for
 

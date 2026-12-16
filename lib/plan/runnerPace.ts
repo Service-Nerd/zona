@@ -198,7 +198,11 @@ export function buildFallbackPace(fitness: FitnessLevel): PaceGuide {
     vdot: null,
     // §84 Amendment 3 — the VDOT this table's T pace implies (≈ 27.6 / 35.4 / 42.1), for the HR band only, so the band
     // and the pace beside it are one derivation (ADR-026 R1). 1dp, as recalibration stores a VDOT.
-    vdotEstimate: Math.round(vdotAtPace(base.minPerKmQuality, (VDOT_FRACTIONS.T[0] + VDOT_FRACTIONS.T[1]) / 2) * 10) / 10,
+    // §84 Amendment 4 (FOUNDER-PLAN-REVIEW-01 Q5): NOT for a beginner. ADR-026 was accepted with beginners excluded
+    // pending §24b, and Am. 3 did not carry that condition: a 5K beginner's first threshold session read Zone 4.
+    ...(fitness === 'beginner' ? {} : {
+      vdotEstimate: Math.round(vdotAtPace(base.minPerKmQuality, (VDOT_FRACTIONS.T[0] + VDOT_FRACTIONS.T[1]) / 2) * 10) / 10,
+    }),
   }
 }
 

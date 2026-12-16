@@ -32,6 +32,8 @@ export function applyDeloadReturnCap(
   const grow = 1 + GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT / 100
   const capped = GENERATION_CONFIG.DELOAD_RETURN_CAPPED_WEEKS
   let prev: number | null = null
+  let prevPrev: number | null = null
+  let prevWasStepBack = false
   let best = 0
   let sinceDeload = Infinity
   // The previous loading week's longest easy run: a trim may not take this week's below it by more than
@@ -41,9 +43,13 @@ export function applyDeloadReturnCap(
   for (let i = 0; i < weeks.length; i++) {
     const w = weeks[i]
     if (w.type === 'race' || w.phase === 'taper') break
-    if (w.type === 'deload') { sinceDeload = 0; continue }
+    if (w.type === 'deload') { sinceDeload = 0; prevWasStepBack = false; continue }
     sinceDeload++
     const stepBack = peakStepBackWeeks.has(w.n)
+    // §94 Am. 8 (FOUNDER-PLAN-REVIEW-01 Q3): the week after a §47 step-back is bounded by §2's cap over the higher of
+    // the step-back week and the week before it, the base §94 Am. 7 measures it from. Am. 7 changed only the
+    // measurement, so the delivered weeks still read 57 / 55 / 66 (+16%), carried by two 14 km weekday easy runs.
+    const afterStepBack = prevWasStepBack && !stepBack && prevPrev != null
     if (prev != null && (sinceDeload <= capped || stepBack)) {
       const ref = Math.max(prev, best)
       let allowed = stepBack ? prev : sinceDeload === 1 ? ref : ref * grow
@@ -58,7 +64,29 @@ export function applyDeloadReturnCap(
       if (!stepBack && next && next.n === w.n + 1 && next.type === 'deload') allowed = Infinity
       trimEasyRuns(w, allowed, minEasyKm, prec, pace, prevLongestEasy * (1 - GENERATION_CONFIG.EASY_RUN_MAX_DROP_PCT / 100))
     }
+    // ⚠️ ALL OR NOTHING, for THIS trim (the windowed trim above keeps its own rules). Where easy runs alone cannot
+    // reach the bound (the long run carries the rise), a partial trim fixes nothing for the runner and moved §111's
+    // refusal line: 24 low-base marathon cases at 15 km/week lost 1-2 km of peak, landed exactly on the 4x base-build
+    // ratio and were served a race plan still rising +27%, where they had been staged into a base-build
+    // (`review:cohort` WEEK1-LEAP +2.6pp, BINGE-WEEK new). Also undone if it would move the jump a week later (the
+    // `windowFloors` cliff), and never run on a week followed by a deload (§3, as above). A residual stays declared
+    // by INV-PLAN-DELIVERED-RAMP.
+    const nextW = weeks[i + 1]
+    const adjacent = nextW && nextW.n === w.n + 1 ? nextW : undefined
+    if (afterStepBack && adjacent?.type !== 'deload') {
+      const bound = Math.max(prev!, prevPrev!) * grow
+      const before = Object.values(w.sessions).map(x => x && ([x, x.distance_km, x.duration_mins] as const))
+      const reached = trimEasyRuns(w, bound, minEasyKm, prec, pace, prevLongestEasy * (1 - GENERATION_CONFIG.EASY_RUN_MAX_DROP_PCT / 100))
+      const nextLoads = adjacent && adjacent.type !== 'race' && adjacent.phase !== 'taper' && !peakStepBackWeeks.has(adjacent.n)
+      const cliff = nextLoads && sumWeeklyKm(adjacent.sessions, pace) > sumWeeklyKm(w.sessions, pace) * grow + prec / 2
+      if (!reached || cliff) {
+        for (const b of before) if (b) { b[0].distance_km = b[1]; b[0].duration_mins = b[2] }
+        w.weekly_km = sumWeeklyKm(w.sessions, pace)
+      }
+    }
     prevLongestEasy = longestEasyKm(w, pace)
+    prevPrev = prev
+    prevWasStepBack = stepBack
     prev = sumWeeklyKm(w.sessions, pace)
     best = Math.max(best, prev)
   }
@@ -108,9 +136,9 @@ const easyKmRuns = (w: Week): [Day, Session][] => (Object.entries(w.sessions) as
 
 function trimEasyRuns(
   w: Week, allowedKm: number, minEasyKm: number, prec: number, pace: PaceGuide, minLongestEasyKm: number,
-): void {
+): boolean {
   let over = sumWeeklyKm(w.sessions, pace) - allowedKm
-  if (over <= prec / 2) return
+  if (over <= prec / 2) return true
   const entries = Object.entries(w.sessions) as [Day, Session | undefined][]
   const longDay = longRunOf(w)?.day
   const gapToLong = (d: Day): number => {
@@ -142,4 +170,5 @@ function trimEasyRuns(
     over -= prec
   }
   w.weekly_km = sumWeeklyKm(w.sessions, pace)
+  return over <= prec / 2   // reached by its own accounting; false = stopped short (no room, or §52's share)
 }

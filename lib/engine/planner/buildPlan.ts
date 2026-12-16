@@ -1582,7 +1582,18 @@ export function buildPlan(
           let actualPeakLrKm = 0
           if (isTimeTarget && (distKey === 'HM' || distKey === 'MARATHON')) {
             const ratioCfg = GENERATION_CONFIG.PEAK_LR_RATIO_VS_RACE[distKey]
-            longRunFloorKm = distKm * ratioCfg
+            // §24 Am. 2 (FOUNDER-PLAN-REVIEW-01 Q4): the floor is the lower of the ratio and what §9/§40's time cap
+            // allows at the pace the cap is applied at (`applyLongRunCap`). ⚠️ The checker (INV-PLAN-PEAK-LR-RACE-RATIO)
+            // re-derives that pace independently (`pricingEasyPace`, or a duration-anchored run's own pace), so the two
+            // can disagree where the planner's easy pace and the VDOT-anchor pace differ; measured 0 such errors across
+            // 8,640 time-goal HM/marathon cohortGrid plans and the 16,476-plan sweep, and the gate throws in test if one
+            // appears. Without this a 4:00 marathoner whose long run stops at the 210-minute cap was told the plan
+            // is "built to get you round": 3,264 of 3,408 time-goal marathon plans in cohortGrid.
+            // The RACE's cap only: an injury ceiling (§9 Am. 3) holding the run short is a shortfall the note must name
+            // (NOTE-LEVER-INJURY-CAP-01), not a floor met.
+            const raceCapMins = longRunTimeCapMins({ ...input, injury_history: [] })
+            const capFloorKm = pace.minPerKmEasy > 0 ? raceCapMins / pace.minPerKmEasy : Infinity
+            longRunFloorKm = Math.min(distKm * ratioCfg, capFloorKm)
             for (const wk of weeks) {
               if (wk.phase !== 'peak' || wk.type === 'deload') continue
               for (const s of Object.values(wk.sessions)) {
@@ -1629,13 +1640,11 @@ export function buildPlan(
           // Reuses DISTANCE_ROUNDING_PRECISION_KM — the tolerance IS the rounding
           // that caused it, so no new coaching numeric enters.
           //
-          // ⚠️ This is the ONLY part of the batch sitting's item 2 that survived
-          // measurement. The proposed §24-vs-LONG_RUN_CAP_MINUTES exclusion is
-          // DEAD: the cap allows 33.5 km against a 31.65 km floor at the engine's
-          // actual easy pace, so it never binds, and implementing it flipped zero
-          // plans. Substituting §45 as the blocker was ruled INCORRECT because
-          // §45 already legislates this case in its own words ("this principle
-          // wins and the plan downgrades to maintenance"). Do not re-file either.
+          // ⚠️ The same sitting found the §24-vs-LONG_RUN_CAP_MINUTES exclusion "dead" (the cap allowed 33.5 km
+          // against a 31.65 km floor in the population it measured) and said not to re-file it. §24 Am. 2
+          // (FOUNDER-PLAN-REVIEW-01) SUPERSEDES that on new evidence: at a 4:00 marathoner's 6:56/km the cap is
+          // 30.3 km, and it bound 3,264 of 3,408 time-goal marathons. The exclusion is the `capFloorKm` line above.
+          // The §45 half stands: §45 still downgrades a plan to maintenance in its own words; do not re-file that.
           const lrFloorTolerated = longRunFloorKm - GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
           const lrFails     = longRunFloorKm > 0 && actualPeakLrKm + 0.01 < lrFloorTolerated
 

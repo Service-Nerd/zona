@@ -774,20 +774,28 @@ const BATCH_6: Partial<Record<RuleId, Predicate>> = {
 
   // §24: a time-targeted half or marathon's peak long run reaches its share of the race distance, or the
   // minute ceiling's worth of easy running if that is lower (less one rounding step). Not on maintenance.
-  'INV-PLAN-PEAK-LR-RACE-RATIO': (plan, { input, profile }) => {
+  'INV-PLAN-PEAK-LR-RACE-RATIO': (plan, ctx) => {
+    const { input, profile } = ctx
     const key = raceDistanceKey(input.race_distance_km)
     if (profile.race.goal !== 'time_target' || (key !== 'HM' && key !== 'MARATHON') || plan.meta.volume_profile === 'maintenance') return []
     const peaks = plan.weeks.filter(w => w.phase === 'peak' && w.type !== 'deload')
     if (!peaks.length) return []
-    const lrKm = peaks.map(w => {
-      const long = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
-      if (!long) return 0
-      return long.distance_km != null ? long.distance_km : sessionKmSelfPaced(long)
-    })
+    const longs = peaks.map(w => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x)))
+    const lrKm = longs.map(long => !long ? 0 : long.distance_km != null ? long.distance_km : sessionKmSelfPaced(long))
     if (lrKm.some(k => k == null)) return []
     const peakKm = Math.max(...(lrKm as number[]))
+    const peakLong = longs[(lrKm as number[]).indexOf(peakKm)]
+    // A DURATION-ANCHORED run's own pace: it was sized in minutes by the planner's easy pace, which can be slower than
+    // the one `pricingEasyPace` re-derives (296 beginner half/full plans read 16.0 km "under 16.4"). Never a
+    // distance-anchored run's: a run too short for its minutes would lower its own floor (code review).
+    const ownPace = peakLong?.distance_km == null && peakLong?.duration_mins != null && peakKm > 0 ? peakLong.duration_mins / peakKm : 0
+    // §24 Am. 2 (FOUNDER-PLAN-REVIEW-01 Q4): the cap is priced at the easy pace the planner caps the long run at,
+    // not inferred from the FIRST peak week's hours over the BIGGEST long run (a different week, with faster race-pace
+    // segments), which put this runner's cap at 31.7 km against the planner's 30.3.
     const hrs = peaks[0].long_run_hrs ?? 0
-    const pace = peakKm > 0 && hrs > 0 ? (hrs * 60) / peakKm : 7
+    // The SLOWER of the two: the question is whether the cap could have held the run, so a faster re-derived pace may
+    // not manufacture a shortfall the planner's own pricing could not have closed.
+    const pace = Math.max(pricingEasyPace(plan, ctx) ?? (peakKm > 0 && hrs > 0 ? (hrs * 60) / peakKm : 7), ownPace)
     const capKm = longCapMins(input, profile) / Math.max(pace, 1)
     const need = Math.min(input.race_distance_km * GENERATION_CONFIG.PEAK_LR_RATIO_VS_RACE[key], capKm) - GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     return peakKm + 0.01 < need ? [{ rule_id: 'INV-PLAN-PEAK-LR-RACE-RATIO', week: PLAN, day: null, detail: `peak long run ${peakKm.toFixed(1)} km under ${need.toFixed(1)} km` }] : []
@@ -2982,7 +2990,9 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       if (!m) return []
       const row = catalogueRowFor(s)
       if (classifyStimulus(s) === 'race_pace') return []
-      const anchors = row?.category === 'vo2max' ? ['I'] : !row || row.category === 'aerobic' || row.category === 'ultra_specific' ? ['T'] : workAnchorsOf(row)
+      const work = row?.category === 'vo2max' ? ['I'] : !row || row.category === 'aerobic' || row.category === 'ultra_specific' ? ['T'] : workAnchorsOf(row) as string[]
+      // §84 Am. 2 (FOUNDER-PLAN-REVIEW-01 Q1): an anchor with no HR band (E, a ceiling) does not null the others.
+      const anchors = work.some(a => a === 'T' || a === 'CV' || a === 'I') ? work.filter(a => a === 'T' || a === 'CV' || a === 'I') : work
       const band = bandForPaceAnchors(anchors, s.hr_band_vdot !== undefined ? s.hr_band_vdot : vdot, max, rhr)   // RECAL-HR-BAND-01: a session a recalibration did not re-price is judged at the VDOT it was priced at
       return band && (Number(m[1]) !== band.lo || Number(m[2]) !== band.hi) ? [{ rule_id: 'INV-PLAN-HR-MATCHES-PACE' as RuleId, week: w.n, day, detail: `implies ${band.hr}` }] : []
     }))

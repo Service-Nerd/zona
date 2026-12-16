@@ -138,7 +138,9 @@ describe('hrBandCodesFor — the band no other check can see', () => {
   })
 
   it('REPRODUCES PLAN-LEGACY-ZONE-STRING-01: "Zone 3–4" over a Zone-3-only target', () => {
-    const p = good()
+    // FOUNDER-PLAN-REVIEW-01: a zone-table quality band lives on a beginner now (§84 Am. 4); this fixture's only one
+    // was a progressive tempo that had fallen off its anchored band (Q1).
+    const p = JSON.parse(JSON.stringify(generateRulePlan({ ...INPUT, fitness_level: 'beginner', goal: 'time_target', target_time: '2:10:00' } as GeneratorInput, 'paid', PLAN_START)))
     const z = computeZones(p.meta.max_hr, p.meta.resting_hr)
     let n = 0
     for (const w of p.weeks) for (const s of Object.values(w.sessions ?? {}) as Record<string, unknown>[]) {

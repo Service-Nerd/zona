@@ -16,7 +16,10 @@ import { weekdayBudgetFor, WEEKDAY_ORDER } from './weekdayOverrunNote'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 
-const RATCHET = 167
+// 167 → 169 (FOUNDER-PLAN-REVIEW-01, §119 Am. 2): one plan (grid row 30899), whose week 10 is now a loading week
+// rather than a deload, carries two HM-pace sessions over its weekday cap. Isolated by switching each of the release's
+// four changes off in turn; only the deload placement moves this count.
+const RATCHET = 169
 const STRIDE = 53
 // The gate's own bound, never the producer's function: a check sharing the producer's arithmetic goes blind with it.
 const bound = (cap: number) => cap * (1 + GENERATION_CONFIG.LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT / 100)

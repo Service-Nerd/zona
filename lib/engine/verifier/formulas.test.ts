@@ -49,7 +49,10 @@ describe('ADR027-B3-VERIFIER — the checker\'s maths agrees with the planner\'s
     // §84 Am. 3: the T column and the estimate it implies agree with the producer's.
     for (const lvl of ['beginner', 'intermediate', 'experienced'] as const) {
       expect(FALLBACK_T_MIN_PER_KM[lvl]).toBe(buildFallbackPace(lvl).minPerKmQuality)
-      expect(estimatedVdotForLevel(lvl)).toBe(buildFallbackPace(lvl).vdotEstimate)
+      // §84 Am. 4: the planner stamps no estimate for a beginner (ADR-026's exclusion pending §24b); the checker's
+      // figure is still the VDOT the table implies, and is read only when the stamp is present.
+      if (lvl === 'beginner') expect(buildFallbackPace(lvl).vdotEstimate).toBeUndefined()
+      else expect(estimatedVdotForLevel(lvl)).toBe(buildFallbackPace(lvl).vdotEstimate)
     }
   })
 

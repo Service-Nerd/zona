@@ -44,7 +44,8 @@ const sessions = (p: Plan): Session[] => p.weeks.flatMap(w => Object.values(w.se
 
 describe('§84 Am. 3 — the level table implies a VDOT, and the HR band is derived from it', () => {
   it('the estimate per level is the VDOT whose T band centres on the table T pace', () => {
-    expect(buildFallbackPace('beginner').vdotEstimate).toBe(27.6)
+    // §84 Am. 4 (FOUNDER-PLAN-REVIEW-01 Q5): not for a beginner, whose bands stay on the zone table pending §24b.
+    expect(buildFallbackPace('beginner').vdotEstimate).toBeUndefined()
     expect(buildFallbackPace('intermediate').vdotEstimate).toBe(35.4)
     expect(buildFallbackPace('experienced').vdotEstimate).toBe(42.1)
     // Never a measurement: the guide still says it was not priced from a VDOT.

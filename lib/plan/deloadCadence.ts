@@ -410,7 +410,12 @@ export function computeDeloadWeeks(
   const searched = searchDeloadPlacements(
     eWeeks, recoveryFreq, isFirstWeekOfPhase, isPhasePosition2, avoidPosition2, chosen)
 
-  return searched ?? chosen
+  if (searched || !avoidPosition2) return searched ?? chosen
+  // §119 Am. 2 (FOUNDER-PLAN-REVIEW-01 Q2): §95's position-2 preference yields before §119 is broken. With base 1-2,
+  // build 3-10 at cadence 4 the held search is infeasible (week 3 opens a phase, week 4 is position 2, week 5 lengthens
+  // the opening run past the walk's), so the legacy walk put a recovery week at WEEK 2, after one loading week.
+  // Same two bounds; only the preference is released.
+  return searchDeloadPlacements(eWeeks, recoveryFreq, isFirstWeekOfPhase, isPhasePosition2, false, chosen) ?? chosen
 }
 
 /**

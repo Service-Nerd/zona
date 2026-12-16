@@ -324,7 +324,11 @@ export function anchorsForQualityPrescription(
 ): readonly (string | null | undefined)[] {
   if (!row) return ['T']
   if (row.category === 'aerobic' || row.category === 'ultra_specific') return ['T']
-  return workAnchorsOf(row)
+  // FOUNDER-PLAN-REVIEW-01 Q1 (§84 Am. 2): a non-bandable anchor beside a bandable one is a ceiling, not a band.
+  // `progressive_tempo` is [E, T]; the E third nulled the whole band and the session fell back to the zone table.
+  const work = workAnchorsOf(row)
+  const bandable = work.filter(isBandableAnchor)
+  return bandable.length ? bandable : work
 }
 
 /**
