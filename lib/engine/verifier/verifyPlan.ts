@@ -2976,10 +2976,6 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     const vdot = typeof plan.meta.vdot_training_anchor === 'number' ? plan.meta.vdot_training_anchor : typeof plan.meta.vdot === 'number' ? plan.meta.vdot
       : typeof plan.meta.vdot_band_estimate === 'number' ? estimatedVdotForLevel(levelStructural(ctx)) : null
     const max = (plan.meta.max_hr ?? input.max_hr ?? null) as number | null, rhr = (plan.meta.resting_hr ?? input.resting_hr ?? null) as number | null
-    // RECAL-HR-BAND-01: weeks a recalibration did not re-price keep the VDOT recorded for them, so every week is
-    // judged, each at its own fitness (re-derived here, not imported from the producer).
-    const history = (plan.meta.vdot_anchor_history ?? []).slice().sort((a, b) => a.from_week - b.from_week)
-    const vdotFor = (n: number) => { for (const e of history) if (n < e.from_week) return e.prior; return vdot }
     return plan.weeks.filter(governed).flatMap(w => running(w).flatMap(({ day, session: s }) => {
       if (s.type !== 'quality' || typeof s.hr_target !== 'string') return []
       const m = /^\s*(\d+)\s*[–-]\s*(\d+)\s*bpm\s*$/.exec(s.hr_target)
@@ -2987,7 +2983,7 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const row = catalogueRowFor(s)
       if (classifyStimulus(s) === 'race_pace') return []
       const anchors = row?.category === 'vo2max' ? ['I'] : !row || row.category === 'aerobic' || row.category === 'ultra_specific' ? ['T'] : workAnchorsOf(row)
-      const band = bandForPaceAnchors(anchors, vdotFor(w.n), max, rhr)
+      const band = bandForPaceAnchors(anchors, typeof s.hr_band_vdot === 'number' ? s.hr_band_vdot : vdot, max, rhr)   // RECAL-HR-BAND-01: a session a recalibration did not re-price is judged at the VDOT it was priced at
       return band && (Number(m[1]) !== band.lo || Number(m[2]) !== band.hi) ? [{ rule_id: 'INV-PLAN-HR-MATCHES-PACE' as RuleId, week: w.n, day, detail: `implies ${band.hr}` }] : []
     }))
   },

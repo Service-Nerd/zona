@@ -4,9 +4,9 @@
  *
  * ADR-026 made the quality band a function of the VDOT, while `applyRecalibration` still wrote no HR, so forward
  * sessions read a pace from the new VDOT and a band from the old one: 4 `HR-MATCHES-PACE` on a benchmarked marathon
- * after a 5K time trial, 5 on an unbenchmarked one. After a recalibration different weeks are priced at different
- * VDOTs, so `meta.vdot_anchor_history` records which, and the HR owner, the recalibration and the verifier read it per
- * week (`bandVdotForWeek`). An unbenchmarked plan is re-priced from the level table it was built from.
+ * after a 5K time trial, 5 on an unbenchmarked one. A recalibration prices per SESSION (it skips earlier weeks and
+ * overridden steps alike), so a quality session it did not re-price records `hr_band_vdot`, and the HR owner and the
+ * verifier read it (`bandVdotFor`). An unbenchmarked plan is re-priced from the level table it was built from.
  */
 import { describe, it, expect } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
@@ -39,7 +39,9 @@ type Slot = [number, string, Session]
 const slots = (p: Plan, pred: (n: number) => boolean): Slot[] =>
   p.weeks.filter(w => pred(w.n)).flatMap(w => Object.entries(w.sessions).filter(([, s]) => !!s).map(([d, s]) => [w.n, d, s as Session] as Slot))
 const sessionAt = (p: Plan, n: number, d: string) => (p.weeks.find(w => w.n === n)!.sessions as Record<string, Session | undefined>)[d]
-const past = (p: Plan) => JSON.stringify(p.weeks.filter(w => w.n < FROM))
+// Past weeks, ignoring the stamp a recalibration adds to quality sessions it did not re-price.
+const past = (p: Plan) => JSON.stringify(p.weeks.filter(w => w.n < FROM), (k, v) => k === 'hr_band_vdot' ? undefined : v)
+const stamps = (p: Plan) => slots(p, () => true).filter(([, , s]) => s.hr_band_vdot !== undefined).map(([n, , s]) => [n, s.hr_band_vdot])
 const bands = (p: Plan) => slots(p, () => true).map(([n, d, s]) => `${n}${d}${s.zone}${s.hr_target}`)
 
 describe('benchmarked plan, 5K time trial at week 8', () => {
@@ -60,7 +62,11 @@ describe('benchmarked plan, 5K time trial at week 8', () => {
     expect(moved.length).toBeGreaterThan(0)
     expect(moved.every(([, , s]) => s.type === 'quality')).toBe(true)
     expect(past(after)).toBe(past(before))
-    expect(after.meta.vdot_anchor_history).toEqual([{ from_week: FROM, prior: before.meta.vdot_training_anchor }])
+    // Every past quality session records the VDOT it was priced at; no forward session does.
+    const pastQ = slots(after, n => n < FROM).filter(([, , s]) => s.type === 'quality')
+    expect(pastQ.length).toBeGreaterThan(0)
+    expect(pastQ.every(([, , s]) => s.hr_band_vdot === before.meta.vdot_training_anchor)).toBe(true)
+    expect(slots(after, n => n >= FROM).filter(([, , s]) => s.hr_band_vdot !== undefined && s.stimulus !== 'race_pace')).toEqual([])
   })
 
   it('a later HR correction re-bands EVERY week with the new HR, each at its own fitness', () => {
@@ -70,22 +76,34 @@ describe('benchmarked plan, 5K time trial at week 8', () => {
     expect(hrPace(corrected, { ...BENCHED, resting_hr: 52, max_hr: 190 } as GeneratorInput)).toEqual([])
   })
 
-  it('a repeat of the same time trial is byte-identical; a second, faster one stacks the history', () => {
+  it('a repeat of the same time trial is byte-identical; a second, faster one keeps each stretch at its own VDOT', () => {
     expect(JSON.stringify(applyRecalibration(after, TT, FROM, NOW))).toBe(JSON.stringify(after))
     const twice = applyRecalibration(after, TT2, 12, NOW)
-    expect(twice.meta.vdot_anchor_history).toEqual([
-      { from_week: FROM, prior: before.meta.vdot_training_anchor }, { from_week: 12, prior: after.meta.vdot_training_anchor }])
+    const at = (n: number) => slots(twice, w => w === n).find(([, , s]) => s.type === 'quality' && s.stimulus !== 'race_pace')?.[2].hr_band_vdot
+    const qWeeks = slots(twice, () => true).filter(([, , s]) => s.type === 'quality' && s.stimulus !== 'race_pace').map(([n]) => n)
+    const early = qWeeks.find(n => n < FROM), mid = qWeeks.find(n => n >= FROM && n < 12)
+    expect(early != null && mid != null).toBe(true)
+    expect(at(early!)).toBe(before.meta.vdot_training_anchor)
+    expect(at(mid!)).toBe(after.meta.vdot_training_anchor)
     expect(hrPace(twice, BENCHED)).toEqual([])
   })
 
+  it('a second time trial from an EARLIER week leaves sessions priced at an older fitness at that fitness', () => {
+    const back = applyRecalibration(after, TT2, 2, NOW)
+    expect(hrPace(back, BENCHED)).toEqual([])
+    const corrected = applyHrToPlan(back as never, 52, 190) as unknown as Plan
+    corrected.meta.resting_hr = 52; corrected.meta.max_hr = 190
+    expect(hrPace(corrected, { ...BENCHED, resting_hr: 52, max_hr: 190 } as GeneratorInput)).toEqual([])
+  })
+
   it('re-entering the benchmark the plan was built from moves nothing and records nothing', () => {
-    expect(applyRecalibration(before, BENCH_10K, FROM, NOW).meta.vdot_anchor_history).toBeUndefined()
+    expect(stamps(applyRecalibration(before, BENCH_10K, FROM, NOW))).toEqual([])
   })
 
   it('no resting HR: paces are re-priced and the history still recorded, so a resting HR added later bands right', () => {
     const noRhr = gen({ ...BENCHED, resting_hr: undefined } as GeneratorInput)
     const r = applyRecalibration(noRhr, TT, FROM, NOW)
-    expect(r.meta.vdot_anchor_history?.[0]?.from_week).toBe(FROM)
+    expect(stamps(r).length).toBeGreaterThan(0)
     const withRhr = applyHrToPlan(r as never, 48, 185) as unknown as Plan
     withRhr.meta.resting_hr = 48
     expect(hrPace(withRhr, BENCHED)).toEqual([])
@@ -100,7 +118,7 @@ describe('unbenchmarked plan: re-priced from the level table it was built from',
     expect(buildFallbackPace(before.meta.fitness_level as 'intermediate').vdotEstimate).toBe(before.meta.vdot_band_estimate)
     const paceMoved = slots(after, n => n >= FROM).filter(([n, d, s]) => s.type === 'quality' && sessionAt(before, n, d)?.pace_target !== s.pace_target)
     expect(paceMoved.length).toBeGreaterThan(0)
-    expect(after.meta.vdot_anchor_history).toEqual([{ from_week: FROM, prior: before.meta.vdot_band_estimate }])
+    expect(slots(after, n => n < FROM).filter(([, , s]) => s.type === 'quality').every(([, , s]) => s.hr_band_vdot === before.meta.vdot_band_estimate)).toBe(true)
   })
 
   it('pace and band agree on every week, and no forward session reads a threshold pace off T', () => {
@@ -127,6 +145,12 @@ describe('what a recalibration does not re-band', () => {
     const after = applyRecalibration(before, TT, FROM, NOW)
     expect(sessionAt(after, n, d)?.pace_target).toBe(q.pace_target)
     expect(sessionAt(after, n, d)?.hr_target).toBe(q.hr_target)
+    expect(sessionAt(after, n, d)?.hr_band_vdot).toBe(before.meta.vdot_training_anchor)
+    // ...and stays at that fitness through the gate and a later HR correction.
+    expect(hrPace(after, BENCHED).filter(v => v.week === n)).toEqual([])
+    const corrected = applyHrToPlan(after as never, 52, 190) as unknown as Plan
+    corrected.meta.resting_hr = 52; corrected.meta.max_hr = 190
+    expect(hrPace(corrected, { ...BENCHED, resting_hr: 52, max_hr: 190 } as GeneratorInput).filter(v => v.week === n)).toEqual([])
   })
 
   it('an easy run carrying an older formula\'s band keeps it: a benchmark has nothing to say about easy HR', () => {
@@ -140,21 +164,31 @@ describe('what a recalibration does not re-band', () => {
 })
 
 describe('RECAL-HR-BAND-01 guards', () => {
-  it('FALSIFICATION: without the history, past weeks fire against the new anchor', () => {
+  it('a re-priced session drops a stamp it carried, so its band follows its new pace', () => {
+    const once = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
+    // A forward session priced at the current anchor, stamped with that same value (a coincidence the code must survive).
+    const [n, d, q] = slots(once, w => w >= FROM).find(([, , s]) => s.type === 'quality' && s.stimulus !== 'race_pace' && !!s.derived_set)!
+    q.hr_band_vdot = once.meta.vdot_training_anchor as number
+    const twice = applyRecalibration(once, TT2, FROM, NOW)
+    expect(sessionAt(twice, n, d)?.hr_band_vdot).toBeUndefined()
+    expect(hrPace(twice, BENCHED).filter(v => v.week === n)).toEqual([])
+  })
+
+  it('FALSIFICATION: without the stamps, past weeks fire against the new anchor', () => {
     const after = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
-    delete (after.meta as { vdot_anchor_history?: unknown }).vdot_anchor_history
+    for (const [, , s] of slots(after, () => true)) delete s.hr_band_vdot
     expect(hrPace(after, BENCHED).length).toBeGreaterThan(0)
   })
 
-  it('FALSIFICATION: a history recording the wrong prior fires on the past weeks', () => {
+  it('FALSIFICATION: a stamp recording the wrong VDOT fires', () => {
     const after = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
-    after.meta.vdot_anchor_history = [{ from_week: FROM, prior: (after.meta.vdot_training_anchor as number) + 6 }]
+    for (const [, , s] of slots(after, n => n < FROM)) if (s.hr_band_vdot !== undefined) s.hr_band_vdot += 6
     expect(hrPace(after, BENCHED).some(v => (v.week ?? 0) < FROM)).toBe(true)
   })
 
   it('the HR pair and the history are declared in the recalibration scope', () => {
     expect(inRecalibrationScope('hr', 'zone')).toBe(true)
     expect(inRecalibrationScope('hr', 'hr_target')).toBe(true)
-    expect(inRecalibrationScope('meta', 'vdot_anchor_history')).toBe(true)
+    expect(inRecalibrationScope('hr', 'hr_band_vdot')).toBe(true)
   })
 })

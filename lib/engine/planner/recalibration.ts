@@ -21,7 +21,7 @@ import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
 import { applyVdotDiscount, calcVDOTFromBenchmark, buildFallbackPace } from '@/lib/plan/runnerPace'
 import { applyHrToPlan } from '@/lib/plan/zones'
-import { bandVdotForWeek } from '@/lib/plan/anchorBand'
+import { bandVdotFor } from '@/lib/plan/anchorBand'
 
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.
@@ -122,30 +122,40 @@ export function applyRecalibration(
 
   // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
   // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it.
-  // Only sessions `repriceWeeksFrom` actually re-priced: a step it left alone (§22's goal substitution, an override)
-  // keeps its pace, so it keeps its band. And only on an anchor-banded plan: a pre-ADR-026 zone-table band and an easy
-  // run's band are not the VDOT's. Copied through the declared scope only where the owner's answer differs.
+  // A quality session NOT re-priced (an earlier week, an overridden step) keeps the pace of the fitness it was priced at,
+  // so it records that VDOT, whatever the HR fields hold: an HR correction or a resting HR added later then bands it
+  // right. A re-priced session drops any older stamp and reads the new anchor. Compared at the stored precision.
+  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
+  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
+  if (moved && oldPace) {
+    plan.weeks.forEach((w, i) => {
+      for (const [day, was] of Object.entries(w.sessions)) {
+        const s = updated.weeks[i].sessions[day as keyof typeof w.sessions]
+        if (!was || !s || !isQualitySession(s)) continue
+        if (repriced.has(s)) { if (s.hr_band_vdot !== undefined) writeScoped(s, 'hr', 'hr_band_vdot', undefined) }
+        else {
+          const prior = bandVdotFor(plan.meta, was)   // an older stamp, if any, is its own prior
+          if (prior != null && prior !== s.hr_band_vdot) writeScoped(s, 'hr', 'hr_band_vdot', prior)
+        }
+      }
+    })
+  }
+
+  // Every quality session is re-banded at its own VDOT (`bandVdotFor`): a re-priced one at the new anchor, one left
+  // behind at its stamp, which reproduces the band it already had. Only on an anchor-banded plan: a pre-ADR-026
+  // zone-table band and an easy run's band are not the VDOT's. Copied through the declared scope only where it differs.
   const rhr = updated.meta.resting_hr, mhr = updated.meta.max_hr
   if (repriced.size && updated.meta.hr_band_source === 'anchor' && typeof rhr === 'number' && typeof mhr === 'number') {
     const banded = applyHrToPlan(updated as never, rhr, mhr) as unknown as Plan
     updated.weeks.forEach((w, i) => {
       for (const [day, s] of Object.entries(w.sessions)) {
         const b = banded.weeks[i].sessions[day as keyof typeof w.sessions]
-        if (!s || !b || !repriced.has(s)) continue
+        if (!s || !b || !isQualitySession(s)) continue
         if (b.zone !== s.zone) writeScoped(s, 'hr', 'zone', b.zone)
         if (b.hr_target !== s.hr_target) writeScoped(s, 'hr', 'hr_target', b.hr_target)
       }
     })
   }
-  // The weeks before `fromWeekN` keep the fitness they were priced at: record it, whatever the HR fields hold, so a
-  // later HR correction (or a resting HR added later) bands them at their own VDOT. Compared at stored precision.
-  const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
-  const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
-  if (moved && oldPace) {
-    const kept = (plan.meta.vdot_anchor_history ?? []).filter(e => e.from_week < fromWeekN)
-    writeScoped(updated.meta, 'meta', 'vdot_anchor_history', [...kept, { from_week: fromWeekN, prior: bandVdotForWeek(plan.meta, fromWeekN - 1) }])
-  }
-
   return updated
 }
 

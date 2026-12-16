@@ -79,8 +79,9 @@ owner of applying HR to a plan.
 ✅ **AMENDED 2026-12-16 (`RECAL-HR-BAND-01`): it writes `zone` + `hr_target` again, as a pair from `applyHrToPlan`,
 on exactly the quality sessions it re-priced, on anchor-banded (`hr_band_source: 'anchor'`) plans.** ADR-026 made the
 quality band a function of the VDOT, so "a benchmark moves no HR" stopped being true. Pairs are written per catalogue
-row, so the flat-threshold defect above cannot return. When the VDOT moved it appends `{ from_week, prior }` to
-`meta.vdot_anchor_history`, which the HR owner and `INV-PLAN-HR-MATCHES-PACE` read per week, whatever the HR fields hold.
+row, so the flat-threshold defect above cannot return. When the VDOT moved, every quality session it did NOT re-price records
+`hr_band_vdot` (the VDOT its pace and band still describe), whatever the HR fields hold; the HR owner and
+`INV-PLAN-HR-MATCHES-PACE` read it per session.
 A plan with no VDOT is re-priced from the level table at `meta.fitness_level` (it was not re-priced at all before).
 
 **Three guarantees callers may rely on:**

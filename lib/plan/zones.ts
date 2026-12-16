@@ -27,7 +27,7 @@ import { GENERATION_CONFIG } from './generationConfig'
 // `hrBand.ts`, beside the reason — a second copy of a classifier is what put a
 // VO2max session in the threshold band on a live plan.
 import { hrBandFor } from './hrBand'
-import { bandForAnchors, anchorsForQualityPrescription, bandVdotForWeek } from './anchorBand'
+import { bandForAnchors, anchorsForQualityPrescription, bandVdotFor } from './anchorBand'
 import { catalogueRowFor } from './catalogueLink'
 
 /**
@@ -176,7 +176,7 @@ export function applyHrToPlan<T extends {
   // ⚠️ `catalogue_id` IS READ (ADR-026 — the band comes from the row's anchors), so it is
   // declared rather than reached through `as never`: a caller stripping it would silently get
   // the zone-table band back on every quality session.
-  weeks?: Array<{ n?: number; sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string } | undefined> }>
+  weeks?: Array<{ n?: number; sessions?: Record<string, { type?: string; role?: string; label?: string; zone?: string; hr_target?: string; catalogue_id?: string; stimulus?: string; hr_band_vdot?: number } | undefined> }>
 }>(plan: T, restingHr: number, maxHr: number): T {
   if (!plan?.weeks?.length) return plan
   if (!Number.isFinite(restingHr) || !Number.isFinite(maxHr) || maxHr <= 0) return plan
@@ -185,9 +185,6 @@ export function applyHrToPlan<T extends {
 
   const weeks = plan.weeks.map(w => {
     if (!w?.sessions) return w
-    // RECAL-HR-BAND-01 — each week at the VDOT it was priced at, so an HR correction after a time trial re-bands the
-    // past weeks with the new HR and their OWN fitness.
-    const weekVdot = bandVdotForWeek(plan.meta, w.n)
     const sessions: Record<string, unknown> = {}
     for (const [day, s] of Object.entries(w.sessions)) {
       if (!s) { sessions[day] = s; continue }
@@ -224,14 +221,16 @@ export function applyHrToPlan<T extends {
         const goalPaced = s.stimulus === 'race_pace'
         const derived = !derivesBands || goalPaced ? null : bandForAnchors(anchorsForQualityPrescription(catalogueRowFor(s)), {
           maxHr, restingHr,
-          vdot: weekVdot,   // §84 Am. 3's estimate is the fallback inside `bandVdotForWeek`
+          // RECAL-HR-BAND-01: the session's own priced VDOT if a recalibration left it behind (then §84 Am. 3's estimate).
+          vdot: bandVdotFor(plan.meta, s as never),
         })
         sessions[day] = { ...s, zone: derived?.zone ?? z.qualityZone, hr_target: derived?.hr ?? z.qualityHR }
       } else if (band === 'intervals') {
         // The same §22 exclusion: a goal pace in the interval band (a fast 5K goal) is not an I fraction either.
         const derived = !derivesBands || s.stimulus === 'race_pace' ? null : bandForAnchors(['I'], {
           maxHr, restingHr,
-          vdot: weekVdot,   // §84 Am. 3's estimate is the fallback inside `bandVdotForWeek`
+          // RECAL-HR-BAND-01: the session's own priced VDOT if a recalibration left it behind (then §84 Am. 3's estimate).
+          vdot: bandVdotFor(plan.meta, s as never),
         })
         sessions[day] = { ...s, zone: derived?.zone ?? z.intervalsZone, hr_target: derived?.hr ?? z.intervalsHR }
       } else if (band === 'shakeout') {

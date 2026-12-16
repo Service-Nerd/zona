@@ -277,13 +277,14 @@ export const GENERATION_CONFIG = {
     // band is the band its anchor meant at the OLD fitness.
     derived_step_fields: ['pace'],
     // Plan-level, so the plan records what it was priced at.
-    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct', 'vdot_anchor_history'],
+    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct'],
     // 🔑 RECAL-HR-BAND-01 (2026-12-16, defect fix restoring §84 Am. 2; NOT §125 clause 3, which Am. 3 vetoed for DISTANCE on load grounds a band does not touch). The HR band is written again, as a
     // PAIR and by the HR owner (`applyHrToPlan`, per catalogue row), never as the flat threshold write the note above
     // records. ADR-026 made the quality band a function of the VDOT, so the "a benchmark moves no HR" premise below
     // stopped being true: after a 5K time trial 4 forward sessions of a benchmarked marathon read a pace and an HR band
     // from two different VDOTs. Forward weeks only, as the paces.
-    hr_fields: ['zone', 'hr_target'],
+    // `hr_band_vdot` records, on a session NOT re-priced, the VDOT its pace and band still describe.
+    hr_fields: ['zone', 'hr_target', 'hr_band_vdot'],
     // §80 Amendment 2 (RACE-DAY-PACE-WITHHELD-01, Coaching Board 2026-10-27, McMillan binding) — on the RACE session
     // only, and only one that already quotes current race fitness: the pace and the opening sentence that quotes it.
     // A separate kind so recalibration still cannot rewrite any other session's coach notes.

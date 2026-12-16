@@ -168,7 +168,6 @@ const META_V2_ADDITIONS = {
   hr_max_source: z.enum(['observed', 'user_confirmed']).optional(),
   hr_band_source: z.literal('anchor').optional(),
   vdot_band_estimate: z.number().optional(),
-  vdot_anchor_history: z.array(z.object({ from_week: z.number(), prior: z.number().nullable() })).optional(),
   prep_time_status: z.enum(['ok', 'warned']).optional(),
   prep_time_warning: z.string().optional(),
   prep_time_alternatives: z.array(z.string()).optional(),
@@ -254,6 +253,7 @@ export const DerivedSetV2Schema = z.strictObject({
 export const SessionV2Schema = SessionSchema.extend({
   derived_set: DerivedSetV2Schema.optional(),
   stimulus: z.enum(['strides', 'easy', 'steady_aerobic', 'hills', 'tempo', 'race_pace', 'vo2max']).optional(),
+  hr_band_vdot: z.number().optional(),
   displaced_by_adaptation_window: z.literal(true).optional(),
   duration_anchored: z.boolean().optional(),
   floor_protected: z.boolean().optional(),
