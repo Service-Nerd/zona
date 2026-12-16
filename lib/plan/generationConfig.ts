@@ -282,7 +282,8 @@ export const GENERATION_CONFIG = {
     // PAIR and by the HR owner (`applyHrToPlan`, per catalogue row), never as the flat threshold write the note above
     // records. ADR-026 made the quality band a function of the VDOT, so the "a benchmark moves no HR" premise below
     // stopped being true: after a 5K time trial 4 forward sessions of a benchmarked marathon read a pace and an HR band
-    // from two different VDOTs. Forward weeks only, as the paces.
+    // from two different VDOTs. Every quality session is re-banded at the VDOT its own pace was priced at, so only the
+    // re-priced ones move.
     // `hr_band_vdot` records, on a session NOT re-priced, the VDOT its pace and band still describe.
     hr_fields: ['zone', 'hr_target', 'hr_band_vdot'],
     // §80 Amendment 2 (RACE-DAY-PACE-WITHHELD-01, Coaching Board 2026-10-27, McMillan binding) — on the RACE session

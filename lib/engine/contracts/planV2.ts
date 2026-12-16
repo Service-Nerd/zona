@@ -253,7 +253,7 @@ export const DerivedSetV2Schema = z.strictObject({
 export const SessionV2Schema = SessionSchema.extend({
   derived_set: DerivedSetV2Schema.optional(),
   stimulus: z.enum(['strides', 'easy', 'steady_aerobic', 'hills', 'tempo', 'race_pace', 'vo2max']).optional(),
-  hr_band_vdot: z.number().optional(),
+  hr_band_vdot: z.number().nullable().optional(),
   displaced_by_adaptation_window: z.literal(true).optional(),
   duration_anchored: z.boolean().optional(),
   floor_protected: z.boolean().optional(),

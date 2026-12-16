@@ -336,7 +336,8 @@ export function bandVdotFor(
   meta: { vdot_training_anchor?: unknown; vdot?: unknown; vdot_band_estimate?: unknown } | undefined,
   session: { hr_band_vdot?: unknown } | null | undefined,
 ): number | null {
-  if (typeof session?.hr_band_vdot === 'number') return session.hr_band_vdot
+  // `null` is a stamp too: the session was priced with no VDOT and keeps the zone table.
+  if (typeof session?.hr_band_vdot === 'number' || session?.hr_band_vdot === null) return session.hr_band_vdot as number | null
   return typeof meta?.vdot_training_anchor === 'number' ? meta.vdot_training_anchor
     : typeof meta?.vdot === 'number' ? meta.vdot
     : typeof meta?.vdot_band_estimate === 'number' ? meta.vdot_band_estimate : null

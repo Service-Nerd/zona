@@ -2983,7 +2983,7 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
       const row = catalogueRowFor(s)
       if (classifyStimulus(s) === 'race_pace') return []
       const anchors = row?.category === 'vo2max' ? ['I'] : !row || row.category === 'aerobic' || row.category === 'ultra_specific' ? ['T'] : workAnchorsOf(row)
-      const band = bandForPaceAnchors(anchors, typeof s.hr_band_vdot === 'number' ? s.hr_band_vdot : vdot, max, rhr)   // RECAL-HR-BAND-01: a session a recalibration did not re-price is judged at the VDOT it was priced at
+      const band = bandForPaceAnchors(anchors, s.hr_band_vdot !== undefined ? s.hr_band_vdot : vdot, max, rhr)   // RECAL-HR-BAND-01: a session a recalibration did not re-price is judged at the VDOT it was priced at
       return band && (Number(m[1]) !== band.lo || Number(m[2]) !== band.hi) ? [{ rule_id: 'INV-PLAN-HR-MATCHES-PACE' as RuleId, week: w.n, day, detail: `implies ${band.hr}` }] : []
     }))
   },

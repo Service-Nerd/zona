@@ -132,6 +132,26 @@ describe('unbenchmarked plan: re-priced from the level table it was built from',
 })
 
 describe('what a recalibration does not re-band', () => {
+  it('an unbenchmarked plan built before §84 Am. 3 (no estimate, zone-table bands): no band moves except where re-priced', () => {
+    const before = gen(BASE)
+    delete (before.meta as { vdot_band_estimate?: number }).vdot_band_estimate
+    const legacy = applyHrToPlan(before as never, 48, 185) as unknown as Plan   // zone-table bands: no VDOT to derive from
+    const after = applyRecalibration(legacy, TT, FROM, NOW)
+    expect(past(after)).toBe(past(legacy))
+    const pastQ = slots(after, n => n < FROM).filter(([, , s]) => s.type === 'quality')
+    expect(pastQ.length).toBeGreaterThan(0)
+    expect(pastQ.every(([, , s]) => s.hr_band_vdot === null)).toBe(true)
+    expect(hrPace(after, BASE)).toEqual([])
+    const corrected = applyHrToPlan(after as never, 52, 190) as unknown as Plan
+    expect(slots(corrected, n => n < FROM).filter(([, , s]) => s.type === 'quality').every(([n, d, s]) => s.zone === sessionAt(after, n, d)?.zone)).toBe(true)
+  })
+
+  it('pre-ADR-026 plans gain no stamp', () => {
+    const before = gen(BENCHED)
+    delete (before.meta as { hr_band_source?: string }).hr_band_source
+    expect(stamps(applyRecalibration(before, TT, FROM, NOW))).toEqual([])
+  })
+
   it('pre-ADR-026 (no hr_band_source): zone-table bands are not migrated by a benchmark', () => {
     const before = gen(BENCHED)
     delete (before.meta as { hr_band_source?: string }).hr_band_source
@@ -174,6 +194,15 @@ describe('RECAL-HR-BAND-01 guards', () => {
     expect(hrPace(twice, BENCHED).filter(v => v.week === n)).toEqual([])
   })
 
+  it('a time trial back to the original fitness clears the stamps it no longer needs', () => {
+    const before = gen(BENCHED)
+    const there = applyRecalibration(before, TT, FROM, NOW)
+    expect(stamps(there).length).toBeGreaterThan(0)
+    const back = applyRecalibration(there, BENCH_10K, FROM, NOW)
+    expect(stamps(back).filter(([n]) => (n as number) < FROM)).toEqual([])
+    expect(hrPace(back, BENCHED)).toEqual([])
+  })
+
   it('FALSIFICATION: without the stamps, past weeks fire against the new anchor', () => {
     const after = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
     for (const [, , s] of slots(after, () => true)) delete s.hr_band_vdot
@@ -182,7 +211,7 @@ describe('RECAL-HR-BAND-01 guards', () => {
 
   it('FALSIFICATION: a stamp recording the wrong VDOT fires', () => {
     const after = applyRecalibration(gen(BENCHED), TT, FROM, NOW)
-    for (const [, , s] of slots(after, n => n < FROM)) if (s.hr_band_vdot !== undefined) s.hr_band_vdot += 6
+    for (const [, , s] of slots(after, n => n < FROM)) if (typeof s.hr_band_vdot === 'number') s.hr_band_vdot += 6
     expect(hrPace(after, BENCHED).some(v => (v.week ?? 0) < FROM)).toBe(true)
   })
 

@@ -65,8 +65,9 @@ export function applyRecalibration(
   //
   // That flat write is gone. Since ADR-026 the quality band IS a function of the
   // VDOT, so a benchmark does move it: RECAL-HR-BAND-01 (below the re-pricing)
-  // re-derives the zone + HR PAIR per catalogue row through `applyHrToPlan`, for
-  // anchor-banded quality sessions whose pace was re-priced, and nothing else.
+  // re-derives the zone + HR PAIR per catalogue row through `applyHrToPlan` for
+  // every quality session of an anchor-banded plan, each at the VDOT its own pace
+  // was priced at (`hr_band_vdot`), so only re-priced sessions actually move.
   const pace  = buildPaceFromVDOT(storedVdot, storedRawVdot)
 
   const updated: Plan = JSON.parse(JSON.stringify(plan))
@@ -122,21 +123,20 @@ export function applyRecalibration(
 
   // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
   // band moves with it. Changes no load, so §125 Am. 3's veto (distance) does not reach it.
-  // A quality session NOT re-priced (an earlier week, an overridden step) keeps the pace of the fitness it was priced at,
-  // so it records that VDOT, whatever the HR fields hold: an HR correction or a resting HR added later then bands it
-  // right. A re-priced session drops any older stamp and reads the new anchor. Compared at the stored precision.
+  // On an anchor-banded plan, a quality session NOT re-priced (an earlier week, an overridden step) keeps the pace of the
+  // fitness it was priced at, so it records that VDOT, whatever the HR fields hold: an HR correction or a resting HR
+  // added later then bands it right. `null` when it was priced with no VDOT (an unbenchmarked plan built before §84 Am.
+  // 3, on the zone table). A re-priced session, or one whose prior equals the new anchor, carries no stamp.
   const r1 = (v: number | undefined) => v == null ? v : Math.round(v * 10) / 10
   const moved = r1(plan.meta.vdot) !== storedRawVdot || r1(plan.meta.vdot_training_anchor) !== storedVdot
-  if (moved && oldPace) {
+  if (moved && oldPace && plan.meta.hr_band_source === 'anchor') {
     plan.weeks.forEach((w, i) => {
       for (const [day, was] of Object.entries(w.sessions)) {
         const s = updated.weeks[i].sessions[day as keyof typeof w.sessions]
         if (!was || !s || !isQualitySession(s)) continue
-        if (repriced.has(s)) { if (s.hr_band_vdot !== undefined) writeScoped(s, 'hr', 'hr_band_vdot', undefined) }
-        else {
-          const prior = bandVdotFor(plan.meta, was)   // an older stamp, if any, is its own prior
-          if (prior != null && prior !== s.hr_band_vdot) writeScoped(s, 'hr', 'hr_band_vdot', prior)
-        }
+        const prior = repriced.has(s) ? storedVdot : bandVdotFor(plan.meta, was)   // an older stamp is its own prior
+        const stamp = prior != null && r1(prior) === storedVdot ? undefined : prior   // at stored precision
+        if (stamp !== s.hr_band_vdot) writeScoped(s, 'hr', 'hr_band_vdot', stamp)
       }
     })
   }

@@ -325,10 +325,10 @@ export interface Session {
    *  only label + coach_notes). Absent on legacy plans → consumers fall back to
    *  the label heuristic. */
   stimulus?: 'strides' | 'easy' | 'steady_aerobic' | 'hills' | 'tempo' | 'race_pace' | 'vo2max'
-  /** RECAL-HR-BAND-01 — the VDOT this session's pace and HR band were priced at, stamped only when it differs from the
-   *  plan's current anchor: a quality session a recalibration did NOT re-price (an earlier week, an overridden step).
-   *  Absent means "the plan's current anchor". Read by `bandVdotFor`. */
-  hr_band_vdot?: number
+  /** RECAL-HR-BAND-01 — on an anchor-banded plan, the VDOT this quality session's pace and HR band were priced at, when
+   *  a recalibration did NOT re-price it (an earlier week, an overridden step) and that differs from the plan's anchor.
+   *  `null`: priced with no VDOT, so it keeps the zone table. Absent: the plan's current anchor. Read by `bandVdotFor`. */
+  hr_band_vdot?: number | null
   /**
    * §22 Amendment (Coaching Board 2026-09-15) — this session was RELOCATED into
    * this week by §5's VO2max adaptation-window swap, displacing the VO2max
