@@ -103,10 +103,25 @@ describe('benchmarked plan, 5K time trial at week 8', () => {
     expect(JSON.stringify(same.weeks)).toBe(JSON.stringify(before.weeks))
     expect(same.meta.vdot_training_anchor).toBe(before.meta.vdot_training_anchor)
     expect(same.meta.vdot).toBe(before.meta.vdot)
+    expect(same.meta.vdot_discount_applied_pct).toBe(before.meta.vdot_discount_applied_pct)
     expect(hrPace(same, BENCHED)).toEqual([])
   })
 
-  it('small moves: a forward session left stamped has no step pace changed, and the gate stays 0', () => {
+  it('effort-governed work (hill reps) carries no HR band, so a recalibration stamps and re-bands none of it', () => {
+    const tenK = { ...BENCHED, race_distance_km: 10, target_time: '0:45:00', terrain: 'trail', hard_session_relationship: 'love' } as GeneratorInput
+    const p = gen(tenK)
+    const hills = slots(p, w => w >= FROM).filter(([, , s]) => s.catalogue_id === 'hill_reps')
+    expect(hills.length).toBeGreaterThan(0)
+    const after = applyRecalibration(p, TT, FROM, NOW)
+    for (const [n, d] of hills) {
+      expect(sessionAt(after, n, d)?.hr_band_vdot).toBeUndefined()
+      expect(sessionAt(after, n, d)?.hr_target ?? null).toBeNull()
+      expect(sessionAt(after, n, d)?.zone).toBe(sessionAt(p, n, d)?.zone)
+    }
+    expect(hrPace(after, tenK)).toEqual([])
+  })
+
+  it('small moves: a forward session left stamped has no work-step pace changed, and the gate stays 0', () => {
     let inspected = 0
     for (const time of ['0:49:40', '0:49:50', '0:50:10', '0:50:20', '0:49:30', '0:50:30']) {
       const after = applyRecalibration(before, { ...BENCH_10K, time }, FROM, NOW)
