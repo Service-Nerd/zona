@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## DELOAD-DELIVERED-REDUCTION-01 — the deload was not growing (2026-12-17)
+
+**Dev.** The item said recovery weeks were bigger than the week before them. Tracing one plan showed the recovery week was fine; the week before it had been cut. §9's long-run step-back counts every third build week and never looked at what came next, so it often landed right before a deload. It now moves one week earlier, and is skipped right after a deload.
+
+**Product.** Fewer plans that look like they ease off twice. The runner sees a long run that drops once, in the recovery week, as intended.
+
+**AI-building.** The first check I wrote fired on 4,205 weeks after the fix. Most were a 5% dip from other rules, and the rest were the long run returning gently after a deload, which looks identical to a step-back. Sized to §9's cut and limited to the week before a deload, it reads 0 after the fix and 1,421 before.
+
+**The honest bit.** The item was filed as a defect with no board, and that was wrong: the fix moves a prescribed session, so it went to the board. And `--write` on the scorecard baselined a failing step before I read the output; I caught it on the second pass.
+
 ## RECAL-TRIAL-UNDATED-01 + RECAL-CHECKER-PAST-WEEKS-01 — the date and the history (2026-12-17)
 
 **Dev.** Two small items filed in this morning's review, both about a time trial. The trial was saved with no date because the phone's date is the wrong clock: the server checks dates in UTC, so a runner east of it would be refused. The fix moves the decision to the server, which already holds the plan and so knows which day the trial was scheduled for. The checker half was a missing record: a trial re-prices from its week on, and nothing on the plan said what the earlier weeks were priced at, so every rule judged them at the new fitness. One list on the plan, read by every rule that prices a pace.

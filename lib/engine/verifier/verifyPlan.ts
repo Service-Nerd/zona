@@ -1321,6 +1321,30 @@ const BATCH_12: Partial<Record<RuleId, Predicate>> = {
       .map(w => ({ rule_id: 'INV-PLAN-WEEK-DELIVERS-DECLARED-DAYS', week: w.n, day: null, detail: `${running(w).length} days placed of ${declared}` }))
   },
 
+  // §9 Amendment 6 (DELOAD-DELIVERED-REDUCTION-01): a build long-run step-back never sits in the week before a deload,
+  // where it makes two cut weeks in a row and the deload then outgrows the week before it. Read structurally: the long
+  // run is at least half §9's cut shorter than the week before. ⚠️ The week AFTER a deload is the engine's rule only:
+  // there a capped return from the deload (1,406 cohort weeks) reads exactly like a step-back.
+  'INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD': plan => {
+    const halfCut = GENERATION_CONFIG.LONG_RUN_STEPBACK_PCT / 100 / 2   // §9 Am. 6: a step-back is at least half §9's cut
+    const e = easyMinPerKm(plan)
+    const ws = plan.weeks.filter(x => x.n >= 1)
+    const lr = (w: Week): number | null => {
+      const s = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
+      return s ? sessionKmSelfPaced(s, e) : null
+    }
+    const out: Raw[] = []
+    for (let i = 1; i + 1 < ws.length; i++) {
+      const w = ws[i], before = ws[i - 1]
+      if (w.phase !== 'build' || isDeloadWeek(w) || isDeloadWeek(before) || !isDeloadWeek(ws[i + 1])) continue
+      const now = lr(w), was = lr(before)
+      if (now == null || was == null || now > was * (1 - halfCut)) continue
+      out.push({ rule_id: 'INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD' as RuleId, week: w.n, day: null,
+        detail: `long run steps back ${was.toFixed(1)} → ${now.toFixed(1)} km in the week before a deload` })
+    }
+    return out
+  },
+
   // §3: a recovery week (not following another) is a REDUCTION, so carrying the same volume as the week before is a breach, not a pass
   // (COACH-READ-1027-FOLLOWUPS-01 claim 1, exempt defect against §3's text: the strict `>` let an equal week through).
   // ⚠️ READ AT FULL PRECISION, NOT `weekly_km`: that field is always a whole number, so `>=` on it called 512 of 1,125

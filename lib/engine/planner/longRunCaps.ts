@@ -43,6 +43,7 @@ import { sessionKmOrZero, sessionKmSelfPaced, roundDistance, dur } from '@/lib/p
 import { longRunOf, longRunSessionOf, computeLongRunHrs } from './longRunAccess'
 import { sumWeeklyKm } from './deliveredVolume'
 import { DAY_ORDER, type Day } from '@/lib/plan/days'
+import { isDeloadWeekObject } from '@/lib/plan/deloadCadence'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { GeneratorInput } from '@/types/plan'
 import type { Phase, Session, Week } from '@/types/plan'
@@ -132,7 +133,7 @@ export function applyTaperLongRunCap(weeks: Week[], pace: PaceGuide): void {
 export function applyLongRunStepBacks(weeks: Week[], pace: PaceGuide, minLongKm: number): void {
   const buildLRs: Array<{ session: Session; wIdx: number }> = []
   for (let i = 0; i < weeks.length; i++) {
-    if (weeks[i].phase !== 'build' || weeks[i].type === 'deload') continue
+    if (weeks[i].phase !== 'build' || isDeloadWeekObject(weeks[i])) continue
     const lr = longRunSessionOf(weeks[i])
     if (lr) buildLRs.push({ session: lr, wIdx: i })
   }
@@ -144,8 +145,17 @@ export function applyLongRunStepBacks(weeks: Week[], pace: PaceGuide, minLongKm:
   // run straight back up to 5 km after the cap above had just bounded it.
   const minLong   = minLongKm
   const ratio = GENERATION_CONFIG.LONG_RUN_MIN_RATIO_VS_EASY
-  for (let k = 0; k < buildLRs.length; k++) {
-    if ((k + 1) % cadence !== 0) continue  // every Nth: 3rd, 6th, …
+  const isDl = (i: number) => isDeloadWeekObject(weeks[i])
+  const stepped = new Set<number>()   // a moved step-back must not land on one already taken (a cadence of 1)
+  for (let j = 0; j < buildLRs.length; j++) {
+    if ((j + 1) % cadence !== 0) continue  // every Nth: 3rd, 6th, …
+    // §9 Amendment 6 (Coaching Board 2026-12-17, DELOAD-DELIVERED-REDUCTION-01) — never beside a deload. On the week
+    // BEFORE one it makes two cut weeks in a row and the deload then delivers more than the week before it (§3); so it
+    // moves one build long run earlier. If that week FOLLOWS a deload it would be a second easy week from the other
+    // side (McMillan), so the step-back is skipped.
+    const k = isDl(buildLRs[j].wIdx + 1) ? j - 1 : j
+    if (k < 0 || stepped.has(k) || isDl(buildLRs[k].wIdx + 1) || isDl(buildLRs[k].wIdx - 1)) continue
+    stepped.add(k)
     const s = buildLRs[k].session
     const w = weeks[buildLRs[k].wIdx]
     // §9 — the long run must stay the longest run of the week (≥1.25× easy).

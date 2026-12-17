@@ -1870,6 +1870,32 @@ Record: `docs/decisions/coaching-2026-12-09-longrun-hold-build.md`.
 `lib/engine/planner/longRunHold.test.ts` (the founder's first build week holds 16 on the same total; no loading week
 before the plan catches up runs shorter than the held run; a peak-week stamp fires; a Monday/Friday tie no longer adds a
 §7 warning).
+### §9 Amendment 6 — the build long-run step-back, written down, and never beside a deload *(Coaching Board 2026-12-17, DELOAD-DELIVERED-REDUCTION-01; CORRECT WITH AMENDMENT)*
+
+**Principle.** Every `LONG_RUN_STEPBACK_CADENCE_N`th (3rd) build long run is cut by `LONG_RUN_STEPBACK_PCT` (20%), so the
+runner is not repeating one long run for weeks; it is skipped where it would fall to §9's long-vs-easy ratio, or, for a
+distance-anchored long run, below the runner's long-run floor (a duration-anchored one checks the ratio only). Deloads do not count toward the cadence. **It is never placed in the week before a
+deload:** there it moves one build long run earlier. **Nor in the week after one** (McMillan): a step-back that would land
+there, including one moved there, is skipped.
+
+**Why.** Both numbers shaped every build block with no principle behind them (`configPrincipleSync`'s `KNOWN_MISSING`).
+The placement rule is §3's own text: a deload is 70% of *the prior build week*, and a step-back the week before makes
+that week the cut one, so the deload delivers more than the week it follows. §2's ramp amendment already exempts the
+week before a deload from trimming for the same reason; this extends it to the long run.
+
+**Measured** (`cohortGrid` every 3rd row, 13,232 plans, the gate's own rules, before → after): step-backs in the week
+before a deload **1,421 weeks / 1,419 plans → 0**; deloads not below the week before (`INV-PLAN-DELOAD-IS-A-REDUCTION`)
+**1,448 → 1,306**. The rest are deloads at session floors or holding a time trial: `DELOAD-LR-CUT-YIELD-01`'s question,
+not this one. **Full scorecard**, before → after: `DELOAD-NOT-A-REDUCTION` 2,863 → 2,686,
+`DELOAD-HARDER-THAN-PRIOR` 1,552 → 1,402, `LOADING-WEEK-JUMP-30` 1,609 → 1,579, `LONG-RUN-STEP-OVER-5KM` 321 → 302.
+**Costs:** `QUALITY-SHARE-35` 579 → 586 (the step-back week is a smaller denominator), `DELOAD-SHALLOW` on `targetedGrid`
+840 → 895 (total 4,919 → 4,863), and `audit:plans` `LONG-RUN-SHORT` +2 marathons. `measure:fitness` unchanged.
+
+**Enforced by** `INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD` (warn), for the week **before** a deload. ⚠️ The week after is
+the engine's rule only: a capped return from a deload is shorter than the week before it too, and on the fixed engine
+that shape is 1,406 cohort weeks, none of them a step-back. Tests: `lib/plan/stepBackBesideDeload.test.ts`.
+Record: `docs/decisions/coaching-2026-12-17-stepback-beside-deload.md`.
+
 ## 10. VDOT conservatism — protect users from themselves (selectively)
 
 **Principle.** Training paces derived from a benchmark are discounted by 3% by default for **easy** and **threshold** paces. A benchmark older than `VDOT_STALENESS_FRESH_WEEKS` (**4 weeks**) is discounted a further 1% per additional 4-week block, capped at 7% in total. **Interval (VO2max) paces use the raw benchmark VDOT** — no conservatism discount — because under-stimulating VO2max sessions undermines the adaptation they exist to produce.

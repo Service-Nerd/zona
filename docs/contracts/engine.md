@@ -714,7 +714,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **238 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **239 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -740,7 +740,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **238 = 186 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **239 = 187 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **238 → 239 on 2026-12-17:** `INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD`, §9 Am. 6 (`DELOAD-DELIVERED-REDUCTION-01`), shipped ported.
 ⚠️ **235 → 237 on 2026-12-13:** `INV-PLAN-ONRAMP-DELIVERED-MATCHES` and `INV-PLAN-ONRAMP-LR-SHARE`, §116 Amendment 14 (`BASEBUILD-DURATION-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **234 → 235 on 2026-12-13:** `INV-PLAN-ONRAMP-LONG-RUN`, §116 Amendment 13 (`BASEBUILD-NO-LONG-RUN-01`). Shipped ported; the held list is unchanged at 1.
 ⚠️ **233 → 234 on 2026-12-13:** `INV-PLAN-TENDON-ONSET-EASY-HELD`, §89 Amendment 2 (`ACHILLES-QUALITY-ONSET-01`). Shipped ported; the held list is unchanged at 1.
@@ -766,10 +767,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-15, after `BASEBUILD-DURATION-UNBENCHMARKED-01` (§116 Am. 15's `INV-PLAN-ONRAMP-PRICED`, shipped ported). **`PORTED_RULES` is 185, all `INV-`** — the 52 strength rules are named in
+Measured 2026-12-17, after `DELOAD-DELIVERED-REDUCTION-01` (§9 Am. 6's `INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD`, shipped ported). **`PORTED_RULES` is 186, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 185 + 52), and the 1 held rule is
-`186 − 185`, not `238 − 237` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 238
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 186 + 52), and the 1 held rule is
+`187 − 186`, not `239 − 238` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 239
 denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2823,7 +2824,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **185 of 186 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **186 of 187 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

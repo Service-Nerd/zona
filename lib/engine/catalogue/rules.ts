@@ -34,6 +34,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-DELOAD-PHASE-POSITION', principle_ref: '§95', related_refs: ['§87'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-OVERDO-BRAKE', principle_ref: '§96', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-DELOAD-IS-A-REDUCTION', principle_ref: '§3', related_refs: ['§90'], scope: 'week', kind: 'soft', config_key: null, explain: null },
+  { id: 'INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD', principle_ref: '§9', related_refs: ['§3'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-VOLUME-SHORTFALL-DECLARED', principle_ref: '§40c', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-STRUCTURED-OVERRUN-DECLARED', principle_ref: '§81 Am. 2', related_refs: ['§40c'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED', principle_ref: '§81', related_refs: ['§40c', '§82'], scope: 'session', kind: 'soft', config_key: null, explain: null },
