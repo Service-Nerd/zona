@@ -710,6 +710,10 @@ export interface PlanMeta {
   goal_pace_withheld?: { gap_pct?: number; /** §120 Am. 4: `measured` (Am. 2, a benchmark) or `estimated` (Am. 4, the fitness-level CV); absent on plans before 2026-12-10, which are measured */ basis?: 'measured' | 'estimated' }
   /** §120 Amendment 4 — on every unbenchmarked time-target plan: the CV pace (min/km) the withholding decision was made against. */
   goal_pace_estimate?: { cv_min_per_km: number }
+  /** RECAL-CHECKER-PAST-WEEKS-01 — the fitness a plan's earlier weeks were priced at, one entry per time trial that moved
+   *  it, oldest first: weeks up to `until_week` kept the paces of these VDOTs (null: priced from the level table), so the
+   *  checker judges each week at its own. The first entry is the fitness the plan's distances were sized at. */
+  prior_pricing?: { until_week: number; vdot: number | null; vdot_training_anchor: number | null }[]
   /** §120 Amendment 2 — the withholding DECISION, recorded on every benchmarked time-target plan built since 2026-10-27,
    *  with the VDOT it was made at. Absent on older plans, which is how the validator tells them apart. */
   goal_pace_reach?: { gap_pct: number; vdot: number; /** set only when a STARTED plan is patched: the decision applies from this week, and earlier weeks keep what the runner was given */ from_week?: number; /** future weeks the runner kept as they were (moved sessions), treated like history */ kept_weeks?: number[]; /** built with §80 Am. 2's race-day opening; absent on older plans */ race_day?: boolean }

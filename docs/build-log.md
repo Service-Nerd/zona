@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-TRIAL-UNDATED-01 + RECAL-CHECKER-PAST-WEEKS-01 — the date and the history (2026-12-17)
+
+**Dev.** Two small items filed in this morning's review, both about a time trial. The trial was saved with no date because the phone's date is the wrong clock: the server checks dates in UTC, so a runner east of it would be refused. The fix moves the decision to the server, which already holds the plan and so knows which day the trial was scheduled for. The checker half was a missing record: a trial re-prices from its week on, and nothing on the plan said what the earlier weeks were priced at, so every rule judged them at the new fitness. One list on the plan, read by every rule that prices a pace.
+
+**Product.** None of it is visible to the runner except one sentence: the plan note stops asking for a retest minutes after the runner did one.
+
+**AI-building.** The filed item named two rules. Its sibling item named three more. The code review named a seventh, and a grid across every distance and level found the rest: 1,060 false errors before, 1 after. The item's own count was two. Measuring the population first is what turned a two-rule patch into the fix.
+
+**The honest bit.** The grid also shows hundreds of forward-week errors after an extreme trial, which this does not touch and has not sorted into checker mistakes versus real ones. Filed as its own item rather than claimed.
+
 ## RECAL-MP-SEGMENT-01 — the promise in the note (2026-12-17)
 
 **Dev.** The founder asked a simple question about their own plan: does marathon pace move as they get fitter? The answer was in the plan's own note, *"A fresh 5K time trial resets them"*, and it wasn't true. A time trial re-priced every easy and quality pace and skipped the marathon-pace finish of the long run, because that pace lives in its own field and the re-pricing list had never heard of it. Now it's on the list, as is the decision record, which already had a reserved `from_week` field that nothing had ever written.

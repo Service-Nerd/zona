@@ -52,8 +52,9 @@ export const BENCHMARK_DATE_UNKNOWN_COPY = {
   consequence: 'No date, so we read it as recent. If it was a while back, the paces may run a touch quick.',
 } as const
 
-/** Today as a local `YYYY-MM-DD`, so an ISO date string compares lexically. */
-function localIsoDate(d: Date): string {
+/** Today as a local `YYYY-MM-DD`, so an ISO date string compares lexically. Exported so a date the server
+ *  derives is compared on the same clock `benchmarkProblem` refuses on (RECAL-TRIAL-UNDATED-01). */
+export function localIsoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 

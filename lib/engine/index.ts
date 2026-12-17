@@ -272,6 +272,8 @@ export { quotesGoalPace, RACE_OPENING_PREFIX } from '@/lib/plan/goalPaceReach'
 export { hrBandFor } from '@/lib/plan/hrBand'
 export { hasInjuryKeyword } from '@/lib/plan/injuryScope'
 export { assertPlausibleBenchmark, InputFieldError } from '@/lib/plan/inputs'
+// RECAL-TRIAL-UNDATED-01 — the clock `benchmarkProblem` refuses a future date on, so a date the route derives agrees with it.
+export { localIsoDate } from '@/lib/plan/benchmarkCheck'
 export {
   enforceViolations,
   labelImplications,

@@ -396,6 +396,7 @@ export const PlanMetaSchema = z.object({
   goal_pace_withheld: z.object({ gap_pct: z.number().optional(), basis: z.enum(['measured', 'estimated']).optional() }).optional(),
   goal_pace_estimate: z.object({ cv_min_per_km: z.number() }).optional(),
   goal_pace_reach: z.object({ gap_pct: z.number(), vdot: z.number(), from_week: z.number().optional(), kept_weeks: z.array(z.number()).optional(), race_day: z.boolean().optional() }).optional(),
+  prior_pricing: z.array(z.object({ until_week: z.number(), vdot: z.number().nullable(), vdot_training_anchor: z.number().nullable() })).optional(),
   recalibration_weeks: z.array(z.number().int().positive()).optional(),
   benchmark:          z.object({
                         type: z.enum(['race', 'tt_30min']),

@@ -27,6 +27,34 @@ import { bandVdotFor } from '@/lib/plan/anchorBand'
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.
 
+type PriorPricing = NonNullable<Plan['meta']['prior_pricing']>
+
+/**
+ * RECAL-CHECKER-PAST-WEEKS-01 — whether the plan's pricing history is complete. A plan re-priced before the record
+ * existed carries no `prior_pricing` but a benchmark other than the one it was built from (a time trial, or Update
+ * Paces), so its first entry would name that move's fitness, not the fitness its distances were sized at. Such a plan
+ * gets no record and is judged as it always was.
+ */
+function pricingHistoryKnown(plan: Plan): boolean {
+  if (plan.meta.prior_pricing) return true
+  if ((plan.meta.recalibrations_applied ?? []).length > 0) return false
+  const built = (plan.meta.generator_input as { benchmark?: unknown } | undefined)?.benchmark
+  return JSON.stringify(plan.meta.benchmark ?? null) === JSON.stringify(built ?? null)
+}
+
+/**
+ * The record after a trial re-prices from `fromWeekN`. `repriceWeeksFrom` moves only a step still carrying the latest
+ * fitness's band, so a trial from a week EARLIER than the last one leaves the weeks an earlier entry covers exactly as
+ * they were: the record only ever grows forward, and a stretch already covered is not re-described.
+ */
+function priorPricingAfter(plan: Plan, fromWeekN: number): PriorPricing {
+  const prior = plan.meta.prior_pricing ?? []
+  const last = prior[prior.length - 1]
+  const until = Math.max(fromWeekN - 1, last ? last.until_week : -Infinity)
+  if (last && until === last.until_week) return prior
+  return [...prior, { until_week: until, vdot: plan.meta.vdot ?? null, vdot_training_anchor: plan.meta.vdot_training_anchor ?? null }]
+}
+
 export function applyRecalibration(
   plan: Plan,
   benchmark: BenchmarkInput,
@@ -80,6 +108,10 @@ export function applyRecalibration(
   const updated: Plan = JSON.parse(JSON.stringify(plan))
   // §125 — every write below goes through the declared scope, so an undeclared
   // one fails the build rather than reaching a plan.
+  // RECAL-CHECKER-PAST-WEEKS-01 — the weeks before the trial keep the paces they were priced at, and every distance keeps
+  // the fitness it was sized at (§125 Am. 3), so the plan records both rather than leave the checker to judge them at this one.
+  // A trial that moves nothing still writes the record (unchanged, or empty), so the history stays known for the next one.
+  if (pricingHistoryKnown(plan)) writeScoped(updated.meta, 'meta', 'prior_pricing', keepRaw && keepAnchor ? plan.meta.prior_pricing ?? [] : priorPricingAfter(plan, fromWeekN))
   writeScoped(updated.meta, 'meta', 'vdot', storedRawVdot)
   writeScoped(updated.meta, 'meta', 'vdot_training_anchor', storedVdot)
   writeScoped(updated.meta, 'meta', 'benchmark', benchmark)
@@ -185,8 +217,8 @@ export function applyRecalibration(
       })
       writeScoped(updated.meta, 'meta', 'goal_pace_withheld', { ...withheld0!, gap_pct: gap })
       const note = updated.meta.difficulty_note
-      // The lever follows the new benchmark's age when it has one (GOALPACE-GAP-LEVER-COPY-01). The in-plan trial is
-      // posted undated, so its age is unknown and the lever already on the note is kept (RECAL-TRIAL-UNDATED-01).
+      // The lever follows the new benchmark's age when it has one (GOALPACE-GAP-LEVER-COPY-01); the route dates the in-plan
+      // trial (RECAL-TRIAL-UNDATED-01). A benchmark that still arrives undated keeps the lever already on the note.
       const freshness = benchmark.benchmark_date ? benchmarkFreshness({ hasDate: true, discountPct }) : undefined
       if (note && hasGoalGapSentence(note)) writeScoped(updated.meta, 'meta', 'difficulty_note', replaceGoalGapSentence(note, decision!.gapPct, freshness))
     }

@@ -18,10 +18,36 @@
 // dedicated trigger over widening that set, so a maximal effort never
 // contaminates the AEF / zone-drift signals.
 import type { Plan } from '@/types/plan'
+import { sessionDateFor } from '@/lib/analysis/sessionAutoMatch'
 
 export interface CompletionRef {
   week_n: number
   session_day: string
+}
+
+/** The day key of a week's recalibration time trial: the week's `hard` session. One owner for both readers below. */
+function benchmarkSessionDay(week: Plan['weeks'][number]): string | null {
+  const e = (Object.entries(week.sessions ?? {}) as [string, { type?: string } | undefined][]).find(([, s]) => s?.type === 'hard')
+  return e ? e[0] : null
+}
+
+/**
+ * RECAL-TRIAL-UNDATED-01 — the date the in-plan time trial was run, as `YYYY-MM-DD`, or null when the week or its trial
+ * cannot be found. The trial's scheduled day, never later than `todayIso`, which the caller reads off the clock
+ * `benchmarkProblem` checks against (`localIsoDate`), so the date returned can never be refused as `date_in_future`.
+ * Derived on the server because the phone's date is not that clock: a runner ahead of UTC would send tomorrow, and a
+ * result confirmed weeks late would send today.
+ * ⚠️ A trial the runner moved to another day reads its scheduled day: the age is off by days, and §10's staleness ramp
+ * moves in weeks.
+ */
+export function trialRunDate(plan: Plan, weekN: number, todayIso: string): string | null {
+  const week = plan.weeks.find(w => w.n === weekN)
+  const day = week ? benchmarkSessionDay(week) : null
+  const start = (week as { date?: string } | undefined)?.date
+  const d = day && start ? sessionDateFor(start, day) : null
+  if (!d) return null
+  const scheduled = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return scheduled < todayIso ? scheduled : todayIso
 }
 
 /**
@@ -43,11 +69,8 @@ export function nextRecalibrationDue(
     if (applied.has(wn)) continue
     const week = plan.weeks.find(w => w.n === wn)
     if (!week) continue
-    // The recalibration time trial is the week's `hard` session.
-    const ttEntry = (Object.entries(week.sessions ?? {}) as [string, { type?: string } | undefined][])
-      .find(([, s]) => s?.type === 'hard')
-    if (!ttEntry) continue
-    const ttDay = ttEntry[0]
+    const ttDay = benchmarkSessionDay(week)
+    if (!ttDay) continue
     if (completions.some(c => c.week_n === wn && c.session_day === ttDay)) {
       return { week_n: wn, session_day: ttDay }
     }

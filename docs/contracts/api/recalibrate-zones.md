@@ -21,7 +21,7 @@
 
 `type` values: `"race"` | `"tt_30min"`. ⚠️ **This line said `"time_trial"` until 2026-10-16**, and the in-plan 5K time trial (`DashboardClient.handleRecalConfirm`) sent exactly that — a value `BenchmarkInput` and `PlanSchema` do not have, so every in-plan recalibration stored a benchmark the canonical schema rejects. It now sends `"race"`: a timed 5K is a race-shaped benchmark. Nothing reads `.type`.
 
-`benchmark_date` (optional, ISO `YYYY-MM-DD`): when it was run. §42's staleness discount reads it; absent means fresh. Update Paces collects it since `BENCHMARK-INPUT-01` (2026-10-16).
+`benchmark_date` (optional, ISO `YYYY-MM-DD`): when it was run. §42's staleness discount reads it; absent means fresh. Update Paces collects it since `BENCHMARK-INPUT-01` (2026-10-16). **The in-plan time trial posts none, and the route dates it** (`RECAL-TRIAL-UNDATED-01`, 2026-12-17): when `recalibration_week_n` is set and the benchmark carries neither `benchmark_date` nor `benchmark_date_unknown`, the route stamps the trial's scheduled day in that week, never later than the server's today (`trialRunDate`), so it cannot fail the plausibility check below. The phone's date is not used: it runs ahead of the server's UTC clock east of UTC, and a result confirmed weeks late would read as today's.
 
 `benchmark_date_unknown` (optional, `"declared"` | `"estimate"`, `BENCHMARK-DATE-REQUIRED-01`, 2026-12-07): the runner said they do not remember the date. `BenchmarkFields` asks for a date OR this, so Update Paces sends one of the two. A record only: it prices exactly as an absent date.
 
@@ -66,7 +66,7 @@ undeclared field. This section is the prose mirror; the constant is the contract
 | any re-priced session | `pace_target` |
 | quality / tempo / intervals | `pace_target`, `distance_km` *(declared; clause 3 deferred, see below)* |
 | each `derived_set` step | `pace` |
-| `plan.meta` | `vdot`, `vdot_training_anchor`, `benchmark`, `vdot_discount_applied_pct`; and, only when §120 Am. 2's withholding still holds at the new fitness, `goal_pace_reach`, `goal_pace_withheld`, `difficulty_note` *(RECAL-MP-SEGMENT-01, 2026-12-17)* |
+| `plan.meta` | `vdot`, `vdot_training_anchor`, `benchmark`, `vdot_discount_applied_pct`; and, only when §120 Am. 2's withholding still holds at the new fitness, `goal_pace_reach`, `goal_pace_withheld`, `difficulty_note` *(RECAL-MP-SEGMENT-01, 2026-12-17)*; and, whenever the trial moves the fitness, `prior_pricing` gains `{ until_week, vdot, vdot_training_anchor }`, the fitness the weeks before it keep, so the checker judges each week at its own *(RECAL-CHECKER-PAST-WEEKS-01, 2026-12-17)* |
 | a long run carrying a finish (`lr_segment_pace`) | `lr_segment_pace`, and every pace band its `coach_notes` quote *(RECAL-MP-SEGMENT-01; never its `distance_km` or `duration_mins`)* |
 | a race session past the §120 Am. 2 line (`race_opening_pace` set) | `race_opening_pace`, and the opening sentence in `coach_notes` *(RACE-DAY-PACE-WITHHELD-01, 2026-10-27; §80 Am. 2)* |
 

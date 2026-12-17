@@ -5,7 +5,8 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
-import { getCurrentWeek, adapt, assertPlausibleBenchmark, InputFieldError } from '@/lib/engine'
+import { getCurrentWeek, adapt, assertPlausibleBenchmark, InputFieldError, localIsoDate } from '@/lib/engine'
+import { trialRunDate } from '@/lib/analysis/recalibrationPrompt'
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,14 +77,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No plan found.' }, { status: 404 })
     }
 
+    // RECAL-TRIAL-UNDATED-01 — the in-plan trial arrives undated. Date it from the plan, on this server's clock, so the
+    // runner's result reads as the fresh benchmark it is (§10, and the lever on the gap sentence). Never later than
+    // today, so it cannot fail the plausibility check above. A benchmark that carries a date, or the runner's word that they
+    // do not know it (Update Paces), is left as it was.
+    const now = new Date()
+    const runDate = !benchmark.benchmark_date && !benchmark.benchmark_date_unknown && recalibration_week_n != null ? trialRunDate(plan, recalibration_week_n, localIsoDate(now)) : null
+    const dated: BenchmarkInput = runDate ? { ...benchmark, benchmark_date: runDate } : benchmark
+
     const currentWeek = getCurrentWeek(plan.weeks)
     const fromWeekN = currentWeek?.n ?? 1
 
     // ADR-027 B4b — the engine re-prices and stamps `recalibrations_applied` (`adapt`, ARCH-ENG-012).
     // The wall clock is read HERE: the engine reads none (ARCH-ENG-005).
     const updatedPlan = adapt({
-      kind: 'benchmark_recorded', plan, benchmark, fromWeekN,
-      recalibrationWeekN: recalibration_week_n ?? null, now: new Date(),
+      kind: 'benchmark_recorded', plan, benchmark: dated, fromWeekN,
+      recalibrationWeekN: recalibration_week_n ?? null, now,
     })
     await savePlanForUser(user.id, updatedPlan, supabase, planVersion !== null
       ? { expect_version: planVersion }

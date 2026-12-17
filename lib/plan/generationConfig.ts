@@ -281,7 +281,10 @@ export const GENERATION_CONFIG = {
       // RECAL-MP-SEGMENT-01 (2026-12-17) — while §120 Am. 2's withholding still holds at the new fitness, its record and
       // its gap are re-stated at that VDOT and the sentence that names the gap states the new gap. Never reversed here:
       // that is RECAL-GOAL-REACH-02, the Coaching Board's.
-      'goal_pace_reach', 'goal_pace_withheld', 'difficulty_note'],
+      'goal_pace_reach', 'goal_pace_withheld', 'difficulty_note',
+      // RECAL-CHECKER-PAST-WEEKS-01 (2026-12-17) — a record, not a prescription: the fitness the weeks before the trial
+      // keep, so the checker does not judge them at the new one.
+      'prior_pricing'],
     // 🔑 RECAL-HR-BAND-01 (2026-12-16, defect fix restoring §84 Am. 2; NOT §125 clause 3, which Am. 3 vetoed for DISTANCE on load grounds a band does not touch). The HR band is written again, as a
     // PAIR and by the HR owner (`applyHrToPlan`, per catalogue row), never as the flat threshold write the note above
     // records. ADR-026 made the quality band a function of the VDOT, so the "a benchmark moves no HR" premise below

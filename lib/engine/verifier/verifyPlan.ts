@@ -164,13 +164,31 @@ const raceKm = (ctx: VerifyContext) => ctx.profile.race.distance_km
 const injuriesOf = (ctx: VerifyContext) => (ctx.profile.injuries?.value ?? []).map(i => String(i).toLowerCase())
 
 /**
+ * RECAL-CHECKER-PAST-WEEKS-01 — the fitness week `n` was priced at. A time trial re-prices from its week on and keeps
+ * the weeks before at the paces they were given (§125), recording them in `meta.prior_pricing`, so a pace rule judges a
+ * week at its own VDOT, never the plan's latest. A null VDOT is a week priced from the level table.
+ */
+const pricedAt = (plan: Plan, n: number): { vdot: number | null; anchor: number | null } => {
+  const e = (plan.meta.prior_pricing ?? []).find(p => n <= p.until_week)
+  return e ? { vdot: e.vdot, anchor: e.vdot_training_anchor } : { vdot: plan.meta.vdot ?? null, anchor: plan.meta.vdot_training_anchor ?? null }
+}
+/** The fitness a plan's DISTANCES were sized at: a time trial never re-derives one (§125 Am. 3), so the first. */
+const sizedAt = (plan: Plan): { vdot: number | null; anchor: number | null } => {
+  const e = plan.meta.prior_pricing?.[0]
+  return e ? { vdot: e.vdot, anchor: e.vdot_training_anchor } : { vdot: plan.meta.vdot ?? null, anchor: plan.meta.vdot_training_anchor ?? null }
+}
+
+/**
  * The easy pace (min/km) a time-anchored session is priced at for the DELIVERED volume reading.
  * The plan's own VDOT anchors first — construction records, the paces it was actually built at —
  * then the structural level's fallback. ONE owner, shared by the label-vs-delivered rule and the
  * three peak-volume rules, so the two cannot come to disagree about what the sessions add up to.
+ * RECAL-CHECKER-PAST-WEEKS-01: "the paces it was built at" is the fitness its distances were SIZED at (`sizedAt`). A time
+ * trial re-prices paces and never re-derives minutes or distance (§125 Am. 3, Am. 5), so the latest VDOT would re-read
+ * the same sessions as a different volume.
  */
 const pricingEasyPace = (plan: Plan, ctx: VerifyContext): number | null => {
-  const anchor = plan.meta.vdot_training_anchor, vdot = plan.meta.vdot
+  const { anchor, vdot } = sizedAt(plan)
   if (vdot != null && anchor != null) return paceGuide(anchor, vdot).easy
   return FALLBACK_EASY_MIN_PER_KM[levelStructural(ctx)] ?? null
 }
@@ -2200,8 +2218,13 @@ const BATCH_23: Partial<Record<RuleId, Predicate>> = {
   // there; so does a session whose row cannot be resolved (zone-table era). Re-derived here, not imported (independence).
   'INV-PLAN-INTENSITY-ORDERING': plan => {
     const tol = GENERATION_CONFIG.INTENSITY_ORDERING_TOLERANCE_PCT / 100
-    let vo2: { mid: number; week: number } | null = null, thr: { mid: number; week: number } | null = null
+    // RECAL-CHECKER-PAST-WEEKS-01: compared within one fitness. After a time trial the weeks before it keep the old
+    // paces, so the old fitness's threshold is not evidence against the new fitness's VO2 work.
+    const groups = new Map<string, { vo2: { mid: number; week: number } | null; thr: { mid: number; week: number } | null }>()
     for (const w of plan.weeks) for (const s of Object.values(w.sessions ?? {})) {
+      const at = pricedAt(plan, w.n), key = `${at.vdot}|${at.anchor}`
+      if (!groups.has(key)) groups.set(key, { vo2: null, thr: null })
+      const g = groups.get(key)!
       if (!s || s.type !== 'quality' || !s.pace_target) continue
       const mid = parsePaceMidpoint(s.pace_target)
       if (mid == null) continue
@@ -2210,12 +2233,13 @@ const BATCH_23: Partial<Record<RuleId, Predicate>> = {
       const row = classifyStimulus(s) === 'race_pace' ? null : catalogueRowFor(s)
       const isVo2 = row ? row.category === 'vo2max' : labelVo2
       const isThr = row ? row.category !== 'vo2max' : labelThr
-      if (isVo2 && (vo2 == null || mid < vo2.mid)) vo2 = { mid, week: w.n }
-      if (isThr && (thr == null || mid < thr.mid)) thr = { mid, week: w.n }
+      if (isVo2 && (g.vo2 == null || mid < g.vo2.mid)) g.vo2 = { mid, week: w.n }
+      if (isThr && (g.thr == null || mid < g.thr.mid)) g.thr = { mid, week: w.n }
     }
-    if (!vo2 || !thr || !(thr.mid < vo2.mid * (1 - tol))) return []
     const surfaced = plan.meta.goal_beyond_measured_fitness === true && plan.meta.difficulty_band !== undefined && plan.meta.difficulty_band !== 'comfortable'
-    return surfaced ? [] : [{ rule_id: 'INV-PLAN-INTENSITY-ORDERING', week: thr.week, day: null, detail: vs('threshold faster than VO2', thr.mid, vo2.mid) }]
+    if (surfaced) return []
+    return Array.from(groups.values()).flatMap(({ vo2, thr }) => !vo2 || !thr || !(thr.mid < vo2.mid * (1 - tol)) ? []
+      : [{ rule_id: 'INV-PLAN-INTENSITY-ORDERING' as RuleId, week: thr.week, day: null, detail: vs('threshold faster than VO2', thr.mid, vo2.mid) }])
   },
 }
 Object.assign(PREDICATES, BATCH_23)
@@ -2754,15 +2778,16 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
     if (says.vo2 && !vo2Work) out.push({ rule_id: R, week: w.n, day, detail: 'VO2 label, not VO2 work' })
     if (says.threshold && !says.vo2 && !zThr && !zVo2) out.push({ rule_id: R, week: w.n, day, detail: 'threshold label, no threshold zone' })
     if (says.easy && !(zone.includes('zone 1') || zone.includes('zone 2'))) out.push({ rule_id: R, week: w.n, day, detail: 'easy label on a quality zone' })
-    if (plan.meta.vdot && s.pace_target) {
+    const at = pricedAt(plan, w.n)   // RECAL-CHECKER-PAST-WEEKS-01: the week's own fitness
+    if (at.vdot && s.pace_target) {
       const mid = parsePaceMidpoint(s.pace_target)
       if (mid != null) {
         if (says.vo2) {
-          const e = danielsPace(plan.meta.vdot, 0.975)
+          const e = danielsPace(at.vdot, 0.975)
           // ADR-027 B3 D3 — the tolerance is the RULE's parameter; 0.975 is a Daniels fraction (D1, exempt).
           if (Math.abs(mid - e) / e > checkParam(R, 'vo2_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: vs('VO2 pace off vVO2max', mid, e) })
         } else if (says.threshold) {
-          const e = danielsPace(plan.meta.vdot_training_anchor ?? plan.meta.vdot, 0.855)
+          const e = danielsPace(at.anchor ?? at.vdot, 0.855)
           if (Math.abs(mid - e) / e > checkParam(R, 'threshold_pace_tolerance_pct') / 100) out.push({ rule_id: R, week: w.n, day, detail: vs('threshold pace off T', mid, e) })
         }
       }
@@ -2772,10 +2797,11 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
 
   // §85: an over-under's mean pace sits 0–3% faster than T pace.
   'INV-PLAN-OVER-UNDER-MEAN-NEAR-THRESHOLD': plan => plan.weeks.filter(governed).flatMap(w => running(w).flatMap(({ day, session: s }) => {
-    if (s.catalogue_id !== 'tempo_over_under' || !plan.meta.vdot || !s.pace_target) return []
+    const at = pricedAt(plan, w.n)   // RECAL-CHECKER-PAST-WEEKS-01: the week's own fitness
+    if (s.catalogue_id !== 'tempo_over_under' || !at.vdot || !s.pace_target) return []
     const mid = parsePaceMidpoint(s.pace_target)
     if (mid == null) return []
-    const t = danielsPace(plan.meta.vdot_training_anchor ?? plan.meta.vdot, 0.855)
+    const t = danielsPace(at.anchor ?? at.vdot, 0.855)
     const d = ((t - mid) / t) * 100
     // ADR-027 B3 D3 — §85's own band, named. Signed, never absolute: a mean SLOWER than threshold is
     // not an over-under, it is a tempo run with a different name.
@@ -2788,11 +2814,14 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
   'INV-PLAN-5K10K-LR-PACE-CAP': (plan, { input, profile }) => {
     const dk = raceDistanceKey(input.race_distance_km)
     if (profile.race.goal !== 'time_target' || (dk !== '5K' && dk !== '10K') || !plan.meta.vdot) return []
-    // ADR-027 B3 D2 — the VDOT discount is named; the 0.84 beside it is Daniels' HM fraction (D1, exempt).
-    const ceiling = danielsPace(plan.meta.vdot * checkParam('INV-PLAN-5K10K-LR-PACE-CAP', 'vdot_discount'), 0.84)
     const taper = plan.weeks.find(w => w.phase === 'taper')
     return plan.weeks.flatMap(w => {
       if (w.phase !== 'peak' || w.type === 'deload' || (taper ? taper.n - w.n : 999) > 2) return []
+      // RECAL-CHECKER-PAST-WEEKS-01: the week's own fitness. A week priced from the level table has no VDOT to cap at.
+      const vdot = pricedAt(plan, w.n).vdot
+      if (!vdot) return []
+      // ADR-027 B3 D2 — the VDOT discount is named; the 0.84 beside it is Daniels' HM fraction (D1, exempt).
+      const ceiling = danielsPace(vdot * checkParam('INV-PLAN-5K10K-LR-PACE-CAP', 'vdot_discount'), 0.84)
       return daysOf(w).flatMap(({ day, session: s }) => {
         if (!s || !isLongRun(s) || !s.lr_segment_pace) return []
         const seg = parsePaceMidpoint(s.lr_segment_pace)
@@ -2936,11 +2965,16 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
   // §83 Am.: goal-paced work carries the zone its pace sits in: closer to interval than to threshold pace is interval
   // effort (a 1% margin either side of the midpoint). Second-half rules' block: quality, weeks 1+, race-pace stimulus.
   'INV-PLAN-PACE-ZONE-COHERENT': plan => {
-    if (plan.meta.vdot == null || plan.meta.vdot_training_anchor == null) return []
-    const g = paceGuide(plan.meta.vdot_training_anchor, plan.meta.vdot)
-    const mid = (g.threshold + g.interval) / 2
+    // RECAL-CHECKER-PAST-WEEKS-01: each week at the fitness it was priced at.
+    const midAt = (n: number): number | null => {
+      const at = pricedAt(plan, n)
+      if (at.vdot == null || at.anchor == null) return null
+      const g = paceGuide(at.anchor, at.vdot)
+      return (g.threshold + g.interval) / 2
+    }
     return plan.weeks.filter(w => w.n >= 1).flatMap(w => qualityOf(w).flatMap(({ day, s }) => {
-      if (classifyStimulus(s) !== 'race_pace' || !s.pace_target) return []
+      const mid = midAt(w.n)
+      if (mid == null || classifyStimulus(s) !== 'race_pace' || !s.pace_target) return []
       const goal = parsePaceMidpoint(s.pace_target)
       if (goal == null || Math.abs(goal - mid) / mid <= 0.01) return []
       const zone = String(s.zone ?? '')
@@ -3042,32 +3076,50 @@ const BATCH_33: Partial<Record<RuleId, Predicate>> = {
   // §125, §120: every work step of a quality session runs at a pace from the runner's own guide (its anchor's band,
   // the goal pace, or any guide band for an unanchored step; a progression's ends at a band's fast end), within 3%.
   'INV-PLAN-STEP-PACE-FROM-GUIDE': plan => {
-    if (plan.meta.vdot == null || plan.meta.vdot_training_anchor == null) return []
-    const bands = anchorBands(plan.meta.vdot_training_anchor, plan.meta.vdot) as Record<string, string | undefined>
-    const admitted = new Set<string>(Object.values(bands) as string[])
     const goalBand = plan.meta.goal_pace_per_km
-    if (goalBand) { admitted.add(goalBand); const m = parsePaceMidpoint(goalBand); if (m != null) admitted.add(bandAround(m, 2)) }
     const centre = (b: string): number | null => { const s = Array.from(b.matchAll(/(\d+):(\d{2})/g)).map(m => Number(m[1]) * 60 + Number(m[2])); return s.length ? s.reduce((a, c) => a + c, 0) / s.length : null }
-    const centres = Array.from(admitted).map(centre).filter((x): x is number => x != null)
-    const ceilings = Array.from(admitted).map(b => centre(fastEnd(b) ?? '')).filter((x): x is number => x != null)
     const near = (v: number, pool: number[]) => pool.some(p => p > 0 && Math.abs(v - p) / p <= 0.03)
     const goals: number[] = []
     if (goalBand) { const c = centre(goalBand); if (c != null) goals.push(c); const m = parsePaceMidpoint(goalBand); if (m != null) { const c2 = centre(bandAround(m, 2)); if (c2 != null) goals.push(c2) } }
-    return plan.weeks.flatMap(w => Object.values(w.sessions ?? {}).flatMap(s => {
-      if (!s || s.type !== 'quality' || !s.derived_set) return []
-      const anchorOf = anchorByPace(s)
-      const off = Array.from(new Set(s.derived_set.blocks.flatMap(b => b.steps).filter(st => st.role === 'work' && st.pace).map(st => st.pace as string))).filter(band => {
-        const anchor = anchorOf.get(band)
-        if (anchor && !band.includes('\u2192')) {
-          const target = bands[anchor] ? centre(bands[anchor]!) : null, c = centre(band)
-          return c != null && target != null && !near(c, [target, ...goals])
+    // RECAL-CHECKER-PAST-WEEKS-01: each week against the guide of the fitness it was priced at, one guide per fitness.
+    const guides = new Map<string, { bands: Record<string, string | undefined>; centres: number[]; ceilings: number[] } | null>()
+    const guideFor = (n: number) => {
+      const at = pricedAt(plan, n), key = `${at.vdot}|${at.anchor}`
+      if (!guides.has(key)) {
+        if (at.vdot == null || at.anchor == null) guides.set(key, null)
+        else {
+          const bands = anchorBands(at.anchor, at.vdot) as Record<string, string | undefined>
+          const admitted = new Set<string>(Object.values(bands) as string[])
+          if (goalBand) { admitted.add(goalBand); const m = parsePaceMidpoint(goalBand); if (m != null) admitted.add(bandAround(m, 2)) }
+          guides.set(key, {
+            bands,
+            centres: Array.from(admitted).map(centre).filter((x): x is number => x != null),
+            ceilings: Array.from(admitted).map(b => centre(fastEnd(b) ?? '')).filter((x): x is number => x != null),
+          })
         }
-        if (band.includes('→')) { const ends = band.split('→').map(centre); return !ends.some(e => e == null) && !ends.every(e => near(e!, ceilings)) }
-        const c = centre(band)
-        return c != null && !near(c, centres)
+      }
+      return guides.get(key)!
+    }
+    return plan.weeks.flatMap(w => {
+      const g = guideFor(w.n)
+      if (!g) return []
+      const { bands, centres, ceilings } = g
+      return Object.values(w.sessions ?? {}).flatMap(s => {
+        if (!s || s.type !== 'quality' || !s.derived_set) return []
+        const anchorOf = anchorByPace(s)
+        const off = Array.from(new Set(s.derived_set.blocks.flatMap(b => b.steps).filter(st => st.role === 'work' && st.pace).map(st => st.pace as string))).filter(band => {
+          const anchor = anchorOf.get(band)
+          if (anchor && !band.includes('\u2192')) {
+            const target = bands[anchor] ? centre(bands[anchor]!) : null, c = centre(band)
+            return c != null && target != null && !near(c, [target, ...goals])
+          }
+          if (band.includes('→')) { const ends = band.split('→').map(centre); return !ends.some(e => e == null) && !ends.every(e => near(e!, ceilings)) }
+          const c = centre(band)
+          return c != null && !near(c, centres)
+        })
+        return off.length ? [{ rule_id: 'INV-PLAN-STEP-PACE-FROM-GUIDE' as RuleId, week: w.n, day: null, detail: `off-guide ${off.join(', ')}` }] : []
       })
-      return off.length ? [{ rule_id: 'INV-PLAN-STEP-PACE-FROM-GUIDE' as RuleId, week: w.n, day: null, detail: `off-guide ${off.join(', ')}` }] : []
-    }))
+    })
   },
 }
 Object.assign(PREDICATES, BATCH_33)

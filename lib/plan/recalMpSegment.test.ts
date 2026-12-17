@@ -31,10 +31,9 @@ const finishes = (p: Plan) => p.weeks.flatMap(w => Object.values(w.sessions)
 // item (measured against HEAD's applyRecalibration), and both are filed as RECAL-CHECKER-PAST-WEEKS-01. Exact equality,
 // so anything this change introduces still fails. Week 3 is before the trial and keeps the pace it was priced at; the
 // peak long run's distance is never re-derived (§125 Am. 3's veto), so a faster pace moves the classifier's floor.
-const PRE_EXISTING = {
-  slower: ['INV-PLAN-LABEL-MATCHES-PACE wk3'],
-  fitter: ['INV-PLAN-PEAK-LR-RACE-RATIO wk0'],
-}
+// RECAL-CHECKER-PAST-WEEKS-01 cleared the two the gate used to raise here (a past week judged at the new VDOT, a peak
+// long run's floor priced at it); a time trial now introduces nothing. Its own suite: recalCheckerPastWeeks.test.ts.
+const PRE_EXISTING = { slower: [] as string[], fitter: [] as string[] }
 // The note rounds the raw gap and the record stores it to 0.1, so they agree to within rounding, never by string.
 const noteGap = (n?: string) => Number(/about (\d+)% quicker/.exec(n ?? '')?.[1])
 const agrees = (n: string | undefined, gap: number) => Math.abs(noteGap(n) - gap) <= 0.55
