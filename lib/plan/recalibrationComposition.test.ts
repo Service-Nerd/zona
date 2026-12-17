@@ -236,6 +236,14 @@ describe('recalibration scope — the declared list is the authority', () => {
     expect(s.session_fields).not.toContain('duration_mins')
     // An easy session may not take a structured-only field.
     expect(inRecalibrationScope('session', 'distance_km')).toBe(false)
+    // RECAL-MP-SEGMENT-01 — a long run's finish and the note quoting it, and the goal-pace decision's record, gap and
+    // sentence. Never a long run's distance or minutes (§125 Am. 3, Am. 5), and never a different session's notes.
+    expect(inRecalibrationScope('long_run_segment', 'lr_segment_pace')).toBe(true)
+    expect(inRecalibrationScope('long_run_segment', 'coach_notes')).toBe(true)
+    expect(inRecalibrationScope('long_run_segment', 'distance_km')).toBe(false)
+    expect(inRecalibrationScope('long_run_segment', 'duration_mins')).toBe(false)
+    expect(inRecalibrationScope('session', 'coach_notes')).toBe(false)
+    for (const f of ['goal_pace_reach', 'goal_pace_withheld', 'difficulty_note']) expect(inRecalibrationScope('meta', f)).toBe(true)
   })
 
   // ── §125 Amendment 5 (Coaching Board 2026-10-11, RECAL-EASY-DURATION-01) ──

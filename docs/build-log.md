@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-MP-SEGMENT-01 — the promise in the note (2026-12-17)
+
+**Dev.** The founder asked a simple question about their own plan: does marathon pace move as they get fitter? The answer was in the plan's own note, *"A fresh 5K time trial resets them"*, and it wasn't true. A time trial re-priced every easy and quality pace and skipped the marathon-pace finish of the long run, because that pace lives in its own field and the re-pricing list had never heard of it. Now it's on the list, as is the decision record, which already had a reserved `from_week` field that nothing had ever written.
+
+**Product.** Get slower and your long-run finish follows. Get fitter, close enough to your goal, and today nothing happens. That half is a coaching decision, not a bug.
+
+**AI-building.** I built the obvious version of the second half first: once the runner is within reach, put the long-run finish and race day at goal pace. Then I ran the plan's own checks on it. Inside the line a plan must also carry goal-pace quality sessions, so the obvious version produced a plan that announced goal-pace training and failed its own rules in three weeks. The board vetoed it. Measuring the thing first is how the veto happened before a runner saw it.
+
+**The honest bit.** Five review rounds, and the fourth caught a fix of mine that would have broken the feature it was fixing: dating the in-app trial with the phone's date fails the server's check for anyone ahead of UTC in their morning. It's reverted and filed. And the founder's case is exactly the half that didn't ship. Any 5K trial faster than about 25:20 in week 4 puts them inside the line, and their note will still promise a reset that doesn't come. That goes to the board with a better option to measure, and a binding condition: the runner who tests slower, the bigger group, gets fixed first or at the same time.
+
 ## FOUNDER-PLAN-REVIEW-01 — dry-run it before you say yes (2026-12-16)
 
 The founder generated their own marathon plan three times. Each time they asked whether it was safe to, each time I said yes, and each time a review afterwards found something. This time the order flipped: reproduce the plan locally from its stored inputs, read every week, rule on every finding, fix, and only then say go.

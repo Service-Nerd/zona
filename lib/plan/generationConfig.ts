@@ -277,7 +277,11 @@ export const GENERATION_CONFIG = {
     // band is the band its anchor meant at the OLD fitness.
     derived_step_fields: ['pace'],
     // Plan-level, so the plan records what it was priced at.
-    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct'],
+    meta_fields: ['vdot', 'vdot_training_anchor', 'benchmark', 'vdot_discount_applied_pct',
+      // RECAL-MP-SEGMENT-01 (2026-12-17) — while §120 Am. 2's withholding still holds at the new fitness, its record and
+      // its gap are re-stated at that VDOT and the sentence that names the gap states the new gap. Never reversed here:
+      // that is RECAL-GOAL-REACH-02, the Coaching Board's.
+      'goal_pace_reach', 'goal_pace_withheld', 'difficulty_note'],
     // 🔑 RECAL-HR-BAND-01 (2026-12-16, defect fix restoring §84 Am. 2; NOT §125 clause 3, which Am. 3 vetoed for DISTANCE on load grounds a band does not touch). The HR band is written again, as a
     // PAIR and by the HR owner (`applyHrToPlan`, per catalogue row), never as the flat threshold write the note above
     // records. ADR-026 made the quality band a function of the VDOT, so the "a benchmark moves no HR" premise below
@@ -290,6 +294,10 @@ export const GENERATION_CONFIG = {
     // only, and only one that already quotes current race fitness: the pace and the opening sentence that quotes it.
     // A separate kind so recalibration still cannot rewrite any other session's coach notes.
     race_opening_fields: ['race_opening_pace', 'coach_notes'],
+    // RECAL-MP-SEGMENT-01 (2026-12-17, defect fix restoring §125's "every quantity that descends from pace is re-derived
+    // with it") — on a LONG RUN only, and only where its §25/§24b finish was priced from the runner's own MP/HM band: the
+    // segment pace, and the coach note that quotes it. A separate kind for the same reason as the race opening above.
+    long_run_segment_fields: ['lr_segment_pace', 'coach_notes'],
   },
 
   // CoachingPrinciples §64 — "six-on / one-off is the upper limit for non-elite

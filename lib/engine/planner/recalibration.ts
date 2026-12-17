@@ -5,12 +5,13 @@
 // `ruleEngine.ts` wrapper, where it was, so the recalibrate-zones route is unchanged.
 import type { Plan, Session, BenchmarkInput } from '@/types/plan'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { type PaceAnchorMap } from '@/lib/plan/resolveMainSet'
 import { buildPaceFromVDOT } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import { racePaceMinPerKm } from '@/lib/plan/aerobicEstimate'
-import { RACE_OPENING_PREFIX } from '@/lib/plan/goalPaceReach'
+import { RACE_OPENING_PREFIX, goalPaceReach, benchmarkFreshness, hasGoalGapSentence, replaceGoalGapSentence } from '@/lib/plan/goalPaceReach'
 import { fitnessAnchorMap } from '@/lib/plan/fitnessAnchorMap'
 import { alignDerivedToStructure } from '@/lib/plan/derivedSetAnchors'
 import { writeScoped } from '@/lib/plan/recalibrationScope'
@@ -104,13 +105,12 @@ export function applyRecalibration(
   const repriced = repriceWeeksFrom(updated, oldPace, pace, fromWeekN)
 
   // §80 Amendment 2 (McMillan, binding) — a race opening that quotes CURRENT race fitness follows the time trial. Only
-  // a session that already carries `race_opening_pace` is rewritten: whether goal pace is withheld at all is a
-  // separate, open question (RECAL-GOAL-REACH-01), so this never switches a plan between the two openings.
+  // a session that already carries `race_opening_pace` is rewritten; this never switches a plan between the two openings.
   //
   // ⚠️ Priced from `storedVdot`, the value stamped on the plan, so the checker can reproduce it from the plan's own meta
   // (the one-second drift class this function's header records). ⚠️ NEVER FASTER THAN THE GOAL: a time trial that puts
   // current fitness past the goal leaves the opening as it was, because "open at X, then go after your goal" with X
-  // quicker than the goal is incoherent. Whether that runner should now be given goal-pace work is RECAL-GOAL-REACH-01.
+  // quicker than the goal is incoherent.
   const goalMins = plan.meta.goal_pace_per_km ? paceStrToMins(plan.meta.goal_pace_per_km) : null
   for (const week of updated.weeks) {
     if (week.n < fromWeekN) continue
@@ -124,6 +124,71 @@ export function applyRecalibration(
       const opening = raceOpeningNote(session.distance_km, 'time_target', null, fresh)
       writeScoped(session, 'race_opening', 'race_opening_pace', fresh)
       writeScoped(session, 'race_opening', 'coach_notes', at >= 0 ? notes.map((n, k) => k === at ? opening : n) : [opening, ...notes.slice(0, 2)])
+    }
+  }
+
+  // RECAL-MP-SEGMENT-01 — the long-run finishes are paces, so they are re-derived with every other pace (§125 clause 2),
+  // accountable exactly as `repriceWeeksFrom`: only a finish reading a band the OLD guide produced moves, and every band
+  // its notes quote moves with the guide (§24b's 5K/10K run quotes an MP middle beside its HM finish), in one pass so a
+  // value just written is never matched again.
+  //   • §24b's finish (5K/10K) is always the runner's band: re-derived whatever the goal decision.
+  //   • §25's MP/HM finish (`mp_long_run` / `hm_pace_long_run`) is the runner's band only while §120 Am. 2's withholding
+  //     holds. It moves only if the trial leaves the runner past the line (the generation rule, `decision.withheld`), and
+  //     only if EVERY forward §25 finish reads the old guide: all of them move, the decision is RE-RECORDED at this VDOT
+  //     (`goal_pace_reach`, with `from_week`: the checker treats the weeks before the trial as history; `kept_weeks` are
+  //     kept), both gap figures follow and the gap sentence is re-stated by its owner. Otherwise none moves, so the
+  //     record never describes a finish the plan does not carry (a plan priced before PLAN-VDOT-ROUNDTRIP-01 may not
+  //     match).
+  //
+  // ⚠️ A TRIAL THAT PUTS THE RUNNER INSIDE THE LINE CHANGES NO §25 FINISH. Moving the finishes and the race opening to
+  // goal pace was measured and breaches §22/§104 (a plan inside the line must carry goal-paced quality), and adding that
+  // quality is a re-selection, which §125 Am. 2 forbids: the Coaching Board's question, RECAL-GOAL-REACH-02. An
+  // ESTIMATED withholding (§120 Am. 4) carries no record; its §25 finishes are left alone rather than half-converted to a
+  // measured decision (filed with RECAL-GOAL-REACH-DECLINE-01).
+  const raceKm = updated.meta.race_distance_km
+  const reach0 = updated.meta.goal_pace_reach
+  const withheld0 = updated.meta.goal_pace_withheld
+  const recordVdot = Math.round(storedVdot * 100) / 100   // the value the record stores, so producer and checker read one number
+  const decision = goalPaceReach({ vdot: recordVdot, raceDistanceKm: raceKm, goalPaceMinPerKm: goalMins })
+  const stillWithheld = !!(reach0 && withheld0 && withheld0.basis !== 'estimated' && decision?.withheld) && !(keepRaw && keepAnchor)
+  const kept = new Set(reach0?.kept_weeks ?? [])
+  if (oldPace) {
+    const bands = ([[oldPace.marathonPaceStr, pace.marathonPaceStr], [oldPace.hmPaceStr, pace.hmPaceStr]] as const)
+      .filter((p): p is readonly [string, string] => p[0] != null && p[1] != null)
+    const movedBands = new Map(bands.filter(([o, n]) => o !== n))
+    const anyOld = movedBands.size ? new RegExp(Array.from(movedBands.keys()).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null
+    // `kept_weeks` belongs to the goal-pace decision, so it exempts only §25's finish; §24b's is re-derived there too.
+    const forward = updated.weeks.filter(w => w.n >= fromWeekN)
+      .flatMap(w => Object.values(w.sessions).filter((s): s is NonNullable<typeof s> => !!s?.lr_segment_pace && isLongRun(s))
+        .map(s => ({ s, kept: kept.has(w.n) })))
+    // The band each §25 finish was priced at: its own race's pace, never the other one (the checker judges it so).
+    // Identified POSITIVELY through the catalogue owner (a legacy session missing its stamp still resolves by label):
+    // §25's finish is its row, §24b's has none (as `lib/engine/planner/segmentPricing.ts` reads it), and any other long run is left alone.
+    const rowOf = (s: typeof forward[number]['s']) => catalogueRowFor(s)?.id
+    const raceBand = (id: string | undefined) => id === 'mp_long_run' ? oldPace.marathonPaceStr : id === 'hm_pace_long_run' ? oldPace.hmPaceStr : undefined
+    const isRaceFinish = (s: typeof forward[number]['s']) => rowOf(s) === 'mp_long_run' || rowOf(s) === 'hm_pace_long_run'
+    const raceFinishes = forward.filter(f => isRaceFinish(f.s) && !f.kept)
+    // With no forward §25 finish (a 5K/10K plan, or a marathon past its last MP long run) the record and the gap sentence
+    // still follow the trial: nothing on the plan describes the old fitness, and the race opening moved with it.
+    const raceAccounted = stillWithheld && raceFinishes.every(f => f.s.lr_segment_pace === raceBand(rowOf(f.s)))
+    for (const { s: session, kept: isKept } of forward) {
+      if (isRaceFinish(session) ? (isKept || !raceAccounted) : rowOf(session) != null) continue   // goal-paced, kept, the board's, or not a §24b finish
+      const to = movedBands.get(session.lr_segment_pace!)
+      if (to) writeScoped(session, 'long_run_segment', 'lr_segment_pace', to)
+      const notes = anyOld ? (session.coach_notes ?? []).map(n => n && n.replace(anyOld, m => movedBands.get(m) ?? m)) : session.coach_notes ?? []
+      if (notes.some((n, k) => n !== session.coach_notes?.[k])) writeScoped(session, 'long_run_segment', 'coach_notes', notes)
+    }
+    if (raceAccounted) {
+      const gap = Math.round(decision!.gapPct * 10) / 10
+      writeScoped(updated.meta, 'meta', 'goal_pace_reach', {
+        ...reach0!, gap_pct: gap, vdot: recordVdot, from_week: Math.max(reach0!.from_week ?? fromWeekN, fromWeekN),
+      })
+      writeScoped(updated.meta, 'meta', 'goal_pace_withheld', { ...withheld0!, gap_pct: gap })
+      const note = updated.meta.difficulty_note
+      // The lever follows the new benchmark's age when it has one (GOALPACE-GAP-LEVER-COPY-01). The in-plan trial is
+      // posted undated, so its age is unknown and the lever already on the note is kept (RECAL-TRIAL-UNDATED-01).
+      const freshness = benchmark.benchmark_date ? benchmarkFreshness({ hasDate: true, discountPct }) : undefined
+      if (note && hasGoalGapSentence(note)) writeScoped(updated.meta, 'meta', 'difficulty_note', replaceGoalGapSentence(note, decision!.gapPct, freshness))
     }
   }
 

@@ -21,7 +21,7 @@ import { GENERATION_CONFIG } from './generationConfig'
  */
 const SCOPE = GENERATION_CONFIG.RECALIBRATION_SCOPE
 
-export type ScopeKind = 'session' | 'structured' | 'derived_step' | 'meta' | 'race_opening' | 'hr'
+export type ScopeKind = 'session' | 'structured' | 'derived_step' | 'meta' | 'race_opening' | 'hr' | 'long_run_segment'
 
 const allowed: Record<ScopeKind, readonly string[]> = {
   session:      SCOPE.session_fields,
@@ -31,6 +31,7 @@ const allowed: Record<ScopeKind, readonly string[]> = {
   meta:         SCOPE.meta_fields,
   race_opening: SCOPE.race_opening_fields,
   hr:           SCOPE.hr_fields,
+  long_run_segment: SCOPE.long_run_segment_fields,
 }
 
 /** Is `field` inside the declared scope for this kind of target? */

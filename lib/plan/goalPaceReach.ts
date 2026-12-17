@@ -118,6 +118,18 @@ export function goalGapSentence(gapPct: number, freshness: BenchmarkFreshness): 
   return `${goalGapClause(gapPct)} ${lever}`
 }
 
+/** Replace the gap sentence in `text` (its clause, and whichever lever follows it) with `goalGapSentence(gapPct,
+ *  freshness)`; with no freshness, re-state the clause only and keep the lever the text already carries, because nothing
+ *  is known about the new benchmark's age. Derived from `goalGapSentence` itself, like `hasGoalGapSentence`. Unchanged
+ *  when the text carries none. The lever is optional in the match: plans built 2026-10-27 to 2026-11-14 carry the clause
+ *  alone (GOALPACE-GAP-LEVER-COPY-01 added it). */
+export function replaceGoalGapSentence(text: string, gapPct: number, freshness?: BenchmarkFreshness): string {
+  const [head, tail] = goalGapClause(0).split('0%')
+  const levers = (['fresh', 'stale_or_unknown'] as const).map(f => goalGapSentence(0, f).slice(goalGapClause(0).length))
+  const re = new RegExp(`${escapeRe(head)}\\d+%${escapeRe(tail)}(${levers.map(escapeRe).join('|')})?`)
+  return text.replace(re, (_m, lever?: string) => freshness ? goalGapSentence(gapPct, freshness) : goalGapClause(gapPct) + (lever ?? ''))
+}
+
 /** Does this text carry the gap sentence? Derived from `goalGapSentence` itself, so a rewording of the sentence moves
  *  every check with it (the checker and the tests match through this, never through a copied regex). */
 export function hasGoalGapSentence(text: string | null | undefined): boolean {

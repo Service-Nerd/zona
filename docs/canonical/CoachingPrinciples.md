@@ -13952,7 +13952,10 @@ The delivered-ramp tail FELL (top `79 78 78 61 58 53` → `79 61 52 51`).
 
 **Not changed, and filed:** race-day copy still opens at goal pace (founder-approved; no ruling covers a withheld
 runner's race day, `RACE-DAY-PACE-WITHHELD-01`); recalibration does not re-decide the withholding
-(`RECAL-GOAL-REACH-01`); the cohort and targeted grids carry no benchmarked goal inside the line
+(`RECAL-GOAL-REACH-01`; ⚠️ narrowed 2026-12-17 by `RECAL-MP-SEGMENT-01`: a runner STILL past the line after a trial has
+the decision re-stated at the new VDOT from the trial's week, the MP/HM finish re-derived and the gap re-stated; a trial
+that crosses the line in either direction is `RECAL-GOAL-REACH-02` / `RECAL-GOAL-REACH-DECLINE-01`, where option B was
+vetoed for breaching §22/§104, `docs/decisions/coaching-2026-12-17-recal-goal-reach-02.md`); the cohort and targeted grids carry no benchmarked goal inside the line
 (`GRID-GOAL-INSIDE-LINE-01`).
 
 **The AI layer.** A coach note quoting `{{goal_pace}}` on a withheld plan is refused at the merge and recorded; a rule in
@@ -14506,7 +14509,7 @@ whether a sentence may be written, which is why they live here under §109 rathe
 **Principle.** When a runner logs a new benchmark and confirms the rewrite (ADR-014 — never silent, §69), the plan's forward weeks are **re-priced through the same owners generation uses**, and three things are true of the result:
 
 1. **The work-minute dose is untouched.** A structured session's duration comes from its rep structure, never from distance ÷ pace (§8 Amendment, §40b Amendment 2), and a recalibration does not write it. If the runner's Thursday was a 43-minute tempo last night, it is a 43-minute tempo this morning.
-2. **Every pace is re-derived from the new VDOT through the same anchor map generation reads** — `fitnessAnchorMap`. A step is re-priced only when its stored band is the band its anchor meant at the *old* fitness; a step reading anything else was overridden by something else (§22's goal substitution is the live case) and is left exactly alone.
+2. **Every pace is re-derived from the new VDOT through the same anchor map generation reads** — `fitnessAnchorMap`. A step is re-priced only when its stored band is the band its anchor meant at the *old* fitness; a step reading anything else was overridden by something else (§22's goal substitution is the live case) and is left exactly alone. ⚠️ *Added 2026-12-17 (`RECAL-MP-SEGMENT-01`, defect fix): the long-run finishes (`lr_segment_pace`) are paces and were outside the re-pricing until then, so a slower trial left a withheld runner's marathon-pace finish at the old fitness. Re-derived through `RECALIBRATION_SCOPE.long_run_segment_fields`, accountable like every step, with every band the session's notes quote. §24b's 5K/10K finish is always the runner's band and is always re-derived. §25's MP/HM finish is the runner's band only while §120 Am. 2's withholding holds, so it is re-derived only when the trial leaves the runner past the line (gap > 5%, the generation rule) and every forward §25 finish reads the old guide; otherwise none moves.*
 3. **Everything that descends from pace is re-derived with it, distance included.** A quality session's distance is segment-priced from its work pace, so when the pace moves the distance must move or the two stop describing the same session. 🔻 **RULED, NOT YET BUILT — see the deferral below, which carries the measurement the ruling was made without.**
 
 **A no-op is a no-op.** Re-pricing is done by SCALING the stored band, not by recomputing it, so recalibrating a runner to the benchmark they already hold returns a byte-identical plan. The first implementation recomputed the header through the generator's own owner — a legitimate branch, and the wrong one here, because it emits a different *form* from the one generation wrote and so introduced **72 new violations across 36 plans at zero fitness change.**

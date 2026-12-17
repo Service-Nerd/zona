@@ -111,6 +111,8 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     //     long run's day is found by `longRunOf`.
     //   · `taperEasyCap.ts` **1** (§6 Am. 3, 2026-12-10) — a "NOT a long run" predicate: the easy runs the taper
     //     cap reads and trims. It never finds the long run.
+    //   · `recalibration.ts` **1** (RECAL-MP-SEGMENT-01, 2026-12-17) — an "EVERY long run" predicate: each forward
+    //     long run carrying an MP/HM finish is re-priced. It never finds the week's long run.
     // 🔻 One of the 16 is an unclassified nested loop (`:7924`) that accumulates under a
     // SESSION-KM-01 note. Left alone rather than folded on a guess, and named so it is a known gap.
     const uses = (engineCode(root).match(/isLongRun\(/g) ?? []).length
@@ -120,6 +122,6 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
       'finder, route it through `longRunOf` / `longRunSessionOf`. If it asks a different question ' +
       '(every long run, a predicate, a filter, plan-level), add it to the breakdown in this arm ' +
       'with the question it asks. Do not just update the number.',
-    ).toBe(27)
+    ).toBe(28)
   })
 })

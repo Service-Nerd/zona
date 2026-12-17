@@ -66,7 +66,8 @@ undeclared field. This section is the prose mirror; the constant is the contract
 | any re-priced session | `pace_target` |
 | quality / tempo / intervals | `pace_target`, `distance_km` *(declared; clause 3 deferred, see below)* |
 | each `derived_set` step | `pace` |
-| `plan.meta` | `vdot`, `vdot_training_anchor`, `benchmark`, `vdot_discount_applied_pct` |
+| `plan.meta` | `vdot`, `vdot_training_anchor`, `benchmark`, `vdot_discount_applied_pct`; and, only when §120 Am. 2's withholding still holds at the new fitness, `goal_pace_reach`, `goal_pace_withheld`, `difficulty_note` *(RECAL-MP-SEGMENT-01, 2026-12-17)* |
+| a long run carrying a finish (`lr_segment_pace`) | `lr_segment_pace`, and every pace band its `coach_notes` quote *(RECAL-MP-SEGMENT-01; never its `distance_km` or `duration_mins`)* |
 | a race session past the §120 Am. 2 line (`race_opening_pace` set) | `race_opening_pace`, and the opening sentence in `coach_notes` *(RACE-DAY-PACE-WITHHELD-01, 2026-10-27; §80 Am. 2)* |
 
 🔴 **IT NO LONGER WRITES `hr_target`, AND THIS LINE USED TO SAY IT DID.** The old writer put
@@ -97,8 +98,11 @@ A plan with no VDOT is re-priced from the level table at `meta.fitness_level` (i
 
 ⚠️ **The race opening is rewritten from the NEW VDOT and never made faster than goal pace.** Only a race
 session that already carries `race_opening_pace` is touched (a plan inside the line opens at goal pace and keeps it).
-The goal-pace withholding decision itself (`meta.goal_pace_reach`) is **not** re-decided by a recalibration: the
-sessions keep what was prescribed, which is `RECAL-GOAL-REACH-01`, open.
+The goal-pace withholding decision itself is **not reversed** by a recalibration. A trial that leaves the runner past the
+line (gap > 5%) re-states it: `goal_pace_reach` at the new VDOT with `from_week` (weeks before the trial become history,
+`kept_weeks` kept), both gap figures, the gap sentence, and §25's MP/HM finish, all together or not at all. §24b's 5K/10K
+finish follows the trial whatever the decision. A trial that crosses the line changes no §25 finish: that is
+`RECAL-GOAL-REACH-02` / `RECAL-GOAL-REACH-DECLINE-01`, before the Coaching Board.
 
 ⚠️ **A step is re-priced only when it reads what its anchor meant at the OLD fitness.** Anything
 else was set by a writer this route does not own — §22's goal substitution is the live case — and is
