@@ -31,6 +31,7 @@ const ALLOWED = [
   '@/lib/plan/deloadCadence',      // §87's cadence owner — HLD: becomes L3's metrics owner
   '@/lib/plan/sessionDistance',    // SESSION-KM-01's owner
   '@/lib/plan/sessionRole',        // isLongRun / isStructuredSession — the classifiers
+  '@/lib/plan/weekIntensityFlags', // claim 4a's peak owner, one answer for rule copy, prompt flag (ENRICH-PEAK-CLAIM-01)
   '@/lib/plan/sessionFloors',      // §82's floor owner
   '@/lib/plan/weekdayOverrunNote', // weekdayBudgetFor — one owner shared with the note
   '@/lib/plan/days',               // the Day type
