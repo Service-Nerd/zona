@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
+import { nextMonday, formatDate } from './length'
 import { composePlanWithFoundation } from './foundationCompose'
 import { plannedFoundationWeeks } from './foundationBlock'
 
@@ -24,6 +25,11 @@ import { gateViolations } from '@/lib/engine/gate'
 // Frozen so the gap to plan start — the axis that creates foundation weeks — is
 // a property of the test, not of the day it runs (SWEEP-VACUOUS-01's lesson).
 const FROZEN_NOW = new Date('2026-09-07T09:00:00Z')
+/** The engine's own default start under the frozen clock, now passed explicitly (TEST-CLOCK-CONSTRUCTED-DATE-01).
+ * Byte-identical: the freeze already kept these calls off the real clock. The gate asks for the start anyway,
+ * because a freeze is invisible to a source scan and covers only the describe it sits in.
+ * Not TODAY: on a Monday nextMonday() is the FOLLOWING Monday. */
+const FROZEN_PLAN_START = formatDate(nextMonday(FROZEN_NOW))
 const TODAY = '2026-09-07'
 
 const race = (wk: number) => {
@@ -103,7 +109,7 @@ describe('§91 — foundation weeks are credited against the on-ramp floor', () 
       ['shallow training age', { training_age: '<6mo' }],
     ]
     for (const [why, patch] of notReady) {
-      const plan = generateRulePlan(ready10k(patch), 'paid')
+      const plan = generateRulePlan(ready10k(patch), 'paid', FROZEN_PLAN_START)
       expect(plan.meta.early_quality_onset, `gate must not fire: ${why}`).toBeFalsy()
       expect(baseWeeks(plan), `full base retained: ${why}`)
         .toBeGreaterThanOrEqual(GENERATION_CONFIG.MIN_BASE_WEEKS_FLOOR)

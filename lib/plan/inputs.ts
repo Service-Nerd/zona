@@ -471,7 +471,8 @@ const FIELD_COPY: Record<string, (value: number, range: InputFieldRange) => stri
     `That resting heart rate does not look right. A real one sits between ${r.min} and ${r.max} bpm, or leave it blank and we will estimate.`,
   max_hr: (_v, r) =>
     `That maximum heart rate does not look right. A real one sits between ${r.min} and ${r.max} bpm, or leave it blank and we will estimate from your age.`,
-  // Zero is accepted, so this only fires on a negative or missing value —
+  // Zero is accepted, so §55 fires these only on a negative or missing value. An off-ruler value from
+  // `volumeOffRuler` carries its own message (OFF_RULER_COPY), because it WAS readable —
   // broken input rather than an answer.
   current_weekly_km: () =>
     `We could not read how far you run in a week. Put in roughly what you cover now, and zero is fine if you are starting from scratch.`,
@@ -535,6 +536,45 @@ export const INPUT_FIELD_RANGES = {
   resting_hr: { min: 30,  max: 100 },
   max_hr:     { min: 120, max: 220 },
 } as const satisfies Record<string, InputFieldRange>
+
+/** Is `v` a stop on a ruler running `min`..`max` in steps of `step`? */
+export const isOnRuler = (v: unknown, min: number, max: number, step: number): boolean =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && Number.isInteger((v - min) / step)
+
+/**
+ * API-WEEKLY-KM-UNBOUNDED-01 (2026-12-18) — the wizard's two volume rulers as the route's input contract.
+ *
+ * `/api/generate-plan` accepted any non-negative volume while only the wizard's ruler kept values on the grid, so
+ * a non-app client could reach states every board sitting measured as unreachable (the §57 floor crossing at
+ * 0 < cw < 1.36; `cw` 2, 6 and 8). This refuses a CLIENT-declared volume that is not a stop on
+ * `GENERATION_CONFIG.WIZARD_VOLUME_RULER`. It is not called from the engine, and must not be: the checkpoint and
+ * its producers build from MEASURED volumes (3.1 km is a real answer there), which is why `validateInputFields`
+ * cannot hold it. The route skips it for exactly those two cases. Returns the error rather than throwing so the
+ * route answers it with the same 422 body an `InputFieldError` from the engine gets.
+ */
+/** An off-ruler volume was readable and in range, so "we could not read it" would be false. Same voice as
+ *  `InputEnumError`: the wizard cannot send this, so it means a stale client or a hand-built request. */
+const OFF_RULER_COPY =
+  `One of your distances is not a value the app offers, so the plan was not built. This usually means the app ` +
+  `needs a refresh. Try again, and if it keeps happening it is ours to fix, not yours.`
+
+export function volumeOffRuler(
+  input: Pick<GeneratorInput, 'current_weekly_km' | 'longest_recent_run_km'>,
+): InputFieldError | null {
+  const R = GENERATION_CONFIG.WIZARD_VOLUME_RULER
+  const off = (field: string, v: unknown, min: number, max: number) => {
+    const e = new InputFieldError(field, Number(v), { min, max })
+    e.message = OFF_RULER_COPY
+    return e
+  }
+  if (!isOnRuler(input.current_weekly_km, R.WEEKLY_KM_MIN, R.WEEKLY_KM_MAX, R.WEEKLY_KM_STEP)) {
+    return off('current_weekly_km', input.current_weekly_km, R.WEEKLY_KM_MIN, R.WEEKLY_KM_MAX)
+  }
+  if (!isOnRuler(input.longest_recent_run_km, R.LONGEST_RUN_KM_MIN, R.LONGEST_RUN_KM_MAX, R.LONGEST_RUN_KM_STEP)) {
+    return off('longest_recent_run_km', input.longest_recent_run_km, R.LONGEST_RUN_KM_MIN, R.LONGEST_RUN_KM_MAX)
+  }
+  return null
+}
 
 /** Validates the small set of inputs the engine cannot fall back on if they
  *  are nonsense values. Throws InputFieldError on the first violation. */

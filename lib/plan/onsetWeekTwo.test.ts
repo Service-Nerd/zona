@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
+import { nextMonday, formatDate } from './length'
 import { composePlanWithFoundation } from './foundationCompose'
 import { GENERATION_CONFIG } from './generationConfig'
 import type { GeneratorInput, Plan } from '@/types/plan'
@@ -16,6 +17,11 @@ import type { GeneratorInput, Plan } from '@/types/plan'
  */
 
 const FROZEN_NOW = new Date('2026-09-07T09:00:00Z')
+/** The engine's own default start under the frozen clock, now passed explicitly (TEST-CLOCK-CONSTRUCTED-DATE-01).
+ * Byte-identical: the freeze already kept these calls off the real clock. The gate asks for the start anyway,
+ * because a freeze is invisible to a source scan and covers only the describe it sits in.
+ * Not TODAY: on a Monday nextMonday() is the FOLLOWING Monday. */
+const FROZEN_PLAN_START = formatDate(nextMonday(FROZEN_NOW))
 const TODAY = '2026-09-07'
 const race = (wk: number) => {
   const d = new Date(2026, 8, 7); d.setDate(d.getDate() + wk * 7)
@@ -47,7 +53,7 @@ describe('§97 — quality in calendar week 2', () => {
   })
 
   it('the surplus weeks are INSIDE the plan, not a block in front of it', () => {
-    const plan = generateRulePlan(ready(), 'paid')
+    const plan = generateRulePlan(ready(), 'paid', FROZEN_PLAN_START)
     // Was a 12-week plan behind 3 foundation weeks; now the plan itself is longer.
     expect(plan.weeks.length).toBeGreaterThan(12)
     expect(plan.meta.foundation_weeks_planned).toBeLessThanOrEqual(1)
@@ -73,7 +79,7 @@ describe('§97 — quality in calendar week 2', () => {
     // week the slot was consumed and build ended with ZERO VO2max, pushing the
     // first exposure into peak past §5's deadline and firing V2's swap — which
     // carries its own goal-pace defect. One dropped slot, four steps downstream.
-    const plan = generateRulePlan(ready(), 'paid')
+    const plan = generateRulePlan(ready(), 'paid', FROZEN_PLAN_START)
     const buildVo2 = plan.weeks.filter(w =>
       w.phase === 'build' &&
       Object.values(w.sessions).some(s => s?.type === 'quality' && s.stimulus === 'vo2max'))
@@ -117,7 +123,7 @@ describe('§97 — quality in calendar week 2', () => {
       { recent_quality_training: 'none' as const },
       { hard_session_relationship: 'overdo' as const },   // §96's brake
     ]) {
-      const plan = generateRulePlan(ready(patch), 'paid')
+      const plan = generateRulePlan(ready(patch), 'paid', FROZEN_PLAN_START)
       expect(plan.meta.early_quality_onset, JSON.stringify(patch)).toBeFalsy()
     }
   })

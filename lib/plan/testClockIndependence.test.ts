@@ -82,6 +82,17 @@ function allTestFiles(): string[] {
 const ABSOLUTE_RACE_DATE = /race_date:\s*['"]20\d\d-\d\d-\d\d['"]/
 
 /**
+ * A calendar date BUILT from literals: `new Date(2026, 8, 7)`, `new Date('2026-09-07…')`,
+ * `Date.UTC(2026, …)` (TEST-CLOCK-CONSTRUCTED-DATE-01, 2026-12-18). A fixture whose race date
+ * comes out of a helper anchored to one of these is as fixed as a `race_date:` literal, and
+ * `ABSOLUTE_RACE_DATE` cannot see it: three files built `race(wk)` on `new Date(2026, 8, 7)`.
+ */
+const CONSTRUCTED_DATE = /\bnew Date\(\s*(?:20\d\d\s*,|['"`]20\d\d-\d\d-\d\d)|\bDate\.UTC\(\s*20\d\d\s*,/
+
+/** Does this source hold a fixed calendar date, written or constructed? */
+const hasFixedDate = (code: string) => ABSOLUTE_RACE_DATE.test(code) || CONSTRUCTED_DATE.test(code)
+
+/**
  * Does this call hand the engine an explicit plan start?
  *
  * 🔴 A REGEX CANNOT ANSWER THIS, AND I WROTE THREE THAT CLAIMED TO.
@@ -183,7 +194,7 @@ function offends(src: string): boolean {
   // ⚠️ And `ABSOLUTE_RACE_DATE` is tested BEFORE blanking: a race date IS a string literal, so
   // blanking first would make this arm unable to fire at all. Two questions, two inputs.
   const code = stripComments(src)
-  return ABSOLUTE_RACE_DATE.test(code) && callsWithoutPlanStart(blankStrings(code)) > 0
+  return hasFixedDate(code) && callsWithoutPlanStart(blankStrings(code)) > 0
 }
 
 
@@ -299,8 +310,30 @@ describe('TEST-CLOCK-PREPTIME-01 — no NEW wall-clock-dependent engine test', (
     const IN_A_COMMENT = "const input = { race_date: '2027-03-28' }\n// it used to call generateRulePlan(input, 'paid')"
     expect(offends(IN_A_COMMENT), 'prose about the defect is not the defect').toBe(false)
 
+    // ⚠️ This message used to say "arm 6 owns that case". Arm 6 (ENVELOPE-CLOCK-01) walks NON-test
+    // files only, so for a test file nobody did. With no fixed date anywhere, the race date is
+    // derived from the clock too and both move together; that is the reason, not another arm.
     expect(offends("generateRulePlan(input, 'paid')"),
-      'no absolute race date → the wall clock is the intent, and arm 6 owns that case').toBe(false)
+      'no fixed date anywhere → race date and plan start both follow the clock').toBe(false)
+  })
+
+  it('🔴 offends a CONSTRUCTED date too — TEST-CLOCK-CONSTRUCTED-DATE-01', () => {
+    // The hole: three files built `race(wk)` on `new Date(2026, 8, 7)` and called the engine with no
+    // planStart. `race_date: race(14)` is not a literal, so the old predicate could not see them.
+    // ⚠️ None of the three was actually drifting: each froze the clock in `beforeAll`. The gate still
+    // asks for the start, deliberately: a freeze is invisible to a source scan, covers only its describe,
+    // and passing the start costs one argument. A frozen-clock file must therefore pin too.
+    const HELPER = "const race = (wk) => { const d = new Date(2026, 8, 7); d.setDate(d.getDate() + wk * 7); return iso(d) }\n" +
+      "const input = { race_date: race(14) }\n"
+    expect(offends(HELPER + "generateRulePlan(input, 'paid')"), 'new Date(y, m, d) helper + unpinned call').toBe(true)
+    expect(offends(HELPER + "generateRulePlan(input, 'paid', START)"), 'pinned → clean').toBe(false)
+    expect(offends("const T = new Date('2026-09-07T09:00:00Z')\ngenerateRulePlan(input, 'paid')"),
+      "new Date('2026-…') counts").toBe(true)
+    expect(offends("const T = Date.UTC(2026, 8, 7)\ngenerateRulePlan(input, 'paid')"), 'Date.UTC counts').toBe(true)
+    expect(offends("const d = new Date(); d.setDate(d.getDate() + 70)\ngenerateRulePlan(input, 'paid')"),
+      'a date derived from now() is not fixed').toBe(false)
+    expect(offends("// was new Date(2026, 8, 7)\ngenerateRulePlan(input, 'paid')"),
+      'a constructed date in a comment is prose').toBe(false)
   })
 
   it('blankStrings does not change a real call\'s argument count, and FIXES a comma in a string', () => {

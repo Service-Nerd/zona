@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## TEST-CLOCK-CONSTRUCTED-DATE-01 + API-WEEKLY-KM-UNBOUNDED-01 — two items smaller than filed (2026-12-18)
+
+**Dev.** Two no-board items. The test-clock item said three tests were drifting ten weeks; each had frozen the clock since September, so none was. The real gap was in the check, which could only see a race date typed as text. It now sees one built with `new Date(2026, 8, 7)`, and the three files pass their start explicitly. The volume item adds one check at the route: a weekly or longest-run figure the wizard's ruler cannot produce is refused, except where the server itself measured it.
+
+**Product.** Nothing a runner sees. The wizard already only sends ruler values, and no stored plan holds anything else.
+
+**AI-building.** On a Monday, "next Monday" is the following week. Pinning the three tests to the obvious date would have quietly moved every runway in them by seven days; the right pin was the engine's own default under the freeze.
+
+**The honest bit.** The code review found two real holes in what I wrote: the server's check that a measured volume was unchanged only compared the weekly figure, so the longest run could ride through, and moving one test's fixture onto the ruler made it unable to fail. Both fixed, each with a mutation that goes red. I had also written comments claiming the three tests were drifting, which I had already disproved.
+
 ## DELOAD-DELIVERED-REDUCTION-01 — the deload was not growing (2026-12-17)
 
 **Dev.** The item said recovery weeks were bigger than the week before them. Tracing one plan showed the recovery week was fine; the week before it had been cut. §9's long-run step-back counts every third build week and never looked at what came next, so it often landed right before a deload. It now moves one week earlier, and is skipped right after a deload.

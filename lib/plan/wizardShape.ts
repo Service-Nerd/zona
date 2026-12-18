@@ -8,6 +8,7 @@ import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
 import { volumePairProblem } from './volumeConsistency'
 import { BENCHMARK_DISTANCES, benchmarkProblem } from './benchmarkCheck'
 import { ACK_FIELD } from './warnAcknowledgement'
+import { isOnRuler } from './inputs'
 
 /**
  * ADR027-B0-GOLDEN-CORPUS — "could the wizard have posted this row?", answered by one predicate.
@@ -74,8 +75,7 @@ const WEEKDAY_FULL_TO_SHORT: Record<string, 'mon' | 'tue' | 'wed' | 'thu' | 'fri
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const HMS = /^\d+:\d{2}:\d{2}$/
 
-const onRuler = (v: unknown, min: number, max: number, step: number) =>
-  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && Number.isInteger((v - min) / step)
+const onRuler = isOnRuler
 
 export function wizardShapeViolations(
   raw: GeneratorInput | Record<string, unknown>,

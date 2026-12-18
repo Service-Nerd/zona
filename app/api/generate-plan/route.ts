@@ -44,7 +44,7 @@ import { getUserTier } from '@/lib/trial'
 // ADR-027 B7 step 2: the engine's declared API, not a file inside it. `@/lib/engine` is the
 // index; step 3's move to `packages/engine` is then a rename this line does not notice.
 import {
-  runEngine, evaluateCheckpoint, isBaseBuildPlan,
+  runEngine, evaluateCheckpoint, isBaseBuildPlan, volumeOffRuler,
   type EngineOutcome, type RunnerFacts,
 } from '@/lib/engine'
 import { fetchRunnerFacts, RUNNER_FACTS_TIMEOUT_MS } from '@/lib/supabase/fetchRunnerFacts'
@@ -209,10 +209,25 @@ export async function POST(req: NextRequest) {
       // volume). Server-verified against the stored input; a client cannot mint it.
       const stored = isCheckpoint ? null : await readStored()
       const gi = (stored?.meta as unknown as { generator_input?: GeneratorInput } | undefined)?.generator_input
+      // Both volumes: `volume_observed` also exempts the pair from the ruler below (API-WEEKLY-KM-UNBOUNDED-01), and
+      // comparing the weekly figure alone let an edited longest run ride the flag (code review). It matches
+      // `declaredVolumeEdit`, which drops the flag on the client when EITHER volume is edited.
       const faithful = !!gi?.[flag] && gi.current_weekly_km === input.current_weekly_km
+        && gi.longest_recent_run_km === input.longest_recent_run_km
       if (!faithful) {
         const { [flag]: _drop, ...rest } = input
         input = rest as GeneratorInput
+      }
+    }
+    // API-WEEKLY-KM-UNBOUNDED-01 — a DECLARED volume must be a stop on the wizard's ruler. Two exceptions, both
+    // server-owned measurements: a checkpoint (the server replaces both volumes with what the runner ran), and a
+    // faithful replay of a stored observed volume (`volume_observed` survives the strip above only when both volumes
+    // equal the stored plan's, which the server itself wrote).
+    if (!isCheckpoint && !input.volume_observed) {
+      const off = volumeOffRuler(input)
+      if (off) {
+        await recordOpsEvent('plan_input_refused', { field: off.field, race_distance_km: input.race_distance_km ?? null }, user.id)
+        return NextResponse.json({ error: off.message, field: off.field, value: off.value, range: off.range }, { status: 422 })
       }
     }
     // `extend` returns more base building, already built; it is answered after the paywall, like any other plan.

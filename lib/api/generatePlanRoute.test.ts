@@ -467,7 +467,7 @@ describe('D — a designed refusal crosses the seam and is recorded', () => {
     process.env.ENABLE_BASE_BUILD_ONRAMP = '0'
     subscribe()  // paid, so the distance gate is not what answers
     const res = await post(body({
-      race_distance_km: 42.2, current_weekly_km: 8, longest_recent_run_km: 6,
+      race_distance_km: 42.2, current_weekly_km: 10, longest_recent_run_km: 6,
       days_available: 4, training_age: '<6mo', recent_quality_training: 'none',
       race_date: raceIn(26),
     }))
@@ -546,7 +546,7 @@ describe('I — the base-build checkpoint gates on what was RUN, measured by the
     delete process.env.ENABLE_BASE_BUILD_ONRAMP
     subscribe()
     const res = await post(body({
-      race_distance_km: 42.2, current_weekly_km: 8, longest_recent_run_km: 6,
+      race_distance_km: 42.2, current_weekly_km: 10, longest_recent_run_km: 6,
       days_available: 4, training_age: '<6mo', recent_quality_training: 'none',
       race_date: raceIn(26),
     }))
@@ -557,10 +557,10 @@ describe('I — the base-build checkpoint gates on what was RUN, measured by the
   it('I6 — a client cannot switch §29 off by sending volume_observed itself (the =0 off-switch, so §111 answers)', async () => {
     process.env.ENABLE_BASE_BUILD_ONRAMP = '0'
     subscribe()
-    const res = await post({ ...RACE, current_weekly_km: 12, training_age: '2-5yr', longest_recent_run_km: 6, volume_observed: true })
-    const res2 = await post({ ...RACE, current_weekly_km: 12, training_age: '2-5yr', longest_recent_run_km: 6 })
-    // §29's heuristic fires (2-5yr, under 25 km, long run under 10), so the engine starts this runner at 70% of 12
-    // and §111 refuses. Honouring a client's volume_observed would start them at 12 and change the answer.
+    const res = await post({ ...RACE, current_weekly_km: 15, training_age: '2-5yr', longest_recent_run_km: 6, volume_observed: true })
+    const res2 = await post({ ...RACE, current_weekly_km: 15, training_age: '2-5yr', longest_recent_run_km: 6 })
+    // §29's heuristic fires (2-5yr, under 25 km, long run under 10), so the engine starts this runner at 70% of 15
+    // and §111 refuses. Honouring a client's volume_observed would start them at 15 and change the answer (measured: at 15 the engine builds with the flag and refuses without it; at 10 it refuses both, which is why this is not 10).
     expect(res2.status).toBe(422)
     expect(((await res2.json()) as { reason?: string }).reason).toBe('base_volume')
     expect(res.status).toBe(422)
@@ -574,11 +574,72 @@ describe('I — the base-build checkpoint gates on what was RUN, measured by the
     expect(((await res.json()) as { reason?: string }).reason).toBe('checkpoint_no_runs')
     expect(eventDetail('plan_checkpoint_evaluated')?.observed_km).toBeNull()
   })
+  it('I7 — the checkpoint is exempt from the ruler: the server replaces the volume, so an off-ruler body is measured, not refused', async () => {
+    // API-WEEKLY-KM-UNBOUNDED-01. A checkpoint-built plan stores the MEASURED volume (3.1 km is a real answer), and
+    // the handover re-sends it; refusing it here would turn away the runner the checkpoint exists for.
+    subscribe(); const plan = await stage(); ran(plan, 13)
+    const res = await handover(plan, 3.1)
+    expect(res.status).toBe(200)
+    expect(eventDetail('plan_checkpoint_evaluated')).toMatchObject({ observed_km: 13 })
+    expect(eventDetail('plan_input_refused')).toBeUndefined()
+  })
   it('I4 — no base-build plan stored: 409, and nothing is generated', async () => {
     subscribe()
     const res = await post({ ...RACE, checkpoint: true })
     expect(res.status).toBe(409)
     expect(events()).not.toContain('plan_checkpoint_evaluated')
+  })
+})
+
+// ═══ L — API-WEEKLY-KM-UNBOUNDED-01: a DECLARED volume is a stop on the wizard's ruler ═══
+describe('L — the route refuses a declared volume the wizard cannot send', () => {
+  const fieldOf = async (res: Response) => ((await res.json()) as { field?: string }).field
+
+  it('🔴 L1 — weekly volume off the step-5 ruler is 422 naming the field, and plan_input_refused lands', async () => {
+    for (const cw of [1.2, 7, 162]) {
+      S.store.ops_events = []
+      const res = await post(body({ current_weekly_km: cw }))
+      expect(res.status, `cw ${cw}`).toBe(422)
+      const j = (await res.json()) as { field?: string; error?: string }
+      expect(j.field).toBe('current_weekly_km')
+      expect(j.error, 'a readable value is not "could not read"').not.toMatch(/could not read/)
+      expect(eventDetail('plan_input_refused')).toEqual({ field: 'current_weekly_km', race_distance_km: 21.1 })
+    }
+  })
+  it('L2 — longest run off its step-1 ruler is 422 naming that field', async () => {
+    const res = await post(body({ longest_recent_run_km: 8.5 }))
+    expect(res.status).toBe(422)
+    expect(await fieldOf(res)).toBe('longest_recent_run_km')
+  })
+  it('L3 — every stop on the ruler, including zero, is not refused by this check', async () => {
+    for (const cw of [0, 5]) {
+      expect((await post(body({ current_weekly_km: cw, longest_recent_run_km: 0 }))).status, `cw ${cw}`).toBe(200)
+    }
+    // The top stop: refused by the engine on another ground with this pair, never by the ruler.
+    const top = await post(body({ current_weekly_km: 160, longest_recent_run_km: 0 }))
+    expect(top.status).toBe(422)
+    expect(await fieldOf(top)).not.toBe('current_weekly_km')
+  })
+  it('L4 — a client cannot exempt itself by sending volume_observed: with no stored plan it is stripped, then refused', async () => {
+    const res = await post(body({ current_weekly_km: 3.1, volume_observed: true }))
+    expect(res.status).toBe(422)
+    expect(await fieldOf(res)).toBe('current_weekly_km')
+  })
+  it('🔴 L5 — a FAITHFUL replay of a stored measured volume is not refused (Modify after a checkpoint)', async () => {
+    subscribe()
+    const input = body({ current_weekly_km: 13.4, longest_recent_run_km: 7.6, volume_observed: true })
+    S.store.plans = [{ user_id: UID, plan_json: { weeks: [], meta: { generator_input: input } } }]
+    expect((await post(input)).status, 'the stored measured volume builds').toBe(200)
+    expect(eventDetail('plan_input_refused')).toBeUndefined()
+    // the LONGEST run edited alone also drops the flag, so it is ruler-checked (code review: the server once compared
+    // the weekly figure only, and an edited longest run rode the exemption)
+    const resL = await post({ ...input, longest_recent_run_km: 8.5 })
+    expect(resL.status).toBe(422)
+    expect(await fieldOf(resL)).toBe('current_weekly_km')
+    // and the same numbers, edited away from what is stored, ARE refused
+    const res2 = await post({ ...input, current_weekly_km: 13.3 })
+    expect(res2.status).toBe(422)
+    expect(await fieldOf(res2)).toBe('current_weekly_km')
   })
 })
 
@@ -715,7 +776,7 @@ describe('G — accept_base_build returns JSON, not a stream', () => {
   it('G15 — a paid runner accepting the offer gets a base-build plan as JSON', async () => {
     subscribe()
     const res = await post(body({
-      race_distance_km: 42.2, current_weekly_km: 8, longest_recent_run_km: 6,
+      race_distance_km: 42.2, current_weekly_km: 10, longest_recent_run_km: 6,
       days_available: 4, training_age: '<6mo', recent_quality_training: 'none',
       race_date: raceIn(26),
       accept_base_build: true,
@@ -851,7 +912,7 @@ describe('J — ADR027-B0-PROD-FINDINGS: one plan_findings event per generation'
   it('J3 — a base-build plan is judged by its own kind (validateSavedPlan dispatches)', async () => {
     subscribe()
     const res = await post(body({
-      race_distance_km: 42.2, current_weekly_km: 8, longest_recent_run_km: 6,
+      race_distance_km: 42.2, current_weekly_km: 10, longest_recent_run_km: 6,
       days_available: 4, training_age: '<6mo', recent_quality_training: 'none',
       race_date: raceIn(26), accept_base_build: true,
     }))

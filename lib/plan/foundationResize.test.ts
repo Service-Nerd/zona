@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
+import { nextMonday, formatDate } from './length'
 import { composePlanWithFoundation } from './foundationCompose'
 import { resizeForDeferredFoundationAdd } from './foundationResize'
 import type { GeneratorInput, Plan, Week } from '@/types/plan'
@@ -22,6 +23,11 @@ import type { GeneratorInput, Plan, Week } from '@/types/plan'
  */
 
 const FROZEN_NOW = new Date('2026-09-07T09:00:00Z')
+/** The engine's own default start under the frozen clock, now passed explicitly (TEST-CLOCK-CONSTRUCTED-DATE-01).
+ * Byte-identical: the freeze already kept these calls off the real clock. The gate asks for the start anyway,
+ * because a freeze is invisible to a source scan and covers only the describe it sits in.
+ * Not TODAY: on a Monday nextMonday() is the FOLLOWING Monday. */
+const FROZEN_PLAN_START = formatDate(nextMonday(FROZEN_NOW))
 const TODAY = '2026-09-07'
 
 const race = (wk: number) => {
@@ -69,7 +75,7 @@ describe('FOUNDATION-CHOICE-RESIZE-01 — deferred add === decided at generation
   it('is the choice band with an early-onset runner and no block at generation', () => {
     // Guards the fixture: if §97 ever fully absorbs this gap so no block is owed,
     // the parity test below would pass vacuously.
-    const plan = generateRulePlan(ready10k(), 'paid')
+    const plan = generateRulePlan(ready10k(), 'paid', FROZEN_PLAN_START)
     expect(plan.meta.early_quality_onset, 'gate must fire').toBe(true)
     expect(plan.meta.foundation_gap_class ?? 'choice',
       'should be the >28-day choice band').toBe('choice')

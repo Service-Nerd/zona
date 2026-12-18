@@ -4581,7 +4581,18 @@ owner through RLS, so this is an app secret exposed to one account and sitting i
 
 **Verify still open:** `select count(*) from user_settings where strava_client_secret is not null` returns 1.
 
-### 🔲 `TEST-CLOCK-CONSTRUCTED-DATE-01` — three engine tests anchor their race date to a stale literal ⚙️ **NO BOARD**
+### ✅ `TEST-CLOCK-CONSTRUCTED-DATE-01` — **SHIPPED 2026-12-18.** The gate sees a constructed date; the three files pin their start ⚙️ **NO BOARD**
+
+📐 **Re-measured before building, and the item's live-defect half was FALSE.** All three files have frozen the clock
+in `beforeAll` (`vi.setSystemTime(FROZEN_NOW)`) since 2026-09-07/10, so their unpinned calls never read the real
+clock and there was no drift. The GATE hole was real: `CONSTRUCTED_DATE` (`new Date(20xx, …)`, `new Date('20xx-…')`,
+`Date.UTC(20xx, …)`) now joins `ABSOLUTE_RACE_DATE`, and over the whole test corpus it flags exactly these three and
+nothing else. Each now passes `formatDate(nextMonday(FROZEN_NOW))`, the engine's own default under the freeze, so
+the change is byte-identical (checked by generating both ways). ⚠️ **Not `TODAY`**: on a Monday `nextMonday()` is
+the FOLLOWING Monday, so pinning to `TODAY` would have shifted each runway by a week. The gate deliberately still
+asks a frozen-clock file to pin: a freeze is invisible to a source scan and covers only its describe. The false
+*"arm 6 owns that case"* message is corrected. Falsified: without the constructed half the new arm goes red.
+
 
 📐 **Found 2026-11-16 while fixing a red `main`, and MEASURED rather than inferred.** `refusalCoherence.test.ts`
 called `generateRulePlan(c.input, 'paid')` with no `planStart`, so the engine started from
@@ -8757,7 +8768,21 @@ has been stale since `f8266cf3` (2026-06-15) flipped the site to the live App St
 site on 2026-09-21. **Closes with `WAITLIST-UNREACHABLE-01`'s retirement build**, which the SLT ruled must correct
 this row; filed separately so the stale record is visible until then.
 
-### 🔲 `API-WEEKLY-KM-UNBOUNDED-01` — the plan API accepts volumes the wizard cannot send ⚙️ **NO BOARD** (input contract); 🏃 **COACHING BOARD** only if a remedy changes what a real runner is prescribed
+### ✅ `API-WEEKLY-KM-UNBOUNDED-01` — **SHIPPED 2026-12-18.** The route refuses a declared volume off the wizard's ruler ⚙️ **NO BOARD** (input contract; no wizard runner's plan changes)
+
+`volumeOffRuler` (`lib/plan/inputs.ts`, through `@/lib/engine`) refuses `current_weekly_km` off 0–160 step 5 and
+`longest_recent_run_km` off 0–60 step 1 with the `InputFieldError` 422 body and `plan_input_refused { field }`.
+`wizardShape.ts` now reads the same `isOnRuler`. 🔴 **Not in `validateInputFields`, and must not be:** the engine is
+handed MEASURED volumes (the checkpoint, 3.1 km is real), so the check is the route's, on what the client declared.
+**Two exemptions, each with an arm that goes red without it:** `checkpoint: true` (I1, I3, I7) and a faithful
+`volume_observed` replay (L5). 🔴 **Code review found the faithful check compared the weekly figure only**, so an
+edited longest run rode the exemption; it now compares both, matching `declaredVolumeEdit`. 📐 **Production, read
+only:** 0 of 40 live and 0 of 78 archived plans store an off-ruler volume, so no Modify re-send is refused. Five route
+fixtures sent 8 or 12 km and were moved onto the ruler; I6 had to go to 15, because at 10 §111 refuses with and
+without the flag and the arm could no longer fail. 🔻 **Left open, deliberately:** the pair `longest > weekly` (2
+stored plans trip it, so a route check would refuse their Modify) and the `longest < weekly ÷ 7` seam, which Willy and
+McMillan want checked before generation: that one changes what a runner can send, so it is 🏃 Coaching Board.
+
 
 📐 `/api/generate-plan` accepts any non-negative `current_weekly_km`; **only the wizard's ruler (steps of 5) keeps
 values on the grid** (found by the `FOUNDATION-FLOOR-SUBKM-01` sitting). So a non-app client can reach states every
