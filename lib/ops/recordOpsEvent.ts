@@ -603,6 +603,9 @@ export type OpsEventKind =
   // numerator of the board's success condition: of prompted runs, how many end up in `run_linked`
   // (or a completion carrying the run) within 48 hours.
   | 'run_unmatched_prompted'
+  // HK-HISTORY-DUMP-01 (TEMPORARY, admin only) — a one-off read of an admin's Apple Health history over one
+  // date range. `detail`: `{ from, to, runs: [...], days: [...] }`. Removed with its route.
+  | 'hk_history_dump'
 
 /**
  * Record an internal ops event. Fire-and-forget by nature but awaitable, so a
