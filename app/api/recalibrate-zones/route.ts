@@ -8,6 +8,9 @@ import { fetchPlanWithVersion, savePlanForUser } from '@/lib/plan'
 import { getCurrentWeek, adapt, assertPlausibleBenchmark, InputFieldError, localIsoDate } from '@/lib/engine'
 import { trialRunDate } from '@/lib/analysis/recalibrationPrompt'
 
+/** BENCHMARK-STAMP-NO-REPRICE-01 — shown by Update Paces as-is (`data.error`). No em dash: a runner reads it. */
+const BENCHMARK_UNUSABLE_COPY = 'We could not work out a pace from that result, so nothing changed. Check the time and distance.'
+
 export async function POST(req: NextRequest) {
   try {
     // RECALIBRATE-ZONES-COOKIE-CLIENT-01 (2026-09-25) — SERVICE CLIENT, NOT THE
@@ -90,10 +93,16 @@ export async function POST(req: NextRequest) {
 
     // ADR-027 B4b — the engine re-prices and stamps `recalibrations_applied` (`adapt`, ARCH-ENG-012).
     // The wall clock is read HERE: the engine reads none (ARCH-ENG-005).
-    const updatedPlan = adapt({
+    const recorded = adapt({
       kind: 'benchmark_recorded', plan, benchmark: dated, fromWeekN,
       recalibrationWeekN: recalibration_week_n ?? null, now,
     })
+    // BENCHMARK-STAMP-NO-REPRICE-01 — a benchmark that re-prices nothing is refused, not saved: saving it stamped
+    // the trial as applied and the prompt never came back. Nothing is written.
+    if (!recorded.ok) {
+      return NextResponse.json({ error: BENCHMARK_UNUSABLE_COPY, reason: recorded.reason }, { status: 422 })
+    }
+    const updatedPlan = recorded.plan
     await savePlanForUser(user.id, updatedPlan, supabase, planVersion !== null
       ? { expect_version: planVersion }
       : { unchecked: 'no stored row to compare against (migrate-on-read or first write)' })

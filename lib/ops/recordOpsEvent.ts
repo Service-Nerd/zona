@@ -41,6 +41,8 @@ export type OpsEventKind =
   // 🔑 Hotfix 7 left this as its named residual: "the PLAN write is still last-writer-wins across
   // two devices -- ARCH-ENG-016's job, not closed here."
   | 'plan_save_conflict'
+  /** SAVEPLAN-PARTIAL-THROW-01 — the plan SAVED and a follow-up write (the weekly-notes clear) failed after a retry. */
+  | 'plan_save_followup_failed'
   // SCHEMA-LIVE-01 (2026-09-19) — a saved plan did not match the canonical
   // Zod schema `types/plan.ts` and `lib/plan/schema.ts` jointly declare.
   //

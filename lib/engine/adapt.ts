@@ -8,9 +8,11 @@
  * splice the days in, stamp `recalibrations_applied`) moved here unchanged. `adapt.test.ts` holds each event
  * against a direct call of the function it wraps.
  *
- * ⚠️ IT DOES NOT SAVE AND IT DOES NOT REFUSE. Verification is the writer's: `savePlanForUser` runs the gate
- * (`validateSavedPlan` → `gateViolations`) on every write. Refusing in production is ARCH-ENG-017, a
- * behaviour change outside this brick.
+ * ⚠️ IT DOES NOT SAVE, AND IT REFUSES ONCE. Verification is the writer's: `savePlanForUser` runs the gate
+ * (`validateSavedPlan` → `gateViolations`) on every write; refusing on the gate in production is ARCH-ENG-017. The
+ * one refusal is `benchmark_recorded`'s `benchmark_unusable` (BENCHMARK-STAMP-NO-REPRICE-01, 2026-12-18): a
+ * benchmark with no usable VDOT re-prices nothing, so it is not stamped as applied. That event's arm is therefore
+ * the one exception to "unchanged, by construction" above.
  *
  * 🔑 THE EVENT NAMES FOLLOW ARCH-ENG-012 WHERE ONE FITS, AND TWO DO NOT. `readiness_low`, `benchmark_recorded`,
  * `taper_due` and `race_result` are its words. `adjustment_check` is the adjust-plan pass, which reads run
@@ -31,7 +33,7 @@ import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
 import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
 import { computePostRaceReshape, type ReshapeOutput } from '@/lib/coaching/postRaceReshape'
 import { findWeekByN } from '@/lib/plan/weekResolution'
-import { applyRecalibration } from './planner/recalibration'
+import { applyRecalibration, benchmarkRepricable } from './planner/recalibration'
 
 export type AdaptEvent =
   /** adjust-plan: the trigger stack, §69 magnitude and the prospective plan (ADJUST-ENGINE-ENTRY-01). */
@@ -53,11 +55,19 @@ export type ProposalAnsweredOutcome =
    *  `malformed`: `from` or `to` is not a seven-day array (READINESS-WRONG-DAY-01). */
   | { ok: false; reason: 'week_not_found' | 'malformed' }
 
+/** `benchmark_unusable`: the benchmark implies no usable VDOT (an unparseable time, or a 30-minute trial whose
+ *  distance gives a VDOT ≤ 0), so `applyRecalibration` re-priced nothing. Refused rather than stamped, or the
+ *  "your time trial is in" prompt would never fire again for a trial that changed no pace
+ *  (BENCHMARK-STAMP-NO-REPRICE-01). */
+export type BenchmarkRecordedOutcome =
+  | { ok: true; plan: Plan }
+  | { ok: false; reason: 'benchmark_unusable' }
+
 export interface AdaptOutcomes {
   adjustment_check: AdjustmentOutcome
   readiness_low: ProposedAdjustment | null
   proposal_answered: ProposalAnsweredOutcome
-  benchmark_recorded: Plan
+  benchmark_recorded: BenchmarkRecordedOutcome
   taper_due: TaperRecalibrationResult
   race_result: ReshapeOutput | null
 }
@@ -80,9 +90,12 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       return applied.ok ? { ok: true, plan } : { ok: false, reason: applied.reason }
     }
     case 'benchmark_recorded': {
+      if (!benchmarkRepricable(event.benchmark)) return { ok: false, reason: 'benchmark_unusable' }
       const repriced = applyRecalibration(event.plan, event.benchmark, event.fromWeekN, event.now)
-      // `applyRecalibration` returns its INPUT when the VDOT is unusable; copy before stamping so the caller's stored
-      // plan is never mutated (code review). The stamp itself is unchanged: `BENCHMARK-STAMP-NO-REPRICE-01`.
+      // ↑ A benchmark with no usable VDOT re-prices nothing, so nothing is stamped and nothing should be saved
+      // (BENCHMARK-STAMP-NO-REPRICE-01). Asked of the same predicate `applyRecalibration` guards on, not inferred
+      // from it returning its input, so a future no-op path there cannot be misreported as an unusable result.
+      // Copy if it ever comes back unchanged, so the stamp below never mutates the caller's stored plan.
       const plan = repriced === event.plan ? structuredClone(repriced) : repriced
       // PV2-H — record the recalibration week so the "your time trial is in" prompt fires once
       // (`nextRecalibrationDue` reads `meta.recalibrations_applied`).
@@ -91,7 +104,7 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
         done.add(event.recalibrationWeekN)
         plan.meta.recalibrations_applied = Array.from(done).sort((a, b) => a - b)
       }
-      return plan
+      return { ok: true, plan }
     }
     case 'taper_due':
       return computeTaperRecalibration({ weeklyActuals: event.weeklyActuals, plan: event.plan, currentWeekN: event.currentWeekN, now: event.now })

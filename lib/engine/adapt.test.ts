@@ -101,14 +101,33 @@ describe('ADR-027 B4b — adapt(event) is each route\'s old call, unchanged', ()
     const now = new Date()
     const benchmark = { type: 'race' as const, distance_km: 5, time: '24:30', benchmark_date: slowGoalDates(now).benchmarkDate }
     const plan = realPlan()
-    const out = adapt({ kind: 'benchmark_recorded', plan: realPlan(), benchmark, fromWeekN: 3, recalibrationWeekN: 6, now })
+    const res = adapt({ kind: 'benchmark_recorded', plan: realPlan(), benchmark, fromWeekN: 3, recalibrationWeekN: 6, now })
+    if (!res.ok) throw new Error('a 24:30 5K must re-price')
+    const out = res.plan
     const direct = applyRecalibration(realPlan(), benchmark, 3, now)
     direct.meta.recalibrations_applied = Array.from(new Set([...(direct.meta.recalibrations_applied ?? []), 6])).sort((a, b) => a - b)
     expect(out).toEqual(direct)
     expect(JSON.stringify(out.weeks), 'the benchmark must actually re-price').not.toBe(JSON.stringify(plan.weeks))
     expect(out.meta.recalibrations_applied).toContain(6)
     const unstamped = adapt({ kind: 'benchmark_recorded', plan: realPlan(), benchmark, fromWeekN: 3, recalibrationWeekN: null, now })
-    expect(unstamped.meta.recalibrations_applied).toEqual(plan.meta.recalibrations_applied)
+    if (!unstamped.ok) throw new Error('must re-price')
+    expect(unstamped.plan.meta.recalibrations_applied).toEqual(plan.meta.recalibrations_applied)
+  })
+
+  it('🔴 benchmark_recorded REFUSES a benchmark that re-prices nothing, and leaves the plan untouched (BENCHMARK-STAMP-NO-REPRICE-01)', () => {
+    // Both pass `assertPlausibleBenchmark` (it ignores an unreadable VDOT by design) and both used to be stamped
+    // as applied, so the time-trial prompt never fired again for a trial that moved no pace.
+    const now = new Date()
+    for (const benchmark of [
+      { type: 'tt_30min' as const, distance_km: 0.5, time: '30:00' },   // VDOT -1.6
+      { type: 'race' as const, distance_km: 5, time: 'abc' },            // VDOT NaN
+    ]) {
+      const plan = realPlan()
+      const before = JSON.stringify(plan)
+      expect(adapt({ kind: 'benchmark_recorded', plan, benchmark, fromWeekN: 3, recalibrationWeekN: 6, now }))
+        .toEqual({ ok: false, reason: 'benchmark_unusable' })
+      expect(JSON.stringify(plan), 'the caller\'s plan is not mutated').toBe(before)
+    }
   })
 
   it('taper_due is computeTaperRecalibration', () => {

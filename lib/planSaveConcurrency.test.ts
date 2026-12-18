@@ -32,7 +32,8 @@ interface Calls { conditionalUpdates: number; upserts: number; notesDeleted: num
  * A `plans` row with a version, and a client that honours the conditional update.
  * `stored === null` models "no row yet".
  */
-function makeClient(stored: { version: string } | null, calls: Calls, opts: { probeError?: string } = {}) {
+function makeClient(stored: { version: string } | null, calls: Calls, opts: { probeError?: string; notesFailures?: number } = {}) {
+  let notesFailuresLeft = opts.notesFailures ?? 0
   return {
     from(table: string) {
       const ctx: { table: string; op: 'select' | 'update' | 'delete'; eqs: Record<string, unknown> } =
@@ -66,7 +67,11 @@ function makeClient(stored: { version: string } | null, calls: Calls, opts: { pr
             if (matched) stored!.version = 'written'
             return resolve({ data: matched ? [{ user_id: 'u' }] : [], error: null })
           }
-          if (ctx.table === 'plan_weekly_notes' && ctx.op === 'delete') { calls.notesDeleted++; return resolve({ error: null }) }
+          if (ctx.table === 'plan_weekly_notes' && ctx.op === 'delete') {
+            calls.notesDeleted++
+            if (notesFailuresLeft > 0) { notesFailuresLeft--; return resolve({ error: { message: 'notes delete failed' } }) }
+            return resolve({ error: null })
+          }
           if (ctx.table === 'plan_archive' && ctx.op === 'select') return resolve({ data: [] })
           return resolve({ data: [], error: null })
         },
@@ -147,5 +152,32 @@ describe('ARCH-ENG-016 — savePlanForUser optimistic concurrency', () => {
     expect(conflicts().length).toBe(1)
     expect(conflicts()[0]!.detail.outcome).toBe('probe_failed')
     expect(calls.upserts, 'a transport failure must not swallow the save').toBe(1)
+  })
+
+  // ── SAVEPLAN-PARTIAL-THROW-01 — the notes clear runs AFTER the save, so it must not report a failed save ──
+  const followups = () => recorded.filter(r => r.kind === 'plan_save_followup_failed')
+
+  it('🔴 a notes clear that fails TWICE records plan_save_followup_failed and still returns the saved version', async () => {
+    recorded.length = 0
+    for (const [stored, concurrency] of [
+      [{ version: 'v1' }, { expect_version: 'v1' }],          // the probe path (the one that saves most plans)
+      [{ version: 'v1' }, { unchecked: 'a stated reason' }],  // the upsert path
+    ] as const) {
+      const calls = fresh()
+      const before = followups().length
+      const written = await savePlanForUser('u', PLAN, makeClient({ ...stored }, calls, { notesFailures: 2 }), concurrency as never)
+      expect(typeof written, 'the plan saved, so the save is reported').toBe('string')
+      expect(calls.notesDeleted, 'one retry').toBe(2)
+      expect(followups().length - before).toBe(1)
+      expect(followups().at(-1)!.detail).toEqual({ step: 'weekly_notes_invalidation', detail: 'notes delete failed' })
+    }
+  })
+
+  it('a notes clear that fails ONCE is retried and records nothing', async () => {
+    recorded.length = 0
+    const calls = fresh()
+    await savePlanForUser('u', PLAN, makeClient({ version: 'v1' }, calls, { notesFailures: 1 }), { expect_version: 'v1' })
+    expect(calls.notesDeleted).toBe(2)
+    expect(followups()).toEqual([])
   })
 })

@@ -2350,7 +2350,7 @@ A caller names what happened and gets back the engine's result, and no longer ed
 | `adjustment_check` | `adjust-plan` | `runAdjustmentEngine` | `AdjustmentOutcome` |
 | `readiness_low` | `pre-session-readiness` | `checkAdjustmentTriggers` | a proposal, or `null` |
 | `proposal_answered` | `confirm-adjustment`, `revert-adjustment` | clone + `findWeekByN` + `applyAdjustmentDays` | `{ ok, plan }` or `week_not_found` / `malformed` |
-| `benchmark_recorded` | `recalibrate-zones` | `applyRecalibration` + the `recalibrations_applied` stamp | the re-priced plan |
+| `benchmark_recorded` | `recalibrate-zones` | `applyRecalibration` + the `recalibrations_applied` stamp | `{ ok: true, plan }`, or `{ ok: false, reason: 'benchmark_unusable' }` when the VDOT is unusable and nothing was re-priced (nothing stamped; BENCHMARK-STAMP-NO-REPRICE-01, 2026-12-18) |
 | `taper_due` | `recalibrate-taper` | `computeTaperRecalibration` | `TaperRecalibrationResult` |
 | `race_result` | `post-race-reshape` | `computePostRaceReshape` | `ReshapeOutput` or `null` |
 
@@ -2358,8 +2358,9 @@ A caller names what happened and gets back the engine's result, and no longer ed
   wraps, and each arm also asserts a real outcome was reached (a proposal, an applied taper, a reshape), because two
   `null`s agree about nothing. The route arm asserts each route raises its event and no longer calls the function or
   edits plan JSON itself.
-- **It does not save and does not refuse.** Every write still goes through `savePlanForUser`, which runs the gate.
-  Refusing in production is ARCH-ENG-017, a behaviour change outside B4b.
+- **It does not save, and refuses once.** Every write still goes through `savePlanForUser`, which runs the gate;
+  refusing on the gate in production is ARCH-ENG-017. The one refusal is `benchmark_recorded`'s
+  `benchmark_unusable` (BENCHMARK-STAMP-NO-REPRICE-01, 2026-12-18), the one event no longer identical to a direct call.
 - **No I/O, no tier, no clock read of its own** (ARCH-ENG-005). The three dispatched functions that would read one
   are handed `now` by their event (`adjustment_check`, `taper_due`, `benchmark_recorded`), and the route reads it with
   `new Date()`. ⚠️ Measured by those functions' DIRECT reads (grep); a read deeper in their call graphs is

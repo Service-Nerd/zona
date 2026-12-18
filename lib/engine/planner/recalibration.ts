@@ -55,6 +55,13 @@ function priorPricingAfter(plan: Plan, fromWeekN: number): PriorPricing {
   return [...prior, { until_week: until, vdot: plan.meta.vdot ?? null, vdot_training_anchor: plan.meta.vdot_training_anchor ?? null }]
 }
 
+/** Does this benchmark imply a usable VDOT? The one guard `applyRecalibration` returns early on, exported so
+ *  `adapt`'s `benchmark_recorded` refuses on the same condition (BENCHMARK-STAMP-NO-REPRICE-01). */
+export function benchmarkRepricable(benchmark: BenchmarkInput): boolean {
+  const v = calcVDOTFromBenchmark(benchmark)
+  return Number.isFinite(v) && v > 0
+}
+
 export function applyRecalibration(
   plan: Plan,
   benchmark: BenchmarkInput,
@@ -62,8 +69,8 @@ export function applyRecalibration(
   /** The instant §10's staleness ramp is measured at. Required: L3 reads no clock (ARCH-ENG-005). */
   now: Date,
 ): Plan {
+  if (!benchmarkRepricable(benchmark)) return plan
   const rawVdot = calcVDOTFromBenchmark(benchmark)
-  if (!Number.isFinite(rawVdot) || rawVdot <= 0) return plan
 
   // Apply the same conservative discount as initial generation (CoachingPrinciples §10).
   const { vdot, discountPct } = applyVdotDiscount(rawVdot, benchmark, now)

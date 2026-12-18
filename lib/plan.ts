@@ -342,10 +342,11 @@ export async function savePlanForUser(
       // (it filters `superseded_at IS NULL`), and skipping it because an archive
       // row already existed is how a plan ends up archived with its rows live.
       //
-      // THROWS on failure, matching the `plan_weekly_notes` invalidation twenty
-      // lines below. That one throws because "a cached note narrating sessions
-      // that no longer exist is brand-destroying" — these rows ARE the sessions
-      // that note was narrating, and a silent failure here is the defect itself.
+      // THROWS on failure, and correctly: this runs BEFORE the plan is written, so a
+      // throw here really does mean nothing changed. (The `plan_weekly_notes` clear
+      // below runs AFTER the write and so records instead: SAVEPLAN-PARTIAL-THROW-01.)
+      // These rows ARE the sessions a cached note narrates, and a silent failure
+      // here is the defect itself.
       await Promise.all([
         archiveStep(),
         supersedeWeekKeyedRows(userId, supabase, new Date(), raceChanged ? undefined : movedWeeks),
@@ -457,12 +458,20 @@ async function invalidateAfterPlanWrite(
   // that no longer exist is brand-destroying, so invalidation is en bloc and
   // the route regenerates lazily on next Plan-screen view.
   // SAVE-PATTERN-01 — the notes clear and the grant re-anchor (below) are independent; run together.
-  const [deleteRes] = await Promise.all([
+  const [firstRes] = await Promise.all([
     supabase.from('plan_weekly_notes').delete().eq('user_id', userId),
     reanchorCharityGrant(userId, plan.meta?.race_date, supabase),
   ])
+  // SAVEPLAN-PARTIAL-THROW-01 (2026-12-18) — THIS RUNS AFTER THE PLAN HAS SAVED, SO IT NO LONGER THROWS.
+  // It used to, and every caller reads a throw as "the save failed": the four proposal routes answered 500 and
+  // the client said nothing changed, for a change that had applied. The throw protected nothing either: it
+  // cannot un-save the plan, and the stale note it worried about stays cached whether it throws or not. So:
+  // one retry, then a recorded `plan_save_followup_failed`, and the save is reported as what it was.
+  let deleteRes = firstRes
+  if (deleteRes.error) deleteRes = await supabase.from('plan_weekly_notes').delete().eq('user_id', userId)
   if (deleteRes.error) {
-    throw new Error(`savePlanForUser: weekly-notes invalidation failed — ${deleteRes.error.message}`)
+    await recordOpsEvent('plan_save_followup_failed',
+      { step: 'weekly_notes_invalidation', detail: deleteRes.error.message.slice(0, 200) }, userId)
   }
 
   // GTM-CHARITY-04 — a comped charity runner's grant runs to race day + 7, and

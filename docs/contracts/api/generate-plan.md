@@ -577,10 +577,10 @@ so the server skips and the client — still open — writes it.
 
 A failure here never breaks generation (ADR-006): the runner already holds a
 complete plan and the enriched copy is a nicety. Recorded as
-`plan_enrich_server_save_failed`, never thrown. ⚠️ Since the write goes through
-`savePlanForUser`, a failure in the writer's follow-up (the weekly-notes clear) after
-the row has landed is also recorded as failed; the event's `detail` names it
-(`weekly-notes invalidation failed`), so the two are separable when reading the rate. The SUCCESS event is recorded too,
+`plan_enrich_server_save_failed`, never thrown. Since 2026-12-18 a failure in the
+writer's follow-up (the weekly-notes clear) after the row has landed no longer throws
+(SAVEPLAN-PARTIAL-THROW-01): it is retried once and recorded as
+`plan_save_followup_failed`, so this event now means the plan row did not land. The SUCCESS event is recorded too,
 deliberately — it is the only evidence the backstop caught someone who closed the
 app, and a backstop nobody can see firing is one nobody trusts.
 

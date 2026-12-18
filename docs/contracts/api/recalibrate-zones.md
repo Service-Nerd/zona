@@ -45,7 +45,7 @@
 | 401 | No valid session |
 | 403 | Free tier |
 | 404 | No plan found — the runner genuinely has no plan. ⚠️ **Until 2026-09-25 this also fired for runners who DID have one** (`RECALIBRATE-ZONES-COOKIE-CLIENT-01`): the route authenticates off the Bearer token but read the plan with the cookie client, and on native the cookie session is absent, so the read hit RLS with no session and returned nothing. It now uses the service client and passes the gist/legacy fallback, so an un-migrated `plans` row self-heals rather than 404ing. |
-| 422 | Invalid or missing benchmark fields · or a benchmark that is not humanly possible / dated in the future (§55 Am. 1) |
+| 422 | Invalid or missing benchmark fields · or a benchmark that is not humanly possible / dated in the future (§55 Am. 1) · or `reason: 'benchmark_unusable'` (BENCHMARK-STAMP-NO-REPRICE-01, 2026-12-18): the benchmark implies no usable VDOT (an unparseable time, or a 30-minute trial whose distance gives VDOT ≤ 0), so nothing was re-priced; **nothing is saved**, so the trial is not stamped applied and its prompt stays due |
 | 500 | Unexpected server error |
 
 ## Notes

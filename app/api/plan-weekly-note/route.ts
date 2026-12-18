@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { findWeekByN } from '@/lib/engine'
 import { readPlanJson } from '@/lib/plan'
+import { producedBeforeVersion } from '@/lib/planRead'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import {
@@ -90,15 +91,26 @@ export async function POST(req: NextRequest) {
   // ── Idempotency check ───────────────────────────────────────────────────
   // Cutoff filter: ignore rows generated before the capitalised-keys fix so
   // any stale "nothing scheduled this week" copy regenerates on next view.
-  const { data: existing } = await serviceSupabase
-    .from('plan_weekly_notes')
-    .select('headline, items')
-    .eq('user_id', user.id)
-    .eq('week_n', week_n)
-    .gte('generated_at', CACHE_MIN_GENERATED_AT)
-    .maybeSingle()
+  //
+  // SAVEPLAN-PARTIAL-THROW-01 (2026-12-18) — a note older than the plan is stale, whether or not the save managed
+  // to clear it. `savePlanForUser` clears notes after every write, but that clear can now fail without failing the
+  // save (it is recorded instead), so the cache no longer trusts its own existence: the plan's version is read
+  // beside it, in parallel, and a note generated before that version is regenerated. A failed plan read serves the
+  // cache as before, because it cannot tell.
+  const [{ data: existing }, planRes] = await Promise.all([
+    serviceSupabase
+      .from('plan_weekly_notes')
+      .select('headline, items, generated_at')
+      .eq('user_id', user.id)
+      .eq('week_n', week_n)
+      .gte('generated_at', CACHE_MIN_GENERATED_AT)
+      .maybeSingle(),
+    readPlanJson(serviceSupabase, user.id),
+  ])
+  const noteOlderThanPlan = !!existing && !planRes.error
+    && producedBeforeVersion(existing.generated_at as string | null, planRes.version)
 
-  if (existing) {
+  if (existing && !noteOlderThanPlan) {
     return NextResponse.json({
       headline: existing.headline,
       items:    (existing.items as string[]) ?? [],
@@ -107,8 +119,7 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Fetch plan + settings + previous week's note ────────────────────────
-  const [planRes, settingsRes, prevNoteRes] = await Promise.all([
-    readPlanJson(serviceSupabase, user.id),
+  const [settingsRes, prevNoteRes] = await Promise.all([
     serviceSupabase.from('user_settings').select('first_name').eq('id', user.id).single(),
     // AI-DEPTH-10 continuity — most recent prior weekly note (typically week N-1
     // but may skip when invalidation cleared the cache).

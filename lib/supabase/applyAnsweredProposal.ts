@@ -73,19 +73,10 @@ export type ApplyOutcome =
   /**
    * `savePlanForUser` threw. Nothing was marked, and the caller returns 500.
    *
-   * ⚠️ IT DOES NOT MEAN "THE PLAN DID NOT CHANGE", AND THIS TYPE SAID SO UNTIL CODE REVIEW
-   * CORRECTED IT. `savePlanForUser` throws AFTER the `plans` upsert has already succeeded on at
-   * least one path — the `plan_weekly_notes` invalidation (`lib/plan.ts:329`) — so on that path
-   * the runner's plan HAS changed, every route answers 500, and the client shows
-   * `PLAN_CHANGE_SAVE_FAILED` for a change that applied. The row stays at its prior status, so a
-   * retry re-applies the same change, which is idempotent (`applyAdjustmentDays` writes `to[i]`
-   * wherever it differs from `from[i]`, regardless of what the week currently holds).
-   *
-   * ⚠️ The behaviour is UNCHANGED from before this module existed and is deliberately not
-   * "fixed" here: telling the two apart means reading the thrown message, and this repo forbids
-   * matching a failure by its message. Narrowing it belongs with the owner that throws, so it is
-   * filed as `SAVEPLAN-PARTIAL-THROW-01` rather than guessed at. `plan_save_failed` carries the
-   * message, so the ledger can be read for which path it was.
+   * ✅ It now means the plan did not change. Until 2026-12-18 it did not: `savePlanForUser` threw on the
+   * `plan_weekly_notes` clear AFTER the `plans` write had landed, so the client said "nothing changed" for a change
+   * that applied. That step now retries once and records `plan_save_followup_failed` instead of throwing
+   * (SAVEPLAN-PARTIAL-THROW-01); every remaining throw in `savePlanForUser` happens before the write.
    */
   | { ok: false; reason: 'save_failed'; message: string }
 

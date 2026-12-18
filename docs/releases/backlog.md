@@ -911,7 +911,15 @@ no live firing, because the re-attach reads a field the engine always populates.
 changes what a live ops event means and what reaches `waitUntil`, on the core generation path; it is
 its own change with its own falsification, not a rider on a move.
 
-### 🔲 `BENCHMARK-STAMP-NO-REPRICE-01` — a time trial can be marked applied when nothing was re-priced *(filed 2026-12-05)* ⚙️ **NO BOARD** (defect restoring documented intent)
+### ✅ `BENCHMARK-STAMP-NO-REPRICE-01` — **SHIPPED 2026-12-18.** A benchmark that re-prices nothing is refused, not stamped ⚙️ **NO BOARD** (defect restoring documented intent)
+
+📐 **Reach measured first:** `assertPlausibleBenchmark` deliberately ignores an unreadable VDOT, so a 30-minute trial
+entered as 0.5 km (VDOT −1.6) and an unparseable time (NaN) both passed it and were stamped applied with no pace moved.
+`benchmarkRepricable` (`recalibration.ts`) is now the one guard: `applyRecalibration` returns early on it and `adapt`'s
+`benchmark_recorded` refuses `{ ok: false, reason: 'benchmark_unusable' }` on it (code review: not on object identity).
+`/api/recalibrate-zones` answers 422 and saves nothing, so the prompt stays due. Both clients already render a non-OK
+response. ⚠️ The route branch itself is not executed by a test (no harness for that route); the engine half is.
+
 
 `applyRecalibration` (`lib/engine/planner/recalibration.ts`) returns its input unchanged when the benchmark's VDOT is
 not finite or is ≤ 0. `adapt`'s `benchmark_recorded` (and before it the recalibrate-zones route) still stamps
@@ -5588,7 +5596,13 @@ removed).
 🔴 **BUILT 2026-12-13 AND NOT SHIPPED: A BINDING CONDITION FAILED.** Option B built as ruled (producer arm + `INV-PLAN-EFFORT-DISTANCE-FITS-DURATION`, falsified), parked in `git stash` *"S9-QUALITY-FLOOR-REACH-01 option B build, parked"*. Re-measured on both grids in full (45,908 served plans): hill plans changed 8,376 (21.07%) + 136, km median 7 → 6, **0 duration and 0 work-set changes**, unfit-distance sessions 2,648 → 0, **0 new errors**, 0 refusal flips — the prototype, reproduced. **Willy's peak condition holds:** 460 plans gain PEAK-IN-PEAK-PHASE (all 5K, 3–5 days), every peak week drops by exactly its hill delta, nothing in base/build moves, the taper follows the smaller peak (64 plans, −1 to −3 km). **What the sitting never measured:** that warn drives `structuralPeakInversion` in `buildPlan.ts`, so **516 plans flip `volume_profile`** (372 5K build → maintenance; 144 10K 3-day maintenance → build) and **804 change the constraint note the runner reads** (e.g. *"Your hard sessions do not fit…"* → *"You already run more than this distance…"*). **`measure:fitness` is NOT identical** (binding): other masters median build 17.9% → 17.6%, other standard never-builds 10.0% → 10.2%. `cohort:shape`: maintenance 56.4% → 57.0% (5K 55.7 → 59.3, 10K 52.8 → 51.4). **Back to the board** on whether a stated hill distance may reclassify a plan whose runs did not change.
 ⛔ **Re-sat 2026-12-13: CORRECT WITH AMENDMENT, then SUSPENDED the same day → INSUFFICIENT EVIDENCE.** The suite then showed `/plans/sub-25-5k` failing the gating I3 check: the true peak week shrinks (27 → 24 km) and the plan genuinely peaks in build, so "accounting artefact" was wrong. **Next: prototype B + re-spreading the freed km (budget − moving distance) to that week's easy runs**, measured for peak placement, `measure:fitness`, ramp/per-run step, `cohort:shape` and the nine published plans. Build + doctrine text parked in `git stash` (*"… parked: re-sitting suspended"*). `docs/decisions/coaching-2026-12-13-s9-quality-floor-reach-01-resitting.md`.
 
-### 🔲 `HILL-STAMP-TWIN-01` — §135's "no hills, for your injury" can be false for an uncapped runner ⚙️ **NO BOARD** *(filed 2026-12-13, found building WEEKDAY-OVERRUN-BOUND-01)*
+### ✅ `HILL-STAMP-TWIN-01` — **SHIPPED 2026-12-18.** The healthy-twin check runs for every runner ⚙️ **NO BOARD**
+
+📐 **Re-measured wider than filed:** cohortGrid stride 199 × knee/Achilles/shin/plantar, **6 of 174 uncapped stamps
+false** (the item's 1 of 125 sampled one injury). Cost measured before choosing: one more generation, mean 5.1 ms, only
+for a plan carrying the stamp. After: **0 of 168**. Parity: 96 of 6,642 cases change, and with `meta.adjustments`
+stripped all 6,642 are IDENTICAL, so no session moved. Pinned by two uncapped rows whose twin has no hill.
+
 The planner stamps `no_hills` from the plan's own rotation, so the note can say hills were withheld when the same runner without the injury would have had none either. Measured, cohortGrid stride 199 with hill-restricting injuries: **1 false stamp of 125 on HEAD**, all uncapped. §81 Am. 4 added a twin check for CAPPED runners only (where its re-selection raised the rate, 0 of 81 → 2 of 75), because a second generation per stamped plan costs ~7% on the injury-heavy tests. Fix restores §135's documented intent: decide the stamp from the healthy twin for every runner, or make the planner's own stamp match the twin without a second generation. Measure the cost before choosing.
 
 ### 🔲 `HARD-AVERSE-DOSE-REACH-01` — §110 Am. 1's smaller dose for `avoid` runners mostly reaches nothing 🏃 **COACHING BOARD** *(filed 2026-12-13, found building S9-QUALITY-FLOOR-REACH-01)*
@@ -8728,7 +8742,15 @@ not substitute a command.
 
 📐 Measured the same day: `push_sent` and every other push-named ops kind returned **0 rows** because no such kind existed. There is still no measurement of DELIVERY, which needs a device (`NATIVE-BATCH-01`).
 
-### 🔲 `SAVEPLAN-PARTIAL-THROW-01` — `savePlanForUser` can throw after the plan has already saved, and every caller reports it as "nothing changed" *(filed 2026-11-25, found by code review)* ⚙️ **NO BOARD** (defect; the remedy is a typed result, not a message test)
+### ✅ `SAVEPLAN-PARTIAL-THROW-01` — **SHIPPED 2026-12-18.** The step after the save records instead of throwing ⚙️ **NO BOARD**
+
+🔑 **Not the typed result the item proposed, and why:** of `savePlanForUser`'s throws only the `plan_weekly_notes`
+clear runs after the write, and the throw protected nothing (it cannot un-save the plan, and the stale note stayed
+cached either way). So the owner reports the save as what it was, with no change to its eight callers: one retry,
+then `plan_save_followup_failed`. Code review found that left a stale note served silently, so `plan-weekly-note`
+now reads the plan's version beside its cache and regenerates a note produced before it (`producedBeforeVersion`,
+compared as instants: Postgres trims fractional zeros). `applyAnsweredProposal`'s `save_failed` now means what it says.
+
 
 🔴 `savePlanForUser` throws on the `plan_weekly_notes` invalidation (`lib/plan.ts:329`) — **after** the `plans` upsert has succeeded. Every caller treats a throw as a failed save: `applyAnsweredProposal` returns `ok: false`, the four proposal routes answer **500**, and the client shows `PLAN_CHANGE_SAVE_FAILED` for a change that **applied**. The proposal row stays at its prior status, so a retry re-applies the same change — idempotent, because `applyAdjustmentDays` writes `to[i]` wherever it differs from `from[i]` regardless of the week's current contents, but the runner has been told the opposite of the truth in the meantime.
 

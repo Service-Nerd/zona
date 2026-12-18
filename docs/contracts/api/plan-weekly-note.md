@@ -47,7 +47,7 @@
 
 ## Idempotency
 
-Keyed on `(user_id, week_n)` via the `plan_weekly_notes` primary key. Subsequent calls for the same week return the cached row without re-generating.
+Keyed on `(user_id, week_n)` via the `plan_weekly_notes` primary key. Subsequent calls for the same week return the cached row without re-generating. **Except a note older than the plan** (SAVEPLAN-PARTIAL-THROW-01, 2026-12-18): the plan's version (`plans.updated_at`) is read beside the cache, and a row whose `generated_at` is before it is regenerated (`producedBeforeVersion`, compared as instants). This covers a save whose notes clear failed after the plan landed, which `savePlanForUser` now records rather than throws. A failed plan read serves the cache as before.
 
 ## Cache invalidation
 

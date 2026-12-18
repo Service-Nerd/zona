@@ -68,3 +68,15 @@ export async function readPlanJson(
     error: null,
   }
 }
+
+/**
+ * Was a derived row (a cached weekly note) produced BEFORE the plan reached `version`? Parsed, never compared as
+ * strings: Postgres trims trailing fractional zeros, so `…:00.12+00:00` and `…:00.120Z` name one instant and sort
+ * differently as text. Unknown on either side is not "older", so a cache is kept when the question cannot be
+ * answered (SAVEPLAN-PARTIAL-THROW-01).
+ */
+export function producedBeforeVersion(producedAt: string | null | undefined, version: PlanVersion | null | undefined): boolean {
+  if (!producedAt || !version) return false
+  const a = Date.parse(producedAt), b = Date.parse(String(version))
+  return Number.isFinite(a) && Number.isFinite(b) && a < b
+}

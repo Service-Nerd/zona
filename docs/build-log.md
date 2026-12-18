@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## BENCHMARK-STAMP-NO-REPRICE-01 + SAVEPLAN-PARTIAL-THROW-01 + HILL-STAMP-TWIN-01 — three things that said the wrong thing (2026-12-18)
+
+**Dev.** Each was a sentence the app said that was not true. A time trial entered as 500 metres in 30 minutes was marked as applied while no pace changed; it is now refused and nothing is saved. A plan save that landed was reported as failed when a clean-up step after it failed; the clean-up now records instead of throwing. And "no hill sessions, for your injury" was only checked against the healthy-runner version of the plan for runners with a weekday time cap; it now is for everyone.
+
+**Product.** The runner sees fewer false lines: an error that is real, a save that says it saved, and a hills note only when hills were actually removed.
+
+**AI-building.** The save item asked for a typed result threaded through eight callers. Reading the code showed one step out of all the throws ran after the write, and that its throw protected nothing, so the fix went in the owner and no caller changed. The review then found the stale-note case that throw had been hiding, and the note route now checks the note's age against the plan.
+
+**The honest bit.** The first version of the time-trial refusal inferred "unusable" from the function returning its input, which would misfire the day someone adds another early return. The review caught it. And the hills item said 1 false stamp in 125; measured across four injuries it was 6 in 174.
+
 ## TEST-CLOCK-CONSTRUCTED-DATE-01 + API-WEEKLY-KM-UNBOUNDED-01 — two items smaller than filed (2026-12-18)
 
 **Dev.** Two no-board items. The test-clock item said three tests were drifting ten weeks; each had frozen the clock since September, so none was. The real gap was in the check, which could only see a race date typed as text. It now sees one built with `new Date(2026, 8, 7)`, and the three files pass their start explicitly. The volume item adds one check at the route: a weekly or longest-run figure the wizard's ruler cannot produce is refused, except where the server itself measured it.

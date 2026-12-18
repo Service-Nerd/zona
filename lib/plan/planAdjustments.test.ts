@@ -7,6 +7,10 @@ import { generateRulePlan } from '@/lib/plan/ruleGeneration'
 import { adjustmentLine, adjustmentLinesByStep, adjustmentSummaryClause } from '@/lib/plan/planAdjustments'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { GeneratorInput, Plan, PlanAdjustment } from '@/types/plan'
+import { V1_SESSION_CATALOGUE, isHillSession } from '@/lib/plan/sessionCatalogueData'
+import { catalogueRowFor } from '@/lib/plan/catalogueLink'
+import { ruleLabelCarriesHillStrides } from '@/lib/plan/neuromuscular'
+import { perDayBudgetDays } from '@/lib/plan/weekdayOverrunNote'
 
 const gen = (i: GeneratorInput): Plan => generateRulePlan(i, 'paid', COHORT_PLAN_START, undefined, COHORT_PLAN_START)
 const kinds = (p: Plan) => (p.meta.adjustments ?? []).map(a => a.kind)
@@ -70,6 +74,32 @@ describe('§135 stamps — only where the rule fired and changed this plan', () 
       expect(hasHills(gen(at(b, {}))), `base ${BASES.indexOf(b)}: stamped, but the twin has no hills either`).toBe(true)
     }
     expect(stamped, 'nothing stamped, so the arm proved nothing').toBeGreaterThan(0)
+  })
+
+  // HILL-STAMP-TWIN-01 (2026-12-18). The twin check ran for CAPPED runners only, so an uncapped runner kept the
+  // planner's own claim. These two cohortGrid rows (no weekday cap) were stamped "no hills" against a healthy twin
+  // that had none either, six (row, injury) pairs at stride 199. Hills are read the way the engine reads them.
+  it('🔴 no_hills is never false for an UNCAPPED runner either (HILL-STAMP-TWIN-01)', () => {
+    const grid = cohortGrid()
+    const engineHill = (p: Plan) => p.weeks.some(w => Object.values(w.sessions ?? {}).some(sn => {
+      if (!sn) return false
+      const row = catalogueRowFor(sn, V1_SESSION_CATALOGUE)
+      return (!!row && isHillSession(row)) || ruleLabelCarriesHillStrides(sn.label)
+    }))
+    let checked = 0
+    for (const [row, injuries] of [[15522, ['knee', 'achilles', 'shin splints', 'plantar fasciitis']], [22089, ['knee', 'shin splints']]] as const) {
+      const base = grid[row]!
+      expect(base.max_weekday_mins, `row ${row} is uncapped`).toBeUndefined()
+      expect(perDayBudgetDays(base), `row ${row} has no per-day budgets`).toEqual([])
+      // The population at risk, pinned rather than assumed: the healthy twin has NO hill, so any stamp is false.
+      // If the grid moves and this stops holding, the arm fails here instead of passing on nothing.
+      expect(engineHill(gen({ ...base, injury_history: [] })), `row ${row}: twin must have no hill`).toBe(false)
+      for (const inj of injuries) {
+        expect(kinds(gen({ ...base, injury_history: [inj] })), `row ${row} ${inj}`).not.toContain('no_hills')
+        checked++
+      }
+    }
+    expect(checked).toBe(6)
   })
 
   it('weekly_cap names knee and shin only, and only the injury the runner gave', () => {

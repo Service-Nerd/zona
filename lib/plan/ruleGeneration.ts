@@ -16,7 +16,6 @@ import { LongRunReadinessError } from './longRunReadiness'
 import { V1_SESSION_CATALOGUE, isHillSession, type SessionCatalogueRow } from './sessionCatalogueData'
 import { catalogueRowFor } from './catalogueLink'
 import { hasHillRestrictingInjury, ruleLabelCarriesHillStrides } from './neuromuscular'
-import { perDayBudgetDays } from './weekdayOverrunNote'
 import { wallClock } from './wallClock'
 import { judgeForConstruction, judgeRulesForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
@@ -157,13 +156,12 @@ function generate(
 
     // §135 — "No hill sessions, for your <injury>" is TRUE only if the same runner without that injury would have had a
     // hill. The planner stamps it from this plan's own rotation, which diverges from the twin's the moment §21 changes
-    // a pool's size. §81 Am. 4's capped re-selection (WEEKDAY-OVERRUN-BOUND-01) widens that divergence, so for a capped
-    // runner the twin is built and asked: sampled at cohortGrid stride 199, capped false stamps 0 of 81 before the
-    // re-selection, 2 of 75 with it, 0 of 73 with this check. Uncapped runners keep the planner's claim and pay no
-    // second generation (1 false stamp of 125 on HEAD, filed as HILL-STAMP-TWIN-01). The twin carries no
-    // hill-restricting injury, so it cannot recurse; a twin that will not generate leaves the claim as made.
-    const capped = input.max_weekday_mins != null || perDayBudgetDays(input).length > 0
-    if (!twin && capped && plan.meta.adjustments?.some(a => a.kind === 'no_hills')) {
+    // a pool's size, so the twin is built and asked. It was asked for CAPPED runners only (§81 Am. 4's re-selection
+    // widens the divergence there) and uncapped runners kept the planner's claim. HILL-STAMP-TWIN-01 (2026-12-18)
+    // extends it to every runner: cohortGrid stride 199 × four hill-restricting injuries, 6 of 174 uncapped stamps
+    // were false, at a cost of one more generation (mean 5.1 ms) for a runner whose plan carries the stamp. The twin
+    // carries no hill-restricting injury, so it cannot recurse; a twin that will not generate leaves the claim as made.
+    if (!twin && plan.meta.adjustments?.some(a => a.kind === 'no_hills')) {
       const healthy = { ...input, injury_history: (input.injury_history ?? []).filter(i => !hasHillRestrictingInjury([i])) }
       let twinHasHill = true
       try {
