@@ -4,6 +4,7 @@
 import type { Day } from '@/lib/plan/days'
 import type { GeneratorPhase, Plan, Session } from '@/types/plan'
 import { isQualitySession } from '@/lib/plan/sessionRole'
+import { outVolumedByAnotherMainWeek, isPlanVolumePeak } from '@/lib/plan/weekIntensityFlags'
 
 type PhaseType = GeneratorPhase
 
@@ -142,16 +143,23 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
   const claimsIntensity = /quality|threshold|tempo|interval|vo2|sharpen|raising the ceiling|intensity stays|feels? hard/.test(copy)
   const claimsBenchmark = /benchmark|time trial/.test(copy)
 
+  // ENRICH-PEAK-CLAIM-01: a peak claim the plan does not bear out is stale too. Without it a stored week carrying a
+  // false enriched "highest volume" line would be refused on every reshape that changes its km (the gate's detail
+  // carries the km, so the inherited finding reads as new) — code review, 2026-12-18.
+  // The phrase, as the gate reads it (ENRICH-PEAK-CLAIM-01).
+  const claimsPeak = /highest volume|fitness is built/.test(copy)
+
   const copyIsStale = (claimsIntensity && !hasIntensity && !hasBenchmark)
     || (claimsBenchmark && !hasBenchmark)
+    || (claimsPeak && !isPlanVolumePeak(w, plan.weeks))
   if (!copyIsStale) return false
 
   let phaseWeekN = 0
   for (let i = 0; i <= idx; i++) if (plan.weeks[i].phase === phase) phaseWeekN++
 
   // Judged against the whole plan, as `demoteFalseVolumePeakClaims` (claim 4a): not "above the week before".
-  const isVolumePeak = plan.meta.volume_profile !== 'maintenance'
-    && !(otherMainMax(plan.weeks.filter(x => x.n >= 1), w) > w.weekly_km)
+  // The same test that decided the claim was stale, or the relabel writes the false claim straight back (code review).
+  const isVolumePeak = plan.meta.volume_profile !== 'maintenance' && isPlanVolumePeak(w, plan.weeks)
 
   const content = summariseWeek(
     w.sessions, phase as PhaseType, phaseWeekN,
@@ -171,12 +179,9 @@ function capitalise(s: string): string {
  * exempt defect against `weekLabel`'s own comment). `isVolumePeak` is computed at construction as "above the week
  * before", which is "highest so far"; later passes and later weeks can out-volume it. Run last, on the weeks the
  * runner holds: a week whose copy claims overload and that a LATER main, non-race, non-deload week out-volumes is
- * relabelled with `isVolumePeak` false. "Later" in the first cut; any other main week now (an earlier one counts too). Rule-engine copy only (an enriched week is not built yet at this point).
+ * relabelled with `isVolumePeak` false. "Later" in the first cut; any other main week now (an earlier one counts too). Rule-engine copy only (an enriched week is not built yet at this point); enriched copy is held by the same predicate through the prompt flag and `INV-PLAN-COPY-MATCHES-SESSIONS` (ENRICH-PEAK-CLAIM-01).
  * Copy unchanged: the labels are the existing ones. Returns the weeks rewritten.
  */
-const otherMainMax = (main: Plan['weeks'], w: Plan['weeks'][number]) =>
-  Math.max(-Infinity, ...main.filter(x => x !== w && x.type !== 'race' && x.type !== 'deload').map(x => x.weekly_km))
-
 export function demoteFalseVolumePeakClaims(plan: Plan): number[] {
   const main = plan.weeks.filter(w => w.n >= 1)
   const out: number[] = []
@@ -186,7 +191,7 @@ export function demoteFalseVolumePeakClaims(plan: Plan): number[] {
     if (!/highest volume|fitness is built/.test(`${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase())) return
     // Every OTHER main week, earlier included: a peak week after a §47 step-back beats the week before it and can still
     // sit under an earlier, bigger week (code review, 2026-12-10).
-    if (!(otherMainMax(main, w) > w.weekly_km)) return
+    if (!outVolumedByAnotherMainWeek(w, plan.weeks)) return
     const phaseWeekN = plan.weeks.slice(0, plan.weeks.indexOf(w) + 1).filter(p => p.phase === phase).length
     const content = summariseWeek(w.sessions, phase as PhaseType, phaseWeekN, w.type === 'deload', w.type === 'race', false)
     w.label = weekLabel(content)

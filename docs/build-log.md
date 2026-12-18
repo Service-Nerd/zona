@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ENRICH-PEAK-CLAIM-01 — the AI was allowed a claim the engine was not (2026-12-18)
+
+**Dev.** Reviewing the founder's London plan, week 12 said "This is the highest volume week" at 57 km, two weeks before a 62 km week. The engine stopped making that claim a month ago; the AI never got the same rule. Both now ask one function, and the gate rejects a false claim so that week falls back to plain copy.
+
+**Product.** A runner reading "this is the biggest week" can believe it. One sentence, but it is the one that tells them when to dig in.
+
+**AI-building.** The prompt told the model to read `is_overload_week`; the JSON it received said `isOverloadWeek`. It had been matching flags by resemblance for months. The keys now come from the prompt's own list, checked by a test that reads the prompt.
+
+**The honest bit.** The "remedy applied to one twin" pattern again. The rule-engine fix carried a comment saying enriched copy was out of its scope, and nobody went back for it.
+
 ## BENCHMARK-STAMP-NO-REPRICE-01 + SAVEPLAN-PARTIAL-THROW-01 + HILL-STAMP-TWIN-01 — three things that said the wrong thing (2026-12-18)
 
 **Dev.** Each was a sentence the app said that was not true. A time trial entered as 500 metres in 30 minutes was marked as applied while no pace changed; it is now refused and nothing is saved. A plan save that landed was reported as failed when a clean-up step after it failed; the clean-up now records instead of throwing. And "no hill sessions, for your injury" was only checked against the healthy-runner version of the plan for runners with a weekday time cap; it now is for everyone.

@@ -4111,9 +4111,22 @@ const BATCH_42: Partial<Record<RuleId, Predicate>> = {
     const broken = claims.find(([re, ok]) => re.test(copy) && !ok)
     if (broken) out.push({ rule_id: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: w.n, day: null, detail: `copy needs ${broken[2]}` })
     const prior = plan.weeks.slice(0, plan.weeks.indexOf(w)).reverse().find(p => p.type !== 'deload')
-    if (/highest volume|fitness is built/.test(copy) && prior && !isOverloadWeek(w, plan.weeks)) {
+    // ENRICH-PEAK-CLAIM-01: the phrase itself, not a reading of the sentence. The prompt forbids it off the peak even as
+    // a pointer ("comes in week 14"); five review rounds found no regex that tells a pointer from a claim both ways.
+    // RAW copy, not `copy`: the intensity reader drops a clause like "highest volume week, no intervals" (review).
+    const claimsPeak = /highest volume|fitness is built/.test(`${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase())
+    if (claimsPeak && prior && !isOverloadWeek(w, plan.weeks)) {
       out.push({ rule_id: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: w.n, day: null,
         detail: `overload claimed at ${w.weekly_km}km against ${prior.weekly_km}km` })
+    } else if (claimsPeak) {
+      // Claim 4a: the peak is a claim about the PLAN (ENRICH-PEAK-CLAIM-01). Enriched copy reaches this arm; rule copy
+      // is demoted before it. Re-derived here, not imported from the producer's `outVolumedByAnotherMainWeek`.
+      const top = plan.weeks.filter(x => x !== w && x.n >= 1 && x.type !== 'race' && x.type !== 'deload')
+        .reduce<Week | null>((a, b) => (!a || b.weekly_km > a.weekly_km ? b : a), null)
+      // No other week's km in the detail: the reshape fingerprint keys on it, so a reshape of the bigger week would
+      // read this inherited finding as new and be refused (code review).
+      if (top && top.weekly_km > w.weekly_km) out.push({ rule_id: 'INV-PLAN-COPY-MATCHES-SESSIONS', week: w.n, day: null,
+        detail: `volume peak claimed at ${w.weekly_km}km under a bigger week` })
     }
     return out
   }),

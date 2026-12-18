@@ -162,7 +162,7 @@ BAD:  dropping the stride line and returning only your own voice notes.
 WEEK COPY MUST MATCH WHAT THE WEEK CONTAINS — the single most common reason
 enrichment is REJECTED and a week reverts to plain copy:
 
-Every week you are given carries THREE flags. They are not interchangeable, and
+Every week you are given carries FOUR flags. They are not interchangeable, and
 each answers a question you must not try to work out for yourself.
 
   "has_quality"   — the week contains a real intensity session (tempo, threshold,
@@ -175,8 +175,12 @@ each answers a question you must not try to work out for yourself.
                     building or peaking. TAPER AND RACE WEEKS ARE NEVER OVERLOAD
                     WEEKS: volume falls by design, and saying otherwise
                     contradicts the plan the runner is holding.
+  "is_peak_volume_week" — an overload week that NO other week in the plan
+                    out-volumes. "Highest volume" is a claim about the whole
+                    plan, not about the week before: a 57 km week is not the
+                    highest when a later week is 62.
 
-Three groups of words, three different requirements:
+Four groups of words, four different requirements:
 
   A. quality · threshold · tempo · interval · intervals · VO2 · VO2max ·
      "feels hard" / "feel hard"
@@ -191,8 +195,10 @@ Three groups of words, three different requirements:
      → allowed only when has_benchmark is true.
 
   D. "highest volume" · "fitness is built"
-     → allowed only when is_overload_week is true. Do NOT compare weekly_km
-       figures yourself — the flag is the answer.
+     → allowed only when is_peak_volume_week is true. Do NOT compare weekly_km
+       figures yourself — the flag is the answer. On every other week do not
+       use these words at all, not even to point ahead ("the highest volume
+       week comes in week 14"): the check reads the words, not the sentence.
 
 This is not a style preference. A runner told "this week will feel hard" before
 five easy runs either pushes too hard to satisfy the framing — the exact failure
@@ -714,7 +720,12 @@ export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFiel
     // claim requires a QUALITY session specifically — a measurement is not
     // something you sharpen on. The prompt and the checker must derive these from
     // one place or they will disagree again.
-    ...weekIntensityFlags(w, plan.weeks),
+    // ENRICH-PEAK-CLAIM-01: named as the prompt names them. The spread sent `isOverloadWeek`/`hasQuality` while the
+    // prompt rules read `is_overload_week`/`has_quality`, so the model was matching flags by resemblance.
+    ...(({ isOverloadWeek, isPlanVolumePeak, hasQuality, hasBenchmark }) => ({
+      has_quality: hasQuality, has_benchmark: hasBenchmark,
+      is_overload_week: isOverloadWeek, is_peak_volume_week: isPlanVolumePeak,
+    }))(weekIntensityFlags(w, { weeks: plan.weeks, volumeProfile: plan.meta.volume_profile })),
     sessions: Object.fromEntries(
       Object.entries(w.sessions ?? {}).map(([day, s]) => {
         // §28 — coach_notes are otherwise stripped from the enricher's view, so

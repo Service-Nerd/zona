@@ -31,25 +31,58 @@ export interface WeekIntensityFlags {
    *  week's — the only condition under which copy may claim overload
    *  ("highest volume", "fitness is built"). §27's overload arm. */
   isOverloadWeek: boolean
+  /** An overload week that no other main, non-race, non-deload week out-volumes: the only condition under which copy
+   *  may claim the PEAK ("highest volume", "fitness is built"). Claim 4a: a claim about the plan, not the week before. */
+  isPlanVolumePeak: boolean
   /** A quality/intervals/tempo session — real prescribed intensity. */
   hasQuality: boolean
   /** The §78 recalibration time trial (typed `hard`) — a measurement, not a stimulus. */
   hasBenchmark: boolean
 }
 
+/** The plan the overload and peak flags are judged against. */
+export interface VolumeContext {
+  weeks: ReadonlyArray<Pick<Week, 'n' | 'type' | 'weekly_km'>>
+  /** A maintenance-profile plan has no peak to claim (see `isPlanVolumePeak` in the flags). */
+  volumeProfile: 'build' | 'maintenance' | undefined
+}
+
 export function weekIntensityFlags(
   week: Pick<Week, 'sessions' | 'weekly_km'>,
-  /** Every week in the plan, in order — needed for the overload comparison.
-   *  Omit when only the session flags are wanted (the invariant's per-week arm
-   *  computes overload separately for its own message). */
-  allWeeks?: ReadonlyArray<Pick<Week, 'type' | 'weekly_km'>>,
+  /** The plan — needed for the overload and peak comparisons. Omit when only the session flags are wanted (the
+   *  invariant's per-week arm computes overload separately for its own message). */
+  plan?: VolumeContext,
 ): WeekIntensityFlags {
   const types = Object.values(week.sessions ?? {}).map(s => s?.type)
   return {
     hasQuality: types.some(t => isQualityType(t)),
     hasBenchmark: types.some(t => t === 'hard'),
-    isOverloadWeek: isOverloadWeek(week, allWeeks),
+    isOverloadWeek: isOverloadWeek(week, plan?.weeks),
+    // A maintenance-profile plan has no peak to claim; rule copy withholds it at construction (`planIsMaintenance`).
+    // Prompt-only on purpose: the gate does not judge it, because a late maintenance classification leaves true rule
+    // copy claiming the peak and a gate arm there steers §98's ladder to a different plan (parity, 2026-12-18).
+    isPlanVolumePeak: !!plan && plan.volumeProfile !== 'maintenance' && isPlanVolumePeak(week, plan.weeks),
   }
+}
+
+/**
+ * Does another main week (n ≥ 1, not race, not deload) carry more volume than this one? The single owner of claim 4a
+ * (COACH-READ-1027-FOLLOWUPS-01): the rule engine's `demoteFalseVolumePeakClaims`, the enrich prompt's flag and
+ * `INV-PLAN-COPY-MATCHES-SESSIONS` all ask it here. ENRICH-PEAK-CLAIM-01: only the rule engine asked it, so the model
+ * was cleared to call a 57 km week "the highest volume week" in a plan that peaks at 62.
+ */
+export function outVolumedByAnotherMainWeek(
+  week: Pick<Week, 'weekly_km'>,
+  allWeeks: ReadonlyArray<Pick<Week, 'n' | 'type' | 'weekly_km'>>,
+): boolean {
+  return allWeeks.some(x => x !== week && x.n >= 1 && x.type !== 'race' && x.type !== 'deload' && x.weekly_km > week.weekly_km)
+}
+
+export function isPlanVolumePeak(
+  week: Pick<Week, 'weekly_km'>,
+  allWeeks: ReadonlyArray<Pick<Week, 'n' | 'type' | 'weekly_km'>>,
+): boolean {
+  return isOverloadWeek(week, allWeeks) && !outVolumedByAnotherMainWeek(week, allWeeks)
 }
 
 /**

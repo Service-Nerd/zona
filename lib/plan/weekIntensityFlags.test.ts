@@ -93,7 +93,9 @@ describe('the prompt and the invariant describe the SAME predicates', () => {
   const invSrc = readFileSync(join(process.cwd(), 'lib/engine/verifier/verifyPlan.ts'), 'utf8')
 
   it('both derive the flags through the shared owner, not their own copy', () => {
-    expect(enrichSrc, 'enrich.ts computes its own flags').toMatch(/\.\.\.weekIntensityFlags\(/)
+    // ENRICH-PEAK-CLAIM-01 renames the keys to the prompt's names; the flags still come from the owner.
+    expect(enrichSrc, 'enrich.ts computes its own flags').toMatch(/\}\)\)\(weekIntensityFlags\(w, \{ weeks: plan\.weeks, volumeProfile: plan\.meta\.volume_profile \}\)\)/)
+    expect(enrichSrc, 'enrich.ts computes its own peak test').toContain('is_peak_volume_week: isPlanVolumePeak')
     expect(invSrc, 'verifyPlan.ts computes its own flags').toContain('weekIntensityFlags(')
     // The conflated single flag must not come back.
     expect(enrichSrc).not.toMatch(/has_intensity:/)
