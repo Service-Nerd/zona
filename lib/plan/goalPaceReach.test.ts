@@ -53,7 +53,7 @@ describe('the owner', () => {
   it('🔴 names a lever, and a DIFFERENT one depending on the benchmark\'s age', () => {
     // A trial inside VDOT_STALENESS_FRESH_WEEKS moves the ramp by nothing, so "test again" there
     // would be advice that cannot work. The lever is the race instead.
-    expect(goalGapSentence(7, 'stale_or_unknown')).toContain('A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace.')
+    expect(goalGapSentence(7, 'stale_or_unknown')).toContain('A fresh 5K time trial updates them; close the gap and a new plan trains you at your target.')
     expect(goalGapSentence(7, 'fresh')).toContain('run the race you trained for')
     expect(goalGapSentence(7, 'fresh'), 'a fresh benchmark must not be told to retest')
       .not.toMatch(/time trial/)
@@ -416,5 +416,11 @@ describe('RECAL-GOAL-REACH-02 — the lever no longer promises a reset a trial c
   })
   it('a fresh lever with no freshness known is still kept as it was', () => {
     expect(replaceGoalGapSentence(goalGapSentence(7, 'fresh'), 9)).toBe(goalGapSentence(9, 'fresh'))
+  })
+})
+
+describe('GOALPACE-LEVER-RESET-COPY-01 — the note the enricher is told to stay consistent with', () => {
+  it('no lever trips the merge guard that drops AI notes quoting goal pace', () => {
+    for (const f of ['fresh', 'stale_or_unknown'] as const) expect(quotesGoalPace(goalGapSentence(7, f), '5:41 /km'), f).toBe(false)
   })
 })

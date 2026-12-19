@@ -117,7 +117,7 @@ export function goalGapSentence(gapPct: number, freshness: BenchmarkFreshness): 
   // said "resets them", which promised the second as well.
   const lever = freshness === 'fresh'
     ? 'Nothing to retest: run the race you trained for.'
-    : 'A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace.'
+    : 'A fresh 5K time trial updates them; close the gap and a new plan trains you at your target.'
   return `${goalGapClause(gapPct)} ${lever}`
 }
 
