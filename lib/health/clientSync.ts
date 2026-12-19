@@ -372,9 +372,6 @@ export async function syncOnAppOpen(trigger: SyncTrigger): Promise<void> {
     syncRecoverySamples(Health),
     retryPendingHrRows(Health),
   ])
-  // HK-HISTORY-DUMP-01 — TEMPORARY, admin only, once per device. NOT awaited: a two-year read must
-  // never hold up pull-to-refresh or the sync-complete signal.
-  void import('./historyDump').then(m => m.dumpHistoryOnce(Health)).catch(() => {})
 }
 
 // HR-SYNC-02: throttled wrapper for UI-triggered HR retries (the fallback-row
