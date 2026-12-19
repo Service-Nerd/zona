@@ -18850,7 +18850,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-18 (latest) — ENRICH-PEAK-CLAIM-01 SHIPPED** (last ship `35c29f05`). AI week copy may call only the plan's biggest week "the highest volume week": one owner for rule copy, prompt flag and gate; a false claim reverts that week to rule copy; parity identical. Found in the founder's London plan (week 12). 14 of 47 live plans carry the old false line until regenerated.
+**State at END of 2026-12-19 (latest) — GOALPACE-LEVER-RESET-COPY-01 SHIPPED** (last ship `985117ff`). The goal-gap note no longer promises a trial resets goal pace: "A fresh 5K time trial updates them; close the gap and a new plan trains you at your target." Coaching Board second sitting on RECAL-GOAL-REACH-02: transplant vetoed whole and capped; decline in place ruled CORRECT WITH AMENDMENT, not built (RECAL-GOAL-REACH-DECLINE-01, next); rebuild-from-trial routed to SLT and Design Board. A temporary Apple Health history export was built and reverted (founder chose Apple's own export). **Prior — 2026-12-18:** ENRICH-PEAK-CLAIM-01 `35c29f05`.
+
+**Prior — State at END of 2026-12-18 — ENRICH-PEAK-CLAIM-01 SHIPPED** (last ship `35c29f05`). AI week copy may call only the plan's biggest week "the highest volume week": one owner for rule copy, prompt flag and gate; a false claim reverts that week to rule copy; parity identical. Found in the founder's London plan (week 12). 14 of 47 live plans carry the old false line until regenerated.
 
 **Prior — same day — BENCHMARK-STAMP-NO-REPRICE-01 + SAVEPLAN-PARTIAL-THROW-01 + HILL-STAMP-TWIN-01 SHIPPED** (`451767cb`). Three no-board items: an unusable time trial is refused rather than marked applied; a landed plan save is never reported as failed (the notes clear records instead, and a note older than the plan regenerates); "no hills" is checked against the healthy twin for every runner (uncapped false stamps 6 of 174 → 0, sessions unchanged).
 
