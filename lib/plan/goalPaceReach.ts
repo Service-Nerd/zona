@@ -112,11 +112,18 @@ export function goalGapClause(gapPct: number): string {
  * The lever there is the race itself.
  */
 export function goalGapSentence(gapPct: number, freshness: BenchmarkFreshness): string {
+  // RECAL-GOAL-REACH-02 (Coaching Board 2026-12-19, words delegated by the founder): a trial RE-PRICES the sessions, but
+  // a runner it moves inside the line gets goal-pace work only from a new plan (no in-place remedy is correct). The lever
+  // said "resets them", which promised the second as well.
   const lever = freshness === 'fresh'
     ? 'Nothing to retest: run the race you trained for.'
-    : 'A fresh 5K time trial resets them.'
+    : 'A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace.'
   return `${goalGapClause(gapPct)} ${lever}`
 }
+
+/** The stale lever plans built before 2026-12-19 carry. Matched (never written) so re-stating their sentence replaces
+ *  it rather than leaving it behind the new one. */
+const LEGACY_STALE_LEVER = ' A fresh 5K time trial resets them.'
 
 /** Replace the gap sentence in `text` (its clause, and whichever lever follows it) with `goalGapSentence(gapPct,
  *  freshness)`; with no freshness, re-state the clause only and keep the lever the text already carries, because nothing
@@ -125,9 +132,11 @@ export function goalGapSentence(gapPct: number, freshness: BenchmarkFreshness): 
  *  alone (GOALPACE-GAP-LEVER-COPY-01 added it). */
 export function replaceGoalGapSentence(text: string, gapPct: number, freshness?: BenchmarkFreshness): string {
   const [head, tail] = goalGapClause(0).split('0%')
-  const levers = (['fresh', 'stale_or_unknown'] as const).map(f => goalGapSentence(0, f).slice(goalGapClause(0).length))
+  const levers = [...(['fresh', 'stale_or_unknown'] as const).map(f => goalGapSentence(0, f).slice(goalGapClause(0).length)), LEGACY_STALE_LEVER]
   const re = new RegExp(`${escapeRe(head)}\\d+%${escapeRe(tail)}(${levers.map(escapeRe).join('|')})?`)
-  return text.replace(re, (_m, lever?: string) => freshness ? goalGapSentence(gapPct, freshness) : goalGapClause(gapPct) + (lever ?? ''))
+  // The legacy lever was only ever the stale branch, so with no freshness it becomes today's stale lever, never kept.
+  const stale = goalGapSentence(0, 'stale_or_unknown').slice(goalGapClause(0).length)
+  return text.replace(re, (_m, lever?: string) => freshness ? goalGapSentence(gapPct, freshness) : goalGapClause(gapPct) + (lever === LEGACY_STALE_LEVER ? stale : lever ?? ''))
 }
 
 /** Does this text carry the gap sentence? Derived from `goalGapSentence` itself, so a rewording of the sentence moves

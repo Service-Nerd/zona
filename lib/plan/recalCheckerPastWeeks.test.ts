@@ -162,10 +162,10 @@ describe('RECAL-TRIAL-UNDATED-01: the in-plan trial is dated on the server', () 
     const input = { ...BASE, benchmark: { type: 'race', distance_km: 10, time: '0:53:00' } } as GeneratorInput
     const b = gen(input)
     expect(b.meta.goal_pace_withheld).toBeTruthy()   // withheld, so the note carries a lever
-    expect(b.meta.difficulty_note).toContain('A fresh 5K time trial resets them.')
+    expect(b.meta.difficulty_note).toContain('A fresh 5K time trial updates them;')
     const w = b.weeks.find(x => Object.values(x.sessions).some(s => s?.type === 'hard'))!
     const date = trialRunDate(b, w.n, localIsoDate(NOW))!
     const after = applyRecalibration(b, { ...tt('0:27:30'), benchmark_date: date }, w.n + 1, NOW)
-    expect(after.meta.difficulty_note).not.toContain('A fresh 5K time trial resets them.')
+    expect(after.meta.difficulty_note).not.toContain('A fresh 5K time trial updates them;')
   })
 })

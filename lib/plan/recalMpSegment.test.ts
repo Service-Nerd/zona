@@ -68,7 +68,7 @@ describe('RECAL-MP-SEGMENT-01', () => {
     expect(agrees(after.meta.difficulty_note, after.meta.goal_pace_reach!.gap_pct)).toBe(true)
     // The lever follows the new benchmark's freshness (GOALPACE-GAP-LEVER-COPY-01): a trial two weeks old needs no retest.
     expect(after.meta.difficulty_note).toContain('Nothing to retest: run the race you trained for.')
-    expect(after.meta.difficulty_note).not.toContain('A fresh 5K time trial resets them.')
+    expect(after.meta.difficulty_note).not.toContain('A fresh 5K time trial updates them;')
     expect(after.meta.goal_pace_withheld?.gap_pct).toBe(after.meta.goal_pace_reach!.gap_pct)
   })
 
@@ -124,7 +124,7 @@ describe('RECAL-MP-SEGMENT-01', () => {
 
   it('a note built before the lever existed still has its gap re-stated', () => {
     const b: Plan = JSON.parse(JSON.stringify(before))
-    b.meta.difficulty_note = b.meta.difficulty_note!.replace(/ (A fresh 5K time trial resets them\.|Nothing to retest: run the race you trained for\.)$/, '')
+    b.meta.difficulty_note = b.meta.difficulty_note!.replace(/ (A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace\.|Nothing to retest: run the race you trained for\.)$/, '')
     expect(b.meta.difficulty_note).toMatch(/so sessions are set to what you can run now\.$/)
     const after = applyRecalibration(b, tt('0:26:30'), 5, NOW)
     expect(agrees(after.meta.difficulty_note, after.meta.goal_pace_reach!.gap_pct)).toBe(true)
@@ -198,7 +198,7 @@ describe('RECAL-MP-SEGMENT-01', () => {
   it('an undated trial (the in-plan tile posts none) re-states the gap and keeps the lever the note carries', () => {
     // Start from the OTHER lever, so keeping it and recomputing it cannot look the same.
     const b: Plan = JSON.parse(JSON.stringify(before))
-    b.meta.difficulty_note = b.meta.difficulty_note!.replace('A fresh 5K time trial resets them.', 'Nothing to retest: run the race you trained for.')
+    b.meta.difficulty_note = b.meta.difficulty_note!.replace('A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace.', 'Nothing to retest: run the race you trained for.')
     expect(b.meta.difficulty_note).toContain('Nothing to retest')
     const after = applyRecalibration(b, { type: 'race', distance_km: 5, time: '0:26:30' } as BenchmarkInput, 5, NOW)
     expect(agrees(after.meta.difficulty_note, after.meta.goal_pace_reach!.gap_pct)).toBe(true)

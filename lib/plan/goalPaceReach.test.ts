@@ -3,7 +3,7 @@
 // plan trains the fitness the runner has and says so. Measured before: at 15% past fitness, 100% of goal-paced sessions
 // at every distance were faster than the runner's own threshold.
 import { describe, it, expect } from 'vitest'
-import { goalPaceReach, goalGapSentence, goalGapClause, benchmarkFreshness, hasGoalGapSentence } from './goalPaceReach'
+import { goalPaceReach, goalGapSentence, goalGapClause, benchmarkFreshness, hasGoalGapSentence, replaceGoalGapSentence } from './goalPaceReach'
 import { runEngine } from './engine'
 import { applyRecalibration } from './ruleEngine'
 
@@ -53,7 +53,7 @@ describe('the owner', () => {
   it('🔴 names a lever, and a DIFFERENT one depending on the benchmark\'s age', () => {
     // A trial inside VDOT_STALENESS_FRESH_WEEKS moves the ramp by nothing, so "test again" there
     // would be advice that cannot work. The lever is the race instead.
-    expect(goalGapSentence(7, 'stale_or_unknown')).toContain('A fresh 5K time trial resets them.')
+    expect(goalGapSentence(7, 'stale_or_unknown')).toContain('A fresh 5K time trial updates them; close the gap and a new plan trains you at goal pace.')
     expect(goalGapSentence(7, 'fresh')).toContain('run the race you trained for')
     expect(goalGapSentence(7, 'fresh'), 'a fresh benchmark must not be told to retest')
       .not.toMatch(/time trial/)
@@ -400,5 +400,21 @@ describe('the AI layer cannot put the withheld goal pace back', () => {
     const p: Plan = JSON.parse(JSON.stringify(plan)); delete p.meta.goal_pace_withheld
     const out = mergePlan(p, enriched(['Hold {{goal_pace}} for each rep.']), 'paid')
     expect(notesOf(out)?.[0]).toBe('Hold {{goal_pace}} for each rep.')
+  })
+})
+
+describe('RECAL-GOAL-REACH-02 — the lever no longer promises a reset a trial cannot give', () => {
+  it('a plan carrying the old lever has it REPLACED when the sentence is re-stated, never left behind', () => {
+    const legacy = `${goalGapClause(7)} A fresh 5K time trial resets them.`
+    const out = replaceGoalGapSentence(legacy, 9, 'stale_or_unknown')
+    expect(out).toBe(goalGapSentence(9, 'stale_or_unknown'))
+    expect(out).not.toContain('resets them')
+  })
+  it('with no freshness known, the old lever becomes the new stale one (it was only ever the stale branch)', () => {
+    const legacy = `${goalGapClause(7)} A fresh 5K time trial resets them.`
+    expect(replaceGoalGapSentence(legacy, 9)).toBe(goalGapSentence(9, 'stale_or_unknown'))
+  })
+  it('a fresh lever with no freshness known is still kept as it was', () => {
+    expect(replaceGoalGapSentence(goalGapSentence(7, 'fresh'), 9)).toBe(goalGapSentence(9, 'fresh'))
   })
 })

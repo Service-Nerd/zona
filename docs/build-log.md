@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## GOALPACE-LEVER-RESET-COPY-01 — a note that promised more than the plan could do (2026-12-19)
+
+**Dev.** The goal-gap note told a runner whose target was out of reach that *"a fresh 5K time trial resets them"*. A trial does re-price the sessions. What it does not do, and what the Coaching Board confirmed today that no in-place change can correctly do, is move a runner who closes the gap onto goal-pace work. So the sentence promised half of something. It now says the trial updates the sessions and a new plan brings goal pace.
+
+**The honest bit.** The first wording was two sentences and a test I had forgotten about refused it: the lever is held to one. The old wording also lives on in every plan built before today, and the function that re-states the note after a trial only recognised the current wording, so it would have left the old promise trailing the new one. Matching the old lever, and never keeping it, closed that; deleting the mapping turned its test red.
+
+---
+
 ## ENRICH-PEAK-CLAIM-01 — the AI was allowed a claim the engine was not (2026-12-18)
 
 **Dev.** Reviewing the founder's London plan, week 12 said "This is the highest volume week" at 57 km, two weeks before a 62 km week. The engine stopped making that claim a month ago; the AI never got the same rule. Both now ask one function, and the gate rejects a false claim so that week falls back to plain copy.
