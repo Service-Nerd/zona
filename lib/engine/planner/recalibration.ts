@@ -4,14 +4,14 @@
 // REQUIRED argument: `lib/engine` reads no clock (ARCH-ENG-005). The wall-clock read stays in the
 // `ruleEngine.ts` wrapper, where it was, so the recalibrate-zones route is unchanged.
 import type { Plan, Session, BenchmarkInput } from '@/types/plan'
-import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
+import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { catalogueRowFor } from '@/lib/plan/catalogueLink'
 import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { type PaceAnchorMap } from '@/lib/plan/resolveMainSet'
 import { buildPaceFromVDOT } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import { racePaceMinPerKm } from '@/lib/plan/aerobicEstimate'
-import { RACE_OPENING_PREFIX, goalPaceReach, benchmarkFreshness, hasGoalGapSentence, replaceGoalGapSentence } from '@/lib/plan/goalPaceReach'
+import { RACE_OPENING_PREFIX, quotesGoalPace, goalPaceReach, benchmarkFreshness, hasGoalGapSentence, replaceGoalGapSentence, goalGapSentence } from '@/lib/plan/goalPaceReach'
 import { fitnessAnchorMap } from '@/lib/plan/fitnessAnchorMap'
 import { alignDerivedToStructure } from '@/lib/plan/derivedSetAnchors'
 import { writeScoped } from '@/lib/plan/recalibrationScope'
@@ -21,8 +21,11 @@ import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
 import { applyVdotDiscount, calcVDOTFromBenchmark, buildFallbackPace } from '@/lib/plan/runnerPace'
-import { applyHrToPlan } from '@/lib/plan/zones'
+import { applyHrToPlan, computeZones } from '@/lib/plan/zones'
 import { bandVdotFor } from '@/lib/plan/anchorBand'
+import { CURRENT_PACE_LR_VOICE } from '@/lib/engine/planner/longRunPlace'
+import { racePacedZone } from '@/lib/engine/planner/qualitySession'
+import { raceDistanceDisplayName } from '@/lib/format'
 
 // ─── Apply new benchmark to all sessions from a given week ───────────────────
 // Used by the recalibrate-zones API to update future weeks after a re-test.
@@ -191,6 +194,15 @@ export function applyRecalibration(
   const decision = goalPaceReach({ vdot: recordVdot, raceDistanceKm: raceKm, goalPaceMinPerKm: goalMins })
   const stillWithheld = !!(reach0 && withheld0 && withheld0.basis !== 'estimated' && decision?.withheld) && !(keepRaw && keepAnchor)
   const kept = new Set(reach0?.kept_weeks ?? [])
+  let raceAccounted = false
+  const prevAnchor = reach0 ? recordedFitness(plan, reach0.vdot)?.anchor ?? reach0.vdot : null
+  // The string the earlier decline actually wrote: rebuilt from a rounded VDOT it can be a second off, and a note quoting
+  // it would then never match (code review).
+  const prevRacePace = prevAnchor != null && raceKm ? carriedPace(plan, currentRacePaceStr(prevAnchor, raceKm)) : null
+  // On a plan a trial already declined, the race-pace work must also be re-priceable from the record's race pace before
+  // the record moves (all or nothing, as the first decline; code review).
+  const laterWorkOk = reach0?.declined_from_week == null || (prevRacePace != null
+    && canDecline(plan, updated, { fromWeekN, kept, pace, goalStr: prevRacePace, finishes: false }))
   if (oldPace) {
     const bands = ([[oldPace.marathonPaceStr, pace.marathonPaceStr], [oldPace.hmPaceStr, pace.hmPaceStr]] as const)
       .filter((p): p is readonly [string, string] => p[0] != null && p[1] != null)
@@ -204,23 +216,35 @@ export function applyRecalibration(
     // Identified POSITIVELY through the catalogue owner (a legacy session missing its stamp still resolves by label):
     // §25's finish is its row, §24b's has none (as `lib/engine/planner/segmentPricing.ts` reads it), and any other long run is left alone.
     const rowOf = (s: typeof forward[number]['s']) => catalogueRowFor(s)?.id
-    const raceBand = (id: string | undefined) => id === 'mp_long_run' ? oldPace.marathonPaceStr : id === 'hm_pace_long_run' ? oldPace.hmPaceStr : undefined
+    // §25's finish is priced at the fitness the decision RECORD names, which is not the plan's latest anchor once a trial
+    // that left the runner inside the line has moved that anchor and re-priced none of the finishes (ruling 4; code
+    // review). So the finishes are matched, and moved, from the record's guide; §24b's follow every trial, from `oldPace`.
+    const recordFit = reach0 ? recordedFitness(plan, reach0.vdot) : null
+    const finishPace = recordFit ? buildPaceFromVDOT(recordFit.anchor, recordFit.vdot) : oldPace
+    const raceMoved = new Map(([[finishPace.marathonPaceStr, pace.marathonPaceStr], [finishPace.hmPaceStr, pace.hmPaceStr]] as const)
+      .filter((p): p is readonly [string, string] => p[0] != null && p[1] != null && p[0] !== p[1]))
+    const raceOld = raceMoved.size ? new RegExp(Array.from(raceMoved.keys()).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null
+    const raceBand = (id: string | undefined) => id === 'mp_long_run' ? finishPace.marathonPaceStr : id === 'hm_pace_long_run' ? finishPace.hmPaceStr : undefined
     const isRaceFinish = (s: typeof forward[number]['s']) => rowOf(s) === 'mp_long_run' || rowOf(s) === 'hm_pace_long_run'
     const raceFinishes = forward.filter(f => isRaceFinish(f.s) && !f.kept)
     // With no forward §25 finish (a 5K/10K plan, or a marathon past its last MP long run) the record and the gap sentence
     // still follow the trial: nothing on the plan describes the old fitness, and the race opening moved with it.
-    const raceAccounted = stillWithheld && raceFinishes.every(f => f.s.lr_segment_pace === raceBand(rowOf(f.s)))
+    raceAccounted = stillWithheld && laterWorkOk && raceFinishes.every(f => f.s.lr_segment_pace === raceBand(rowOf(f.s)))
     for (const { s: session, kept: isKept } of forward) {
       if (isRaceFinish(session) ? (isKept || !raceAccounted) : rowOf(session) != null) continue   // goal-paced, kept, the board's, or not a §24b finish
-      const to = movedBands.get(session.lr_segment_pace!)
+      const [moves, old] = isRaceFinish(session) ? [raceMoved, raceOld] : [movedBands, anyOld]
+      const to = moves.get(session.lr_segment_pace!)
       if (to) writeScoped(session, 'long_run_segment', 'lr_segment_pace', to)
-      const notes = anyOld ? (session.coach_notes ?? []).map(n => n && n.replace(anyOld, m => movedBands.get(m) ?? m)) : session.coach_notes ?? []
+      const notes = old ? (session.coach_notes ?? []).map(n => n && n.replace(old, m => moves.get(m) ?? m)) : session.coach_notes ?? []
       if (notes.some((n, k) => n !== session.coach_notes?.[k])) writeScoped(session, 'long_run_segment', 'coach_notes', notes)
     }
     if (raceAccounted) {
       const gap = Math.round(decision!.gapPct * 10) / 10
       writeScoped(updated.meta, 'meta', 'goal_pace_reach', {
         ...reach0!, gap_pct: gap, vdot: recordVdot, from_week: Math.max(reach0!.from_week ?? fromWeekN, fromWeekN),
+        // Every fitness a decline priced work at: the weeks between `declined_from_week` and `from_week` carry one of
+        // them, and a plan with no `prior_pricing` (history unknown) has no other record of which (code review).
+        ...(reach0!.declined_from_week != null ? { declined_vdots: [...(reach0!.declined_vdots ?? [reach0!.vdot]), recordVdot] } : {}),
       })
       writeScoped(updated.meta, 'meta', 'goal_pace_withheld', { ...withheld0!, gap_pct: gap })
       const note = updated.meta.difficulty_note
@@ -229,6 +253,47 @@ export function applyRecalibration(
       const freshness = benchmark.benchmark_date ? benchmarkFreshness({ hasDate: true, discountPct }) : undefined
       if (note && hasGoalGapSentence(note)) writeScoped(updated.meta, 'meta', 'difficulty_note', replaceGoalGapSentence(note, decision!.gapPct, freshness))
     }
+  }
+
+  // RECAL-GOAL-REACH-DECLINE-01 (Coaching Board 2026-12-19, ruling 3; §120 Am. 2's trial clause) — a confirmed trial that
+  // puts a goal-paced runner past the line (the generation rule, no band) declines IN PLACE: every forward pace priced at
+  // the goal is re-priced at the runner's own band, race day opens at their own race pace (§80 Am. 2), the decision is
+  // recorded from the trial week and the gap is named. No session is swapped and no minutes or distance change (§125
+  // Am. 2/3/5). The board vetoed the alternative, swapping in the withheld plan's sessions, because it lengthens them.
+  // All or nothing, as the path above (code review): if any forward goal-priced item cannot be re-priced, nothing is, so
+  // the record never says goal pace is withheld from a plan that still carries it.
+  const declines = !!(reach0 && !withheld0 && decision?.withheld && plan.meta.goal_pace_per_km && goalMins != null && raceKm)
+    && !(keepRaw && keepAnchor) && canDecline(plan, updated, { fromWeekN, kept, pace, goalStr: plan.meta.goal_pace_per_km!, finishes: true })
+  if (declines) declineInPlace(updated, plan, {
+    fromWeekN, kept, pace, repriced, pricedAt: plan.meta.goal_pace_per_km!, first: true,
+    goalStr: plan.meta.goal_pace_per_km!, ownRacePace: currentRacePaceStr(storedVdot, raceKm), raceKm,
+  })
+  // A LATER trial on a plan a trial already declined (code review): its race-pace work reads the previous trial's race
+  // pace, which no anchor band matches, so the ordinary re-pricing cannot see it. It follows this trial exactly when the
+  // §25 finishes and the record do (`raceAccounted`), so the record never describes work the plan does not carry.
+  // The work carries the race pace of the fitness the RECORD names, not the plan's latest anchor: a trial in between that
+  // left the runner inside the line moved the anchor and re-priced none of it (ruling 4; code review).
+  // With no pricing history to find it in (`prior_pricing` unwritten), the record's own VDOT is the anchor, as the checker
+  // reads it: it is the same fitness to 0.01, inside the one-second match the re-pricing uses.
+  if (raceAccounted && reach0?.declined_from_week != null && prevRacePace != null && raceKm) declineInPlace(updated, plan, {
+    fromWeekN, kept, pace, repriced, pricedAt: prevRacePace, first: false,
+    goalStr: plan.meta.goal_pace_per_km!, ownRacePace: currentRacePaceStr(storedVdot, raceKm), raceKm,
+  })
+  if (declines) {
+    const gap = Math.round(decision!.gapPct * 10) / 10
+    writeScoped(updated.meta, 'meta', 'goal_pace_reach', { ...reach0!, gap_pct: gap, vdot: recordVdot, from_week: fromWeekN, declined_from_week: fromWeekN, declined_vdots: [recordVdot] })
+    writeScoped(updated.meta, 'meta', 'goal_pace_withheld', { gap_pct: gap, basis: 'measured' })
+    if (updated.meta.difficulty_band !== 'very_demanding') writeScoped(updated.meta, 'meta', 'difficulty_band', 'demanding')
+    // The lever follows the trial's age, as generation's does; an undated trial reads as stale (the route dates in-plan trials).
+    const freshness = benchmark.benchmark_date ? benchmarkFreshness({ hasDate: true, discountPct }) : 'stale_or_unknown'
+    // As generation writes a withheld plan's note: only the two arms louder than the withholding (a very short lead-in,
+    // inputs that cap the build) keep their sentence, with the gap after it. Every other arm's sentence describes the
+    // goal-paced plan this no longer is ("race-pace sessions will bite harder"), so the gap sentence replaces it.
+    const louder = updated.meta.difficulty_band === 'very_demanding' || updated.meta.compression_classification === 'constrained_by_inputs'
+    const note = louder ? updated.meta.difficulty_note : undefined
+    writeScoped(updated.meta, 'meta', 'difficulty_note', note && hasGoalGapSentence(note)
+      ? replaceGoalGapSentence(note, decision!.gapPct, freshness)
+      : `${note ? `${note} ` : ''}${goalGapSentence(decision!.gapPct, freshness)}`)
   }
 
   // RECAL-HR-BAND-01 — under ADR-026 the quality band is the pace anchor in HR (§84 Am. 2), so when the pace moves the
@@ -441,4 +506,168 @@ function repriceStructuredSession(
   // and `scripts/recalibration-sizing-residual.ts` regenerates the numbers above
   // on demand.
   return true
+}
+
+/**
+ * RECAL-GOAL-REACH-DECLINE-01 — re-price, in place, every forward pace the plan priced at the runner's GOAL, at the pace
+ * they can run today. Mutates `plan`; reads `before`, the plan as it was before this trial, to decide what was goal-priced,
+ * because the trial's own re-pricing can land an ordinary threshold band on the goal and it must not be mistaken for one. A step is recognised by the pace it carries (the goal string, or a band centred on
+ * it, which is how §22 prices a threshold row on a goal-pace week), never by its label, so a session the runner did not
+ * get at goal pace is never touched. Re-priced quality sessions join `repriced`, so their HR band follows (RECAL-HR-BAND-01).
+ */
+function declineInPlace(plan: Plan, before: Plan, ctx: {
+  fromWeekN: number; kept: Set<number>; pace: PaceGuide; repriced: Set<Session>
+  /** The pace the work is priced at now: the goal on the first decline, the previous trial's race pace on a later one. */
+  pricedAt: string
+  /** The first decline also moves §25's finish, writes the race opening and renames a goal-pace label; a later trial's
+   *  re-pricing leaves those to the paths that already own them (the finish and opening follow every trial). */
+  first: boolean
+  goalStr: string; ownRacePace: string; raceKm: number
+}): void {
+  const { fromWeekN, kept, pace, repriced, first, goalStr, ownRacePace, raceKm } = ctx
+  const fromStr = ctx.pricedAt
+  const mhr = plan.meta.max_hr, rhr = plan.meta.resting_hr
+  const zones = typeof mhr === 'number' && mhr > 0 ? computeZones(mhr, typeof rhr === 'number' ? rhr : undefined) : null
+  const goalSecs = paceBandCentreSecs(fromStr), ownSecs = paceBandCentreSecs(ownRacePace)
+  if (goalSecs == null || ownSecs == null || goalSecs <= 0 || fromStr === ownRacePace) return
+  const atGoal = (p: string | null | undefined) => !!p && Math.abs((paceBandCentreSecs(p) ?? -99) - goalSecs) <= 1
+  // Every pace figure in the text centred on the priced pace moves: the exact string to `to`, a band around it keeps its
+  // width around the new centre (a note quoting the session's band, code review).
+  // Bands first, then the bare figure only where it does not close a band: "4:20–4:30 /km" ends in the goal "4:30 /km"
+  // and must not become "4:20–4:52 /km" (code review).
+  const bare = new RegExp(`(?<![–-]\\s*)${fromStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g')
+  const swap = (text: string, to: string) => text.replace(/\d+:\d{2}\s*[–-]\s*\d+:\d{2}/g,
+    band => atGoal(band) ? rescalePaceBand(band, (paceBandCentreSecs(to) ?? goalSecs) / goalSecs) : band).replace(bare, to)
+  // "Goal-pace sharpener" → "5K-pace sharpener", "Crisp at goal pace." → "Crisp at 5K pace.": the race the pace belongs to,
+  // which is what generation names a substituted session. Capitalised only where the original word was.
+  const race = raceDistanceDisplayName(raceDistanceKey(raceKm))
+  const namePace = (text: string) => text.replace(/\b([Gg])oal([ -])([Pp])ace\b/g, (_m, g: string, sep: string, p: string) =>
+    `${g === 'G' || race !== 'Marathon' ? race : 'marathon'}${sep}${p}ace`)
+  // Every note is renamed first ("Crisp at goal pace." → "Crisp at 5K pace."). One that still names the goal after its
+  // figures are swapped and renamed (the goal's figure in a form we do not parse, or "target pace") is dropped, not
+  // rewritten: it would describe work the session no longer asks for. "Race pace" is the runner's own now and stays,
+  // except on race day, where the checker's own detector (`quotesGoalPace`) is the rule.
+  const writeNotes = (s: Session, kind: 'long_run_segment' | 'race_opening' | 'race_pace_session', notes: (string | null | undefined)[]) => {
+    const kept = notes.map(n => n && namePace(n))
+      .filter(n => !n || !quotesGoalPace(kind === 'race_opening' ? n : n.replace(/\brace[ -]pace\b/gi, ''), goalStr))
+    if (kept.length !== (s.coach_notes ?? []).length || kept.some((n, k) => n !== s.coach_notes?.[k])) writeScoped(s, kind, 'coach_notes', kept)
+  }
+  plan.weeks.forEach((week, wi) => {
+    if (week.n < fromWeekN || kept.has(week.n)) return
+    for (const [day, session] of Object.entries(week.sessions)) {
+      const was = before.weeks[wi]?.sessions[day as keyof typeof week.sessions]
+      if (!session || !was) continue
+      const row = catalogueRowFor(session)
+      // §25's finish: the band generation uses past the line (GOAL-PACE-LR-CURRENT-01), with that rule's voice.
+      if (first && isLongRun(session) && was.lr_segment_pace === goalStr && session.lr_segment_pace === goalStr && (row?.id === 'mp_long_run' || row?.id === 'hm_pace_long_run')) {
+        const isMar = row.id === 'mp_long_run'
+        const band = isMar ? pace.marathonPaceStr : pace.hmPaceStr
+        if (!band) continue
+        writeScoped(session, 'long_run_segment', 'lr_segment_pace', band)
+        const voice = row.coach_voice_notes
+        writeNotes(session, 'long_run_segment', (session.coach_notes ?? []).map(n =>
+          n && voice && n === voice ? CURRENT_PACE_LR_VOICE[isMar ? 'MARATHON' : 'HM'] : n && swap(n, band)))
+        continue
+      }
+      // Race day: an opening at the runner's own race pace, the opening generation writes past the line (§80 Am. 2).
+      if (first && session.type === 'race' && typeof session.distance_km === 'number' && Math.abs(session.distance_km - raceKm) < 0.5 && !session.race_opening_pace) {
+        const notes = session.coach_notes ?? []
+        const at = notes.findIndex(n => !!n && n.startsWith(RACE_OPENING_PREFIX))
+        const opening = raceOpeningNote(raceKm, 'time_target', null, ownRacePace)
+        writeScoped(session, 'race_opening', 'race_opening_pace', ownRacePace)
+        writeNotes(session, 'race_opening', at >= 0 ? notes.map((n, k) => k === at ? opening : n) : [opening, ...notes.slice(0, 2)])
+        continue
+      }
+      // Only race-paced work: every goal-priced session is stamped `race_pace` at construction (§22), and a later trial's
+      // re-pricing must not catch a threshold or HM band that happens to sit near the previous race pace.
+      if (!isQualitySession(session) || session.stimulus !== 'race_pace') continue
+      // Every goal-priced step goes to the runner's own race pace (ruling 3), in the form generation wrote it: the goal
+      // string becomes the own-pace string, and a band centred on the goal (§22's substituted threshold or HM-pace row)
+      // keeps its width around the new centre. The session stays what it was, race-pace work; only its pace moves.
+      let factor: number | null = null
+      ;(session.derived_set?.blocks ?? []).forEach((block, bi) => (block.steps ?? []).forEach((step, si) => {
+        const wasPace = was.derived_set?.blocks[bi]?.steps?.[si]?.pace
+        if (!atGoal(wasPace) || step.pace !== wasPace) return
+        writeScoped(step, 'derived_step', 'pace', step.pace === fromStr ? ownRacePace : rescalePaceBand(step.pace!, ownSecs / goalSecs))
+        // The step's own note follows the same path as the session's: figures swapped, renamed, and dropped if it still
+        // names the goal (code review).
+        if (step.note) {
+          const note = namePace(swap(step.note, ownRacePace))
+          const next = quotesGoalPace(note.replace(/\brace[ -]pace\b/gi, ''), goalStr) ? undefined : note
+          if (next !== step.note) writeScoped(step, 'race_pace_session', 'note', next)
+        }
+        factor = ownSecs / goalSecs
+      }))
+      // A session priced at the goal in its header only (no derived set: a plan from before ADR-019) moves too.
+      if (factor == null && atGoal(was.pace_target) && session.pace_target === was.pace_target) factor = ownSecs / goalSecs
+      if (factor == null) continue
+      repriced.add(session)
+      // The header moves only if it was itself at the goal and nothing re-priced it since (code review): a header the
+      // ordinary re-pricing already moved to a new anchor band is that band, not the goal.
+      if (session.pace_target && atGoal(was.pace_target) && session.pace_target === was.pace_target) {
+        writeScoped(session, 'structured', 'pace_target', rescalePaceBand(session.pace_target, factor))
+      }
+      // §83 Am.: the zone and HR follow the new pace, by the generation rule's owner. A runner with no HR data has none.
+      if (zones && session.stimulus === 'race_pace' && session.zone) {
+        const z = racePacedZone(ownSecs / 60, pace, zones)
+        if (z.zone !== session.zone) writeScoped(session, 'hr', 'zone', z.zone)
+        if (z.hr !== session.hr_target) writeScoped(session, 'hr', 'hr_target', z.hr)
+      }
+      writeNotes(session, 'race_pace_session', (session.coach_notes ?? []).map(n => n && swap(n, ownRacePace)))
+      // Only on a session that carries its catalogue id: a legacy session finds its row BY LABEL (ADR-018's fallback), so
+      // renaming it would cut the join (code review).
+      if (session.catalogue_id && session.label && /\bgoal[ -]pace\b/i.test(session.label)) writeScoped(session, 'race_pace_session', 'label', namePace(session.label))
+    }
+  })
+}
+
+/**
+ * Can every forward item priced at `goalStr` be re-priced? The same tests `declineInPlace` applies, read the same way:
+ * from the pre-trial plan `before`, and only where `updated` (after the ordinary re-pricing) still carries it. Each §25
+ * finish (MP/HM row) must read `goalStr` in both and the guide must carry its band (`finishes` only: a later trial's
+ * finishes are the path above's). Each race-pace quality session must carry a step at `goalStr` that nothing has moved
+ * since, or, with no derived set, a header that does.
+ */
+function canDecline(before: Plan, updated: Plan, ctx: { fromWeekN: number; kept: Set<number>; pace: PaceGuide; goalStr: string; finishes: boolean }): boolean {
+  const { fromWeekN, kept, pace, goalStr, finishes } = ctx
+  const goalSecs = paceBandCentreSecs(goalStr)
+  if (goalSecs == null) return false
+  const atGoal = (p: string | null | undefined) => !!p && Math.abs((paceBandCentreSecs(p) ?? -99) - goalSecs) <= 1
+  return before.weeks.every((w, wi) => w.n < fromWeekN || kept.has(w.n) || Object.entries(w.sessions).every(([day, was]) => {
+    const now = updated.weeks[wi]?.sessions[day as keyof typeof w.sessions]
+    if (!was || !now) return true
+    const row = catalogueRowFor(was)?.id
+    if (isLongRun(was) && (row === 'mp_long_run' || row === 'hm_pace_long_run') && was.lr_segment_pace) {
+      return !finishes || (was.lr_segment_pace === goalStr && now.lr_segment_pace === goalStr && !!(row === 'mp_long_run' ? pace.marathonPaceStr : pace.hmPaceStr))
+    }
+    // Race day opens at the goal only through `race_opening_pace`; the decline writes it where it is unset, so a race
+    // that already opens AT the goal cannot be re-opened (code review).
+    if (finishes && was.type === 'race') return !atGoal(was.race_opening_pace)
+    if (!isQualitySession(was) || was.stimulus !== 'race_pace') return true
+    const steps = (was.derived_set?.blocks ?? []).flatMap((b, bi) => (b.steps ?? []).map((st, si) => ({ st, now: now.derived_set?.blocks[bi]?.steps?.[si] })))
+    return steps.length
+      ? steps.some(x => atGoal(x.st.pace) && x.now?.pace === x.st.pace)
+      : atGoal(was.pace_target) && now.pace_target === was.pace_target
+  }))
+}
+
+/** The single-figure race pace a declined plan's race-pace work carries, if one is within a second of `computed`; else `computed`. */
+function carriedPace(plan: Plan, computed: string): string {
+  const c = paceBandCentreSecs(computed)
+  for (const w of plan.weeks) for (const s of Object.values(w.sessions)) {
+    if (!s || !isQualitySession(s) || s.stimulus !== 'race_pace') continue
+    for (const st of (s.derived_set?.blocks ?? []).flatMap(b => b.steps ?? [])) {
+      const m = st.pace ? paceBandCentreSecs(st.pace) : null
+      if (st.role === 'work' && st.pace && !/[–-]/.test(st.pace) && c != null && m != null && Math.abs(m - c) <= 1) return st.pace
+    }
+  }
+  return computed
+}
+
+/** The recorded fitness (raw and anchor VDOT) whose anchor the decision record names (`goal_pace_reach.vdot`, to 0.01). */
+function recordedFitness(plan: Plan, recordVdot: number): { vdot: number; anchor: number } | null {
+  const known = [{ vdot: plan.meta.vdot, anchor: plan.meta.vdot_training_anchor },
+    ...(plan.meta.prior_pricing ?? []).map(p => ({ vdot: p.vdot, anchor: p.vdot_training_anchor }))]
+  const hit = known.find(k => typeof k.anchor === 'number' && typeof k.vdot === 'number' && Math.abs(Math.round(k.anchor * 100) / 100 - recordVdot) < 0.006)
+  return hit ? { vdot: hit.vdot as number, anchor: hit.anchor as number } : null
 }

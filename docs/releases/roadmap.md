@@ -1993,7 +1993,9 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **After a time trial the pace rules judge past weeks against the new fitness** (RECAL-PAST-WEEK-PACE-RULES-01) | ✅ 2026-12-17, inside RECAL-CHECKER-PAST-WEEKS-01 | S | ⚙️ Judge each session at its `hr_band_vdot` in STEP-PACE-FROM-GUIDE, LABEL-MATCHES-PACE, OVER-UNDER-MEAN-NEAR-THRESHOLD. |
 | **A beginner's first threshold session reads Zone 4; the coach scan calls it HIGH, CI red** (BEGINNER-FIRST-QUALITY-Z4-01) | ✅ | S | 🏃 Coaching Board: amend scan rule 7, or keep beginners on the zone table until §24b |
 | **A time trial that puts a withheld runner inside the goal-pace line changes nothing** (RECAL-GOAL-REACH-02) | 🔲 | M | 🏃 Coaching Board: transplant forward quality from a fresh generation? Option B vetoed 2026-12-17; minutes, ramp and the decline direction owed |
-| **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | 🔲 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
+| **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
+| **After a large slowdown a declined distance rep outlasts its minutes** (RECAL-DECLINE-REP-DURATION-01) | 🔲 | S | 🏃 Coaching Board: §125 Am. 3 vs Am. 5 at 12%+ slower |
+| **A plan re-priced before the pricing record reads wrong after two more trials** (RECAL-LEGACY-TWO-TRIAL-01) | 🔲 | S | ⚙️ No board: 146 errors at HEAD, 79 after the decline; legacy plans only |
 | **The gate misjudges a recalibrated plan in two places** (RECAL-CHECKER-PAST-WEEKS-01) | ✅ 2026-12-17 | S | ⚙️ No board: 1,060 past-week errors → 1 on a 24-plan grid |
 | **What the gate says about the weeks after a time trial, triaged** (RECAL-FORWARD-GATE-01) | 🔲 | M | ⚙️ No board to measure; 🏃 Coaching Board for any that are prescription |
 | **The in-plan time trial is stored with no date** (RECAL-TRIAL-UNDATED-01) | ✅ 2026-12-17 | S | ⚙️ No board: dated on the server from its scheduled day, never later than today |

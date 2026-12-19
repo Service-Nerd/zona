@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-GOAL-REACH-DECLINE-01 — a slower trial now slows the race-pace work too (2026-12-19)
+
+**Dev.** A runner whose plan was built at goal pace, who then ran a time trial 8% slower, kept rehearsing a goal pace they could no longer reach. The fix re-prices in place: every pace that was set at the goal moves to the pace they can race today, race day opens at it, and nothing is swapped or made longer. The bug I nearly shipped: the ordinary re-pricing runs first, and a threshold band can land within a second of the goal, so my code treated real threshold work as goal-paced and re-priced it again. It now decides from the plan as it was before the trial.
+
+**Product.** The board picked the option that changes the least: same sessions, slower paces. The alternative, swapping in the sessions a withheld plan would have had, made some sessions 45 minutes longer.
+
+**AI-building.** The first measurement hid all 10K plans: the corpus gave a 10K ten weeks, which the engine refuses without an acknowledgement, and a `try/catch` turned that into "no cases". A distance missing from a count is worth checking before the count is trusted.
+
+**The honest bit.** AI-written week copy from before the trial is not rewritten, so a plan can still mention goal pace in a week's description. And code review found the case I had not run: a second slower trial left the race-pace work at the first trial's pace. Running two trials in a row also showed that after a 12%+ slowdown a 2 km rep takes longer than its stated minutes, which the ruling forbids fixing either way, so it is back with the board.
+
+Code review ran eight times before it came back empty. Most of what it found were real but rare paths: a capitalised "Goal Pace", a note band ending at the goal figure, a plan with no pricing history. Two findings I fixed and then reverted, because when I measured them the case they described could not happen. One of those turned out to be real after all, on a half-marathon fixture I had not tried. Measuring first stopped me shipping fixes for problems that don't exist. Measuring on one fixture nearly made me skip one that does.
+
 ## GOALPACE-LEVER-RESET-COPY-01 — a note that promised more than the plan could do (2026-12-19)
 
 **Dev.** The goal-gap note told a runner whose target was out of reach that *"a fresh 5K time trial resets them"*. A trial does re-price the sessions. What it does not do, and what the Coaching Board confirmed today that no in-place change can correctly do, is move a runner who closes the gap onto goal-pace work. So the sentence promised half of something. It now says the trial updates the sessions and a new plan brings goal pace.

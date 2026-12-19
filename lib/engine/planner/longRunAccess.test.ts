@@ -113,6 +113,10 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     //     cap reads and trims. It never finds the long run.
     //   · `recalibration.ts` **1** (RECAL-MP-SEGMENT-01, 2026-12-17) — an "EVERY long run" predicate: each forward
     //     long run carrying an MP/HM finish is re-priced. It never finds the week's long run.
+    //   · `recalibration.ts` **+1** (RECAL-GOAL-REACH-DECLINE-01, 2026-12-19) — a predicate: is THIS forward session a
+    //     §25 long run whose finish was priced at the goal? Every session in the week is asked; it never finds the long run.
+    //   · `recalibration.ts` **+1** (same item, `canDecline`) — the same predicate, asked before the decline of every
+    //     forward session so it is all or nothing. A filter, never a finder.
     // 🔻 One of the 16 is an unclassified nested loop (`:7924`) that accumulates under a
     // SESSION-KM-01 note. Left alone rather than folded on a guess, and named so it is a known gap.
     const uses = (engineCode(root).match(/isLongRun\(/g) ?? []).length
@@ -122,6 +126,6 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
       'finder, route it through `longRunOf` / `longRunSessionOf`. If it asks a different question ' +
       '(every long run, a predicate, a filter, plan-level), add it to the breakdown in this arm ' +
       'with the question it asks. Do not just update the number.',
-    ).toBe(28)
+    ).toBe(30)
   })
 })

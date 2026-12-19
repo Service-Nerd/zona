@@ -14006,6 +14006,45 @@ rehearsing it (the width `INV-PLAN-RACE-ANCHOR-MATCHES-GOAL` already uses), so �
 5K/10K long runs are not read as goal-pace work. **Owner.** `lib/plan/goalPaceReach.ts` (decided once in `generateRulePlan`, carried as
 `PaceGuide.goalWithheld`). **Check.** `INV-PLAN-GOAL-PACE-REACHABLE`; `lib/plan/goalPaceReach.test.ts`.
 
+### §120 Amendment 2, the trial clause (Coaching Board 2026-12-19, RECAL-GOAL-REACH-02 ruling 3) · **SHIPPED 2026-12-19**
+
+**Principle.** When a confirmed time trial puts a goal-paced runner past the line (gap above
+`GOAL_PACE_MAX_STRETCH_PCT`, the generation rule, no band), the plan **declines in place**: every forward pace that was
+priced at the goal is re-priced at the runner's own race pace, in the form generation wrote it; §25's MP/HM finish moves
+to the band generation uses past the line, with that rule's voice; race day gains an opening at the runner's own race
+pace (§80 Am. 2); the decision is recorded from the trial week (`goal_pace_reach.from_week`), the gap is named and the
+plan reads as demanding. **No session is swapped, and no minutes or distance change** (§125 Am. 2, 3, 5). A race-pace
+session stays a race-pace session: the runner now rehearses the pace they can race, not one they cannot.
+
+**Why in place.** The board vetoed swapping in the sessions a withheld plan would have been built with: whole, it
+lengthens sessions by up to 45 minutes; capped, it leaves a plan half goal-paced. Re-pricing makes every session slower
+and none longer, which is the direction Willy asked for.
+
+**What it amends.** Under a withholding a trial applied, a race-pace session priced at the runner's own race pace at the
+record's VDOT is allowed. Generation's withholding still admits no race-pace session at all. Wherever a check admits
+goal-paced work (the step's guide, HM-pace reps), the runner's own race pace stands in for those weeks only.
+
+**Measured.** 3,840 recalibrations (5K, 10K, HM and marathon; trials at weeks 3, 5 and 9, from 8% slower to 2% faster):
+492 flip a plan past the line, **0 new gate findings, 0 minutes, 0 distances and 0 sessions changed**, and 156
+zone-coherence findings the old re-pricing left behind are gone. **Config.** None new. **Owner.**
+`declineInPlace` in `lib/engine/planner/recalibration.ts`, writing through `RECALIBRATION_SCOPE`
+(`race_pace_session_fields`, `difficulty_band`); the race-paced zone through `racePacedZone` (§83 Am.), shared with
+generation. **Check.** `INV-PLAN-GOAL-PACE-REACHABLE` (trial clause), with `trialFitnesses` in the verifier as the one
+owner of which weeks it covers and at which fitness; `lib/plan/recalGoalReachDecline.test.ts`. All or nothing: if any
+forward goal-priced item cannot be re-priced, the decline does not happen (`canDecline`).
+
+**A later trial.** A plan a trial declined records `declined_from_week`; a later slower trial re-prices its race-pace
+work again with the §25 finish and the record, and the weeks between keep the earlier trial's pace (judged at it). A later
+trial that leaves the runner inside the line moves no race-pace work (ruling 4), so the checker judges that work at the
+fitness it was priced at.
+
+⚠️ **Not covered.** AI week copy written before the trial is not rewritten and may still name goal pace (week-level
+text is outside the recalibration's scope); an AI session note that still names it is dropped. A rep fixed in distance
+outlasts its stated minutes after a large slowdown (342 findings at 12–16% slower, 0 up to 8%): §125 Am. 3 and 5 forbid
+both remedies, so it is the board's (`RECAL-DECLINE-REP-DURATION-01`). A runner who improves
+inside the line is not given goal-pace work in place (ruling 4): that is a rebuild from the trial, with the SLT and the
+Design Board.
+
 ---
 
 ## §120 Amendment 4 — the bound reaches the runner who has no benchmark (Coaching Board 2026-11-16, GOALPACE-UNBENCHMARKED-MARATHON-01) · **SHIPPED 2026-12-10**

@@ -101,8 +101,19 @@ session that already carries `race_opening_pace` is touched (a plan inside the l
 The goal-pace withholding decision itself is **not reversed** by a recalibration. A trial that leaves the runner past the
 line (gap > 5%) re-states it: `goal_pace_reach` at the new VDOT with `from_week` (weeks before the trial become history,
 `kept_weeks` kept), both gap figures, the gap sentence, and §25's MP/HM finish, all together or not at all. §24b's 5K/10K
-finish follows the trial whatever the decision. A trial that crosses the line changes no §25 finish: that is
-`RECAL-GOAL-REACH-02` / `RECAL-GOAL-REACH-DECLINE-01`, before the Coaching Board.
+finish follows the trial whatever the decision.
+
+⚠️ **A trial that puts a goal-paced runner PAST the line declines in place** (`RECAL-GOAL-REACH-DECLINE-01`, §120 Am. 2's
+trial clause, 2026-12-19). From the trial week: every step priced at the goal is priced at the runner's own race pace (same
+form: the goal string becomes the own-pace string, a band around the goal keeps its width), the header follows, the zone
+and HR follow by §83 Am. (`racePacedZone`), a note quoting the goal's figure quotes the new one and one still naming goal
+pace is dropped, a "Goal-pace" label names the race distance instead; §25's finish moves to the MP/HM band with the
+current-pace voice; race day gains `race_opening_pace` and the own-pace opening; `goal_pace_withheld` and
+`goal_pace_reach` (with `from_week`) are written, `difficulty_band` becomes `demanding` unless already harder, and the gap
+sentence is added, with `goal_pace_reach.declined_from_week` and `declined_vdots` (every fitness a decline priced at).
+**No session is swapped and no `duration_mins` or `distance_km` changes.** All or nothing: if one forward goal-priced item
+cannot be re-priced, nothing is and the record does not move. A later slower trial re-prices that race-pace work again,
+from the fitness the record names; a runner who improves inside the line is not changed in place (ruling 4).
 
 ⚠️ **A step is re-priced only when it reads what its anchor meant at the OLD fitness.** Anything
 else was set by a writer this route does not own — §22's goal substitution is the live case — and is

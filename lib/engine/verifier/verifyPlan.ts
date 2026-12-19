@@ -2050,7 +2050,8 @@ const BATCH_22: Partial<Record<RuleId, Predicate>> = {
     }))
   },
 
-  // §120: HM-pace reps on a time-goal plan run within 3% of the goal pace.
+  // §120: HM-pace reps on a time-goal plan run within 3% of the goal pace (or, in the weeks a trial's withholding governs,
+  // of the runner's own race pace: §120 Am. 2's trial clause).
   'INV-PLAN-RACE-ANCHOR-MATCHES-GOAL': (plan, { profile }) => {
     const goal = profile.race.goal === 'time_target' && plan.meta.goal_pace_per_km ? parsePaceMidpoint(plan.meta.goal_pace_per_km) : null
     if (goal == null) return []
@@ -2058,7 +2059,9 @@ const BATCH_22: Partial<Record<RuleId, Predicate>> = {
       if (!s || s.catalogue_id !== 'hm_pace_intervals') return []
       const step = s.derived_set?.blocks.flatMap(b => b.steps).find(st => st.role === 'work' && st.pace)
       const mid = step?.pace ? parsePaceMidpoint(step.pace) : null
-      return mid != null && Math.abs(mid - goal) / goal > 0.03 ? [{ rule_id: 'INV-PLAN-RACE-ANCHOR-MATCHES-GOAL' as RuleId, week: w.n, day: null, detail: `work at ${step!.pace}` }] : []
+      const own = trialRacePaces(plan, w.n)   // §120 Am. 2's trial clause: the runner's own race pace stands in
+      const targets = own.length ? own : [goal]
+      return mid != null && targets.every(t => Math.abs(mid - t) / t > 0.03) ? [{ rule_id: 'INV-PLAN-RACE-ANCHOR-MATCHES-GOAL' as RuleId, week: w.n, day: null, detail: `work at ${step!.pace}` }] : []
     }))
   },
 
@@ -2895,6 +2898,45 @@ const BATCH_31: Partial<Record<RuleId, Predicate>> = {
 Object.assign(PREDICATES, BATCH_31)
 
 // Batch 32 — the rules that work a pace or an HR band out, now on the checker's OWN maths (./formulas.ts).
+/**
+ * §120 Am. 2's trial clause (RECAL-GOAL-REACH-DECLINE-01, Coaching Board 2026-12-19): under a withholding a trial applied
+ * (`goal_pace_reach.from_week`), the runner's own race pace stands where the goal pace stood, in the weeks the trial
+ * governs. The one owner of WHICH weeks and AT WHICH fitness, read by every rule that admits goal-paced work, so they
+ * cannot disagree. Empty everywhere else, so a generated plan, and every week before the first trial, is judged as before.
+ *
+ * From `from_week` on, the work is priced at the fitness the decision RECORD names: a later trial that leaves the runner
+ * inside the line re-prices none of it (ruling 4) while `vdot_training_anchor` moves on. Between the first decline
+ * (`declined_from_week`) and `from_week` a week keeps whichever trial last priced it, which the plan does not record per
+ * week, so every fitness recorded since the decline is a candidate.
+ */
+function trialFitnesses(plan: Plan, weekN: number): { vdot: number; anchor: number }[] {
+  const reach = plan.meta.goal_pace_reach
+  // Only a plan a trial DECLINED (code review): `from_week` alone is also written when a trial re-records a plan
+  // generation withheld, and that plan must still carry no race-pace session at all.
+  if (!plan.meta.goal_pace_withheld || reach?.from_week == null || reach.declined_from_week == null || (reach.kept_weeks ?? []).includes(weekN)) return []
+  const prior = plan.meta.prior_pricing ?? []
+  const fit = (vdot: unknown, anchor: unknown) => typeof vdot === 'number' && typeof anchor === 'number' ? [{ vdot, anchor }] : []
+  const current = fit(plan.meta.vdot, plan.meta.vdot_training_anchor)
+  const all = [...current, ...prior.flatMap(p => fit(p.vdot, p.vdot_training_anchor))]
+  const known = (v: number) => all.find(k => Math.abs(Math.round(k.anchor * 100) / 100 - v) < 0.006)
+  if (weekN >= reach.from_week) return [known(reach.vdot) ?? { vdot: reach.vdot, anchor: reach.vdot }]
+  if (weekN < reach.declined_from_week) return []
+  // `declined_vdots` names every fitness a decline priced at, which a plan with no `prior_pricing` has nowhere else.
+  const declined = (reach.declined_vdots ?? []).map(v => known(v) ?? { vdot: v, anchor: v })
+  return [...prior.filter(p => p.until_week >= reach.declined_from_week!).flatMap(p => fit(p.vdot, p.vdot_training_anchor)), ...current, ...declined]
+}
+/** The runner's own race paces (min/km) a trial-governed week may be priced at. */
+function trialRacePaces(plan: Plan, weekN: number): number[] {
+  const km = plan.meta.race_distance_km
+  return typeof km === 'number' && km > 0 ? trialFitnesses(plan, weekN).map(f => racePace(f.anchor, km)) : []
+}
+/** The candidate fitness whose race pace is nearest `mid`, for a rule that judges one session against one fitness. */
+function trialFitnessNear(plan: Plan, weekN: number, mid: number | null): { vdot: number; anchor: number } | null {
+  const km = plan.meta.race_distance_km, fs = trialFitnesses(plan, weekN)
+  if (!fs.length || mid == null || typeof km !== 'number' || km <= 0) return fs[0] ?? null
+  return fs.reduce((a, b) => Math.abs(racePace(b.anchor, km) - mid) < Math.abs(racePace(a.anchor, km) - mid) ? b : a)
+}
+
 const BATCH_32: Partial<Record<RuleId, Predicate>> = {
   // §120 Am. 2, §22, §25: goal pace is withheld exactly when the goal sits past the stretch line from the runner's race
   // fitness, never without a benchmark or a recorded decision; once withheld, no session rehearses it, a race-pace long
@@ -2919,10 +2961,26 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     const rehearse = GENERATION_CONFIG.GOAL_PACE_REHEARSAL_TOLERANCE_PCT / 100
     const from = reach?.from_week ?? -Infinity, kept = new Set(reach?.kept_weeks ?? [])
     const live = (w: Week) => w.n >= from && !kept.has(w.n)
+    // §120 Am. 2's trial clause (RECAL-GOAL-REACH-DECLINE-01, Coaching Board 2026-12-19): under a withholding a trial
+    // applied (`from_week`), a race-pace session passes when it is priced at the runner's own race pace at the record's
+    // VDOT, and no step of it is still near the goal. Generation's withholding still admits no race-pace session at all.
+    // A step near the goal is still allowed when it IS one of the runner's own bands at a candidate fitness (an own
+    // threshold that happens to sit within 3% of a marathon goal): that is the runner's work, not the goal rehearsed.
+    const ownPriced = (s: Session, weekN: number): boolean => {
+      const own = trialRacePaces(plan, weekN)
+      if (!own.length) return false
+      const bands = trialFitnesses(plan, weekN).flatMap(f => Object.values(anchorBands(f.anchor, f.vdot)).map(parsePaceMidpoint))
+        .filter((x): x is number => x != null)
+      const derived = (s.derived_set?.blocks ?? []).flatMap(b => b.steps ?? []).map(st => ({ role: st.role, m: st.pace ? parsePaceMidpoint(st.pace) : null }))
+      // A session with no derived set (built before ADR-019) states its work in its header only.
+      const steps = derived.length ? derived : [{ role: 'work' as const, m: s.pace_target ? parsePaceMidpoint(s.pace_target) : null }]
+      return steps.some(st => st.role === 'work' && st.m != null && own.some(o => Math.abs(st.m! - o) / o <= rehearse))
+        && !steps.some(st => st.m != null && goal != null && Math.abs(st.m - goal) / goal <= rehearse && !bands.some(b => Math.abs(st.m! - b) / b <= 0.01))
+    }
     if (withheld.basis !== 'estimated') for (const w of plan.weeks) for (const [, s] of Object.entries(w.sessions ?? {})) {
       if (!s || !live(w)) continue
       const m = s.lr_segment_pace ? parsePaceMidpoint(s.lr_segment_pace) : null
-      if (s.stimulus === 'race_pace' || (m != null && goal != null && m <= goal * (1 + rehearse))) push(m != null && goal != null ? vs('still rehearses goal pace', m, goal) : 'still rehearses goal pace: race-pace session', w.n)
+      if ((s.stimulus === 'race_pace' && !ownPriced(s, w.n)) || (m != null && goal != null && m <= goal * (1 + rehearse))) push(m != null && goal != null ? vs('still rehearses goal pace', m, goal) : 'still rehearses goal pace: race-pace session', w.n)
     }
     if (reach && goal != null) {
       const rp = racePace(reach.vdot, km)
@@ -2990,17 +3048,18 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
   // effort (a 1% margin either side of the midpoint). Second-half rules' block: quality, weeks 1+, race-pace stimulus.
   'INV-PLAN-PACE-ZONE-COHERENT': plan => {
     // RECAL-CHECKER-PAST-WEEKS-01: each week at the fitness it was priced at.
-    const midAt = (n: number): number | null => {
-      const at = pricedAt(plan, n)
+    const midAt = (n: number, paceMid: number | null): number | null => {
+      // §120 Am. 2's trial clause: race-pace work a trial re-priced is judged at the fitness it was priced at.
+      const at = trialFitnessNear(plan, n, paceMid) ?? pricedAt(plan, n)
       if (at.vdot == null || at.anchor == null) return null
       const g = paceGuide(at.anchor, at.vdot)
       return (g.threshold + g.interval) / 2
     }
     return plan.weeks.filter(w => w.n >= 1).flatMap(w => qualityOf(w).flatMap(({ day, s }) => {
-      const mid = midAt(w.n)
-      if (mid == null || classifyStimulus(s) !== 'race_pace' || !s.pace_target) return []
+      if (classifyStimulus(s) !== 'race_pace' || !s.pace_target) return []
       const goal = parsePaceMidpoint(s.pace_target)
-      if (goal == null || Math.abs(goal - mid) / mid <= 0.01) return []
+      const mid = midAt(w.n, goal)
+      if (mid == null || goal == null || Math.abs(goal - mid) / mid <= 0.01) return []
       const zone = String(s.zone ?? '')
       return (goal < mid) !== (zone.includes('4') || zone.includes('5')) ? [{ rule_id: 'INV-PLAN-PACE-ZONE-COHERENT' as RuleId, week: w.n, day, detail: 'zone against the pace' }] : []
     }))
@@ -3099,12 +3158,13 @@ const BATCH_33: Partial<Record<RuleId, Predicate>> = {
 
   // §125, §120: every work step of a quality session runs at a pace from the runner's own guide (its anchor's band,
   // the goal pace, or any guide band for an unanchored step; a progression's ends at a band's fast end), within 3%.
+  // In the weeks a trial's withholding governs, the runner's own race pace stands where the goal stood (§120 Am. 2).
   'INV-PLAN-STEP-PACE-FROM-GUIDE': plan => {
     const goalBand = plan.meta.goal_pace_per_km
     const centre = (b: string): number | null => { const s = Array.from(b.matchAll(/(\d+):(\d{2})/g)).map(m => Number(m[1]) * 60 + Number(m[2])); return s.length ? s.reduce((a, c) => a + c, 0) / s.length : null }
     const near = (v: number, pool: number[]) => pool.some(p => p > 0 && Math.abs(v - p) / p <= 0.03)
-    const goals: number[] = []
-    if (goalBand) { const c = centre(goalBand); if (c != null) goals.push(c); const m = parsePaceMidpoint(goalBand); if (m != null) { const c2 = centre(bandAround(m, 2)); if (c2 != null) goals.push(c2) } }
+    const goals0: number[] = []
+    if (goalBand) { const c = centre(goalBand); if (c != null) goals0.push(c); const m = parsePaceMidpoint(goalBand); if (m != null) { const c2 = centre(bandAround(m, 2)); if (c2 != null) goals0.push(c2) } }
     // RECAL-CHECKER-PAST-WEEKS-01: each week against the guide of the fitness it was priced at, one guide per fitness.
     const guides = new Map<string, { bands: Record<string, string | undefined>; centres: number[]; ceilings: number[] } | null>()
     const guideFor = (n: number) => {
@@ -3125,8 +3185,13 @@ const BATCH_33: Partial<Record<RuleId, Predicate>> = {
       return guides.get(key)!
     }
     return plan.weeks.flatMap(w => {
-      const g = guideFor(w.n)
-      if (!g) return []
+      const g0 = guideFor(w.n)
+      if (!g0) return []
+      // §120 Am. 2's trial clause: in the weeks a trial's withholding governs, the runner's own race pace is admitted
+      // exactly as the goal is, as the pace and as the ±2% band generation writes around it.
+      const ownCentres = trialRacePaces(plan, w.n).flatMap(own => [own * 60, centre(bandAround(own, 2))]).filter((x): x is number => x != null)
+      const goals = goals0.concat(ownCentres)
+      const g = { ...g0, centres: g0.centres.concat(ownCentres) }
       const { bands, centres, ceilings } = g
       return Object.values(w.sessions ?? {}).flatMap(s => {
         if (!s || s.type !== 'quality' || !s.derived_set) return []

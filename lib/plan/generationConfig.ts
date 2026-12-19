@@ -282,6 +282,9 @@ export const GENERATION_CONFIG = {
       // its gap are re-stated at that VDOT and the sentence that names the gap states the new gap. Never reversed here:
       // that is RECAL-GOAL-REACH-02, the Coaching Board's.
       'goal_pace_reach', 'goal_pace_withheld', 'difficulty_note',
+      // RECAL-GOAL-REACH-DECLINE-01 (Coaching Board 2026-12-19) — a trial that puts a goal-paced runner past the line
+      // withholds goal pace from the trial week, so the plan is marked demanding as generation marks a withheld plan.
+      'difficulty_band',
       // RECAL-CHECKER-PAST-WEEKS-01 (2026-12-17) — a record, not a prescription: the fitness the weeks before the trial
       // keep, so the checker does not judge them at the new one.
       'prior_pricing'],
@@ -301,6 +304,13 @@ export const GENERATION_CONFIG = {
     // with it") — on a LONG RUN only, and only where its §25/§24b finish was priced from the runner's own MP/HM band: the
     // segment pace, and the coach note that quotes it. A separate kind for the same reason as the race opening above.
     long_run_segment_fields: ['lr_segment_pace', 'coach_notes'],
+    // RECAL-GOAL-REACH-DECLINE-01 (Coaching Board 2026-12-19, CORRECT WITH AMENDMENT) — when a trial puts a goal-paced
+    // runner past §120 Am. 2's line, a race-pace session's goal-paced work is re-priced at the runner's own band (no
+    // session swapped, no minutes, no distance), and the note that quotes the goal pace quotes the new band.
+    // The label too, where it names the goal ("Goal-pace sharpener"): it becomes the runner's own race pace, the name
+    // generation gives a substituted session ("5K-pace sharpener"). And a re-priced step's own `note` where it says
+    // "goal pace", which then names the race distance ("Marathon pace. Even splits").
+    race_pace_session_fields: ['coach_notes', 'label', 'note'],
   },
 
   // CoachingPrinciples §64 — "six-on / one-off is the upper limit for non-elite

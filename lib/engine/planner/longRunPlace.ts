@@ -71,7 +71,7 @@ function longSession(
 // race-pace segment. Used for HM and marathon peak. Catalogue row carries
 // label, voice, and segment ratios; goalPace is appended to the coach note.
 // GOAL-PACE-LR-CURRENT-01 — founder's words, 2026-10-27. The §25 finish run at the pace the runner could race today.
-const CURRENT_PACE_LR_VOICE = {
+export const CURRENT_PACE_LR_VOICE = {
   MARATHON: 'Easy first. Finish at the marathon pace you could run today, on tired legs.',
   HM: 'Easy first. Final third at the half pace you could run today.',
 } as const

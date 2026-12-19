@@ -24,6 +24,16 @@ import { roundDistance, dur } from '@/lib/plan/sessionDistance'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { fitnessAnchorMap } from '@/lib/plan/fitnessAnchorMap'
 import type { Day } from '@/lib/plan/days'
+
+/**
+ * §83 Amendment (GOALPACE-5K-01) — the zone and HR of race-paced work follow where its PACE sits in this runner's ladder:
+ * closer to interval than to threshold pace is interval effort. One owner for generation and for a recalibration that
+ * re-prices race-paced work (RECAL-GOAL-REACH-DECLINE-01), so the two cannot disagree about the line.
+ */
+export function racePacedZone(minPerKm: number, pace: PaceGuide, zones: ZoneTargets): { zone: string | undefined; hr: string | undefined } {
+  const intervalEffort = minPerKm < (pace.minPerKmQuality + pace.minPerKmInterval) / 2
+  return intervalEffort ? { zone: zones.intervalsZone, hr: zones.intervalsHR } : { zone: zones.qualityZone, hr: zones.qualityHR }
+}
 import type { GeneratorPhase } from '@/types/plan'
 type PhaseType = GeneratorPhase
 /**
@@ -1012,9 +1022,7 @@ export function makeQualitySession(args: {
     // follow where its PACE sits in this runner's ladder, not the row's category. A 5K goal pace
     // closer to interval pace than to threshold pace is interval effort; it used to carry the
     // threshold band (148-162 bpm for a runner whose all-out 5K, slower than her goal, averaged 163).
-    const goalIsIntervalEffort = goalCenterMins < (pace.minPerKmQuality + pace.minPerKmInterval) / 2
-    zone = goalIsIntervalEffort ? zones.intervalsZone : zones.qualityZone
-    hrTarget = goalIsIntervalEffort ? zones.intervalsHR : zones.qualityHR
+    ;({ zone, hr: hrTarget } = racePacedZone(goalCenterMins, pace, zones))
   } else if (isEffortGoverned) {
     // SC-09 / CD-17a — NO PACE, deliberately. Placed before the vo2max branch
     // because `hill_reps` is categorised vo2max and would otherwise inherit
