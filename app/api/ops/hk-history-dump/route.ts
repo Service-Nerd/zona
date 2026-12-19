@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
+import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 
 // HK-HISTORY-DUMP-01 — TEMPORARY, ADMIN ONLY. Delete with `lib/health/historyDump.ts`.
 //
@@ -62,8 +63,18 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!(await isAdmin(user.id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  let body: { from?: unknown; to?: unknown; runs?: unknown; days?: unknown } = {}
+  let body: { from?: unknown; to?: unknown; runs?: unknown; days?: unknown; failure?: Record<string, unknown> } = {}
   try { body = await req.json() } catch { /* fall through to the shape check */ }
+
+  // A failed read on the phone reports why, as telemetry. Bounded fields only.
+  if (body.failure && typeof body.failure === 'object') {
+    const f = body.failure
+    await recordOpsEvent('hk_history_dump_failed', {
+      stage: str(f.stage, 20), message: str(f.message, 300),
+      runs: num(f.runs, 10_000), with_hr: num(f.with_hr, 10_000), hr_errors: num(f.hr_errors, 10_000), days: num(f.days, 10_000),
+    }, user.id)
+    return NextResponse.json({ ok: true })
+  }
   if (!Array.isArray(body.runs) || !Array.isArray(body.days)) return NextResponse.json({ error: 'runs and days required' }, { status: 400 })
 
   const runs = body.runs.slice(0, 3000).map((r: Record<string, unknown>) => ({

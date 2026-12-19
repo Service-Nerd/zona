@@ -606,6 +606,8 @@ export type OpsEventKind =
   // HK-HISTORY-DUMP-01 (TEMPORARY, admin only) — a one-off read of an admin's Apple Health history over one
   // date range. `detail`: `{ from, to, runs: [...], days: [...] }`. Removed with its route.
   | 'hk_history_dump'
+  // HK-HISTORY-DUMP-01 (TEMPORARY) — why a history read on the phone did not produce a dump.
+  | 'hk_history_dump_failed'
 
 /**
  * Record an internal ops event. Fire-and-forget by nature but awaitable, so a

@@ -51,8 +51,13 @@ function dayKey(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** HR read failures in the last readRuns, for the failure report (a run without HR is still kept). */
+let hrErrors = 0
+let firstHrError: string | null = null
+
 async function readRuns(Health: HealthModule, now: string): Promise<DumpRun[]> {
   const runs: DumpRun[] = []
+  hrErrors = 0; firstHrError = null
   let anchor: string | undefined
   for (let page = 0; page < MAX_WORKOUT_PAGES; page++) {
     const res = await Health.queryWorkouts({ workoutType: 'running', startDate: FROM_ISO, endDate: now, limit: 50, ascending: true, anchor })
@@ -61,7 +66,7 @@ async function readRuns(Health: HealthModule, now: string): Promise<DumpRun[]> {
       try {
         const r = await Health.readSamples({ dataType: 'heartRate', startDate: w.startDate, endDate: w.endDate, limit: 10000, ascending: true })
         hr = summariseHr(r.samples, w.endDate)
-      } catch { /* a run without HR is still a run */ }
+      } catch (e) { hrErrors++; firstHrError ??= e instanceof Error ? e.message : String(e) }
       // Elevation and temperature are NOT exported: HealthKit stores them as HKQuantity and the plugin
       // drops non-string metadata, so they are null on every run (0 of 300 live rows carry either).
       runs.push({
@@ -147,20 +152,46 @@ async function run(Health: HealthModule): Promise<void> {
   if (!uid) return
   const key = `${DONE_KEY}:${uid}`
   if (localStorage.getItem(key)) return
-  const probe = await authedFetch('/api/ops/hk-history-dump')
-  if (!probe.ok) return  // retry on a later open
-  const { wanted } = (await probe.json()) as { wanted?: boolean }
-  if (!wanted) { localStorage.setItem(key, 'skip'); return }
-
   const now = new Date().toISOString()
-  const [runs, days] = await Promise.all([readRuns(Health, now), readDays(Health, now)])
-  // No runs, or no heart rate on any run, means HealthKit access is missing on this device: send
-  // nothing, so a later open on a device that HAS access is not refused by an empty dump.
-  if (!runs.some(r => r.avg_hr != null)) return
-  const post = await authedFetch('/api/ops/hk-history-dump', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ from: FROM_ISO, to: now, runs, days }),
-  })
-  // 409 = a dump is already stored for this account: done either way.
-  if (post.ok || post.status === 409) localStorage.setItem(key, 'done')
+  let stage = 'probe'
+  try {
+    const probe = await authedFetch('/api/ops/hk-history-dump')
+    if (probe.status === 401) return  // no session on a background wake: retry on a later open
+    if (!probe.ok) { await reportFailure(key, { stage, message: `HTTP ${probe.status}` }); return }
+    const { wanted } = (await probe.json()) as { wanted?: boolean }
+    if (!wanted) { localStorage.setItem(key, 'skip'); return }
+    stage = 'runs'
+    const runs = await readRuns(Health, now)
+    stage = 'days'
+    const days = await readDays(Health, now)
+    // No heart rate on any run means HealthKit access is missing on this device: never send it as a
+    // dump, so a later open on a device that HAS access is not refused by an empty one.
+    if (!runs.some(r => r.avg_hr != null)) {
+      await reportFailure(key, { stage: 'no_hr', message: firstHrError, runs: runs.length, with_hr: 0, hr_errors: hrErrors, days: days.length })
+      return
+    }
+    stage = 'post'
+    const post = await authedFetch('/api/ops/hk-history-dump', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ from: FROM_ISO, to: now, runs, days }),
+    })
+    // 409 = a dump is already stored for this account: done either way.
+    if (post.ok || post.status === 409) { localStorage.setItem(key, 'done'); return }
+    await reportFailure(key, { stage: 'post', message: `HTTP ${post.status}`, runs: runs.length, with_hr: runs.filter(r => r.avg_hr != null).length, hr_errors: hrErrors, days: days.length })
+  } catch (e) {
+    await reportFailure(key, { stage, message: e instanceof Error ? e.message : String(e), runs: null, with_hr: null, hr_errors: hrErrors, days: null })
+  }
+}
+
+/** The read failed quietly four times with nothing to say why; this says why. Never throws.
+ *  Each distinct stage+message is reported once per account per device, not on every wake. */
+async function reportFailure(key: string, failure: Record<string, unknown>): Promise<void> {
+  const seen = `${key}:failed:${failure.stage}:${String(failure.message ?? '').slice(0, 80)}`
+  if (localStorage.getItem(seen)) return
+  localStorage.setItem(seen, '1')
+  try {
+    await authedFetch('/api/ops/hk-history-dump', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ failure }),
+    })
+  } catch { /* nothing left to report to */ }
 }
