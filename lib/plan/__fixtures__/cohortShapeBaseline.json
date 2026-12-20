@@ -3,21 +3,21 @@
   "generated": 39744,
   "refused": 1728,
   "failed": 0,
-  "maintenancePct": 54.8,
+  "maintenancePct": 54.6,
   "constrainedByInputsPct": 14.1,
   "volumeConstrainedPct": 20.7,
   "timeCompressedPct": 0,
-  "constraintNotePct": 63.1,
+  "constraintNotePct": 62.9,
   "meanQualityPerBuildWeek": 0.62,
   "plansWithNoQualityPct": 17.4,
-  "meanDeliveredPeakKm": 37.03,
+  "meanDeliveredPeakKm": 37.11,
   "meanPlanWeeks": 14.35,
   "earlyQualityOnsetPct": 4.2,
-  "difficultyComfortablePct": 22.3,
+  "difficultyComfortablePct": 22.8,
   "maintenanceByDistance": {
     "5": 56.3,
     "10": 50.9,
     "21.1": 44.5,
-    "42.2": 70
+    "42.2": 69.2
   }
 }

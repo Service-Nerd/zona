@@ -1,7 +1,7 @@
 {
- "reason": "DELOAD-DELIVERED-REDUCTION-01 (§9 Am. 6): the build step-back moves off the week before a deload. Deload lines improve; QUALITY-SHARE-35 +7, LONG-RUN-SHORT +2, DELOAD-SHALLOW@targetedGrid +55 are the declared costs.",
- "written_at": "2026-12-17T21:58:48.455Z",
- "git_head": "c119b8b5",
+ "reason": "FOUNDER-PLAN-REVIEW-02 (Coaching Board, defect restoring §45/§9 Am. 4-5): the long run after a deload returns to the pre-deload run, and §45 measures growth from the held long run. Better: NEVER-BUILDS objections 1081->1070, LONG-RUN-SHORT 1004->1000, masters marathon peak LR 61.6->64% of race, marathon maintenance 70->69.2%, TAPER-FIRST-WEEK-LR-AT-PEAK 535->520. Worse, declared: LONG-RUN-STEP-OVER-5KM 302->315 (cohortGrid 57->79, personas 1->2): steps of 5.0-5.5 km that §45's rounding step allows once growth is measured from the held run, 0 INV-PLAN-LR-PROGRESSION-CAP errors; BINGE-WEEK 511->513 and BINGE-SEVERE-75 11->12: longer long runs in 3-day beginner marathons whose easy runs do not grow (one plan 74%->76%); EASY-RUN-150-MIN 500->502.",
+ "written_at": "2026-12-20T00:02:22.440Z",
+ "git_head": "8cf29b33",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -92,7 +92,7 @@
     "better": "pass"
    },
    "review.objections.total": {
-    "value": 2894,
+    "value": 2882,
     "better": "lower"
    },
    "review.objections.BEGINNER_MARATHON_priority_one.LONG-RUN-SHORT": {
@@ -104,19 +104,19 @@
     "better": "lower"
    },
    "review.objections.cohortGrid.NEVER-BUILDS": {
-    "value": 1044,
+    "value": 1033,
     "better": "lower"
    },
    "review.objections.cohortGrid.BINGE-WEEK": {
-    "value": 271,
+    "value": 273,
     "better": "lower"
    },
    "review.objections.cohortGrid.LONG-RUN-SHORT": {
-    "value": 58,
+    "value": 54,
     "better": "lower"
    },
    "review.objections.cohortGrid.BINGE-SEVERE-75": {
-    "value": 11,
+    "value": 12,
     "better": "lower"
    },
    "review.objections.cohortGrid.FLAT-CURVE": {
@@ -152,7 +152,7 @@
     "better": "lower"
    },
    "review.objections.LONG-RUN-SHORT": {
-    "value": 1004,
+    "value": 1000,
     "better": "lower"
    },
    "review.objections.WEEK1-LEAP": {
@@ -160,15 +160,15 @@
     "better": "lower"
    },
    "review.objections.NEVER-BUILDS": {
-    "value": 1081,
+    "value": 1070,
     "better": "lower"
    },
    "review.objections.BINGE-WEEK": {
-    "value": 511,
+    "value": 513,
     "better": "lower"
    },
    "review.objections.BINGE-SEVERE-75": {
-    "value": 11,
+    "value": 12,
     "better": "lower"
    },
    "review.objections.FLAT-CURVE": {
@@ -232,7 +232,7 @@
     "tol": 5
    },
    "fitness.other_masters.marathon_lr_pct": {
-    "value": 61.6,
+    "value": 64,
     "better": "higher",
     "tol": 3
    },
@@ -302,7 +302,7 @@
     "better": "stable"
    },
    "cohort_shape.maintenancePct": {
-    "value": 54.8,
+    "value": 54.6,
     "better": "stable",
     "tol": 0.5
    },
@@ -322,7 +322,7 @@
     "tol": 0.5
    },
    "cohort_shape.constraintNotePct": {
-    "value": 63.1,
+    "value": 62.9,
     "better": "stable",
     "tol": 0.5
    },
@@ -337,7 +337,7 @@
     "tol": 0.5
    },
    "cohort_shape.meanDeliveredPeakKm": {
-    "value": 37.03,
+    "value": 37.11,
     "better": "stable",
     "tol": 0.3
    },
@@ -352,12 +352,12 @@
     "tol": 0.5
    },
    "cohort_shape.difficultyComfortablePct": {
-    "value": 22.3,
+    "value": 22.8,
     "better": "stable",
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.5": {
-    "value": 56.3,
+    "value": 56.4,
     "better": "stable",
     "tol": 0.5
    },
@@ -372,7 +372,7 @@
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.42.2": {
-    "value": 70,
+    "value": 69.2,
     "better": "stable",
     "tol": 0.5
    },
@@ -573,11 +573,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@cohortGrid": {
-    "value": 87,
+    "value": 84,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@cohortGrid": {
-    "value": 57,
+    "value": 79,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@cohortGrid": {
@@ -597,7 +597,7 @@
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN@cohortGrid": {
-    "value": 12,
+    "value": 14,
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN@cohortGrid": {
@@ -641,7 +641,7 @@
     "better": "lower"
    },
    "planread.FIX-LONG-RUN-SHORT-NO-RUNWALK@cohortGrid": {
-    "value": 37,
+    "value": 35,
     "better": "lower"
    },
    "planread.RAMP-INJURY-OVER-CAP@cohortGrid": {
@@ -1425,11 +1425,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@envelope": {
-    "value": 291,
+    "value": 289,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@envelope": {
-    "value": 244,
+    "value": 234,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@envelope": {
@@ -1437,7 +1437,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@envelope": {
-    "value": 312,
+    "value": 297,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@envelope": {
@@ -1481,7 +1481,7 @@
     "better": "lower"
    },
    "planread.MAX-LONG-RUN-BELOW-DECLARED@envelope": {
-    "value": 93,
+    "value": 90,
     "better": "lower"
    },
    "planread.FIX-PEAK-CUT-UNCONSTRAINED@envelope": {
@@ -1697,11 +1697,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
-    "value": 2174,
+    "value": 2168,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@beginnerMarathon": {
-    "value": 1746,
+    "value": 1742,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@beginnerMarathon": {
@@ -1997,7 +1997,7 @@
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@personas": {
-    "value": 1,
+    "value": 2,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@personas": {
@@ -2241,11 +2241,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {
-    "value": 2686,
+    "value": 2680,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 4863,
+    "value": 4859,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {
@@ -2253,11 +2253,11 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1579,
+    "value": 1574,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
-    "value": 302,
+    "value": 315,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
@@ -2265,7 +2265,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
-    "value": 535,
+    "value": 520,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {
@@ -2277,7 +2277,7 @@
     "better": "lower"
    },
    "planread.EASY-RUN-150-MIN": {
-    "value": 500,
+    "value": 502,
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN": {
@@ -2309,7 +2309,7 @@
     "better": "lower"
    },
    "planread.MAX-LONG-RUN-BELOW-DECLARED": {
-    "value": 1674,
+    "value": 1671,
     "better": "lower"
    },
    "planread.FIX-PEAK-CUT-UNCONSTRAINED": {
@@ -2321,7 +2321,7 @@
     "better": "lower"
    },
    "planread.FIX-LONG-RUN-SHORT-NO-RUNWALK": {
-    "value": 737,
+    "value": 735,
     "better": "lower"
    },
    "planread.RAMP-INJURY-OVER-CAP": {
@@ -3455,7 +3455,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@envelope": {
-    "value": 8,
+    "value": 7,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL@envelope": {
@@ -4015,7 +4015,7 @@
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@personas": {
-    "value": 1,
+    "value": 2,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@personas": {
@@ -4275,7 +4275,7 @@
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
-    "value": 12,
+    "value": 13,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
@@ -4283,7 +4283,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
-    "value": 13,
+    "value": 12,
     "better": "lower"
    },
    "planread.RACE-WEEK-S39-ON-FINISH-GOAL": {

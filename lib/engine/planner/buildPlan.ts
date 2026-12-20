@@ -1109,13 +1109,21 @@ export function buildPlan(
     curr.weekly_km = sumWeeklyKm(curr.sessions, pace)
   }
 
+  // FOUNDER-PLAN-REVIEW-02 F1: what the hold below (run last, on purpose) will lift each week's long run to, read on a
+  // copy so nothing here changes the plan. §45 measures growth from it.
+  const heldKmByWeek = new Map<number, number>()
+  if (holdLongRun) {
+    const dry = structuredClone(weeks)
+    applyDemonstratedLongRunHold(dry, input, pace)
+    for (const w of dry) { const lr = longRunSessionOf(w); if (lr?.long_run_held && lr.distance_km != null) heldKmByWeek.set(w.n, lr.distance_km) }
+  }
   applyLongRunStepBacks(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).long)
   // §45 runs AFTER the step-backs, not before (fixed 2026-08-20). Running it
   // first meant it never saw the sequence the runner actually gets:
   // applyLongRunStepBacks then cut every Nth build long run, and the week after
   // became a jump nothing re-checked. All 430 remaining sweep violations of this
   // code were that ordering — re-running the cap at the end cleared every one.
-  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
+  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay, heldKmByWeek)
 
   // STEPBACK-STALE-PEAK-01 — §47's ratio is re-measured against the peak that
   // survived the cap above, not the one it saw before.
@@ -1129,7 +1137,7 @@ export function buildPlan(
   // bounded by one §45 trim of the peak, well inside `peakLrStepbackMinutes`'s
   // tolerance.
   reclampPeakStepBacks(weeks, pace, input, peakStepBackWeeks)
-  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay)
+  applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), easyMaxKmForDay, heldKmByWeek)
 
   // §6 Amendment 1 — THE TAPER LONG RUN MAY NOT EXCEED THE PEAK LONG RUN.
   // (Coaching Board PEAK-LR-NOT-IN-PEAK-01, 2026-09-15.)
@@ -1265,7 +1273,7 @@ export function buildPlan(
   // sizes the taper on the last loading week, one this pass can trim. Measured on the board's samples: run after the
   // re-anchor, 5 cohortGrid tapers fell short of §6 Am. 2 (INV-PLAN-TAPER-DELIVERED-DEPTH). Also before §9 Am. 4–5's hold.
   applyDeloadReturnCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy, peakStepBackWeeks,
-    (input.injury_history ?? []).length > 0)
+    (input.injury_history ?? []).length > 0, input.current_weekly_km)
 
   // §6 Amendment 2 (Coaching Board TAPER-DEPTH-02) — the cut is a percentage of
   // the week the runner ACTUALLY DID, not of the week the volume curve intended.
@@ -1296,6 +1304,20 @@ export function buildPlan(
   // marathon page gained an I3 peak violation). Here it only moves km from that week's easy runs
   // into its long run, so every other week is the plan the runner would have had.
   if (holdLongRun) applyDemonstratedLongRunHold(weeks, input, pace)
+  // FOUNDER-PLAN-REVIEW-02: §45 measured growth from a FORECAST of the hold above (`heldKmByWeek`), and the real hold
+  // can lift a week less than forecast once later passes have trimmed its donors. §45 is re-applied here against the
+  // delivered weeks so it holds by construction, with no km handed back to easy runs (`null`), so it only reduces.
+  // Should it change anything, the two settled passes it can disturb run again: the taper long run may not exceed the
+  // peak (§6 Am. 1), and a race-pace segment is priced at its own pace, not the easy pace the trim writes (I7b).
+  // Measured when added: it changed 0 of 45,908 generated corpus plans, so neither re-run has fired. The corpus could
+  // not falsify it (a forecast inflated 4 km breached nothing with this pass removed); `deloadReturnCap.test.ts`
+  // § FOUNDER-PLAN-REVIEW-02 F1 proves the re-cap on a constructed week.
+  if (holdLongRun) {
+    const lrs = () => weeks.map(w => longRunSessionOf(w)?.distance_km ?? null).join()
+    const before = lrs()
+    applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), null)
+    if (lrs() !== before) { applyTaperLongRunCap(weeks, pace); applyRacePaceSegmentDuration(weeks, pace) }
+  }
 
 
   // §24e AMENDMENT (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01) — a long

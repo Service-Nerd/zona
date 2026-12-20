@@ -229,6 +229,10 @@ export function applyLongRunProgressionCap(
   // there it moved the injury ramp tail's unactionable share 72% → 81%). Required, so neither caller can silently
   // keep dropping the removed kilometres.
   easyMaxKmForDay: ((day: Day) => number) | null,
+  // FOUNDER-PLAN-REVIEW-02 F1: the distance §9 Am. 4–5's hold will give a week's long run (week n → km). The hold runs
+  // last, so without it §45 measured growth from the engine's base share (11–12 km for a runner already doing 18) and
+  // clipped the first build week. Absent: the long run as it stands.
+  heldKmByWeek?: ReadonlyMap<number, number>,
 ): void {
   const capPct = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100
   const capAbs = GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM
@@ -277,8 +281,13 @@ export function applyLongRunProgressionCap(
     // reintroduced while fixing a different instance of it.
     //
     // The checker has no PaceGuide and therefore MUST use the self-paced
-    // reading, so the producer uses it too. Agreement by construction.
-    const prevKmOf = sessionKmSelfPaced(prevLR.session)
+    // reading, so the producer uses it too. Agreement by construction, except where `heldKmByWeek` raises the
+    // previous week (below): there the final §45 pass after the hold restores it.
+    // ⚠️ The forecast raises the PREVIOUS week's reading only. Raising `prevPrevKm` as well measured 36 breaches in
+    // 47,642 plans, where the real hold did not lift that week; read raw, the step-back and return arms below can only
+    // be more conservative than the delivered plan. The final §45 pass after the hold (buildPlan) is what guarantees it.
+    const own = sessionKmSelfPaced(prevLR.session)
+    const prevKmOf = own == null ? null : Math.max(own, heldKmByWeek?.get(prev.n) ?? 0)
     const currKmOf = sessionKmSelfPaced(currLR.session)
     if (prevKmOf == null || currKmOf == null || prevKmOf <= 0 || currKmOf <= 0) continue
 
@@ -328,7 +337,13 @@ export function applyLongRunProgressionCap(
       prevKmOf * GENERATION_CONFIG.LONG_RUN_ABS_STEP_MAX_PCT_OF_LR / 100,
     )
     const allowedJumpKm = Math.max(prevKmOf * capPct, absArmKm)
-    const maxAllowedKm = prevKmOf + allowedJumpKm
+    // §45's one exception, applied where it binds (FOUNDER-PLAN-REVIEW-02 F2): after a deload the long run may return
+    // to the pre-deload distance even when that is more than one step above the short week (the +5% is the
+    // checker's slack, not a target: aimed at, a duration-anchored run rounded 0.02 km past it). The
+    // early `continue` only exempted a week AT or below it; a week the plan wanted LONGER was clamped to the short week
+    // plus one step, below where the runner already was (founder's plan: 23 → 15.5 → 20.5, the plan asked for 28.5).
+    const returnKm = prev.type === 'deload' && prevPrevKm != null ? prevPrevKm : 0
+    const maxAllowedKm = Math.max(prevKmOf + allowedJumpKm, returnKm)
     if (currKmOf - 0.01 > maxAllowedKm) {
       const newKm = Math.max(Math.floor(maxAllowedKm / precision) * precision, minLong)
       // WRITE BACK TO THE ANCHOR THE SESSION ACTUALLY USES. Setting

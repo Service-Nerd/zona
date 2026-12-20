@@ -689,6 +689,34 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
     return out
   },
 
+  // §45 (FOUNDER-PLAN-REVIEW-02, 2026-12-19): the long run after a deload RETURNS to where it was before the deload.
+  // The cap above only stops a long run growing too fast; nothing caught one held below the distance the runner had
+  // already covered, and every deload in the founder's plan cost the long run 3–8 km (23 → 15.5 → 20.5, the plan asked
+  // for 28.5). Base and build loading weeks only: peak alternates by design and taper falls. A week stamped as a peak
+  // step-back is exempt. A warning: the engine's own volume curve may place a shorter run there, and the
+  // residual is a coaching question rather than a broken plan.
+  'INV-PLAN-LR-DELOAD-REBOUND': plan => {
+    const lr = (w: Week): number | null => {
+      const s = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
+      return s ? sessionKmSelfPaced(s) ?? null : null
+    }
+    const deload = (w: Week) => w.type === 'deload' || w.badge === 'deload'
+    const out: Raw[] = []
+    const ws = plan.weeks.filter(w => w.n >= 1)
+    for (let i = 2; i < ws.length; i++) {
+      const pre = ws[i - 2], d = ws[i - 1], w = ws[i]
+      if (!deload(d) || deload(pre) || deload(w) || w.type === 'race' || w.peak_stepback === true) continue
+      if (w.phase !== 'base' && w.phase !== 'build') continue
+      if (w.n !== d.n + 1 || d.n !== pre.n + 1) continue
+      const before = lr(pre), after = lr(w)
+      if (before == null || after == null) continue
+      if (after + GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM + 1e-9 < before)
+        out.push({ rule_id: 'INV-PLAN-LR-DELOAD-REBOUND', week: w.n, day: null,
+          detail: `long run back at ${r2(after)} km after the deload, under the ${r2(before)} km before it` })
+    }
+    return out
+  },
+
   // §46: a time-targeted marathon or ultra peaks at or above its distance's floor (not on a maintenance profile).
   // 🔴 C1: THE PEAK IS THE PLACED SESSIONS, NOT THE WEEK'S LABEL. This is the rule the sitting named —
   // a peak whose stated km meets the floor while its sessions do not was passing, and a FLOOR is a

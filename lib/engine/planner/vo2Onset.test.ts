@@ -53,10 +53,12 @@ describe('ADR-027 B4j — one owner for each pass', () => {
     // Deliberately NOT read from `engineCode`: that includes the owner, so a deleted call site
     // still matched and the arm could not fail. 📐 Falsified by deleting each call — 1 → 0.
     const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
-    for (const fn of ['applyRacePaceSegmentDuration', 'applyV2Vo2MaxOnsetTiming'] as const) {
+    // FOUNDER-PLAN-REVIEW-02: segment pricing is called a SECOND time, only if the final §45 pass after the hold
+    // trimmed a long run (it re-prices a segment the trim wrote at easy pace).
+    for (const [fn, calls] of [['applyRacePaceSegmentDuration', 2], ['applyV2Vo2MaxOnsetTiming', 1]] as const) {
       // An import names the symbol with no following `(`, so it cannot inflate the count.
       expect((callers.match(new RegExp(`${fn}\\(`, 'g')) ?? []).length,
-        `${fn} must be CALLED from the planner, not merely imported`).toBe(1)
+        `${fn} must be CALLED from the planner, not merely imported`).toBe(calls)
     }
   })
 

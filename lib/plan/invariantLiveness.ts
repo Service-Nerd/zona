@@ -87,6 +87,20 @@ export const MUTATIONS: Mutation[] = [
   // of real firings sat 2–3 minutes under the cap and blamed volume.
   // §89 Am. 2 / INV-PLAN-TENDON-ONSET-EASY-HELD — the ruling's own falsification: restore the long run's growth in the
   // first quality week. Reaches only a probe plan with an achilles history, which the rule scopes itself to.
+  // §45 / INV-PLAN-LR-DELOAD-REBOUND (FOUNDER-PLAN-REVIEW-02): the founder's own defect, put back. The first base or
+  // build loading week after a deload keeps the deload's long run instead of returning to the run before it.
+  { name: 'hold the long run at the deload after the first deload', apply: p => {
+    const ws = realWeeks(p)
+    const dl = (w: (typeof ws)[number]) => w.type === 'deload' || w.badge === 'deload'
+    const i = ws.findIndex((w, k) => k >= 2 && dl(ws[k - 1]) && !dl(w) && !dl(ws[k - 2]) && (w.phase === 'base' || w.phase === 'build'))
+    if (i < 0) return
+    const km = (w: (typeof ws)[number]) => Object.values(w.sessions ?? {}).find(s => !!s && isLongRun(s)) as (Session | undefined)
+    const from = km(ws[i - 1]), to = km(ws[i])
+    if (!from || !to) return
+    const t = to as unknown as Poke
+    t.distance_km = from.distance_km ?? null
+    t.duration_mins = from.duration_mins ?? null
+  } },
   { name: 'grow the long run in the first quality week', apply: p => {
     const ws = realWeeks(p).filter(w => w.type !== 'race')
     const dl = (w: (typeof ws)[number]) => w.type === 'deload' || w.badge === 'deload'

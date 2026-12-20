@@ -58,11 +58,10 @@
    "35": {
     "n": 220,
     "refusedPct": 0,
-    "cleanPct": 99.6,
+    "cleanPct": 100,
     "servedPct": 100,
     "doorPct": null,
     "objections": {
-     "BINGE-WEEK": 0.4,
      "LONG-RUN-SHORT": 0
     }
    },

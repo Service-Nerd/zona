@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## FOUNDER-PLAN-REVIEW-02 — every check was green and the long run did not build (2026-12-19)
+
+**Dev.** The founder's long runs went 18, 18, 18, 13, 18, 23 and back down after every deload. Two orderings: §45's cap ran before the pass that holds a runner's demonstrated long run, so it measured growth from 11 km; and its deload exemption covered a return to the old distance but clamped anything longer to the deload plus five. Both fixes are a few lines. The work was the side effects: a longer build raised the best week, which loosened a volume bound and put a +22% week back into the same plan, and the first tightening of that bound pushed a 5K plan onto the never-builds line. Each was caught by a gate, not by me.
+
+**Product.** Five regenerations in a week, each after I said it was ready. My dry runs were the engine's own checks plus the defect of the day, and no check could see a plan that was valid and timid. There is one now (`INV-PLAN-LR-DELOAD-REBOUND`): 867 weeks across the cohort came back shorter after a deload; 67 do now.
+
+**The honest bit.** The first test I wrote for this compared a field that does not exist, so two of its assertions could never fail. And a comment I wrote claimed a falsification I had not run; when I ran it, it did not fire. Two review rounds found four defects in code that passed 10,254 tests.
+
 ## RECAL-GOAL-REACH-DECLINE-01 — a slower trial now slows the race-pace work too (2026-12-19)
 
 **Dev.** A runner whose plan was built at goal pace, who then ran a time trial 8% slower, kept rehearsing a goal pace they could no longer reach. The fix re-prices in place: every pace that was set at the goal moves to the pace they can race today, race day opens at it, and nothing is swapped or made longer. The bug I nearly shipped: the ordinary re-pricing runs first, and a threshold band can land within a second of the goal, so my code treated real threshold work as goal-paced and re-priced it again. It now decides from the plan as it was before the trial.

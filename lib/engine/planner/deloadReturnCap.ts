@@ -15,7 +15,7 @@
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { DAY_ORDER, type Day } from '@/lib/plan/days'
 import { isLongRun } from '@/lib/plan/sessionRole'
-import { dur, sessionKmOrZero } from '@/lib/plan/sessionDistance'
+import { dur, sessionKmOrZero, sessionKmSelfPaced, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
 import { countsTowardWeek, exactWeeklyKm, sumWeeklyKm } from './deliveredVolume'
 import { longRunOf } from './longRunAccess'
 import type { PaceGuide } from '@/lib/plan/paceBands'
@@ -24,6 +24,9 @@ import type { Session, Week } from '@/types/plan'
 export function applyDeloadReturnCap(
   weeks: Week[], pace: PaceGuide, minEasyKm: number, peakStepBackWeeks: ReadonlySet<number>,
   hasInjuryHistory: boolean,
+  // The runner's stated weekly volume: `INV-PLAN-DELIVERED-RAMP` never judges a week at or below it, so neither does
+  // `rampBound`. Required, so no caller can silently pass 0 and tighten every week.
+  currentWeeklyKm: number,
 ): void {
   // ⚠️ NOT FOR AN INJURY HISTORY: §2 Am. 3 and ADR-022's levers already govern that return, and trimming on top of
   // them grew the injury delivered-ramp tail 42 → 56 (`deliveredRampTail.test.ts`, Willy's gate).
@@ -52,7 +55,12 @@ export function applyDeloadReturnCap(
     const afterStepBack = prevWasStepBack && !stepBack && prevPrev != null
     if (prev != null && (sinceDeload <= capped || stepBack)) {
       const ref = Math.max(prev, best)
-      let allowed = stepBack ? prev : sinceDeload === 1 ? ref : ref * grow
+      // FOUNDER-PLAN-REVIEW-02: the second week back is ALSO held to what §2 allows over the week just before it, as
+      // `INV-PLAN-DELIVERED-RAMP` reads it (`rampBound`), but never below the best week so far. Over the best week
+      // alone it read 61 km off a 50 km first week back (+22%) once a longer build had raised the best week to 56; held
+      // to the week before alone it pushed 24 of 3,841 plans' peak weeks under their biggest build week; and any reading
+      // stricter than the checker's trimmed a 5K plan's 44 km peak onto `measure:fitness`'s never-builds line.
+      let allowed = stepBack ? prev : sinceDeload === 1 ? ref : Math.max(Math.min(ref * grow, rampBound(weeks, i, currentWeeklyKm, pace)), best)
       // The window may not end in a cliff (`windowFloors`): no trim makes a week-to-week rise steeper than the rise
       // already placed into the window's untrimmed last week, or than §2's 10%. Without it the cap moved the jump a week later (CI's full
       // scorecard: LOADING-WEEK-JUMP-30 +46, beginner marathons 22 → 24 → 26 → 35 where they had been 22 → 30 → 33 → 35).
@@ -90,6 +98,23 @@ export function applyDeloadReturnCap(
     prev = sumWeeklyKm(w.sessions, pace)
     best = Math.max(best, prev)
   }
+}
+
+/** What §2 allows week `i` over the week before it, read as `INV-PLAN-DELIVERED-RAMP` reads it: each week the unrounded
+ *  sum of every session's self-paced km; after a §47 step-back (stamped) the higher of it and the week before; 10% on
+ *  top plus `roundingAllowanceKm`, or the absolute floor; and no bound at all at or below the stated volume. A reading
+ *  stricter than the checker's trimmed a 5K plan's 44 km peak onto `measure:fitness`'s never-builds line. */
+function rampBound(weeks: readonly Week[], i: number, currentWeeklyKm: number, pace: PaceGuide): number {
+  const prev = weeks[i - 1], pre = weeks[i - 2]
+  const km = (w: Week) => Object.values(w.sessions).reduce((a, s) => a + (sessionKmSelfPaced(s) ?? 0), 0)
+  const runs = (w: Week) => Object.values(w.sessions).filter(s => (sessionKmSelfPaced(s) ?? 0) > 0).length
+  const base = prev.peak_stepback === true && pre && pre.n >= 1 && km(pre) > km(prev) ? pre : prev
+  const before = km(base)
+  const bound = before + Math.max(before * GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT / 100 + roundingAllowanceKm(runs(weeks[i]), runs(base)),
+    GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM)
+  // Returned on the scale `trimEasyRuns` measures with (`sumWeeklyKm`: rounded, easy-priced), so the trim starts from
+  // exactly the checker's excess rather than up to half a km more (code review).
+  return Math.max(bound, currentWeeklyKm) + (sumWeeklyKm(weeks[i].sessions, pace) - km(weeks[i]))
 }
 
 /** §2 Am. 4's no-cliff floors, read before any week in the window is trimmed. The window is the run of consecutive

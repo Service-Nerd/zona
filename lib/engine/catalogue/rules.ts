@@ -146,6 +146,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-SECOND-QUALITY-MIN-DAYS', principle_ref: '§8', related_refs: ['§9'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-INTENSITY-DISTRIBUTION', principle_ref: '§1', related_refs: ['§90', '§97'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-LR-PROGRESSION-CAP', principle_ref: '§45', scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-LR-DELOAD-REBOUND', principle_ref: '§45', scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-VOLUME-FLOOR-LONG-RACES', principle_ref: '§46', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-LR-ALTERNATION', principle_ref: '§47', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-PEAK-STEPBACK-VOLUME', principle_ref: '§47', related_refs: ['§47 Am. 3', '§52', '§34'], scope: 'week', kind: 'hard', config_key: null, explain: null, severity_note: 'error / warn when §52-limited' },

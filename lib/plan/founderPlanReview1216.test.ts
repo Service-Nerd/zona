@@ -69,7 +69,7 @@ describe('FOUNDER-PLAN-REVIEW-01', () => {
       sessions: { sun: s(lr, { role: 'long_run', label: 'Long run' }), thu: s(8, { type: 'quality', label: 'Tempo' }), tue: s(easy), fri: s(easy) },
     } as unknown as Week)
     const weeks = [wk(1, 29, 10), wk(2, 24, 11.5), wk(3, 30, 14)]
-    applyDeloadReturnCap(weeks, pace, 5, new Set([2]), false)
+    applyDeloadReturnCap(weeks, pace, 5, new Set([2]), false, 0)
     const km = (w: Week) => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)
     expect(km(weeks[2])).toBeLessThanOrEqual(Math.max(km(weeks[0]), km(weeks[1])) * 1.1 + 0.5)
     expect(weeks[2].sessions.sun!.distance_km).toBe(30)           // never the long run
@@ -77,17 +77,17 @@ describe('FOUNDER-PLAN-REVIEW-01', () => {
     // All or nothing: where the LONG RUN carries the rise, easy runs cannot reach the bound and the week is left as
     // built (a part-way trim moved §111's refusal line for 24 low-base marathon cases and fixed none of them).
     const lrDriven = [wk(1, 20, 7), wk(2, 16, 7), wk(3, 28, 7)]
-    applyDeloadReturnCap(lrDriven, pace, 5, new Set([2]), false)
+    applyDeloadReturnCap(lrDriven, pace, 5, new Set([2]), false, 0)
     expect(lrDriven[2].sessions.tue!.distance_km).toBe(7)
     expect(lrDriven[2].sessions.fri!.distance_km).toBe(7)
     // Never on a week followed by a deload: the deload keeps the cut it was placed with (§3).
     const beforeDeload = [wk(1, 29, 10), wk(2, 24, 11.5), wk(3, 30, 14), { ...wk(4, 20, 8), type: 'deload' } as Week]
-    applyDeloadReturnCap(beforeDeload, pace, 5, new Set([2]), false)
+    applyDeloadReturnCap(beforeDeload, pace, 5, new Set([2]), false, 0)
     expect(beforeDeload[2].sessions.tue!.distance_km).toBe(14)
     // Never a cliff: if the trim would leave the next loading week more than §2's 10% above it, the week is left as
     // built rather than moving the jump a week later.
     const cliff = [wk(1, 29, 10), wk(2, 24, 11.5), wk(3, 30, 14), wk(4, 32, 15)]
-    applyDeloadReturnCap(cliff, pace, 5, new Set([2]), false)
+    applyDeloadReturnCap(cliff, pace, 5, new Set([2]), false, 0)
     expect(cliff[2].sessions.tue!.distance_km).toBe(14)
   })
 

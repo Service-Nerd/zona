@@ -73,7 +73,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(7), sun: long(10) }, { type: 'deload' }),
       week(3, { tue: easy(20), sun: long(14) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), true)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), true, 0)
     expect(weeks[2].sessions.tue!.distance_km).toBe(20)
   })
   it('trims the first week back to the best week, easy runs only, nearest the long run first on a tie', () => {
@@ -82,7 +82,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(7), thu: easy(7), sun: long(10) }, { type: 'deload' }),
       week(3, { tue: easy(12), fri: easy(12), sun: long(14) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     expect(weeks[2].weekly_km).toBe(34)
     expect(weeks[2].sessions.sun!.distance_km).toBe(14)
     // fri is one day from sun, tue two: fri gives first on the tie
@@ -98,7 +98,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(4, { tue: easy(14), thu: easy(14), sun: long(22) }),
       week(5, { tue: easy(12), thu: easy(12), sun: long(20) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     expect(weeks[3].weekly_km).toBe(44)
     expect(weeks[4].sessions.tue!.distance_km).toBe(12)
   })
@@ -111,7 +111,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(4, { tue: easy(14), thu: easy(14), sun: long(22) }),
       week(5, { tue: easy(16), thu: easy(16), sun: long(24) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // The window's steepest rise is 56 / 50 = 12%, so week 4 holds at 56 / 1.12 = 50 rather than 44 then a 27% jump.
     const km = (w: Week) => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)
     expect(km(weeks[3])).toBe(50)
@@ -126,7 +126,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(4, { tue: easy(20), thu: easy(20), sun: long(20) }),
       week(5, { tue: easy(10), thu: easy(10), sun: long(16) }, { phase: 'taper' }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     const km = (w: Week) => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)
     expect(km(weeks[2])).toBe(40)
     expect(km(weeks[3])).toBe(44)
@@ -139,7 +139,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(3, { tue: easy(15), thu: easy(15), sun: long(20) }),
       week(4, { tue: easy(7), thu: easy(7), sun: long(14) }, { type: 'deload' }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set([3]), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set([3]), false, 0)
     expect(Object.values(weeks[2].sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0)).toBe(40)
   })
 
@@ -150,7 +150,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(4), sun: long(7) }, { type: 'deload' }),
       week(3, { tue: easy(5), wed: mins, sun: long(20) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     expect(weeks[2].sessions.tue!.distance_km).toBe(4)
     expect(weeks[2].sessions.sun!.distance_km).toBe(20)
     expect(weeks[2].sessions.wed!.duration_mins).toBe(60)
@@ -162,7 +162,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(4), sun: long(7) }, { type: 'deload' }),
       week(3, { tue: easy(10), sun: long(12) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // The bound is 15; the floor would allow tue down to 4, but at 8 the long run is 60% of the week.
     expect(weeks[2].sessions.tue!.distance_km).toBe(8)
     expect(weeks[2].weekly_km).toBe(20)
@@ -174,7 +174,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { mon: easy(7), tue: easy(4), sun: long(7) }, { type: 'deload' }),
       week(3, { mon: easy(10), tue: easy(4), wed: easy(4), thu: easy(4), sun: long(10) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // The bound is 28; mon may fall to 10 × 0.8 = 8 and no further, so the week stays at 30.
     expect(weeks[2].sessions.mon!.distance_km).toBe(8)
     expect(weeks[2].weekly_km).toBe(30)
@@ -187,7 +187,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { tue: easy(4), sun: long(7) }, { type: 'deload' }),
       week(3, { tue: easy(10), sun: longMins }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // 72 min at 6 min/km is 12 km: the same arithmetic as the km-anchored case above, so tue stops at 8.
     expect(weeks[2].sessions.tue!.distance_km).toBe(8)
   })
@@ -199,7 +199,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(2, { mon: easy(7), tue: easy(4), sun: long(7) }, { type: 'deload' }),
       week(3, { mon: easy(10), tue: easy(4), wed: easy(4), thu: easy(4), sun: long(10) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // 60 min at 6 min/km is 10 km, so mon may fall to 8 and no further, exactly as when it was written in km.
     expect(weeks[2].sessions.mon!.distance_km).toBe(8)
   })
@@ -209,7 +209,7 @@ describe('§2 Am. 4 — applyDeloadReturnCap', () => {
       week(1, { tue: easy(10), thu: easy(10), sun: long(20) }, { phase: 'peak' }),
       week(2, { tue: easy(12), thu: easy(12), sun: long(18) }, { phase: 'peak' }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set([2]), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set([2]), false, 0)
     expect(weeks[1].weekly_km).toBe(40)
   })
 })
@@ -224,7 +224,7 @@ describe('§2 Am. 4 — no cliff at the end of the window, no shallow deload', (
       week(4, { tue: easy(11), thu: easy(11), sun: long(11) }),
       week(5, { tue: easy(12), thu: easy(12), sun: long(11) }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     // Best is 22; uncapped, week 3 would fall to 22 and week 4 to 24, leaving a 24 → 35 cliff. The steepest rise in the
     // window was 10%, so week 4 holds at 35 / 1.1 and week 3 at 35 / 1.21.
     const km = weeks.slice(2).map(w => Object.values(w.sessions).reduce((a, x) => a + (x?.distance_km ?? 0), 0))
@@ -238,7 +238,7 @@ describe('§2 Am. 4 — no cliff at the end of the window, no shallow deload', (
       week(3, { tue: easy(10), thu: easy(10), sun: long(10) }),
       week(4, { tue: easy(5), sun: long(8) }, { type: 'deload' }),
     ]
-    applyDeloadReturnCap(weeks, pace, floor, new Set(), false)
+    applyDeloadReturnCap(weeks, pace, floor, new Set(), false, 0)
     expect([weeks[2].sessions.tue!.distance_km, weeks[2].sessions.thu!.distance_km]).toEqual([10, 10])
   })
 })
@@ -345,3 +345,41 @@ describe('§7 tie-break in §6 Am. 2\'s taper trim (DELOAD-SECOND-STEP-01)', () 
   })
 })
 
+
+describe('§45 after a deload and against the hold forecast (FOUNDER-PLAN-REVIEW-02)', () => {
+  const floors = { long: 5, easy: 4 } as Parameters<typeof applyLongRunProgressionCap>[2]
+  it('F2: the week after a deload may return to the pre-deload long run, not just the deload plus one step', () => {
+    const weeks = [
+      week(1, { tue: easy(8), thu: easy(8), sun: long(23) }),
+      week(2, { tue: easy(6), thu: easy(6), sun: long(15.5) }, { type: 'deload' }),
+      // The plan asks for MORE than the run before the deload: the founder's week 8 asked for 28.5.
+      week(3, { tue: easy(8), thu: easy(8), sun: long(28.5) }),
+    ]
+    applyLongRunProgressionCap(weeks, pace, floors, () => Infinity)
+    // Back to 23, not clamped to 15.5 + 5 = 20.5, and no further: growth resumes the week after.
+    expect(weeks[2].sessions.sun!.distance_km).toBe(23)
+  })
+  it('F2 is for a deload only: after a plain shorter week the step is measured from that week', () => {
+    const weeks = [
+      week(1, { tue: easy(8), thu: easy(8), sun: long(23) }),
+      week(2, { tue: easy(8), thu: easy(8), sun: long(15.5) }),
+      week(3, { tue: easy(8), thu: easy(8), sun: long(30) }),
+    ]
+    applyLongRunProgressionCap(weeks, pace, floors, () => Infinity)
+    // 15.5 + §45's 5 km step, not the 23 km before the dip.
+    expect(weeks[2].sessions.sun!.distance_km).toBe(20.5)
+  })
+  it('F1: growth is measured from the held run when the forecast is given, and re-capped when the hold falls short', () => {
+    const build = () => [
+      week(1, { tue: easy(10), thu: easy(10), sun: long(12) }),
+      week(2, { tue: easy(10), thu: easy(10), sun: long(20.5) }),
+    ]
+    const withForecast = build()
+    applyLongRunProgressionCap(withForecast, pace, floors, () => Infinity, new Map([[1, 18]]))
+    expect(withForecast[1].sessions.sun!.distance_km).toBe(20.5)
+    // The final pass buildPlan runs after the real hold reads the DELIVERED week: had the hold not lifted week 1,
+    // the same 20.5 km is cut back to §45's step from 12 km.
+    applyLongRunProgressionCap(withForecast, pace, floors, () => Infinity)
+    expect(withForecast[1].sessions.sun!.distance_km).toBeLessThan(20.5)
+  })
+})

@@ -137,8 +137,9 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // ⚠️ 235 → 237 the same day: `INV-PLAN-ONRAMP-DELIVERED-MATCHES` and `INV-PLAN-ONRAMP-LR-SHARE`, §116 Am. 14, shipped ported.
     // ⚠️ 237 → 238 on 2026-12-15: `INV-PLAN-ONRAMP-PRICED`, §116 Am. 15, shipped ported.
     // ⚠️ 238 → 239 on 2026-12-17: `INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD`, §9 Am. 6, shipped ported.
-    expect(RULES.length).toBe(239)
-    expect(inv.length).toBe(187)
+    // ⚠️ 239 → 240 on 2026-12-19: `INV-PLAN-LR-DELOAD-REBOUND`, §45 (FOUNDER-PLAN-REVIEW-02), shipped ported.
+    expect(RULES.length).toBe(240)
+    expect(inv.length).toBe(188)
     expect(strength.length).toBe(52)
     // ⚠️ 157 → 159 on 2026-11-27: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left the held list
     // once their stated reason was re-derived (both "planner" helpers are `invariants.ts`'s own).
@@ -153,7 +154,7 @@ describe('ENGINE-CONTRACT-V2-COVERAGE-01 — the numbers it publishes are the li
     // stale by three over four bricks the day before.
     // ✅ 167 → 172 and HELD 6 → 1 the same day (`HELD-RULE-DERIVE-02`): the five one-dependency rules,
     // three helpers allowed by name as classifiers or rule data, two producer decisions derived.
-    expect(PORTED_RULES.length).toBe(186)
+    expect(PORTED_RULES.length).toBe(187)
     expect(PORTED_RULES.filter(r => r.startsWith('S-')), 'no strength rule is in PORTED_RULES').toEqual([])
     // The held count the cut-over sign-off names, derived rather than typed.
     expect(inv.length - PORTED_RULES.length).toBe(1)
