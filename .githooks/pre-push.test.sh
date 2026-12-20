@@ -21,13 +21,13 @@ SENTINEL="$(mktemp -u)"
 
 run() { # run <desc> <expected-exit> <env...>  — the three commands default to `true`; a case overrides what it tests
   local desc="$1" want="$2"; shift 2
-  local out; out=$(env ZONNA_TSC_CMD=true ZONNA_RECORDS_CMD=true ZONNA_TEST_CMD=true "$@" bash "$HOOK" 2>&1); local got=$?
+  local out; out=$(env ZONNA_TSC_CMD=true ZONNA_RECORDS_CMD=true ZONNA_TEST_CMD=true ZONNA_REALITY_CMD=true ZONNA_PUSH_FILES="" "$@" bash "$HOOK" 2>&1 </dev/null); local got=$?
   if [ "$got" = "$want" ]; then pass=$((pass+1)); printf '  ok   %s\n' "$desc"
   else fail=$((fail+1)); printf '  FAIL %s (exit %s, wanted %s)\n%s\n' "$desc" "$got" "$want" "$out"; fi
   LAST_OUT="$out"
 }
 
-echo "pre-push hook — 12 cases"
+echo "pre-push hook — 29 checks"
 
 # 1. tsc fails -> blocked
 run "tsc red blocks the push" 1 ZONNA_TSC_CMD="echo 'foo.ts(1,1): error TS2322: nope'" ZONNA_TEST_CMD="true"
@@ -94,6 +94,54 @@ rm -f "$SENTINEL"
 run "the suite really runs when both are green" 0 ZONNA_TSC_CMD="true" ZONNA_TEST_CMD="touch $SENTINEL"
 if [ -e "$SENTINEL" ]; then pass=$((pass+1)); echo "  ok   the runner was invoked"; else echo "  FAIL the hook never invoked the suite"; fail=$((fail+1)); fi
 rm -f "$SENTINEL"
+
+# ── the data-reality arm (DATA-CONTRACT-RUNS-01, 2026-12-20): production run data against the run-record contract.
+FAKE_REALITY="$(mktemp)"; ARGS_OUT="$(mktemp -u)"
+printf '#!/usr/bin/env bash\necho "$@" > %s\nexit 0\n' "$ARGS_OUT" > "$FAKE_REALITY"; chmod +x "$FAKE_REALITY"
+
+# 13. reality red -> blocked, and it NAMES the arm
+run "a red data-reality check blocks the push" 1 ZONNA_REALITY_CMD="false"
+case "$LAST_OUT" in *"DATA REALITY FAILED"*) ;; *) echo "  FAIL case 13 did not name the data-reality arm"; fail=$((fail+1));; esac
+
+# 14. exit 2 (could not measure) also blocks: unverified is never a pass
+FAKE2="$(mktemp)"; printf '#!/usr/bin/env bash\nexit 2\n' > "$FAKE2"; chmod +x "$FAKE2"
+run "a data-reality check that cannot measure blocks the push" 1 ZONNA_REALITY_CMD="$FAKE2"
+case "$LAST_OUT" in *"exit 2"*) ;; *) echo "  FAIL case 14 did not report exit 2"; fail=$((fail+1));; esac
+rm -f "$FAKE2"
+
+# 15. reality red short-circuits the three-minute suite
+rm -f "$SENTINEL"
+run "red data reality does not spend three minutes on the suite" 1 ZONNA_REALITY_CMD="false" ZONNA_TEST_CMD="touch $SENTINEL"
+if [ -e "$SENTINEL" ]; then echo "  FAIL the suite ran after data reality had already failed"; fail=$((fail+1)); else pass=$((pass+1)); echo "  ok   the suite was not reached"; fi
+
+# 16. the reality command is ACTUALLY INVOKED, and handed the pushed files
+rm -f "$ARGS_OUT"
+run "the data-reality command really runs and receives the pushed files" 0 ZONNA_REALITY_CMD="$FAKE_REALITY" ZONNA_PUSH_FILES="lib/health/clientSync.ts app/x.ts"
+if grep -q -- "--files lib/health/clientSync.ts app/x.ts" "$ARGS_OUT" 2>/dev/null; then pass=$((pass+1)); echo "  ok   it was handed --files and the list"; else echo "  FAIL it was not handed the pushed files: $(cat "$ARGS_OUT" 2>/dev/null)"; fail=$((fail+1)); fi
+
+# 17. the pushed files come from git's stdin when not injected (a real range in this repo)
+rm -f "$ARGS_OUT"
+HEAD_SHA=$(git -C "$(dirname "$HOOK")/.." rev-parse HEAD); PREV_SHA=$(git -C "$(dirname "$HOOK")/.." rev-parse HEAD~1)
+WANT=$(git -C "$(dirname "$HOOK")/.." diff --name-only "$PREV_SHA" "$HEAD_SHA" | head -1)
+out=$(cd "$(dirname "$HOOK")/.." && echo "refs/heads/main $HEAD_SHA refs/heads/main $PREV_SHA" | env ZONNA_TSC_CMD=true ZONNA_RECORDS_CMD=true ZONNA_TEST_CMD=true ZONNA_REALITY_CMD="$FAKE_REALITY" bash "$HOOK" 2>&1); got=$?
+if [ "$got" = 0 ] && grep -qF -- "$WANT" "$ARGS_OUT" 2>/dev/null; then pass=$((pass+1)); echo "  ok   the push range was read from stdin"; else fail=$((fail+1)); echo "  FAIL stdin range not passed (exit $got, wanted a list containing $WANT): $(cat "$ARGS_OUT" 2>/dev/null)"; fi
+
+# 19. a delete-only push changes no code: the check is handed an empty list, never run unscoped
+rm -f "$ARGS_OUT"
+out=$(cd "$(dirname "$HOOK")/.." && echo "(delete) 0000000000000000000000000000000000000000 refs/heads/old $HEAD_SHA" | env ZONNA_TSC_CMD=true ZONNA_RECORDS_CMD=true ZONNA_TEST_CMD=true ZONNA_REALITY_CMD="$FAKE_REALITY" bash "$HOOK" 2>&1); got=$?
+if [ "$got" = 0 ] && [ "$(tr -d ' \n' < "$ARGS_OUT" 2>/dev/null)" = "--files" ]; then pass=$((pass+1)); echo "  ok   a delete-only push is scoped to no files"; else fail=$((fail+1)); echo "  FAIL a delete-only push ran unscoped (exit $got): $(cat "$ARGS_OUT" 2>/dev/null)"; fi
+
+# 20. two refs, one unresolvable: the check runs UNSCOPED (no --files), never on the other ref's files alone
+rm -f "$ARGS_OUT"
+out=$(cd "$(dirname "$HOOK")/.." && printf 'refs/heads/main %s refs/heads/main %s\nrefs/heads/x %s refs/heads/x deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\n' "$HEAD_SHA" "$PREV_SHA" "$HEAD_SHA" | env ZONNA_TSC_CMD=true ZONNA_RECORDS_CMD=true ZONNA_TEST_CMD=true ZONNA_REALITY_CMD="$FAKE_REALITY" bash "$HOOK" 2>&1); got=$?
+if [ "$got" = 0 ] && [ -f "$ARGS_OUT" ] && ! grep -q -- "--files" "$ARGS_OUT"; then pass=$((pass+1)); echo "  ok   an unresolvable ref makes the push unscoped"; else fail=$((fail+1)); echo "  FAIL an unresolvable ref was dropped (exit $got): $(cat "$ARGS_OUT" 2>/dev/null)"; fi
+
+# 18. its named override skips it, says so, and still runs the suite
+rm -f "$SENTINEL"
+run "ZONNA_SKIP_DATA_REALITY=1 allows a red check but still runs the suite" 0 ZONNA_SKIP_DATA_REALITY=1 ZONNA_REALITY_CMD="false" ZONNA_TEST_CMD="touch $SENTINEL"
+case "$LAST_OUT" in *"DATA REALITY SKIPPED"*) ;; *) echo "  FAIL the data-reality override was silent"; fail=$((fail+1));; esac
+if [ -e "$SENTINEL" ]; then pass=$((pass+1)); echo "  ok   the suite still ran"; else echo "  FAIL the override also skipped the suite"; fail=$((fail+1)); fi
+rm -f "$SENTINEL" "$FAKE_REALITY" "$ARGS_OUT"
 
 echo ""
 echo "  $pass passed, $fail failed"

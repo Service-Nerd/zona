@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## HK-HR-RETRY-DATE-01 + DATA-CONTRACT-RUNS-01 — a field 57% empty for a month, and nothing said it should be full (2026-12-20)
+
+**Dev.** The founder asked what data their runs had. Heart rate was on 13 of 30. The retry meant to fill it handed HealthKit `2026-12-20T09:43:19+00:00`, the database's whole-second date, and the plugin only accepts dates with fractional seconds. Every attempt failed, and the failure was being reported; nobody read it. One-line fix, plus a one-time 30-day look-back for the runs it missed.
+
+**Product.** The fix was the small part. The founder asked for a contract: every field, where it comes from, its format, how it is changed, and who uses it, checked against real data whenever anything related changes. The contract is generated, so the "who uses it" half comes from the code and cannot go stale. The check reads production on every push that touches run data.
+
+**AI-building.** The first reality run proved the point on me: I had typed the fatigue and coaching-flag values from memory, and production had two I did not know existed. Both now come from the code that owns them. It also found two problems nobody had filed: the same run stored twice, and recovery data that stopped while runs kept arriving.
+
+**The honest bit.** The HR fix has not run on a phone yet. It ships with the deploy and runs on the next app open, and the reality check's HR number is how we will know. And the contract can only trace a field like `avg_hr` through files that query the table, not through every module the row is handed to.
+
 ## FOUNDER-PLAN-REVIEW-02 — every check was green and the long run did not build (2026-12-19)
 
 **Dev.** The founder's long runs went 18, 18, 18, 13, 18, 23 and back down after every deload. Two orderings: §45's cap ran before the pass that holds a runner's demonstrated long run, so it measured growth from 11 km; and its deload exemption covered a return to the old distance but clamped anything longer to the deload plus five. Both fixes are a few lines. The work was the side effects: a longer build raised the best week, which loosened a volume bound and put a +22% week back into the same plan, and the first tightening of that bound pushed a 5K plan onto the never-builds line. Each was caught by a gate, not by me.

@@ -252,6 +252,10 @@ describe('ACT-RUNREAD-REACH-01 — the fifth wall lives at the caller', () => {
     expect(route).toMatch(/else\s+await\s+noteRunUnmatched\(userId,\s*'tier_gated'/)
   })
 
+  it('an HR-backfill re-post of an existing run patches HR and never reaches the matcher (HK-HR-RETRY-DATE-01)', () => {
+    expect(route).toMatch(/const quietResync = !isFirstInsert && req\.headers\.get\(HR_BACKFILL_HEADER\) === '1'\s*if \(quietResync\) \{\s*\}\s*else if \(canAnalyse\) waitUntil\(/)
+  })
+
   it('still gates the analysis itself — the reason must not become a bypass', () => {
     expect(route).toMatch(/if\s*\(canAnalyse\)\s*waitUntil\(/)
   })

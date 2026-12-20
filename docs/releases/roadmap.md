@@ -1996,6 +1996,10 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A beginner's first threshold session reads Zone 4; the coach scan calls it HIGH, CI red** (BEGINNER-FIRST-QUALITY-Z4-01) | ✅ | S | 🏃 Coaching Board: amend scan rule 7, or keep beginners on the zone table until §24b |
 | **A time trial that puts a withheld runner inside the goal-pace line changes nothing** (RECAL-GOAL-REACH-02) | 🔲 | M | 🏃 Coaching Board: transplant forward quality from a fresh generation? Option B vetoed 2026-12-17; minutes, ramp and the decline direction owed |
 | **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
+| **Runs that arrive before their heart rate never get it** (HK-HR-RETRY-DATE-01) | ✅ 2026-12-20 | S | ⚙️ The retry handed HealthKit a date it rejects; fixed, plus a one-time 30-day backfill |
+| **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
+| **One run stored twice** (DATA-DUPLICATE-RUN-01) | 🔲 | S | ⚙️ Found by the reality check: 8 in 30 days |
+| **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | 🔲 | S | ⚙️ Found by the reality check: 3 runners |
 | **The long run builds through a marathon block** (FOUNDER-PLAN-REVIEW-02) | ✅ 2026-12-19 | M | 🏃 Coaching Board: ruled a defect, built without a sitting |
 | **Three time trials in a marathon build** (MARATHON-TT-COUNT-01) | 🔲 | S | 🏃 Coaching Board: §78 needs its own sitting |
 | **Taper easy runs longer than any build easy run** (TAPER-EASY-LONGEST-01) | 🔲 | S | 🏃 Coaching Board |

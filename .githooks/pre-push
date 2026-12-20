@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-push: TypeScript type check, then `backlog:verify`, then THE FULL TEST SUITE.
+# Pre-push: TypeScript type check, then DATA REALITY (when the push touches the run record), then `backlog:verify`, then THE FULL TEST SUITE.
 #
 # ── WHY `backlog:verify` IS HERE (2026-11-30, ADR027-B4S-FOLLOWUP) ───────────
 # 🔴 A CONTRACT CITING A FILE THAT DOES NOT EXIST SHIPPED IN SIX CONSECUTIVE
@@ -52,6 +52,34 @@ set -uo pipefail
 RUNNER="${ZONNA_TEST_CMD:-npx vitest run}"   # overridable so the hook's own test can inject a runner
 TSC="${ZONNA_TSC_CMD:-npx tsc --noEmit}"     # same, and for the same reason (cf. CAP_CONFIG_PATH)
 RECORDS="${ZONNA_RECORDS_CMD:-npm run --silent backlog:verify}"   # same again
+REALITY="${ZONNA_REALITY_CMD:-npx tsx scripts/check-data-reality.mts}"   # same again
+
+# ── THE FILES THIS PUSH CHANGES (for the data-reality arm) ───────────────────
+# git hands pre-push one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+# A new branch has an all-zero remote sha, so it is diffed against origin/main. If no range can be
+# formed the list is EMPTY and the arm runs anyway: an unknown range is not "nothing touched".
+ZERO=0000000000000000000000000000000000000000
+PUSH_FILES="${ZONNA_PUSH_FILES-}"
+RANGE_KNOWN=0
+UPDATES=0   # refs this push actually moves; a delete-only (or empty) push changes no code
+if [ -z "${ZONNA_PUSH_FILES+x}" ]; then
+  while read -r _lref lsha _rref rsha; do
+    [ -z "${lsha:-}" ] && continue
+    [ "$lsha" = "$ZERO" ] && continue
+    UPDATES=$((UPDATES+1))
+    base="$rsha"; [ "$rsha" = "$ZERO" ] && base=$(git merge-base origin/main "$lsha" 2>/dev/null || true)
+    if [ -n "$base" ] && files=$(git diff --name-only "$base" "$lsha" 2>/dev/null); then
+      PUSH_FILES="$PUSH_FILES $files"
+    else
+      UNRESOLVED=1   # one ref we cannot diff makes the whole push unscoped, never "the others' files"
+    fi
+  done
+  [ "$UPDATES" -gt 0 ] && [ "${UNRESOLVED:-0}" = "0" ] && RANGE_KNOWN=1
+  # Nothing moved (only deletes): there is no code to check against production.
+  [ "$UPDATES" = "0" ] && RANGE_KNOWN=1
+else
+  RANGE_KNOWN=1
+fi
 
 echo "  tsc --noEmit..."
 TSC_OUTPUT=$($TSC 2>&1 || true)
@@ -65,6 +93,43 @@ if [ -n "$APP_ERRORS" ]; then
   exit 1
 fi
 echo "  ✓ Type check passed."
+
+# ── DATA REALITY (DATA-CONTRACT-RUNS-01, 2026-12-20) ─────────────────────────
+# 🔴 The founder's runs had heart rate on 13 of 30 for a month, because the HR retry failed on every
+# attempt and nothing said the field should be full. `docs/contracts/data/run-record.md` now says so,
+# and this arm checks PRODUCTION against it whenever the push touches a file the contract covers
+# (the script decides relevance from the contract, so the list cannot drift from it).
+# ⚠️ It reads live data, so it can go red on a push that changed nothing wrong: that is a finding.
+# Exit 2 (cannot measure) also blocks: unverified is never a pass.
+if [ "${ZONNA_SKIP_DATA_REALITY:-}" = "1" ]; then
+  echo ""
+  echo "⚠️  DATA REALITY SKIPPED — ZONNA_SKIP_DATA_REALITY=1 was set."
+  echo "    Nothing has checked production run data against the run-record contract."
+  echo ""
+else
+  if [ "$RANGE_KNOWN" = "1" ]; then
+    # shellcheck disable=SC2086
+    REALITY_OUTPUT=$($REALITY --files $PUSH_FILES 2>&1); REALITY_EXIT=$?
+  else
+    REALITY_OUTPUT=$($REALITY 2>&1); REALITY_EXIT=$?
+  fi
+  if [ "$REALITY_EXIT" != "0" ]; then
+    echo ""
+    echo "✗  DATA REALITY FAILED (exit $REALITY_EXIT). Push blocked."
+    echo ""
+    echo "$REALITY_OUTPUT"
+    echo ""
+    echo "    Production run data no longer matches docs/contracts/data/run-record.md."
+    echo "    A NEW or WORSE finding is a defect to trace; a known one is declared in"
+    echo "    lib/__fixtures__/runRecordRealityBaseline.json. Exit 2 means it could not measure."
+    echo ""
+    echo "    Deliberate override, which still runs everything else and says so:"
+    echo "      ZONNA_SKIP_DATA_REALITY=1 git push"
+    echo ""
+    exit 1
+  fi
+  echo "$REALITY_OUTPUT" | tail -1
+fi
 
 # ⚠️ `$RECORDS` output is CAPTURED AND PRINTED ON FAILURE ONLY — it is ~120 lines of
 # baselines on a pass, which would bury the suite's own output and train people to

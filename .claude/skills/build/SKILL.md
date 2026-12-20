@@ -86,6 +86,13 @@ exactly this), and a marketing page can promise something the app no longer rend
 
 Name every consumer, or write **"none"** and be sure.
 
+🔴 **Touching run data?** If the change reads, writes or transforms a field of `strava_activities`,
+`health_daily_samples` or `session_completions`, or anything under `lib/health/`, the run-record contract
+(`docs/contracts/data/run-record.md`, declared in `lib/contracts/runRecordContract.ts`) is part of the build:
+update the row (format, source of record, transform, fill), regenerate with `npm run contract:run-record`,
+and run `npm run check:data-reality` before and after. The push hook runs it too, but the analysis is where
+you find out the field was already empty (`DATA-CONTRACT-RUNS-01`).
+
 ### 5. Upstream and downstream impact
 Each named or explicitly **"none"**. Upstream: what feeds this. Downstream: what breaks if
 the shape changes — components, tests, docs, contracts (`docs/contracts/`), the marketing

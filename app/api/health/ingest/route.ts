@@ -12,6 +12,7 @@ import { getInternalBaseUrl } from '@/lib/internalBaseUrl'
 import { consolidateIncomingHealthKitRow } from '@/lib/supabase/healthkitConsolidate'
 import { mirrorAvgHrToCompletion } from '@/lib/supabase/completionHrMirror'
 import { decideLateArrival, hrArrivalStamp } from '@/lib/analysis/lateArrivalGate'
+import { HR_BACKFILL_HEADER } from '@/lib/health/healthKitDate'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import { REPORTED_DISTANCE_M } from '@/lib/health/runDistance'
 
@@ -338,7 +339,14 @@ export async function POST(req: NextRequest) {
   // paid product: the match, the score, the AI read and the link-time push. A free
   // runner gets their run stored and visible in the picker and can log the session by
   // hand; they do not get the coaching.
-  if (canAnalyse) waitUntil(
+  //
+  // HK-HR-RETRY-DATE-01 — the client's one-time 30-day HR backfill marks its re-posts. On an existing row such a
+  // re-post only patches the HR (above): no matcher, so no link, no push, no funnel event and no analysis. A run
+  // weeks old is not a fresh-run event, and a link with no analysis would leave Session Detail waiting forever.
+  // The runner can still link it by hand. Ordinary ingests and the 48h retry are not marked and are unchanged.
+  const quietResync = !isFirstInsert && req.headers.get(HR_BACKFILL_HEADER) === '1'
+  if (quietResync) { /* HR patched; nothing re-coached */ }
+  else if (canAnalyse) waitUntil(
     autoMatchAndAnalyse(
       supabase,
       userId,

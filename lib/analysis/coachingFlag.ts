@@ -2,7 +2,8 @@
 // DashboardClient imports from here; do not duplicate.
 import { isHardEffortType } from '@/lib/engine/client'
 
-export type CoachingFlag = 'ok' | 'watch' | 'flag'
+export const COACHING_FLAGS = ['ok', 'watch', 'flag'] as const
+export type CoachingFlag = typeof COACHING_FLAGS[number]
 
 /** Pure function — no side effects. Returns null for session types without effort targets. */
 export function getCoachingFlag({

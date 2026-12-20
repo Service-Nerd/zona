@@ -19,6 +19,8 @@ export interface HrRetryOutcome {
   ageHours: number
   /** Truncated error text, for 'error' only. */
   message?: string
+  /** For 'error': whether HealthKit refused the READ, or the server refused the re-POST after a good read. */
+  stage?: 'read' | 'post'
 }
 
 export interface HrRetryReport {

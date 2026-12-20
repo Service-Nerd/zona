@@ -24,13 +24,13 @@ import { authedFetch } from '@/lib/supabase/authedFetch'
 import type { SyncTrigger } from '@/lib/health/syncTrigger'
 import { createClient } from '@/lib/supabase/client'
 import type { HealthKitWorkoutPayload } from './adapter'
+import { hrRetryScope, storedRunWindow, backfillSettled, countsAsBackfillAttempt, reportableHrOutcomes, HR_RETRY_BACKFILL_KEY, HR_RETRY_LOOKBACK_HOURS, HR_BACKFILL_HEADER } from './healthKitDate'
 import { decideHrRetryReports, type HrRetryOutcome, type HrRetryReport } from './hrRetryReport'
 import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, workoutPostedKey, type WorkoutPostMemory } from './workoutPostMemory'
 
 const LAST_SYNC_KEY         = 'vetra_healthkit_last_sync_ts'
 const SAMPLES_LOOKBACK_DAYS = 14
 /** HR-SYNC-01: how far back to scan for HR-pending rows on each foreground sync. */
-const HR_RETRY_LOOKBACK_HOURS = 48
 /** Sleep states that count as "actually sleeping" (excludes 'inBed' and 'awake'). */
 const ACTIVE_SLEEP_STATES   = new Set(['asleep', 'rem', 'deep', 'light'])
 /** Per-workout HR sample cap. HKWorkout HR streams can be 1Hz — a 90 min run is ~5400 points.
@@ -98,8 +98,10 @@ function formatFailures(reasons: Map<string, number>): string | undefined {
 }
 
 /** Posts a single workout payload to /api/health/ingest. */
-export async function postWorkout(payload: HealthKitWorkoutPayload): Promise<PostOutcome> {
-  return postJson('/api/health/ingest', payload)
+export async function postWorkout(payload: HealthKitWorkoutPayload, opts?: { hrBackfill?: boolean }): Promise<PostOutcome> {
+  // HK-HR-RETRY-DATE-01 — the 30-day HR backfill marks its re-posts so ingest only patches their HR. Every other
+  // caller is an ordinary ingest, which is what an absent flag means.
+  return postJson('/api/health/ingest', payload, opts?.hrBackfill ? { [HR_BACKFILL_HEADER]: '1' } : undefined)
 }
 
 /**
@@ -110,11 +112,11 @@ export async function postWorkout(payload: HealthKitWorkoutPayload): Promise<Pos
  * recovery samples. Both go through here now. (Exit criterion 3: grep for the SHAPE of
  * the fix — found 2, fixed 2.)
  */
-async function postJson(url: string, body: unknown): Promise<PostOutcome> {
+async function postJson(url: string, body: unknown, extraHeaders?: Record<string, string>): Promise<PostOutcome> {
   try {
     const res = await authedFetch(url, {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...extraHeaders },
       body:    JSON.stringify(body),
     })
     if (res.ok) return { ok: true, status: res.status, reason: null }
@@ -472,7 +474,7 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
           // ✅ AND THE BACKFILL ALREADY EXISTS: `retryPendingHrRows` selects
           // `source='apple_health' AND avg_hr IS NULL` and re-reads HR later, so posting
           // without HR is not a loss of HR — it is a DEFERRAL to machinery built for
-          // exactly this. ⚠️ Its window is `HR_RETRY_LOOKBACK_HOURS = 48`, so a run older
+          // exactly this. ⚠️ Its window is `HR_RETRY_LOOKBACK_HOURS = 48` (`healthKitDate.ts`), so a run older
           // than two days lands permanently HR-less. That is a known limit, not a
           // silent one, and it is still strictly better than the run never arriving.
           let hrSamples: Array<{ valueBpm: number; timestamp: string }> = []
@@ -582,15 +584,40 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
 // existing ingest path (`/api/health/ingest` → `consolidateIncomingHealthKitRow`)
 // handles the patch, late-arrival gate, and analyse-run trigger.
 
+// HK-HR-RETRY-DATE-01 — boot, resume and the HealthKit observer can all start a sweep at once; one pass at a time, or
+// the backfill re-posts each run several times and counts one app open as several attempts.
+let hrRetryInFlight: Promise<void> | null = null
+let hrRetryAgain = false
+/** A call that arrives DURING a pass asks for one more pass after it: the running one queried before this trigger
+ *  (an observer_hr wake, say, because HR has just landed) and may already have read HR as empty. "Check again" never
+ *  waits on the detached backfill: the HR-pending card only exists for runs under 24h old (PENDING_HR_WINDOW_HOURS),
+ *  which the awaited recent pass covers. */
 async function retryPendingHrRows(Health: HealthModule): Promise<void> {
+  if (hrRetryInFlight) hrRetryAgain = true
+  else hrRetryInFlight = (async () => {
+    // Cleared in the SAME microtask as the last `hrRetryAgain` check, so a call cannot land between them and wait on
+    // a promise that will not run its pass (a `.finally` clears one tick later).
+    try { do { hrRetryAgain = false; await retryPendingHrRowsOnce(Health) } while (hrRetryAgain) } finally { hrRetryInFlight = null }
+  })()
+  await hrRetryInFlight
+}
+
+async function retryPendingHrRowsOnce(Health: HealthModule): Promise<void> {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const lookbackIso = isoDaysAgo(HR_RETRY_LOOKBACK_HOURS / 24)
+    // Per user, not per device: a second account signing in on the same phone gets its own one backfill.
+    const bfKey = `${HR_RETRY_BACKFILL_KEY}:${user.id}`
+    let backfillDone = true
+    try { backfillDone = localStorage.getItem(bfKey) === 'done' } catch { /* no storage: the normal window */ }
+    const { lookbackHours, rowLimit } = hrRetryScope(backfillDone)
+    const lookbackIso = isoDaysAgo(lookbackHours / 24)
 
-    const { data: pendingRows } = await supabase
+    // ⚠️ The backfill is marked done only when this pass actually got an answer (code review, 2026-12-20): a
+    // failed query, every read erroring, or a refused re-post leaves it for the next app open.
+    const { data: pendingRows, error: pendingErr } = await supabase
       .from('strava_activities')
       .select('apple_health_uuid, start_date, moving_time_s, raw_payload, distance_m')
       .eq('user_id', user.id)
@@ -598,10 +625,34 @@ async function retryPendingHrRows(Health: HealthModule): Promise<void> {
       .is('avg_hr', null)
       .gte('start_date', lookbackIso)
       .order('start_date', { ascending: false })
-      .limit(10)
+      .limit(rowLimit)
+    if (pendingErr) return
 
-    if (!pendingRows?.length) return
+    if (!pendingRows?.length) { markBackfillDone(bfKey, backfillDone); return }
 
+    // The backfill's OLDER runs (up to 60 reads and re-posts) run DETACHED: `syncOnAppOpen` awaits this function, the
+    // sync-complete event and pull-to-refresh wait on it, and a month of old runs must not hold up today's.
+    // Runs inside the normal 48h window are retried AWAITED in both modes, so today's HR lands before the refresh.
+    const rows = pendingRows as PendingHrRow[]
+    const cutoff = Date.now() - HR_RETRY_LOOKBACK_HOURS * 3_600_000
+    const recent = rows.filter(r => new Date(r.start_date).getTime() >= cutoff)
+    if (backfillDone) { await runHrPass(Health, recent, bfKey, true, user.id); return }
+    if (recent.length) await runHrPass(Health, recent, bfKey, true, user.id)
+    if (hrBackfillInFlight) return
+    const older = rows.filter(r => new Date(r.start_date).getTime() < cutoff)
+    if (!older.length) { markBackfillDone(bfKey, false); return }   // nothing older than 48h is missing HR
+    hrBackfillInFlight = runHrPass(Health, older, bfKey, false, user.id).finally(() => { hrBackfillInFlight = null })
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn('[health-sync] hr-retry sweep skipped', err instanceof Error ? err.message : err)
+  }
+}
+
+let hrBackfillInFlight: Promise<void> | null = null
+type PendingHrRow = { apple_health_uuid: string; start_date: string; moving_time_s: number; raw_payload: any; distance_m: string | number }
+
+async function runHrPass(Health: HealthModule, pendingRows: PendingHrRow[], bfKey: string, backfillDone: boolean, userId: string): Promise<void> {
+  try {
     const outcomes: HrRetryOutcome[] = []
     for (const row of pendingRows as Array<{
       apple_health_uuid: string
@@ -615,8 +666,8 @@ async function retryPendingHrRows(Health: HealthModule): Promise<void> {
       let stage: 'read' | 'post' = 'read'
       const ageHours = (Date.now() - new Date(row.start_date).getTime()) / 3_600_000
       try {
-        const startIso = row.start_date
-        const endIso   = new Date(new Date(startIso).getTime() + row.moving_time_s * 1000).toISOString()
+        // HK-HR-RETRY-DATE-01: never hand the plugin the stored date (`+00:00`, no fraction); it rejects it.
+        const { startDate: startIso, endDate: endIso } = storedRunWindow(row)
         const hrRes = await Health.readSamples({
           dataType:  'heartRate',
           startDate: startIso,
@@ -647,19 +698,49 @@ async function retryPendingHrRows(Health: HealthModule): Promise<void> {
           workoutType:         'running',
           sourceName:          rawPayload.sourceName,
         }
-        await postWorkout(payload)
-        outcomes.push({ uuid: row.apple_health_uuid, result: 'found', ageHours })
+        // Only a backfill pass marks a re-post, and only for a run older than the normal window: an ordinary 48h
+        // retry is never marked, even when a slow pass carries a run across the 48h line.
+        // The pass can outlive the sign-in that started it (it may run detached for minutes): a re-post carries
+        // whoever is signed in NOW, so stop rather than write one runner's runs into another's account.
+        const { data: { session } } = await createClient().auth.getSession()
+        if (session?.user.id !== userId) return
+        const posted = await postWorkout(payload, { hrBackfill: !backfillDone && ageHours > HR_RETRY_LOOKBACK_HOURS })
+        if (posted.ok) outcomes.push({ uuid: row.apple_health_uuid, result: 'found', ageHours })
+        // A refusal the SERVER gave is stage 'post' (it counts toward the cap); no response at all (offline, or iOS
+        // suspended the webview mid-fetch) is treated like a locked-phone read, which does not.
+        else outcomes.push({ uuid: row.apple_health_uuid, result: 'error', ...(posted.status != null ? { stage: 'post' as const } : {}), ageHours, message: `post ${posted.status ?? 'no-response'}: ${posted.reason ?? 'unknown'}` })
       } catch (err) {
         if (stage === 'read') outcomes.push({ uuid: row.apple_health_uuid, result: 'error', ageHours, message: err instanceof Error ? err.message : String(err) })
         // eslint-disable-next-line no-console
         console.warn('[health-sync] hr-retry failed', row.apple_health_uuid, err)
       }
     }
-    await reportHrRetry(outcomes)
+    // Backfill runs older than the normal window report errors only: 60 'empty' outcomes from one sweep would
+    // swamp the stream HK-HR-RETRY-DATE-01 was diagnosed from.
+    await reportHrRetry(reportableHrOutcomes(outcomes))
+    if (!backfillDone) {
+      // A pass where EVERY read failed (a locked phone on a background wake refuses all of them) is not an attempt.
+      const attempts = readNum(bfKey + ':attempts') + (countsAsBackfillAttempt(outcomes) ? 1 : 0)
+      const startedAt = readNum(bfKey + ':started') || Date.now()
+      if (backfillSettled(outcomes, attempts, Date.now() - startedAt)) markBackfillDone(bfKey, false)
+      else { writeNum(bfKey + ':attempts', attempts); writeNum(bfKey + ':started', startedAt) }
+    }
   } catch (err) {
     // eslint-disable-next-line no-console
     console.warn('[health-sync] hr-retry sweep skipped', err instanceof Error ? err.message : err)
   }
+}
+
+function markBackfillDone(key: string, already: boolean): void {
+  if (already) return
+  try { localStorage.setItem(key, 'done') } catch {}
+}
+
+function readNum(key: string): number {
+  try { return Number(localStorage.getItem(key) ?? '0') || 0 } catch { return 0 }
+}
+function writeNum(key: string, n: number): void {
+  try { localStorage.setItem(key, String(n)) } catch {}
 }
 
 function parseElevation(metadata: Record<string, string> | undefined): number | undefined {

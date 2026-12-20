@@ -1,0 +1,178 @@
+// DATA-CONTRACT-RUNS-01 — the reality checks, on constructed rows, both directions.
+import { describe, it, expect } from 'vitest'
+import { fillFindings, hrLost, duplicateRuns, recoveryStale, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
+
+const NOW = Date.parse('2026-12-20T12:00:00Z')
+const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString()
+const hk = (user: string, ageDays: number, avg_hr: number | null, extra: Row = {}): Row => ({
+  id: `${user}-${ageDays}`, user_id: user, source: 'apple_health', apple_health_uuid: `${user}${ageDays}`, activity_type: 'Run', sport_type: 'Run', name: 'Run',
+  start_date: day(ageDays), distance_m: 5000, moving_time_s: 1800, elapsed_time_s: 1800, avg_speed: 2.7, avg_hr, raw_payload: {}, processed_at: day(ageDays),
+  created_at: day(ageDays), hr_present_at_first_query: avg_hr != null, ...extra,
+})
+const empty: Rows = { strava_activities: [], health_daily_samples: [], session_completions: [] }
+
+describe('HR lost: missing where the runner has a watch, not missing where they never had one', () => {
+  it('a runner with HR on some runs and not others is counted', () => {
+    const rows = [hk('a', 3, 150), hk('a', 5, null), hk('a', 7, 148), hk('a', 9, null)]
+    const f = hrLost(rows, NOW)
+    expect(f.value).toBe(2)                    // a count of lost runs, not a rate
+    expect(f.detail).toContain('(50%)')
+    expect(f.value).toBeGreaterThan(f.limit)   // 2 lost of 4 is over 10% of 4
+  })
+  it('a runner whose only HR evidence is a late arrival on an unsettled run still counts', () => {
+    expect(hrLost([hk('d', 1, null, { hr_arrived_late_at: day(0.5) }), hk('d', 5, null)], NOW).value).toBe(1)
+  })
+  it('an iPhone-only runner with no HR anywhere is not', () => {
+    expect(hrLost([hk('b', 3, null), hk('b', 5, null)], NOW).value).toBe(0)
+  })
+  it('a run under 48 h old is not judged yet: HR can still arrive', () => {
+    expect(hrLost([hk('a', 3, 150), hk('a', 1, null)], NOW).value).toBe(0)
+  })
+})
+
+describe('duplicates', () => {
+  it('two runs within two minutes for one runner are one run stored twice', () => {
+    const a = hk('a', 4, 150), b = { ...hk('a', 4, 150), id: 'x', start_date: new Date(Date.parse(String(a.start_date)) + 60_000).toISOString() }
+    expect(duplicateRuns([a, b]).value).toBe(1)
+  })
+  it('two runs twenty minutes apart are two runs, and other runners never pair', () => {
+    const a = hk('a', 4, 150), b = { ...hk('a', 4, 150), start_date: new Date(Date.parse(String(a.start_date)) + 20 * 60_000).toISOString() }
+    expect(duplicateRuns([a, b, hk('c', 4, 150)]).value).toBe(0)
+  })
+})
+
+describe('recovery stale', () => {
+  it('runs keep arriving after the samples stopped', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150)], health_daily_samples: [{ user_id: 'a', sample_date: day(4).slice(0, 10), source: 'apple_health' }] }
+    expect(recoveryStale(rows, NOW).value).toBe(1)
+  })
+  it('samples that are current are not stale', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150)], health_daily_samples: [{ user_id: 'a', sample_date: day(1).slice(0, 10), source: 'apple_health' }] }
+    expect(recoveryStale(rows, NOW).value).toBe(0)
+  })
+})
+
+describe('recovery stale carries when the newest feed stopped', () => {
+  it('a runner who goes stale after the declaration is WORSE even at the same count', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150)] }
+    const f = recoveryStale(rows, NOW, { a: day(4).slice(0, 10) })
+    expect(f.latest?.slice(0, 10)).toBe(day(1).slice(0, 10))   // end of the last sample day + 2 days: fixed, never slides with the window
+    expect(judge([f], { 'gap:recovery_stale': { value: 1, reason: '', item: 'X', since: day(10).slice(0, 10) } }).worse).toHaveLength(1)
+    expect(judge([f], { 'gap:recovery_stale': { value: 1, reason: '', item: 'X', since: day(1).slice(0, 10) } }).known).toHaveLength(1)
+  })
+})
+
+describe('recovery stale measures from the END of the last sample day', () => {
+  it('a run just after midnight, two days after the last sample day began, is not stale yet', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.1, 150)] }
+    expect(recoveryStale(rows, NOW, { a: day(2.2).slice(0, 10) }).value).toBe(0)
+  })
+})
+
+describe('recovery stale ignores runs the native path ingested with the app shut', () => {
+  it('a native-path run (hr_present_at_first_query null) does not make a runner stale', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150, { hr_present_at_first_query: null })] }
+    expect(recoveryStale(rows, NOW, { a: day(4).slice(0, 10) }).value).toBe(0)
+  })
+  it('but a session the runner logged in the app after the gap is evidence the app was open', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150, { hr_present_at_first_query: null })], session_completions: [{ user_id: 'a', created_at: day(0.4) }] }
+    expect(recoveryStale(rows, NOW, { a: day(4).slice(0, 10) }).value).toBe(1)
+  })
+  it('an auto-linked completion (written by the server, app shut) is not that evidence', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150, { hr_present_at_first_query: null })], session_completions: [{ user_id: 'a', created_at: day(0.4), apple_health_uuid: 'a0.5' }] }
+    expect(recoveryStale(rows, NOW, { a: day(4).slice(0, 10) }).value).toBe(0)
+  })
+})
+
+describe('recovery stale, after the last sample leaves the window', () => {
+  it('a runner whose samples stopped 40 days ago is still counted, given their last sample ever', () => {
+    const rows = { ...empty, strava_activities: [hk('a', 0.5, 150)] }
+    expect(recoveryStale(rows, NOW).value).toBe(0)
+    expect(recoveryStale(rows, NOW, { a: day(40).slice(0, 10) }).value).toBe(1)
+  })
+})
+
+describe('fill', () => {
+  it('an always field with a null is a finding; a never field with a value is a finding', () => {
+    const ids = fillFindings({ ...empty, strava_activities: [hk('a', 5, 150, { distance_m: null, manual_uuid: 'm1' })] }, NOW).map(f => f.id)
+    expect(ids).toContain('fill:strava_activities.distance_m[apple_health]')
+    expect(ids).toContain('fill:strava_activities.manual_uuid[apple_health]')
+  })
+  it('a complete HealthKit row has no fill finding', () => {
+    expect(fillFindings({ ...empty, strava_activities: [hk('a', 5, 150)] }, NOW)).toEqual([])
+  })
+})
+
+describe('format reads the owners\' vocabularies', () => {
+  it('Fresh and watch are real values; an invented tag is not', () => {
+    const ok = formatFindings({ ...empty, session_completions: [{ rpe: 4, status: 'complete', fatigue_tag: 'Fresh', coaching_flag: 'watch' }] })
+    expect(ok).toEqual([])
+    const bad = formatFindings({ ...empty, session_completions: [{ rpe: 11, status: 'done', fatigue_tag: 'Cooked', coaching_flag: 'meh' }] }).map(f => f.id)
+    expect(bad.length).toBe(4)
+  })
+})
+
+describe('a run source outside the contract is a finding, not invisible', () => {
+  it('a Strava-canonical row is caught', () => {
+    expect(formatFindings({ ...empty, strava_activities: [hk('a', 5, 150, { source: 'strava' })] }).map(f => f.id)).toContain('format:strava_activities.source')
+    expect(formatFindings({ ...empty, strava_activities: [hk('a', 5, 150)] })).toEqual([])
+  })
+})
+
+describe('hr_lost keeps its allowance for ordinary misses after the declaration', () => {
+  const lost = (dates: string[]) => ({ id: 'gap:hr_lost', value: 9, limit: 6, unit: 'rows' as const, detail: '', latest: dates.at(-1), dates })
+  const b = { 'gap:hr_lost': { value: 9, reason: '', item: 'X', since: '2026-12-20' } }
+  it('one strap-off miss after the declaration is within the allowance', () => {
+    expect(judge([lost(['2026-12-10', '2026-12-21'])], b).known).toHaveLength(1)
+  })
+  it('more fresh misses than the allowance is WORSE, even at the declared count', () => {
+    expect(judge([lost(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'])], b).worse).toHaveLength(1)
+  })
+})
+
+describe('the baseline', () => {
+  const f = { id: 'gap:hr_lost', value: 14, limit: 10, unit: '%' as const, detail: '' }
+  it('a declared finding that has not got worse is known; a worse one and a new one are not', () => {
+    expect(judge([f], { 'gap:hr_lost': { value: 13.6, reason: '', item: 'X', since: '' } }).known).toHaveLength(1)
+    expect(judge([{ ...f, value: 20 }], { 'gap:hr_lost': { value: 13.6, reason: '', item: 'X', since: '' } }).worse).toHaveLength(1)
+    expect(judge([f], {}).news).toHaveLength(1)
+  })
+})
+
+describe('the gate sees replacement and improvement', () => {
+  const b = { 'gap:duplicate_run': { value: 8, reason: '', item: 'X', since: '2026-12-20' } }
+  const d = (value: number, latest: string) => ({ id: 'gap:duplicate_run', value, limit: 0, unit: 'rows' as const, detail: '', latest, dates: [latest] })
+  it('same count, but a new instance after the declared day, is WORSE', () => {
+    expect(judge([d(8, '2026-12-19T10:00:00Z')], b).known).toHaveLength(1)
+    expect(judge([d(8, '2027-01-03T10:00:00Z')], b).worse).toHaveLength(1)
+  })
+  it('a declared finding that fell, or cleared, is IMPROVED until re-baselined', () => {
+    expect(judge([d(3, '2026-12-19')], b, [d(3, '2026-12-19')]).improved).toEqual(['gap:duplicate_run'])
+    expect(judge([], b, []).improved).toEqual(['gap:duplicate_run'])
+    expect(judge([d(8, '2026-12-19')], b, [d(8, '2026-12-19')]).improved).toEqual([])
+  })
+})
+
+describe('re-baselining ratchets', () => {
+  const old = { 'gap:duplicate_run': { value: 8, reason: 'r0', item: 'I0', since: '2026-12-20' } }
+  const f = (value: number, id = 'gap:duplicate_run') => ({ id, value, limit: 0, unit: 'rows' as const, detail: '' })
+  const none = new Set<string>()
+  it('a fall lowers the ceiling and keeps the reason, with no flag', () => {
+    expect(rebaseline(old, [f(3)], '', '', '2027-01-01', none).next['gap:duplicate_run']).toEqual({ value: 3, reason: 'r0', item: 'I0', since: '2026-12-20' })
+  })
+  it('locking in a fall never sweeps a new or worse finding in with it', () => {
+    const r = rebaseline(old, [f(3), f(40, 'fill:strava_activities.start_date[apple_health]')], '', '', '2027-01-01', none)
+    expect(r.next['fill:strava_activities.start_date[apple_health]']).toBeUndefined()
+    expect(r.refused).toEqual(['fill:strava_activities.start_date[apple_health]'])
+    expect(rebaseline(old, [f(9)], '', '', '2027-01-01', none).next['gap:duplicate_run'].value).toBe(8)
+  })
+  it('a named id is declared under the reason given; a fresh instance re-declares it today', () => {
+    expect(rebaseline(old, [f(9)], 'new', 'I1', '2027-01-01', new Set(['gap:duplicate_run'])).next['gap:duplicate_run']).toEqual({ value: 9, reason: 'new', item: 'I1', since: '2027-01-01' })
+    const g = { ...f(8), latest: '2026-12-22T09:00:00Z', dates: ['2026-12-22T09:00:00Z'] }
+    const fresh = rebaseline(old, [g], 'new', 'I1', '2026-12-22', new Set(['gap:duplicate_run'])).next
+    expect(judge([g], fresh).known).toHaveLength(1)
+  })
+  it('a cleared finding drops out', () => {
+    expect(rebaseline(old, [], '', '', '2027-01-01', none).next).toEqual({})
+  })
+})

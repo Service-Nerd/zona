@@ -215,7 +215,7 @@ export type { TriggerType } from './contracts/triggers'
 // Derived from the server-side consumers' imports, grouped by declaring module, sorted.
 // `lib/engine/doors.test.ts` fails if a name below has no importer, or a product file deep-imports
 // the engine. Client-reachable files use `lib/engine/client.ts` instead.
-export { isFatigueTag } from '@/lib/coaching/completionVocab'
+export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'
 export {
   COACHING_RULE_ENGINE_VERSION,
   COHORT_SIMILARITY,

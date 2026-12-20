@@ -1,0 +1,213 @@
+// DATA-CONTRACT-RUNS-01 — the run-record contract checked against REAL rows. Pure: rows in, findings out.
+// `scripts/check-data-reality.mts` fetches production and calls this; the test feeds it constructed rows.
+//
+// Two kinds of finding:
+//   - FILL: a field declared `always` that has nulls, or `never` that has values, among settled rows.
+//   - GAP: a `when_available` field missing where the evidence says it WAS available. These are the checks
+//     that would have caught HK-HR-RETRY-DATE-01: HR is "when available" because an iPhone-only runner has
+//     none, but a runner whose other runs carry HR did not stop owning a watch between Tuesday and Thursday.
+
+import { FATIGUE_TAGS, SKIP_REASONS } from '@/lib/engine'
+import { COACHING_FLAGS } from '@/lib/analysis/coachingFlag'
+import { RUN_RECORD_CONTRACT, RUN_RECORD_TABLES, RUN_SOURCES, SETTLE_HOURS, type Fill, type RunRecordTable } from './runRecordContract'
+
+export type Row = Record<string, unknown>
+export interface Rows { strava_activities: Row[]; health_daily_samples: Row[]; session_completions: Row[] }
+
+export interface Finding {
+  id: string
+  /** What was measured: a count, or a rate in percent. */
+  value: number
+  /** The most it may be before it is a failure. */
+  limit: number
+  unit: 'rows' | '%' | 'runners'
+  detail: string
+  /** For a count: the date of the newest instance, so a declared count cannot hide fresh instances replacing old ones. */
+  latest?: string
+  /** For a count: every instance's date. Instances dated after a declaration are FRESH, and more fresh instances than
+   *  `limit` is a regression even at an unchanged count (old ones ageing out must not make room for new ones). */
+  dates?: string[]
+}
+
+const rowDate = (r: Row): string => String(r.start_date ?? r.sample_date ?? r.created_at ?? '')
+const newest = (ds: string[]): string | undefined => ds.filter(Boolean).sort().at(-1)
+
+const present = (v: unknown) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)
+const HOUR = 3_600_000
+
+/** Rows old enough to judge: a run is settled `SETTLE_HOURS` after it started; other tables by created_at. */
+export function settled(table: RunRecordTable, rows: Row[], now: number): Row[] {
+  const key = table === 'strava_activities' ? 'start_date' : table === 'health_daily_samples' ? 'sample_date' : 'created_at'
+  return rows.filter(r => now - new Date(String(r[key])).getTime() >= SETTLE_HOURS * HOUR)
+}
+
+export function fillFindings(rows: Rows, now: number): Finding[] {
+  const out: Finding[] = []
+  for (const t of RUN_RECORD_TABLES) {
+    const pool = settled(t, rows[t], now)
+    for (const [field, spec] of Object.entries(RUN_RECORD_CONTRACT[t].fields)) {
+      const groups: Array<[string, Fill, Row[]]> = typeof spec.fill === 'string'
+        ? [['all', spec.fill, pool]]
+        : Object.entries(spec.fill).map(([src, f]) => [src, f as Fill, pool.filter(r => r.source === src)])
+      for (const [src, fill, g] of groups) {
+        if (fill === 'when_available' || !g.length) continue
+        const badRows = g.filter(r => fill === 'always' ? !present(r[field]) : present(r[field]))
+        const bad = badRows.length
+        if (bad) out.push({ id: `fill:${t}.${field}${src === 'all' ? '' : `[${src}]`}`, value: bad, limit: 0, unit: 'rows', detail: `${bad} of ${g.length} settled rows break "${fill}"`, latest: newest(badRows.map(rowDate)), dates: badRows.map(rowDate) })
+      }
+    }
+  }
+  return out
+}
+
+/** Settled HealthKit runs with no HR, from runners whose OTHER runs in the window have HR. Percent of those runners' runs. */
+export function hrLost(rows: Row[], now: number): Finding {
+  const hk = settled('strava_activities', rows, now).filter(r => r.source === 'apple_health')
+  // A runner is HR-capable if any of their runs in the window carries HR or a late-arrival stamp. ⚠️ A runner whose
+  // HR was lost on EVERY run, with no late arrival, is still invisible here: nothing in the table says they own a watch.
+  const all = rows.filter(r => r.source === 'apple_health')
+  const capable = new Set(all.filter(r => present(r.avg_hr) || present(r.hr_arrived_late_at)).map(r => r.user_id))
+  const theirs = hk.filter(r => capable.has(r.user_id))
+  const lostRows = theirs.filter(r => !present(r.avg_hr))
+  const lost = lostRows.length
+  const pct = theirs.length ? Math.round((lost / theirs.length) * 1000) / 10 : 0
+  // Judged as a COUNT of lost runs, allowed up to HR_LOST_LIMIT_PCT of the denominator. A rate on ~60 runs moves
+  // ~1.7pp per run, so runs ageing out of the window would read as a regression; a count, with the newest lost run
+  // dated, reads only a NEW loss as one.
+  return { id: 'gap:hr_lost', value: lost, limit: Math.floor(theirs.length * HR_LOST_LIMIT_PCT / 100), unit: 'rows', detail: `${lost} of ${theirs.length} settled runs (${pct}%) from ${capable.size} HR-capable runners have no HR`, latest: newest(lostRows.map(rowDate)), dates: lostRows.map(rowDate) }
+}
+/** A watch that writes HR can still miss a run (strap off, a manual stop). Above this, HR is being lost, not missing. */
+export const HR_LOST_LIMIT_PCT = 10
+
+/** Two runs for one runner starting within two minutes of each other, from any source: the same run stored twice (a device writing it twice, or a double-tapped manual log). */
+export function duplicateRuns(rows: Row[]): Finding {
+  const hk = [...rows].sort((a, b) => `${a.user_id}${a.start_date}`.localeCompare(`${b.user_id}${b.start_date}`))
+  let n = 0
+  const dates: string[] = []
+  for (let i = 1; i < hk.length; i++) {
+    const [a, b] = [hk[i - 1], hk[i]]
+    if (a.user_id === b.user_id && Math.abs(new Date(String(a.start_date)).getTime() - new Date(String(b.start_date)).getTime()) <= 120_000) { n++; dates.push(String(b.start_date)) }
+  }
+  return { id: 'gap:duplicate_run', value: n, limit: 0, unit: 'rows', detail: `${n} runs start within 2 min of another run by the same runner`, latest: newest(dates), dates }
+}
+
+/** Runners whose recovery samples stopped while their runs kept arriving: the app was syncing, the samples were not. */
+/** `lastSampleEver` (user → latest sample_date, no window) keeps a runner visible after their last sample leaves the
+ *  30-day read; without it the check would report the defect fixed as it aged. ⚠️ A runner with runs and NO sample
+ *  ever is not counted: with no watch, iOS writes no RHR or HRV, so absence there is not a fault. */
+export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<string, string>): Finding {
+  const lastSample = new Map<unknown, number>()
+  for (const s of rows.health_daily_samples) lastSample.set(s.user_id, Math.max(lastSample.get(s.user_id) ?? 0, new Date(String(s.sample_date)).getTime()))
+  for (const [u, d] of Object.entries(lastSampleEver ?? {})) lastSample.set(u, Math.max(lastSample.get(u) ?? 0, new Date(d).getTime()))
+  // Only runs that arrived through the APP count: the native background path (HealthObserverPlugin) posts workouts
+  // and never recovery samples, so a run ingested while the app stayed shut says nothing about the sample feed.
+  // That path writes `hr_present_at_first_query` null by design, which is how it is told apart.
+  // ⚠️ That column stays null for good once the native path inserted a run first, even after the app re-syncs it, so a
+  // session the runner logged BY HAND is also evidence the app was open. Only one carrying no run link: the server's
+  // auto-link writes completions too, with the app shut, and those carry the run's id.
+  const appRuns = [
+    ...rows.strava_activities.filter(r => r.source === 'apple_health' && present(r.hr_present_at_first_query)),
+    ...rows.session_completions.filter(c => !present(c.apple_health_uuid) && !present(c.strava_activity_id))
+      .map(c => ({ user_id: c.user_id, start_date: c.created_at })),
+  ]
+  let n = 0
+  const staleFrom: string[] = []
+  for (const [u, day0] of Array.from(lastSample)) {
+    // `sample_date` is a device-local DAY read as UTC midnight: measure from the END of that day, or a run just after
+    // midnight, made while yesterday's samples are still syncing, reads as two days late.
+    const s = day0 + 24 * HOUR
+    if (now - s <= RECOVERY_STALE_DAYS * 24 * HOUR) continue
+    // Stale only if the app was demonstrably open (an app-path run or a logged session) more than RECOVERY_STALE_DAYS
+    // after the last sample, AND a run arrived then too.
+    const crossing = appRuns.filter(r => r.user_id === u).map(r => new Date(String(r.start_date)).getTime())
+      .filter(t => t - s > RECOVERY_STALE_DAYS * 24 * HOUR).sort((a, b) => a - b)[0]
+    // Dated from the (unwindowed) last sample, not from the crossing run, which slides forward as the window does.
+    const ranSince = rows.strava_activities.some(r => r.user_id === u && r.source === 'apple_health' && new Date(String(r.start_date)).getTime() - s > RECOVERY_STALE_DAYS * 24 * HOUR)
+    if (crossing && ranSince) { n++; staleFrom.push(new Date(s + RECOVERY_STALE_DAYS * 24 * HOUR).toISOString()) }
+  }
+  // `latest` is when the newest outage began (last sample + the threshold), so a runner who goes stale AFTER the declaration is a new
+  // outage, not the declared one, even if another runner recovered and the count is unchanged.
+  return { id: 'gap:recovery_stale', value: n, limit: 0, unit: 'runners', detail: `${n} runners have runs more than ${RECOVERY_STALE_DAYS} days newer than their last recovery sample`, latest: newest(staleFrom), dates: staleFrom }
+}
+export const RECOVERY_STALE_DAYS = 2
+
+const RPE_OK = (v: unknown) => v == null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10)
+const ONE_OF = (set: string[]) => (v: unknown) => v == null || set.includes(String(v))
+
+/** Format: values the contract's `format` column promises. */
+export function formatFindings(rows: Rows): Finding[] {
+  const checks: Array<[string, Row[], (r: Row) => boolean]> = [
+    // A source outside RUN_SOURCES is in no fill group and no gap check, so it must be a finding of its own:
+    // a Strava-canonical insert (forbidden, INV-DATA-008) or a misspelling would otherwise be invisible.
+    ['strava_activities.source', rows.strava_activities, r => (RUN_SOURCES as readonly unknown[]).includes(r.source)],
+    ['strava_activities.start_date parses', rows.strava_activities, r => !Number.isNaN(new Date(String(r.start_date)).getTime())],
+    ['strava_activities.distance_m >= 0', rows.strava_activities, r => Number(r.distance_m) >= 0],
+    ['strava_activities moving = elapsed (one HealthKit duration)', rows.strava_activities, r => r.moving_time_s === r.elapsed_time_s],
+    ['session_completions.rpe in 1–10', rows.session_completions, r => RPE_OK(r.rpe)],
+    ['session_completions.status', rows.session_completions, r => ONE_OF(['complete', 'skipped'])(r.status)],
+    ['session_completions.fatigue_tag', rows.session_completions, r => ONE_OF([...FATIGUE_TAGS])(r.fatigue_tag)],
+    ['session_completions.coaching_flag', rows.session_completions, r => ONE_OF([...COACHING_FLAGS])(r.coaching_flag)],
+    ['session_completions.skip_reason', rows.session_completions, r => ONE_OF([...SKIP_REASONS])(r.skip_reason)],
+    ['health_daily_samples.source', rows.health_daily_samples, r => r.source === 'apple_health'],
+  ]
+  return checks.flatMap(([id, rs, ok]) => {
+    const bad = rs.filter(r => !ok(r)).length
+    return bad ? [{ id: `format:${id}`, value: bad, limit: 0, unit: 'rows' as const, detail: `${bad} of ${rs.length} rows` }] : []
+  })
+}
+
+export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>): { all: Finding[]; failing: Finding[] } {
+  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), ...formatFindings(rows)]
+  return { all, failing: all.filter(f => f.value > f.limit) }
+}
+
+/** A failing finding that was already declared, and has not got worse, is debt, not news. */
+export interface BaselineEntry { value: number; reason: string; item: string; since: string }
+
+/** `--write`. A fall is always taken (it keeps its reason and item, and ratchets the ceiling down). A NEW finding, a
+ *  rise, or a declared count with instances newer than its declaration is taken only if its id is in `declare`,
+ *  under the reason and item given; otherwise the old entry stands (or nothing is written) and the id is returned as
+ *  `refused`. A cleared finding drops out. */
+export function rebaseline(baseline: Record<string, BaselineEntry>, failing: Finding[], reason: string, item: string, today: string, declare: ReadonlySet<string>): { next: Record<string, BaselineEntry>; declared: string[]; refused: string[] } {
+  const next: Record<string, BaselineEntry> = {}
+  const declared: string[] = [], refused: string[] = []
+  for (const f of failing) {
+    const old = baseline[f.id]
+    const fresh = !!old && freshBeyondLimit(f, old.since)
+    if (old && f.value <= old.value && !fresh) { next[f.id] = { ...old, value: f.value }; continue }
+    if (declare.has(f.id)) { next[f.id] = { value: f.value, reason, item, since: today }; declared.push(f.id); continue }
+    if (old) next[f.id] = old
+    refused.push(f.id)
+  }
+  return { next, declared, refused }
+}
+const PCT_TOLERANCE = 2
+
+const freshCount = (f: Finding, since: string): number => (f.dates ?? []).filter(d => d.slice(0, 10) > since).length
+/** More instances dated after the declaration than the finding's own allowance (`limit`): new debt, whatever the total.
+ *  A limit of 0 means any fresh instance; `gap:hr_lost` keeps its 10% allowance for an ordinary missed strap. */
+const freshBeyondLimit = (f: Finding, since: string): boolean => f.unit !== '%' && !!since && freshCount(f, since) > f.limit
+
+/** NEW: not declared. WORSE: above its declared value, OR a count with an instance dated after the day it was
+ *  declared (old instances ageing out of the window must not make room for new ones). IMPROVED: a declared finding
+ *  now below its declared value, or cleared. ADVISORY, not a failure: a count also falls when old instances age out
+ *  of the 30-day window, and a gate that blocks a push for the calendar moving gets switched off. `--write` locks the
+ *  lower value in. KNOWN: everything else. Pass `all` (every finding, failing or not) to detect IMPROVED. */
+export function judge(failing: Finding[], baseline: Record<string, BaselineEntry>, all: Finding[] = failing): { news: Finding[]; worse: Finding[]; known: Finding[]; improved: string[] } {
+  const news: Finding[] = [], worse: Finding[] = [], known: Finding[] = []
+  for (const f of failing) {
+    const b = baseline[f.id]
+    const tol = f.unit === '%' ? PCT_TOLERANCE : 0
+    if (!b) news.push(f)
+    else if (f.value > b.value + tol) worse.push(f)
+    else if (freshBeyondLimit(f, b.since)) worse.push({ ...f, detail: `${f.detail}; ${freshCount(f, b.since)} instance(s) dated after it was declared (${b.since}), allowance ${f.limit}` })
+    else known.push(f)
+  }
+  const improved: string[] = []
+  for (const [id, b] of Object.entries(baseline)) {
+    const f = all.find(x => x.id === id)
+    const now = f && f.value > f.limit ? f.value : 0
+    if (now < b.value - (f?.unit === '%' ? PCT_TOLERANCE : 0)) improved.push(id)
+  }
+  return { news, worse, known, improved }
+}

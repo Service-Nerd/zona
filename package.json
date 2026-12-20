@@ -61,7 +61,9 @@
     "sweep:colours": "bash scripts/sweep-colours.sh",
     "check:unused": "node scripts/check-unused.mjs",
     "check:clock": "tsx scripts/check-clock-drift.ts",
-    "board:week1-bound": "tsx scripts/board-evidence-week1-bound.ts"
+    "board:week1-bound": "tsx scripts/board-evidence-week1-bound.ts",
+    "contract:run-record": "tsx scripts/run-record-contract.mts",
+    "check:data-reality": "tsx scripts/check-data-reality.mts"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.0",

@@ -166,3 +166,7 @@ at the route boundary) and the ledger adapter (a schema concern).
 `noteRunUnmatched` from `lib/analysis/autoAnalyse.ts`, plus `lib/analysis/lateArrivalGate`, so it
 keeps 2 deep engine modules. Only the base URL left. The three table reads inside `autoAnalyse`
 remain and `ENGINE-DB-REACH-STRUCTURAL-01` still tracks them.
+
+## An HR-backfill re-post only patches HR (HK-HR-RETRY-DATE-01, 2026-12-20)
+
+Header **`X-Hr-Backfill: 1`** (optional; `HR_BACKFILL_HEADER`). The client's one-time 30-day HR backfill sets it on re-posts of runs older than its normal 48 h window. On an existing row the route patches the HR columns (and re-scores an existing analysis, as for any late HR) but does **not** call `autoMatchAndAnalyse`: no link, no push, no `run_linked` / `run_unmatched` event, no new analysis. A run weeks old is not a fresh-run event, and a link with no analysis would leave Session Detail pending forever. Without the header, or on a first insert, nothing changes. Field-level contract for every column this route writes: `docs/contracts/data/run-record.md`.

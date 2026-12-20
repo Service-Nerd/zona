@@ -44,7 +44,8 @@ describe('HR-LATE-STAMP-01: every late HR arrival is stamped', () => {
     const files: string[] = []
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) files.push(p) } }
     walk('app'); walk('lib')
-    const writers = files.filter(f => /hr_arrived_late_at\s*[:=]/.test(readFileSync(f, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
+    // The run-record contract DECLARES every column as an object key; a declaration is not a write.
+    const writers = files.filter(f => f !== 'lib/contracts/runRecordContract.ts').filter(f => /hr_arrived_late_at\s*[:=]/.test(readFileSync(f, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
     expect(writers).toEqual(['lib/analysis/lateArrivalGate.ts'])
     for (const f of ['lib/supabase/healthkitConsolidate.ts', 'app/api/health/ingest/route.ts']) {
       const src = readFileSync(f, 'utf8')

@@ -1,0 +1,20 @@
+{
+  "gap:hr_lost": {
+    "value": 9,
+    "reason": "Counted as RUNS since 2026-12-20 (was a rate, 13.6%; a rate on ~60 runs moved ~1.7pp per run). The HR retry rejected every stored date (HK-HR-RETRY-DATE-01); the fix and a one-time 30-day backfill ship with this entry, so it should fall as runners open the app. Declared at 9, not the settled 8: one HR-less run from before the fix was still inside its 48h settle window and would otherwise have read as a new loss the day after the fix shipped.",
+    "item": "HK-HR-RETRY-DATE-01",
+    "since": "2026-12-20"
+  },
+  "gap:duplicate_run": {
+    "value": 8,
+    "reason": "The same run stored twice: a device writing one workout as two HealthKit workouts (e.g. Garmin Connect, 16 Dec, 8.5 and 9.0 km), or a manual log submitted twice seconds apart (11 Dec). Counted across every source. Not yet traced.",
+    "item": "DATA-DUPLICATE-RUN-01",
+    "since": "2026-12-20"
+  },
+  "gap:recovery_stale": {
+    "value": 1,
+    "reason": "Recovery samples stopped while runs kept arriving (the founder's last sample is 16 Dec). Counted from the END of the last sample day, and only for runners the app saw open since; both narrowings took 3 to 1. Not yet traced.",
+    "item": "HK-RECOVERY-STALE-01",
+    "since": "2026-12-20"
+  }
+}
