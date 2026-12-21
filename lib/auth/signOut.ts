@@ -18,6 +18,7 @@ import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { clearNativeState } from '@/lib/native/sharedStore'
+import { clearSkipLedger } from '@/lib/health/syncSkipLedger'
 
 /**
  * End the session and return to the login screen.
@@ -58,11 +59,19 @@ import { clearNativeState } from '@/lib/native/sharedStore'
 export async function signOutAndReturnToLogin(navigate: () => void): Promise<void> {
   try {
     await clearNativeState()
+    // HK-BG-AUTH-401-01 — a phone signed out on purpose is not a runner losing a session. Cleared before AND after
+    // the revoke: a sync that runs while it is in flight still sees the session and re-creates the ledger.
+    clearLedger()
     const { error } = await createClient().auth.signOut()
     if (error) forgetLocalSession(error)
   } finally {
+    clearLedger()
     navigate()
   }
+}
+
+function clearLedger(): void {
+  try { clearSkipLedger(typeof localStorage === 'undefined' ? null : localStorage) } catch { /* best effort */ }
 }
 
 /**

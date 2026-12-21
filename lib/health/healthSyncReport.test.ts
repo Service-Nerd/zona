@@ -13,14 +13,24 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 // behaves as it does on a first-ever sync. That is the cohort under test.
 
 const posts: Array<{ url: string; body: any }> = []
+/** HK-BG-AUTH-401-01 — the stored session the sync sees, and the status the ingest answers with. */
+let session: { access_token: string; user: { id: string } } | null = { access_token: 't', user: { id: 'u1' } }
+let sessionError: Error | null = null
+let ingestStatus = 200
+/** Per-call ingest statuses; overrides `ingestStatus` while it has entries. */
+let ingestSeq: number[] = []
 
 vi.mock('@/lib/supabase/authedFetch', () => ({
   authedFetch: async (url: string, options: RequestInit = {}) => {
     posts.push({ url, body: options.body ? JSON.parse(String(options.body)) : null })
-    return { ok: true } as Response
+    const status = url === '/api/health/ingest' ? (ingestSeq.length ? ingestSeq.shift()! : ingestStatus) : 200
+    return { ok: status < 400, status, text: async () => '' } as unknown as Response
   },
 }))
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }))
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: {
+  getSession: async () => ({ data: { session }, error: sessionError }),
+  getUser: async () => ({ data: { user: null } }),
+} }) }))
 
 /** Builds a fake `@capgo/capacitor-health` returning the given workout pages. */
 function fakeHealth(pages: Array<{ workouts: any[]; anchor?: string }>, opts: { throws?: Error } = {}) {
@@ -52,7 +62,7 @@ const workout = (id: string) => ({
   totalDistance: 8000, duration: 2400, totalEnergyBurned: 500, metadata: {}, sourceName: 'Watch',
 })
 
-beforeEach(() => { posts.length = 0; vi.resetModules() })
+beforeEach(() => { posts.length = 0; vi.resetModules(); session = { access_token: 't', user: { id: 'u1' } }; ingestStatus = 200; sessionError = null; ingestSeq = [] })
 afterEach(() => { health = undefined })
 
 describe('HEALTH-SYNC-OBS-01 — the sweep reports even when it finds nothing', () => {
@@ -122,5 +132,64 @@ describe('HK-SYNC-TRIGGER-01 — the route stores only known values', () => {
     await send({ trigger: 'nonsense', appState: 'sideways' })
     expect((R.events[0][1] as Record<string, unknown>)).toMatchObject({ trigger: 'observer_workout', app_state: 'hidden' })
     expect((R.events[1][1] as Record<string, unknown>)).toMatchObject({ trigger: null, app_state: null })
+  })
+})
+
+describe('HK-BG-AUTH-401-01 — no sign-in, no uploads', () => {
+  it('a sync with no session makes no request at all', async () => {
+    session = null
+    health = fakeHealth([{ workouts: [workout('a'), workout('b'), workout('c')] }])
+    await sweep('observer_workout')
+    expect(posts).toHaveLength(0)
+  })
+  it('a sweep stops at the first 401 instead of posting every run', async () => {
+    ingestStatus = 401
+    health = fakeHealth([{ workouts: [workout('a'), workout('b'), workout('c')], anchor: 'p2' }, { workouts: [workout('d')] }])
+    await sweep()
+    expect(ingests()).toHaveLength(1)
+    expect(reports()[0].body).toMatchObject({ workoutsFound: 3, posted: 0, failed: 1 })
+  })
+  it('a non-auth refusal does not stop the sweep', async () => {
+    ingestStatus = 500
+    health = fakeHealth([{ workouts: [workout('a'), workout('b'), workout('c')] }])
+    await sweep()
+    expect(ingests()).toHaveLength(3)
+  })
+  it('a failed refresh also makes no request', async () => {
+    session = null; sessionError = new Error('network')
+    health = fakeHealth([{ workouts: [workout('a')] }])
+    await sweep('observer_hr')
+    expect(posts).toHaveLength(0)
+  })
+  it('every sweep report carries both skip counts (0 in node, where there is no storage to count in)', async () => {
+    health = fakeHealth([{ workouts: [] }])
+    await sweep()
+    expect(reports()[0].body).toMatchObject({ skippedNoSession: 0, skippedRefreshFailed: 0, skippedRefused: 0 })
+  })
+  it('a 401 stop is counted for the signed-in runner and carried on the next accepted report', async () => {
+    const store = new Map<string, string>()
+    ;(globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) } }
+    try {
+      ingestSeq = [401]
+      health = fakeHealth([{ workouts: [workout('a')] }])
+      await sweep()                         // this sweep's report is accepted by the mock, so it carries its own stop
+      expect(reports()[0].body.skippedRefused).toBe(1)
+    } finally { delete (globalThis as any).localStorage }
+  })
+  it('a 401 stop does not move the sync watermark past the runs it never tried', async () => {
+    const store = new Map<string, string>()
+    ;(globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) } }
+    try {
+      ingestSeq = [200, 401]
+      health = fakeHealth([{ workouts: [workout('a'), workout('b'), workout('c')] }])
+      await sweep()
+      expect(ingests()).toHaveLength(2)
+      expect(Array.from(store.keys()).some(k => /last.?sync/i.test(k))).toBe(false)
+      // Control: the same sweep with no refusal does move it, so the assertion above can fail.
+      posts.length = 0; ingestSeq = []; vi.resetModules()
+      health = fakeHealth([{ workouts: [workout('d')] }])
+      await sweep()
+      expect(Array.from(store.keys()).some(k => /last.?sync/i.test(k))).toBe(true)
+    } finally { delete (globalThis as any).localStorage }
   })
 })

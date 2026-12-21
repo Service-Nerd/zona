@@ -2001,6 +2001,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
 | **One run stored twice** (DATA-DUPLICATE-RUN-01) | 🔲 | S | ⚙️ Found by the reality check: 8 in 30 days |
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | 🔲 | S | ⚙️ Found by the reality check: 3 runners |
+| **Signed-out phones no longer upload runs to a certain refusal** (HK-BG-AUTH-401-01) | ✅ 2026-12-21 | S | ⚙️ Health sync skips with no session, stops at the first 401, and counts the skips |
 | **The long run builds through a marathon block** (FOUNDER-PLAN-REVIEW-02) | ✅ 2026-12-19 | M | 🏃 Coaching Board: ruled a defect, built without a sitting |
 | **Three time trials in a marathon build** (MARATHON-TT-COUNT-01) | 🔲 | S | 🏃 Coaching Board: §78 needs its own sitting |
 | **Taper easy runs longer than any build easy run** (TAPER-EASY-LONGEST-01) | 🔲 | S | 🏃 Coaching Board |

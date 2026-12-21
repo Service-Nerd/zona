@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## HK-BG-AUTH-401-01 — the health sync ran on the sign-in screen (2026-12-21)
+
+**Dev.** Half the background health requests in the logs were 401s. The bursts gave it away: 25 run uploads in three seconds, then a refused sync report. The boot component that starts the HealthKit sync sits in the root layout, so it runs whether or not anyone is signed in, and a signed-out phone looks back 30 days and posts every run, on every wake. The sync now checks for a session first, and a sweep stops at its first 401.
+
+**Product.** No runner lost a run to this: a signed-out phone had nothing to upload to. The cost was battery, data and noise that hid any real failure.
+
+**AI-building.** I first guessed an expired token on background wakes. The request pattern contradicted it: a signed-in phone remembers what it posted and sends one or two runs, not 25. The count of requests was the evidence, not the status code.
+
+**The honest bit.** The logs carry no user, so I cannot prove every 401 was a signed-out phone. Skipped syncs are now counted on the device, for the runner last seen signed in, and reported on the next signed-in sync; a non-zero count would mean the other cause is real too. Review found my first cut of that count would have double-counted and blamed the sign-in screen on whoever signed in next.
+
 ## HK-HR-RETRY-DATE-01 + DATA-CONTRACT-RUNS-01 — a field 57% empty for a month, and nothing said it should be full (2026-12-20)
 
 **Dev.** The founder asked what data their runs had. Heart rate was on 13 of 30. The retry meant to fill it handed HealthKit `2026-12-20T09:43:19+00:00`, the database's whole-second date, and the plugin only accepts dates with fractional seconds. Every attempt failed, and the failure was being reported; nobody read it. One-line fix, plus a one-time 30-day look-back for the runs it missed.

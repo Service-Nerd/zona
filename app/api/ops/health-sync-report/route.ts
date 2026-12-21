@@ -31,6 +31,10 @@ interface Body {
   error?: string
   /** HK-INGEST-REASON-01 — per-workout rejection reasons, deduplicated with counts. */
   failures?: string
+  /** HK-BG-AUTH-401-01 — this runner's syncs skipped for want of a session since the last accepted report. */
+  skippedNoSession?: number
+  skippedRefreshFailed?: number
+  skippedRefused?: number
   /** HR-RETRY-SILENT-01 — why a heart-rate retry found nothing. A retry report, NOT a sweep: it is recorded alone. */
   hrRetry?: { result?: unknown; age_hours?: unknown; message?: unknown }
 }
@@ -78,6 +82,10 @@ export async function POST(req: NextRequest) {
       // individual workouts were REJECTED while the sweep itself ran fine — the case
       // that read `failed: 1, error: null` and was undiagnosable for exactly that reason.
       failures:       typeof body.failures === 'string' ? body.failures.slice(0, 500) : null,
+      // This client always sends a count (0 included); null means an older client or a value that is not a count.
+      skipped_no_session: count(body.skippedNoSession),
+      skipped_refresh_failed: count(body.skippedRefreshFailed),
+      skipped_refused: count(body.skippedRefused),
     },
     user.id,
   )

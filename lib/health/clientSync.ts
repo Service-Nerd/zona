@@ -27,6 +27,7 @@ import type { HealthKitWorkoutPayload } from './adapter'
 import { hrRetryScope, storedRunWindow, backfillSettled, countsAsBackfillAttempt, reportableHrOutcomes, HR_RETRY_BACKFILL_KEY, HR_RETRY_LOOKBACK_HOURS, HR_BACKFILL_HEADER } from './healthKitDate'
 import { decideHrRetryReports, type HrRetryOutcome, type HrRetryReport } from './hrRetryReport'
 import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, workoutPostedKey, type WorkoutPostMemory } from './workoutPostMemory'
+import { noteSkipped, rememberSignedIn, takeSkipped, restoreSkipped, isAuthRefusal, type CountStore } from './syncSkipLedger'
 
 const LAST_SYNC_KEY         = 'vetra_healthkit_last_sync_ts'
 const SAMPLES_LOOKBACK_DAYS = 14
@@ -227,12 +228,27 @@ async function reportSweep(report: {
   failures?:     string
 }): Promise<void> {
   try {
-    await authedFetch('/api/ops/health-sync-report', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(report),
-    })
+    // HK-BG-AUTH-401-01 — this runner's syncs skipped for want of a session since the last accepted report. Taken out
+    // of the ledger before the request, so concurrent sweeps cannot both send them; handed back if it is refused.
+    let userId: string | null = null
+    try { userId = (await createClient().auth.getSession()).data.session?.user?.id ?? null } catch { /* none */ }
+    const skipped = userId ? takeSkipped(localStore(), userId) : { no_session: 0, refresh_failed: 0, refused: 0 }
+    let accepted = false
+    try {
+      const res = await authedFetch('/api/ops/health-sync-report', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ ...report, skippedNoSession: skipped.no_session, skippedRefreshFailed: skipped.refresh_failed, skippedRefused: skipped.refused }),
+      })
+      accepted = res.ok
+    } finally {
+      if (!accepted && userId) restoreSkipped(localStore(), userId, skipped)
+    }
   } catch { /* telemetry is never load-bearing */ }
+}
+
+function localStore(): CountStore | null {
+  try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null }
 }
 
 /** Last-sync timestamp tracked in localStorage so we don't re-post every workout. */
@@ -369,6 +385,17 @@ export async function syncOnAppOpen(trigger: SyncTrigger): Promise<void> {
   const availability = await Health.isAvailable()
   if (!availability.available) return
 
+  // HK-BG-AUTH-401-01 — nothing can be uploaded without a usable token, and boot mounts on the sign-in screen too.
+  // getSession reads the stored session and refreshes an expired one; a refresh that fails returns `error` with no
+  // session, which is a different cause from no stored session and is counted apart.
+  let skip: 'no_session' | 'refresh_failed' | null = null
+  try {
+    const { data, error } = await createClient().auth.getSession()
+    if (data.session?.access_token) rememberSignedIn(localStore(), data.session.user.id)
+    else skip = error ? 'refresh_failed' : 'no_session'
+  } catch { skip = 'refresh_failed' }
+  if (skip) { noteSkipped(localStore(), skip); return }
+
   await Promise.allSettled([
     syncRecentWorkouts(Health, trigger),
     syncRecoverySamples(Health),
@@ -430,6 +457,8 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
   let totalFailed = 0
   /** RUN-UNMATCHED-RESEND-STORM-01 — runs skipped because they were posted unchanged within the memory window. */
   let totalUnchanged = 0
+  /** HK-BG-AUTH-401-01 — set at the first 401; the sweep stops posting. */
+  let authRefused = false
 
   let sweepError: unknown
   /** HK-INGEST-REASON-01 — reason -> count, so the sweep event says WHY. */
@@ -523,6 +552,14 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
             totalSynced++
             saveWorkoutPostMemory(memoryUserId, rememberPosted(loadWorkoutPostMemory(memoryUserId), payload.uuid, fp, Date.now()))
           }
+          else if (isAuthRefusal(outcome)) {
+            // HK-BG-AUTH-401-01 — the session was refused; every later upload in this sweep would be too.
+            totalFailed++
+            noteFailure(failureReasons, outcome)
+            authRefused = true
+            noteSkipped(localStore(), 'refused')
+            break
+          }
           else {
             totalFailed++
             // HK-INGEST-REASON-01 — the reason now REACHES the sweep event. This branch
@@ -542,7 +579,7 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
         }
       }
 
-      if (!res.anchor) break
+      if (authRefused || !res.anchor) break
       anchor = res.anchor
     }
   } catch (err) {
@@ -552,7 +589,8 @@ async function syncRecentWorkouts(Health: HealthModule, trigger: SyncTrigger): P
   }
 
   // Advance lastSync only when at least one workout posted successfully.
-  if (totalSynced > 0) setLastSyncIso(endDate)
+  // HK-BG-AUTH-401-01 — not after a 401 stop: the runs it never tried would fall outside the next 24 h look-back.
+  if (totalSynced > 0 && !authRefused) setLastSyncIso(endDate)
 
   // HEALTH-SYNC-OBS-01 — awaited, not fired and forgotten. This event is a
   // HEARTBEAT: "no events at all" has to mean "the sync did not run", and a
