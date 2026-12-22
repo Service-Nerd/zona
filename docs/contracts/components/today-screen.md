@@ -335,6 +335,10 @@ session card shows *Not linked yet · time*, the runner's own title if any, and 
 ⚠️ Eligibility is `resolveAutoMatch` (the same match the button acts on), not `RUN-UNMATCHED-PROMPT-01`'s predicate
 named in the ruling: that predicate decides who gets a push for a run the matcher could NOT link, which is the
 opposite set.
+**Manual log key (`MANUAL-LOG-SAME-DATE-01`, 2026-12-22):** *Log this run* shows for today and past days, so the
+log sheet it opens gets `selectedCompletionKey`, the key the button gates on. It used to get `today ? key : null`,
+and a null key falls back to TODAY's slot while the date stays the selected day's: a past session logged later
+completed today's session (9 logs, 4 runners). Held by `lib/coaching/manualLogKey.test.ts`. No prop change.
 
 ## The unlinked run's time and the done line's pace (2026-12-10, after a browser walk-through)
 
