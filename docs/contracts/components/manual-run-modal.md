@@ -85,6 +85,11 @@ interface ManualRunModalProps {
    refresh the parent, a dismissal must not.
 6. **No hardcoded colour, no hardcoded font.** `getSessionColor(session)` resolves the accent —
    never `SESSION_COLORS[type]`, which cannot produce `--s-long`.
+7. 🔴 **A caller passes the key of the session the runner CHOSE, never "today's or nothing"**
+   (`MANUAL-LOG-SAME-DATE-01`, 2026-12-22). A null `sessionKey` falls back to today's day key while
+   `sessionDate` stays the chosen day's, so the log completes the wrong session. Today passed
+   `today ? key : null` after its button opened to past days: 9 logs, 4 runners. Held by
+   `lib/coaching/manualLogKey.test.ts`.
 
 ## Pattern
 

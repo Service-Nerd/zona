@@ -2006,7 +2006,8 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | 🔲 | S | ⚙️ Found by the reality check: 3 runners |
 | **Signed-out phones no longer upload runs to a certain refusal** (HK-BG-AUTH-401-01) | ✅ 2026-12-21 | S | ⚙️ Health sync skips with no session, stops at the first 401, and counts the skips |
 | **One run stored twice counts once** (DATA-DUPLICATE-RUN-01) | ✅ 2026-12-22 | S | ⚙️ Device copies merge on time; the merged run keeps heart rate and session links |
-| **Two sessions' manual logs stamped with one date** (MANUAL-LOG-SAME-DATE-01) | 🔲 | S | ⚙️ Found measuring duplicates; trace how the log sheet dates a session |
+| **A past session logged from Today completed today's session** (MANUAL-LOG-SAME-DATE-01) | ✅ 2026-12-22 | S | ⚙️ Log sheet now writes to the selected session; 9 past logs, 4 runners |
+| **A manual log in a new plan overwrites the older plan's same week and day** (MANUAL-UUID-PLAN-SCOPE-01) | 🔲 | S | ⚙️ Manual log ids carry no plan; 3 rows, 1 runner |
 | **Long runs climb in even steps to the same peak** (LR-STEP-SIZE-01) | 🔲 | L | 🏃 Board: a flat cap on new-territory steps vetoed on its counterfactual; plan the climb at construction |
 | **The long run builds through a marathon block** (FOUNDER-PLAN-REVIEW-02) | ✅ 2026-12-19 | M | 🏃 Coaching Board: ruled a defect, built without a sitting |
 | **Three time trials in a marathon build** (MARATHON-TT-COUNT-01) | 🔲 | S | 🏃 Coaching Board: §78 needs its own sitting |

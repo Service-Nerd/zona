@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## MANUAL-LOG-SAME-DATE-01 — yesterday's run, logged today, ticked off today (2026-12-22)
+
+**Dev.** Filed as "two sessions stamped with one date". Reading the rows said otherwise: the dates were right and the session keys were wrong. Today's log sheet got `today ? key : null`, a line from April when the button only showed on today. The button later opened to past days and the line never moved, so a past session logged later landed on today's slot.
+
+**Product.** Nine logs, four runners. Each one marked the wrong session done and left the real one open, which is the opposite of what someone logging late is trying to fix.
+
+**AI-building.** The item's own description was a guess at the mechanism. Reading the rows before the code turned "the dates may be wrong" into "the dates are right, the key is wrong", which is a different fix.
+
+**The honest bit.** The nine existing logs stay where they were saved. Nothing has run on a device.
+
 ## DATA-DUPLICATE-RUN-01 — one run, two copies, counted twice (2026-12-22)
 
 **Dev.** The read side already merged copies of a run, but only when their distances agreed within 3%. Garmin wrote one of the founder's runs as 8.55 and 9.00 km, Strava and a watch disagree by 7%, and a Whoop copy says 0 km, so all of them counted twice. Copies now merge on time: they started together and ran over the same clock. The merged row keeps the longer distance and the heart rate the other copy had.

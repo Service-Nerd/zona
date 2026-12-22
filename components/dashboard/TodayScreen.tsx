@@ -2554,7 +2554,12 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
       {showManualLog && (
         <ManualRunModal
           weekN={weekNum}
-          sessionKey={selectedSession?.today ? selectedSession.key : null}
+          // MANUAL-LOG-SAME-DATE-01 — the SELECTED session's key, the one the
+          // button above gates on. It was `today ? key : null`, from when the
+          // button showed on today only; once it opened to past days, a null
+          // key fell back to TODAY's slot while the date stayed the selected
+          // day's, so Monday's run logged on Friday completed Friday's session.
+          sessionKey={selectedCompletionKey || null}
           sessionDate={selectedSession?.rawDate ?? null}
           preferredUnits={preferredUnits}
           onClose={() => setShowManualLog(false)}
