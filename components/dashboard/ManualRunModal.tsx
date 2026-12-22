@@ -8,6 +8,7 @@
 //
 // ⚠️ The body is UNCHANGED. Edit it in a separate commit so the move stays a move.
 
+import { legacyManualSessionUuid } from '@/lib/health/manualSessionUuid'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { hueText } from '@/lib/ui/hueText'
 import { fmtDurationMins, getReflectResponse, rpeColour } from '@/components/dashboard/dashboardHelpers'
@@ -220,7 +221,9 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             source:          'manual',
-            manualUuid:      `manual-w${weekN}-${key}`,
+            // MANUAL-UUID-PLAN-SCOPE-01 — unscoped on purpose: ingest scopes it to the current
+            // plan's week, so a new plan's week 1 Wednesday no longer overwrites the last one's.
+            manualUuid:      legacyManualSessionUuid(weekN, key),
             // LOAD-DEDUPE-MANUAL-01 — the SESSION's date when we know it.
             startDate:       loggedAtIso,
             distanceMeters:  Math.round(distKm * 1000),

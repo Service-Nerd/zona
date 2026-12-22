@@ -90,6 +90,10 @@ interface ManualRunModalProps {
    `sessionDate` stays the chosen day's, so the log completes the wrong session. Today passed
    `today ? key : null` after its button opened to past days: 9 logs, 4 runners. Held by
    `lib/coaching/manualLogKey.test.ts`.
+8. 🔴 **A session log's `manualUuid` is `legacyManualSessionUuid(weekN, key)`, unscoped on purpose**
+   (`MANUAL-UUID-PLAN-SCOPE-01`, 2026-12-22): ingest stores it under the current plan's week date, so a new
+   plan's week 1 Wednesday no longer overwrites the last plan's (3 rows, 1 runner). Held by
+   `lib/health/manualSessionUuid.test.ts`.
 
 ## Pattern
 

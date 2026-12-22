@@ -440,6 +440,10 @@ export type OpsEventKind =
   // HK-NATIVE-BG-INGEST-01 — recorded ONLY for the native path. The web sweep
   // is already measured by `health_sync_swept`, so this adds no rows for it.
   | 'health_native_ingest'
+  // MANUAL-UUID-PLAN-SCOPE-01 (2026-12-22) — a manual session log named a week the runner's current
+  // plan does not have. Stored under a date-unique key (storing it unscoped would overwrite an older
+  // plan's run), so it counts but cannot be matched to a session. No detail: the kind is the fact.
+  | 'manual_log_week_not_in_plan'
   // HK-INGEST-REASON-01 (2026-10-08) — the ingest route REJECTED a payload before doing
   // any work, naming the field that was missing or zero.
   //

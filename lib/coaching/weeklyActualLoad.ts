@@ -63,7 +63,7 @@ export interface ActivityLogRow {
   /**
    * 🔴 LOAD-DEDUPE-MANUAL-01 — REQUIRED BY `dedupeRuns`, not decoration.
    *
-   * A manual log's uuid is `manual-w{n}-{day}`, deterministic per SESSION. So
+   * A manual log's uuid is `manual-w{n}-{day}-{week.date}` (`planWeekDate`), deterministic per SESSION. So
    * two rows carrying DIFFERENT manual uuids are two different logged sessions
    * by construction, whatever their timestamps say — and their timestamps lie
    * (see below). Without this column the time+distance heuristic eats one of
@@ -238,7 +238,7 @@ export function dedupeRuns<T extends ActivityLogRow>(rows: readonly T[], opts: D
     const d = r.distance_m ?? 0
     const dup = out.find(o => {
       // 🔴 LOAD-DEDUPE-MANUAL-01 — TWO DIFFERENT MANUAL UUIDS ARE TWO DIFFERENT
-      // RUNS, FULL STOP. The uuid is `manual-w{n}-{day}`, deterministic per
+      // RUNS, FULL STOP. The uuid is `manual-w{n}-{day}-{week.date}` (`planWeekDate`), deterministic per
       // session, so this is exact where the rest of this function is a
       // heuristic — and the heuristic is WRONG here, because a manual log
       // stamps the moment it was ENTERED, not when the run happened. Measured

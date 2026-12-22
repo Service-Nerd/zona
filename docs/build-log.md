@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## MANUAL-UUID-PLAN-SCOPE-01 — week 1 Wednesday, twice (2026-12-22)
+
+**Dev.** A manual log's id was `manual-w1-wed`. Every plan has a week 1 Wednesday and the upsert key is that id, so a new plan's log replaced the old plan's run. Ingest now appends the current plan's date for that week, read from the plan, and renames old-format rows dated in that week so an edit stays one row.
+
+**Product.** Three runs lost for one runner before this. They do not come back.
+
+**AI-building.** Nine review rounds were spent rebuilding "which week" on the phone from its clock and a time zone. Each round found a new way that disagreed: India's half-hour offset, New Zealand, a clocks-change week, an app left open over the deploy. The plan already had the answer in `week.date`. Round 10 switched to it and most of the code went away. When review keeps finding edge cases in the same derivation, look for a source that doesn't need deriving.
+
 ## MANUAL-LOG-SAME-DATE-01 — yesterday's run, logged today, ticked off today (2026-12-22)
 
 **Dev.** Filed as "two sessions stamped with one date". Reading the rows said otherwise: the dates were right and the session keys were wrong. Today's log sheet got `today ? key : null`, a line from April when the button only showed on today. The button later opened to past days and the line never moved, so a past session logged later landed on today's slot.

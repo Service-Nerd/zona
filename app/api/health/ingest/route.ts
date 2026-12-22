@@ -1,4 +1,5 @@
 import { AI_LIMITS } from '@/lib/ai/limits'
+import { parseLegacyManualSessionUuid, planWeekDate, planWeekSpan, scopeManualSessionUuid, unplacedManualSessionUuid } from '@/lib/health/manualSessionUuid'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { waitUntil } from '@vercel/functions'
@@ -407,7 +408,55 @@ async function handleManualIngest(
     )
   }
 
-  const row = adaptManualRun(userId, body as ManualRunPayload)
+  // MANUAL-UUID-PLAN-SCOPE-01 — a session log arrives as `manual-w{n}-{day}`, which names no
+  // plan, so the upsert replaced the same week and day of every older plan. It is stored as
+  // `manual-w{n}-{day}-{week.date}`, the CURRENT plan's date for week n, read here so every client
+  // (and every app bundle from before the change) scopes it identically. Off-plan keys pass through.
+  let payload = body as ManualRunPayload
+  if (parseLegacyManualSessionUuid(body.manualUuid)) {
+    const sb = getSupabase()
+    const legacyId = body.manualUuid as string
+    const [{ data: plan, error: planErr }, { data: settings }] = await Promise.all([
+      sb.from('plans').select('weeks:plan_json->weeks').eq('user_id', userId).maybeSingle(),
+      // The zone only sets the rename window's edges: a failed read falls back to UTC rather
+      // than refusing the write (review round 12).
+      sb.from('user_settings').select('timezone').eq('id', userId).maybeSingle(),
+    ])
+    if (planErr) {
+      console.error('[health-ingest] manual plan read failed', planErr.message)
+      // The sheet never reads this response, so the event is the only trace (review round 13).
+      await recordOpsEvent('health_ingest_failed', { stage: 'manual_plan_read', message: planErr.message.slice(0, 500) }, userId)
+      return NextResponse.json({ error: 'Persist failed' }, { status: 500 })
+    }
+    const weekDate = planWeekDate(legacyId, plan?.weeks)
+    if (!weekDate) {
+      // A week the plan does not have: store under a key no plan's session can share, rather
+      // than drop the run (the sheet never reads the response), and say so.
+      await recordOpsEvent('manual_log_week_not_in_plan', {}, userId)
+      payload = { ...payload, manualUuid: unplacedManualSessionUuid(legacyId, String(body.startDate)) }
+    } else {
+      const scoped = scopeManualSessionUuid(legacyId, plan?.weeks) as string   // non-null: weekDate is
+      // An unscoped row DATED in this plan's week n is this plan's session, logged before the
+      // change (or overwritten by the old defect): rename it so the upsert replaces it, or
+      // delete it if the scoped row already exists (23505). A failure refuses the write:
+      // writing anyway stores the run twice.
+      const span = planWeekSpan(weekDate, settings?.timezone)
+      const thisWeeks = (q: any) => q.eq('user_id', userId).eq('manual_uuid', legacyId)
+        .gte('start_date', span.fromIso).lt('start_date', span.toIso)
+      const moved = await thisWeeks(sb.from('strava_activities').update({ manual_uuid: scoped }))
+      const { error: moveErr } = moved.error?.code === '23505'
+        ? await thisWeeks(sb.from('strava_activities').delete())
+        : moved
+      if (moveErr) {
+        console.error('[health-ingest] manual legacy rename failed', moveErr.message)
+        await recordOpsEvent('health_ingest_failed', { stage: 'manual_legacy_rename', message: moveErr.message.slice(0, 500) }, userId)
+        return NextResponse.json({ error: 'Persist failed' }, { status: 500 })
+      }
+      payload = { ...payload, manualUuid: scoped }
+    }
+  }
+
+  const row = adaptManualRun(userId, payload as ManualRunPayload)
   const { error } = await getSupabase()
     .from('strava_activities')
     .upsert(row, { onConflict: 'user_id,manual_uuid' })

@@ -6,7 +6,7 @@
 | `source` | Does | Notes |
 |---|---|---|
 | *(absent)* — a HealthKit workout | Consolidates or upserts the run, then auto-matches and analyses | See ADR-011, `consolidateIncomingHealthKitRow`, `hrArrivalStamp` (HR-LATE-STAMP-01) |
-| `'manual'` | Upserts a hand-logged run (`manual_uuid`) | `adaptManualRun` |
+| `'manual'` | Upserts a hand-logged run (`manual_uuid`). A session id `manual-w{n}-{day}` is stored as `manual-w{n}-{day}-{week.date}` from the runner's current plan, after renaming an unscoped row dated in that week in the runner's zone (or deleting it when the scoped row exists); a failed plan read or rename returns 500 with a `health_ingest_failed` ops event (a failed zone read uses UTC); a week the plan lacks is stored as `manual-w{n}-{day}-on-{date}` with a `manual_log_week_not_in_plan` ops event (MANUAL-UUID-PLAN-SCOPE-01). Off-plan keys are stored as sent | `adaptManualRun`; `planWeekDate`, `planWeekSpan`, `unplacedManualSessionUuid` (`lib/health/manualSessionUuid.ts`) |
 | `'report_distance'` | **UNMEASURED-DISTANCE-01.** Fills in a distance the device did not record | Below |
 
 ### Request headers
