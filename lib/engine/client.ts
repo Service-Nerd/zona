@@ -54,7 +54,7 @@ export {
 export { computeSessionDiff, DIFF_DAY_ORDER, labelSession } from '@/lib/coaching/diff/sessionDiff'
 export type { SessionLike } from '@/lib/coaching/diff/sessionDiff'
 export { acuteChronicRatioOrNull, driftContextFor } from '@/lib/coaching/loadCalc'
-export { dedupeRuns, isInsidePlanWeek, isRun } from '@/lib/coaching/weeklyActualLoad'
+export { dedupeRuns, isInsidePlanWeek, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'
 export type { ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
 export {
   hrBandForZoneString,

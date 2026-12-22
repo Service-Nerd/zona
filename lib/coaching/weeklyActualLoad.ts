@@ -70,6 +70,61 @@ export interface ActivityLogRow {
    * them and the week is under-counted.
    */
   manual_uuid?:        string | null
+  /**
+   * DATA-DUPLICATE-RUN-01 — the run's clock span, for the overlap rule in `dedupeRuns`. Optional so hand-built rows
+   * stay valid, but every query that feeds `dedupeRuns` selects both (`ACTIVITY_LOG_DEDUPE_COLUMNS`, held by
+   * `duplicateRun.test.ts`): a row without them can only be merged by the older time-and-distance rule.
+   */
+  elapsed_time_s?:     number | null
+  moving_time_s?:      number | null
+  /**
+   * DATA-DUPLICATE-RUN-01 — set by `dedupeRuns` on a row that stands for several stored copies: the `activityKey` of
+   * every copy. A session may be linked to the copy that was not kept (measured: the Apple Watch copy linked, the
+   * longer Strava copy kept), so "is this run linked?" must ask about all of them (`isLinked`).
+   */
+  merged_keys?:        string[]
+}
+
+/** The columns `dedupeRuns` reads. Every run-log query that feeds it names each of them in a LITERAL select, so the
+ *  column-exists gate and the run-record contract can read it (`duplicateRun.test.ts` holds the feeders to this).
+ *  `reported_distance_m` is deliberately NOT required: a load reader selects it, a fitness reader must not
+ *  (UNMEASURED-DISTANCE-01: a typed distance never feeds a fitness estimate), and without it `runDistance` reads the
+ *  measured distance alone. */
+export const ACTIVITY_LOG_DEDUPE_COLUMNS = [
+  'start_date', 'distance_m', 'activity_type', 'sport_type', 'strava_activity_id',
+  'apple_health_uuid', 'manual_uuid', 'elapsed_time_s', 'moving_time_s',
+] as const
+
+/** A device run's clock span in ms, or null when it has no usable duration. A manual log has no real clock: its
+ *  start is the session date or the moment it was typed, so it never takes part in the overlap rule. */
+function spanOf(r: ActivityLogRow): [number, number] | null {
+  if (r.manual_uuid) return null
+  // The SHORTER of elapsed and moving. Measured 2026-12-22: a long run saved as "Part 1" (18.2 km, 1h54 moving) and
+  // "Part 2" (6.9 km); Part 1's clock ran on through a stop to 3h16 elapsed, so its elapsed span swallowed Part 2 and
+  // the merge deleted 6.9 km of real running. A paused clock must not reach over the next run.
+  const durs = [r.elapsed_time_s, r.moving_time_s].filter((x): x is number => typeof x === 'number' && x > 0)
+  const secs = durs.length ? Math.min(...durs) : null
+  const t = new Date(r.start_date).getTime()
+  if (!secs || secs <= 0 || Number.isNaN(t)) return null
+  return [t, t + secs * 1000]
+}
+
+/**
+ * DATA-DUPLICATE-RUN-01 — two device rows describing one run: starts within `WINDOW_MINS`, distances within
+ * `MAX_DISTANCE_RATIO` (unless one has none), and clock spans overlapping by at least `OVERLAP_SHARE` of the shorter.
+ * Catches a 0 km Whoop copy beside the real run, which has the same start and length.
+ */
+function sameDeviceRun(a: ActivityLogRow, b: ActivityLogRow): boolean {
+  const sa = spanOf(a), sb = spanOf(b)
+  if (!sa || !sb) return false
+  if (Math.abs(sa[0] - sb[0]) >= DUPLICATE_ACTIVITY.WINDOW_MINS * 60_000) return false
+  const da = runDistance(a)?.km ?? 0, db = runDistance(b)?.km ?? 0
+  if (da > 0 && db > 0 && Math.max(da, db) > DUPLICATE_ACTIVITY.MAX_DISTANCE_RATIO * Math.min(da, db)) return false
+  const overlap = Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0])
+  if (overlap <= 0) return false
+  // No exception for a copy with no distance: a real treadmill run with HR and no distance must not vanish into a
+  // run whose clock it touched (code review). A short 0 km fragment barely overlapping a run therefore stays a row.
+  return overlap >= DUPLICATE_ACTIVITY.OVERLAP_SHARE * Math.min(sa[1] - sa[0], sb[1] - sb[0])
 }
 
 export interface WeeklyLoad {
@@ -103,6 +158,65 @@ export function activityKey(r: {
 
 export const isRun = (r: ActivityLogRow) => r.activity_type === 'Run' || r.sport_type === 'Run'
 
+/** Heart-rate fields, each group copied whole so a kept row never mixes one copy's zones with another's. */
+const HR_FIELD_GROUPS = [
+  ['hr_pct_z1', 'hr_pct_z2', 'hr_pct_z3', 'hr_pct_z4_5', 'hr_in_zone_pct', 'hr_above_ceiling_pct', 'hr_below_floor_pct'],
+  ['avg_hr'],
+  ['max_hr'],
+] as const
+
+/** Every stored copy's `activityKey` for a (possibly merged) run. A lookup keyed on a copy, such as "which session
+ *  was this run linked to", must try all of them: the copy that was linked may be the one not kept. */
+export const copyKeys = (r: ActivityLogRow): string[] => r.merged_keys ?? ownKeys(r)
+/** Both ids of one stored row. `activityKey` prefers the Strava id, but a HealthKit row Strava enriched carries both,
+ *  and a link may name either (code review, DATA-DUPLICATE-RUN-01). */
+const ownKeys = (r: ActivityLogRow): string[] => [
+  r.strava_activity_id != null ? `s:${r.strava_activity_id}` : null,
+  r.apple_health_uuid != null ? `h:${r.apple_health_uuid}` : null,
+].filter((k): k is string => k != null)
+const keysOf = copyKeys
+
+/**
+ * DATA-DUPLICATE-RUN-01 — one row standing for two copies of one run. Distance and identity come from `keep` (the
+ * longer); a heart-rate group `keep` lacks comes from `other`, because the longer copy is often the one with no HR
+ * (Strava's Apple Health write carries none, ADR-011) and dropping the watch copy would erase the run from the zone
+ * rings. A NEW object: callers must not tell survivors by identity.
+ */
+function mergeCopies<T extends ActivityLogRow>(keep: T, other: T): T {
+  const out = { ...keep } as unknown as Record<string, unknown>
+  const k = keep as unknown as Record<string, unknown>, o = other as unknown as Record<string, unknown>
+  for (const group of HR_FIELD_GROUPS) {
+    if (group.every(f => k[f] == null) && group.some(f => o[f] != null)) for (const f of group) out[f] = o[f] ?? null
+  }
+  out.merged_keys = Array.from(new Set([...keysOf(keep), ...keysOf(other)]))
+  return out as unknown as T
+}
+
+export interface DedupeOptions {
+  /**
+   * DATA-DUPLICATE-RUN-01 (code review round 8) — for a FITNESS reader (pace at a heart rate: race times, the
+   * benchmark estimate, run history). Keep one copy WHOLE, preferring the one with heart rate, then the longer;
+   * never borrow a field from the other copy, because one device's speed beside another's heart rate is a reading
+   * neither device took. Load and zone readers leave it off: they want the longer distance and any heart rate.
+   */
+  fitness?: boolean
+}
+
+/** The copy a fitness reader keeps: the one with heart rate, else the longer. Carries every copy's key, nothing else. */
+function fitnessKeep<T extends ActivityLogRow>(a: T, b: T): T {
+  const hr = (r: T) => (r as unknown as { avg_hr?: number | null }).avg_hr != null
+  // The heart-rate copy wins only if it measured a distance: a 0 km Whoop write with HR is not the run (round 9).
+  const ok = (r: T) => hr(r) && (runDistance(r)?.km ?? 0) > 0
+  const keep = ok(a) !== ok(b) ? (ok(a) ? a : b) : ((runDistance(b)?.km ?? 0) > (runDistance(a)?.km ?? 0) ? b : a)
+  const other = keep === a ? b : a
+  return { ...keep, merged_keys: Array.from(new Set([...keysOf(keep), ...keysOf(other)])) }
+}
+
+/** Whether a (possibly merged) run is matched to a session: any of its copies' keys is linked. */
+export function isLinked(r: ActivityLogRow, linkedKeys: ReadonlySet<string>): boolean {
+  return keysOf(r).some(k => linkedKeys.has(k))
+}
+
 /**
  * Collapse rows that describe the SAME physical run, keeping the longest.
  *
@@ -117,8 +231,8 @@ export const isRun = (r: ActivityLogRow) => r.activity_type === 'Run' || r.sport
  * a substitute for consolidation at write time, and this comment is here so the
  * next reader does not mistake it for one (SC-10's lesson: masked reads green).
  */
-export function dedupeRuns(rows: readonly ActivityLogRow[]): ActivityLogRow[] {
-  const out: ActivityLogRow[] = []
+export function dedupeRuns<T extends ActivityLogRow>(rows: readonly T[], opts: DedupeOptions = {}): T[] {
+  const out: T[] = []
   for (const r of [...rows].sort((a, b) => a.start_date.localeCompare(b.start_date))) {
     const t = new Date(r.start_date).getTime()
     const d = r.distance_m ?? 0
@@ -131,14 +245,20 @@ export function dedupeRuns(rows: readonly ActivityLogRow[]): ActivityLogRow[] {
       // on production: two 7.5 km logs entered in one sitting for `w1-mon` and
       // `w1-wed` grouped as one run. **That silently deletes real volume from
       // the load model**, which is the opposite of what this function is for.
+      // An off-plan log's key is unique per opening of the log sheet (DATA-DUPLICATE-RUN-01), so a retried save
+      // upserts one row and two different keys are two runs here too. Merging identical off-plan logs by time was
+      // tried and refused in review: two real runs backfilled with the sheet's defaults look identical.
       if (o.manual_uuid && r.manual_uuid && o.manual_uuid !== r.manual_uuid) return false
+      if (sameDeviceRun(o, r)) return true
       const od = o.distance_m ?? 0
       return Math.abs(new Date(o.start_date).getTime() - t) < DUPLICATE_ACTIVITY.WINDOW_MINS * 60_000
         && Math.abs(od - d) <= DUPLICATE_ACTIVITY.DISTANCE_TOLERANCE_PCT / 100 * Math.max(od, d, 1)
     })
     // Keep the longer record — a truncated duplicate must not shrink the week.
     if (!dup) out.push(r)
-    else if (d > (dup.distance_m ?? 0)) out[out.indexOf(dup)] = r
+    // Longer by what the run counts as (`runDistance`), so a typed distance outranks a copy that measured nothing.
+    else if (opts.fitness) out[out.indexOf(dup)] = fitnessKeep(dup, r)
+    else out[out.indexOf(dup)] = (runDistance(r)?.km ?? 0) > (runDistance(dup)?.km ?? 0) ? mergeCopies(r, dup) : mergeCopies(dup, r)
   }
   return out
 }
@@ -178,9 +298,8 @@ export function bucketLoadByPlanWeek(
     // UNMEASURED-DISTANCE-01 (Coaching Board 2026-10-22): a runner-reported distance counts for VOLUME; counting it is
     // safer for load than counting zero (Willy). Unknown stays 0 here, as before.
     const km  = runDistance(row)?.km ?? 0
-    const key = activityKey(row)
     const cur = out.get(n) ?? { ...EMPTY_LOAD }
-    if (key != null && linkedKeys.has(key)) cur.linkedKm += km
+    if (isLinked(row, linkedKeys)) cur.linkedKm += km
     else cur.offPlanKm += km
     cur.totalKm = cur.linkedKm + cur.offPlanKm
     cur.longestKm = Math.max(cur.longestKm ?? 0, km)

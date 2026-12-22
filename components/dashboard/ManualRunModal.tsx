@@ -111,6 +111,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
   const [savedStep, setSavedStep] = useState(false)
   const [reflectResponse, setReflectResponse] = useState<string | null>(null)
   const supabase = createClient()
+  const [offPlanKey] = useState(() => `manual-offplan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
 
   const sessionColour = sessionType ? getSessionColor(sessionType) : 'var(--teal)'
 
@@ -160,7 +161,10 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
             // two runs. The session path's `manual-w{n}-{day}` key is
             // deliberately deterministic so a re-log upserts; that is the wrong
             // semantic here and reusing it would silently overwrite the first.
-            manualUuid:      `manual-offplan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            //
+            // DATA-DUPLICATE-RUN-01: minted once per open of this sheet, not per tap, so a retry after a slow or failed
+            // response upserts the same row instead of storing the run twice.
+            manualUuid:      offPlanKey,
             startDate:       loggedAtIso,
             distanceMeters:  Math.round(distKm * 1000),
             durationSeconds: durationSecs,

@@ -21,6 +21,8 @@ import {
   calcVDOT,
   vdotFromAerobicSpeedMs,
   computeZones,
+  dedupeRuns,
+  type ActivityLogRow,
 } from '@/lib/engine'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
@@ -389,7 +391,7 @@ export async function GET(req: NextRequest) {
 
   const { data: stravaRuns } = await serviceSupabase
     .from('strava_activities')
-    .select('avg_speed, avg_hr, distance_m, start_date, hr_above_ceiling_pct')
+    .select('start_date, distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, avg_speed, avg_hr, hr_above_ceiling_pct')
     .eq('user_id', user.id)
     .eq('activity_type', 'Run')
     .gte('start_date', historyStart.toISOString())
@@ -421,7 +423,8 @@ export async function GET(req: NextRequest) {
   // and silently widen the sample this estimate rests on.
   const bandKnown = typeof z2Floor === 'number' && typeof z2Ceiling === 'number'
 
-  const aerobicRuns = !bandKnown ? [] : (stravaRuns ?? []).filter(
+  // DATA-DUPLICATE-RUN-01: one run stored twice must not weigh twice in the estimate.
+  const aerobicRuns = !bandKnown ? [] : dedupeRuns((stravaRuns ?? []) as Array<NonNullable<typeof stravaRuns>[number] & ActivityLogRow>, { fitness: true }).filter(
     (r) =>
       r.avg_hr >= z2Floor! &&
       r.avg_hr <= z2Ceiling! &&

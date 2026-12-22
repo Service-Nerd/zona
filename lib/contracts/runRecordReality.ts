@@ -7,7 +7,7 @@
 //     that would have caught HK-HR-RETRY-DATE-01: HR is "when available" because an iPhone-only runner has
 //     none, but a runner whose other runs carry HR did not stop owning a watch between Tuesday and Thursday.
 
-import { FATIGUE_TAGS, SKIP_REASONS } from '@/lib/engine'
+import { FATIGUE_TAGS, SKIP_REASONS, dedupeRuns, isRun } from '@/lib/engine'
 import { COACHING_FLAGS } from '@/lib/analysis/coachingFlag'
 import { RUN_RECORD_CONTRACT, RUN_RECORD_TABLES, RUN_SOURCES, SETTLE_HOURS, type Fill, type RunRecordTable } from './runRecordContract'
 
@@ -79,16 +79,49 @@ export function hrLost(rows: Row[], now: number): Finding {
 /** A watch that writes HR can still miss a run (strap off, a manual stop). Above this, HR is being lost, not missing. */
 export const HR_LOST_LIMIT_PCT = 10
 
-/** Two runs for one runner starting within two minutes of each other, from any source: the same run stored twice (a device writing it twice, or a double-tapped manual log). */
+/** Runners whose stored rows are mostly copies of each other: pairs starting within two minutes, merged on read or
+ *  not, above `STORED_DUPLICATE_RUNNER_PCT` of their rows. Device copies (Whoop, Garmin) keep arriving and the read
+ *  side merges them; measured 2026-12-22 the highest runner was 25% over 30 days (33% over 90, a Whoop runner). An
+ *  ingest storing every run twice puts a runner at ~50%. Judged PER RUNNER (code review round 9): a share across the
+ *  population would hide a regression that hits one runner or one source. */
+export function storedDuplicateRuns(rows: Row[]): Finding {
+  const byUser = new Map<unknown, Row[]>()
+  for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r])
+  let n = 0
+  const dates: string[] = []
+  const shares: string[] = []
+  for (const rs of Array.from(byUser.values())) {
+    const s = [...rs].sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)))
+    const pairs: string[] = []
+    for (let i = 1; i < s.length; i++) {
+      if (Math.abs(new Date(String(s[i].start_date)).getTime() - new Date(String(s[i - 1].start_date)).getTime()) <= 120_000) pairs.push(String(s[i].start_date))
+    }
+    if (s.length < STORED_DUPLICATE_MIN_ROWS || pairs.length * 100 <= STORED_DUPLICATE_RUNNER_PCT * s.length) continue
+    n++; dates.push(...pairs); shares.push(`${pairs.length}/${s.length}`)
+  }
+  return { id: 'gap:duplicate_stored', value: n, limit: 0, unit: 'runners', detail: `${n} runners have more than ${STORED_DUPLICATE_RUNNER_PCT}% of their stored runs within 2 min of another${shares.length ? ` (${shares.join(', ')})` : ''}`, latest: newest(dates), dates }
+}
+/** Above this share of one runner's stored rows, duplicates are an ingest fault, not device copies merged on read. */
+export const STORED_DUPLICATE_RUNNER_PCT = 40
+/** Below this many rows a share is noise: one pair in three rows is 33%. */
+export const STORED_DUPLICATE_MIN_ROWS = 6
+
+/** Two runs for one runner starting within two minutes of each other that STILL COUNT TWICE after `dedupeRuns`:
+ *  the same run stored twice and not merged on read (a double-saved manual log, or copies the merge refuses).
+ *  DATA-DUPLICATE-RUN-01: counting stored pairs instead would fire on every Whoop or Garmin copy the read side
+ *  already merges, which devices keep writing; what matters to a runner is what is counted. */
 export function duplicateRuns(rows: Row[]): Finding {
-  const hk = [...rows].sort((a, b) => `${a.user_id}${a.start_date}`.localeCompare(`${b.user_id}${b.start_date}`))
+  const byUser = new Map<unknown, Row[]>()
+  for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r])
+  const counted = Array.from(byUser.values()).flatMap(rs => dedupeRuns(rs.filter(r => isRun(r as never)) as never[]) as Row[])
+  const hk = [...counted].sort((a, b) => `${a.user_id}${a.start_date}`.localeCompare(`${b.user_id}${b.start_date}`))
   let n = 0
   const dates: string[] = []
   for (let i = 1; i < hk.length; i++) {
     const [a, b] = [hk[i - 1], hk[i]]
     if (a.user_id === b.user_id && Math.abs(new Date(String(a.start_date)).getTime() - new Date(String(b.start_date)).getTime()) <= 120_000) { n++; dates.push(String(b.start_date)) }
   }
-  return { id: 'gap:duplicate_run', value: n, limit: 0, unit: 'rows', detail: `${n} runs start within 2 min of another run by the same runner`, latest: newest(dates), dates }
+  return { id: 'gap:duplicate_run', value: n, limit: 0, unit: 'rows', detail: `${n} runs start within 2 min of another run by the same runner and still count twice`, latest: newest(dates), dates }
 }
 
 /** Runners whose recovery samples stopped while their runs kept arriving: the app was syncing, the samples were not. */
@@ -157,7 +190,7 @@ export function formatFindings(rows: Rows): Finding[] {
 }
 
 export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>): { all: Finding[]; failing: Finding[] } {
-  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), ...formatFindings(rows)]
+  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), ...formatFindings(rows)]
   return { all, failing: all.filter(f => f.value > f.limit) }
 }
 

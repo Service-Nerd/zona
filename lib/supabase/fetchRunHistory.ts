@@ -21,6 +21,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RunRecord } from '@/lib/analysis/runHistory'
+import { dedupeRuns, type ActivityLogRow } from '@/lib/engine'
 
 /**
  * Reads the runner's run history. Source-agnostic interface; the current
@@ -37,19 +38,20 @@ export async function fetchRunHistory(
 
   const { data, error } = await supabase
     .from('strava_activities')
-    .select('start_date, distance_m, moving_time_s, avg_hr, avg_speed, hr_in_zone_pct, hr_above_ceiling_pct, hr_below_floor_pct, activity_type, sport_type')
+    .select('start_date, distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, avg_hr, avg_speed, hr_in_zone_pct, hr_above_ceiling_pct, hr_below_floor_pct')
     .eq('user_id', userId)
     .gte('start_date', since.toISOString())
     .order('start_date', { ascending: false })
 
   if (error || !data) return []
 
-  return (data as RawActivityRow[])
-    .filter(a => a.activity_type === 'Run' || a.sport_type === 'Run')
+  // DATA-DUPLICATE-RUN-01: one run stored as two copies counts once here too (trend, pre-run band, cohorts).
+  return dedupeRuns((data as RawActivityRow[]).filter(a => a.activity_type === 'Run' || a.sport_type === 'Run'), { fitness: true })
+    .sort((a, b) => b.start_date.localeCompare(a.start_date))
     .map(mapStravaRowToRunRecord)
 }
 
-interface RawActivityRow {
+interface RawActivityRow extends ActivityLogRow {
   start_date: string
   distance_m: number | null
   moving_time_s: number | null

@@ -14,6 +14,7 @@ import {
   isHardEffortType,
   COACH_EFFORT_SPLIT_MIN_PCT,
   dedupeRuns,
+  copyKeys,
   isRun,
   type ActivityLogRow,
 } from '@/lib/engine/client'
@@ -64,6 +65,19 @@ export function plannedTypeByActivity(
 }
 
 /**
+ * DATA-DUPLICATE-RUN-01 — the plan session type a run was linked to, trying every stored copy of it: after a merge
+ * the kept copy may not be the one the session links (measured: the watch copy linked, the longer Strava copy kept).
+ * `plannedTypeByActivity` keys HealthKit copies `a:`, `activityKey` keys them `h:`.
+ */
+export function plannedTypeOf(r: ActivityLogRow, plannedTypes: ReadonlyMap<string, string> | null | undefined): string | null {
+  for (const k of copyKeys(r)) {
+    const t = plannedTypes?.get(k.startsWith('h:') ? `a:${k.slice(2)}` : k)
+    if (t) return t
+  }
+  return null
+}
+
+/**
  * Every run carrying a zone split in the last `weeks` plan-aligned weeks (this week last), oldest first. Same run
  * filter and dedupe as the rings (`weekZoneSplitRows`), so the two never count different runs.
  */
@@ -84,7 +98,7 @@ export function effortRecord(
     .filter(r => { const d = new Date(r.start_date); return d >= from && d < to })
     .sort((a, b) => a.start_date.localeCompare(b.start_date))
     .map(r => {
-      const planned = plannedTypes.get(`s:${r.strava_activity_id}`) ?? (r.apple_health_uuid ? plannedTypes.get(`a:${r.apple_health_uuid}`) : undefined) ?? null
+      const planned = plannedTypeOf(r, plannedTypes)
       return {
         date: r.start_date,
         z1: Number(r.hr_pct_z1 ?? 0), z2: Number(r.hr_pct_z2 ?? 0), z3: Number(r.hr_pct_z3 ?? 0), z45: Number(r.hr_pct_z4_5 ?? 0),

@@ -219,6 +219,7 @@ export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/complet
 export {
   COACHING_RULE_ENGINE_VERSION,
   COHORT_SIMILARITY,
+  DUPLICATE_ACTIVITY,
   EF_BASELINE_WINDOW,
   EF_DECLINE_THRESHOLD_PCT,
   FATIGUE_HIGH_TAGS,
@@ -239,7 +240,7 @@ export { acuteChronicRatioOrNull, shadowLoadPct, zoneDisciplineScore } from '@/l
 export { checkAdjustmentTriggers, zoneDriftNoteOf } from '@/lib/coaching/planAdjustment'
 export type { AdjustmentCheckInput, ProposedAdjustment } from '@/lib/coaching/planAdjustment'
 export type { DistanceBucket } from '@/lib/coaching/postRaceReshape'
-export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks } from '@/lib/coaching/weeklyActualLoad'
+export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks, dedupeRuns, isRun } from '@/lib/coaching/weeklyActualLoad'
 export type { ActivityLogRow, WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 export { prescribedHrBand, zoneForSessionType } from '@/lib/coaching/zoneRules'
 export type { Tier } from './planner/tier'

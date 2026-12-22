@@ -49,7 +49,7 @@ export async function fetchWeeklyLoad(
 
   const [actsRes, raRes, compRes] = await Promise.all([
     supabase.from('strava_activities')
-      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid')
+      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s')
       .eq('user_id', userId)
       .gte('start_date', from.toISOString())
       .lt('start_date', to.toISOString()),

@@ -35,6 +35,15 @@ describe('aggregateObserved — run log', () => {
     expect(a.run_log).toMatchObject({ run_count: 2, km_total: 15, longest_km: 10, first_run_date: '2026-01-05', excluded_rows: 0 })
   })
 
+  it('DATA-DUPLICATE-RUN-01: two copies of one run count once at the longer distance, with the watch copy\'s max HR', () => {
+    const a = aggregateObserved({ ...EMPTY, runs: [
+      run('2026-11-10', 7.19, { apple_health_uuid: 'strava-write', elapsed_time_s: 3098, moving_time_s: 3098, max_hr: null }),
+      run('2026-11-10', 6.67, { apple_health_uuid: 'watch', start_date: '2026-11-10T07:00:33Z', elapsed_time_s: 3086, moving_time_s: 3086, max_hr: 171 }),
+    ] }, FRAME)
+    expect(a.run_log).toMatchObject({ run_count: 1, km_total: 7.19 })
+    expect(a.run_log.latest_max_hr?.bpm).toBe(171)
+  })
+
   it('a duplicate ingest counts once (dedupeRuns), and a non-run is ignored', () => {
     const a = aggregateObserved({ ...EMPTY, runs: [
       run('2026-11-10', 10), run('2026-11-10', 10, { apple_health_uuid: 'dup', start_date: '2026-11-10T07:05:00Z' }),

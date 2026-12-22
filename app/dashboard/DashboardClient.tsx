@@ -1267,7 +1267,7 @@ export default function DashboardClient() {
       // (≥ 56 days) while the drift window is a ROW count (8), which covers any runner
       // doing more than about one easy run a week; below that the pattern's own floor
       // (`ZONE_DRIFT_MIN_ROWS`) keeps it silent anyway.
-      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, source, hr_above_ceiling_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
+      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, source, hr_above_ceiling_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
       .eq('user_id', userId)
       .gte('start_date', since)
       .then(({ data, error }: { data: any[] | null; error: unknown }) => {

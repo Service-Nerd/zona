@@ -82,11 +82,12 @@ export function aggregateObserved(rows: ObservedRows, frame: ResolvedAsOf, windo
   // copy is junk the valid shorter one would already be gone.
   let excluded = 0
   const valid = windowRuns.filter(r => (validRunKm(r.x) === null ? (excluded++, false) : true))
-  const deduped = new Set(dedupeRuns(valid.map(r => r.x)))
+  // DATA-DUPLICATE-RUN-01: `dedupeRuns` returns a NEW row for a merged run (carrying the other copy's HR), so the
+  // survivors are read directly and re-dated, never picked out of `valid` by identity.
+  const deduped = dated(dedupeRuns(valid.map(r => r.x)), r => r.start_date)
   let km = 0, longest: number | null = null, count = 0
   let latestHr: { bpm: number; date: string; at: string } | null = null
-  for (const r of valid) {
-    if (!deduped.has(r.x)) continue
+  for (const r of deduped) {
     const k = validRunKm(r.x)!
     count++; km += k; longest = longest === null ? k : Math.max(longest, k)
     const hr = within(r.x.max_hr, VALIDITY.max_hr)

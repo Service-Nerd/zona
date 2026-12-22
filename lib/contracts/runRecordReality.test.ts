@@ -1,6 +1,6 @@
 // DATA-CONTRACT-RUNS-01 — the reality checks, on constructed rows, both directions.
 import { describe, it, expect } from 'vitest'
-import { fillFindings, hrLost, duplicateRuns, recoveryStale, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
+import { fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString()
@@ -31,13 +31,40 @@ describe('HR lost: missing where the runner has a watch, not missing where they 
 })
 
 describe('duplicates', () => {
-  it('two runs within two minutes for one runner are one run stored twice', () => {
+  it('DATA-DUPLICATE-RUN-01: copies the read side merges are not counted; a double-saved manual log still is', () => {
     const a = hk('a', 4, 150), b = { ...hk('a', 4, 150), id: 'x', start_date: new Date(Date.parse(String(a.start_date)) + 60_000).toISOString() }
-    expect(duplicateRuns([a, b]).value).toBe(1)
+    expect(duplicateRuns([a, b]).value).toBe(0)
+    const m = (key: string, at: string) => ({ ...hk('a', 4, null), id: key, source: 'manual', apple_health_uuid: null, manual_uuid: key, start_date: at })
+    expect(duplicateRuns([m('manual-offplan-1-x', '2026-12-11T23:19:01Z'), m('manual-offplan-2-y', '2026-12-11T23:19:09Z')]).value).toBe(1)
   })
   it('two runs twenty minutes apart are two runs, and other runners never pair', () => {
     const a = hk('a', 4, 150), b = { ...hk('a', 4, 150), start_date: new Date(Date.parse(String(a.start_date)) + 20 * 60_000).toISOString() }
     expect(duplicateRuns([a, b, hk('c', 4, 150)]).value).toBe(0)
+  })
+})
+
+describe('stored duplicates, per runner (code review rounds 8 and 9)', () => {
+  const copy = (r: Row, id: string) => ({ ...r, id, apple_health_uuid: id, start_date: new Date(Date.parse(String(r.start_date)) + 5_000).toISOString() })
+  // Each runner at a different hour, so runners never pair with each other: a check that lumped every runner
+  // together would then see one doubled runner diluted, which is the failure this guards.
+  const runs = (u: string) => Array.from({ length: 10 }, (_, i) => {
+    const r = hk(u, i + 1, 150)
+    return { ...r, start_date: new Date(Date.parse(String(r.start_date)) + (u.charCodeAt(0) - 96) * 3_600_000).toISOString() }
+  })
+  it('a runner whose device writes a copy now and then is not flagged', () => {
+    const a = runs('a')
+    expect(storedDuplicateRuns([...a, copy(a[0], 'c0'), copy(a[1], 'c1')]).value).toBe(0)
+  })
+  it('one runner with every run stored twice is flagged, though everyone else is clean and every pair merges on read', () => {
+    const others = ['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].flatMap(runs)
+    const a = runs('a')
+    const all = [...others, ...a, ...a.map((r, i) => copy(r, `c${i}`))]
+    expect(storedDuplicateRuns(all).value).toBe(1)
+    expect(duplicateRuns(all).value).toBe(0)
+  })
+  it('a runner with too few rows for a share is not judged', () => {
+    const a = runs('a').slice(0, 2)
+    expect(storedDuplicateRuns([...a, ...a.map((r, i) => copy(r, `c${i}`))]).value).toBe(0)
   })
 })
 

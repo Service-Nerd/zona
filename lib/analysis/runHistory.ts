@@ -14,7 +14,7 @@
 // here because a field with no consumer cannot produce a wrong answer, and correcting it is a
 // typed change (`strava_activities.source` has THREE values; this union has two).
 
-import { COHORT_SIMILARITY, RUN_HR_PLAUSIBLE, TREND_SERIES } from '@/lib/engine'
+import { COHORT_SIMILARITY, RUN_HR_PLAUSIBLE, TREND_SERIES, DUPLICATE_ACTIVITY } from '@/lib/engine'
 
 export type ActivitySource = 'apple_health' | 'strava'
 
@@ -95,7 +95,9 @@ export function findSimilarRuns(
   const excludeMs  = excludeStartDate.getTime()
 
   return cohort.filter(r => {
-    if (r.startDate.getTime() === excludeMs) return false
+    // DATA-DUPLICATE-RUN-01: the run under analysis can sit in history as another device's copy, a few seconds or
+    // minutes off (or merged under that copy's start). Nobody starts a second run inside the duplicate window.
+    if (Math.abs(r.startDate.getTime() - excludeMs) < DUPLICATE_ACTIVITY.WINDOW_MINS * 60_000) return false
     if (r.distanceKm < lo || r.distanceKm > hi) return false
     if (targetBand && classifyHrBand(r.avgHr) !== targetBand) return false
     return true

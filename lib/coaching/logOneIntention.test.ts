@@ -66,7 +66,10 @@ describe('LOG-OFFPLAN-02 — an off-plan run writes the activity log and NOTHING
     // on the same day silently overwrite the first.
     const i = DASH.indexOf('if (offPlan) {')
     const branch = DASH.slice(i, DASH.indexOf('if (accumulate) {', i))
-    expect(branch).toMatch(/manual-offplan-\$\{Date\.now\(\)\}/)
+    // DATA-DUPLICATE-RUN-01: still unique per run, but minted once per open of the sheet, so a retry of one save
+    // reuses its key instead of storing the run twice.
+    expect(branch).toMatch(/manualUuid:\s+offPlanKey,/)
+    expect(DASH).toMatch(/useState\(\(\) => `manual-offplan-\$\{Date\.now\(\)\}/)
   })
 
   it('🔴 a rest day has a log control at all — it had none', () => {

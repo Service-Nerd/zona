@@ -273,6 +273,22 @@ export const BEHIND_VERDICT_MIN_SESSIONS = 2
 export const DUPLICATE_ACTIVITY = {
   WINDOW_MINS:            20,
   DISTANCE_TOLERANCE_PCT: 3,
+  /**
+   * DATA-DUPLICATE-RUN-01. Two DEVICE runs whose clock times overlap by at least this share of the shorter one are
+   * one run, whatever distance each claims: nobody runs two runs at once. Measured 2026-12-22: Garmin Connect wrote
+   * one run as 8.55 and 9.00 km (5% apart), Strava and an Apple Watch wrote one as 7.19 and 6.67 (7%), both outside
+   * the 3% tolerance, so both counted twice. Every such pair measured overlapped by 98–100%; half leaves room for a
+   * source that trims the warm-up without merging two runs done back to back.
+   */
+  OVERLAP_SHARE:          0.5,
+  /**
+   * DATA-DUPLICATE-RUN-01 (code review). The overlap rule also needs the two distances to agree within this ratio,
+   * so a GPS-glitched copy at twice the distance never replaces the real run. Measured pairs: 1.05, 1.05, 1.08, 1.08.
+   * A copy with no distance (a Whoop write) has nothing to compare and is exempt. The rule also needs the two
+   * starts within `WINDOW_MINS`: HealthKit stores one duration, so a clock run on through a stop cannot be told apart
+   * by its span alone and must not reach a run started an hour later.
+   */
+  MAX_DISTANCE_RATIO:     1.25,
 } as const
 
 // §2 Amendment 5 (Coaching Board, 2026-10-08). >15% over the prescribed week flags shadow

@@ -15,7 +15,7 @@ import { formatDate, formatDistance, type DistanceUnits } from '@/lib/format'
 import { runDistance } from '@/lib/health/runDistance'
 import { loadRatioContext } from '@/lib/ui/loadRatioContext'
 import { easiestWeekSentence } from '@/lib/analysis/moments'
-import { runEffortKind } from '@/lib/analysis/runEffort'
+import { runEffortKind, plannedTypeOf } from '@/lib/analysis/runEffort'
 import {
   dedupeRuns,
   isRun,
@@ -53,8 +53,7 @@ export function kitReceipts(i: KitReceiptInputs): KitReceipt[] {
     .filter(hasZoneSplit)
     .filter(r => { const t = new Date(r.start_date).getTime(); return t >= from && t <= i.now.getTime() })
     .sort((a, b) => b.start_date.localeCompare(a.start_date))
-  const planned = (r: ZoneActivityRow) =>
-    i.plannedTypes?.get(`s:${r.strava_activity_id}`) ?? (r.apple_health_uuid ? i.plannedTypes?.get(`a:${r.apple_health_uuid}`) : undefined) ?? null
+  const planned = (r: ZoneActivityRow) => plannedTypeOf(r as ActivityLogRow, i.plannedTypes)
   const lead = (r: ZoneActivityRow) => {
     const km = runDistance(r)?.km
     const d = formatDate(r.start_date)

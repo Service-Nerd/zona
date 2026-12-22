@@ -65,7 +65,7 @@ export async function fetchRunnerFacts(db: Db, userId: string, input: GeneratorI
 
   const [runsRes, firstRes, healthRes, compRes, anRes] = await Promise.all([
     db.from('strava_activities')
-      .select('start_date, distance_m, reported_distance_m, moving_time_s, max_hr, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid')
+      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, max_hr')
       .eq('user_id', userId).gte('start_date', fromIso).lt('start_date', toIso),
     db.from('strava_activities')
       .select('start_date')

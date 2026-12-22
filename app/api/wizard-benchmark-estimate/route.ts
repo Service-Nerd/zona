@@ -16,7 +16,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
-import { estimateBenchmarkFromRuns, type AerobicRun } from '@/lib/engine'
+import { estimateBenchmarkFromRuns, dedupeRuns, type AerobicRun, type ActivityLogRow } from '@/lib/engine'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 
 const WINDOW_WEEKS = 6
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   // Z2 qualification happens in estimateBenchmarkFromRuns.
   const { data: runs } = await supabase
     .from('strava_activities')
-    .select('avg_speed, avg_hr, distance_m')
+    .select('start_date, distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, avg_speed, avg_hr')
     .eq('user_id', user.id)
     .eq('activity_type', 'Run')
     .gte('start_date', windowStart.toISOString())
@@ -65,7 +65,8 @@ export async function GET(req: NextRequest) {
     .order('start_date', { ascending: false })
 
   const estimate = estimateBenchmarkFromRuns({
-    runs: (runs ?? []) as AerobicRun[],
+    // DATA-DUPLICATE-RUN-01: one run stored twice must not weigh twice in the mean.
+    runs: dedupeRuns((runs ?? []) as Array<AerobicRun & ActivityLogRow>, { fitness: true }),
     restingHr,
     maxHr,
     raceDistanceKm,

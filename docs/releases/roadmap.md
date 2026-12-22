@@ -2001,9 +2001,10 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
 | **Runs that arrive before their heart rate never get it** (HK-HR-RETRY-DATE-01) | ✅ 2026-12-20 | S | ⚙️ The retry handed HealthKit a date it rejects; fixed, plus a one-time 30-day backfill |
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
-| **One run stored twice** (DATA-DUPLICATE-RUN-01) | 🔲 | S | ⚙️ Found by the reality check: 8 in 30 days |
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | 🔲 | S | ⚙️ Found by the reality check: 3 runners |
 | **Signed-out phones no longer upload runs to a certain refusal** (HK-BG-AUTH-401-01) | ✅ 2026-12-21 | S | ⚙️ Health sync skips with no session, stops at the first 401, and counts the skips |
+| **One run stored twice counts once** (DATA-DUPLICATE-RUN-01) | ✅ 2026-12-22 | S | ⚙️ Device copies merge on time; the merged run keeps heart rate and session links |
+| **Two sessions' manual logs stamped with one date** (MANUAL-LOG-SAME-DATE-01) | 🔲 | S | ⚙️ Found measuring duplicates; trace how the log sheet dates a session |
 | **Long runs climb in even steps to the same peak** (LR-STEP-SIZE-01) | 🔲 | L | 🏃 Board: a flat cap on new-territory steps vetoed on its counterfactual; plan the climb at construction |
 | **The long run builds through a marathon block** (FOUNDER-PLAN-REVIEW-02) | ✅ 2026-12-19 | M | 🏃 Coaching Board: ruled a defect, built without a sitting |
 | **Three time trials in a marathon build** (MARATHON-TT-COUNT-01) | 🔲 | S | 🏃 Coaching Board: §78 needs its own sitting |

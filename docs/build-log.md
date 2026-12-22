@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## DATA-DUPLICATE-RUN-01 — one run, two copies, counted twice (2026-12-22)
+
+**Dev.** The read side already merged copies of a run, but only when their distances agreed within 3%. Garmin wrote one of the founder's runs as 8.55 and 9.00 km, Strava and a watch disagree by 7%, and a Whoop copy says 0 km, so all of them counted twice. Copies now merge on time: they started together and ran over the same clock. The merged row keeps the longer distance and the heart rate the other copy had.
+
+**Product.** About 24 km across the whole log, and 13.5 km of it in the founder's week before the new plan. Small, but load, the zone rings and the coaching all read it.
+
+**AI-building.** Ten review rounds; the first eight each found something, and nearly all of it was one kind: a merge throws away what the dropped copy knew. Its heart rate, its session link, a typed treadmill distance, a separate run whose clock it touched, and, for a fitness estimate, which device's speed went with which heart rate. Validating against production found the worst one before review did: a long run saved in two parts, where the first part's clock ran on through a stop and swallowed the second. A Coaching Board rule caught one more: the fitness readers must never see a typed distance.
+
+**The honest bit.** I first built a 60-second rule for a manual log saved twice. Review showed two real runs logged with the sheet's defaults look exactly like that, so it would have deleted real running. The fix moved to the cause: the sheet now keeps one key per opening, so a retry overwrites instead of adding. The founder's one existing double-saved log needs deleting by hand.
+
 ## HK-BG-AUTH-401-01 — the health sync ran on the sign-in screen (2026-12-21)
 
 **Dev.** Half the background health requests in the logs were 401s. The bursts gave it away: 25 run uploads in three seconds, then a refused sync report. The boot component that starts the HealthKit sync sits in the root layout, so it runs whether or not anyone is signed in, and a signed-out phone looks back 30 days and posts every run, on every wake. The sync now checks for a session first, and a sweep stops at its first 401.
