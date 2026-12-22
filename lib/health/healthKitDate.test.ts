@@ -119,11 +119,21 @@ describe('no plugin call in clientSync is handed a date the plugin did not produ
     const bad: string[] = []
     for (const { name: a, at } of args) {
       if (/^workout\.(startDate|endDate)$/.test(a)) continue
+      // A page end handed in by `readNewestFirst`, which converts every one with toHealthKitDate (asserted below).
+      if (a === 'end' && /readNewestFirst\(\(end, limit\) => $/.test(src.slice(Math.max(0, at - 40), at))) continue
       // the NEAREST assignment of that local before the call: a const/let, or a destructuring that names it
       const assign = new RegExp(`(?:const|let)\\s+(?:${a}\\b|\\{[^}]*\\b${a}\\b[^}]*\\})[^\\n]*(?:\\n\\s+[?:][^\\n]*)*`, 'g')
       const before = Array.from(src.slice(0, at).matchAll(assign)).at(-1)?.[0]
       if (!before || !SAFE_SOURCE.test(before)) bad.push(`${a}: ${before?.slice(0, 90) ?? 'no assignment found'}`)
     }
     expect(bad).toEqual([])
+  })
+
+  it('every page end readNewestFirst hands the plugin is converted (HK-RECOVERY-STALE-01)', () => {
+    const w = readFileSync('lib/health/recoveryReadWindow.ts', 'utf8')
+    const ends = Array.from(w.matchAll(/\b(?:let end|const next) = ([^\n]+)/g)).map(m => m[1])
+    expect(ends).toHaveLength(2)
+    for (const e of ends) expect(e).toMatch(/^toHealthKitDate\(/)
+    expect(w).toMatch(/end = next\n/)
   })
 })

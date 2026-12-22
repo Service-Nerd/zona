@@ -79,7 +79,14 @@ for (const u of Array.from(new Set(rows.strava_activities.map(r => String(r.user
   if (error) { console.error(`✗ NOT MEASURED: last-sample read failed: ${error.message}`); process.exit(2) }
   if (data?.[0]) lastSampleEver[u] = String(data[0].sample_date)
 }
-const { all: findings, failing } = realityFindings(rows, now, lastSampleEver)
+// Each runner's last HRV day with NO window, for gap:hrv_stopped (HK-RECOVERY-STALE-01): runners with a sample row.
+const lastHrvEver: Record<string, string> = {}
+for (const u of Array.from(new Set(rows.health_daily_samples.map(r => String(r.user_id))))) {
+  const { data, error } = await sb.from('health_daily_samples').select('sample_date').eq('user_id', u).not('hrv_ms', 'is', null).order('sample_date', { ascending: false }).limit(1)
+  if (error) { console.error(`✗ NOT MEASURED: last-HRV read failed: ${error.message}`); process.exit(2) }
+  if (data?.[0]) lastHrvEver[u] = String(data[0].sample_date)
+}
+const { all: findings, failing } = realityFindings(rows, now, lastSampleEver, lastHrvEver)
 const baseline: Record<string, BaselineEntry> = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {}
 
 if (argv.includes('--write')) {

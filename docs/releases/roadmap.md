@@ -2005,7 +2005,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
 | **Runs that arrive before their heart rate never get it** (HK-HR-RETRY-DATE-01) | ✅ 2026-12-20 | S | ⚙️ The retry handed HealthKit a date it rejects; fixed, plus a one-time 30-day backfill |
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
-| **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | 🔲 | S | ⚙️ Found by the reality check: 3 runners |
+| **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | ✅ 2026-12-22 | S | ⚙️ HRV read kept the oldest samples; 2 runners lost 10–13 days of HRV |
 | **Signed-out phones no longer upload runs to a certain refusal** (HK-BG-AUTH-401-01) | ✅ 2026-12-21 | S | ⚙️ Health sync skips with no session, stops at the first 401, and counts the skips |
 | **One run stored twice counts once** (DATA-DUPLICATE-RUN-01) | ✅ 2026-12-22 | S | ⚙️ Device copies merge on time; the merged run keeps heart rate and session links |
 | **A past session logged from Today completed today's session** (MANUAL-LOG-SAME-DATE-01) | ✅ 2026-12-22 | S | ⚙️ Log sheet now writes to the selected session; 9 past logs, 4 runners |

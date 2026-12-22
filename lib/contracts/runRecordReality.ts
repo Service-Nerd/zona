@@ -164,6 +164,33 @@ export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<s
 }
 export const RECOVERY_STALE_DAYS = 2
 
+/** HK-RECOVERY-STALE-01 — runners whose HRV stopped while their other recovery samples kept arriving. The recovery read
+ *  once kept the OLDEST samples of a capped 14-day query, so a watch that writes HRV often lost it for every recent day
+ *  while resting heart rate (one sample a day) still came through: rows kept landing, `recovery_stale` stayed quiet.
+ *  A runner with no HRV ever is not counted (no watch, or a source that does not write it).
+ *  ⚠️ A runner who SWITCHES to a device that writes resting HR but not HRV, or turns the HRV permission off, is counted
+ *  too, and stays counted: the server cannot tell that from a dropped sample. That is a declaration with a reason, not a
+ *  silent age-out, deliberately (an unwindowed last HRV is what stops a real loss reading as fixed). */
+export function hrvStopped(samples: Row[], lastHrvEver?: Record<string, string>): Finding {
+  const lastDay = new Map<unknown, string>(), lastHrv = new Map<unknown, string>()
+  for (const s of samples) {
+    const d = String(s.sample_date)
+    // Only days with resting HR: the watch was worn. A sleep-only day from another app is not evidence (review).
+    if (present(s.rhr_bpm) && (lastDay.get(s.user_id) ?? '') < d) lastDay.set(s.user_id, d)
+    if (present(s.hrv_ms) && (lastHrv.get(s.user_id) ?? '') < d) lastHrv.set(s.user_id, d)
+  }
+  // Unwindowed, as `recoveryStale` takes `lastSampleEver`: without it a runner whose last HRV leaves the 30-day read
+  // looks like one who never had HRV, and the defect reads as fixed by ageing (review).
+  for (const [u, d] of Object.entries(lastHrvEver ?? {})) if (lastDay.has(u) && (lastHrv.get(u) ?? '') < d) lastHrv.set(u, d)
+  const dates: string[] = []
+  for (const [u, h] of Array.from(lastHrv)) {
+    const gapDays = (new Date(lastDay.get(u)!).getTime() - new Date(h).getTime()) / (24 * HOUR)
+    if (gapDays > HRV_STOPPED_DAYS) dates.push(new Date(new Date(h).getTime() + (HRV_STOPPED_DAYS + 1) * 24 * HOUR).toISOString())
+  }
+  return { id: 'gap:hrv_stopped', value: dates.length, limit: 0, unit: 'runners', detail: `${dates.length} runners have recovery days more than ${HRV_STOPPED_DAYS} days newer than their last HRV`, latest: newest(dates), dates }
+}
+export const HRV_STOPPED_DAYS = 3
+
 const RPE_OK = (v: unknown) => v == null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10)
 const ONE_OF = (set: string[]) => (v: unknown) => v == null || set.includes(String(v))
 
@@ -189,8 +216,8 @@ export function formatFindings(rows: Rows): Finding[] {
   })
 }
 
-export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>): { all: Finding[]; failing: Finding[] } {
-  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), ...formatFindings(rows)]
+export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>, lastHrvEver?: Record<string, string>): { all: Finding[]; failing: Finding[] } {
+  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), hrvStopped(rows.health_daily_samples, lastHrvEver), ...formatFindings(rows)]
   return { all, failing: all.filter(f => f.value > f.limit) }
 }
 

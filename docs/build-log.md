@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## HK-RECOVERY-STALE-01 — the oldest hundred (2026-12-22)
+
+**Dev.** The recovery read asked Apple Health for 14 days of HRV, oldest first, capped at 100. A watch writing HRV eight times a day fills that in under two weeks, so the newest days came back empty, and the server stores empty as null. Now newest first, paged back while a page is full, and any day a cap may still have cut is not sent at all.
+
+**Product.** Two runners had lost 10 and 13 days of HRV. The next app open re-reads the fortnight and fills it back in.
+
+**AI-building.** The item was about one runner's samples arriving late, which turned out to be their watch. Printing every runner's rows as a strip of R/H/S letters, one per day, showed the real defect in a few seconds: HRV present, then gone, with resting HR carrying on. A count said one stale runner; the shape said two broken ones.
+
 ## MANUAL-UUID-PLAN-SCOPE-01 — week 1 Wednesday, twice (2026-12-22)
 
 **Dev.** A manual log's id was `manual-w1-wed`. Every plan has a week 1 Wednesday and the upsert key is that id, so a new plan's log replaced the old plan's run. Ingest now appends the current plan's date for that week, read from the plan, and renames old-format rows dated in that week so an edit stays one row.

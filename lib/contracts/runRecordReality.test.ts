@@ -1,6 +1,6 @@
 // DATA-CONTRACT-RUNS-01 — the reality checks, on constructed rows, both directions.
 import { describe, it, expect } from 'vitest'
-import { fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
+import { fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, hrvStopped, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString()
@@ -201,5 +201,26 @@ describe('re-baselining ratchets', () => {
   })
   it('a cleared finding drops out', () => {
     expect(rebaseline(old, [], '', '', '2027-01-01', none).next).toEqual({})
+  })
+})
+
+describe('hrv stopped (HK-RECOVERY-STALE-01)', () => {
+  const smp = (u: string, d: string, hrv: number | null) => ({ user_id: u, sample_date: d, rhr_bpm: 50, hrv_ms: hrv, source: 'apple_health' })
+  it('HRV stops while resting HR keeps arriving', () => {
+    expect(hrvStopped([smp('a', '2026-12-01', 40), smp('a', '2026-12-02', null), smp('a', '2026-12-09', null)]).value).toBe(1)
+  })
+  it('HRV current, or a day or two behind, is not counted', () => {
+    expect(hrvStopped([smp('a', '2026-12-06', 40), smp('a', '2026-12-09', null)]).value).toBe(0)
+  })
+  it('sleep-only days (watch off, another app writing sleep) are not evidence HRV stopped', () => {
+    const sleepOnly = (d: string) => ({ user_id: 'a', sample_date: d, rhr_bpm: null, hrv_ms: null, sleep_hours: 7, source: 'apple_health' })
+    expect(hrvStopped([smp('a', '2026-12-01', 40), sleepOnly('2026-12-09')]).value).toBe(0)
+  })
+  it('a last HRV older than the read window still counts (it must not read as fixed by ageing)', () => {
+    expect(hrvStopped([smp('a', '2026-12-20', null)], { a: '2026-11-10' }).value).toBe(1)
+    expect(hrvStopped([smp('a', '2026-12-20', null)]).value).toBe(0)
+  })
+  it('a runner who never had HRV is not counted', () => {
+    expect(hrvStopped([smp('a', '2026-12-01', null), smp('a', '2026-12-20', null)]).value).toBe(0)
   })
 })

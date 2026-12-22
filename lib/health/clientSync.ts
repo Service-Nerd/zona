@@ -28,6 +28,7 @@ import { hrRetryScope, storedRunWindow, backfillSettled, countsAsBackfillAttempt
 import { decideHrRetryReports, type HrRetryOutcome, type HrRetryReport } from './hrRetryReport'
 import { workoutFingerprint, shouldPostWorkout, rememberPosted, parseWorkoutPostMemory, workoutPostedKey, type WorkoutPostMemory } from './workoutPostMemory'
 import { noteSkipped, rememberSignedIn, takeSkipped, restoreSkipped, isAuthRefusal, type CountStore } from './syncSkipLedger'
+import { readNewestFirst, recoveryCutoffDay } from './recoveryReadWindow'
 
 const LAST_SYNC_KEY         = 'vetra_healthkit_last_sync_ts'
 const SAMPLES_LOOKBACK_DAYS = 14
@@ -796,10 +797,15 @@ async function syncRecoverySamples(Health: HealthModule): Promise<void> {
   const endDate   = new Date().toISOString()
 
   const [rhrRes, hrvRes, sleepRes] = await Promise.all([
-    Health.readSamples({ dataType: 'restingHeartRate',     startDate, endDate, limit: 100, ascending: true }),
-    Health.readSamples({ dataType: 'heartRateVariability', startDate, endDate, limit: 100, ascending: true }),
-    Health.readSamples({ dataType: 'sleep',                startDate, endDate, limit: 500, ascending: true }),
+    // HK-RECOVERY-STALE-01 — newest first, paging back while a page is full: the old read was oldest first at 100
+    // HRV samples, so a busy watch lost every recent day.
+    readNewestFirst((end, limit) => Health.readSamples({ dataType: 'restingHeartRate',     startDate, endDate: end, limit, ascending: false }), startDate, endDate),
+    readNewestFirst((end, limit) => Health.readSamples({ dataType: 'heartRateVariability', startDate, endDate: end, limit, ascending: false }), startDate, endDate),
+    readNewestFirst((end, limit) => Health.readSamples({ dataType: 'sleep',                startDate, endDate: end, limit, ascending: false }), startDate, endDate),
   ])
+  // Only if paging ran out: a day a capped read may have cut is posted by no type (the route writes null for a
+  // missing field).
+  const cutoff = recoveryCutoffDay([rhrRes, hrvRes, sleepRes], localDateKey)
 
   // Group by local date — `health_daily_samples` is keyed on (user_id, sample_date).
   const byDate: Record<string, {
@@ -858,7 +864,8 @@ async function syncRecoverySamples(Health: HealthModule): Promise<void> {
     }
   })
 
-  if (samples.length > 0) await postSamples(samples)
+  const complete = cutoff === null ? samples : samples.filter(x => x.sampleDate > cutoff)
+  if (complete.length > 0) await postSamples(complete)
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
