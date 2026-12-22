@@ -70,6 +70,10 @@ interface ManualRunModalProps {
    `showSessionHero` is false, so **no control rendered at all: 4 of 7 days on a 3-day plan.**
    `LOG-OFFPLAN-01`'s owner reads this shape as `offPlanKm`, so the run reaches actual load and
    shadow load and never the auto-trimming ratio.
+   🔴 **Its `manualUuid` is minted ONCE PER OPENING of the sheet, not per save** (`DATA-DUPLICATE-RUN-01`,
+   2026-12-22). Save re-enables after a failed response, and a save that stored the row but reported
+   failure, then retried, wrote the run twice under two keys (measured: one 5 km log, 8 s apart). One key
+   per opening makes the retry an upsert. Still unique per RUN: a second run is a second opening.
 3. **The write goes through the single ingestion gateway.** `/api/health/ingest` with
    `source: 'manual'` for the activity row, `upsertCompletion` (`lib/supabase/completions.ts`
    since `ADR027-B7-PURITY-PAID`, 2026-12-01) for the completion. Direct

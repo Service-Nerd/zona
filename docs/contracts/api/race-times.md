@@ -26,6 +26,11 @@ A logged run whose average HR sits inside the runner's Z2 band, with the band
 derived from `plan.meta` — `zone2_ceiling` when the plan carries it, else the
 ceiling from `computeZones`, and always the floor from `computeZones`.
 
+One run stored as two device copies counts once: the fetched rows pass through
+`dedupeRuns(rows, { fitness: true })` before the band filter, which keeps the copy with heart
+rate whole, so one device's speed is never paired with another's heart rate
+(`DATA-DUPLICATE-RUN-01`, 2026-12-22).
+
 🔴 **`computeZones` IS THE OWNER AND THIS ROUTE MUST NOT RE-DERIVE THE BAND**
 (`PLAN-RESTING-HR-ZERO-01`, 2026-09-24). It used to compute
 `resting_hr + 0.60 × (max_hr − resting_hr)` inline — the **third** hand-written

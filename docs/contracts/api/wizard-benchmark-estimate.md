@@ -32,7 +32,7 @@ The body is `BenchmarkEstimate` from the engine (`estimateBenchmarkFromRuns`, re
 
 ## Data
 
-Reads `strava_activities` with the user-scoped client (SEC-08; RLS backstops the `user_id` filter): runs in the last 6 weeks with `avg_speed` and `avg_hr` set and `hr_above_ceiling_pct` null or under 25. Writes nothing.
+Reads `strava_activities` with the user-scoped client (SEC-08; RLS backstops the `user_id` filter): runs in the last 6 weeks with `avg_speed` and `avg_hr` set and `hr_above_ceiling_pct` null or under 25. Writes nothing. One run stored as two device copies counts once: the rows pass through `dedupeRuns(rows, { fitness: true })`, which keeps the copy with heart rate whole, so one device's speed is never paired with another's heart rate (`DATA-DUPLICATE-RUN-01`, 2026-12-22).
 
 ## Known limit
 
