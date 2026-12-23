@@ -5,6 +5,7 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
+import { isRunSessionType } from '@/lib/plan/sessionRole'
 import {
   overrunNoteApplies,
   SKIP_REASONS,
@@ -592,7 +593,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   }
 
   function handleMarkComplete() {
-    const isRun = ['easy', 'run', 'quality', 'race'].includes(session.type)
+    const isRun = isRunSessionType(session.type)
     // RESHAPE-FIX-WAVE2B (Defect 10): non-run sessions previously dropped
     // straight into saveCompletion('complete') with no activity, no RPE,
     // no fatigue tag — a bare-stub row that the engine then treated as a
@@ -999,7 +1000,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   // bar is not rendered in this state at all: it holds controls, never a card
   // (PINNED_BAR_FORBIDDEN, lib/ui/sessionChrome.ts).
   const showMatchBlock = view === 'detail' && !!autoMatch && !isComplete && !isSkipped && !session.isFuture
-    && ['easy', 'run', 'quality', 'race'].includes(session.type)
+    && isRunSessionType(session.type)
   const matchBlock = showMatchBlock && autoMatch ? (() => {
     // POST-RUN-02 / AUTO-MATCH-02: when a Strava match exists,
     // commit to it as the primary CTA. High confidence renders as
@@ -1060,7 +1061,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   // session show under the buttons. No slot (the design harness) leaves them in place.
   const placeActions = (node: React.ReactNode) => (actionsSlot ? createPortal(node, actionsSlot) : node)
   function sessionActionsBar(): React.ReactNode {
-    const isRunType = ['easy', 'run', 'quality', 'race'].includes(session.type)
+    const isRunType = isRunSessionType(session.type)
     // A sentence is not a control, so it ends the page instead of holding a bar.
     if (session.isFuture && !isComplete && !isSkipped) {
       return (

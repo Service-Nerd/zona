@@ -17,6 +17,10 @@ describe('TODAY-DONE-STATE-01: the facts', () => {
   it('🔴 a run added on top: the total, without the first run\'s time, pace or pulse', () => {
     expect(doneRunFacts({ ...comp, avg_hr: 112, strava_activity_km: 10 }, [run], 'km')).toMatchObject({ distance: '10km', time: null, pace: null, avgHr: null })
   })
+  it('🔴 a treadmill run the device left at nothing: the distance the runner typed', () => {
+    const tread = { ...run, distance: 0, reported_distance: 5200, moving_time: 2700 }
+    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 0 }, [tread], 'km')).toMatchObject({ distance: '5.2km', time: '45:00' })
+  })
   it('the hero leads with the metric the runner reads, and falls back rather than inventing', () => {
     const f = doneRunFacts(comp, [run], 'km')
     expect(doneHeroLead(f, 'distance')).toBe('6km')

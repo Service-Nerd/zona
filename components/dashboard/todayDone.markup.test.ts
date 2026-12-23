@@ -8,6 +8,7 @@ import type { StrengthSession } from '@/packages/strength'
 import { isoLocalDate } from '@/lib/strength-bridge/display'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD } from '@/lib/ui/doneDay'
 import SessionCard from '@/components/shared/SessionCard'
+import { isRunSessionType, isTimeTrial } from '@/lib/plan/sessionRole'
 import { BRAND } from '@/lib/brand'
 
 /** 🔴 TODAY-DONE-STATE-01: a finished session stops being an instruction. Harness week 2, on real engine output. */
@@ -77,6 +78,10 @@ describe('a run done today', () => {
   it('a watch run still waiting for its heart rate says so', async () => {
     const fresh = { ...run, average_heartrate: null, start_date: new Date(WED.getTime() - 36e5).toISOString() }
     expect(await render(WED, { ...linked, avg_hr: null }, { stravaRuns: [fresh] })).toContain('ai-mark-pulse 1.6s')
+    // Its heart rate reaches the completion before the loaded run: the number, and no "still waiting" under it.
+    const landed = await render(WED, linked, { stravaRuns: [fresh] })
+    expect(landed).toContain('112')
+    expect(landed).not.toContain('ai-mark-pulse 1.6s')
   })
 })
 
@@ -118,6 +123,14 @@ describe('a 5K time-trial day', () => {
     expect(html).toContain('hard.')
     expect(html).toContain('Log this run')
     expect(html).not.toContain('Do nothing.')
+  })
+  it('🔴 can be linked to its run: the session screen asks the same owner', () => {
+    expect(isTimeTrial(plan.weeks[3].sessions.wed!)).toBe(true)
+    expect(isRunSessionType('hard')).toBe(true)
+    const src = readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')
+    expect(src.match(/isRunSessionType\(session\.type\)/g)).toHaveLength(3)
+    for (const f of ['SessionPopupInner', 'TodayScreen'])
+      expect(readFileSync(`components/dashboard/${f}.tsx`, 'utf8')).not.toMatch(/\['(easy|run)', '(easy|run)', 'quality', 'race'/)
   })
   it('leads the day over a finished lift', async () => {
     const html = await render(TT, null, { ...at, ...strengthOn(TT, { [isoLocalDate(TT)]: 'done' }) })

@@ -84,6 +84,11 @@ const QUALITY_TYPE_SET: ReadonlySet<string> = new Set(['quality', 'intervals', '
 const HARD_EFFORT_TYPE_SET: ReadonlySet<string> = new Set([...Array.from(QUALITY_TYPE_SET), 'hard'])
 
 /** For a caller holding only a type string. */
+/** A planned run the runner logs and links. The ONE list for Today and the session screen: each kept its own and all four
+ *  left out `hard`, the 5K time trial, so its day read as rest and its run could not be linked (TODAY-TIME-TRIAL-REST-01). */
+const RUN_SESSION_TYPE_SET: ReadonlySet<string> = new Set(['easy', 'run', 'quality', 'race', 'hard'])
+export function isRunSessionType(t: string | null | undefined): boolean { return t != null && RUN_SESSION_TYPE_SET.has(t) }
+
 export function isQualityType(t: string | null | undefined): boolean { return t != null && QUALITY_TYPE_SET.has(t) }
 /** For a caller holding only a type string. */
 export function isHardEffortType(t: string | null | undefined): boolean { return t != null && HARD_EFFORT_TYPE_SET.has(t) }

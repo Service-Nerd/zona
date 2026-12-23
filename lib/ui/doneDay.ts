@@ -1,13 +1,14 @@
 // TODAY-DONE-STATE-01 (Design Board 2026-12-23): what Today says once a session is done. Pure, so the node-env suite
 // can reach it. A number that was not measured is never shown as if it had been: it carries "planned".
 import { formatDate, formatDuration, type DistanceUnits, type SessionMetric } from '@/lib/format'
+import { runDistance } from '@/lib/health/runDistance'
 import { linkedRun, runStatParts } from '@/lib/ui/doneActuals'
 
 export const DONE_HERO_WORD = 'done.'
 export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
 
 type Completion = Parameters<typeof linkedRun>[0] & { avg_hr?: number | null; rpe?: number | null; fatigue_tag?: string | null }
-type Run = NonNullable<Parameters<typeof linkedRun>[1]>[number] & { start_date?: string | null; average_heartrate?: number | null }
+type Run = NonNullable<Parameters<typeof linkedRun>[1]>[number] & { start_date?: string | null; average_heartrate?: number | null; reported_distance?: number | null }
 
 export interface DoneRunFacts {
   distance: string | null
@@ -22,7 +23,7 @@ export interface DoneRunFacts {
 
 export function doneRunFacts(comp: Completion | undefined, runs: Run[] | undefined, units: DistanceUnits): DoneRunFacts {
   const run = linkedRun(comp, runs) as Run | null
-  const runKm = run?.distance && run.distance > 0 ? run.distance / 1000 : null
+  const runKm = runDistance({ distance_m: run?.distance, reported_distance_m: run?.reported_distance })?.km ?? null
   // "Add a run" keeps the first run's link and stores the TOTAL. The total is what they did; the first run's time, pace
   // and heart rate are not the total's, so they are left out. 0.1 clears the stored total's one-decimal rounding.
   const total = comp?.strava_activity_km ?? null

@@ -357,4 +357,4 @@ day left to log) adds the close line and *Up next*. `showCoachNote`: Kit's note 
 the close line sit in `Reveal`, so the week strip glides. This replaces the done half of TD-CLOSE; its skipped half is unchanged.
 The effort scale stays for the visit it was answered in, then becomes the *Effort* line. Check: `todayDone.markup.test.ts`.
 
-**Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from `RUN_TYPES`, so the day rendered as rest. No prop change.
+**Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from this screen's own list, so the day rendered as rest; the list is now `isRunSessionType` (`lib/plan/sessionRole.ts`), shared with the session screen. No prop change.

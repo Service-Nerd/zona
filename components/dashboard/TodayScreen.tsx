@@ -5,6 +5,7 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
+import { isRunSessionType } from '@/lib/plan/sessionRole'
 import { weekIdentity, DELOAD_WEEK_NOTE, DELOAD_WEEK_NOTE_WITH_STRENGTH } from '@/lib/ui/weekVoice'
 import {
   resolveEffectiveDay,
@@ -1020,9 +1021,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSession?.displayKey, hasPaidAccess])
 
-  // `hard` is the 5K time trial (sessionRole `isTimeTrial`). Without it a time-trial day read as a rest day.
-  const RUN_TYPES = ['run', 'easy', 'quality', 'race', 'hard']
-  const isRunDay      = selectedEntry && RUN_TYPES.includes(selectedEntry.type)
+  const isRunDay      = selectedEntry && isRunSessionType(selectedEntry.type)
   const isStrengthDay = selectedEntry?.type === 'strength'
   // STRENGTH-APP-01 (A) — the strength engine's session on the selected date. On a run
   // day it is a second, quieter row; on a no-run day it IS the day, and nothing on
@@ -1115,7 +1114,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
 
   // Next run session after selected day
   const nextRunSession = sessions.find(s =>
-    s.rawDate > (selectedSession?.rawDate ?? now) && RUN_TYPES.includes(s.type)
+    s.rawDate > (selectedSession?.rawDate ?? now) && isRunSessionType(s.type)
   ) ?? null
 
 
@@ -2222,7 +2221,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               const run: any = linkedRun(selectedComp, stravaRuns)
               // HR-SYNC-02: a watch run whose heart rate has not arrived says so, instead of leaving a silent gap.
               const pending = selectedComp?.apple_health_uuid && run?.source === 'apple_health'
-                ? classifyHrPending({ source: run.source, avg_hr: run.average_heartrate ?? null, start_date: run.start_date ?? null, moving_time_s: run.moving_time ?? null }, new Date())
+                ? classifyHrPending({ source: run.source, avg_hr: doneFacts.avgHr ?? run.average_heartrate ?? null, start_date: run.start_date ?? null, moving_time_s: run.moving_time ?? null }, new Date())
                 : null
               const hrState = pending === 'pending' || pending === 'fallback' ? pending : null
               // The pace unit is split from its number so it can sit quieter beside it.
