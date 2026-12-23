@@ -21,8 +21,7 @@ import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { useRef, useState } from 'react'
 import SessionHeader from '@/components/shared/SessionHeader'
 import { Chevron } from '@/components/shared/Chevron'
-import { useNavHeight } from '@/components/shared/Sheet'
-import { navReservePx } from '@/lib/ui/navReserve'
+import PinnedActions, { usePinnedPageMinHeight } from '@/components/shared/PinnedActions'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import Button from '@/components/ui/Button'
 import { InlineError } from '@/components/shared/InlineError'
@@ -305,11 +304,10 @@ export default function StrengthSessionScreen({ session, dayLabel, weekN, status
     onOpen, newSaidOnce: newLifts,
     logging: lifts ? (id: string) => ({ suggestion: lifts.suggestions[id], today: lifts.today[id], units: lifts.units, onLog: canLog ? lifts.onLog : undefined }) : undefined,
   }
-  // The ground under the pinned bar covers what the scroller reserves for the nav, so nothing shows through beneath it.
-  const underBar = navReservePx(useNavHeight())
+  const pageMinHeight = usePinnedPageMinHeight()
 
   return (
-    <div style={{ minHeight: `calc(100dvh - ${underBar}px)`, background: 'var(--bg)', position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: pageMinHeight, background: 'var(--bg)', position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column' }}>
       <SessionHeader
         title={strengthSessionTitle(session)}
         eyebrow={[dayLabel, weekN ? `Week ${weekN}` : ''].filter(Boolean).join(' · ')}
@@ -356,17 +354,9 @@ export default function StrengthSessionScreen({ session, dayLabel, weekN, status
 
       {/* STRENGTH-GUIDED-DEVICE-01 (Design Board 2026-11-04) — THE ACTIONS ARE STICKY. The founder's session had nine
           parts, so Start session sat below nine cards and he scrolled past it; pinning fixes it for ANY part count.
-          🔴 `bottom: 0`, NOT the nav height. A sticky offset resolves against the scroller's padding box, which already
-          reserves the nav; adding it again floated the bar 111pt up the founder's screen with the session showing under
-          it (STRENGTH-SESSION-V2-01, 2026-12-23; the trap is written at ui-patterns § 7a). `marginTop: auto` rests it at
-          the foot when the session is shorter than the screen; the root's height is in dvh because the wrapper PullToRefresh
-          puts around every screen has none, so a percentage resolves to nothing there. STICKY-SCROLLER-01: no ancestor may gain `overflow`. */}
+          Where it rests, and what covers the nav's reserve, is PinnedActions' to own. */}
       {canLog && (
-        <div data-strength-actions style={{
-          position: 'sticky', bottom: 0, marginTop: 'auto', zIndex: 2,
-          padding: '12px 16px 0', background: 'var(--bg)', borderTop: '1px solid var(--line)',
-        }}>
-          <span aria-hidden data-under-bar style={{ position: 'absolute', top: '100%', left: 0, right: 0, height: `${underBar}px`, background: 'var(--bg)' }} />
+        <PinnedActions>
           {failed && <InlineError style={{ marginBottom: 'var(--space-2)' }}>Couldn&apos;t save that. Try again.</InlineError>}
           {status ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
@@ -383,7 +373,7 @@ export default function StrengthSessionScreen({ session, dayLabel, weekN, status
           ) : (
             <Button variant="primary" fullWidth onClick={() => void set('done')} busy={busy}>Mark complete</Button>
           )}
-        </div>
+        </PinnedActions>
       )}
     </div>
   )

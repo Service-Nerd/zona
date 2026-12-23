@@ -203,7 +203,7 @@ describe('StrengthSessionScreen — on the run session\'s frame, told apart (STR
   })
   it('🔴 the pinned bar holds the two ways to do it; Skip ends the page above it', async () => {
     const html = await screen({ onStart: () => {} })
-    const bar = html.slice(html.indexOf('data-strength-actions'))
+    const bar = html.slice(html.indexOf('data-pinned-actions'))
     expect(bar).toContain(STRENGTH_GUIDED_COPY.start)
     expect(bar).toContain(STRENGTH_GUIDED_COPY.markWithoutStarting)
     expect(bar).not.toContain(STRENGTH_GUIDED_COPY.skip)
@@ -216,7 +216,7 @@ describe('StrengthSessionScreen — on the run session\'s frame, told apart (STR
     const { default: S } = await import('@/components/dashboard/StrengthSessionScreen')
     const html = renderToStaticMarkup(React.createElement(NavHeightProvider, { value: 82, children: React.createElement(S, {
       session, dayLabel: 'Monday', weekN: 6, status: null, canLog: true, onBack: () => {}, onSetStatus: async () => true } as never) }))
-    const bar = html.slice(html.indexOf('data-strength-actions'), html.indexOf('data-strength-actions') + 500)
+    const bar = html.slice(html.indexOf('data-pinned-actions'), html.indexOf('data-pinned-actions') + 500)
     expect(bar).toMatch(/position:sticky;bottom:0;margin-top:auto/)
     expect(bar).toContain(`height:${navReservePx(82)}px`)
     expect(navReservePx(82)).toBe(98)

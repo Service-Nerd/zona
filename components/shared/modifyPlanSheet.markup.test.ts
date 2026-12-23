@@ -87,10 +87,11 @@ describe('P-02 — presentation and copy live where they belong', () => {
     expect(DASH, 'Plan is hidden while the edit screen is up').toContain("!modifyPreview && !(modifyOpen && plan) && <PlanScreen")
   })
 
-  it('the act-in bar sits at the bottom, lifted clear of the floating nav', () => {
-    // A sticky bar at bottom: 0 would sit UNDER the floating nav on a screen (the sheet covered the nav; a screen does not).
-    expect(SHEET).toContain("position: 'sticky', bottom: navH")
-    expect(SHEET).toContain('const navH = useNavHeight() ?? 0')
+  it('🔴 the act-in bar is the shared pinned bar, which rests on the nav', () => {
+    // This arm used to DEMAND `bottom: navH`, which was the defect: the scroller already reserves the nav, so the bar
+    // floated 98pt above it with the page showing beneath (RUN-ACTIONBAR-GROUND-01).
+    expect(SHEET).toMatch(/\{pending\.length > 0 && \(\s*<PinnedActions gutter="20px">/)
+    expect(SHEET).not.toMatch(/position: 'sticky'/)
   })
 
   it('never renders a disabled primary as the resting state', () => {

@@ -88,6 +88,8 @@ describe('the caller gates on the existing link, in both directions', () => {
   it('the CTA above it stays gated on not-complete, which it always was', () => {
     // The button was never the problem; only this caller was ungated. If that guard
     // ever moves, the two paths disagree again.
-    expect(SRC).toContain('if (!isComplete && !isSkipped) {')
+    // RUN-ACTIONBAR-GROUND-01: the bar returns early for a logged or skipped session, so the log button is what is left.
+    const bar = SRC.slice(SRC.indexOf('function sessionActionsBar()'), SRC.indexOf('Log this run</Button>'))
+    expect(bar).toMatch(/if \(isComplete \|\| isSkipped\) \{[\s\S]*return \(/)
   })
 })

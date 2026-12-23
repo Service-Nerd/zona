@@ -64,10 +64,8 @@ Without it (another day, a mobility session): **Mark complete** alone. *Skip thi
 
 ### The action bar is STICKY (STRENGTH-GUIDED-DEVICE-01, Design Board 2026-11-04)
 
-`data-strength-actions` carries `position: sticky; bottom: 0; margin-top: auto`, and a ground element that covers
-`navReservePx(useNavHeight())` below it. The scroller already reserves the nav, so adding its height here counts it twice.
-The root is `calc(100dvh - reserve)` tall, so a session shorter than the screen still rests the bar at the foot; `100%`
-resolves to nothing under `PullToRefresh`'s unsized wrapper.
+The bar is `PinnedActions` (`pinned-actions.md`), and the root's height is `usePinnedPageMinHeight()`, since `RUN-ACTIONBAR-GROUND-01`
+(2026-12-23).
 
 **Why:** this screen renders one card per part, so the length above the actions is the runner's data, not a design
 decision. The founder's own session had **nine** parts; `Start session` sat below all nine plus the week's note and

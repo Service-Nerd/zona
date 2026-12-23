@@ -23,12 +23,12 @@ function between(src: string, start: string, end: string): string {
 }
 
 describe('SESSION-MATCH-BLOCK-PLACEMENT-01: the pinned bar holds controls, never a card', () => {
-  const bar = between(popup, 'data-pinned-action-bar', "view === 'complete'")
+  const bar = between(popup, 'function sessionActionsBar()', "padding: '14px 18px 16px 18px'")
   it.each(PINNED_BAR_FORBIDDEN.map(n => [n]))('%s is not rendered inside the pinned bar', name => {
     expect(bar).not.toMatch(new RegExp(`<${name}\\b`))
   })
   it('the bar is not rendered while the match block is', () => {
-    expect(popup).toMatch(/\{!showMatchBlock && <div data-pinned-action-bar/)
+    expect(popup).toMatch(/\{!showMatchBlock && placeActions\(sessionActionsBar\(\)\)\}/)
   })
   it('the match block renders in the body, after the zone card and before the voice line', () => {
     const zone = popup.indexOf('data-zone-card')

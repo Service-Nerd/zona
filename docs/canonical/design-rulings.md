@@ -10,6 +10,17 @@ not after.
 
 
 
+## 2026-12-23 — `RUN-ACTIONBAR-GROUND-01` · 🟢 SHIP. One pinned bar for every screen that has the nav
+
+| Ruling | |
+|---|---|
+| **`PinnedActions` owns the pinned bar** on the run session, the strength session and *Adjust your plan*: on the nav, ground to the foot | 🟢 **SHIP** — defect on all three before it: 16pt of session under the run's buttons, 98pt under *Apply* |
+| **A run to do: *Log this run* alone; *Skip this session* ends the page** | 🟢 **SHIP** — the bar goes 132pt → 64pt. Wroblewski would reopen if skips fall while unlogged sessions rise |
+| **Not yet loggable: a line at the end of the page, no bar** | 🟢 **SHIP** — a sentence is not a control |
+| **A screen that hides the nav reserves nothing for it** (guided strength session) | 🟢 **SHIP** |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
+
 ## 2026-12-23 — `STRENGTH-SESSION-V2-01` · 🟢 SHIP. The open strength session on the run session's frame
 
 | Ruling | |

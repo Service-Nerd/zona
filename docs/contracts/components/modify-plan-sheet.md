@@ -161,3 +161,5 @@ apart, both `DaysAvailableError / warn_unacknowledged`.
 - **Header (PLAN-CHANGE-HEADER-01, 6t-l):** a pinned `ScreenHeader` (title `ADJUST_PLAN_TITLE`, sub *Nothing changes until you apply.*, back *Back to your plan*), the same as Strength setup. Was a `FloatingBackButton` over a title that scrolled away.
 
 **2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.
+
+**Apply bar (RUN-ACTIONBAR-GROUND-01, 2026-12-23).** `PinnedActions gutter="20px"`. It pinned at the nav's height inside a scroller that already reserves the nav, so it floated 98pt up. The root is `usePinnedPageMinHeight()` tall.

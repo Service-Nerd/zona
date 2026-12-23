@@ -14083,9 +14083,13 @@ Found re-measuring `MANUAL-LOG-SAME-DATE-01`. A session's manual log id is `manu
 
 Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/design-2026-12-23-strength-session-v2.md`. Not seen on a device.
 
-### 📋 `RUN-ACTIONBAR-GROUND-01` — the run session's pinned bar has no ground beneath it *(filed 2026-12-23)* 🧭 **DESIGN BOARD**
+### ✅ `RUN-ACTIONBAR-GROUND-01` — the run session's pinned bar has no ground beneath it 🧭 **DESIGN BOARD**
 
-`SessionPopupInner`'s `data-pinned-action-bar` pins at `bottom: 0`, so it rests about 16pt above the nav pill, and the scroller's reserve below it is see-through: session content can pass between and behind them. Read from the code; not measured on the real screen. `StrengthSessionScreen` paints the reserve with `navReservePx`. It cannot be copied as is: the run bar lives in a card with `overflow: clip`, which would clip the ground. First step: measure it in the app frame `/strength-preview` now has.
+✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
+
+### 📋 `STEP-ROLE-BLANK-01` — a work step with an instruction shows a dot and no name *(filed 2026-12-23)* 🧭 **DESIGN BOARD**
+
+`buildRow` (`lib/plan/sessionSteps.ts`) blanks the role word when a work step carries a note, ruled 2026-10-06 (§21b Am. 2, *"the note is the role"*). `SESSION-STEP-SLOTS-01` then moved the note to the third line, so on a continuous tempo the main step reads as a dot with nothing beside it. Seen on `/post-run-preview?frame=todo`; how many live sessions show it is not measured. First step: count them, then ask the board whether a lone work step takes its name back.
 
 ### ✅ `HK-RECOVERY-STALE-01` — recovery samples stop while runs keep arriving ⚙️ **NO BOARD**
 

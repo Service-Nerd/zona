@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RUN-ACTIONBAR-GROUND-01 — the same bar, three more ways (2026-12-23)
+
+**Dev.** The run screen's buttons pinned in the right place with nothing painted beneath them, because they lived in a card that clips. They now render into the screen itself. The sweep found *Adjust your plan* counting the tab bar twice, and the guided strength session leaving room for a tab bar it hides.
+
+**Product.** One button where there were two rows. Skip moved to the end of the page: you can still not do it, you just read it first.
+
+**AI-building.** I fixed this exact mistake on the strength screen this morning and did not look for the others. One of them had a test insisting on the bug, with a comment explaining why it was right.
+
 ## STRENGTH-SESSION-V2-01 — the bar that counted the nav twice (2026-12-23)
 
 **Dev.** The strength session's buttons were pinned at the nav's height above the bottom. The scroller already pads by the nav's height, so they floated 111 points up with the session showing underneath. The trap was written down in the pattern doc months ago, in one section, while another section of the same doc told you to do it, and a test failed the build if you didn't.

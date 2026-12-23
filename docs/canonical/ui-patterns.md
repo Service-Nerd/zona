@@ -5210,7 +5210,7 @@ Every screen must honour these invariants before shipping. Check against this li
   (or duration) · pace at 17px, *or slower* and any finish pace beneath at 12px `--ink-2`, and the
   per-session km/min `SegmentedControl` right. The zone half alone is the button (a button cannot hold a
   control). The old two-tile grid renders only for a session with no zone card.
-- **No icon row before a run** (`LOG-ONE-INTENTION-01`): *Log this run* + *Skip*; the route-3 strip appears
+- **No icon row before a run** (`LOG-ONE-INTENTION-01`): *Log this run* in the bar, *Skip this session* at the end of the page; the route-3 strip appears
   once a run is matched or logged.
 - **SESSION-SCREEN-CHROME-01 (Design Board 2026-12-12).** (a) **The pinned bar holds controls, never a card**
   (`PINNED_BAR_FORBIDDEN` in `lib/ui/sessionChrome.ts`): the matched state's run card, confirm and strip sit in the
@@ -5225,7 +5225,7 @@ Every screen must honour these invariants before shipping. Check against this li
 - Description block: `14px 400 --ink-2`
 - RPEScale (if complete)
 - CoachNoteBlock variant="why" for "WHY THIS SESSION"
-- Action pinned to bottom. ⚠️ No ancestor of the sticky bar may be `overflow: hidden` (use `clip`): `hidden` makes a scroll container that never scrolls, and the bar never pinned until 2026-12-10 (`SESSION-ACTIONBAR-PIN-01`, STICKY-SCROLLER-01's class)
+- Action pinned to bottom with `PinnedActions`, in the screen's root and outside the card. ⚠️ No ancestor of the sticky bar may be `overflow: hidden` (use `clip`): `hidden` makes a scroll container that never scrolls, and the bar never pinned until 2026-12-10 (`SESSION-ACTIONBAR-PIN-01`, STICKY-SCROLLER-01's class)
 
 ### Plan Overview Screen
 
@@ -7016,8 +7016,8 @@ The strength session screen lists one card per part. The founder's own session h
 
 > **The rule: when the content above a primary action is a list whose length the runner's data
 > decides, the action pins.** Not "when it is long" — length is not knowable at design time, which
-> is the whole failure. `position: sticky; bottom: 0`, with the bar's ground painted down over
-> `navReservePx()`.
+> is the whole failure. Use **`PinnedActions`** (RUN-ACTIONBAR-GROUND-01, 2026-12-23), as a child of the screen's root: it pins at
+> `bottom: 0` and paints its ground down over `navReservePx()`. Never inside a card that clips.
 
 🔴 **This rule said `bottom: calc(var(--nav-h) + …)` until 2026-12-23, and it was wrong.** A sticky offset resolves against
 the scroller's padding box, and ours already reserves the nav (§ 7a says so). Counted twice, the bar floated 111pt above the

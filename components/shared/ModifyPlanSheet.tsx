@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import ScreenHeader from '@/components/ui/ScreenHeader'
-import { useNavHeight } from './Sheet'
+import PinnedActions, { usePinnedPageMinHeight } from './PinnedActions'
 import { DayGridSelector } from './DayGridSelector'
 import { SegmentedControl } from './SegmentedControl'
 import type { GeneratorInput, Plan } from '@/types/plan'
@@ -170,14 +170,14 @@ export default function ModifyPlanSheet({
   // field it was a screen in all but name, without the back arrow every other screen has, and changing a plan had
   // two grammars (a sheet here, a full screen for strength). R-5's logic survives: nothing pending, nothing to press;
   // an edit pending, the Apply bar arrives at the bottom, lifted clear of the floating nav.
-  const navH = useNavHeight() ?? 0
+  const pageMinHeight = usePinnedPageMinHeight()
   return (
-    <div role="region" aria-label={ADJUST_PLAN_TITLE}>
+    <div role="region" aria-label={ADJUST_PLAN_TITLE} style={{ minHeight: pageMinHeight, display: 'flex', flexDirection: 'column' }}>
         <>
           {/* PLAN-CHANGE-HEADER-01 (6t-l) — the pinned header with the arrow inside (BACK-ARROW-TITLE-COLLIDE-01), as
               Strength setup has. It was a floating arrow over a title that scrolled away. */}
           <ScreenHeader title={ADJUST_PLAN_TITLE} sub="Nothing changes until you apply." onBack={onClose} backLabel="Back to your plan" />
-          <div style={{ padding: '0 20px' }}>
+          <div style={{ padding: '0 20px var(--space-5)' }}>
             {/* R-5 (Design Board, five-screen review) — A SHEET YOU BROWSE
                 TAKES A TOP-RIGHT DISMISS; A SHEET YOU ACT IN KEEPS THE BOTTOM
                 BAR. Wroblewski conceded his own rule ("slide-up sheets carry a
@@ -345,11 +345,7 @@ export default function ModifyPlanSheet({
               the resting state is now satisfied by there being no primary at
               all until there is something to press. */}
           {pending.length > 0 && (
-          <div style={{
-            position: 'sticky', bottom: navH, background: 'var(--bg)',
-            borderTop: '1px solid var(--line)', padding: '12px 20px',
-            marginTop: 'var(--space-5)',
-          }}>
+          <PinnedActions gutter="20px">
             {/* S2 (Design Board, app review 2026-09-22) — DISMISS IS NEVER THE
                 CTA COLOUR. This shipped as a full-width `--moss` button reading
                 "Close", which is the strongest colour in the system spent on
@@ -435,7 +431,7 @@ export default function ModifyPlanSheet({
                   Reset my selections
                 </Button>
             </>
-          </div>
+          </PinnedActions>
           )}
         </>
     </div>

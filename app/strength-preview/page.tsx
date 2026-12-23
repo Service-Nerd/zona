@@ -3,8 +3,9 @@
 // output (the run harness plan + a generated strength plan placed around it). Strength is
 // admin-only and behind auth, so without this page none of it can be looked at in a browser.
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { notFound } from 'next/navigation'
+import AppFrame from './AppFrame'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import StrengthSessionScreen from '@/components/dashboard/StrengthSessionScreen'
 import StrengthGuidedSession from '@/components/dashboard/StrengthGuidedSession'
@@ -14,9 +15,6 @@ import StrengthChangeConfirm from '@/components/dashboard/StrengthChangeConfirm'
 import PlanCalendar from '@/components/training/PlanCalendar'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import { Chip } from '@/components/shared/Chip'
-import PullToRefresh from '@/components/shared/PullToRefresh'
-import { NavHeightProvider } from '@/components/shared/Sheet'
-import { navReservePx } from '@/lib/ui/navReserve'
 import { STRENGTH_SCREEN_SUB, STRENGTH_TITLE } from '@/components/shared/meDoors'
 import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
 import { generateStrengthPlan, withChosenDays, type LiftLog, type StrengthSession } from '@/packages/strength'
@@ -31,21 +29,6 @@ const plan = harnessPlanJson as unknown as Plan
 // TodayScreen's optional handlers are not needed for a look; fixture props only.
 const Today = TodayScreen as unknown as (p: Record<string, unknown>) => JSX.Element
 const CASES = ['today', 'session', 'session-later', 'session-mobility', 'guided', 'plan', 'setup', 'rest', 'sheet', 'double-today', 'double-plan', 'recovery', 'strength-change'] as const
-
-/** The app's REAL scroller and a stand-in nav, as DashboardClient builds them: a pinned bar cannot be judged on a bare page
- *  (STRENGTH-SESSION-V2-01: the bar floated 111pt in the app and looked right here). */
-const NAV_PX = 82
-function AppFrame({ children }: { children: React.ReactNode }) {
-  const scrollRef = useRef<HTMLDivElement>(null!)
-  return (
-    <NavHeightProvider value={NAV_PX}>
-      <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)', zIndex: 10 }}>
-        <PullToRefresh scrollRef={scrollRef} onRefresh={async () => {}} paddingBottom={navReservePx(NAV_PX)} disabled>{children}</PullToRefresh>
-        <div data-app-nav style={{ position: 'absolute', left: 17, right: 17, bottom: 22, height: 60, borderRadius: '30px', background: 'var(--card)', border: '1px solid var(--line-strong)' }} />
-      </div>
-    </NavHeightProvider>
-  )
-}
 
 /** Shift the harness plan so its current week contains today, as a live runner's would. */
 function livePlan(): Plan {
@@ -125,10 +108,10 @@ export default function StrengthPreviewPage() {
       )}
       {/* STRENGTH-GUIDED-SESSION-01 — the guided session over today's session; progress is kept in this browser. */}
       {c === 'guided' && todayS && (
-        <StrengthGuidedSession session={todayS} title={strengthSessionTitle(todayS)} onExit={() => setC('session')}
+        <AppFrame nav={false}><StrengthGuidedSession session={todayS} title={strengthSessionTitle(todayS)} onExit={() => setC('session')}
           onFinish={async () => { await setStatus(todayS.date!, 'done'); setC('session'); return true }}
           lifts={{ suggestions: liftSuggestionsFor(strength, todayS, liftLogs, {}), today: logsOn(liftLogs, todayS.date), units: 'km',
-            onLog: async (id, kg, feel) => { setLiftLogs(x => [...x.filter(l => !(l.date === todayS.date && l.exercise_id === id)), { date: todayS.date!, exercise_id: id, load_kg: kg, feel, counts: true }]); return true } }} />
+            onLog: async (id, kg, feel) => { setLiftLogs(x => [...x.filter(l => !(l.date === todayS.date && l.exercise_id === id)), { date: todayS.date!, exercise_id: id, load_kg: kg, feel, counts: true }]); return true } }} /></AppFrame>
       )}
       {c === 'plan' && (
         <PlanCalendar weeks={run.weeks} planMeta={null} allOverrides={[]} allCompletions={{}} onOverrideChange={() => {}} onSessionTap={() => {}}
@@ -142,8 +125,8 @@ export default function StrengthPreviewPage() {
           zone2Ceiling={148} firstName="Sam" onStrengthInvite={() => setC('setup')} />
       )}
       {c === 'sheet' && (
-        <ModifyPlanSheet plan={run} onClose={() => setC('today')} onApply={() => {}} hasPaidAccess edits={edits} onEditsChange={setEdits}
-          onStartNewPlan={() => {}} strengthDoor={{ title: STRENGTH_TITLE, subtitle: strengthSubtitle(null), onOpen: () => setC('setup') }} />
+        <AppFrame><ModifyPlanSheet plan={run} onClose={() => setC('today')} onApply={() => {}} hasPaidAccess edits={edits} onEditsChange={setEdits}
+          onStartNewPlan={() => {}} strengthDoor={{ title: STRENGTH_TITLE, subtitle: strengthSubtitle(null), onOpen: () => setC('setup') }} /></AppFrame>
       )}
       {/* STRENGTH-RECOVERY-01 — recovery is off today and today holds a lift (fixture reading). */}
       {c === 'recovery' && (

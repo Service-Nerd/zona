@@ -5,7 +5,6 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
-import { Z_LAYERS } from '@/lib/ui/zLayers'
 import {
   overrunNoteApplies,
   SKIP_REASONS,
@@ -38,6 +37,7 @@ import RPEScale from '@/components/shared/RPEScale'
 import ReflectionInput from '@/components/training/ReflectionInput'
 import SaveImageButton from '@/components/dashboard/SaveImageButton'
 import ActionStrip from '@/components/shared/ActionStrip'
+import PinnedActions from '@/components/shared/PinnedActions'
 import { Glyph } from '@/components/shared/RowIcon'
 import RunStatCard from '@/components/shared/RunStatCard'
 import { SHARE_STATUS_MS, shareStatusText } from '@/components/shared/ShareControl'
@@ -74,7 +74,8 @@ import { syncOnAppOpen } from '@/lib/health/clientSync'
 import { upsertCompletion } from '@/lib/supabase/completions'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { subViewBackTarget, type SessionView } from '@/lib/ui/sessionSubViewBack'
 import { zoneNumberForType } from '@/components/shared/ZoneBar'
 import { zoneVerdict, zoneVerdictColour, zoneVerdictLabel } from '@/lib/analysis/zoneVerdict'
@@ -124,7 +125,7 @@ function parseEffortCount(name?: string | null): number {
   return m ? parseInt(m[1], 10) : 1
 }
 
-export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRuns, onClose, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, hasPaidAccess, onUpgrade, goalPace, guidance, onLinkedComplete, autoMatch, runAnalysis = null, onRegisterBack }: {
+export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRuns, onClose, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, hasPaidAccess, onUpgrade, goalPace, guidance, onLinkedComplete, autoMatch, runAnalysis = null, onRegisterBack, actionsSlot = null }: {
   /** P-01 — the completion pill's verdict comes from here. `null` is the honest
    *  majority case (no HR, or a free-tier runner without `activity_intelligence`)
    *  and resolves to `unknown`, never to `held`. */
@@ -139,6 +140,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   /** CTA-STANDARD-01 — the screen's header back asks this first. It returns TRUE when it consumed the tap (a
    *  sub-view stepped back to the session), so the header leaves the session only from the session itself. */
   onRegisterBack?: (handler: (() => boolean) | null) => void
+  /** RUN-ACTIONBAR-GROUND-01 — where the screen wants the actions: its root, outside this body's clipping card. */
+  actionsSlot?: HTMLElement | null
   preferredUnits: 'km' | 'mi'; zone2Ceiling: number | null; preferredMetric?: 'distance' | 'duration'
   onSessionMetricChange?: (weekN: number, sessionKey: string, metric: 'distance' | 'duration' | null) => void
   /** Current per-session override for this session from the DB-backed parent map
@@ -1052,6 +1055,68 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
     )
   })() : null
 
+  // RUN-ACTIONBAR-GROUND-01 — the session's own actions: what ends the page, then the pinned bar. They render into the
+  // SCREEN's root through `actionsSlot`: this body sits in a card that clips, which cut the bar's ground off and let the
+  // session show under the buttons. No slot (the design harness) leaves them in place.
+  const placeActions = (node: React.ReactNode) => (actionsSlot ? createPortal(node, actionsSlot) : node)
+  function sessionActionsBar(): React.ReactNode {
+    const isRunType = ['easy', 'run', 'quality', 'race'].includes(session.type)
+    // A sentence is not a control, so it ends the page instead of holding a bar.
+    if (session.isFuture && !isComplete && !isSkipped) {
+      return (
+        <p style={{ margin: 0, padding: 'var(--space-4) 16px', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--mute)', textAlign: 'center' }}>
+          Available to log on {session.date}
+        </p>
+      )
+    }
+    if (isComplete || isSkipped) {
+      const updateLog = isManualCompletion ? () => setShowManualModal(true) : handleMarkComplete
+      return (
+        <>
+          <div style={{ height: 'var(--space-4)' }} />
+          <PinnedActions>
+            {isComplete ? (
+              // ICON-ACTION-ROUTE-01 — a logged session's actions as the route-3 strip. A SKIPPED session has one action,
+              // and a strip holds two to four, so it keeps its button.
+              <ActionStrip
+                divider={false}
+                status={shareStatus}
+                actions={sessionActions(
+                  { kind: 'logged', isRun: isRunType, canShare: true },
+                  {
+                    pickRun: () => setView('complete'), enterManually: () => setShowManualModal(true), skip: () => setView('skip'),
+                    updateLog,
+                    addEffort: () => { setManualAccumulate(true); setShowManualModal(true) },
+                    share: () => { void shareRun() },
+                  },
+                )}
+              />
+            ) : (
+              // Once an effort is set, Update log is the obvious next tap, so it takes the fill.
+              <Button onClick={updateLog} variant={rpe != null ? 'primary' : 'secondary'} fullWidth>Update log</Button>
+            )}
+          </PinnedActions>
+        </>
+      )
+    }
+    return (
+      <>
+        {/* Skip ends the page, out of the bar, as on the strength session: not doing it is not a peer of doing it. */}
+        <div style={{ padding: 'var(--space-3) 16px var(--space-4)' }}>
+          <Button variant="quiet" fullWidth onClick={() => setView('skip')}>Skip this session</Button>
+        </div>
+        <PinnedActions>
+          {/* 🔴 LOG-ONE-INTENTION-01 — ONE button. `handleMarkComplete` logs an auto-match, or opens the picker, which
+              carries manual entry. "run", not "session": the runner ran.
+              RESHAPE-FIX-WAVE2B: a non-run goes to reflect, so the row is created with its effort, never as a bare stub. */}
+          {isRunType
+            ? <Button variant="primary" fullWidth onClick={handleMarkComplete}>Log this run</Button>
+            : <Button variant="primary" fullWidth onClick={() => setView('reflect')} disabled={saving}>Mark as done</Button>}
+        </PinnedActions>
+      </>
+    )
+  }
+
   return (
     <>
       {/* ── TOP BLOCK ── */}
@@ -1726,123 +1791,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             </div>
           )}
 
-          {/* Action buttons — sticky to bottom of scroll container. SESSION-MATCH-BLOCK-PLACEMENT-01: not
-              rendered while the match block is in the body; controls, never a card. */}
-          {!showMatchBlock && <div data-pinned-action-bar style={{
-            position: 'sticky', zIndex: Z_LAYERS.screenHeader, bottom: 0,
-            padding: '12px 18px 16px',
-            background: 'var(--card)',
-            borderTop: '1px solid var(--line)',
-            display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap',
-            borderRadius: '0 0 12px 12px',
-          }}>
-            {(() => {
-              const isRunType = ['easy', 'run', 'quality', 'race'].includes(session.type)
-              if (session.isFuture && !isComplete && !isSkipped) {
-                return (
-                  <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '8px', width: '100%' }}>
-                    Available to log on {session.date}
-                  </div>
-                )
-              }
-              if (isComplete || isSkipped) {
-                // Conditional primary: once an RPE has been set (either from a
-                // previous log or just now via the RPEScale above), elevate the
-                // Update log CTA from ghost to moss-filled primary so it reads
-                // as the obvious next tap. Gate is `rpe != null` — same state
-                // the RPEScale writes via setRpe.
-                const isRpeSet = rpe != null
-                const updateLog = isManualCompletion ? () => setShowManualModal(true) : handleMarkComplete
-                // ICON-ACTION-ROUTE-01 — a logged session's actions as the route-3 strip. A SKIPPED session has
-                // one action, and a strip holds two to four, so it keeps its button.
-                if (isComplete) {
-                  return (
-                    <div style={{ width: '100%' }}>
-                      <ActionStrip
-                        status={shareStatus}
-                        actions={sessionActions(
-                          { kind: 'logged', isRun: isRunType, canShare: true },
-                          {
-                            pickRun: () => setView('complete'), enterManually: () => setShowManualModal(true), skip: () => setView('skip'),
-                            updateLog,
-                            addEffort: () => { setManualAccumulate(true); setShowManualModal(true) },
-                            share: () => { void shareRun() },
-                          },
-                        )}
-                      />
-                    </div>
-                  )
-                }
-                return (
-                  <Button
-                    onClick={updateLog}
-                    variant={isRpeSet ? 'primary' : 'secondary'}
-                    style={{
-                      flex: 1, borderRadius: '10px', padding: '13px' }}
-                  >
-                    Update log
-                  </Button>
-                )
-              }
-              if (!isComplete && !isSkipped) {
-                if (isRunType) {
-                  return (
-                    <>
-                          {/* 📐 `compact`, NOT `regular` (LINK-HIERARCHY-01). Measured at
-                              375pt: `regular`'s `padding: 15px 20px` at `flex: 1`
-                              leaves too little room, so BOTH labels wrapped to two
-                              lines and the row rendered **74px** against a 44px
-                              floor. `compact` puts each on one line at exactly 44.
-                              The founder: *"they look too big/fat"* — and it was
-                              the size class, not the copy and not the uppercase,
-                              which measured identical at 74px. */}
-                      {/* SESSION-ACTIONS-01 — one grammar: secondary LEFT,
-                          primary RIGHT, one size class, 2:1. `Skip` left the
-                          primary row: it is not a peer of "I did this"
-                          (Collins), and three equal-width buttons told the
-                          runner three outcomes were equally likely (Zhuo). */}
-                      {/* 🔴 LOG-ONE-INTENTION-01 — ONE button, not two.
-                          "Match a run" and "Log manually" were the same
-                          intention ("I did this run") differing only in whether
-                          we can find the data — Collins, September. The runner
-                          was being asked a question `handleMarkComplete` already
-                          answers: auto-match logs against it, no match opens the
-                          picker, and the picker now carries manual entry so
-                          nothing is lost by removing its sibling here.
-
-                          "run", not "session": the runner ran. */}
-                      <Button variant="primary" size="compact" onClick={handleMarkComplete} style={{ flex: 1, minWidth: '120px', borderRadius: '10px' }}>
-                        Log this run
-                      </Button>
-                      <div style={{ display: 'flex', gap: 'var(--space-2)', width: '100%' }}>
-                        <Button variant="ghost"  onClick={() => setView('skip')} style={{ flex: 1 }}>
-                          Skip
-                        </Button>
-                      </div>
-                    </>
-                  )
-                } else {
-                  return (
-                    <div style={{ display: 'flex', gap: 'var(--space-2)', width: '100%' }}>
-                      {/* RESHAPE-FIX-WAVE2B (Defect 10): non-run "Mark as done"
-                          previously fired saveCompletion('complete') with no
-                          activity / no RPE / no fatigue — producing a bare
-                          stub the engine couldn't distinguish from a real
-                          session. Routes to reflect now; RPE chip-tap creates
-                          the row with metadata via saveReflect. */}
-                      <Button variant="ghost"  onClick={() => setView('skip')} style={{ flex: 1 }}>
-                        Skip
-                      </Button>
-                      <Button variant="primary"  onClick={() => setView('reflect')} disabled={saving} style={{ flex: 2, borderRadius: '10px' }}>
-                        Mark as done
-                      </Button>
-                    </div>
-                  )
-                }
-              }
-              return null
-            })()}
-          </div>}
+          {!showMatchBlock && placeActions(sessionActionsBar())}
 
         </>
       )}

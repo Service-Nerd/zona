@@ -2005,6 +2005,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
 | **Runs that arrive before their heart rate never get it** (HK-HR-RETRY-DATE-01) | ✅ 2026-12-20 | S | ⚙️ The retry handed HealthKit a date it rejects; fixed, plus a one-time 30-day backfill |
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
+| 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |
 | 🧭 **The run session's pinned bar has no ground beneath it** (RUN-ACTIONBAR-GROUND-01) | 📋 | S | Measure first |
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | ✅ 2026-12-22 | S | ⚙️ HRV read kept the oldest samples; 2 runners lost 10–13 days of HRV |

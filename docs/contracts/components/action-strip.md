@@ -8,6 +8,7 @@
 interface ActionStripProps {
   actions: StripAction[]   // 2–4; outside ACTION_STRIP_MIN–ACTION_STRIP_MAX it throws
   status?: string | null   // rendered in an aria-live line under the strip (share progress)
+  divider?: boolean        // default true: the line above the strip. False in a pinned bar, whose own edge is that line (RUN-ACTIONBAR-GROUND-01)
 }
 ```
 

@@ -257,6 +257,7 @@ import { useRunTrace } from '@/components/dashboard/useRunTrace'
 import { analysisSentence, isCeilingOnly } from '@/lib/ui/zoneTrace'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import { navReservePx } from '@/lib/ui/navReserve'
+import { usePinnedPageMinHeight } from '@/components/shared/PinnedActions'
 import SessionHeader, { SessionHeaderWash } from '@/components/shared/SessionHeader'
 import StrengthSessionScreen from '@/components/dashboard/StrengthSessionScreen'
 import StrengthGuidedSession from '@/components/dashboard/StrengthGuidedSession'
@@ -3344,7 +3345,8 @@ export default function DashboardClient() {
       <PullToRefresh
         scrollRef={scrollContainerRef}
         onRefresh={handleRefresh}
-        paddingBottom={navReservePx(bottomNavH)}
+        // The guided strength session hides the nav, so there is nothing to reserve for: with a reserve, its bar floated.
+        paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
         {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={allCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} onManualSaved={refreshCompletions} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
@@ -7391,6 +7393,9 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   const registerSubViewBack = useCallback((h: (() => boolean) | null) => { subViewBackRef.current = h }, [])
   const [unlinking, setUnlinking] = useState(false)
   const isComplete = session.completion?.status === 'complete'
+  // RUN-ACTIONBAR-GROUND-01 — the session's actions land at the end of this root, outside the card that clips.
+  const pageMinHeight = usePinnedPageMinHeight()
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null)
   // SESSION-LOGGED-HERO-01 (Design Board 2026-10-22) — a reopened logged session leads with the run, for EVERY tier:
   // the completion card (the one zone signal: trace, % + bar, or RPE) once the runner has said how it felt; before that,
   // one line that opens the details fold, so the read never comes before their own verdict.
@@ -7467,7 +7472,7 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
   }, [isAnalysisPending, sessionDay])
 
   return (
-    <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
+    <div style={{ minHeight: pageMinHeight, background: 'var(--bg)', position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column' }}>
 
       {/* Pinned row, large title and the session-colour wash: one owner, shared with the strength session
           (STRENGTH-SESSION-V2-01). A sub-view inside the session (the link picker, the skip confirmation) steps back
@@ -7633,10 +7638,8 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           border: `1px solid var(--line)`,
           borderLeft: `3px solid ${color}`,
           marginTop: 'var(--space-3)',
-          // SESSION-ACTIONBAR-PIN-01 — `clip`, NOT `hidden`. `hidden` makes this card a scroll container,
-          // and the sticky action bar inside pinned to it: a box that never scrolls, so the bar never
-          // pinned (measured: bottom at 985 in an 812 frame). `clip` keeps the rounded corners and creates
-          // no scroll container. STICKY-SCROLLER-01's class.
+          // `clip`, not `hidden`: `hidden` makes a scroll container, and anything sticky inside pins to a box that
+          // never scrolls (SESSION-ACTIONBAR-PIN-01). The action bar itself now lives outside this card.
           overflow: 'clip',
         }}>
           {isComplete && (
@@ -7672,6 +7675,7 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
               preloadedRuns={preloadedRuns}
               onClose={onBack}
               onRegisterBack={registerSubViewBack}
+              actionsSlot={actionsSlot}
               onSaved={onSaved}
               preferredUnits={preferredUnits ?? 'km'}
               zone2Ceiling={zone2Ceiling ?? null}
@@ -7692,6 +7696,8 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
           )}
         </div>
       </div>
+      {/* `contents`, so the bar's parent for sticking is the root, not this slot. */}
+      <div ref={setActionsSlot} data-session-actions style={{ display: 'contents' }} />
     </div>
   )
 }

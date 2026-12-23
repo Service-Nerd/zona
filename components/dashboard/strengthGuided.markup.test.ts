@@ -172,13 +172,13 @@ describe('STRENGTH-GUIDED-DEVICE-01 — the guided session on a device', () => {
   it('🔴 the actions on the session screen are STICKY, not buried under the parts', async () => {
     // The founder scrolled past Start session because it sat below nine part cards.
     const src = readFileSync('components/dashboard/StrengthSessionScreen.tsx', 'utf8')
-    const block = src.slice(src.indexOf('data-strength-actions'), src.indexOf('data-strength-actions') + 400)
+    const block = src.slice(src.indexOf('<PinnedActions>'), src.indexOf('</PinnedActions>'))
     // 🔴 This arm used to DEMAND `var(--nav-h)` here, which is the defect: the scroller already reserves the nav, so the
     // bar counted it twice and floated 111pt up the founder's screen (STRENGTH-SESSION-V2-01, 2026-12-23).
-    expect(block).toMatch(/position:\s*'sticky', bottom: 0,/)
-    expect(block).not.toContain('--nav-h')
+    // The offset is PinnedActions' now, asserted in pinnedActions.markup.test.ts.
+    expect(block).toContain('STRENGTH_GUIDED_COPY.start')
     const app = readFileSync('app/dashboard/DashboardClient.tsx', 'utf8')
-    expect(app).toContain('paddingBottom={navReservePx(bottomNavH)}')
+    expect(app).toContain("paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}")
   })
 
   it('the label is a button label, not a sentence', async () => {

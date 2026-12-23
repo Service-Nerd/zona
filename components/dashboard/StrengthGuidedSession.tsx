@@ -123,7 +123,8 @@ export default function StrengthGuidedSession({ session, title, lifts, onExit, o
   const name = partTitle(part, n >= 0 ? n + 1 : null)
 
   return (
-    <div data-guided style={{ minHeight: '100%', background: 'var(--bg)', display: 'flex', flexDirection: 'column', fontFamily: FONT }}>
+    // The nav is hidden here, so the page is the whole screen (dvh: a percentage has nothing to resolve against).
+    <div data-guided style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', flexDirection: 'column', fontFamily: FONT }}>
       {/* The top band: End session, the clock, the progress strip. Its own band, not PinnedBackHeader: ruling F puts
           Back at the bottom and End session here, so there is no back arrow to pin (declared in screenHeaderPinned). */}
       <div className="pinned-chrome" style={{ padding: 'var(--space-3) 16px var(--space-2)', zIndex: Z_LAYERS.screenHeader }}>
@@ -381,7 +382,7 @@ function EndPage({ state, steps, parts, title, lifts, onFinish, onDone, onExit }
     if (ok) { done.current = true; onDone() } else setFailed(true)
   }
   return (
-    <div data-guided-end style={{ minHeight: '100%', background: 'var(--bg)', padding: 'var(--space-5) 16px var(--space-6)', fontFamily: FONT }}>
+    <div data-guided-end style={{ minHeight: '100dvh', background: 'var(--bg)', padding: 'var(--space-5) 16px calc(var(--space-6) + env(safe-area-inset-bottom))', fontFamily: FONT }}>
       <div style={{ ...MICRO_LABELS.sectionLabel, color: 'var(--ink-2)' }}>{`${title} · ${COPY.done.toLowerCase()}`}</div>
       <h1 style={{ margin: 'var(--space-1) 0 0', fontSize: '26px', fontWeight: 800, color: 'var(--ink)' }}>{COPY.minutes(tally.minutes)}</h1>
       <p style={{ margin: 'var(--space-2) 0 0', fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5 }}>

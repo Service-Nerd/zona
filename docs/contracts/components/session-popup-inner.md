@@ -18,6 +18,7 @@ interface SessionPopupInnerProps {
   onClose: () => void
   onSaved?: () => void
   onRegisterBack?: (handler: (() => boolean) | null) => void   // CTA-STANDARD-01: the screen's header back asks this first; true = a sub-view stepped back to the session
+  actionsSlot?: HTMLElement | null   // RUN-ACTIONBAR-GROUND-01: the screen's root, where the actions render; absent = in place
   preferredUnits: 'km' | 'mi'
   zone2Ceiling: number | null
   preferredMetric?: 'distance' | 'duration'
@@ -161,3 +162,5 @@ metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false)
 > 2026-12-12 `SESSION-MATCH-BLOCK-PLACEMENT-01` (Design Board `SESSION-SCREEN-CHROME-01`): with `autoMatch` set on an unlogged run session in the detail view, the match block (`RunStatCard`, confirm, `ActionStrip`) renders in the body directly under the zone card (`data-match-block`), and the pinned bar (`data-pinned-action-bar`) is **not rendered**. Every other state keeps its pinned bar. The bar holds controls, never a card (`PINNED_BAR_FORBIDDEN`, `lib/ui/sessionChrome.ts`). Props unchanged. Check: `lib/ui/sessionChrome.test.ts`.
 
 > 2026-12-14 `CTA-STANDARD-01`: `onRegisterBack` added. `SessionScreen` registers it so its header back steps from the link picker or the skip confirmation back to the session (`subViewBackTarget`, `lib/ui/sessionSubViewBack.ts`) before it leaves. The picker lost its bottom Back because of it; its actions are a stack: primary "Link this run" (disabled until a run is picked), secondary "Mark done without a run" (→ reflect). The manual row sits under the runs as "Not in the list? Enter it manually".
+
+> 2026-12-23 `RUN-ACTIONBAR-GROUND-01`: `actionsSlot` added. The session's actions portal into `SessionScreen`'s root (`data-session-actions`, `display: contents`), because this body sits in a card that clips. Unlogged: *Skip this session* ends the page and `PinnedActions` holds *Log this run* (a non-run: *Mark as done*). Logged: the strip, `divider={false}`. Skipped: *Update log*. Not yet loggable: one line at the end of the page and no bar. `data-pinned-action-bar` is gone; the bar is `data-pinned-actions`.

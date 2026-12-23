@@ -16,6 +16,8 @@
 
 import { BRAND } from '@/lib/brand'
 import { notFound } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import AppFrame from '../strength-preview/AppFrame'
 import { RunFeedbackCard, SessionScreen } from '../dashboard/DashboardClient'
 import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
 import SessionCompleteCard from '@/components/shared/SessionCompleteCard'
@@ -48,6 +50,20 @@ const REOPEN_CASES = [
   { title: 'Free, said how it felt: the card first, then the locked preview', props: { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: reopened({ rpe: 3, fatigue_tag: 'Fresh' }) } },
   { title: 'Not rated yet: one line asks, the read does not lead', props: { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: reopened({ rpe: null }) } },
 ]
+// RUN-ACTIONBAR-GROUND-01 — one run session in the app's own scroller: `?frame=todo|logged|skipped|future`. The stacked cases
+// below have no nav and no scroller, so a pinned bar cannot be judged on them.
+const FRAMED: Record<string, { completion: Record<string, unknown> | null; isFuture?: boolean }> = {
+  todo: { completion: null },
+  logged: { completion: { status: 'complete', rpe: 4, fatigue_tag: 'Fine', strava_activity_id: null, apple_health_uuid: null } },
+  skipped: { completion: { status: 'skipped' } },
+  future: { completion: null, isFuture: true },
+}
+const framedEntry = HP.weeks.flatMap(w => Object.entries(w.sessions ?? {}).map(([k, v]) => ({ k, v, n: w.n }))).find(e => e.v?.type === 'quality')!
+function FramedRun({ state }: { state: string }) {
+  const f = FRAMED[state] ?? FRAMED.todo
+  const props = { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: { ...framedEntry.v, title: framedEntry.v?.label, key: framedEntry.k, weekN: framedEntry.n, day: 'Wed', date: '20 Oct', rawDate: '2026-10-20', isPast: !f.isFuture, isFuture: !!f.isFuture, completion: f.completion } }
+  return <AppFrame><SessionScreen {...(props as unknown as React.ComponentProps<typeof SessionScreen>)} /></AppFrame>
+}
 const TRACE_CASES = [
   { title: 'Held, with one hill', s: EASY, a: 4, tr: synth(55, m => (m > 14 && m < 16.5 ? 151 : warm(m, 134 + 4 * Math.sin(m / 6)))) },
   { title: 'Late drift: held 40 minutes, then got away', s: EASY, a: 30, tr: synth(62, m => (m < 40 ? warm(m, 136) : 136 + Math.min(18, (m - 40) * 2))) },
@@ -214,6 +230,9 @@ export default function PostRunPreviewPage() {
   // it renders invented run data, and an unlinked route is still a public one.
   // `NODE_ENV` is inlined at build time, so this is dead-stripped.
   if (process.env.NODE_ENV === 'production') notFound()
+  const [frame, setFrame] = useState<string | null>(null)
+  useEffect(() => setFrame(new URLSearchParams(window.location.search).get('frame')), [])
+  if (frame) return <FramedRun state={frame} />
 
   return (
     <main style={{ background: 'var(--bg)', minHeight: '100vh', padding: '24px 16px 64px', fontFamily: 'var(--font-ui)' }}>

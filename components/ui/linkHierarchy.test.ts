@@ -88,43 +88,15 @@ describe('LINK-HIERARCHY-01', () => {
     expect(guard).not.toMatch(/loading/i)
   })
 
-  it('🔴 both action rows are `compact`, because `regular` WRAPPED', () => {
-    // 📐 Measured at 375pt: `regular` → both labels on two lines, row **74px**
-    // against a 44px floor. `compact` → one line, exactly 44.
-    // ⚠️ Sentence case with no tracking measured **identical at 74px**, so the
-    // cause is the size class, not the copy and not the uppercase.
-    //
-    // 🔴 THE FIRST CUT OF THIS ARM ANCHORED ON THE WRONG BUTTONS. It used
-    // `setShowManualModal(true)` and `onClick={handleMarkComplete}`, and BOTH
-    // appear EARLIER on the same screen in other views — so it was reporting on
-    // controls this ruling never touched. The population class, this time in the
-    // anchor rather than the set. Anchors are now the `flex`/`minWidth` pairs
-    // that are unique to these two rows.
-    // ⚠️ `[^>]*` CANNOT BE USED HERE — a style prop contains arrow functions,
-    // so `>` appears inside the tag. Walk back to the opening `<Button` from a
-    // prop that is unique to the row, and read the whole tag.
-    const tagAround = (needle: string) => {
-      const i = SRC.indexOf(needle)
-      expect(i, `${needle}: anchor not found — re-anchor this test`).toBeGreaterThan(-1)
-      const open = SRC.lastIndexOf('<Button', i)
-      return SRC.slice(open, i + needle.length)
-    }
-    // ⚠️ RE-ANCHORED 2026-09-27 (LOG-ONE-INTENTION-01). The `minWidth: '100px'`
-    // anchor was the session row's SECONDARY — "Log manually" — and that button
-    // no longer exists: the row collapsed to one primary, because "Match a run"
-    // and "Log manually" were the same intention. The ruling this arm protects
-    // is UNCHANGED (a wrapped label is what "too big/fat" was, and `compact` is
-    // what fixes it); there is simply one row to grade instead of two.
-    //
-    // 🥇 THE TEST FAILED LOUDLY RATHER THAN PASSING ON AN EMPTY SET, which is
-    // the whole point of `tagAround`'s explicit anchor assertion — three other
-    // guards in this area quietly matched nothing when their anchor moved.
-    for (const [what, needle] of [
-      ["the session row's primary",   "minWidth: '120px'"],
-    ] as const) {
-      expect(tagAround(needle), `${what}: a wrapped label is what "too big/fat" was`)
-        .toMatch(/size="compact"/)
-    }
+  it('🔴 the session bar holds one full-width button, so its label cannot wrap', () => {
+    // Measured at 375pt when the row held two: `regular` wrapped both labels to 74px, which is why they were `compact`.
+    // RUN-ACTIONBAR-GROUND-01 leaves one button across the bar; `regular` full width is the size CTA-COMPACT-SCOPE-01
+    // gives a lone action, and the strength session's. What still may not come back is a second button beside it.
+    const bar = SRC.slice(SRC.indexOf('function sessionActionsBar()'), SRC.indexOf('Mark as done</Button>'))
+    expect(bar.length, 'the bar has moved: re-anchor this test').toBeGreaterThan(400)
+    const log = bar.slice(bar.lastIndexOf('<PinnedActions>'))
+    expect(log).toMatch(/<Button variant="primary" fullWidth onClick=\{handleMarkComplete\}>Log this run<\/Button>/)
+    expect(log).not.toMatch(/Skip/)
     // CTA-STANDARD-01: the picker's bottom Back is GONE (the header back steps back to the session from it), so ONE
     // remains: the skip confirmation's, which is the "no" of a yes/no, not navigation. Every `Back` is still graded.
     const backs = Array.from(SRC.matchAll(/<Button[\s\S]{0,200}?>Back<\/Button>/g))

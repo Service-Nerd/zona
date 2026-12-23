@@ -16,13 +16,14 @@ export interface StripAction {
   disabled?: boolean
 }
 
-export default function ActionStrip({ actions, status }: { actions: StripAction[]; status?: string | null }) {
+/** `divider`: the line above the strip. Off in a pinned bar, whose own edge is that line. */
+export default function ActionStrip({ actions, status, divider = true }: { actions: StripAction[]; status?: string | null; divider?: boolean }) {
   if (actions.length < ACTION_STRIP_MIN || actions.length > ACTION_STRIP_MAX) {
     throw new Error(`ActionStrip holds ${ACTION_STRIP_MIN}–${ACTION_STRIP_MAX} actions, got ${actions.length} (ICON-ACTION-ROUTE-01)`)
   }
   return (
     <div data-action-strip>
-      <div role="group" style={{ display: 'flex', borderTop: '1px solid var(--line)', paddingTop: 'var(--space-1)' }}>
+      <div role="group" style={{ display: 'flex', borderTop: divider ? '1px solid var(--line)' : 'none', paddingTop: divider ? 'var(--space-1)' : 0 }}>
         {actions.map((a, i) => (
           <button
             key={a.key}
