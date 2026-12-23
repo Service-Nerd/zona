@@ -1,8 +1,7 @@
 // TODAY-SESSION-HOW-WHY-01 (Design Board 2026-12-23, third sitting): what the run card on Today says and draws.
 // Pure, no I/O. The card itself (`components/shared/TodayRunCard.tsx`) only lays it out. Pattern: ui-patterns.md § 17e.
-import { catalogueRowFor, composeSession, displayDerivedSet } from '@/lib/engine/client'
+import { catalogueRowFor, composeSession, displayDerivedSet, isHardEffort, isTimeTrial } from '@/lib/engine/client'
 import { formatDurationRange } from '@/lib/format'
-import { isHardEffort, isTimeTrial } from '@/lib/plan/sessionRole'
 import type { DerivedSet, Session } from '@/types/plan'
 import { sessionSilhouette, type SilhouetteSegment } from './sessionSilhouette'
 

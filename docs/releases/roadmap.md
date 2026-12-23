@@ -2016,6 +2016,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A time-trial day shows the time trial, not a rest day** (TODAY-TIME-TRIAL-REST-01) | ✅ 2026-12-23 | S | Defect fix, no board |
 | 🧭 **A finished session on Today says what you did** (TODAY-DONE-STATE-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **The session card on Today draws the session** (TODAY-SESSION-HOW-WHY-01) | ✅ 2026-12-23 | M | Built and measured in a browser. Not seen on a device |
+| ⚙️ **A 5K/10K peak long run draws as hard throughout on its own screen** (LR-SEGMENT-UNDRAWN-01) | 📋 | S | 2 live sessions; Today already says it in words |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |

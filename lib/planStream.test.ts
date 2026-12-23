@@ -55,7 +55,7 @@ describe('PLAN-STREAM-OWNER-01', () => {
     // It does reach the right plan — which is why reading the code convinced
     // everyone it was fine — but only after the whole stream closed.
     expect(JSON.parse(first!).plan).toEqual(RULE)
-    expect(elapsed, 'res.text() returned before the stream closed — premise broken').toBeGreaterThanOrEqual(ENRICH_MS)
+    expect(elapsed, 'res.text() returned before the stream closed — premise broken').toBeGreaterThanOrEqual(ENRICH_MS - 5)  // a timer and Date.now() can round 1ms apart: 249 failed a push
   })
 
   it('the wizard still gets BOTH messages, in order', async () => {

@@ -85,6 +85,7 @@
     "lib/ui/loadRatioContext.ts": 1,
     "lib/ui/planChangeReadback.ts": 1,
     "lib/ui/sessionSilhouette.ts": 1,
+    "lib/ui/todayRunCard.ts": 1,
     "lib/ui/voiceLines.ts": 1,
     "lib/ui/weekVoice.ts": 1,
     "lib/ui/zoneCopy.ts": 1,

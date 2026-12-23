@@ -161,6 +161,7 @@ export {
   isHardDay,
   isHardEffort,
   isHardEffortType,
+  isTimeTrial,
   isLongRun,
   isQualitySession,
   isRunSessionType,
