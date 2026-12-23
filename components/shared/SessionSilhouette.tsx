@@ -11,6 +11,8 @@ const VIEW_W = 300
 /** Tall enough to read four rep heights apart at 375 px; short enough not to grow the screen. */
 export const SILHOUETTE_HEIGHT_PX = 40
 const GAP = 1.5
+/** Zones 1 to 5, plus the half-level an "over" sits above its "under". */
+export const SILHOUETTE_TOP_LEVEL = 5.5
 
 export interface SessionSilhouetteProps {
   /** `sessionSilhouette(structure, derivedSet)`: minutes and zone level per segment. */
@@ -18,18 +20,24 @@ export interface SessionSilhouetteProps {
   /** `getSessionColor(session)`: a `var(--s-…)` token. */
   colour: string
   height?: number
+  /** One faint line per zone, for a surface where no zone scale sits beside it (Today). */
+  zoneLines?: boolean
 }
 
-export default function SessionSilhouette({ segments, colour, height = SILHOUETTE_HEIGHT_PX }: SessionSilhouetteProps) {
+export default function SessionSilhouette({ segments, colour, height = SILHOUETTE_HEIGHT_PX, zoneLines = false }: SessionSilhouetteProps) {
   const total = segments.reduce((a, s) => a + s.mins, 0)
   if (total <= 0) return null
   let x = 0
   return (
     <svg data-session-silhouette viewBox={`0 0 ${VIEW_W} ${height}`} width="100%" height={height} preserveAspectRatio="none"
       role="img" aria-label="The shape of this session: how long each part is and how hard" style={{ display: 'block' }}>
+      {zoneLines && [1, 2, 3, 4, 5].map(z => {
+        const y = height - (z / SILHOUETTE_TOP_LEVEL) * height
+        return <line key={`z${z}`} data-zone-line x1={0} x2={VIEW_W} y1={y} y2={y} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+      })}
       {segments.map((s, i) => {
         const w = (s.mins / total) * VIEW_W
-        const h = Math.max(3, (Math.min(5.5, s.level) / 5.5) * height)
+        const h = Math.max(3, (Math.min(SILHOUETTE_TOP_LEVEL, s.level) / SILHOUETTE_TOP_LEVEL) * height)
         const rx = x
         x += w
         return <rect key={i} x={rx + GAP / 2} y={height - h} width={Math.max(1, w - GAP)} height={h} rx={2} fill={colour} fillOpacity={s.work ? 0.9 : 0.32} />

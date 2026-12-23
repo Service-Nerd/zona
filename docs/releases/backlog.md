@@ -14087,12 +14087,6 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
 
-### 📋 `TODAY-SESSION-HOW-WHY-01` — the session card on Today draws the session, and is the one way in *(filed 2026-12-23)* 🧭 **DESIGN BOARD: RULED, SHIP WITH AMENDMENT**
-
-Founder: *"there is a lot of empty/un used space under the session"*, *"we do want people to open the session too"*. Nine binding amendments and the
-artifacts owed are in `docs/decisions/design-2026-12-23-today-session-how-why-01.md`, **third sitting; the first two are vacated.**
-**Waiting for the founder's go-ahead to build.**
-
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
 `TODAY-DONE-STATE-01` put finished sessions in the past tense. A skipped one on Today keeps the instruction as its headline, the zone

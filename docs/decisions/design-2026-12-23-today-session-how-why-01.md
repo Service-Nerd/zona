@@ -3,7 +3,7 @@
 **Trigger:** Today layout, new block. Hard. **Tier:** FREE for the steps; the reason follows its existing tiers.
 **Founder:** *"there is a lot of empty/un used space under the session. Can we better utilise that?"*
 **Change:** under an unfinished run, show the run step by step, then the reason for it, and stop repeating the zone.
-**Status: the THIRD sitting (at the end) is the ruling. The first two are vacated. Not built.**
+**Status: the THIRD sitting (at the end) is the ruling. The first two are vacated. Built the same day; what the build changed is at the end.**
 
 ## Settled ground
 
@@ -190,3 +190,15 @@ know because it was measured. Success: length and hardness answered at a glance;
 button re-measured on the real screen at 320 and 375 before it ships.
 
 **Routing:** none; the time wording is already ruled. **Not settled:** whether more people open the session. There is no baseline.
+
+## Built
+
+- **Measured on the real screen** (static render, Chrome, 375 and 320; no device): with Kit's note, Log at 678–724 before and after. The first
+  build put it at 694–740, behind the menu edge, because the real note is taller than the mockup's. Won back from the card's own padding on the day.
+- A run-walk card is one line taller (the instruction): Log 3px lower, still clear.
+- **The rep count (*"2 × 1600m"*) is not on the card.** The mockup showed it; 160 of 226 structured sets have no short form. The drawing shows the reps.
+- A time trial shows no time, like a race: it would read as a target.
+- The website's phone renders the real card.
+- **Two defects found and fixed:** Plan and Today handed the session screen a hand-picked list of fields that left out the run-walk
+  instruction (33 live sessions), the weekday-overrun note and, from Plan, the race-pace finish; and the drawing took a race-pace segment off an easy
+  body that already excluded it, losing up to 40% of the run (live since 2026-10-21).

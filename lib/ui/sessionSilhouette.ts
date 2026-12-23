@@ -81,9 +81,8 @@ export function sessionSilhouette(structure: SessionStructure | null, derivedSet
   out.push(...main)
   // An MP long run's race-pace segment closes the main set, a level above the easy body.
   if (structure.race_pace_segment && structure.race_pace_segment.duration_mins > 0) {
+    // `main` is already the easy body without the segment (the composer's residual), so nothing comes off it here.
     const seg = structure.race_pace_segment
-    const last = out[out.length - 1]
-    if (last?.part === 'main') last.mins = Math.max(0, last.mins - seg.duration_mins)
     out.push({ part: 'main', mins: seg.duration_mins, level: Math.min(5, mainZone + 1), work: true })
   }
   if (structure.cooldown.duration_mins > 0) out.push({ part: 'cooldown', mins: structure.cooldown.duration_mins, level: topZone(structure.cooldown.zone, 1), work: false })

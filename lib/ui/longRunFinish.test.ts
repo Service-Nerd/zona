@@ -22,6 +22,6 @@ describe('MP-LONGRUN-HEADER-01', () => {
     for (const f of ['components/dashboard/TodayScreen.tsx', 'components/dashboard/SessionPopupInner.tsx']) {
       expect(readFileSync(f, 'utf8')).toMatch(/longRunFinishLine\(/)
     }
-    expect(readFileSync('components/dashboard/TodayScreen.tsx', 'utf8')).toMatch(/lr_segment_pace: s\?\.lr_segment_pace/)
+    // That the field survives the trip to both screens is `todayRunCard.markup.test.ts`'s spread arm.
   })
 })

@@ -175,8 +175,11 @@ describe('the two stills of the same session agree', () => {
     const frame = decode(read('components/marketing/PhoneFrame.tsx'))
     const tuesday = DEMO_WEEK[0]
 
+    // The still is Today's run card, which draws the zone and states the target apart (TODAY-SESSION-HOW-WHY-01).
+    // Same zone, heart rate and quickest pace; Today words an easy pace as a ceiling.
+    const [zone, hr, pace] = tuesday.detail.split(' · ')
     expect(
-      frame.includes(tuesday.detail),
+      frame.includes(`zone="${zone}"`) && frame.includes(`target="${hr} · ${pace.split('–')[0]} /km or slower"`),
       `PhoneFrame no longer contains "${tuesday.detail}". The device shot and the ` +
       `SessionCard beside it are presented as the same runner's session, so if one ` +
       `changes the other has to. Update DEMO_WEEK[0] or PhoneFrame, not just one.`,

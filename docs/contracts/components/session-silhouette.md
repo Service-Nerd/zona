@@ -12,6 +12,8 @@ interface SessionSilhouetteProps {
   /** `getSessionColor(session)`: a `var(--s-…)` token. */
   colour: string
   height?: number
+  /** One faint line per zone, for a surface where no zone scale sits beside it (Today). */
+  zoneLines?: boolean
 }
 ```
 
@@ -21,9 +23,10 @@ interface SessionSilhouetteProps {
   prescribed zone, read from the session MODEL (`composeSession` parts plus the derived steps), never from display text.
   Null (draw nothing) with fewer than two segments.
 - **Where it appears:** under "Session structure" in `SessionSteps`, when the caller passes `silhouetteColour`
-  (SESSION-PRERUN-DETAIL-01). **Not on Plan rows, and not on the Today card** (withdrawn: the ZoneBar is 4px against a
-  30–40px strip).
-- **No labels, no axis** (Silvanto): the section cards below name the parts. Work steps in the session colour; warm-up,
+  (SESSION-PRERUN-DETAIL-01). And in `TodayRunCard`, 40px on the day
+  and 96px on other days (TODAY-SESSION-HOW-WHY-01, 2026-12-23, reversing the 10-22 withdrawal). **Not on Plan rows.**
+- **A race-pace segment is added to the easy body, never taken from it:** the composer's `main` already excludes it.
+- **No labels, no axis** (Silvanto; Today adds `zoneLines` and one zone label of its own): the section cards below name the parts. Work steps in the session colour; warm-up,
   cool-down and recovery at low opacity.
 - **A run-walk run step** (`transition` run carrying a zone) draws at its zone so the run/walk alternation shows
   (RUNWALK-STEPS-01).

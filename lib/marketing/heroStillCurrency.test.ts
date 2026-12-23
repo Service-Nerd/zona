@@ -98,7 +98,7 @@ describe('the hero device still shows only controls the app has', () => {
       ['the phase + week line (PHASE-ON-TODAY-01)', /Week \{weekN\}/],
       ['the race countdown', /COUNTDOWN|formatRaceCountdown/],
       ['the seven day cells', /DAYS\.map/],
-      ['the session card', /Today&apos;s session/i],
+      ['the run card, the real component', /<TodayRunCard/],
     ] as const) {
       expect(still, `the Today still no longer shows ${what}`).toMatch(re)
     }

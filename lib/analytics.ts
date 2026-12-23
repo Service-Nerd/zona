@@ -10,6 +10,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * Keep events behavioural. Never put PII or user content in `props`.
  */
 export type AnalyticsEvent =
+  /** A session's own screen opened. `props`: { from: today | plan, via: card | log | link, done }. TODAY-SESSION-HOW-WHY-01. */
+  | 'session_open'
   | 'coach_open' // user navigated into the Coach screen — powers the CO-ONE engagement gate
   // ── OPS-FUNNEL-01 (2026-09-28) — the upgrade funnel ────────────────────────
   //

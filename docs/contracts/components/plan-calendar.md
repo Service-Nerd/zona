@@ -111,6 +111,8 @@ and so showed km to a miles runner.
 
 ```typescript
 {
+  ...session            // the WHOLE planned session first (TODAY-SESSION-HOW-WHY-01): a hand-picked list here and on Today
+                        // dropped the run-walk instruction, the overrun note and the race-pace finish. Never list fields again.
   key: string           // original day key (e.g. 'mon') — respects overrides
   day: string           // display label (e.g. 'Mon')
   title: string         // session.label
@@ -122,7 +124,7 @@ and so showed km to a miles runner.
   completion: Completion | undefined
   isPast: boolean
   isFuture: boolean
-  // Structured session fields — always pass through so SessionScreen renders
+  // Structured session fields, all from the spread, so SessionScreen renders
   // identically regardless of whether it was opened from Today or Plan.
   // catalogue_id/derived_set/label are what catalogueRowFor()/mainSetDescription()
   // need to resolve real main-set instructions — without them the detail screen

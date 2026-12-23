@@ -1245,6 +1245,9 @@ export default function DashboardClient() {
   // no-op and the effect re-runs to capture the open once the id resolves.
   useEffect(() => {
     if (screen === 'coach') trackEvent(supabase, userId, 'coach_open')
+    if (screen === 'session' && activeSessionData) trackEvent(supabase, userId, 'session_open', {
+      from: sessionOrigin, via: activeSessionData.openedBy ?? 'card', done: !!activeSessionData.completion?.status,
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, userId])
 
@@ -1522,6 +1525,7 @@ export default function DashboardClient() {
       key:       sessionDay,
       day:       sessionDay,
       weekN,
+      openedBy:  'link',
     }
 
     if (target === 'post-run') {
@@ -3787,7 +3791,7 @@ export default function DashboardClient() {
             }}
           />
         )}
-        {screen === 'post-run' && activePostRunData && <PostRunScreen data={activePostRunData} restingHR={restingHR} maxHR={effectiveMaxHR} preferredMetric={preferredMetric} onUpgrade={() => openUpgrade('post_run')} driftContext={buildDriftContext(plan, runAnalysisMap, activePostRunData.weekN, activePostRunData.session?.key)} onBack={() => { setActivePostRunData(null); setScreen(postRunOrigin === 'session' && activeSessionData ? 'session' : 'today') }} onDone={() => {
+        {screen === 'post-run' && activePostRunData && <PostRunScreen data={activePostRunData} restingHR={restingHR} maxHR={effectiveMaxHR} preferredMetric={preferredMetric} onUpgrade={() => openUpgrade('post_run')} driftContext={buildDriftContext(plan, runAnalysisMap, activePostRunData.weekN, activePostRunData.session?.key)} onBack={() => { setActivePostRunData(null); setActiveSessionData((d: any) => d && { ...d, openedBy: 'link' }); setScreen(postRunOrigin === 'session' && activeSessionData ? 'session' : 'today') }} onDone={() => {
           // POST-RUN-02: terminus. Route to SessionScreen for this session
           // with the freshest completion merged in, so the verdict (which
           // SessionScreen renders inline) is the resting state — not Today.
@@ -3795,7 +3799,7 @@ export default function DashboardClient() {
           const wN   = activePostRunData.weekN
           if (!sess || wN == null) { setActivePostRunData(null); setScreen('today'); return }
           const freshCompletion = allCompletions[wN]?.[sess.key as string] ?? sess.completion ?? null
-          setActiveSessionData({ ...sess, completion: freshCompletion })
+          setActiveSessionData({ ...sess, completion: freshCompletion, openedBy: 'link' })
           setActivePostRunData(null)
           setScreen('session')
         }} onSaved={refreshCompletions} onAnalysisLoaded={(sessionDay, row) => {
@@ -3958,7 +3962,7 @@ export default function DashboardClient() {
           }}
           onDidIt={() => {
             // Open the session so the user can log it properly
-            setActiveSessionData(missedSessionPrompt.session)
+            setActiveSessionData({ ...missedSessionPrompt.session, openedBy: 'link' })
             setScreen('session')
             setMissedSessionPrompt(null)
           }}

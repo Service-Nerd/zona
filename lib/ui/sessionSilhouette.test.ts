@@ -41,6 +41,14 @@ describe('sessionSilhouette on real sessions', () => {
       expect(main).toBeCloseTo(structure.main.duration_mins, 5)
     }
   })
+  it('🔴 a race-pace long run is drawn to its full length: easy body, then the segment', () => {
+    const s = { ...byLabel('Long run — Zone 2'), role: 'long_run' as const, catalogue_id: 'mp_long_run', duration_mins: 180, lr_segment_pace: '6:20–6:40 /km' }
+    const structure = composeSession({ session: s, catalogueRow: catalogueRowFor(s), goalPace: null })!
+    expect(structure.race_pace_segment).toBeTruthy()
+    const drawn = shape(s)!
+    expect(drawn.reduce((a, x) => a + x.mins, 0)).toBeCloseTo(180, 0)
+    expect(drawn.filter(x => x.part === 'main').map(x => x.mins)).toEqual([structure.main.duration_mins, structure.race_pace_segment!.duration_mins])
+  })
   it('every drawable session yields at least two segments with positive minutes and levels 1 to 5.5', () => {
     let drawn = 0
     for (const s of sessions) {

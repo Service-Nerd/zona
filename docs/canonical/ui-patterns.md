@@ -2456,6 +2456,23 @@ Reference: `lib/plan/planRationale.ts` (logic + tests) · inline render in `Plan
 
 ---
 
+### 17e. The run still to do (Today)
+
+*TODAY-SESSION-HOW-WHY-01, Design Board 2026-12-23. Supersedes, for a run not done and not skipped, the zone eyebrow, the day label, the small
+zone and the zone bar around the card.*
+
+One card, `TodayRunCard`: **name and distance · time · the drawing · target and chevron.** The whole card opens the session.
+
+- **The drawing** is `sessionSilhouette` through `runCardShape`: time across, zone up, five faint zone lines, the zone named once above the
+  tallest bar. The part that is the session is solid, on easy days too. Walk breaks stay pale.
+- **40px on the day, 96px on any other.** On the day the room belongs to the coach note and Log: measured at 375px with the note showing,
+  Log sits at 678–724, exactly where it did before.
+- **Time is an estimate, never a limit:** `~`, a range where one easy pace governs the run, one figure otherwise. None on a race or time trial.
+- **Run-walk:** the card says when to walk.
+- **Why and how are the session's screen.** No steps, no reason, no second link here.
+
+Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`. Check: `components/dashboard/todayRunCard.markup.test.ts`.
+
 ### 17a. TD-CLOSE (the day's close)
 
 > **Amended 2026-12-23 (`TODAY-DONE-STATE-01`): the Done row below is superseded.** A finished session, run or strength, today or any
@@ -3125,7 +3142,7 @@ The canonical visual for "which zone is this session in." 5 segments in a row, o
 
 | Surface | Height | Labels | Notes |
 |---|---|---|---|
-| Today session card | `4px` | off | Glance-only — labels would clutter |
+| Today session card | `4px` | off | Skipped runs and unmigrated types only since § 17e: a run still to do draws its own zone scale |
 | Session Detail prescription | `5px` | on | Prescription is the focal point; labels earn their space |
 | Post-plan zone intro | covered by 5-zone list (Pattern 21 not used) | — | Intro uses the full zone-row pattern with HR ranges |
 
@@ -5180,9 +5197,8 @@ Every screen must honour these invariants before shipping. Check against this li
 
 [DateStrip]
 
-[SessionCard — today, with state]
-[→ Log this session — moss CTA]
-[→ Log manually — text link]
+[TodayRunCard — § 17e; DoneSessionCard once done, § 17a]
+[→ Log this run — moss CTA]
 
 [RestraintCard — if ≥2 sessions done this week]
 [Done this week — SessionCard list]

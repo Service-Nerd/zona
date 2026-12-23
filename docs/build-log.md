@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## TODAY-SESSION-HOW-WHY-01 — draw the run, don't describe it (2026-12-23)
+
+**Dev.** Two screens each copied a session field by field on its way to the detail screen, and both lists were missing the run-walk instruction. The engine wrote it, the screen could show it, and it was dropped in between. Both now pass the whole thing.
+
+**Product.** The empty space on Today got one card that draws the run instead of three more blocks explaining it. It took three board sittings: the founder pointed out I had added a second link to a card you can already tap.
+
+**AI-building.** The mockup everyone liked left out the coach note, and with it the Log button was behind the menu. The first real build was too, by 7 points, because the real note is taller than my drawing of it.
+
 ## HK-RECOVERY-ABSENT-01 — the feed was fine (2026-12-23)
 
 **Dev.** The live-data check said two runners had lost their recovery data. Both had finished their trial: we store everyone's runs and refuse recovery data on the free plan. One stopped on the exact day the trial ended.

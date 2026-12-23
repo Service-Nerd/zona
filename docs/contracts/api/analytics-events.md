@@ -49,6 +49,7 @@ trackEvent(supabase: SupabaseClient, userId: string | null, event: AnalyticsEven
 | Event | Fired when | Fired from |
 |---|---|---|
 | `coach_open` | User navigates into the Coach screen (once per `screen → 'coach'` transition) | `DashboardClient` `useEffect([screen, userId])` |
+| `session_open` | A session's own screen opened. `props`: `from` (today, plan), `via` (`card`, `log` = the Log button with a run already matched, `link` = a push, the missed-session prompt or back from a finished run), `done`. **To ask "do people open the session before running?", count `via: card, done: false`.** No baseline exists before 2026-12-23 | `DashboardClient` `useEffect([screen, userId])` |
 | `upgrade_view` | The Upgrade screen mounted (once per mount, ref-guarded) | `UpgradeScreen` `useEffect` |
 | `upgrade_purchase_attempt` | Subscribe tapped, **before** the store sheet opens | `UpgradeScreen.handleSubscribe` |
 | `upgrade_purchase_result` | The attempt resolved | `UpgradeScreen.handleSubscribe` |

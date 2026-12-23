@@ -23,7 +23,7 @@ import {
   sessionHRBand,
   zonesFromZoneString,
 } from '@/lib/engine/client'
-import type { Session, DerivedSet } from '@/types/plan'
+import type { Session } from '@/types/plan'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { zoneNumberForType, zoneShortName } from '@/components/shared/ZoneBar'
 
@@ -240,7 +240,8 @@ export type PostRunData = {
   linkedActivity: { name: string; km: number | null } | null
 }
 
-export interface SessionEntry {
+/** The whole planned session, plus the day it sits on. Extends `Session` so no prescribed field can be left behind. */
+export interface SessionEntry extends Omit<Partial<Session>, 'type' | 'detail'> {
   key: string
   displayKey: string
   day: string
@@ -252,29 +253,4 @@ export interface SessionEntry {
   today: boolean
   distance?: number
   duration?: string
-  // Canonical fields preserved so SessionPopupInner / composer can read them
-  // when the session is opened from TodayScreen. Without these, the structured
-  // session block doesn't render (composer needs distance_km/duration_mins/label).
-  // catalogue_id/derived_set are what catalogueRowFor()/mainSetDescription() need to
-  // resolve real main-set instructions — without them the fallback is a generic
-  // "Quality main set." placeholder (D-08 bug, fixed 2026-09-03).
-  label?: string
-  /** PLAN-LONGRUN-COLOUR-01 — the long-run signal `isLongRun` reads. Carried so
-   *  the accent colour never has to guess from the display label, which the AI
-   *  enricher rewrites (D-17). */
-  role?: Session['role']
-  catalogue_id?: string
-  derived_set?: DerivedSet
-  distance_km?: number
-  duration_mins?: number
-  primary_metric?: 'distance' | 'duration'
-  zone?: string
-  hr_target?: string
-  pace_target?: string
-  /** MP-LONGRUN-HEADER-01 — a long run's race-pace finish, baked `/km`. */
-  lr_segment_pace?: string
-  rpe_target?: number
-  coach_notes?: [string, string?, string?]
-  /** READINESS-SURFACE-01 — carried so Today and the session screen show "Eased for recovery". */
-  eased_for?: 'recovery'
 }

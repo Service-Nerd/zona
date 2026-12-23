@@ -28,8 +28,7 @@
 //   wordmark + notification bell → context row + greeting + 56px restraint hero
 //   ("8km, / easy." — the number then the adverb, ink then moss, the screen's
 //   signature; there is NO "Today" title on the real screen) → Kit's coach note
-//   → date strip (week nav + 7 day cells) → "Hold the zone" voice anchor →
-//   session card + CTA → four-tab nav with the real icons.
+//   → date strip (7 day cells) → run card (the real component) + CTA → four-tab nav with the real icons.
 //
 // SLT review 2026-09-11 (Make-A-Wish partnership made this a cold-audience
 // first-impression surface) cut the plan-adjustment card that used to sit above
@@ -61,7 +60,9 @@ import { Wordmark } from '@/components/ui/Wordmark'
 
 import { PhoneShell } from '@/components/marketing/PhoneShell'
 import type { DemoBlockView } from '@/components/marketing/phoneBlock'
-import { formatRaceCountdown } from '@/lib/format'
+import { formatDistance, formatDurationRange, formatRaceCountdown } from '@/lib/format'
+import TodayRunCard from '@/components/shared/TodayRunCard'
+import type { SilhouetteSegment } from '@/lib/ui/sessionSilhouette'
 
 
 // The still's plan: week 6 of a 16-week build, so 10 weeks remain. Every
@@ -83,6 +84,12 @@ import { formatRaceCountdown } from '@/lib/format'
 // and Coach tabs render, with `DEMO_BLOCK` as the shared intent and
 // `buildDemoPlanScreen()` as the producer. Nothing on the device restates a
 // week count any more; every surface reads it.
+
+const STILL_SHAPE: SilhouetteSegment[] = [
+  { part: 'warmup', mins: 10, level: 2, work: false },
+  { part: 'main', mins: 41, level: 2, work: true },
+  { part: 'cooldown', mins: 5, level: 1, work: false },
+]
 
 /** Date-strip day cells. `date` is the calendar number, `dot` the session-type
  *  accent (null = rest day, no dot). Thu is selected/today. Mirrors the real
@@ -243,62 +250,21 @@ export function TodayStill({ weekN, totalWeeks }: DemoBlockView) {
           </div>
         </div>
 
-        {/* Hold the zone — BRAND.voiceAnchor, the in-product voice moment.
-            In-product content, not marketing copy, so it does not collide
-            with the "never two locked brand lines on one surface" rule. */}
-        <div style={{ padding: '12px 18px 0', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--moss)', flexShrink: 0 }} />
-          <span style={{
-            fontSize: '11px', fontWeight: 700, color: 'var(--moss-strong)',
-            letterSpacing: '0.12em', textTransform: 'uppercase',
-          }}>Hold the zone &middot; under 145 bpm today</span>
-        </div>
-
-        {/* Today's session — section label + session card + zone bar + CTA */}
+        {/* The REAL run card (TODAY-SESSION-HOW-WHY-01), so this part of the still cannot drift. An easy run:
+            10 min warm-up, the easy body, 5 min down, at the paces above. */}
         <div style={{ padding: '14px 18px 0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
-            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--mute)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              Today&apos;s session
-            </span>
-            <span style={{ fontSize: '10px', color: 'var(--mute)' }}>Zone 2</span>
-          </div>
-
-          {/* Session card — left accent (easy = --s-easy), name + detail, metric */}
-          <div style={{
-            display: 'flex', alignItems: 'stretch',
-            background: 'var(--card)', border: '1px solid var(--line-strong)',
-            borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-card)', overflow: 'hidden',
-          }}>
-            <div style={{ width: '3px', flexShrink: 0, background: 'var(--s-easy)', borderRadius: '2px 0 0 2px' }} />
-            <div style={{ flex: 1, padding: '14px 12px 14px 14px', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.2 }}>Easy run</div>
-                <div style={{ fontSize: '12px', color: 'var(--mute)', marginTop: '2px', lineHeight: 1.3 }}>
-                  {/* Pace is a BAND — the engine emits "6:30–7:30 /km" and
-                      never a single easy pace. A lone "6:30 /km" is a format
-                      the product does not produce. */}
-                  Zone 2 · &lt; 145 bpm · 6:30&ndash;7:30 /km
-                </div>
-              </div>
-              <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.3px', lineHeight: 1 }}>
-                8km
-              </div>
-            </div>
-          </div>
-
-          {/* Zone bar — 5 segments, Zone 2 lit (easy). Glance-only, no labels. */}
-          <div style={{ display: 'flex', gap: '3px', marginTop: 'var(--space-2)' }}>
-            {[1, 2, 3, 4, 5].map(z => (
-              <div key={z} style={{ flex: 1, height: '4px', borderRadius: '2px', background: z === 2 ? 'var(--s-easy)' : 'var(--bg-soft)' }} />
-            ))}
-          </div>
+          <TodayRunCard
+            title="Easy run" colour="var(--s-easy)" value={formatDistance(8, 'km')} time={`~${formatDurationRange(52, 58)}`}
+            shape={STILL_SHAPE} zone="Zone 2" target="< 145 bpm · 6:30 /km or slower"
+          />
 
           {/* Primary CTA — the last element the crop MUST show (measured). */}
           <div style={{
             marginTop: 'var(--space-2)', width: '100%', padding: '14px', textAlign: 'center',
             borderRadius: 'var(--radius-md)', background: 'var(--moss-strong)',
             color: 'var(--card)', fontSize: '14px', fontWeight: 600, letterSpacing: '0.02em',
-          }}>Log this session</div>
+          }}>Log this run</div>
+          <div style={{ marginTop: '18px', fontSize: '14px', fontWeight: 600, color: 'var(--moss-strong)', lineHeight: 1.3 }}>{BRAND.voiceAnchor}</div>
         </div>
 
         {/* Bottom fade — 32px, sits in the gap BELOW the CTA, never over it */}

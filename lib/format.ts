@@ -438,6 +438,13 @@ export function formatDuration(mins: number | null | undefined): string | null {
   return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, '0')}`
 }
 
+/** An estimate at both ends: "41–49 min", "1h 43–1h 54". One figure when both ends read the same. */
+export function formatDurationRange(lo: number | null | undefined, hi: number | null | undefined): string | null {
+  const a = formatDuration(lo), b = formatDuration(hi)
+  if (!a || !b || a === b) return a ?? b
+  return a.endsWith(' min') && b.endsWith(' min') ? `${a.slice(0, -4)}–${b}` : `${a}–${b}`
+}
+
 // ─── One metric summary for a session (ADR-015) ───────────────────────────────
 //
 // The single entry point for "what's the one-line distance-or-duration for this

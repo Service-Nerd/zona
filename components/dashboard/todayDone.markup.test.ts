@@ -54,7 +54,7 @@ describe('a run done today', () => {
   it('🔴 control: the same day not done keeps every one of them', async () => {
     const html = await render(WED, null)
     expect(html).not.toContain('data-done-card')
-    for (const there of ['Hold the zone ·', ' today</span>', BRAND.voiceAnchor, 'Log this run']) expect(html).toContain(there)
+    for (const there of ['data-today-run-card', BRAND.voiceAnchor, 'Log this run']) expect(html).toContain(there)
     expect(shown(html, 'coach-note')).toBe(true)
     expect(shown(html, 'close')).toBe(false)
     expect(html).not.toContain('data-up-next')

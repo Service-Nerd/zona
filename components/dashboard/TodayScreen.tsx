@@ -40,6 +40,8 @@ import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import PreRunBandCard from '@/components/shared/PreRunBandCard'
 import HrPendingStatusRow from '@/components/shared/HrPendingStatusRow'
 import SessionCard from '@/components/shared/SessionCard'
+import TodayRunCard from '@/components/shared/TodayRunCard'
+import { runCardShape, runCardTime, runWalkLine } from '@/lib/ui/todayRunCard'
 import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TrendCard from '@/components/shared/TrendCard'
 import ZoneBar from '@/components/shared/ZoneBar'
@@ -918,6 +920,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     // Parse legacy free-text detail as fallback for hand-authored plans
     const parsed = s ? parseSessionDetail(s.detail ?? null) : {}
     return {
+      // The whole session first: a hand-picked list dropped the run-walk instruction and the weekday-overrun note.
+      ...s,
       key: originalDay,
       displayKey: key,
       day: DOW_FULL[key],
@@ -931,21 +935,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
       today: key === todayDow && d.toDateString() === now.toDateString(),
       distance: s?.distance_km ?? parsed.distance,
       duration: s?.duration_mins != null ? fmtDurationMins(s.duration_mins) : parsed.duration,
-      // Canonical fields preserved for SessionPopupInner / composer
       label: sessionDisplayLabel(s) || undefined,
-      role: s?.role ?? undefined,
-      catalogue_id: s?.catalogue_id ?? undefined,
-      derived_set: s?.derived_set ?? undefined,
-      distance_km: s?.distance_km ?? undefined,
-      duration_mins: s?.duration_mins ?? undefined,
-      primary_metric: s?.primary_metric ?? undefined,
-      zone: s?.zone ?? undefined,
-      hr_target: s?.hr_target ?? undefined,
-      pace_target: s?.pace_target ?? undefined,
-      lr_segment_pace: s?.lr_segment_pace ?? undefined,
-      rpe_target: s?.rpe_target ?? undefined,
-      coach_notes: s?.coach_notes ?? undefined,
-      eased_for: s?.eased_for ?? undefined,
     }
   }
   const sessions: SessionEntry[] = useMemo(() => DOW_ORDER.map(key => toEntry(key, effectiveWs[key])),
@@ -1268,6 +1258,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // ── TODAY-DONE-STATE-01 — a finished session stops being an instruction ──
   const selectedComp = completions[selectedCompletionKey]
   const runDone = !!showSessionHero && selectedComp?.status === 'complete'
+  // TODAY-SESSION-HOW-WHY-01 — a run still to do is one card that draws it; its zone is not said again around it.
+  const drawsRun = !!isRunDay && !runDone && selectedComp?.status !== 'skipped'
   const strengthDone = strengthOnly && strengthStatus === 'done'
   const selectedDone = runDone || strengthDone
   // The day is closed only when nothing on it is left to do: a run with the lift still to come is not "the day".
@@ -2087,7 +2079,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           only when today is a zone-bearing run session (skipped on rest /
           strength / cross-train). Names the zone explicitly without
           hijacking the hero's poetic slot. */}
-      {showSessionHero && !runDone && selectedSession && (() => {
+      {showSessionHero && !runDone && !drawsRun && selectedSession && (() => {
         const dz = displayZonesForSession(selectedSession)
         if (!dz) return null
         return (
@@ -2117,7 +2109,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
         {/* Section label */}
         {showSessionHero && selectedSession && (
           <>
-            {!runDone && <div style={{
+            {!runDone && !drawsRun && <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -2293,6 +2285,39 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 maxHR ?? null,
                 zone2Ceiling ?? undefined,
               )
+              const openSelected = () => {
+                const isPast = selectedSession.rawDate < now && !selectedSession.today
+                const isFuture = !selectedSession.today && selectedSession.rawDate > now
+                onOpenSession?.({
+                  ...selectedSession,
+                  rawDate: selectedSession.rawDate.toISOString(),
+                  completion: completions[selectedCompletionKey],
+                  isPast,
+                  isFuture,
+                  weekN: weekNum,
+                })
+              }
+              const finish = longRunFinishLine(selectedSession.lr_segment_pace, preferredUnits)
+              if (drawsRun) {
+                const leadsWithTime = heroMetric === 'duration' ? !!selectedSession.duration_mins : selectedSession.distance == null
+                return (
+                  <TodayRunCard
+                    title={doneTitle(selectedSession.title)}
+                    colour={getSessionColor(selectedSession)}
+                    value={leadsWithTime ? formatDuration(selectedSession.duration_mins)
+                      : formatDistance(selectedSession.distance, preferredUnits, { exact: selectedSession.type === 'race' })}
+                    time={runCardTime(selectedSession as Session, leadsWithTime, plan.meta?.goal_pace_per_km)}
+                    shape={runCardShape(selectedSession as Session, plan.meta?.goal_pace_per_km)}
+                    zone={displayZonesForSession(selectedSession)?.rangeLabel}
+                    target={[liveHrStr ? `${liveHrStr} bpm` : null, paceForDetail].filter(Boolean).join(' · ')}
+                    finish={finish}
+                    runWalk={runWalkLine(selectedSession.run_walk_strategy)}
+                    eased={isEasedForRecovery(selectedSession) ? <EasedMark /> : undefined}
+                    tall={!selectedSession.today}
+                    onOpen={openSelected}
+                  />
+                )
+              }
               return (
             <SessionCard
               type={selectedSession.type}
@@ -2304,7 +2329,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 liveHrStr ? `${liveHrStr} bpm` : undefined,
                 paceForDetail,
               ].filter(Boolean).join(' · ') || undefined}
-              segment={longRunFinishLine(selectedSession.lr_segment_pace, preferredUnits) ?? undefined}
+              segment={finish ?? undefined}
               distanceKm={selectedSession.distance}
               units={preferredUnits}
               metric={resolveSessionMetric(weekNum, selectedSession.key, selectedSession.primary_metric, sessionMetricOverrides, preferredMetric)}
@@ -2315,18 +2340,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 : selectedSession.today ? 'current'
                 : 'future'
               }
-              onClick={() => {
-                const isPast = selectedSession.rawDate < now && !selectedSession.today
-                const isFuture = !selectedSession.today && selectedSession.rawDate > now
-                onOpenSession?.({
-                  ...selectedSession,
-                  rawDate: selectedSession.rawDate.toISOString(),
-                  completion: completions[selectedCompletionKey],
-                  isPast,
-                  isFuture,
-                  weekN: weekNum,
-                })
-              }}
+              onClick={openSelected}
             />
               )
             })()}
@@ -2358,7 +2372,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 "you are here" in the 5-zone arc. No labels on Today (this is
                 glance-only); Session Detail's prescription card carries the
                 labelled version. Renders only for zone-bearing sessions. */}
-            {!runDone && (() => {
+            {!runDone && !drawsRun && (() => {
               const dz = displayZonesForSession(selectedSession)
               if (!dz) return null
               return <ZoneBar activeZones={dz.zones} style={{ marginTop: 'var(--space-3)' }} />
@@ -2410,6 +2424,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                       isPast: false,
                       isFuture: false,
                       weekN: weekNum,
+                      openedBy: 'log',
                     })
                     return
                   }

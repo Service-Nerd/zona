@@ -843,6 +843,8 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
               if (movingDay) { abandonMove(); return }
               if (!s || s.type === 'rest') { dayStrength?.onOpen(); return }
               onSessionTap({
+                // The whole session: a hand-picked list dropped the run-walk instruction and the race-pace finish.
+                ...s,
                 key: s.originalDay ?? key,
                 day: DOW_FULL[key],
                 title: sessionDisplayLabel(s),  // SESSION-LABEL-STALE-01
@@ -855,17 +857,6 @@ function WeekCard({ week, weekNum, completions, overrides, onSessionTap, onMove,
                 isPast: isPast && !isToday,
                 isFuture,
                 label:          sessionDisplayLabel(s) || s.label,
-                catalogue_id:   s.catalogue_id,
-                derived_set:    s.derived_set,
-                zone:           s.zone,
-                distance_km:    s.distance_km,
-                duration_mins:  s.duration_mins,
-                primary_metric: s.primary_metric,
-                hr_target:      s.hr_target,
-                pace_target:    s.pace_target,
-                rpe_target:     s.rpe_target,
-                coach_notes:    s.coach_notes,
-                eased_for:      s.eased_for,
               }, weekNum)
             }}
             onMoveIconTap={() => handleMoveIconTap(rowToken(key, idx))}

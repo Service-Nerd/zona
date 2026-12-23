@@ -10,7 +10,7 @@ not after.
 
 
 
-## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟡 SHIP WITH AMENDMENT, RULED, NOT BUILT. The session card draws the session, and is the one way in
+## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟢 SHIP WITH AMENDMENT, BUILT. The session card draws the session, and is the one way in
 
 | Ruling | |
 |---|---|
@@ -22,7 +22,8 @@ not after.
 | **Next runs under the session** | 🔴 **DON'T SHIP** — Plan's job |
 | **96px every day** | 🔴 **LOST, Collins**, on the measurement |
 
-Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`, third sitting.
+Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`, third sitting. Built: `ui-patterns.md` § 17e, `TODAY_SHAPE_TALL_PX`, `components/dashboard/todayRunCard.markup.test.ts`.
+On the real screen at 375 with Kit's note: Log at 678–724 before and after.
 
 ## 2026-12-23 — `TODAY-DONE-STATE-01` · 🟢 SHIP. A finished session stops being an instruction
 
