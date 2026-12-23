@@ -545,7 +545,7 @@ Always use these CSS custom property names. Never hardcode hex values.
 Primary white cards carry `box-shadow: var(--shadow-card)` — a 1px contact shadow that seats the card on the warm ground plus a wide, heavily-offset soft layer that lifts it. Both sit below the threshold where a shadow reads as decoration: **you feel it, you don't see it.** Before this, cards were effectively flat and the app read as a document, not an interface.
 
 **Scope — apply to primary `--card` surfaces only:**
-- **Yes** — standalone white cards: `SessionCard` (live state only, not the transparent done/skipped state), `PlanIntroCard`, `NotificationRow`, `ZoneRings`, `TrendCard`, and marketing content cards.
+- **Yes** — standalone white cards: `SessionCard` (not the transparent skipped state), `DoneSessionCard`, `PlanIntroCard`, `NotificationRow`, `ZoneRings`, `TrendCard`, and marketing content cards.
 - **No** — contextual surfaces on `--warn-bg` (`CoachNoteBlock`, `PendingAdjustmentBanner`) and data surfaces on `--bg-soft` (`PreRunBandCard`, locked/empty states). These stay `box-shadow: none`.
 - **No** — chrome (bottom nav): a top hairline, not a floating card.
 - **Never nest.** A shadowed card inside a shadowed card doubles the effect and looks cheap — the parent carries the elevation, the children don't.
@@ -2458,6 +2458,20 @@ Reference: `lib/plan/planRationale.ts` (logic + tests) · inline render in `Plan
 
 ### 17a. TD-CLOSE (the day's close)
 
+> **Amended 2026-12-23 (`TODAY-DONE-STATE-01`): the Done row below is superseded.** A finished session, run or strength, today or any
+> past day:
+> - **Hero:** what they did, then *done.* in moss: *"6km, done."*, *"Strength, done."*
+> - **Close line**, under the hero, only when nothing on today is left to log. A run with the lift still to come is not "the day".
+> - **`DoneSessionCard`:** white card, full type rail, solid tick, *Done today / Done Tuesday*, then time · pace · heart rate, then effort.
+>   A number that was not measured is labelled *planned*.
+> - **No instructions:** no zone eyebrow, zone bar, section label or voice anchor, and no coach note. Kit's daily note is about today, so
+>   it does not show over another day either.
+> - **Up next** when the day is closed: a line, not a control.
+> - A compact done row (`SessionCard`) keeps its card too. **Done never fades.** Only skipped is transparent.
+> - Anything above the week strip that comes and goes does so in `Reveal`: the strip is under the finger.
+>
+> Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
+
 When today's session is complete, skipped, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.
 
 **Three voice lines (locked):**
@@ -3974,6 +3988,7 @@ Single-line moss anchor — no card chrome, no border, no eyebrow. Used on the T
 **Why no card:** Today is about *today*; the brand line is anchor, not metric. Wrapping it in card chrome would imply a measurement. The unboxed moss line reads as voice — Kit speaking, not Kit measuring.
 
 **Rules:**
+- Not over a finished session (TODAY-DONE-STATE-01): there is no zone left to hold.
 - Single screen only (Today). On Coach the metric does the same job through Pattern 25 ZoneRings; doubling the voice line would be noise.
 - Never combine with other copy on the same row — the line has to breathe.
 - Always uses `BRAND.voiceAnchor`. Don't rephrase. If the anchor string changes, every surface picks up the new value at once.

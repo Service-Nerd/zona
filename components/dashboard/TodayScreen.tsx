@@ -37,6 +37,7 @@ import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner
 import { PLAN_CHANGE_SAVE_FAILED } from '@/lib/ui/planChangeCopy'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import PreRunBandCard from '@/components/shared/PreRunBandCard'
+import HrPendingStatusRow from '@/components/shared/HrPendingStatusRow'
 import SessionCard from '@/components/shared/SessionCard'
 import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TrendCard from '@/components/shared/TrendCard'
@@ -55,7 +56,11 @@ import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
-import { doneActualsLine, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
+import { linkedRun, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
+import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, type UpcomingEntry } from '@/lib/ui/doneDay'
+import DoneSessionCard, { type DoneStat } from '@/components/shared/DoneSessionCard'
+import EasedMark from '@/components/shared/EasedMark'
+import { sessionParts, trainingParts } from '@/lib/strength-bridge/sessionParts'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import RPEScale from '@/components/shared/RPEScale'
 import { InlineError } from '@/components/shared/InlineError'
@@ -68,7 +73,7 @@ import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
 import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StrengthSession } from '@/packages/strength'
-import { STRENGTH_AFTER_RUN_LINE, STRENGTH_HERO_ADVERB, strengthSessionTitle, STRENGTH_REST_INVITE, isoLocalDate } from '@/lib/strength-bridge/display'
+import { STRENGTH_AFTER_RUN_LINE, STRENGTH_HERO_ADVERB, sessionShapeLine, strengthSessionTitle, STRENGTH_REST_INVITE, isoLocalDate } from '@/lib/strength-bridge/display'
 import { showsStrengthInvite } from '@/lib/strength-bridge/restInvite'
 import { Glyph } from '@/components/shared/RowIcon'
 import ActionRow from '@/components/shared/ActionRow'
@@ -83,6 +88,19 @@ export interface TodayStrength {
   onRecoveryAnswer?: (date: string, answer: 'eased' | 'declined') => Promise<boolean>
 }
 import { weightOf, zoneDiscipline } from '@/lib/analysis/weeklyZoneAggregate'
+
+/** TODAY-DONE-STATE-01 — opens and closes a block above the week strip. The strip is what the runner is tapping, so it
+ *  glides to its new place instead of jumping from under the finger. Closed content is out of reach, not only out of sight. */
+function Reveal({ shown, name, children }: { shown: boolean; name: string; children: React.ReactNode }) {
+  return (
+    <div data-reveal={name} data-shown={shown} aria-hidden={!shown} style={{
+      display: 'grid', gridTemplateRows: shown ? '1fr' : '0fr', visibility: shown ? 'visible' : 'hidden',
+      transition: 'grid-template-rows 0.22s ease-out, visibility 0.22s',
+    }}>
+      <div style={{ overflow: 'hidden', minHeight: 0 }}>{children}</div>
+    </div>
+  )
+}
 
 // AdjustmentBanner — now wraps PendingAdjustmentBanner with API call logic.
 // State management lives here (and in DashboardClient), UI delegated to the shared component.
@@ -1246,6 +1264,39 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     .filter((v): v is { inZone: number; weight: number } => v !== null)
   const { pct: zoneDisciplinePercent, hits: zoneDisciplineHits } = zoneDiscipline(analysisRows)
 
+  // ── TODAY-DONE-STATE-01 — a finished session stops being an instruction ──
+  const selectedComp = completions[selectedCompletionKey]
+  const runDone = !!showSessionHero && selectedComp?.status === 'complete'
+  const strengthDone = strengthOnly && strengthStatus === 'done'
+  const selectedDone = runDone || strengthDone
+  // The day is closed only when nothing on it is left to do: a run with the lift still to come is not "the day".
+  const planStillOpen = !!selectedEntry && !['rest', 'strength'].includes(selectedEntry.type) && !completions[selectedCompletionKey]?.status
+  const dayClosed = selectedDone && !!selectedSession?.today && !planStillOpen
+    && (strengthOnly || !strengthToday || !!strengthStatus)
+    && (!companionEntry || !!completions[companionEntry.key]?.status)
+  const doneFacts = doneRunFacts(selectedComp, stravaRuns, preferredUnits)
+  // Kit's note is about TODAY, before the session: never over a finished one, never over another day.
+  const showCoachNote = !selectedDone && (!!selectedSession?.today || !sessions.some(s => s.today))
+  const upNext = dayClosed ? nextUp(upcomingEntries(), now) : null
+
+  /** What is left this week and next, runs through the one owner of moved days, then strength. */
+  function upcomingEntries(): UpcomingEntry[] {
+    const out: UpcomingEntry[] = []
+    for (const week of [currentWeek, plan.weeks[weekIndex + 1]] as any[]) {
+      if (!week) continue
+      const start = parseLocalDate(week.date)
+      const done = allCompletions[week.n] ?? {}
+      const eff = resolveEffectiveDay({ sessions: week.sessions ?? {}, type: week.type, badge: week.badge }, allOverrides.filter(o => o.week_n === week.n))
+      for (const [day, list] of Object.entries(eff)) for (const e of list ?? []) {
+        if (e.session.type === 'rest' || (strength && e.session.type === 'strength')) continue
+        out.push({ date: computeSessionDate(start, day), title: sessionDisplayLabel(e.session as any), colour: getSessionColor(e.session), settled: !!done[e.originalDay]?.status })
+      }
+    }
+    for (const [date, ss] of Object.entries(strength?.sessionsByDate ?? {}))
+      out.push({ date: parseLocalDate(date), title: strengthSessionTitle(ss), colour: getSessionColor({ type: 'strength' }), settled: !!strength?.completions[date] })
+    return out
+  }
+
   return (
     <div style={{ paddingBottom: 'var(--space-6)' }}>
 
@@ -1389,6 +1440,17 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               </div>
             )}
           </>
+        ) : selectedDone ? (
+          <div data-done-hero>
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 600, color: 'var(--mute)', marginBottom: '4px', lineHeight: 1 }}>
+              {heroGreeting(firstName)}
+            </div>
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '56px', fontWeight: 800, letterSpacing: '-2.5px', lineHeight: 1, marginBottom: 'var(--space-4)', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ color: 'var(--ink)' }}>{strengthDone || isStrengthDay ? 'Strength' : doneHeroLead(doneFacts, heroMetric)},</span>
+              <br />
+              <span style={{ color: 'var(--moss)' }}>{DONE_HERO_WORD}</span>
+            </div>
+          </div>
         ) : showSessionHero && selectedSession ? (
           <>
             <div style={{
@@ -1508,6 +1570,13 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             </div>
           </>
         )}
+
+        {/* TD-CLOSE: said once, and only when nothing is left to do today. */}
+        <Reveal name="close" shown={dayClosed}>
+          <p style={{ margin: '0 0 var(--space-4)', fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: 600, letterSpacing: '-0.3px', lineHeight: 1.3, color: 'var(--ink-2)' }}>
+            {DAY_CLOSE_LINE}
+          </p>
+        </Reveal>
 
         {/* Trial nudge — appears when ≤4 days remain (TRIAL-NUDGE-01).
             Day-keyed escalation: factual → attachment → loss preview → stark.
@@ -1955,6 +2024,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             <CoachNoteBlock label="CHECKPOINT">{checkpointLine}</CoachNoteBlock>
           </div>
         )}
+        <Reveal name="coach-note" shown={showCoachNote}>
         {!checkpointLine && hasPaidAccess && (() => {
           if (!coachNoteSettled) {
             return (
@@ -1999,6 +2069,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             </div>
           )
         })()}
+        </Reveal>
       </div>
 
       {/* ── DATE STRIP ───────────────────────────────────────────────── */}
@@ -2015,13 +2086,13 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           only when today is a zone-bearing run session (skipped on rest /
           strength / cross-train). Names the zone explicitly without
           hijacking the hero's poetic slot. */}
-      {showSessionHero && selectedSession && (() => {
+      {showSessionHero && !runDone && selectedSession && (() => {
         const dz = displayZonesForSession(selectedSession)
         if (!dz) return null
         return (
           <div style={{
             padding: '0 16px',
-            marginBottom: 'var(--space-3)',
+            marginTop: 'var(--space-3)',
             display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
           }}>
             <span style={{
@@ -2033,7 +2104,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             <span style={{
               fontFamily: 'var(--font-ui)', color: 'var(--moss-strong)', ...MICRO_LABELS.eyebrow,
             }}>
-              Hold the zone · {dz.rangeLabel} today
+              Hold the zone · {dz.rangeLabel}{selectedSession.today ? ' today' : ''}
             </span>
           </div>
         )
@@ -2045,7 +2116,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
         {/* Section label */}
         {showSessionHero && selectedSession && (
           <>
-            <div style={{
+            {!runDone && <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -2068,31 +2139,10 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                   {selectedSession.zone ?? getSessionLabel(selectedSession)}
                 </span>
               )}
-            </div>
+            </div>}
 
-            {/* TD-CLOSE — the day's close. When today is done (logged,
-                skipped, or a rest day) Today resolves to a calm one-line
-                read above the session card. The brand's anti-cheerleading
-                voice: "Do nothing. It helps." for rest; "That's the day.
-                Nothing to prove now." for a logged session; "Benched.
-                Tomorrow's still the plan." for skipped.
-                No confetti. The reward is closure, not celebration. */}
-            {selectedSession.today && (() => {
-              const todayCompletion = completions[selectedCompletionKey]
-              const isDone    = todayCompletion?.status === 'complete'
-              const isSkipped = todayCompletion?.status === 'skipped'
-              const isRest    = selectedSession.type === 'rest'
-              if (!isDone && !isSkipped && !isRest) return null
-
-              const headline = isRest ? 'Do nothing. It helps.'
-                : isSkipped ? "Benched. Tomorrow's still the plan."
-                : "That's the day. Nothing to prove now."
-
-              // The run itself, distance · time · pace (TODAY-DONE-ACTUALS-01, Design Board
-              // 2026-12-10); a manual log shows what it has. Rest / skipped: the headline IS the read.
-              const metric = isDone ? doneActualsLine(todayCompletion, stravaRuns, preferredUnits) : null
-
-              return (
+            {/* TD-CLOSE, skipped. The done half lives in the hero and on `DoneSessionCard` (TODAY-DONE-STATE-01). */}
+            {selectedSession.today && selectedComp?.status === 'skipped' && (
                 <div style={{
                   background:   'var(--card)',
                   border:       '1px solid var(--line)',
@@ -2114,39 +2164,17 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                     borderRadius: '2px',
                   }} />
                   <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--moss-strong)', marginBottom: '4px' }}>
-                    {isRest ? 'Rest day' : isSkipped ? 'Benched' : "Today's done"}
+                    Benched
                   </div>
                   <p style={{
                     fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: 600,
                     color: 'var(--ink)', letterSpacing: '-0.3px', lineHeight: 1.3,
                     margin: 0,
                   }}>
-                    {headline}
+                    Benched. Tomorrow&apos;s still the plan.
                   </p>
-                  {metric && (
-                    <div style={{
-                      marginTop: 'var(--space-2)',
-                      fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 600,
-                      color: 'var(--ink-2)', fontVariantNumeric: 'tabular-nums',
-                    }}>
-                      {metric}
-                    </div>
-                  )}
-                  {/* TODAY-ONE-TAP-EFFORT-01 (Design Board 2026-12-10) — the same scale and the same record as the
-                      session screen; one tap saves. Never a toll: nothing waits on it. */}
-                  {isDone && (
-                    <div data-today-effort style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)' }}>
-                      <RPEScale
-                        label="How hard did it feel?"
-                        value={effortTapped?.key === selectedCompletionKey ? effortTapped.rpe : (todayCompletion?.rpe ?? null)}
-                        onChange={n => { void rateEffort(n) }}
-                      />
-                      {effortError && <InlineError>Didn&apos;t save. Tap it again.</InlineError>}
-                    </div>
-                  )}
                 </div>
-              )
-            })()}
+            )}
 
             {/* R25 Cut #2 — pre-run band. Shows cohort stats for similar past
                 runs when the user is about to head out. PAID, today only.
@@ -2189,7 +2217,63 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 runs are still loading and an aerobic pace is expected. The
                 placeholder reserves the slot so the detail line doesn't
                 reflow when aerobicPace lands a beat later. */}
-            {(() => {
+            {runDone ? (() => {
+              const run: any = linkedRun(selectedComp, stravaRuns)
+              // HR-SYNC-02: a watch run whose heart rate has not arrived says so, instead of leaving a silent gap.
+              const pending = selectedComp?.apple_health_uuid && run?.source === 'apple_health'
+                ? classifyHrPending({ source: run.source, avg_hr: run.average_heartrate ?? null, start_date: run.start_date ?? null, moving_time_s: run.moving_time ?? null }, new Date())
+                : null
+              const hrState = pending === 'pending' || pending === 'fallback' ? pending : null
+              // The pace unit is split from its number so it can sit quieter beside it.
+              const [pace, paceUnit] = doneFacts.pace?.split('/') ?? []
+              const stats: DoneStat[] = [
+                ...(doneFacts.time ? [{ label: 'Time', value: doneFacts.time }] : []),
+                ...(pace ? [{ label: 'Pace', value: pace, unit: `/${paceUnit}` }] : []),
+                ...(doneFacts.avgHr ? [{ label: 'Avg HR', value: String(doneFacts.avgHr), unit: ' bpm' }] : []),
+              ]
+              const planned = heroMetric === 'duration' && selectedSession.duration ? selectedSession.duration
+                : formatDistance(selectedSession.distance, preferredUnits, { exact: selectedSession.type === 'race' }) ?? selectedSession.duration ?? null
+              // The scale stays for the visit it was answered in, so a wrong tap can be put right; after that it is a fact.
+              const tapped = effortTapped?.key === selectedCompletionKey
+              const asks = !!selectedSession.today && (tapped || effortError || selectedComp?.rpe == null)
+              const activityName = selectedComp?.strava_activity_id ? selectedComp?.strava_activity_name : null
+              return (
+                <DoneSessionCard
+                  kicker={doneKicker(doneFacts.ranOn ?? selectedSession.rawDate, now)}
+                  title={doneTitle(selectedSession.title)}
+                  colour={getSessionColor(selectedSession)}
+                  strength={isStrengthDay}
+                  value={doneFacts.distance ?? planned}
+                  planned={!doneFacts.distance}
+                  sub={activityName && <><span aria-hidden="true" style={{ color: 'var(--strava)' }}>●</span> via Strava · {activityName}</>}
+                  stats={stats}
+                  effort={asks ? null : doneEffortLine(selectedComp)}
+                  eased={isEasedForRecovery(selectedSession) ? <EasedMark /> : undefined}
+                  onOpen={onOpenSession && (() => onOpenSession({
+                    ...selectedSession,
+                    rawDate: selectedSession.rawDate.toISOString(),
+                    completion: selectedComp,
+                    isPast: selectedSession.rawDate < now && !selectedSession.today,
+                    isFuture: !selectedSession.today && selectedSession.rawDate > now,
+                    weekN: weekNum,
+                  }))}
+                >
+                  {hrState && (
+                    <div style={{ marginTop: 'var(--space-3)' }}>
+                      <HrPendingStatusRow state={hrState} size="sm" isRetrying={retryingForHrUuid === selectedComp.apple_health_uuid}
+                        onRetry={hrState === 'fallback' ? () => handleHrRetry(selectedComp.apple_health_uuid) : undefined} />
+                    </div>
+                  )}
+                  {/* TODAY-ONE-TAP-EFFORT-01 — the same scale and record as the session screen; nothing waits on it. */}
+                  {asks && (
+                    <div data-today-effort style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)' }}>
+                      <RPEScale label="How hard did it feel?" value={tapped ? effortTapped!.rpe : selectedComp?.rpe ?? null} onChange={n => { void rateEffort(n) }} />
+                      {effortError && <InlineError>Didn&apos;t save. Tap it again.</InlineError>}
+                    </div>
+                  )}
+                </DoneSessionCard>
+              )
+            })() : (() => {
               const expectsAerobicPace = (selectedSession.type === 'easy' || selectedSession.type === 'run') && !selectedSession.pace_target
               // PACE-UNITS-01 — same conversion, same reason, before the ceiling helper.
               const rawPaceForDetail = convertPaceString(selectedSession.pace_target, preferredUnits)
@@ -2226,38 +2310,10 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               durationMin={selectedSession.duration_mins}
               eased={isEasedForRecovery(selectedSession)}
               state={
-                completions[selectedCompletionKey]?.status === 'complete' ? 'done'
-                : completions[selectedCompletionKey]?.status === 'skipped' ? 'skipped'
+                completions[selectedCompletionKey]?.status === 'skipped' ? 'skipped'
                 : selectedSession.today ? 'current'
                 : 'future'
               }
-              completion={completions[selectedCompletionKey]?.status === 'complete' ? {
-                distanceKm: completions[selectedCompletionKey]?.strava_activity_km ?? undefined,
-                avgBpm: completions[selectedCompletionKey]?.avg_hr ?? undefined,
-                viaStrava: !!completions[selectedCompletionKey]?.strava_activity_id,
-                activityName: completions[selectedCompletionKey]?.strava_activity_name ?? undefined,
-              } : undefined}
-              {...(() => {
-                // HR-SYNC-02: look up the activity matching this completion and
-                // classify HR-pending. Only applies when complete + an HK uuid
-                // links the completion to an activity log row.
-                const comp = completions[selectedCompletionKey]
-                if (comp?.status !== 'complete' || !comp?.apple_health_uuid) return {}
-                const act: any = stravaRuns?.find((r: any) => r.apple_health_uuid === comp.apple_health_uuid)
-                if (!act || act.source !== 'apple_health') return {}
-                const state = classifyHrPending({
-                  source:        act.source,
-                  avg_hr:        act.average_heartrate ?? null,
-                  start_date:    act.start_date ?? null,
-                  moving_time_s: act.moving_time ?? null,
-                }, new Date())
-                if (state !== 'pending' && state !== 'fallback') return {}
-                return {
-                  hrPendingState: state,
-                  onHrRetry: state === 'fallback' ? () => handleHrRetry(comp.apple_health_uuid) : undefined,
-                  isHrRetrying: retryingForHrUuid === comp.apple_health_uuid,
-                }
-              })()}
               onClick={() => {
                 const isPast = selectedSession.rawDate < now && !selectedSession.today
                 const isFuture = !selectedSession.today && selectedSession.rawDate > now
@@ -2301,7 +2357,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 "you are here" in the 5-zone arc. No labels on Today (this is
                 glance-only); Session Detail's prescription card carries the
                 labelled version. Renders only for zone-bearing sessions. */}
-            {(() => {
+            {!runDone && (() => {
               const dz = displayZonesForSession(selectedSession)
               if (!dz) return null
               return <ZoneBar activeZones={dz.zones} style={{ marginTop: 'var(--space-3)' }} />
@@ -2418,7 +2474,24 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
         {/* STRENGTH-APP-01 (A) — a no-run day that holds a strength session IS a training
             day: the strength session takes the session slot and the rest card does not
             render. Logging sits here exactly as "Log this run" does on a run day. */}
-        {strengthOnly && strengthToday && strength && selectedSession && (
+        {strengthDone && strengthToday && strength && selectedSession && (() => {
+          const training = trainingParts(sessionParts(strengthToday))
+          return (
+            <DoneSessionCard
+              kicker={doneKicker(selectedSession.rawDate, now)}
+              title={strengthSessionTitle(strengthToday)}
+              colour={getSessionColor({ type: 'strength' })}
+              strength
+              value={fmtDurationMins(strengthToday.estimated_minutes)}
+              planned
+              sub={strengthToday.kind !== 'mobility' && training.length > 0 ? sessionShapeLine(training) : null}
+              eased={isEasedForRecovery(strengthToday) ? <EasedMark /> : undefined}
+              onOpen={() => strength.onOpen(strengthToday)}
+            />
+          )
+        })()}
+
+        {strengthOnly && !strengthDone && strengthToday && strength && selectedSession && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
               <span style={{ fontFamily: 'var(--font-ui)', ...MICRO_LABELS.eyebrow, color: 'var(--mute)' }}>
@@ -2431,7 +2504,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               eased={isEasedForRecovery(strengthToday)}
               durationMin={strengthToday.estimated_minutes}
               metric="duration"
-              state={strengthStatus === 'done' ? 'done' : strengthStatus === 'skipped' ? 'skipped' : selectedSession.today ? 'current' : 'future'}
+              state={strengthStatus === 'skipped' ? 'skipped' : selectedSession.today ? 'current' : 'future'}
               onClick={() => strength.onOpen(strengthToday)}
             />
             {(selectedSession.today || selectedSession.rawDate < now) && !strengthStatus && (
@@ -2454,6 +2527,18 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             firstName={firstName}
             onStrengthInvite={onStrengthInvite && showsStrengthInvite(sessions, selectedKey) ? onStrengthInvite : undefined}
           />
+        )}
+
+        {/* Up next: the one decision left once today is closed. A line, not a control. */}
+        {upNext && (
+          <div data-up-next style={{ marginTop: 'var(--space-5)', fontFamily: 'var(--font-ui)' }}>
+            <div style={{ ...MICRO_LABELS.eyebrow, color: 'var(--mute)', marginBottom: 'var(--space-2)' }}>Up next</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: '15px' }}>
+              <span aria-hidden="true" style={{ width: '8px', height: '8px', borderRadius: '50%', background: upNext.colour, flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontWeight: 600, color: 'var(--ink)' }}>{upNext.title}</span>
+              <span style={{ fontSize: '14px', color: 'var(--mute)' }}>{upNext.when}</span>
+            </div>
+          </div>
         )}
 
       </div>
@@ -2510,7 +2595,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           discipline RHETORIC — a single moss line that anchors the day's
           job. Source: BRAND.voiceAnchor ("Hold the zone."). No card chrome:
           the strip earns presence through typography, not borders. */}
-      <div style={{ padding: '18px 16px 0' }}>
+      {!selectedDone && <div style={{ padding: '18px 16px 0' }}>
         <div
           style={{
             fontFamily: 'var(--font-ui)',
@@ -2523,7 +2608,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
         >
           {BRAND.voiceAnchor}
         </div>
-      </div>
+      </div>}
 
       {/* ── ATTRIBUTION (OPS-ATTRIB-01) ───────────────────────────────────
           LAST on the screen, by ruling. Silvanto: "today's job is the next

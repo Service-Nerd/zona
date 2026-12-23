@@ -38,6 +38,7 @@ const ranAt = (() => { const d = new Date(); d.setHours(7, 12, 0, 0); return d.t
 // and its name falls back to 'Apple Health run', which runnerAuthoredTitle reads as no title.
 const titled = { id: 13377331, name: 'Canal loop', distance: 11420, moving_time: 5530, start_date: ranAt, average_heartrate: 141, type: 'Run', sport_type: 'Run' }
 const untitled = { ...titled, id: 'hk-9002', name: 'Apple Health run', source: 'apple_health', apple_health_uuid: 'hk-9002' }
+const watchRun = { ...titled, id: 'hk-9003', name: 'Run', source: 'apple_health', apple_health_uuid: 'hk-9003', distance: 6021, moving_time: 2720, average_heartrate: 112, start_date: `${String((plan.weeks[WEEK] as any).date)}T08:51:00Z` }
 const other = { ...titled, id: 13377000, name: 'Lunch shuffle', distance: 4200, moving_time: 1710, start_date: new Date(Date.now() - 86400000).toISOString() }
 
 const todayBase = {
@@ -73,6 +74,12 @@ export default function TodayActionsPreview() {
       </Case>
       <Case title="Today · logged, rated 6">
         <TodayScreen {...(todayBase as any)} stravaRuns={[titled]} allCompletions={done(6)} />
+      </Case>
+      <Case title="Today · a past day done (tap Monday)">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy. Yesterday was the work." firstName="Sam" stravaRuns={[titled, watchRun]} allCompletions={{ [weekN]: { ...done(6)[weekN], mon: { status: 'complete', apple_health_uuid: 'hk-9003', avg_hr: 112, rpe: 3, fatigue_tag: 'Fine' } } }} />
+      </Case>
+      <Case title="Today · marked done, no run">
+        <TodayScreen {...(todayBase as any)} stravaRuns={[]} allCompletions={{ [weekN]: { [todayKey]: { status: 'complete' } } }} />
       </Case>
       <Case title="Session · high-confidence match, runner's own title">
         <SessionPopupInner {...sessionBase} preloadedRuns={[titled, other]} autoMatch={{ activity: titled, confidence: 'high' }} />

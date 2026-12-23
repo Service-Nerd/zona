@@ -131,11 +131,10 @@ describe('the render sites lead with the fact, not the fabrication', () => {
     expect(src).not.toContain('{isComplete && completion?.strava_activity_name && (')
   })
 
-  it('SessionCard was never affected, and the reason is worth keeping', () => {
-    // It gates on `viaStrava` (= `!!strava_activity_id`), so a HealthKit completion
-    // never reached it. One consumer of four was already correct by construction;
-    // asserting that stops a later "tidy-up" from removing the gate.
-    const src = read('components/shared/SessionCard.tsx')
-    expect(src).toContain("completion?.viaStrava && completion?.activityName")
+  it('Today\'s done card names a run only when Strava did, and the reason is worth keeping', () => {
+    // Gated on `strava_activity_id`, so a HealthKit completion's fabricated name never reaches it.
+    // On SessionCard until TODAY-DONE-STATE-01 moved the done card out.
+    const src = read('components/dashboard/TodayScreen.tsx')
+    expect(src).toContain("const activityName = selectedComp?.strava_activity_id ? selectedComp?.strava_activity_name : null")
   })
 })

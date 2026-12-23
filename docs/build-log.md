@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## TODAY-DONE-STATE-01 — past tense (2026-12-23)
+
+**Dev.** Today had two finished states: a summary card that showed on the day itself, for runs only, and a faded copy of the plan underneath. The next morning the summary was gone and the faded copy still said *6:19 /km or slower* about a run already done at 7:32. One card now, for runs and strength, on any day.
+
+**Product.** The headline said *"6km, slowly."* a day after the run. It was a tense problem that looked like a styling problem. Finished sessions also stopped fading: that is what you do to things that don't count.
+
+**AI-building.** I approved the wrong half of this months ago in small pieces: actual pace on the card one week, effort the next, each correct, each only for today. Nobody had looked at yesterday until the founder did.
+
 ## RUN-ACTIONBAR-GROUND-01 — the same bar, three more ways (2026-12-23)
 
 **Dev.** The run screen's buttons pinned in the right place with nothing painted beneath them, because they lived in a card that clips. They now render into the screen itself. The sweep found *Adjust your plan* counting the tab bar twice, and the guided strength session leaving room for a tab bar it hides.

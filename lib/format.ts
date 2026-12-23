@@ -665,6 +665,8 @@ export type DateStyle =
   | 'weekday-long'
   /** `Mon` — inside seven days, the weekday IS the date. */
   | 'weekday-only'
+  /** `Tuesday`: the same, where the word has room. */
+  | 'weekday-name'
 
 const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   'short':         { day: 'numeric', month: 'short' },
@@ -673,6 +675,7 @@ const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   'weekday-short': { weekday: 'short', day: 'numeric', month: 'short' },
   'weekday-long':  { weekday: 'long',  day: 'numeric', month: 'long' },
   'weekday-only':  { weekday: 'short' },
+  'weekday-name':  { weekday: 'long' },
 }
 
 /**

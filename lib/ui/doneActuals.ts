@@ -1,5 +1,5 @@
-// TODAY-DONE-ACTUALS-01 (Design Board 2026-12-10): the Today done card shows the run the runner
-// actually did, distance · time · pace, not distance alone. Pure so the node-env suite can reach it.
+// TODAY-DONE-ACTUALS-01 (Design Board 2026-12-10): the run the runner actually did. Pure so the node-env suite can
+// reach it. `lib/ui/doneDay.ts` turns it into what Today's done card says.
 import { formatClockTime, formatDistance, formatPace, type DistanceUnits } from '@/lib/format'
 
 type Completion = {
@@ -46,8 +46,7 @@ export function unlinkedRunKicker(timeOfDay: string | null | undefined): string 
 /** The edge of an unlinked run, the same on Today and in the picker. 1px, so picking it (1px solid moss) moves nothing. */
 export const UNLINKED_RUN_EDGE = '1px dashed var(--line-strong)'
 
-/** The three numbers a runner recognises a run by, each null when unknown. Shared by the done line and RunStatCard. */
-
+/** The three numbers a runner recognises a run by, each null when unknown. Shared by the done card and RunStatCard. */
 export function runStatParts(km: number | null | undefined, secs: number | null | undefined, units: DistanceUnits) {
   const s = secs && secs > 0 ? secs : null
   const k = km && km > 0 ? km : null
@@ -56,16 +55,4 @@ export function runStatParts(km: number | null | undefined, secs: number | null 
     time: formatClockTime(s),
     pace: k && s ? formatPace(s / k, units) : null,
   }
-}
-
-/** `10.2km · 58:14 · 5:42/km`, or whichever of the three exist. Null when none do. */
-export function doneActualsLine(comp: Completion | undefined, runs: Run[] | undefined, units: DistanceUnits): string | null {
-  const run = linkedRun(comp, runs)
-  // The run's MEASURED distance first. `strava_activity_km` is stored rounded to 0.1, and a pace worked from it
-  // disagreed with the session screen's card for the same run (8:05 against 8:04, seen 2026-12-10).
-  const km = (run?.distance && run.distance > 0 ? run.distance / 1000 : null) ?? comp?.strava_activity_km ?? null
-  // A zero moving time is the loader's stand-in for "not recorded", not a time.
-  const p = runStatParts(km, run?.moving_time, units)
-  const parts = [p.distance, p.time, p.pace].filter(Boolean)
-  return parts.length ? parts.join(' · ') : null
 }

@@ -28,7 +28,7 @@ import { strengthSubtitle } from '@/components/shared/meDoors'
 const plan = harnessPlanJson as unknown as Plan
 // TodayScreen's optional handlers are not needed for a look; fixture props only.
 const Today = TodayScreen as unknown as (p: Record<string, unknown>) => JSX.Element
-const CASES = ['today', 'session', 'session-later', 'session-mobility', 'guided', 'plan', 'setup', 'rest', 'sheet', 'double-today', 'double-plan', 'recovery', 'strength-change'] as const
+const CASES = ['today', 'session', 'session-later', 'session-mobility', 'guided', 'plan', 'setup', 'rest', 'sheet', 'double-today', 'double-plan', 'recovery', 'day-done', 'strength-change'] as const
 
 /** Shift the harness plan so its current week contains today, as a live runner's would. */
 function livePlan(): Plan {
@@ -129,6 +129,13 @@ export default function StrengthPreviewPage() {
           onStartNewPlan={() => {}} strengthDoor={{ title: STRENGTH_TITLE, subtitle: strengthSubtitle(null), onOpen: () => setC('setup') }} /></AppFrame>
       )}
       {/* STRENGTH-RECOVERY-01 — recovery is off today and today holds a lift (fixture reading). */}
+      {/* TODAY-DONE-STATE-01 — a strength-only day, finished; Undo from the session screen brings the to-do state back. */}
+      {c === 'day-done' && todayS && (
+        <AppFrame><Today plan={{ ...run, weeks: run.weeks.map((w, i) => { if (i !== wi) return w; const sessions = { ...w.sessions }; delete sessions[todayKey]; return { ...w, sessions } }) }}
+          weekIndex={wi} daysToRace={60} raceName="Brighton Half" preferredMetric="distance" sessionMetricOverrides={{}} stravaRuns={[]} allOverrides={[]} overridesReady
+          allCompletions={{}} preferredUnits="km" zone2Ceiling={148} firstName="Sam" hasPaidAccess coachNoteSettled dailyCoachNote="Strength today, then an easy one tomorrow."
+          strength={{ ...strengthProp, completions: { [todayS.date!]: 'done', ...completions } }} /></AppFrame>
+      )}
       {c === 'recovery' && (
         <Today plan={run} weekIndex={Math.max(0, weekIndex)} daysToRace={60} raceName="Brighton Half" preferredMetric="distance"
           sessionMetricOverrides={{}} stravaRuns={[]} allOverrides={[]} overridesReady allCompletions={{}} preferredUnits="km"

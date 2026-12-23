@@ -61,3 +61,5 @@ round**: the runner is choosing a machine, not a set. Rows are real `<button>`s 
 - Screen awake through the Web Wake Lock API, best effort. **Unmeasured in the iOS webview.**
 
 Gates: `lib/strength-bridge/guidedSession.test.ts`, `components/dashboard/strengthGuided.markup.test.ts`.
+
+**Foot (RUN-ACTIONBAR-GROUND-01, 2026-12-23).** This screen hides the nav, so it reserves no space for one. No prop change.

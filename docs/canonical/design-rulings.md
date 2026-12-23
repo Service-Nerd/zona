@@ -10,6 +10,20 @@ not after.
 
 
 
+## 2026-12-23 — `TODAY-DONE-STATE-01` · 🟢 SHIP. A finished session stops being an instruction
+
+| Ruling | |
+|---|---|
+| **The hero says what they did:** *"6km, done."*, *"Strength, done."* | 🟢 **SHIP** — it read *"6km, slowly."* a day after the run |
+| **One done card, run and strength, today and every past day**, with the measured facts | 🟢 **SHIP** — supersedes the done half of TD-CLOSE, which showed on the day itself, runs only. Keeps TODAY-DONE-ACTUALS-01 and TODAY-ONE-TAP-EFFORT-01 |
+| **Done never fades** | 🟢 **SHIP** — also the compact row. Reverses the transparent done state |
+| **An unmeasured number is labelled *planned*** | 🟢 **SHIP WITH AMENDMENT** (Zhuo) — 0 of 11 finished strength sessions carry a time |
+| **No zone reminder or coach note over a finished session, or over another day's** | 🟢 **SHIP** — *"Zone 2 today"* and today's note stood over Tuesday |
+| **The week strip glides when the block above it goes** | 🟢 **SHIP WITH AMENDMENT** (Wroblewski) — the note's height moves the control being tapped |
+| **Kit's words about the finished run on Today** | 🔴 **LOST, Collins** — one tap away on the session; two reads of one run is the duplication CTA-STANDARD forbids |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-23-today-done-state.md`.
+
 ## 2026-12-23 — `RUN-ACTIONBAR-GROUND-01` · 🟢 SHIP. One pinned bar for every screen that has the nav
 
 | Ruling | |

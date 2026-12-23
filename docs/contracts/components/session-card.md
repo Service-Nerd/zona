@@ -21,15 +21,11 @@ type Props = {
   distanceKm?: number
   durationMin?: number
   state?: SessionState
-  completion?: CompletionData
   onClick?: () => void
   showDragHandle?: boolean
   units?: DistanceUnits           // INV-PREF-001; plan distances are stored in km
   metric?: SessionMetric          // resolve via resolveSessionMetric UPSTREAM so the
                                   // per-session → plan → global cascade stays consistent
-  hrPendingState?: HrPendingState | null   // HR-SYNC-02
-  onHrRetry?: () => void | Promise<void>   // required when hrPendingState === 'fallback'
-  isHrRetrying?: boolean
   eased?: boolean                          // READINESS-SURFACE-01 — renders the "Eased for recovery"
                                            // text mark (ui-patterns § 10e); callers pass isEasedForRecovery(s)
 }
@@ -241,3 +237,10 @@ not swept — the shorthand `padding: '0 16px'` is outside the sweep's property 
 The left accent rail is `SESSION_CARD_RAIL_PX` (6 px, exported from `SessionCard.tsx`; was 3), in the session's colour from
 `getSessionColor`. It applies wherever the card renders: the app's Today card and the website homepage's sample cards. Held by
 `components/shared/sessionCardRail.markup.test.ts`. No new prop.
+
+
+## Done is a card, not a ghost (TODAY-DONE-STATE-01, 2026-12-23)
+
+A `done` row keeps the white ground, the full rail and ink text, with a solid `DoneTick`; `skipped` alone is transparent. It is the
+COMPACT row (the second session of a day). The day's own finished session is `DoneSessionCard`, so `completion`, `hrPendingState`,
+`onHrRetry` and `isHrRetrying` left this component with it.

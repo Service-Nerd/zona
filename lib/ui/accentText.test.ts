@@ -42,7 +42,7 @@ const LITERAL_OK: Record<string, { count: number; why: string }> = {
   'components/ErrorBoundary.tsx': { count: 1, why: '32px display text (large)' },
   'components/dashboard/PlanAdjustmentsScreen.tsx': { count: 1, why: 'a chevron icon' },
   'components/dashboard/SessionPopupInner.tsx': { count: 1, why: 'a → glyph inside a button' },
-  'components/dashboard/TodayScreen.tsx': { count: 6, why: 'five 56px hero words (large) and a → glyph' },
+  'components/dashboard/TodayScreen.tsx': { count: 7, why: 'six 56px hero words (large) and a → glyph' },
   'components/marketing/PhoneFrame.tsx': { count: 1, why: '56px hero word (large)' },
   'components/shared/RefusalView.tsx': { count: 1, why: 'an aria-hidden · bullet mark' },
   'components/strava/StravaPanel.tsx': { count: 8, why: 'admin-only screen, reached by URL (6t-h)' },

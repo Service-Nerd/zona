@@ -14087,6 +14087,11 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
 
+### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
+
+`TODAY-DONE-STATE-01` put finished sessions in the past tense. A skipped one on Today keeps the instruction as its headline, the zone
+eyebrow and the zone bar, over a *Benched* card. Same problem, `components/dashboard/TodayScreen.tsx`; the headline needs the founder's words.
+
 ### 📋 `STEP-ROLE-BLANK-01` — a work step with an instruction shows a dot and no name *(filed 2026-12-23)* 🧭 **DESIGN BOARD**
 
 `buildRow` (`lib/plan/sessionSteps.ts`) blanks the role word when a work step carries a note, ruled 2026-10-06 (§21b Am. 2, *"the note is the role"*). `SESSION-STEP-SLOTS-01` then moved the note to the third line, so on a continuous tempo the main step reads as a dot with nothing beside it. Seen on `/post-run-preview?frame=todo`; how many live sessions show it is not measured. First step: count them, then ask the board whether a lone work step takes its name back.
@@ -18926,7 +18931,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-23 (latest) — RUN-ACTIONBAR-GROUND-01 SHIPPED** (last ship `d47b9427`). Pinned buttons sit on the nav on the run session, *Adjust your plan* and the guided strength session; one owner, `PinnedActions`. Design Board SHIP. Not seen on a device. Filed: `STEP-ROLE-BLANK-01`. Earlier the same day: `STRENGTH-SESSION-V2-01` (`e0c5166f`).
+**State at END of 2026-12-23 (latest) — TODAY-DONE-STATE-01 SHIPPED** (last ship `PENDINGSHA`). A finished session on Today says what the runner did, on one card for runs and strength, today or any past day. Design Board SHIP. Not seen on a device. Filed: `TODAY-SKIPPED-TENSE-01`. Earlier the same day: `RUN-ACTIONBAR-GROUND-01` (`d47b9427`), `STRENGTH-SESSION-V2-01` (`e0c5166f`).
+
+**Superseded state, 2026-12-23 — RUN-ACTIONBAR-GROUND-01 SHIPPED** (last ship `d47b9427`). Pinned buttons sit on the nav on the run session, *Adjust your plan* and the guided strength session; one owner, `PinnedActions`. Design Board SHIP. Not seen on a device. Filed: `STEP-ROLE-BLANK-01`. Earlier the same day: `STRENGTH-SESSION-V2-01` (`e0c5166f`).
 
 **Superseded state, 2026-12-23 — STRENGTH-SESSION-V2-01 SHIPPED** (last ship `e0c5166f`). The open strength session is on the run session's frame (shared `SessionHeader`, one effort and rounds card, brackets for supersets), and its action bar sits on the nav instead of 111pt above it. Design Board SHIP. Not seen on a device. Filed: `RUN-ACTIONBAR-GROUND-01`. Earlier: `HK-RECOVERY-STALE-01` (`2c6c7749`), `MANUAL-UUID-PLAN-SCOPE-01` (`be2f2270`), `MANUAL-LOG-SAME-DATE-01` (`7a5389f3`), `DATA-DUPLICATE-RUN-01` (`1e2bf44e`).
 

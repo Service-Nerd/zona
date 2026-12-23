@@ -59,7 +59,6 @@ describe('CALENDAR-DONE-DOT-SOURCE-01 — the ● is a done mark', () => {
   })
 
   it('leaves the surface that DOES attribute alone — it was already correct', () => {
-    expect(read('components/shared/SessionCard.tsx'))
-      .toMatch(/completion\?\.viaStrava\s*&&\s*completion\?\.activityName/)
+    expect(read('components/dashboard/TodayScreen.tsx')).toMatch(/sub=\{activityName && .*--strava.*via Strava/)
   })
 })

@@ -1,0 +1,71 @@
+// TODAY-DONE-STATE-01 (Design Board 2026-12-23): what Today says once a session is done. Pure, so the node-env suite
+// can reach it. A number that was not measured is never shown as if it had been: it carries "planned".
+import { formatDate, formatDuration, type DistanceUnits, type SessionMetric } from '@/lib/format'
+import { linkedRun, runStatParts } from '@/lib/ui/doneActuals'
+
+export const DONE_HERO_WORD = 'done.'
+export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
+
+type Completion = Parameters<typeof linkedRun>[0] & { avg_hr?: number | null; rpe?: number | null; fatigue_tag?: string | null }
+type Run = NonNullable<Parameters<typeof linkedRun>[1]>[number] & { start_date?: string | null; average_heartrate?: number | null }
+
+export interface DoneRunFacts {
+  distance: string | null
+  time: string | null
+  pace: string | null
+  avgHr: number | null
+  /** Moving time in minutes, for a runner who reads sessions by time. */
+  mins: number | null
+  /** When the run was run, when a run is linked. */
+  ranOn: Date | null
+}
+
+export function doneRunFacts(comp: Completion | undefined, runs: Run[] | undefined, units: DistanceUnits): DoneRunFacts {
+  const run = linkedRun(comp, runs) as Run | null
+  const runKm = run?.distance && run.distance > 0 ? run.distance / 1000 : null
+  // "Add a run" keeps the first run's link and stores the TOTAL. The total is what they did; the first run's time, pace
+  // and heart rate are not the total's, so they are left out. 0.1 clears the stored total's one-decimal rounding.
+  const total = comp?.strava_activity_km ?? null
+  if (runKm && total && total - runKm > 0.1)
+    return { ...runStatParts(total, null, units), avgHr: null, mins: null, ranOn: run?.start_date ? new Date(run.start_date) : null }
+  const km = runKm ?? total
+  const secs = run?.moving_time && run.moving_time > 0 ? run.moving_time : null
+  const hr = comp?.avg_hr || run?.average_heartrate || null
+  return { ...runStatParts(km, secs, units), avgHr: hr ? Math.round(hr) : null, mins: secs ? secs / 60 : null, ranOn: run?.start_date ? new Date(run.start_date) : null }
+}
+
+/** The hero's first line: what they did, in the metric they read, else the kind of session. */
+export function doneHeroLead(facts: DoneRunFacts, metric: SessionMetric): string {
+  return (metric === 'duration' ? formatDuration(facts.mins) ?? facts.distance : facts.distance ?? formatDuration(facts.mins)) ?? 'Run'
+}
+
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+/** "Done today" / "Done Tuesday" / "Done 14 Dec". The day it was RUN when that is known, else the day it was planned. */
+export function doneKicker(on: Date, now: Date): string {
+  const days = Math.round((dayStart(now) - dayStart(on)) / 864e5)
+  if (days === 0) return 'Done today'
+  return `Done ${formatDate(on, days > 0 && days < 7 ? 'weekday-name' : 'short')}`
+}
+
+/** "Easy run — Zone 2" → "Easy run": the zone was the instruction, and the instruction has been followed. */
+export function doneTitle(title: string): string {
+  return title.replace(/\s+[—–-]\s+Zone\s+[\d–-]+\s*$/i, '')
+}
+
+/** "3 / 10 · Fine", or whichever half exists. */
+export function doneEffortLine(comp: Completion | undefined): string | null {
+  return [comp?.rpe != null ? `${comp.rpe} / 10` : null, comp?.fatigue_tag || null].filter(Boolean).join(' · ') || null
+}
+
+export interface UpcomingEntry { date: Date; title: string; colour: string; settled: boolean }
+
+/** The next session after `now` that is not already logged or skipped, or null. */
+export function nextUp(entries: UpcomingEntry[], now: Date): { title: string; colour: string; when: string } | null {
+  const next = entries
+    .filter(e => dayStart(e.date) > dayStart(now) && !e.settled)
+    .sort((a, b) => dayStart(a.date) - dayStart(b.date))[0]
+  if (!next) return null
+  const days = Math.round((dayStart(next.date) - dayStart(now)) / 864e5)
+  return { title: doneTitle(next.title), colour: next.colour, when: days === 1 ? 'Tomorrow' : formatDate(next.date, days < 7 ? 'weekday-name' : 'weekday-short') ?? '' }
+}

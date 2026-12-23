@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { doneActualsLine, linkedRun } from './doneActuals'
+import { linkedRun } from './doneActuals'
+import { doneRunFacts } from './doneDay'
+
+const doneActualsLine = (...a: Parameters<typeof doneRunFacts>) => {
+  const f = doneRunFacts(...a)
+  return [f.distance, f.time, f.pace].filter(Boolean).join(' · ') || null
+}
 
 const runs = [
   { apple_health_uuid: 'hk-1', distance: 10230, moving_time: 3494 },

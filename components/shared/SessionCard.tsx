@@ -5,20 +5,13 @@
 // See docs/canonical/ui-patterns.md § SessionCard and docs/alignment/phase-2-decisions.md D-003, D-010.
 
 import { Glyph } from './RowIcon'
+import { DoneTick } from './DoneTick'
 import EasedMark from '@/components/shared/EasedMark'
 import { getSessionColor } from '@/lib/session-types'
 import type { Session } from '@/types/plan'
 import { formatDistance, formatDuration, type DistanceUnits, type SessionMetric } from '@/lib/format'
-import HrPendingStatusRow, { type HrPendingState } from './HrPendingStatusRow'
 
 type SessionState = 'future' | 'current' | 'done' | 'skipped'
-
-type CompletionData = {
-  distanceKm?: number
-  avgBpm?: number
-  viaStrava?: boolean
-  activityName?: string
-}
 
 type Props = {
   type: string
@@ -37,7 +30,6 @@ type Props = {
   distanceKm?: number
   durationMin?: number
   state?: SessionState
-  completion?: CompletionData
   onClick?: () => void
   showDragHandle?: boolean
   /** User's preferred display units. Plan distances are stored in km. */
@@ -46,16 +38,6 @@ type Props = {
    *  per-session overrides → plan primary_metric → global preference cascade
    *  is consistent with the session detail screen. Defaults to 'distance'. */
   metric?: SessionMetric
-  /** HR-SYNC-02: when non-null on a done session, renders the pending-HR
-   *  status row beneath the provenance line and overrides the done-state
-   *  visual treatment back to full presence (the run still matters).
-   *  See `lib/analysis/hrPending.ts → classifyHrPending`. */
-  hrPendingState?: HrPendingState | null
-  /** Required when hrPendingState='fallback'. Caller should wire to the
-   *  throttled `retryHrFromUi()` wrapper in `lib/health/clientSync.ts`. */
-  onHrRetry?:     () => void | Promise<void>
-  /** True while a retry is in flight. Drives the "Checking…" copy. */
-  isHrRetrying?:  boolean
   /** READINESS-SURFACE-01 — the session was eased for recovery: shows the text mark (§ 10e). */
   eased?: boolean
 }
@@ -74,34 +56,23 @@ export default function SessionCard({
   distanceKm,
   durationMin,
   state = 'future',
-  completion,
   onClick,
   showDragHandle = false,
   units = 'km',
   metric = 'distance',
-  hrPendingState = null,
   eased = false,
-  onHrRetry,
-  isHrRetrying = false,
 }: Props) {
   const accentColor = getSessionColor({ type, role, label: name, catalogue_id: catalogueId })
   const isDone = state === 'done'
   const isSkipped = state === 'skipped'
   const isCurrent = state === 'current'
-  // HR-SYNC-02: when pending, suppress the done-state's "transparent / muted"
-  // treatment. The run still matters; we're just waiting on Apple's sync.
-  const showHrPending = isDone && hrPendingState != null
-  const renderAsDone  = isDone && !showHrPending
 
   // Right-side metric: render the metric the caller chose. Falls back to the
   // other one if the chosen value isn't available (e.g. session has distance
-  // but no duration), so the card never goes blank. Completion km wins over
-  // planned km when present.
+  // but no duration), so the card never goes blank.
   // Race day keeps the iconic decimal (21.1 / 13.1) via opts.exact.
   const isRace = type === 'race'
-  const distText = isDone && completion?.distanceKm != null
-    ? formatDistance(completion.distanceKm, units, { exact: true })
-    : distanceKm != null
+  const distText = distanceKm != null
     ? formatDistance(distanceKm, units, { exact: isRace })
     : null
   const durText = formatDuration(durationMin)
@@ -121,17 +92,15 @@ export default function SessionCard({
           ? '1px dashed var(--line-strong)'
           : isCurrent
           ? `1px solid var(--line-strong)`
-          : renderAsDone
-          ? 'none'
           : `1px solid var(--line)`,
-        background: renderAsDone || isSkipped ? 'transparent' : 'var(--card)',
-        // v2 (design_handoff_v2) — two-layer elevation on the live white card only;
-        // the done/skipped states are transparent, so there is no surface to lift.
-        boxShadow: renderAsDone || isSkipped ? 'none' : 'var(--shadow-card)',
+        background: isSkipped ? 'transparent' : 'var(--card)',
+        // Two-layer elevation on a white card; skipped is transparent, so there is no surface to lift.
+        // TODAY-DONE-STATE-01: done keeps its card. Fading it made finishing a session look like losing it.
+        boxShadow: isSkipped ? 'none' : 'var(--shadow-card)',
         cursor: onClick ? 'pointer' : 'default',
-        minHeight: showHrPending ? '76px' : '64px',
+        minHeight: '64px',
         overflow: 'hidden',
-        transition: 'border-color 0.12s, min-height 0.2s ease-out',
+        transition: 'border-color 0.12s',
       }}
     >
       {/* Left accent bar */}
@@ -140,7 +109,7 @@ export default function SessionCard({
           width: `${SESSION_CARD_RAIL_PX}px`,
           flexShrink: 0,
           background: accentColor,
-          opacity: renderAsDone ? 0.3 : isSkipped ? 0.2 : 1,
+          opacity: isSkipped ? 0.2 : 1,
           borderRadius: '2px 0 0 2px',
         }}
       />
@@ -156,31 +125,7 @@ export default function SessionCard({
           minWidth: 0,
         }}
       >
-        {/* Done checkmark */}
-        {isDone && (
-          <div
-            style={{
-              width: '16px',
-              height: '16px',
-              borderRadius: '50%',
-              background: 'var(--moss-soft)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path
-                d="M1.5 5L4 7.5L8.5 2.5"
-                stroke="var(--moss)"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-        )}
+        {isDone && <DoneTick size={16} />}
 
         {/* Name + detail */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -193,8 +138,8 @@ export default function SessionCard({
               minWidth: 0,
               fontFamily: 'var(--font-ui)',
               fontSize: '15px',
-              fontWeight: renderAsDone ? 500 : 600,
-              color: renderAsDone ? 'var(--mute)' : isSkipped ? 'var(--danger)' : 'var(--ink)',
+              fontWeight: 600,
+              color: isSkipped ? 'var(--danger)' : 'var(--ink)',
               textDecoration: isSkipped ? 'line-through' : 'none',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
@@ -228,34 +173,6 @@ export default function SessionCard({
             </div>
           )}
           {eased && !isSkipped && <div style={{ marginTop: '2px', lineHeight: 1.3 }}><EasedMark /></div>}
-          {/* Strava activity name if done */}
-          {isDone && completion?.viaStrava && completion?.activityName && (
-            <div
-              style={{
-                fontFamily: 'var(--font-ui)',
-                fontSize: '11px',
-                color: 'var(--mute)',
-                marginTop: '2px',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              <span aria-hidden="true" style={{ color: 'var(--strava)' }}>●</span> via Strava · {completion.activityName}
-            </div>
-          )}
-          {/* HR-SYNC-02: pending-HR status row beneath provenance. Sits in
-           *  --mute (pending) or --ink-2 (fallback, tappable). */}
-          {showHrPending && (
-            <div style={{ marginTop: '4px' }}>
-              <HrPendingStatusRow
-                state={hrPendingState!}
-                onRetry={onHrRetry}
-                isRetrying={isHrRetrying}
-                size="sm"
-              />
-            </div>
-          )}
         </div>
 
         {/* Right side */}
@@ -282,9 +199,9 @@ export default function SessionCard({
               <div
                 style={{
                   fontFamily: 'var(--font-ui)',
-                  fontSize: renderAsDone ? '14px' : '17px',
-                  fontWeight: renderAsDone ? 600 : 700,
-                  color: renderAsDone ? 'var(--mute)' : 'var(--ink)',
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--ink)',
                   fontVariantNumeric: 'tabular-nums',
                   letterSpacing: '-0.3px',
                   lineHeight: 1,

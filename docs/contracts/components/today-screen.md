@@ -347,3 +347,12 @@ No prop change. The unlinked card's time is `formatTimeOfDay` (`lib/format.ts`, 
 ## The unlinked card's kicker and edge have one owner (2026-12-14, `CTA-STANDARD-01`)
 
 No prop change. The kicker is `unlinkedRunKicker(when)` and the edge is `UNLINKED_RUN_EDGE` (`lib/ui/doneActuals.ts`), shared with the link picker's `RunStatCard`, so a recorded run not linked yet looks the same on both screens.
+
+
+## A finished session (TODAY-DONE-STATE-01, 2026-12-23)
+
+No prop change. When the selected session is done (`runDone` or `strengthDone`), today or any past day: the hero is `<fact>, done.`; the
+slot is `DoneSessionCard`; the zone eyebrow, zone bar, section label and voice anchor do not render. `dayClosed` (today, and nothing on the
+day left to log) adds the close line and *Up next*. `showCoachNote`: Kit's note shows only on today, before the session is done; it and
+the close line sit in `Reveal`, so the week strip glides. This replaces the done half of TD-CLOSE; its skipped half is unchanged.
+The effort scale stays for the visit it was answered in, then becomes the *Effort* line. Check: `todayDone.markup.test.ts`.
