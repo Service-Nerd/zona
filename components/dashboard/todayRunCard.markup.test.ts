@@ -104,6 +104,11 @@ describe('what the card says', () => {
       expect(runCardTime(s, false, goal)).toBe('~2h 10')
     }
   })
+  it('🔴 a race-pace finish the composer cannot place is said in words, never drawn as hard throughout', () => {
+    const s = { ...session(5, 'sat'), role: 'long_run' as const, zone: 'Zone 2–3', distance_km: 14, duration_mins: 98, lr_segment_pace: '5:20–5:35 /km' }
+    expect(runCardShape(s)).toBeNull()
+    expect(runCardTime(s, false)).toBe('~1h 38')
+  })
   it('walk breaks stay pale beside the running', () => {
     const main = runCardShape({ ...easy, run_walk_strategy: RW, duration_mins: 45 })!.filter(x => x.part === 'main')
     expect(main.some(x => x.work)).toBe(true)

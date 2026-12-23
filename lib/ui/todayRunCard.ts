@@ -15,6 +15,8 @@ const compose = (session: Session, goalPace?: string | null) => composeSession({
  */
 export function runCardShape(session: Session, goalPace?: string | null): SilhouetteSegment[] | null {
   const structure = compose(session, goalPace)
+  // A 5K/10K peak long run (§24b) has a race-pace finish the composer cannot place, and would draw as hard throughout.
+  if (session.lr_segment_pace && !structure?.race_pace_segment) return null
   const segments = sessionSilhouette(structure, displayDerivedSet(session, structure) as DerivedSet | null)
   const main = segments?.filter(s => s.part === 'main') ?? []
   if (!segments || main.length === 0) return null
@@ -31,7 +33,7 @@ export function runCardShape(session: Session, goalPace?: string | null): Silhou
 export function runCardTime(session: Session, leadsWithTime: boolean, goalPace?: string | null): string | null {
   if (leadsWithTime || session.type === 'race' || isTimeTrial(session)) return null
   const paces = Array.from((session.pace_target ?? '').matchAll(/(\d+):(\d{2})/g)).map(m => Number(m[1]) + Number(m[2]) / 60)
-  const oneBand = !isHardEffort(session) && !compose(session, goalPace)?.race_pace_segment && !session.run_walk_strategy
+  const oneBand = !isHardEffort(session) && !session.lr_segment_pace && !compose(session, goalPace)?.race_pace_segment && !session.run_walk_strategy
   const text = oneBand && session.distance_km && paces.length === 2
     ? formatDurationRange(session.distance_km * Math.min(...paces), session.distance_km * Math.max(...paces))
     : formatDurationRange(session.duration_mins, session.duration_mins)

@@ -22,6 +22,8 @@ interface TodayRunCardProps {
 - **One button.** Log sits outside it, under it. Nothing tappable goes inside.
 - **The short drawing is what keeps Log above the menu** with Kit's note showing. Measure before growing anything on the day.
 - **A race and a time trial show no time:** it would read as a target.
+- **No drawing rather than a false one:** a race, a session with no main part, and a §24b long run whose race-pace finish the composer cannot
+  place (`LR-SEGMENT-UNDRAWN-01`) say the zone in words.
 - No engine import: the website's phone still renders this component.
 
 Users: `TodayScreen` (a run not done and not skipped), `PhoneFrame`. Check: `components/dashboard/todayRunCard.markup.test.ts`.

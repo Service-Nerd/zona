@@ -14087,6 +14087,12 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
 
+### 📋 `LR-SEGMENT-UNDRAWN-01` — a 5K/10K peak long run draws as hard throughout on the session screen *(filed 2026-12-23)* ⚙️ **NO BOARD** (defect)
+
+§24b's long run (easy, then marathon pace, then half-marathon pace) has no catalogue row, so `composeSession` gives it no segment and
+`sessionSilhouette` draws the whole main part at the top of *"Zone 2–3"*. Today now says it in words instead. The session screen still draws it.
+Fix: give the composer the segments it was built with. Found in code review of `TODAY-SESSION-HOW-WHY-01`.
+
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
 `TODAY-DONE-STATE-01` put finished sessions in the past tense. A skipped one on Today keeps the instruction as its headline, the zone
