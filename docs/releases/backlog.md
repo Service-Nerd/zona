@@ -18937,7 +18937,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-23 (latest) — TODAY-TIME-TRIAL-REST-01 SHIPPED** (last ships `1ede54fb`, `8b6b6027`). A 5K time-trial day no longer reads as a rest day on Today, and its run can be linked. With it, `TODAY-DONE-STATE-01` (`1a99726f`, `8b6b6027`): A finished session on Today says what the runner did, on one card for runs and strength, today or any past day. Design Board SHIP. Not seen on a device. Filed: `TODAY-SKIPPED-TENSE-01`. Earlier the same day: `RUN-ACTIONBAR-GROUND-01` (`d47b9427`), `STRENGTH-SESSION-V2-01` (`e0c5166f`).
+**State at END of 2026-12-23 (latest) — HK-RECOVERY-ABSENT-01 SHIPPED** (last ship `927d4857`). The live-data check stopped counting free runners' refused recovery samples as a fault. Earlier the same day: `TODAY-DONE-STATE-01`, `TODAY-TIME-TRIAL-REST-01`.
+
+**Superseded state, 2026-12-23 — TODAY-TIME-TRIAL-REST-01 SHIPPED** (last ships `1ede54fb`, `8b6b6027`). A 5K time-trial day no longer reads as a rest day on Today, and its run can be linked. With it, `TODAY-DONE-STATE-01` (`1a99726f`, `8b6b6027`): A finished session on Today says what the runner did, on one card for runs and strength, today or any past day. Design Board SHIP. Not seen on a device. Filed: `TODAY-SKIPPED-TENSE-01`. Earlier the same day: `RUN-ACTIONBAR-GROUND-01` (`d47b9427`), `STRENGTH-SESSION-V2-01` (`e0c5166f`).
 
 **Superseded state, 2026-12-23 — RUN-ACTIONBAR-GROUND-01 SHIPPED** (last ship `d47b9427`). Pinned buttons sit on the nav on the run session, *Adjust your plan* and the guided strength session; one owner, `PinnedActions`. Design Board SHIP. Not seen on a device. Filed: `STEP-ROLE-BLANK-01`. Earlier the same day: `STRENGTH-SESSION-V2-01` (`e0c5166f`).
 
