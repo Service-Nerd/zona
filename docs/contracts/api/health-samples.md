@@ -40,7 +40,7 @@ than it has new data for.
 |---|---|
 | `200 {status:'ok', count:N}` | upserted `N` rows — **also the answer for an empty batch and for a batch whose every date was malformed**, with `count: 0` |
 | `401` | no session (`getUserFromRequest`) |
-| `403` | `isFeatureAllowed('activity_intelligence', tier)` is false. **Readiness and the VO2 cross-check are paid**, same gate as `/api/health/ingest` |
+| `403` | `isFeatureAllowed('activity_intelligence', tier)` is false. **Readiness and the VO2 cross-check are paid.** Stricter than `/api/health/ingest`, which stores a free runner's runs, so samples stop when a trial ends while runs keep arriving (HK-RECOVERY-ABSENT-01) |
 | `400` | body is not JSON |
 | `422` | `samples` is not an array |
 | `500` | the upsert returned an error (logged, message not surfaced) |

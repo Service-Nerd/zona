@@ -127,8 +127,11 @@ export function duplicateRuns(rows: Row[]): Finding {
 /** Runners whose recovery samples stopped while their runs kept arriving: the app was syncing, the samples were not. */
 /** `lastSampleEver` (user → latest sample_date, no window) keeps a runner visible after their last sample leaves the
  *  30-day read; without it the check would report the defect fixed as it aged. ⚠️ A runner with runs and NO sample
- *  ever is not counted: with no watch, iOS writes no RHR or HRV, so absence there is not a fault. */
-export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<string, string>): Finding {
+ *  ever is not counted: with no watch, iOS writes no RHR or HRV, so absence there is not a fault.
+ *  `notAccepted`: runners on the free plan. `/api/health/samples` answers them 403 by design while their runs still land
+ *  (HK-FREE-INGEST-LINE-01), so a lapsed trial looks exactly like a broken feed (HK-RECOVERY-ABSENT-01: both runners
+ *  counted on 23 Dec). ⚠️ A feed that broke while they were paid is hidden until they pay again. */
+export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<string, string>, notAccepted: ReadonlySet<string> = new Set()): Finding {
   const lastSample = new Map<unknown, number>()
   for (const s of rows.health_daily_samples) lastSample.set(s.user_id, Math.max(lastSample.get(s.user_id) ?? 0, new Date(String(s.sample_date)).getTime()))
   for (const [u, d] of Object.entries(lastSampleEver ?? {})) lastSample.set(u, Math.max(lastSample.get(u) ?? 0, new Date(d).getTime()))
@@ -146,6 +149,7 @@ export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<s
   let n = 0
   const staleFrom: string[] = []
   for (const [u, day0] of Array.from(lastSample)) {
+    if (notAccepted.has(String(u))) continue
     // `sample_date` is a device-local DAY read as UTC midnight: measure from the END of that day, or a run just after
     // midnight, made while yesterday's samples are still syncing, reads as two days late.
     const s = day0 + 24 * HOUR
@@ -216,8 +220,8 @@ export function formatFindings(rows: Rows): Finding[] {
   })
 }
 
-export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>, lastHrvEver?: Record<string, string>): { all: Finding[]; failing: Finding[] } {
-  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver), hrvStopped(rows.health_daily_samples, lastHrvEver), ...formatFindings(rows)]
+export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>, lastHrvEver?: Record<string, string>, notAccepted?: ReadonlySet<string>): { all: Finding[]; failing: Finding[] } {
+  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver, notAccepted), hrvStopped(rows.health_daily_samples, lastHrvEver), ...formatFindings(rows)]
   return { all, failing: all.filter(f => f.value > f.limit) }
 }
 

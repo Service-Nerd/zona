@@ -1,6 +1,6 @@
 // DATA-CONTRACT-RUNS-01 — the reality checks, on constructed rows, both directions.
 import { describe, it, expect } from 'vitest'
-import { fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, hrvStopped, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
+import { realityFindings, fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, hrvStopped, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString()
@@ -116,6 +116,16 @@ describe('recovery stale, after the last sample leaves the window', () => {
     const rows = { ...empty, strava_activities: [hk('a', 0.5, 150)] }
     expect(recoveryStale(rows, NOW).value).toBe(0)
     expect(recoveryStale(rows, NOW, { a: day(40).slice(0, 10) }).value).toBe(1)
+  })
+})
+
+describe('recovery stale, for a runner whose samples the server refuses', () => {
+  const rows = { ...empty, strava_activities: [hk('a', 0.5, 150), hk('b', 0.5, 150)] }
+  const last = { a: day(20).slice(0, 10), b: day(20).slice(0, 10) }
+  it('🔴 a free runner is not counted, and a paid one beside them still is', () => {
+    expect(recoveryStale(rows, NOW, last).value).toBe(2)
+    expect(recoveryStale(rows, NOW, last, new Set(['a'])).value).toBe(1)
+    expect(realityFindings(rows, NOW, last, {}, new Set(['a'])).all.find(f => f.id === 'gap:recovery_stale')?.value).toBe(1)
   })
 })
 

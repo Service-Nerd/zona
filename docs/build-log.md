@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## HK-RECOVERY-ABSENT-01 — the feed was fine (2026-12-23)
+
+**Dev.** The live-data check said two runners had lost their recovery data. Both had finished their trial: we store everyone's runs and refuse recovery data on the free plan. One stopped on the exact day the trial ended.
+
+**Product.** Nothing to fix for the runner. The check now knows who we accept data from.
+
+**AI-building.** I had filed it as unknown and was about to build phone telemetry to find out. Reading the server route first took two minutes.
+
 ## TODAY-TIME-TRIAL-REST-01 — the hardest day of the block said "do nothing" (2026-12-23)
 
 **Dev.** Today keeps a four-word list of what counts as a run. The 5K time trial is typed `hard`, which was not on it, so the screen fell through to the rest day. One word fixed it.

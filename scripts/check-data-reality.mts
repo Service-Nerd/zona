@@ -9,7 +9,9 @@ import nextEnv from '@next/env'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { RUN_RECORD_TABLES, RUN_RECORD_CONTRACT } from '@/lib/contracts/runRecordContract'
-import { realityFindings, judge, rebaseline, type Rows, type BaselineEntry } from '@/lib/contracts/runRecordReality'
+import { getUserTier } from '@/lib/trial'
+import { isFeatureAllowed } from '@/lib/featureAccess'
+import { realityFindings, recoveryStale, judge, rebaseline, type Rows, type BaselineEntry } from '@/lib/contracts/runRecordReality'
 import { derive } from '@/lib/contracts/runRecordDerive'
 import { loadSources } from '@/lib/contracts/runRecordSources'
 
@@ -86,7 +88,14 @@ for (const u of Array.from(new Set(rows.health_daily_samples.map(r => String(r.u
   if (error) { console.error(`✗ NOT MEASURED: last-HRV read failed: ${error.message}`); process.exit(2) }
   if (data?.[0]) lastHrvEver[u] = String(data[0].sample_date)
 }
-const { all: findings, failing } = realityFindings(rows, now, lastSampleEver, lastHrvEver)
+// HK-RECOVERY-ABSENT-01 — free runners' recovery samples are refused by design. `getUserTier` reads an unreadable row as
+// free, so "everyone is free" means the tier could not be read, not that nobody pays.
+const tiers = await Promise.all(Object.keys(lastSampleEver).map(async u => [u, await getUserTier(u)] as const))
+if (tiers.length && tiers.every(([, t]) => t === 'free')) { console.error('✗ data reality NOT MEASURED: every runner resolved to the free plan'); process.exit(2) }
+const notAccepted = new Set(tiers.filter(([, t]) => !isFeatureAllowed('activity_intelligence', t)).map(([u]) => u))
+const skippedStale = recoveryStale(rows, now, lastSampleEver).value - recoveryStale(rows, now, lastSampleEver, notAccepted).value
+if (skippedStale) console.log(`    · ${skippedStale} runner(s) with old recovery samples not counted: free plan, so the server does not accept them`)
+const { all: findings, failing } = realityFindings(rows, now, lastSampleEver, lastHrvEver, notAccepted)
 const baseline: Record<string, BaselineEntry> = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {}
 
 if (argv.includes('--write')) {

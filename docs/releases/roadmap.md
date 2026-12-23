@@ -2012,7 +2012,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A time-trial day shows the time trial, not a rest day** (TODAY-TIME-TRIAL-REST-01) | ✅ 2026-12-23 | S | Defect fix, no board |
 | 🧭 **A finished session on Today says what you did** (TODAY-DONE-STATE-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
-| ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | 📋 | S | Record what the read returns, first |
+| ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | ✅ 2026-12-22 | S | ⚙️ HRV read kept the oldest samples; 2 runners lost 10–13 days of HRV |

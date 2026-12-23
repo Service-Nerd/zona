@@ -14096,12 +14096,11 @@ eyebrow and the zone bar, over a *Benched* card. Same problem, `components/dashb
 
 `buildRow` (`lib/plan/sessionSteps.ts`) blanks the role word when a work step carries a note, ruled 2026-10-06 (§21b Am. 2, *"the note is the role"*). `SESSION-STEP-SLOTS-01` then moved the note to the third line, so on a continuous tempo the main step reads as a dot with nothing beside it. Seen on `/post-run-preview?frame=todo`; how many live sessions show it is not measured. First step: count them, then ask the board whether a lone work step takes its name back.
 
-### 📋 `HK-RECOVERY-ABSENT-01` — two runners sync runs with heart rate and no recovery data *(filed 2026-12-23)* ⚙️ **NO BOARD**
+### ✅ `HK-RECOVERY-ABSENT-01` — two runners sync runs with heart rate and no recovery data *(filed and closed 2026-12-23)* ⚙️ **NO BOARD**
 
-`gap:recovery_stale` = 2. One runner's samples stop on 13 Sep: the app has synced in the foreground most days since, with no error
-recorded, and no sample arrived. They came into the check on 23 Dec, when their first watch runs synced (manual logs before that). The
-other stops on 2 Dec; their few syncs since were with the phone locked or in the background. **Not known:** whether HealthKit returned nothing
-(permission off, a new watch) or the read threw. The recovery read reports neither. First step: record how many samples each type returned, and any error.
+**Not a fault.** Both are on the free plan, and `/api/health/samples` refuses free runners by design. One's samples stop on 2 Dec, the last
+day of their trial. The other's stop on 13 Sep, ten days before they joined: nothing newer arrived in the trial either (watch not worn is
+likely, not proven), and now they are free. `gap:recovery_stale` no longer counts free runners, and prints how many it left out.
 
 ### ✅ `HK-RECOVERY-STALE-01` — recovery samples stop while runs keep arriving ⚙️ **NO BOARD**
 

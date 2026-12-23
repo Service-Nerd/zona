@@ -9,8 +9,8 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 // upserts to health_daily_samples keyed on (user_id, sample_date).
 //
 // The iOS sync calls this with the last 14 days on every app open. Idempotent.
-// Same tier gate as /api/health/ingest — readiness signal + VO2 cross-check
-// are paid features.
+// Paid and trial only: readiness and the VO2 cross-check are paid features. Unlike /api/health/ingest, which stores
+// everyone's runs (HK-FREE-INGEST-LINE-01), a free runner is refused here, so their samples stop when a trial ends.
 
 interface SamplePayload {
   /** ISO date string (YYYY-MM-DD). */
