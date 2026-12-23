@@ -21,7 +21,9 @@ describe('TODAY-DONE-STATE-01: the facts', () => {
     const tread = { ...run, distance: 0, reported_distance: 5200, moving_time: 2700 }
     expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 0 }, [tread], 'km')).toMatchObject({ distance: '5.2km', time: '45:00', pace: null, reported: true })
     // Added runs sit on top of the typed distance: the stored total holds the device's 0, not the 5.2.
-    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 3 }, [tread], 'km')).toMatchObject({ distance: '8.2km', time: null, reported: true })
+    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 3, strava_activity_name: '2 efforts · 3.0km' }, [tread], 'km')).toMatchObject({ distance: '8.2km', time: null, reported: true })
+    // Entered by hand over the same run: that figure, never the two added together.
+    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 5.4, strava_activity_name: 'Manual log · 5.4km · 45:00' }, [tread], 'km')).toMatchObject({ distance: '5.4km', time: '45:00', reported: true })
   })
   it('the hero leads with the metric the runner reads, and falls back rather than inventing', () => {
     const f = doneRunFacts(comp, [run], 'km')

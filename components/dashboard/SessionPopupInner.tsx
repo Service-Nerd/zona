@@ -5,6 +5,7 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
+import { parseEffortCount } from '@/lib/ui/doneActuals'
 import {
   overrunNoteApplies,
   SKIP_REASONS,
@@ -118,12 +119,6 @@ function getSkipResponse(reason: string): string {
   if (reason === 'Life got busy') return "Life counts. Pick it back up."
   if (reason === 'Bad weather') return "It'll be there tomorrow."
   return "Fair enough. Pick it back up."
-}
-
-/** DS-07 Part B — read the effort count off a composite log's name ("3 efforts · …"). */
-function parseEffortCount(name?: string | null): number {
-  const m = name?.match(/^(\d+)\s+efforts/)
-  return m ? parseInt(m[1], 10) : 1
 }
 
 export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRuns, onClose, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, hasPaidAccess, onUpgrade, goalPace, guidance, onLinkedComplete, autoMatch, runAnalysis = null, onRegisterBack, actionsSlot = null }: {

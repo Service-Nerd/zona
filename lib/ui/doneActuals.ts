@@ -56,3 +56,9 @@ export function runStatParts(km: number | null | undefined, secs: number | null 
     pace: k && s ? formatPace(s / k, units) : null,
   }
 }
+
+/** DS-07 Part B — read the effort count off a composite log's name ("3 efforts · …"). */
+export function parseEffortCount(name?: string | null): number {
+  const m = name?.match(/^(\d+)\s+efforts/)
+  return m ? parseInt(m[1], 10) : 1
+}
