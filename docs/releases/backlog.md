@@ -14091,7 +14091,9 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 Founder: *"there is a lot of empty/un used space under the session."* Re-sat the same day: steps on Today, the reason inside the session.
 The binding amendments (second ruling wins), the artifacts owed and both sittings are in
-`docs/decisions/design-2026-12-23-today-session-how-why-01.md`. **Waiting for the founder's go-ahead to build.**
+`docs/decisions/design-2026-12-23-today-session-how-why-01.md`. **⏸️ PAUSED by the founder 2026-12-23, do not build either ruling:** *"Why give another link to the session when the session card is
+tappable."* Proposed instead: one larger card that draws the session's shape (time across, zone up), whole card tappable, no steps list and no
+second link. Needs the founder's yes, then the board (it reopens the 10-22 Today silhouette refusal, which rested on card height).
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 

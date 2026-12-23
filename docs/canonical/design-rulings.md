@@ -25,6 +25,8 @@ not after.
 | **The unfinished card gets the done card's chevron; opens are recorded** | 🟢 **SHIP** — it was always tappable and never said so |
 | **The chevron alone, no row** | 🔴 **LOST, Wroblewski** — a chevron says *more*, the row says *why*. Revisit when opens are counted |
 
+⏸️ **PAUSED by the founder the same day, not to be built:** a second link beside a tappable card is redundant. A one-card alternative is with them.
+
 Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`.
 
 ## 2026-12-23 — `TODAY-DONE-STATE-01` · 🟢 SHIP. A finished session stops being an instruction
