@@ -2013,6 +2013,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
 | ⚙️ **A time-trial day shows the time trial, not a rest day** (TODAY-TIME-TRIAL-REST-01) | ✅ 2026-12-23 | S | Defect fix, no board |
 | 🧭 **A finished session on Today says what you did** (TODAY-DONE-STATE-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
+| 🧭 **Today shows how to run the session, and why** (TODAY-SESSION-HOW-WHY-01) | 📋 | M | Board ruled 12-23; needs the founder's go-ahead |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |

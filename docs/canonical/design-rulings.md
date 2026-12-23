@@ -10,6 +10,20 @@ not after.
 
 
 
+## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟡 SHIP WITH AMENDMENT, RULED, NOT BUILT. Today says how to run it and why
+
+| Ruling | |
+|---|---|
+| **Three steps under the Log button, then the reason**, on today's and future unfinished runs | 🟢 **SHIP WITH AMENDMENT** — the screen said *"Zone 2"* four times and never how or why. Below the card, so the 10-22 silhouette refusal (card height) stands |
+| **Amounts follow the distance / time choice; target first** | 🟢 Binding, from `SESSION-STEP-SLOTS-01` |
+| **A run-walk session shows its run-walk instruction** | 🟢 Binding — 0 of 33 say *walk* in the main part |
+| **The zone once in words on the card; one *"Hold the zone."*** | 🟢 **SHIP** — the eyebrow and right-hand zone go, the closing line stays (Collins) |
+| **Next runs under the session (B)** | 🔴 **DON'T SHIP** — Plan's job |
+| **Everything inside the card (C)** | 🔴 **DON'T SHIP** — pushes the Log button down |
+| **Easy days get only the reason** | 🔴 **LOST, Collins** — the slow start is the lesson |
+
+Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`.
+
 ## 2026-12-23 — `TODAY-DONE-STATE-01` · 🟢 SHIP. A finished session stops being an instruction
 
 | Ruling | |
