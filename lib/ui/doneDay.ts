@@ -19,20 +19,27 @@ export interface DoneRunFacts {
   mins: number | null
   /** When the run was run, when a run is linked. */
   ranOn: Date | null
+  /** The distance is one the runner typed, so the card says so (§128). */
+  reported: boolean
 }
 
 export function doneRunFacts(comp: Completion | undefined, runs: Run[] | undefined, units: DistanceUnits): DoneRunFacts {
   const run = linkedRun(comp, runs) as Run | null
-  const runKm = runDistance({ distance_m: run?.distance, reported_distance_m: run?.reported_distance })?.km ?? null
+  const measured = runDistance({ distance_m: run?.distance, reported_distance_m: run?.reported_distance })
+  const reported = !!measured?.reported
+  const stored = comp?.strava_activity_km || 0
+  const ranOn = run?.start_date ? new Date(run.start_date) : null
   // "Add a run" keeps the first run's link and stores the TOTAL. The total is what they did; the first run's time, pace
-  // and heart rate are not the total's, so they are left out. 0.1 clears the stored total's one-decimal rounding.
-  const total = comp?.strava_activity_km ?? null
-  if (runKm && total && total - runKm > 0.1)
-    return { ...runStatParts(total, null, units), avgHr: null, mins: null, ranOn: run?.start_date ? new Date(run.start_date) : null }
-  const km = runKm ?? total
+  // and heart rate are not the total's, so they are left out. 0.1 clears the stored total's one-decimal rounding. A typed
+  // distance is never in the stored total (it holds the device's 0), so there anything stored is what was added.
+  const added = measured && stored > 0 ? stored - (reported ? 0 : measured.km) : 0
+  if (measured && added > 0.1)
+    return { ...runStatParts(measured.km + added, null, units), avgHr: null, mins: null, ranOn, reported }
   const secs = run?.moving_time && run.moving_time > 0 ? run.moving_time : null
   const hr = comp?.avg_hr || run?.average_heartrate || null
-  return { ...runStatParts(km, secs, units), avgHr: hr ? Math.round(hr) : null, mins: secs ? secs / 60 : null, ranOn: run?.start_date ? new Date(run.start_date) : null }
+  const parts = runStatParts(measured?.km ?? stored, secs, units)
+  // No pace from a typed distance: it would read as measured (§128).
+  return { ...parts, pace: reported ? null : parts.pace, avgHr: hr ? Math.round(hr) : null, mins: secs ? secs / 60 : null, ranOn, reported }
 }
 
 /** The hero's first line: what they did, in the metric they read, else the kind of session. */

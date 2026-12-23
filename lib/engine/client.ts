@@ -163,6 +163,7 @@ export {
   isHardEffortType,
   isLongRun,
   isQualitySession,
+  isRunSessionType,
 } from '@/lib/plan/sessionRole'
 export {
   buildSessionRows,

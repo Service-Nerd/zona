@@ -5,7 +5,6 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
-import { isRunSessionType } from '@/lib/plan/sessionRole'
 import { weekIdentity, DELOAD_WEEK_NOTE, DELOAD_WEEK_NOTE_WITH_STRENGTH } from '@/lib/ui/weekVoice'
 import {
   resolveEffectiveDay,
@@ -20,6 +19,7 @@ import {
   isFatigueTag,
   isLongRun,
   isHardEffort,
+  isRunSessionType,
   loadResidualWeekScope,
   HEAVIER_WEEK_COACH_LINE,
   parseLocalDate,
@@ -59,6 +59,7 @@ import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
 import { linkedRun, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, type UpcomingEntry } from '@/lib/ui/doneDay'
+import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import DoneSessionCard, { type DoneStat } from '@/components/shared/DoneSessionCard'
 import EasedMark from '@/components/shared/EasedMark'
 import { sessionParts, trainingParts } from '@/lib/strength-bridge/sessionParts'
@@ -2244,7 +2245,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                   colour={getSessionColor(selectedSession)}
                   strength={isStrengthDay}
                   value={doneFacts.distance ?? planned}
-                  planned={!doneFacts.distance}
+                  note={!doneFacts.distance ? 'planned' : doneFacts.reported ? DISTANCE_REPORTED_LABEL : null}
                   sub={activityName && <><span aria-hidden="true" style={{ color: 'var(--strava)' }}>●</span> via Strava · {activityName}</>}
                   stats={stats}
                   effort={asks ? null : doneEffortLine(selectedComp)}
@@ -2483,7 +2484,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               colour={getSessionColor({ type: 'strength' })}
               strength
               value={fmtDurationMins(strengthToday.estimated_minutes)}
-              planned
+              note="planned"
               sub={strengthToday.kind !== 'mobility' && training.length > 0 ? sessionShapeLine(training) : null}
               eased={isEasedForRecovery(strengthToday) ? <EasedMark /> : undefined}
               onOpen={() => strength.onOpen(strengthToday)}

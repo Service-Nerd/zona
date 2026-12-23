@@ -9,6 +9,7 @@ import { isoLocalDate } from '@/lib/strength-bridge/display'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD } from '@/lib/ui/doneDay'
 import SessionCard from '@/components/shared/SessionCard'
 import { isRunSessionType, isTimeTrial } from '@/lib/plan/sessionRole'
+import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import { BRAND } from '@/lib/brand'
 
 /** 🔴 TODAY-DONE-STATE-01: a finished session stops being an instruction. Harness week 2, on real engine output. */
@@ -68,6 +69,10 @@ describe('a run done today', () => {
     const html = await render(WED, { status: 'complete' }, { stravaRuns: [] })
     expect(html).toContain('>planned<')
     expect(html).toContain('Run,</span>')
+  })
+  it('🔴 a distance the runner typed is labelled as theirs', async () => {
+    expect(await render(WED, linked, { stravaRuns: [{ ...run, distance: 0, reported_distance: 5200 }] })).toContain(`>${DISTANCE_REPORTED_LABEL}<`)
+    expect(await render(WED, linked)).not.toContain(DISTANCE_REPORTED_LABEL)
   })
   it('🔴 a lift still to come: the day is not closed', async () => {
     const open = await render(WED, linked, strengthOn(WED, {}))

@@ -11,7 +11,7 @@ export interface DoneStat { label: string; value: string; unit?: string }
 
 const rule = { marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)' } as const
 
-export default function DoneSessionCard({ kicker, title, colour, strength = false, value, planned = false, sub, stats = [], effort, eased, onOpen, children }: {
+export default function DoneSessionCard({ kicker, title, colour, strength = false, value, note, sub, stats = [], effort, eased, onOpen, children }: {
   /** "Done today", "Done Tuesday". */
   kicker: string
   title: string
@@ -20,8 +20,8 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
   strength?: boolean
   /** The headline number, right of the title. */
   value?: string | null
-  /** The number is what was prescribed, not what was measured. Said, never implied. */
-  planned?: boolean
+  /** Said when the number was not measured: "planned", or `DISTANCE_REPORTED_LABEL` for one the runner typed. */
+  note?: string | null
   sub?: ReactNode
   /** Measured facts only; an unknown one is left out, never dashed. */
   stats?: DoneStat[]
@@ -52,10 +52,10 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
             <span style={{ flex: 1, minWidth: 0, fontSize: '20px', fontWeight: 700, letterSpacing: '-0.4px', lineHeight: 1.2 }}>{title}</span>
             {value && <span style={{ flexShrink: 0, fontSize: '20px', fontWeight: 800, letterSpacing: '-0.4px', fontVariantNumeric: 'tabular-nums' }}>{value}</span>}
           </span>
-          {(sub || (planned && value)) && (
+          {(sub || (note && value)) && (
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: '2px', fontSize: '12px', color: 'var(--mute)' }}>
               <span>{sub}</span>
-              {planned && value && <span>planned</span>}
+              {note && value && <span>{note}</span>}
             </span>
           )}
           {eased && <span style={{ display: 'block', marginTop: '2px' }}>{eased}</span>}

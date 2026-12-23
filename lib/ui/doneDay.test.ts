@@ -11,7 +11,7 @@ describe('TODAY-DONE-STATE-01: the facts', () => {
     expect(doneRunFacts(comp, [run], 'km')).toMatchObject({ distance: '6km', time: '45:20', pace: '7:32/km', avgHr: 112 })
   })
   it('🔴 nothing measured is null everywhere, never 0', () => {
-    expect(doneRunFacts({}, [], 'km')).toEqual({ distance: null, time: null, pace: null, avgHr: null, mins: null, ranOn: null })
+    expect(doneRunFacts({}, [], 'km')).toEqual({ distance: null, time: null, pace: null, avgHr: null, mins: null, ranOn: null, reported: false })
     expect(doneRunFacts({ avg_hr: 0 }, [], 'km').avgHr).toBeNull()
   })
   it('🔴 a run added on top: the total, without the first run\'s time, pace or pulse', () => {
@@ -19,7 +19,9 @@ describe('TODAY-DONE-STATE-01: the facts', () => {
   })
   it('🔴 a treadmill run the device left at nothing: the distance the runner typed', () => {
     const tread = { ...run, distance: 0, reported_distance: 5200, moving_time: 2700 }
-    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 0 }, [tread], 'km')).toMatchObject({ distance: '5.2km', time: '45:00' })
+    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 0 }, [tread], 'km')).toMatchObject({ distance: '5.2km', time: '45:00', pace: null, reported: true })
+    // Added runs sit on top of the typed distance: the stored total holds the device's 0, not the 5.2.
+    expect(doneRunFacts({ apple_health_uuid: 'hk-1', strava_activity_km: 3 }, [tread], 'km')).toMatchObject({ distance: '8.2km', time: null, reported: true })
   })
   it('the hero leads with the metric the runner reads, and falls back rather than inventing', () => {
     const f = doneRunFacts(comp, [run], 'km')

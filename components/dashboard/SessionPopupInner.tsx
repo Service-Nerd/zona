@@ -5,7 +5,6 @@
 //
 // ⚠️ Bodies UNCHANGED. Edit in a separate commit so the move stays a move.
 
-import { isRunSessionType } from '@/lib/plan/sessionRole'
 import {
   overrunNoteApplies,
   SKIP_REASONS,
@@ -24,6 +23,7 @@ import {
   zoneForSessionType,
   zoneKeyForZoneString,
   sessionNotesAreAiAuthored,
+  isRunSessionType,
 } from '@/lib/engine/client'
 import AddDistanceRow, { DISTANCE_NOT_RECORDED, DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import { runDistance } from '@/lib/health/runDistance'
