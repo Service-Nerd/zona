@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-23 (latest) — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ship `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
+**State at END of 2026-12-23 (latest) — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `16f5b07d`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
 
 **Superseded state, 2026-12-23 — HK-RECOVERY-ABSENT-01 SHIPPED** (last ship `7dd12f24`). The live-data check stopped counting free runners' refused recovery samples as a fault. Earlier the same day: `TODAY-DONE-STATE-01`, `TODAY-TIME-TRIAL-REST-01`.
 

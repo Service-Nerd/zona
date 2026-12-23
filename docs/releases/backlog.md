@@ -18944,7 +18944,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-23 (latest) — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ship `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
+**State at END of 2026-12-23 (latest) — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `16f5b07d`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
 
 **Superseded state, 2026-12-23 — HK-RECOVERY-ABSENT-01 SHIPPED** (last ship `7dd12f24`). The live-data check stopped counting free runners' refused recovery samples as a fault. Earlier the same day: `TODAY-DONE-STATE-01`, `TODAY-TIME-TRIAL-REST-01`.
 
