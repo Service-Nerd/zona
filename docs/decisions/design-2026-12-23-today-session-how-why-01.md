@@ -76,3 +76,43 @@ than now. Website: `PhoneFrame` draws Today and must match.
 **Routing:** none. Nothing prescribed changes. **MUST/NEVER:** clean.
 
 **Not settled:** whether anyone reads it. There is no measurement of Today's use, and nobody has seen this on a phone.
+
+---
+
+# Re-sitting, same day: the reason moves into the session
+
+**Founder:** *"We do want people to open the session too."* New evidence: a goal the first sitting did not have.
+**Change:** the steps stay; the reason leaves Today; a row under the steps opens the session. Mockup shown to the founder first.
+
+**Settled ground:** reverses amendment 6 above. Fits `TODAY-DONE-STATE-01`'s *one tap away* rule better than the first ruling did.
+`CTA-STANDARD-01`: this is navigation, so a row with a chevron, not a button.
+
+**Evidence.** The unfinished `SessionCard` opens the session and **shows no sign of it**; `DoneSessionCard` has a chevron. No event records a
+session being opened (`coach_open` exists, a session equivalent does not). 2,233 of 2,615 runs have their own reason; 363 of the other 382
+fall back to `session_guidance`; **19 (`type: 'run'`) have no matching row, so *"Why this run"* could promise nothing.** Rendered at 402 × 874
+in a mockup: *"Hold the zone"* clears the menu the day before, and is behind it on the day.
+
+**Zhuo.** Better than what I approved. Each screen has a job again: Today says what, the session says why. State the measure: opens per
+runner per week, before and after.
+**Silvanto.** Less on the screen, and it breathes. But two green lines sit together and only one can be tapped.
+**Sierra.** Fine, if the steps never get thinner to earn a tap. Anything needed to run it right stays on Today, run-walk included.
+**Wroblewski.** The fault is the card. It has always been tappable and never said so. Fix that first; the row is the second way in. 44px
+minimum. Link in ink, brand line in moss.
+**Collins.** Name what is inside, not *"View details"*. This does.
+
+**Disagreement.** Wroblewski would ship the chevron alone, with no row. **Lost:** the row says *why*, a chevron only says *more*. Revisit when opens are
+counted. **Veto:** none.
+
+## Ruling: SHIP WITH AMENDMENT. Replaces amendment 6; 1–5, 7 and 8 stand
+
+- **a.** No reason on Today. A row under the steps, *"Why this run, and the full session"*, opens the session. At least 44px, `--ink` text, `--mute` chevron.
+- **b.** No reason behind it: the row reads *"The full session"*.
+- **c.** The unfinished card gains the same chevron the done card has, on Today.
+- **d.** Nothing needed to run the session correctly is held back to earn the tap.
+- **e.** On the day, *"Hold the zone."* may sit below the fold. The row may not.
+- **f.** Record a session being opened, so the change can be judged.
+- **g.** On a two-session day the row stays, since it is one line.
+
+**Order now:** card, zone bar, Log button, steps, the row, any second session, *"Hold the zone."*
+
+**Not settled:** whether more people open it. There is no baseline, because opens were never counted.

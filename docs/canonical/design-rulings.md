@@ -21,6 +21,9 @@ not after.
 | **Next runs under the session (B)** | 🔴 **DON'T SHIP** — Plan's job |
 | **Everything inside the card (C)** | 🔴 **DON'T SHIP** — pushes the Log button down |
 | **Easy days get only the reason** | 🔴 **LOST, Collins** — the slow start is the lesson |
+| **Re-sat: the reason leaves Today; a row under the steps opens the session** | 🟢 **SHIP WITH AMENDMENT** — founder: *"We do want people to open the session too."* Replaces *then the reason* above |
+| **The unfinished card gets the done card's chevron; opens are recorded** | 🟢 **SHIP** — it was always tappable and never said so |
+| **The chevron alone, no row** | 🔴 **LOST, Wroblewski** — a chevron says *more*, the row says *why*. Revisit when opens are counted |
 
 Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`.
 

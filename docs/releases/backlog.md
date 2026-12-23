@@ -14089,7 +14089,8 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ### 📋 `TODAY-SESSION-HOW-WHY-01` — Today shows how to run the session, and why *(filed 2026-12-23)* 🧭 **DESIGN BOARD: RULED, SHIP WITH AMENDMENT**
 
-Founder: *"there is a lot of empty/un used space under the session."* Eight binding amendments, the artifacts owed and the sitting are in
+Founder: *"there is a lot of empty/un used space under the session."* Re-sat the same day: steps on Today, the reason inside the session.
+The binding amendments (second ruling wins), the artifacts owed and both sittings are in
 `docs/decisions/design-2026-12-23-today-session-how-why-01.md`. **Waiting for the founder's go-ahead to build.**
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
