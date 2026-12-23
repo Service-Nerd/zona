@@ -2012,9 +2012,9 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A time-trial day shows the time trial, not a rest day** (TODAY-TIME-TRIAL-REST-01) | ✅ 2026-12-23 | S | Defect fix, no board |
 | 🧭 **A finished session on Today says what you did** (TODAY-DONE-STATE-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
+| ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | 📋 | S | Record what the read returns, first |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |
-| 🧭 **The run session's pinned bar has no ground beneath it** (RUN-ACTIONBAR-GROUND-01) | 📋 | S | Measure first |
 | **Recovery samples stop while runs keep arriving** (HK-RECOVERY-STALE-01) | ✅ 2026-12-22 | S | ⚙️ HRV read kept the oldest samples; 2 runners lost 10–13 days of HRV |
 | **Signed-out phones no longer upload runs to a certain refusal** (HK-BG-AUTH-401-01) | ✅ 2026-12-21 | S | ⚙️ Health sync skips with no session, stops at the first 401, and counts the skips |
 | **One run stored twice counts once** (DATA-DUPLICATE-RUN-01) | ✅ 2026-12-22 | S | ⚙️ Device copies merge on time; the merged run keeps heart rate and session links |

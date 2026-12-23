@@ -6,13 +6,13 @@
     "since": "2026-12-20"
   },
   "gap:recovery_stale": {
-    "value": 1,
-    "reason": "Recovery samples stopped while runs kept arriving (the founder's last sample is 16 Dec). Counted from the END of the last sample day, and only for runners the app saw open since; both narrowings took 3 to 1. Not yet traced.",
-    "item": "HK-RECOVERY-STALE-01",
-    "since": "2026-12-20"
+    "value": 2,
+    "reason": "Two runners sync runs and no recovery samples: one since 13 Sep (entered the check 23 Dec when their first watch runs synced), one since 2 Dec. Neither outage began with a release here on 22 or 23 Dec. Cause not known: the recovery read records neither an empty result nor an error.",
+    "item": "HK-RECOVERY-ABSENT-01",
+    "since": "2026-12-23"
   },
   "gap:hrv_stopped": {
-    "value": 2,
+    "value": 1,
     "reason": "HRV stopped while resting HR kept arriving: the recovery read kept the oldest 100 HRV samples of 14 days, dropping recent days (2 runners, 10 and 13 days). Fixed in the client read; falls to 0 as these runners open the fixed build, since the 14-day re-read posts the missing days.",
     "item": "HK-RECOVERY-STALE-01",
     "since": "2026-12-22"
