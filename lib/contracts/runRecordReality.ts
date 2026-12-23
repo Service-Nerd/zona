@@ -128,8 +128,13 @@ export function duplicateRuns(rows: Row[]): Finding {
 /** user → the spans, in epoch ms, when `/api/health/samples` accepted their data. */
 export type AcceptedWindows = Record<string, Array<[from: number, to: number]>>
 
+/** How long after its period an active subscription still counts, for a renewal event that arrives late. */
+const RENEWAL_GRACE_MS = 3 * 86_400_000
+
 /** One runner's spans, from the stored rows and not from `getUserTier`: it is what the route refuses by, so sharing it
- *  would excuse a paying runner it wrongly called free. ⚠️ A lapse between two subscriptions is not visible in the row. */
+ *  would excuse a paying runner it wrongly called free. ⚠️ The rows cannot show a gap BETWEEN
+ *  spans (a lapse then a new subscription, a trial extended after it ended, a refund mid-period), nor a first read that
+ *  was later unlinked. Each errs towards a false alarm to declare, never towards hiding an outage. */
 export function acceptedSpans(p: {
   isAdmin?: boolean | null
   trial: Parameters<typeof resolveTrialWindow>[0]
@@ -141,8 +146,9 @@ export function acceptedSpans(p: {
   const out: Array<[number, number]> = []
   const trialEnd = resolveTrialWindow(p.trial).endsAt
   if (p.trial.trialStartedAt && trialEnd) out.push([new Date(p.trial.trialStartedAt).getTime(), trialEnd.getTime()])
-  // A renewing subscription has no end yet, whatever its stored period says: a late renewal event is not a lapse.
-  if (p.sub) out.push([ms(p.sub.created_at, -Infinity), p.sub.status === 'active' ? Infinity : ms(p.sub.current_period_end, -Infinity)])
+  // `resolveTier` also needs an unexpired period, so an `active` row left behind by a missed expiry is refused too. The
+  // grace is for a renewal event that lands late.
+  if (p.sub) out.push([ms(p.sub.created_at, -Infinity), ms(p.sub.current_period_end, p.sub.status === 'active' ? Infinity : -Infinity) + (p.sub.status === 'active' ? RENEWAL_GRACE_MS : 0)])
   if (p.grant) out.push([ms(p.grant.claimed_at, -Infinity), ms(p.grant.expires_at, Infinity)])
   return out
 }
@@ -165,15 +171,16 @@ export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<s
   // ⚠️ That column stays null for good once the native path inserted a run first, even after the app re-syncs it, so a
   // session the runner logged BY HAND is also evidence the app was open. Only one carrying no run link: the server's
   // auto-link writes completions too, with the app shut, and those carry the run's id.
+  const wasAccepted = (r: Row) => {
+    if (!accepted) return true
+    const at = new Date(String(r.created_at)).getTime()   // when the app sent it, not when it was run
+    return (accepted[String(r.user_id)] ?? []).some(([from, to]) => at >= from && at <= to)
+  }
   const appRuns = [
     ...rows.strava_activities.filter(r => r.source === 'apple_health' && present(r.hr_present_at_first_query)),
     ...rows.session_completions.filter(c => !present(c.apple_health_uuid) && !present(c.strava_activity_id))
       .map(c => ({ user_id: c.user_id, start_date: c.created_at, created_at: c.created_at })),
-  ].filter(r => {
-    if (!accepted) return true
-    const at = new Date(String(r.created_at)).getTime()   // when the app sent it, not when it was run
-    return (accepted[String(r.user_id)] ?? []).some(([from, to]) => at >= from && at <= to)
-  })
+  ].filter(wasAccepted)
   let n = 0
   const staleFrom: string[] = []
   for (const [u, day0] of Array.from(lastSample)) {
@@ -186,7 +193,7 @@ export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<s
     const crossing = appRuns.filter(r => r.user_id === u).map(r => new Date(String(r.start_date)).getTime())
       .filter(t => t - s > RECOVERY_STALE_DAYS * 24 * HOUR).sort((a, b) => a - b)[0]
     // Dated from the (unwindowed) last sample, not from the crossing run, which slides forward as the window does.
-    const ranSince = rows.strava_activities.some(r => r.user_id === u && r.source === 'apple_health' && new Date(String(r.start_date)).getTime() - s > RECOVERY_STALE_DAYS * 24 * HOUR)
+    const ranSince = rows.strava_activities.some(r => r.user_id === u && r.source === 'apple_health' && wasAccepted(r) && new Date(String(r.start_date)).getTime() - s > RECOVERY_STALE_DAYS * 24 * HOUR)
     if (crossing && ranSince) { n++; staleFrom.push(new Date(s + RECOVERY_STALE_DAYS * 24 * HOUR).toISOString()) }
   }
   // `latest` is when the newest outage began (last sample + the threshold), so a runner who goes stale AFTER the declaration is a new

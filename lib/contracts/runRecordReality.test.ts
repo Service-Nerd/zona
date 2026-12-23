@@ -136,6 +136,10 @@ describe('recovery stale, judged on when the server accepted samples', () => {
   it('🔴 upgrading does not turn the runs from free weeks into an outage', () => {
     expect(run({ a: [[t(0.2), Infinity]], b: [] })).toBe(0)
   })
+  it('🔴 a session logged in the trial and a run from the free weeks are not, together, an outage', () => {
+    const mixed = { ...empty, strava_activities: [hk('a', 0.5, 150)], session_completions: [{ user_id: 'a', created_at: day(12) }] }
+    expect(run({ a: [[t(25), t(10)]] }, mixed)).toBe(0)
+  })
   it('a run made in the trial but sent after it is judged by when it was sent', () => {
     const late = { ...empty, strava_activities: [hk('a', 12, 150, { created_at: day(1) })] }
     expect(run({ a: [[t(25), t(10)]] }, late)).toBe(0)
@@ -152,10 +156,11 @@ describe('acceptedSpans', () => {
     const [[from, to]] = acceptedSpans({ trial: { trialStartedAt: '2026-11-11T00:00:00Z' } })
     expect([new Date(from).toISOString().slice(0, 10), new Date(to).toISOString().slice(0, 10)]).toEqual(['2026-11-11', '2026-12-02'])
   })
-  it('🔴 an active subscription is open even when its stored period has passed; a cancelled one ends', () => {
+  it('🔴 a subscription ends with its period, an active one after a short grace for a late renewal', () => {
     const sub = { created_at: '2026-10-01T00:00:00Z', current_period_end: '2026-11-01T00:00:00Z' }
-    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'active' } })[0][1]).toBe(Infinity)
-    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'cancelled' } })[0][1]).toBe(Date.parse(sub.current_period_end))
+    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'active' } })[0][1]).toBe(Date.parse('2026-11-04'))
+    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'active', current_period_end: null } })[0][1]).toBe(Infinity)
+    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'cancelled' } })[0][1]).toBe(Date.parse('2026-11-01'))
   })
   it('a charity grant runs from claim to expiry', () => {
     expect(acceptedSpans({ trial: none, grant: { claimed_at: '2026-10-01T00:00:00Z', expires_at: '2027-04-01T00:00:00Z' } })).toEqual([[Date.parse('2026-10-01'), Date.parse('2027-04-01')]])
