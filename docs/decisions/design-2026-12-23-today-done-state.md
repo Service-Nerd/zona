@@ -48,7 +48,7 @@ After, the real screens at 402 × 874 and 320 × 700: no overflow at 320. Not a 
 
 ## Artifacts
 
-Pattern: `ui-patterns.md` § 17a. Constants: `lib/ui/doneDay.ts`. Checks: `todayDone.markup.test.ts`, `doneDay.test.ts`; 16 deliberate breaks, 16 red.
+Pattern: `ui-patterns.md` § 17a. Constants: `lib/ui/doneDay.ts`. Checks: `todayDone.markup.test.ts`, `doneDay.test.ts`; each check broken on purpose and seen to fail.
 
 ## Not settled
 
