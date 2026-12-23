@@ -1,24 +1,28 @@
 'use client'
 // STRENGTH-ENGINE-01 Phase 2 — one strength session's full brief (Design Board STRENGTH-APP-01 D).
 //
-// SessionScreen's anatomy, so it reads as the same app: pinned header with the one
-// BackButton, eyebrow (day · week), compact title, type chip; the 2-up metric tiles;
-// blocks in the SessionSteps section language. It is a separate screen, not a
-// SessionScreen variant, because every run block (zone, pace, auto-match, run
-// feedback) would have to branch.
+// SessionScreen's anatomy, so it reads as the same app: the shared SessionHeader (back, large
+// title, session colour), one card that says how hard and how much, then the work in the
+// SessionSteps section language. What differs is what a lift IS: a dumbbell for the rings,
+// effort and rounds for the zone, a bracket for a superset (STRENGTH-SESSION-V2-01, Design Board
+// 2026-12-23). It is a separate screen, not a SessionScreen variant, because every run block
+// (zone, pace, auto-match, run feedback) would have to branch.
 //
 // Board rulings carried here: cues one tap deep, NO media placeholder until Phase 3,
-// actions at the end of content (7a), done or skipped only (no RPE until Phase 4).
+// actions pinned on the tab bar, done or skipped only (no RPE until Phase 4).
 // STRENGTH-SESSION-PARTS-01 (Design Board 2026-10-28 E): the work is shown in PARTS
 // (`sessionParts`), each part saying its rounds and rest once; a row says the exercise and
-// its dose; the effort is a tile; a superset's rows are linked.
+// its dose; the effort is said once, on the card.
 // Every string comes from `lib/strength-bridge/display.ts`.
 
 import { STRENGTH_DELOAD_LINE } from '@/lib/ui/weekVoice'
 import EasedMark from '@/components/shared/EasedMark'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
 import { useRef, useState } from 'react'
-import ScreenHeader from '@/components/ui/ScreenHeader'
+import SessionHeader from '@/components/shared/SessionHeader'
+import { Chevron } from '@/components/shared/Chevron'
+import { useNavHeight } from '@/components/shared/Sheet'
+import { navReservePx } from '@/lib/ui/navReserve'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import Button from '@/components/ui/Button'
 import { InlineError } from '@/components/shared/InlineError'
@@ -31,10 +35,9 @@ import {
   STRENGTH_AFTER_RUN_LINE, STRENGTH_KIND_TITLE, strengthSessionTitle,
   exerciseCount, exerciseCues, exerciseName,
   LIFT_FEEL_LABEL, LIFT_LOGGED, LIFT_WEIGHT_LABEL, liftSuggestionLine,
-  STRENGTH_GUIDED_COPY, STRENGTH_NEW_LIFTS_LINE, STRENGTH_SUPERSET_LINK, effortWords, isNewLift, lostItsHeavyLegs, noLegsLine, partDose, partHeader, partTitle,
+  STRENGTH_GUIDED_COPY, STRENGTH_NEW_LIFTS_LINE, effortHeadline, isNewLift, lostItsHeavyLegs, noLegsLine, partDoseSplit, partFoldLine, partRepeatLine, partTitle, sessionShapeLine,
 } from '@/lib/strength-bridge/display'
 import { sessionEffort, sessionParts, trainingParts, type SessionPart } from '@/lib/strength-bridge/sessionParts'
-import { Glyph } from '@/components/shared/RowIcon'
 import { isLoadedLift, type LiftFeel, type LiftLog, type LiftSuggestion, type Prescription, type StrengthPlan, type StrengthSession } from '@/packages/strength'
 import { TextField } from '@/components/shared/TextField'
 import { Chip } from '@/components/shared/Chip'
@@ -54,14 +57,34 @@ export interface LiftLogging {
   onLog?: (exerciseId: string, loadKg: number | null, feel: LiftFeel) => Promise<boolean>
 }
 
-function ExerciseRow({ item, dose, logging, onOpen, newSaidOnce }: { item: Prescription; dose: string; logging?: LiftLogging; onOpen?: () => void; newSaidOnce: boolean }) {
+/** Where a row sits in a superset: the bracket down the left is drawn a row at a time, so an opened row stretches it. */
+type Join = 'first' | 'middle' | 'last'
+
+/** The bracket's arms meet the first line of the exercise name: 11px of row padding plus half its line. */
+const BRACKET_ARM_PX = 21
+
+function Bracket({ join }: { join: Join }) {
+  const line = `2px solid ${ACCENT}`
+  return (
+    <span aria-hidden data-superset-bracket={join} style={{
+      position: 'absolute', left: '14px', width: '9px', boxSizing: 'border-box', borderLeft: line,
+      top: join === 'first' ? BRACKET_ARM_PX : 0,
+      ...(join === 'last' ? { height: BRACKET_ARM_PX, borderBottom: line, borderBottomLeftRadius: '6px' } : { bottom: 0 }),
+      ...(join === 'first' ? { borderTop: line, borderTopLeftRadius: '6px' } : null),
+    }} />
+  )
+}
+
+function ExerciseRow({ item, rounds, join, logging, onOpen, newSaidOnce }: { item: Prescription; rounds: number; join?: Join; logging?: LiftLogging; onOpen?: () => void; newSaidOnce: boolean }) {
   const [open, setOpen] = useState(false)
   const cues = exerciseCues(item.exercise_id)
+  const dose = partDoseSplit(item, rounds)
   // Design Board 2026-10-18 — the suggestion sits on the collapsed row, before the set. When EVERY main lift is new,
   // "start light" is said once for the session, under the tiles (2026-10-28 E); when only some are, their rows say it.
   const suggestion = logging && !(newSaidOnce && isNewLift(logging.suggestion)) ? liftSuggestionLine(logging.suggestion, item.reps, logging.units) : null
   return (
-    <div data-part-row style={{ position: 'relative', zIndex: 1, background: 'var(--card)' }}>
+    <div data-part-row style={{ position: 'relative', zIndex: 1, background: 'var(--card)', paddingLeft: join ? '19px' : undefined }}>
+      {join && <Bracket join={join} />}
       <button
         type="button"
         onClick={() => { if (!open) onOpen?.(); setOpen(o => !o) }}
@@ -71,10 +94,10 @@ function ExerciseRow({ item, dose, logging, onOpen, newSaidOnce }: { item: Presc
           background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: FONT,
         }}
       >
-        <span style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
           <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', paddingTop: '1px' }}>{exerciseName(item.exercise_id)}</span>
           <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, flex: 'none', whiteSpace: 'nowrap' }}>
-            {dose}
+            {dose.amount}{dose.side && <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--mute)' }}> {dose.side}</span>}
           </span>
         </span>
         {suggestion && (
@@ -128,37 +151,106 @@ export function LiftLogPanel({ item, logging }: { item: Prescription; logging: L
   )
 }
 
-function PartCard({ part, n, sessionRir, mobilitySession, logging, onOpen, newSaidOnce }: { part: SessionPart; n: number | null; sessionRir: number | null; mobilitySession: boolean; newSaidOnce: boolean; logging?: (exerciseId: string) => LiftLogging | undefined; onOpen?: (exerciseId: string) => void }) {
-  const prep = part.kind === 'warmup' || part.kind === 'cooldown'
-  const name = mobilitySession && part.kind === 'cooldown' ? STRENGTH_KIND_TITLE.mobility : partTitle(part, n)
+interface PartProps {
+  part: SessionPart
+  newSaidOnce: boolean
+  logging?: (exerciseId: string) => LiftLogging | undefined
+  onOpen?: (exerciseId: string) => void
+}
+
+function PartRows({ part, logging, onOpen, newSaidOnce }: PartProps) {
   const linked = part.kind === 'superset'
+  const last = part.items.length - 1
   return (
-    <StepSection name={name} accent={prep ? 'var(--moss)' : ACCENT} tintPct={8} totalStr={partHeader(part, sessionRir)} zoneStr="">
+    <>
       {part.items.map((item, i) => (
         <div key={`${item.exercise_id}-${i}`} style={{ borderTop: i === 0 || linked ? undefined : '1px solid var(--line)' }}>
-          {/* A superset's rows are one part done back to back: the link says so where the runner reads down. */}
-          {linked && i > 0 && (
-            <div data-superset-link style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: '0 13px', fontFamily: FONT, fontSize: '12px', color: 'var(--mute)' }}>
-              <span aria-hidden style={{ display: 'inline-flex' }}><Glyph name="link" /></span>
-              {STRENGTH_SUPERSET_LINK}
-            </div>
-          )}
-          <ExerciseRow item={item} dose={partDose(item, part.rounds)}
+          <ExerciseRow item={item} rounds={part.rounds} join={linked ? (i === 0 ? 'first' : i === last ? 'last' : 'middle') : undefined}
             logging={item.role === 'main' ? logging?.(item.exercise_id) : undefined} onOpen={onOpen && (() => onOpen(item.exercise_id))} newSaidOnce={newSaidOnce} />
         </div>
       ))}
+    </>
+  )
+}
+
+/** A training part. "4×" leads the way a run's repeat block does ("6× ROUNDS OF"), then how the round runs. */
+function PartCard({ n, sessionRir, ...rows }: PartProps & { n: number; sessionRir: number | null }) {
+  const { part } = rows
+  return (
+    <StepSection name={partTitle(part, n)} accent={ACCENT} tintPct={12} totalStr="" zoneStr="">
+      <div data-part-repeat style={{ position: 'relative', zIndex: 1, background: 'var(--card)', padding: '9px 13px 1px', fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: '17px', fontWeight: 800, fontStyle: 'italic', color: ACCENT, marginRight: 'var(--space-2)' }}>{part.rounds}×</span>{partRepeatLine(part, sessionRir)}
+      </div>
+      <PartRows {...rows} />
     </StepSection>
   )
 }
 
-function Tile({ label, value, words = false }: { label: string; value: string; words?: boolean }) {
+/** Warm-up and cool-down, folded to one line that still says how much there is. The guided session walks both. */
+function FoldedPart(rows: PartProps) {
+  const [open, setOpen] = useState(false)
   return (
-    <div style={{ background: 'var(--card)', borderRadius: '10px', padding: '10px 12px', border: '1px solid var(--line)' }}>
-      <div style={{ ...MICRO_LABELS.dataLabel, fontFamily: FONT, color: 'var(--mute)', marginBottom: '4px' }}>{label}</div>
-      <div style={{ fontFamily: FONT, fontSize: words ? '14px' : '17px', fontWeight: 700, color: 'var(--ink)', lineHeight: words ? 1.2 : 1, fontVariantNumeric: 'tabular-nums', whiteSpace: words ? 'nowrap' : undefined }}>{value}</div>
+    <div data-part-fold={rows.part.kind} style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: '12px', overflow: 'hidden', marginTop: 'var(--space-3)' }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{
+        display: 'flex', alignItems: 'center', gap: 'var(--space-2)', width: '100%', minHeight: TAP_TARGET_MIN_PX, padding: '0 13px', border: 0, cursor: 'pointer', textAlign: 'left',
+        background: 'color-mix(in srgb, var(--moss) 8%, var(--card))', fontFamily: FONT, color: 'var(--ink-2)',
+      }}>
+        <span style={{ ...MICRO_LABELS.sectionLabel, color: 'var(--ink-2)' }}>{partTitle(rows.part, null)}</span>
+        <span style={{ marginLeft: 'auto', fontSize: '12px' }}>{partFoldLine(rows.part)}</span>
+        <span style={{ display: 'inline-flex', transform: open ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform var(--motion-ui)' }}><Chevron size={14} /></span>
+      </button>
+      {open && <PartRows {...rows} />}
     </div>
   )
 }
+
+/** Past this many parts the labels under the bar are numbers alone: "Part 9" does not fit under a ninth of the card. */
+const PART_WORD_MAX = 5
+
+/** The rounds, one mark each, in the slot where a run draws its zone bar. */
+function RoundsBar({ training }: { training: SessionPart[] }) {
+  return (
+    <div data-rounds-bar role="img" aria-label={`Rounds in each part: ${training.map(p => p.rounds).join(', ')}`} style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+      {training.map((p, i) => (
+        <div key={i} style={{ flex: `${p.rounds} 1 0`, minWidth: 0 }}>
+          <div style={{ display: 'flex', gap: '3px', marginBottom: '4px' }}>
+            {Array.from({ length: p.rounds }, (_, r) => <span key={r} data-round style={{ flex: 1, height: '5px', borderRadius: '2px', background: ACCENT }} />)}
+          </div>
+          <div style={{ ...MICRO_LABELS.dataLabel, textTransform: 'none', fontFamily: FONT, color: 'var(--mute)', textAlign: 'center', whiteSpace: 'nowrap' }}>
+            {training.length <= PART_WORD_MAX ? `Part ${i + 1}` : i + 1}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The session in one card, on the run zone card's frame: how hard, how many rounds, how long. */
+function BriefCard({ session, training, effort }: { session: StrengthSession; training: SessionPart[]; effort: number | null }) {
+  const mobility = session.kind === 'mobility'
+  const n = exerciseCount(session)
+  return (
+    <div data-strength-brief style={{ background: 'var(--card)', border: '1px solid var(--line)', borderLeft: `3px solid ${ACCENT}`, borderRadius: 'var(--radius-lg)', padding: '14px 16px 12px', fontFamily: FONT }}>
+      {!mobility && (
+        <div style={{ paddingBottom: 'var(--space-3)', marginBottom: 'var(--space-3)', borderBottom: '1px solid var(--line)' }}>
+          {effort != null && (
+            <>
+              <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: FONT, color: 'var(--ink-2)', marginBottom: 'var(--space-2)' }}>Effort</div>
+              <div style={{ fontSize: '17px', fontWeight: 800, color: ACCENT, letterSpacing: '-0.015em', lineHeight: 1.15 }}>{effortHeadline(effort)}</div>
+            </>
+          )}
+          <RoundsBar training={training} />
+        </div>
+      )}
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+        <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(session.estimated_minutes) ?? '–'}</span>
+        <span style={{ fontSize: '12px', color: 'var(--ink-2)' }}>{mobility ? `${n} ${n === 1 ? 'exercise' : 'exercises'}` : sessionShapeLine(training)}</span>
+      </div>
+    </div>
+  )
+}
+
+const lineStyle = { fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5, margin: 'var(--space-2) 0 0' } as const
 
 export interface StrengthSessionScreenProps {
   session: StrengthSession
@@ -209,51 +301,43 @@ export default function StrengthSessionScreen({ session, dayLabel, weekN, status
     if (!ok) setFailed(true)
   }
 
+  const rowProps = {
+    onOpen, newSaidOnce: newLifts,
+    logging: lifts ? (id: string) => ({ suggestion: lifts.suggestions[id], today: lifts.today[id], units: lifts.units, onLog: canLog ? lifts.onLog : undefined }) : undefined,
+  }
+  // The ground under the pinned bar covers what the scroller reserves for the nav, so nothing shows through beneath it.
+  const underBar = navReservePx(useNavHeight())
+
   return (
-    <div style={{ minHeight: '100%', background: 'var(--bg)' }}>
-      {/* The app's pushed-screen header owner: arrow, title and sub pin as one group. The
-          type is said in the sub, not in a separate chip: one less thing on the line. */}
-      <ScreenHeader
+    <div style={{ minHeight: `calc(100dvh - ${underBar}px)`, background: 'var(--bg)', position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column' }}>
+      <SessionHeader
         title={strengthSessionTitle(session)}
-        sub={['Strength', dayLabel, weekN ? `Week ${weekN}` : ''].filter(Boolean).join(' · ')}
-        onBack={onBack}
+        eyebrow={[dayLabel, weekN ? `Week ${weekN}` : ''].filter(Boolean).join(' · ')}
+        chip="Strength" color={ACCENT} mark="dumbbell" onBack={onBack}
       />
 
-      <div style={{ padding: '0 16px var(--space-6)' }}>
+      <div style={{ padding: `0 16px ${canLog ? 'var(--space-4)' : 'var(--space-6)'}` }}>
+        <BriefCard session={session} training={training} effort={effort} />
+
         {/* STRENGTH-RECOVERY-01 — the record, as on the run's session screen (ui-patterns § 10e). */}
-        {isEasedForRecovery(session) && <p style={{ margin: '0 0 var(--space-3)' }}><EasedMark /></p>}
-        {session.after_quality_run && (
-          <p style={{ fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5, margin: '0 0 var(--space-3)' }}>
-            {STRENGTH_AFTER_RUN_LINE}.
-          </p>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: effort != null && !mobility ? '1fr 1fr auto' : '1fr 1fr', gap: 'var(--space-2)' }}>
-          <Tile label="Duration" value={formatDuration(session.estimated_minutes) ?? '–'} />
-          {mobility ? <Tile label="Exercises" value={String(exerciseCount(session))} /> : <Tile label="Parts" value={String(training.length)} />}
-          {effort != null && !mobility && <Tile label="Effort" value={effortWords(effort)} words />}
-        </div>
+        {isEasedForRecovery(session) && <p style={{ margin: 'var(--space-3) 0 0' }}><EasedMark /></p>}
+        {session.after_quality_run && <p style={lineStyle}>{STRENGTH_AFTER_RUN_LINE}.</p>}
         {/* PHASE-ON-TODAY-01 — the founder read a deload's 33 minutes as his 60-minute setting ignored. */}
-        {deloadWeek && (
-          <p data-strength-deload style={{ fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5, margin: 'var(--space-2) 0 0' }}>
-            {STRENGTH_DELOAD_LINE}
-          </p>
-        )}
+        {deloadWeek && <p data-strength-deload style={lineStyle}>{STRENGTH_DELOAD_LINE}</p>}
+        {newLifts && <p data-strength-new-lifts style={lineStyle}>{STRENGTH_NEW_LIFTS_LINE}</p>}
+        {lostLegs && <p data-strength-no-legs style={lineStyle}>{noLegsLine(noLegs!.beside, swap)}</p>}
 
-        {newLifts && (
-          <p data-strength-new-lifts style={{ fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5, margin: 'var(--space-2) 0 0' }}>
-            {STRENGTH_NEW_LIFTS_LINE}
-          </p>
-        )}
-        {lostLegs && (
-          <p data-strength-no-legs style={{ fontFamily: FONT, fontSize: '14px', color: 'var(--ink-2)', lineHeight: 1.5, margin: 'var(--space-2) 0 0' }}>
-            {noLegsLine(noLegs!.beside, swap)}
-          </p>
-        )}
-
-
-        {parts.map((p, i) => <PartCard key={`${p.kind}-${i}`} part={p} n={training.includes(p) ? training.indexOf(p) + 1 : null} sessionRir={effort} mobilitySession={mobility} onOpen={onOpen} newSaidOnce={newLifts}
-          logging={lifts ? id => ({ suggestion: lifts.suggestions[id], today: lifts.today[id], units: lifts.units, onLog: canLog ? lifts.onLog : undefined }) : undefined} />)}
+        {/* A mobility session's one part IS the session, so it is laid out, never folded. */}
+        {parts.map((p, i) => {
+          const at = training.indexOf(p)
+          if (at >= 0) return <PartCard key={`${p.kind}-${i}`} part={p} n={at + 1} sessionRir={effort} {...rowProps} />
+          if (!mobility) return <FoldedPart key={`${p.kind}-${i}`} part={p} {...rowProps} />
+          return (
+            <StepSection key={`${p.kind}-${i}`} name={p.kind === 'cooldown' ? STRENGTH_KIND_TITLE.mobility : partTitle(p, null)} accent="var(--moss)" tintPct={8} totalStr={partFoldLine(p)} zoneStr="">
+              <PartRows part={p} {...rowProps} />
+            </StepSection>
+          )
+        })}
 
         {/* STRENGTH-NOTE-01 — the week's note, said once, here (not Today, not Plan). STRENGTH-SESSION-TOP-01
             (Design Board 2026-10-29): at the BOTTOM, after the work and before the actions, as the run session puts its
@@ -264,49 +348,43 @@ export default function StrengthSessionScreen({ session, dayLabel, weekN, status
           </div>
         )}
 
-        {/* STRENGTH-GUIDED-DEVICE-01 (Design Board 2026-11-04) — THE ACTIONS ARE STICKY.
-            Measured on the founder's own phone: this session has 9 parts, so Start session sat
-            below nine cards and the week's note, and he scrolled past without seeing it. He asked
-            for a tick in the header; Wroblewski's objection stands — that puts an uncancellable
-            state change beside the back arrow — so the bar pins instead, which fixes it for ANY
-            part count rather than for nine.
-            ⚠️ `bottom: var(--nav-h)` because the tab bar owns the last 60px. STICKY-SCROLLER-01:
-            this pins to the page, so no ancestor between here and the root may gain `overflow`. */}
-        {canLog && (
-          <div data-strength-actions style={{
-            position: 'sticky',
-            bottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))',
-            marginTop: 'var(--space-5)',
-            marginInline: '-16px',
-            padding: '12px 16px calc(14px + env(safe-area-inset-bottom, 0px))',
-            background: 'var(--bg)',
-            borderTop: '1px solid var(--line)',
-            zIndex: 2,
-          }}>
-            {status ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-                <StatusBadge label={status === 'done' ? 'Done' : 'Skipped'} tone={status === 'done' ? 'held' : 'none'} />
-                <Button variant="ghost" onClick={() => void set(null)} disabled={busy}>Undo</Button>
-              </div>
-            ) : (
-              <>
-                {/* STRENGTH-GUIDED-SESSION-01 (Design Board F): one primary, Start session, on the day; marking it done
-                    without the guided flow stays one tap away. */}
-                {onStart ? (
-                  <>
-                    <Button variant="primary" fullWidth onClick={onStart} disabled={busy}>{STRENGTH_GUIDED_COPY.start}</Button>
-                    <Button variant="secondary" fullWidth onClick={() => void set('done')} busy={busy} style={{ marginTop: 'var(--space-2)' }}>{STRENGTH_GUIDED_COPY.markWithoutStarting}</Button>
-                  </>
-                ) : (
-                  <Button variant="primary" fullWidth onClick={() => void set('done')} busy={busy}>Mark complete</Button>
-                )}
-                <Button variant={onStart ? 'quiet' : 'secondary'} fullWidth onClick={() => void set('skipped')} disabled={busy} style={{ marginTop: 'var(--space-2)' }}>Skip</Button>
-              </>
-            )}
-            {failed && <InlineError style={{ marginTop: 'var(--space-2)' }}>Couldn&apos;t save that. Try again.</InlineError>}
-          </div>
+        {/* STRENGTH-SESSION-V2-01 — Skip ends the page, out of the pinned bar: not doing it is not a peer of doing it. */}
+        {canLog && !status && (
+          <Button variant="quiet" fullWidth onClick={() => void set('skipped')} disabled={busy} style={{ marginTop: 'var(--space-3)' }}>{STRENGTH_GUIDED_COPY.skip}</Button>
         )}
       </div>
+
+      {/* STRENGTH-GUIDED-DEVICE-01 (Design Board 2026-11-04) — THE ACTIONS ARE STICKY. The founder's session had nine
+          parts, so Start session sat below nine cards and he scrolled past it; pinning fixes it for ANY part count.
+          🔴 `bottom: 0`, NOT the nav height. A sticky offset resolves against the scroller's padding box, which already
+          reserves the nav; adding it again floated the bar 111pt up the founder's screen with the session showing under
+          it (STRENGTH-SESSION-V2-01, 2026-12-23; the trap is written at ui-patterns § 7a). `marginTop: auto` rests it at
+          the foot when the session is shorter than the screen; the root's height is in dvh because the wrapper PullToRefresh
+          puts around every screen has none, so a percentage resolves to nothing there. STICKY-SCROLLER-01: no ancestor may gain `overflow`. */}
+      {canLog && (
+        <div data-strength-actions style={{
+          position: 'sticky', bottom: 0, marginTop: 'auto', zIndex: 2,
+          padding: '12px 16px 0', background: 'var(--bg)', borderTop: '1px solid var(--line)',
+        }}>
+          <span aria-hidden data-under-bar style={{ position: 'absolute', top: '100%', left: 0, right: 0, height: `${underBar}px`, background: 'var(--bg)' }} />
+          {failed && <InlineError style={{ marginBottom: 'var(--space-2)' }}>Couldn&apos;t save that. Try again.</InlineError>}
+          {status ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+              <StatusBadge label={status === 'done' ? 'Done' : 'Skipped'} tone={status === 'done' ? 'held' : 'none'} />
+              <Button variant="ghost" onClick={() => void set(null)} disabled={busy}>Undo</Button>
+            </div>
+          ) : onStart ? (
+            // STRENGTH-GUIDED-SESSION-01 (Design Board F): one primary, Start session, on the day; marking it done
+            // without the guided flow stays one tap away, beside it.
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <Button variant="primary" onClick={onStart} disabled={busy} style={{ flex: '1.5 1 0' }}>{STRENGTH_GUIDED_COPY.start}</Button>
+              <Button variant="secondary" onClick={() => void set('done')} busy={busy} style={{ flex: '1 1 0', paddingInline: 'var(--space-2)', whiteSpace: 'nowrap' }}>{STRENGTH_GUIDED_COPY.markWithoutStarting}</Button>
+            </div>
+          ) : (
+            <Button variant="primary" fullWidth onClick={() => void set('done')} busy={busy}>Mark complete</Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

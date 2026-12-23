@@ -256,6 +256,8 @@ import ShareControl from '@/components/shared/ShareControl'
 import { useRunTrace } from '@/components/dashboard/useRunTrace'
 import { analysisSentence, isCeilingOnly } from '@/lib/ui/zoneTrace'
 import TodayScreen from '@/components/dashboard/TodayScreen'
+import { navReservePx } from '@/lib/ui/navReserve'
+import SessionHeader, { SessionHeaderWash } from '@/components/shared/SessionHeader'
 import StrengthSessionScreen from '@/components/dashboard/StrengthSessionScreen'
 import StrengthGuidedSession from '@/components/dashboard/StrengthGuidedSession'
 import StrengthSetupScreen, { STRENGTH_PROFILE_DEFAULT } from '@/components/dashboard/StrengthSetupScreen'
@@ -3342,7 +3344,7 @@ export default function DashboardClient() {
       <PullToRefresh
         scrollRef={scrollContainerRef}
         onRefresh={handleRefresh}
-        paddingBottom={(bottomNavH ?? 88) + 16}
+        paddingBottom={navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
         {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={allCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} onManualSaved={refreshCompletions} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
@@ -7336,23 +7338,6 @@ export function RunFeedbackCard({
   )
 }
 
-/** SESSION-SCREEN-V2-01 — the wash and the brand mark behind the open session's header. Decorative only. */
-function SessionHeaderWash({ color }: { color: string }) {
-  const fade = 'linear-gradient(180deg, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)'
-  return (
-    <div aria-hidden data-session-wash style={{ position: 'absolute', zIndex: -1, inset: '0 0 auto 0', height: 300,
-      overflow: 'hidden', pointerEvents: 'none',
-      background: `linear-gradient(180deg, color-mix(in srgb, ${color} var(--session-wash-pct), transparent) 0%, transparent 100%)` }}>
-      <svg viewBox="0 0 1024 1024" width={460} height={460}
-        style={{ position: 'absolute', right: -170, top: -150, opacity: 'var(--session-mark-opacity)' as unknown as number,
-          WebkitMaskImage: fade, maskImage: fade }}>
-        {[440, 355, 270, 185].map(r => <circle key={r} cx={512} cy={512} r={r} fill="none" stroke={color} strokeWidth={26} />)}
-        <circle cx={512} cy={512} r={80} fill={color} />
-      </svg>
-    </div>
-  )
-}
-
 export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved, preferredUnits, zone2Ceiling, preferredMetric, onSessionMetricChange, savedMetricOverride = null, restingHR, maxHR, aerobicPace, stravaLoading, runAnalysis, hasPaidAccess, onUpgrade, onOpenCoach, goalPace, guidance, nextSession, onLinkedComplete, autoMatch, driftContext = null }: {
   /** AI-PROVENANCE-01 — see SessionPopupInner. Resolved once where the plan is
    *  in scope and passed down; never re-derived in the view. */
@@ -7481,80 +7466,19 @@ export function SessionScreen({ session, aiNotes, preloadedRuns, onBack, onSaved
     return () => { cancelled = true; clearTimeout(initial) }
   }, [isAnalysisPending, sessionDay])
 
-  // Pinned header — see the header row below.
-  // SESSION-LARGE-TITLE-COLLAPSE-01 — the compact title waits for the large one to pass under the row; the row's
-  // ground still turns solid as soon as content enters it (code review: see-through over the eyebrow overlapped).
-  const heroTitleRef = useRef<HTMLHeadingElement>(null)
-  const { ref: pinRef, scrolled: pinScrolled, collapsed: titleCollapsed } = useScrolledContainer(true, { until: heroTitleRef })
-
   return (
     <div style={{ minHeight: '100%', background: 'var(--bg)', position: 'relative', isolation: 'isolate' }}>
 
-      {/* SESSION-SCREEN-V2-01 (Design Board 2026-12-10) — the session colour behind the header: one wash
-          fading to the page, and the brand mark (the OG image's geometry) fading with it. Both sit at
-          zIndex -1 inside this isolated root, so they paint over its --bg and under everything else. */}
-      <SessionHeaderWash color={color} />
-
-      {/* ── HEADER ROW ────────────────────────────────────────────── */}
-      {/* 🔴 THIS HEADER WAS NEVER STICKY. It carried `position: sticky; top: 0`
-          and pinned to the wrapper above, which declared `overflow-y: auto`
-          with `min-height: 100%` — a scrollport that can never scroll. Measured
-          in a browser: -800px after an 800px scroll. The founder asked for a
-          pinned header on THIS screen and the code already claimed to do it.
-
-          Behaviour now comes from `.pinned-chrome` + `useScrolledContainer`,
-          shared with `ScreenHeader`. The TYPOGRAPHY stays this screen's — the
-          two families diverge by 5 treatments and that needs a ruling
-          (`BACK-HEADER-OWNER-01`), not a sweep. */}
-      <div
-        ref={pinRef}
-        className={`pinned-chrome pinned-chrome--over-wash${pinScrolled ? ' pinned-chrome--scrolled' : ''}`}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-          padding: '14px 16px 12px',
-          zIndex: Z_LAYERS.screenHeader,
-        }}
-      >
-        {/* CTA-STANDARD-01 — a sub-view inside the session (the link picker, the skip confirmation) steps back to the
-            session first; only the session itself leaves. Replaces the picker's second, bottom "Back". */}
-        <BackButton onClick={() => { if (subViewBackRef.current?.()) return; onBack() }} />
-
-        {/* SESSION-SCREEN-V2-01 — the compact title shows only once the large one below has scrolled
-            under the pinned row (the iOS large-title pattern); until then it is hidden from AT too. */}
-        <div aria-hidden={!titleCollapsed} style={{ flex: 1, minWidth: 0,
-          opacity: titleCollapsed ? 1 : 0, transition: 'opacity var(--motion-ui)' }}>
-          {/* BACK-HEADER-OWNER-01 — the documented COMPACT screen-title role, from its
-              owner. It rendered 16px/700 here, which is one pixel and one weight-step
-              above `Card primary` (15/600): not a hierarchy. The truncation stays inline
-              because it is a property of the ROW, not of the type role. */}
-          <div className="screen-header__title--compact" style={{
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-            {session.title}
-          </div>
-        </div>
-
-        {/* Session type chip — right aligned */}
-        <div style={{
-          fontFamily: 'var(--font-ui)',
-          ...MICRO_LABELS.eyebrow,
-          background: `${color}18`,
-          borderRadius: '100px',
-          padding: '4px 10px',
-          flexShrink: 0,
-        }}>
-          {typeLabel.split(' ')[0]}
-        </div>
-      </div>
-
-      {/* SESSION-SCREEN-V2-01 — the large header: when, then what. Eyebrow in --ink-2, never --mute,
-          because it sits on the wash. */}
-      <div data-session-hero style={{ padding: '4px 16px var(--space-4)' }}>
-        <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--ink-2)', marginBottom: 'var(--space-2)' }}>
-          {[dayEyebrow, weekEyebrow].filter(Boolean).join(' · ')}
-        </div>
-        <h1 ref={heroTitleRef} className="screen-header__title" style={{ margin: 0, lineHeight: 1.1 }}>{session.title}</h1>
-      </div>
+      {/* Pinned row, large title and the session-colour wash: one owner, shared with the strength session
+          (STRENGTH-SESSION-V2-01). A sub-view inside the session (the link picker, the skip confirmation) steps back
+          to the session first; only the session itself leaves (CTA-STANDARD-01). */}
+      <SessionHeader
+        title={session.title}
+        eyebrow={[dayEyebrow, weekEyebrow].filter(Boolean).join(' · ')}
+        chip={typeLabel.split(' ')[0]}
+        color={color}
+        onBack={() => { if (subViewBackRef.current?.()) return; onBack() }}
+      />
 
       {/* ── CONTENT ───────────────────────────────────────────────── */}
       <div style={{ padding: '0 16px' }}>

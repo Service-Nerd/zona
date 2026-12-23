@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## STRENGTH-SESSION-V2-01 — the bar that counted the nav twice (2026-12-23)
+
+**Dev.** The strength session's buttons were pinned at the nav's height above the bottom. The scroller already pads by the nav's height, so they floated 111 points up with the session showing underneath. The trap was written down in the pattern doc months ago, in one section, while another section of the same doc told you to do it, and a test failed the build if you didn't.
+
+**Product.** Runs got a new session screen on 10 December. The board had ruled its colours for strength too; it was only built for runs. Now both use one header, and a lift is told apart by a dumbbell, rounds and brackets.
+
+**AI-building.** The preview page rendered the real component and always looked right, because it had no scroller and no nav. It has both now, and the first version of that still lied: I hand-built the scroller, and code review pointed out the app wraps every screen in one more div, which left a short session's button mid-page. It uses the app's own scroller component now. My first round of deliberate breaks also came back all green, because the script read the wrong output stream.
+
 ## HK-RECOVERY-STALE-01 — the oldest hundred (2026-12-22)
 
 **Dev.** The recovery read asked Apple Health for 14 days of HRV, oldest first, capped at 100. A watch writing HRV eight times a day fills that in under two weeks, so the newest days came back empty, and the server stores empty as null. Now newest first, paged back while a page is full, and any day a cap may still have cut is not sent at all.

@@ -11,6 +11,8 @@ import { stripComments } from '@/lib/engine/planner/__enginePopulation'
 const read = (rel: string) => stripComments(readFileSync(join(process.cwd(), rel), 'utf8'))
 const popup = read('components/dashboard/SessionPopupInner.tsx')
 const dash = read('app/dashboard/DashboardClient.tsx')
+// The run's and the strength session's one header (STRENGTH-SESSION-V2-01).
+const header = read('components/shared/SessionHeader.tsx')
 
 function between(src: string, start: string, end: string): string {
   const a = src.indexOf(start)
@@ -56,12 +58,12 @@ describe('SESSION-LARGE-TITLE-COLLAPSE-01: the compact title waits for the large
     expect(largeTitleCollapsed(40, 71)).toBe(true)
   })
   it('the session screen waits for its large title before showing the compact one', () => {
-    expect(dash).toMatch(/collapsed: titleCollapsed \} = useScrolledContainer\(true, \{ until: heroTitleRef \}\)/)
-    expect(dash).toMatch(/<h1 ref=\{heroTitleRef\} className="screen-header__title"/)
-    expect(dash).toMatch(/aria-hidden=\{!titleCollapsed\}[\s\S]{0,80}opacity: titleCollapsed \? 1 : 0/)
+    expect(header).toMatch(/collapsed: titleCollapsed \} = useScrolledContainer\(true, \{ until: heroTitleRef \}\)/)
+    expect(header).toMatch(/<h1 ref=\{heroTitleRef\} className="screen-header__title"/)
+    expect(header).toMatch(/aria-hidden=\{!titleCollapsed\}[\s\S]{0,80}opacity: titleCollapsed \? 1 : 0/)
   })
   it('the row ground still follows scroll, so content never passes under a see-through row', () => {
-    expect(dash).toMatch(/pinned-chrome--over-wash\$\{pinScrolled \? ' pinned-chrome--scrolled' : ''\}/)
+    expect(header).toMatch(/pinned-chrome--over-wash\$\{pinScrolled \? ' pinned-chrome--scrolled' : ''\}/)
   })
 })
 

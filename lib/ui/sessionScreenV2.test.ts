@@ -12,7 +12,9 @@ const region = (start: string, end: string) => {
   return src.slice(a, b)
 }
 const screen = region('export function SessionScreen({', '\nfunction PostRunScreen({')
-const wash = region('function SessionHeaderWash(', 'export function SessionScreen({')
+const header = readFileSync(join(process.cwd(), 'components/shared/SessionHeader.tsx'), 'utf8')
+const strength = readFileSync(join(process.cwd(), 'components/dashboard/StrengthSessionScreen.tsx'), 'utf8')
+const wash = header.slice(header.indexOf('export function SessionHeaderWash('), header.indexOf('export interface SessionHeaderProps'))
 const popup = readFileSync(join(process.cwd(), 'components/dashboard/SessionPopupInner.tsx'), 'utf8')
 const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8')
 
@@ -34,11 +36,21 @@ describe('SESSION-ACTIONBAR-PIN-01: the session action bar can pin', () => {
 
 describe('SESSION-SCREEN-V2-01: the large header over the session colour', () => {
   it('renders the wash and the large title in the documented title role', () => {
-    expect(screen).toContain('<SessionHeaderWash color={color} />')
-    expect(screen).toMatch(/className="screen-header__title"/)
-    expect(screen).toContain('pinned-chrome--over-wash')
+    expect(header).toContain('<SessionHeaderWash color={color} mark={mark} />')
+    expect(header).toMatch(/className="screen-header__title"/)
+    expect(header).toContain('pinned-chrome--over-wash')
+  })
+  it('🔴 a run and a strength session share the one header, on a root that isolates the wash', () => {
+    for (const s of [screen, strength]) {
+      expect(s).toContain('<SessionHeader\n')
+      expect(s).toMatch(/isolation: 'isolate'/)
+      expect(s).not.toContain('pinned-chrome')
+    }
+    expect(strength).toContain('mark="dumbbell"')
+    expect(screen).not.toContain('mark=')
   })
   it('the wash and mark read their strength from tokens, never a literal', () => {
+    expect(wash.length).toBeGreaterThan(400)
     expect(wash).toContain('var(--session-wash-pct)')
     expect(wash).toContain('var(--session-mark-opacity)')
     expect(wash).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
@@ -46,7 +58,8 @@ describe('SESSION-SCREEN-V2-01: the large header over the session colour', () =>
     expect(css).toMatch(/--session-mark-opacity:\s*0?\.\d+/)
   })
   it('text on the wash is never --mute (fails 4.5:1 at any tint)', () => {
-    const hero = region('data-session-hero', '── CONTENT ──')
+    const hero = header.slice(header.indexOf('<div data-session-hero'))
+    expect(hero).toContain('var(--ink-2)')
     expect(hero).not.toContain('var(--mute)')
   })
 })

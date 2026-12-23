@@ -813,7 +813,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "auto"
+    "width": "full"
   },
   "components/dashboard/StrengthSessionScreen.tsx#Button2": {
     "floor": 44,
@@ -821,7 +821,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
+    "width": "auto"
   },
   "components/dashboard/StrengthSessionScreen.tsx#Button3": {
     "floor": 44,
@@ -829,7 +829,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
+    "width": "auto"
   },
   "components/dashboard/StrengthSessionScreen.tsx#Button4": {
     "floor": 44,
@@ -837,7 +837,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
+    "width": "auto"
   },
   "components/dashboard/StrengthSessionScreen.tsx#Button5": {
     "floor": 44,

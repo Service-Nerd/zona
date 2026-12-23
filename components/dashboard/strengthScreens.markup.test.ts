@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { generateStrengthPlan, withChosenDays, CATALOGUE_BY_ID } from '@/packages/strength'
-import { STRENGTH_AFTER_RUN_LINE, STRENGTH_KIND_TITLE, STRENGTH_NEW_LIFTS_LINE, STRENGTH_SUPERSET_LINK, exerciseName, partDose, partHeader, partTitle } from '@/lib/strength-bridge/display'
+import { STRENGTH_AFTER_RUN_LINE, STRENGTH_KIND_TITLE, STRENGTH_NEW_LIFTS_LINE, STRENGTH_GUIDED_COPY, exerciseName, partDose, partFoldLine, partRepeatLine, partTitle } from '@/lib/strength-bridge/display'
+import { navReservePx } from '@/lib/ui/navReserve'
 import { sessionEffort, sessionParts, trainingParts } from '@/lib/strength-bridge/sessionParts'
 import type { Day, RunContext, RunRole, StrengthSession } from '@/packages/strength'
 
@@ -28,13 +29,16 @@ async function screen(props: Record<string, unknown> = {}) {
   } as never))
 }
 
+/** What a runner reads: tags out, entities back, runs of space closed. */
+const words = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
+
 describe('StrengthSessionScreen', () => {
-  it('shows the title, every exercise and its dose inside its part', async () => {
+  it('shows the title, and every training exercise with its dose inside its part', async () => {
     const html = await screen()
     expect(html).toContain(STRENGTH_KIND_TITLE[session.kind])
-    for (const p of sessionParts(session)) for (const it of p.items) {
-      expect(html).toContain(exerciseName(it.exercise_id).replace(/'/g, '&#x27;'))
-      expect(html).toContain(partDose(it, p.rounds))
+    const text = words(html)
+    for (const p of trainingParts(sessionParts(session))) for (const it of p.items) {
+      expect(text).toContain(`${exerciseName(it.exercise_id)} ${partDose(it, p.rounds)}`)
     }
   })
   it('carries no zone, pace or effort-rating language, and no media placeholder', async () => {
@@ -98,34 +102,37 @@ describe('StrengthSessionScreen — in parts (STRENGTH-SESSION-PARTS-01)', () =>
     const html = await screen({ session: general })
     const parts = sessionParts(general)
     const effort = sessionEffort(parts)
-    for (const p of parts) { const h = partHeader(p, effort); if (h) expect(html).toContain(h) }
+    for (const p of trainingParts(parts)) expect(words(html)).toContain(`${p.rounds}× ${partRepeatLine(p, effort)}`)
     expect(count(html, 'rest ')).toBe(parts.filter(p => p.rest_s > 0).length)
     expect(html).not.toMatch(/reps in reserve|each side ·/)
   })
   for (const [name, s] of [['paired main lifts', () => general], ['an accessory paired with core', () => crossBlock]] as const) {
-    it(`🔴 parts are numbered in order, and a superset's rows are linked once per join: ${name}`, async () => {
+    it(`🔴 parts are numbered in order, and a superset's rows are bracketed, one bracket opened and closed per superset: ${name}`, async () => {
       const html = await screen({ session: s() })
       const training = trainingParts(sessionParts(s()))
       training.forEach((p, i) => expect(html).toContain(partTitle(p, i + 1)))
       const joins = training.filter(p => p.kind === 'superset').reduce((n, p) => n + p.items.length - 1, 0)
       expect(joins).toBeGreaterThan(0)
-      expect(count(html, 'data-superset-link')).toBe(joins)
-      expect(count(html, STRENGTH_SUPERSET_LINK)).toBe(joins)
+      const supersets = training.filter(p => p.kind === 'superset')
+      expect(count(html, 'data-superset-bracket="first"')).toBe(supersets.length)
+      expect(count(html, 'data-superset-bracket="last"')).toBe(supersets.length)
+      expect(count(html, 'data-superset-bracket')).toBe(supersets.reduce((n, p) => n + p.items.length, 0))
+      expect(count(html, 'back to back')).toBe(training.filter(p => p.items.length > 1).length)
     })
   }
   for (const [name, s, mixed] of [['one effort', () => general, false], ['light legs at 3 beside mains at 2', () => converted, true]] as const) {
-    it(`🔴 the effort is the tile, once; a part says its own only when it differs; a timed part says none: ${name}`, async () => {
+    it(`🔴 the effort is on the card, once; a part says its own only when it differs; a timed part says none: ${name}`, async () => {
       const html = await screen({ session: s() })
       const parts = sessionParts(s())
       const effort = sessionEffort(parts)!
-      // Counted from the items, not from partHeader: a header that dropped its own effort must go red here.
+      // Counted from the items, not from partRepeatLine: a line that dropped its own effort must go red here.
       const own = parts.filter(p => p.items.some(i => i.reps != null && i.rir != null && i.rir !== effort)).length
       expect(own > 0).toBe(mixed)
       expect(count(html, 'in the tank')).toBe(1 + own)
-      for (const p of parts) if (p.items.every(i => i.reps == null)) expect(partHeader(p, effort)).not.toMatch(/in the tank/)
+      for (const p of parts) if (p.items.every(i => i.reps == null)) expect(partRepeatLine(p, effort)).not.toMatch(/in the tank/)
     })
   }
-  it('🔴 "new lifts" is said once under the tiles, and no row says "Start light"', async () => {
+  it('🔴 "new lifts" is said once under the card, and no row says "Start light"', async () => {
     const mains = general.blocks.find(b => b.role === 'main')!.items
     const suggestions = Object.fromEntries(mains.map(i => [i.exercise_id, { kind: 'start', load_kg: null, extra_reps: 0, last: null }]))
     const html = await screen({ session: general, lifts: { suggestions, today: {}, units: 'km' } })
@@ -157,13 +164,65 @@ describe('StrengthSessionScreen — in parts (STRENGTH-SESSION-PARTS-01)', () =>
     expect(html).not.toContain(STRENGTH_NEW_LIFTS_LINE)
     expect(count(html, 'New lift. Start light.')).toBe(1)
   })
-  it('a mobility session keeps Duration and Exercises, and has no effort tile', async () => {
+  it('a mobility session says its time and exercises, no effort and no rounds, and is never folded', async () => {
     // Synthetic, from real items: placement only places a mobility session in rare weeks.
     const cool = { role: 'mobility' as const, items: general.blocks.find(b => b.role === 'warmup')!.items.map(i => ({ ...i, sets: 1 })) }
     const mob: StrengthSession = { ...general, kind: 'mobility', blocks: [cool] }
     const html = await screen({ session: mob })
-    expect(html).toContain('Exercises')
+    expect(words(html)).toMatch(/\d+ exercises?/)
+    expect(html).not.toContain('data-rounds-bar')
+    expect(html).not.toContain('data-part-fold')
+    for (const it of cool.items) expect(words(html)).toContain(exerciseName(it.exercise_id))
     expect(html).not.toContain('in the tank')
+  })
+})
+
+describe('StrengthSessionScreen — on the run session\'s frame, told apart (STRENGTH-SESSION-V2-01)', () => {
+  it('🔴 the shared header, with a dumbbell where a run has the rings', async () => {
+    const html = await screen()
+    expect(html).toContain('data-session-wash')
+    expect(html).toContain('data-session-mark="dumbbell"')
+    expect(html).not.toContain('data-session-mark="rings"')
+    expect(html).toMatch(/<h1 class="screen-header__title"/)
+  })
+  it('🔴 the card draws one mark per round, for every training part', async () => {
+    for (const s of [general, crossBlock, converted]) {
+      const html = await screen({ session: s })
+      expect(count(html, 'data-round="true"')).toBe(trainingParts(sessionParts(s)).reduce((n, p) => n + p.rounds, 0))
+    }
+  })
+  it('🔴 warm-up and cool-down are one line that says how much; opening is a tap', async () => {
+    const html = await screen({ session: general })
+    const prep = sessionParts(general).filter(p => p.kind === 'warmup' || p.kind === 'cooldown')
+    expect(prep.length).toBeGreaterThan(0)
+    expect(count(html, 'data-part-fold')).toBe(prep.length)
+    for (const p of prep) {
+      expect(html).toContain(partFoldLine(p))
+      expect(words(html)).not.toContain(exerciseName(p.items[0].exercise_id))
+    }
+  })
+  it('🔴 the pinned bar holds the two ways to do it; Skip ends the page above it', async () => {
+    const html = await screen({ onStart: () => {} })
+    const bar = html.slice(html.indexOf('data-strength-actions'))
+    expect(bar).toContain(STRENGTH_GUIDED_COPY.start)
+    expect(bar).toContain(STRENGTH_GUIDED_COPY.markWithoutStarting)
+    expect(bar).not.toContain(STRENGTH_GUIDED_COPY.skip)
+    expect(count(html, STRENGTH_GUIDED_COPY.skip)).toBe(1)
+    expect(await screen({ status: 'done' })).not.toContain(STRENGTH_GUIDED_COPY.skip)
+    expect(await screen({ canLog: false })).not.toContain(STRENGTH_GUIDED_COPY.skip)
+  })
+  it('🔴 the bar pins to the reserved foot, and its ground covers exactly that reserve', async () => {
+    const { NavHeightProvider } = await import('@/components/shared/Sheet')
+    const { default: S } = await import('@/components/dashboard/StrengthSessionScreen')
+    const html = renderToStaticMarkup(React.createElement(NavHeightProvider, { value: 82, children: React.createElement(S, {
+      session, dayLabel: 'Monday', weekN: 6, status: null, canLog: true, onBack: () => {}, onSetStatus: async () => true } as never) }))
+    const bar = html.slice(html.indexOf('data-strength-actions'), html.indexOf('data-strength-actions') + 500)
+    expect(bar).toMatch(/position:sticky;bottom:0;margin-top:auto/)
+    expect(bar).toContain(`height:${navReservePx(82)}px`)
+    expect(navReservePx(82)).toBe(98)
+    // The page fills the screen above the reserve, so a short session's bar still rests at the foot. In dvh: the app's
+    // wrapper has no height for a percentage to resolve against.
+    expect(html).toMatch(/^<div style="min-height:calc\(100dvh - 98px\)/)
   })
 })
 
@@ -176,9 +235,9 @@ describe('StrengthSessionScreen — the weekly note (STRENGTH-NOTE-01)', () => {
   it('🔴 STRENGTH-SESSION-TOP-01: the note sits at the bottom, after the last part and before the actions', async () => {
     const html = await screen({ note: 'Legs on Tuesday, after the intervals.' })
     const at = html.indexOf('data-strength-note')
-    const lastPart = sessionParts(session)[sessionParts(session).length - 1]
-    const lastMove = exerciseName(lastPart.items[lastPart.items.length - 1].exercise_id).replace(/'/g, '&#x27;')
-    expect(at).toBeGreaterThan(html.lastIndexOf(lastMove))
+    const work = [html.lastIndexOf('data-part-repeat'), html.lastIndexOf('data-part-fold')]
+    for (const w of work) expect(w).toBeGreaterThan(-1)
+    expect(at).toBeGreaterThan(Math.max(...work))
     expect(at).toBeLessThan(html.indexOf('Mark complete'))
     // Nothing but the tiles' facts and the session lines sits between the tiles and the work.
     expect(html.indexOf('data-strength-note')).toBeGreaterThan(html.indexOf('Warm-up'))

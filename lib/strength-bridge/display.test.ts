@@ -17,12 +17,16 @@ describe('strength display strings', () => {
   it('a part header says rounds, rest and, only when it differs, its own effort; never "reps in reserve"', () => {
     const part = (items: Prescription[], kind: 'superset' | 'main' | 'core' | 'warmup' | 'cooldown' = 'superset') =>
       ({ kind, items: items.map(i => ({ ...i, role: 'main' as const })), rounds: Math.max(...items.map(i => i.sets)), rest_s: Math.max(...items.map(i => i.rest_s)) })
-    expect(D.partHeader(part([p({ reps: 10 }), p({ reps: 10, rest_s: 150 })]), 2)).toBe('3 rounds · rest 2:30 min')
-    expect(D.partHeader(part([p({ reps: 10, rir: 3 })], 'main'), 2)).toBe('3 rounds · rest 1:30 min · 3 in the tank')
-    expect(D.partHeader(part([p({ reps: 10, rir: 3 }), p({ reps: 10 })]), 2)).toBe('3 rounds · rest 1:30 min · 2–3 in the tank')
-    expect(D.partHeader(part([p({ seconds: 30, rir: null, rest_s: 30 })], 'core'), 2)).toBe('3 rounds · rest 30s')
-    expect(D.partHeader(part([p({ sets: 2, reps: 8, rir: null, rest_s: 0 })], 'warmup'), 2)).toBe('2 rounds · no rest')
-    expect(D.partHeader(part([p({ sets: 1, seconds: 40, rir: null, rest_s: 0 })], 'cooldown'), 2)).toBe('')
+    expect(D.partRepeatLine(part([p({ reps: 10 }), p({ reps: 10, rest_s: 150 })]), 2)).toBe('back to back, then rest 2:30 min')
+    expect(D.partRepeatLine(part([p({ reps: 10, rir: 3 })], 'main'), 2)).toBe('then rest 1:30 min · 3 in the tank')
+    expect(D.partRepeatLine(part([p({ reps: 10, rir: 3 }), p({ reps: 10 })]), 2)).toBe('back to back, then rest 1:30 min · 2–3 in the tank')
+    expect(D.partRepeatLine(part([p({ seconds: 30, rir: null, rest_s: 30 })], 'core'), 2)).toBe('then rest 30s')
+    expect(D.partFoldLine(part([p({ sets: 2, reps: 8, rir: null, rest_s: 0 }), p({ sets: 2, reps: 8, rir: null, rest_s: 0 })], 'warmup'))).toBe('2 moves · 2 rounds')
+    expect(D.partFoldLine(part([p({ sets: 1, seconds: 40, rir: null, rest_s: 0 })], 'cooldown'))).toBe('1 move')
+    expect(D.partRepeatLine(part([p({ reps: 10, rest_s: 0 })], 'main'), 2)).toBe('no rest')
+    expect(D.sessionShapeLine([part([p({ reps: 10 }), p({ reps: 10 })]), part([p({ reps: 10 }), p({ reps: 10 })])])).toBe('2 supersets · 6 rounds')
+    expect(D.sessionShapeLine([part([p({ reps: 10 }), p({ reps: 10 })]), part([p({ reps: 5 })], 'main')])).toBe('2 parts · 6 rounds')
+    expect(D.effortHeadline(2)).toBe('Leave 2 in the tank')
     expect(D.effortWords(2)).toBe('2 in the tank')
   })
   it('the no-legs line: why, then the plan\'s swap day (S3 Am.3, founder\'s words)', () => {

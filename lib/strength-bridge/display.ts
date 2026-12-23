@@ -74,24 +74,51 @@ export function effortWords(low: number, high = low): string {
   return `${low === high ? low : `${low}–${high}`} in the tank`
 }
 
-/** "3 rounds · rest 1:30 min", plus the part's own effort when it differs from the session's. Empty for a one-pass prep part. */
-export function partHeader(p: SessionPart, sessionRir: number | null): string {
-  const prep = p.kind === 'warmup' || p.kind === 'cooldown'
-  if (prep && p.rounds === 1 && p.rest_s === 0) return ''
+const roundsWord = (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`
+
+/** STRENGTH-SESSION-V2-01 — what follows a training part's "4×": "back to back, then rest 1:30 min", plus the part's own
+ *  effort when it differs from the session's. Replaces the header's "4 rounds · rest 1:30 min". */
+export function partRepeatLine(p: SessionPart, sessionRir: number | null): string {
   const own = partEffort(p, sessionRir)
+  const rest = p.rest_s > 0 ? `rest ${formatStepDuration(p.rest_s)}` : null
+  const how = p.items.length > 1 ? (rest ? `back to back, then ${rest}` : 'back to back, no rest') : (rest ? `then ${rest}` : 'no rest')
+  return [how, own ? effortWords(own[0], own[1]) : null].filter(Boolean).join(' · ')
+}
+
+/** A folded warm-up or cool-down, in one line: "6 moves · 2 rounds", "1 move". Rounds and rest only when there are any. */
+export function partFoldLine(p: SessionPart): string {
   return [
-    `${p.rounds} ${p.rounds === 1 ? 'round' : 'rounds'}`,
-    p.rest_s > 0 ? `rest ${formatStepDuration(p.rest_s)}` : 'no rest',
-    own ? effortWords(own[0], own[1]) : null,
+    `${p.items.length} ${p.items.length === 1 ? 'move' : 'moves'}`,
+    p.rounds > 1 ? roundsWord(p.rounds) : null,
+    p.rest_s > 0 ? `rest ${formatStepDuration(p.rest_s)}` : null,
   ].filter(Boolean).join(' · ')
 }
 
-/** A row's dose inside its part: "10", "10 each side", "30 s", "10 contacts"; "2 × 10" only when it differs from the rounds. */
-export function partDose(p: Pick<Prescription, 'sets' | 'reps' | 'seconds' | 'contacts' | 'per_side'>, rounds: number): string {
-  const amount = p.reps != null ? String(p.reps) : p.seconds != null ? `${p.seconds} s` : `${p.contacts ?? 0} contacts`
-  const dose = p.per_side ? `${amount} each side` : amount
-  return p.sets !== rounds ? `${p.sets} × ${dose}` : dose
+/** The session card's headline, where a run says its zone. */
+export function effortHeadline(rir: number): string {
+  return `Leave ${effortWords(rir)}`
 }
+
+/** "4 supersets · 14 rounds"; "6 parts · 16 rounds" when they are not all supersets. */
+export function sessionShapeLine(training: SessionPart[]): string {
+  const n = training.length
+  const noun = training.every(p => p.kind === 'superset') ? 'superset' : 'part'
+  return `${n} ${noun}${n === 1 ? '' : 's'} · ${roundsWord(training.reduce((a, p) => a + p.rounds, 0))}`
+}
+
+/** A row's dose inside its part: "10", "10 each side", "30 s", "10 contacts"; "2 × 10" only when it differs from the rounds. */
+export function partDose(p: DoseInput, rounds: number): string {
+  const { amount, side } = partDoseSplit(p, rounds)
+  return side ? `${amount} ${side}` : amount
+}
+
+/** The dose with its qualifier apart, so a row sets the number loud and "each side" quiet, as a run row sets "7.5" and "km". */
+export function partDoseSplit(p: DoseInput, rounds: number): { amount: string; side: string | null } {
+  const amount = p.reps != null ? String(p.reps) : p.seconds != null ? `${p.seconds} s` : `${p.contacts ?? 0} contacts`
+  return { amount: p.sets !== rounds ? `${p.sets} × ${amount}` : amount, side: p.per_side ? 'each side' : null }
+}
+
+type DoseInput = Pick<Prescription, 'sets' | 'reps' | 'seconds' | 'contacts' | 'per_side'>
 
 // ── STRENGTH-GUIDED-SESSION-01 (Design Board 2026-10-28 F; the founder's wording sheet) ─────────────────────────
 
@@ -100,7 +127,9 @@ export const STRENGTH_GUIDED_COPY = {
   // STRENGTH-GUIDED-DEVICE-01 (Design Board 2026-11-04) — was "Mark complete without
   // starting", which is a sentence, not a button label (Wroblewski). The founder scrolled
   // past it on his own phone.
-  markWithoutStarting: 'Log it as done',
+  // STRENGTH-SESSION-V2-01 — it shares one row with Start session now, so it is three words.
+  markWithoutStarting: 'Log as done',
+  skip: 'Skip this session',
   end: 'End session',
   // STRENGTH-GUIDED-DEVICE-01 (Design Board 2026-11-04) — the contents sheet.
   contentsLabel: 'Session contents',
@@ -148,10 +177,10 @@ export function guidedNextLine(next: SessionPart, round: number, title: string):
   return round > 1 ? `Round ${round} of ${next.rounds} next: ${names}.` : `${title} next: ${names}.`
 }
 
-/** Said once, under the tiles, when the session's lifts are new (instead of on every row). */
+/** Said once, under the session card, when the session's lifts are new (instead of on every row). */
 export const STRENGTH_NEW_LIFTS_LINE = 'New lifts this block. Start light and build from there.'
 
-/** The link between a superset's rows. */
+/** The link between a superset's rows on the guided page. The overview draws a bracket instead (STRENGTH-SESSION-V2-01). */
 export const STRENGTH_SUPERSET_LINK = 'then straight into'
 
 const DAY_NAME: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }

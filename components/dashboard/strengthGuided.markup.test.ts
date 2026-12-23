@@ -127,12 +127,12 @@ describe('the overview starts it', () => {
     const { default: S } = await import('@/components/dashboard/StrengthSessionScreen')
     return renderToStaticMarkup(React.createElement(S, { session, dayLabel: 'Today', weekN: 3, status: null, canLog: true, onBack: () => {}, onSetStatus: async () => true, ...props } as never))
   }
-  it('🔴 on the day: Start session is the one primary, Mark complete without starting and Skip below it', async () => {
+  it('🔴 on the day: Start session is the one primary, with Log as done beside it and Skip on the page', async () => {
     const html = await overview({ onStart: () => {} })
     expect(html).toMatch(new RegExp(`btn--primary[^>]*>${COPY.start}<`))
     expect(count(html, 'btn--primary')).toBe(1)
     expect(html).toContain(COPY.markWithoutStarting)
-    expect(html).toContain('>Skip<')
+    expect(html).toContain(`>${COPY.skip}<`)
   })
   it('without onStart (another day): Mark complete, as before', async () => {
     const html = await overview({})
@@ -173,13 +173,16 @@ describe('STRENGTH-GUIDED-DEVICE-01 — the guided session on a device', () => {
     // The founder scrolled past Start session because it sat below nine part cards.
     const src = readFileSync('components/dashboard/StrengthSessionScreen.tsx', 'utf8')
     const block = src.slice(src.indexOf('data-strength-actions'), src.indexOf('data-strength-actions') + 400)
-    expect(block).toMatch(/position:\s*'sticky'/)
-    // Above the tab bar, which owns the last 60px — not pinned to 0 and painted under it.
-    expect(block).toContain('var(--nav-h)')
+    // 🔴 This arm used to DEMAND `var(--nav-h)` here, which is the defect: the scroller already reserves the nav, so the
+    // bar counted it twice and floated 111pt up the founder's screen (STRENGTH-SESSION-V2-01, 2026-12-23).
+    expect(block).toMatch(/position:\s*'sticky', bottom: 0,/)
+    expect(block).not.toContain('--nav-h')
+    const app = readFileSync('app/dashboard/DashboardClient.tsx', 'utf8')
+    expect(app).toContain('paddingBottom={navReservePx(bottomNavH)}')
   })
 
   it('the label is a button label, not a sentence', async () => {
-    expect(COPY.markWithoutStarting).toBe('Log it as done')
+    expect(COPY.markWithoutStarting).toBe('Log as done')
     expect(COPY.markWithoutStarting.split(' ').length).toBeLessThanOrEqual(5)
   })
 })

@@ -57,6 +57,7 @@ const COMPUTED_OK: Record<string, { count: number; why: string }> = {
   'components/marketing/SameWeekTwice.tsx': { count: 1, why: 'ternary over --warn-strong / --moss-strong' },
   'components/shared/SessionSteps.tsx': { count: 1, why: 'the run/walk glyph colour (an icon, via currentColor)' },
   'components/dashboard/SessionPopupInner.tsx': { count: 1, why: 'the 22px/800 zone label (large)' },
+  'components/dashboard/StrengthSessionScreen.tsx': { count: 2, why: '17px/800 effort headline and round count, the run zone label\'s role; --s-strength clears AA as text, asserted below (STRENGTH-SESSION-V2-01)' },
   'components/strava/StravaPanel.tsx': { count: 2, why: 'admin-only screen' },
   'components/ui/Wordmark.tsx': { count: 2, why: 'the logo (WCAG logotype exemption)' },
 }
@@ -100,6 +101,9 @@ describe('a hue is never small text', () => {
       expect(Object.entries(ok).filter(([f, a]) => (found[f] ?? 0) < a.count).map(([f]) => f)).toEqual([])
     })
   }
+  it('🔴 --s-strength is legible as text on --card, which is what its exception above rests on', () => {
+    expect(ratio(resolve('--s-strength'), resolve('--card'))).toBeGreaterThanOrEqual(4.5)
+  })
   it('🔴 every shade hueText returns is >= 4.5:1 on --card', () => {
     const card = resolve('--card')
     for (const t of Array.from(HUE_TOKENS)) {

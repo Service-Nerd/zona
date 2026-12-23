@@ -10,6 +10,17 @@ not after.
 
 
 
+## 2026-12-23 — `STRENGTH-SESSION-V2-01` · 🟢 SHIP. The open strength session on the run session's frame
+
+| Ruling | |
+|---|---|
+| **The pinned bar sits on the nav** (`bottom: 0`, ground over the reserve), one row, *Skip* at the end of the page | 🟢 **SHIP** — defect: 111pt of session showed under it. **Corrects STRENGTH-GUIDED-DEVICE-01's offset**; its reason stands |
+| **One `SessionHeader` for a run and a lift; a dumbbell where a run has the rings** | 🟢 **SHIP** — finishes `SESSION-SCREEN-V2-01`. Collins: a lift has no zone, so the rings would be decoration on it |
+| **One card for the tiles; a part leads with *4×*; a bracket for *"then straight into"*** | 🟢 **SHIP** — **amends STRENGTH-SESSION-PARTS-01**, where Collins had lost the round count |
+| **Warm-up and cool-down fold to a line** | 🟢 **SHIP** — Sierra dissents: hidden reads as optional. Reopen if runners start at Part 1 |
+
+⛔ Veto: none. Founder approved the mockups first. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-23-strength-session-v2.md`.
+
 ## 2026-10-26 — PHASE-ON-TODAY-01 · SHIP WITH AMENDMENT. Today says what kind of week this is; a deload is marked and explained
 
 The founder set strength to an hour and saw 33 minutes: a deload week, named on Today only by the rest-day card. Measured:

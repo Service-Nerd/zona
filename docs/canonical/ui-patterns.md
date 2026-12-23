@@ -5034,6 +5034,19 @@ before this rule: three surfaces would have said *"Do nothing. It helps."* on a 
 
 ## Strength session screen (STRENGTH-APP-01)
 
+**Since STRENGTH-SESSION-V2-01 (Design Board 2026-12-23), the overview is the run session's frame with a lift in it.** Where
+the older text below names tiles, a compact title, the `link` glyph or the actions' order, this wins.
+
+| Slot | A run | A lift |
+|---|---|---|
+| Header (`SessionHeader`, shared) | session hue, the brand rings | `--s-strength`, a dumbbell |
+| Card, 3px rail, `--radius-lg` | *Hold the zone* · Zone 2 · zone bar · km and pace | *Effort* · *Leave 2 in the tank* · one mark per round, grouped by part · time and *4 supersets · 14 rounds* |
+| Work | numbered steps on a line; *6× ROUNDS OF* | *4×* then *back to back, then rest 1:30 min*; a superset is a **bracket** down its rows |
+| Warm-up, cool-down | cards | folded to one line that says how much (*6 moves · 2 rounds*). A mobility session never folds |
+| Foot | *Log this run* · *Skip* | one row, *Start session* · *Log as done*; *Skip this session* ends the page |
+
+A row sets the number at 15/800 and *each side* at 11/600, as a run row sets *7.5* and *km*. Constant: `navReservePx`.
+
 SessionScreen's anatomy, as its own screen (`components/dashboard/StrengthSessionScreen.tsx`): pinned header with
 `BackButton`, eyebrow *day · week*, compact title (**Full body · Lower body · Upper body · Mobility**: never
 "+ core", it is in nearly every session), the strength chip; the 2-up **Duration · Exercises** tiles; blocks in the
@@ -7003,8 +7016,13 @@ The strength session screen lists one card per part. The founder's own session h
 
 > **The rule: when the content above a primary action is a list whose length the runner's data
 > decides, the action pins.** Not "when it is long" — length is not knowable at design time, which
-> is the whole failure. `position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))`,
-> because the tab bar owns the last 60px.
+> is the whole failure. `position: sticky; bottom: 0`, with the bar's ground painted down over
+> `navReservePx()`.
+
+🔴 **This rule said `bottom: calc(var(--nav-h) + …)` until 2026-12-23, and it was wrong.** A sticky offset resolves against
+the scroller's padding box, and ours already reserves the nav (§ 7a says so). Counted twice, the bar floated 111pt above the
+nav on the founder's phone with the session showing beneath it (`STRENGTH-SESSION-V2-01`). Judge a pinned bar inside the
+app's scroller, never on a bare page: `/strength-preview` → *session*.
 
 ⚠️ **A header tick was asked for and NOT taken.** It puts an uncancellable state change beside the
 back arrow (Wroblewski), and it fixes nine cards rather than any number of them.

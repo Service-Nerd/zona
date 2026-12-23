@@ -21,7 +21,9 @@ describe('CTA-STANDARD-01 — the session header back', () => {
 
   it('🔴 the screen ASKS it: the header BackButton tries the sub-view first, the body registers the handler', () => {
     const dc = strip(readFileSync('app/dashboard/DashboardClient.tsx', 'utf8'))
-    expect(dc).toMatch(/<BackButton onClick=\{\(\) => \{ if \(subViewBackRef\.current\?\.\(\)\) return; onBack\(\) \}\} \/>/)
+    expect(dc).toMatch(/<SessionHeader[\s\S]{0,240}onBack=\{\(\) => \{ if \(subViewBackRef\.current\?\.\(\)\) return; onBack\(\) \}\}/)
+    // and the shared header hands that straight to its back button (STRENGTH-SESSION-V2-01)
+    expect(strip(readFileSync('components/shared/SessionHeader.tsx', 'utf8'))).toContain('<BackButton onClick={onBack} />')
     expect(dc).toMatch(/onRegisterBack=\{registerSubViewBack\}/)
     const spi = strip(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8'))
     expect(spi).toMatch(/onRegisterBack\(\(\) => \{\s*const to = subViewBackTarget\(view\)/)
