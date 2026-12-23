@@ -14100,7 +14100,8 @@ eyebrow and the zone bar, over a *Benched* card. Same problem, `components/dashb
 
 **Not a fault.** Both are on the free plan, and `/api/health/samples` refuses free runners by design. One's samples stop on 2 Dec, the last
 day of their trial. The other's stop on 13 Sep, ten days before they joined: nothing newer arrived in the trial either (watch not worn is
-likely, not proven), and now they are free. `gap:recovery_stale` no longer counts free runners, and prints how many it left out.
+likely, not proven), and now they are free. `gap:recovery_stale` now
+counts a runner only if the app synced on a date the server was accepting their samples, and prints how many it left out.
 
 ### ✅ `HK-RECOVERY-STALE-01` — recovery samples stop while runs keep arriving ⚙️ **NO BOARD**
 

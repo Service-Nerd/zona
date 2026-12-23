@@ -7,6 +7,7 @@
 //     that would have caught HK-HR-RETRY-DATE-01: HR is "when available" because an iPhone-only runner has
 //     none, but a runner whose other runs carry HR did not stop owning a watch between Tuesday and Thursday.
 
+import { resolveTrialWindow } from '@/lib/trial'
 import { FATIGUE_TAGS, SKIP_REASONS, dedupeRuns, isRun } from '@/lib/engine'
 import { COACHING_FLAGS } from '@/lib/analysis/coachingFlag'
 import { RUN_RECORD_CONTRACT, RUN_RECORD_TABLES, RUN_SOURCES, SETTLE_HOURS, type Fill, type RunRecordTable } from './runRecordContract'
@@ -124,14 +125,37 @@ export function duplicateRuns(rows: Row[]): Finding {
   return { id: 'gap:duplicate_run', value: n, limit: 0, unit: 'rows', detail: `${n} runs start within 2 min of another run by the same runner and still count twice`, latest: newest(dates), dates }
 }
 
+/** user → the spans, in epoch ms, when `/api/health/samples` accepted their data. */
+export type AcceptedWindows = Record<string, Array<[from: number, to: number]>>
+
+/** One runner's spans, from the stored rows and not from `getUserTier`: it is what the route refuses by, so sharing it
+ *  would excuse a paying runner it wrongly called free. ⚠️ A lapse between two subscriptions is not visible in the row. */
+export function acceptedSpans(p: {
+  isAdmin?: boolean | null
+  trial: Parameters<typeof resolveTrialWindow>[0]
+  sub?: { status?: string | null; created_at?: string | null; current_period_end?: string | null } | null
+  grant?: { claimed_at?: string | null; expires_at?: string | null } | null
+}): Array<[number, number]> {
+  if (p.isAdmin) return [[-Infinity, Infinity]]
+  const ms = (v: string | null | undefined, missing: number) => (v ? new Date(v).getTime() : missing)
+  const out: Array<[number, number]> = []
+  const trialEnd = resolveTrialWindow(p.trial).endsAt
+  if (p.trial.trialStartedAt && trialEnd) out.push([new Date(p.trial.trialStartedAt).getTime(), trialEnd.getTime()])
+  // A renewing subscription has no end yet, whatever its stored period says: a late renewal event is not a lapse.
+  if (p.sub) out.push([ms(p.sub.created_at, -Infinity), p.sub.status === 'active' ? Infinity : ms(p.sub.current_period_end, -Infinity)])
+  if (p.grant) out.push([ms(p.grant.claimed_at, -Infinity), ms(p.grant.expires_at, Infinity)])
+  return out
+}
+
 /** Runners whose recovery samples stopped while their runs kept arriving: the app was syncing, the samples were not. */
 /** `lastSampleEver` (user → latest sample_date, no window) keeps a runner visible after their last sample leaves the
  *  30-day read; without it the check would report the defect fixed as it aged. ⚠️ A runner with runs and NO sample
  *  ever is not counted: with no watch, iOS writes no RHR or HRV, so absence there is not a fault.
- *  `notAccepted`: runners on the free plan. `/api/health/samples` answers them 403 by design while their runs still land
- *  (HK-FREE-INGEST-LINE-01), so a lapsed trial looks exactly like a broken feed (HK-RECOVERY-ABSENT-01: both runners
- *  counted on 23 Dec). ⚠️ A feed that broke while they were paid is hidden until they pay again. */
-export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<string, string>, notAccepted: ReadonlySet<string> = new Set()): Finding {
+ *  `accepted`: when the server took each runner's samples. `/api/health/samples` answers a free runner 403 by design
+ *  while their runs still land (HK-FREE-INGEST-LINE-01), so an app open outside those dates says nothing about the feed
+ *  (HK-RECOVERY-ABSENT-01: both runners counted on 23 Dec). Judged on the dates, not on today's plan, so an outage
+ *  during a trial is still seen after the trial ends, and upgrading does not turn free weeks into an outage. */
+export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<string, string>, accepted?: AcceptedWindows): Finding {
   const lastSample = new Map<unknown, number>()
   for (const s of rows.health_daily_samples) lastSample.set(s.user_id, Math.max(lastSample.get(s.user_id) ?? 0, new Date(String(s.sample_date)).getTime()))
   for (const [u, d] of Object.entries(lastSampleEver ?? {})) lastSample.set(u, Math.max(lastSample.get(u) ?? 0, new Date(d).getTime()))
@@ -144,12 +168,15 @@ export function recoveryStale(rows: Rows, now: number, lastSampleEver?: Record<s
   const appRuns = [
     ...rows.strava_activities.filter(r => r.source === 'apple_health' && present(r.hr_present_at_first_query)),
     ...rows.session_completions.filter(c => !present(c.apple_health_uuid) && !present(c.strava_activity_id))
-      .map(c => ({ user_id: c.user_id, start_date: c.created_at })),
-  ]
+      .map(c => ({ user_id: c.user_id, start_date: c.created_at, created_at: c.created_at })),
+  ].filter(r => {
+    if (!accepted) return true
+    const at = new Date(String(r.created_at)).getTime()   // when the app sent it, not when it was run
+    return (accepted[String(r.user_id)] ?? []).some(([from, to]) => at >= from && at <= to)
+  })
   let n = 0
   const staleFrom: string[] = []
   for (const [u, day0] of Array.from(lastSample)) {
-    if (notAccepted.has(String(u))) continue
     // `sample_date` is a device-local DAY read as UTC midnight: measure from the END of that day, or a run just after
     // midnight, made while yesterday's samples are still syncing, reads as two days late.
     const s = day0 + 24 * HOUR
@@ -220,8 +247,8 @@ export function formatFindings(rows: Rows): Finding[] {
   })
 }
 
-export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>, lastHrvEver?: Record<string, string>, notAccepted?: ReadonlySet<string>): { all: Finding[]; failing: Finding[] } {
-  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver, notAccepted), hrvStopped(rows.health_daily_samples, lastHrvEver), ...formatFindings(rows)]
+export function realityFindings(rows: Rows, now: number, lastSampleEver?: Record<string, string>, lastHrvEver?: Record<string, string>, accepted?: AcceptedWindows): { all: Finding[]; failing: Finding[] } {
+  const all = [...fillFindings(rows, now), hrLost(rows.strava_activities, now), duplicateRuns(rows.strava_activities), storedDuplicateRuns(rows.strava_activities), recoveryStale(rows, now, lastSampleEver, accepted), hrvStopped(rows.health_daily_samples, lastHrvEver), ...formatFindings(rows)]
   return { all, failing: all.filter(f => f.value > f.limit) }
 }
 

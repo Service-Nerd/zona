@@ -9,9 +9,7 @@ import nextEnv from '@next/env'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { RUN_RECORD_TABLES, RUN_RECORD_CONTRACT } from '@/lib/contracts/runRecordContract'
-import { getUserTier } from '@/lib/trial'
-import { isFeatureAllowed } from '@/lib/featureAccess'
-import { realityFindings, recoveryStale, judge, rebaseline, type Rows, type BaselineEntry } from '@/lib/contracts/runRecordReality'
+import { realityFindings, recoveryStale, acceptedSpans, judge, rebaseline, type AcceptedWindows, type Rows, type BaselineEntry } from '@/lib/contracts/runRecordReality'
 import { derive } from '@/lib/contracts/runRecordDerive'
 import { loadSources } from '@/lib/contracts/runRecordSources'
 
@@ -88,14 +86,25 @@ for (const u of Array.from(new Set(rows.health_daily_samples.map(r => String(r.u
   if (error) { console.error(`✗ NOT MEASURED: last-HRV read failed: ${error.message}`); process.exit(2) }
   if (data?.[0]) lastHrvEver[u] = String(data[0].sample_date)
 }
-// HK-RECOVERY-ABSENT-01 — free runners' recovery samples are refused by design. `getUserTier` reads an unreadable row as
-// free, so "everyone is free" means the tier could not be read, not that nobody pays.
-const tiers = await Promise.all(Object.keys(lastSampleEver).map(async u => [u, await getUserTier(u)] as const))
-if (tiers.length && tiers.every(([, t]) => t === 'free')) { console.error('✗ data reality NOT MEASURED: every runner resolved to the free plan'); process.exit(2) }
-const notAccepted = new Set(tiers.filter(([, t]) => !isFeatureAllowed('activity_intelligence', t)).map(([u]) => u))
-const skippedStale = recoveryStale(rows, now, lastSampleEver).value - recoveryStale(rows, now, lastSampleEver, notAccepted).value
-if (skippedStale) console.log(`    · ${skippedStale} runner(s) with old recovery samples not counted: free plan, so the server does not accept them`)
-const { all: findings, failing } = realityFindings(rows, now, lastSampleEver, lastHrvEver, notAccepted)
+// HK-RECOVERY-ABSENT-01 — when each runner's samples were accepted. Any failed read exits 2: it must not excuse a runner.
+const accepted: AcceptedWindows = {}
+await Promise.all(Object.keys(lastSampleEver).map(async u => {
+  const [set, sub, grant, read] = await Promise.all([
+    sb.from('user_settings').select('is_admin, trial_started_at, trial_extended_at').eq('id', u).maybeSingle(),
+    sb.from('subscriptions').select('status, created_at, current_period_end').eq('user_id', u).maybeSingle(),
+    sb.from('charity_codes').select('claimed_at, expires_at').eq('claimed_by', u).maybeSingle(),
+    sb.from('run_analysis').select('created_at').eq('user_id', u).order('created_at').limit(1),
+  ])
+  const failed = set.error ?? sub.error ?? grant.error ?? read.error
+  if (failed) { console.error(`✗ data reality NOT MEASURED: plan read failed: ${failed.message}`); process.exit(2) }
+  accepted[u] = acceptedSpans({
+    isAdmin: set.data?.is_admin, sub: sub.data, grant: grant.data,
+    trial: { trialStartedAt: set.data?.trial_started_at, trialExtendedAt: set.data?.trial_extended_at, firstReadAt: read.data?.[0]?.created_at },
+  })
+}))
+const excused = recoveryStale(rows, now, lastSampleEver).value - recoveryStale(rows, now, lastSampleEver, accepted).value
+if (excused) console.log(`    · ${excused} runner(s) with old recovery samples not counted: the app only synced while they were on the free plan, which refuses them`)
+const { all: findings, failing } = realityFindings(rows, now, lastSampleEver, lastHrvEver, accepted)
 const baseline: Record<string, BaselineEntry> = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {}
 
 if (argv.includes('--write')) {

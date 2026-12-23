@@ -1,6 +1,6 @@
 // DATA-CONTRACT-RUNS-01 — the reality checks, on constructed rows, both directions.
 import { describe, it, expect } from 'vitest'
-import { realityFindings, fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, hrvStopped, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
+import { acceptedSpans, realityFindings, fillFindings, hrLost, duplicateRuns, storedDuplicateRuns, recoveryStale, hrvStopped, formatFindings, judge, rebaseline, type Rows, type Row } from './runRecordReality'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString()
@@ -119,13 +119,46 @@ describe('recovery stale, after the last sample leaves the window', () => {
   })
 })
 
-describe('recovery stale, for a runner whose samples the server refuses', () => {
+describe('recovery stale, judged on when the server accepted samples', () => {
+  const t = (n: number) => NOW - n * 86_400_000
   const rows = { ...empty, strava_activities: [hk('a', 0.5, 150), hk('b', 0.5, 150)] }
   const last = { a: day(20).slice(0, 10), b: day(20).slice(0, 10) }
-  it('🔴 a free runner is not counted, and a paid one beside them still is', () => {
+  const run = (win: Record<string, Array<[number, number]>>, r = rows) => recoveryStale(r, NOW, last, win).value
+  it('🔴 a lapsed runner is not counted, and a paying one beside them still is', () => {
     expect(recoveryStale(rows, NOW, last).value).toBe(2)
-    expect(recoveryStale(rows, NOW, last, new Set(['a'])).value).toBe(1)
-    expect(realityFindings(rows, NOW, last, {}, new Set(['a'])).all.find(f => f.id === 'gap:recovery_stale')?.value).toBe(1)
+    expect(run({ a: [[t(40), t(20)]], b: [[t(40), Infinity]] })).toBe(1)
+    expect(realityFindings(rows, NOW, last, {}, { a: [], b: [[t(40), Infinity]] }).all.find(f => f.id === 'gap:recovery_stale')?.value).toBe(1)
+  })
+  it('🔴 a feed that broke during a trial is still counted after the trial ends', () => {
+    const during = { ...empty, strava_activities: [hk('a', 12, 150), hk('a', 0.5, 150)] }
+    expect(run({ a: [[t(25), t(10)]] }, during)).toBe(1)
+  })
+  it('🔴 upgrading does not turn the runs from free weeks into an outage', () => {
+    expect(run({ a: [[t(0.2), Infinity]], b: [] })).toBe(0)
+  })
+  it('a run made in the trial but sent after it is judged by when it was sent', () => {
+    const late = { ...empty, strava_activities: [hk('a', 12, 150, { created_at: day(1) })] }
+    expect(run({ a: [[t(25), t(10)]] }, late)).toBe(0)
+  })
+})
+
+describe('acceptedSpans', () => {
+  const none = { trialStartedAt: null }
+  it('a free runner who never had a trial has none; an admin always does', () => {
+    expect(acceptedSpans({ trial: none })).toEqual([])
+    expect(acceptedSpans({ isAdmin: true, trial: none })).toEqual([[-Infinity, Infinity]])
+  })
+  it('the trial ends where its owner says', () => {
+    const [[from, to]] = acceptedSpans({ trial: { trialStartedAt: '2026-11-11T00:00:00Z' } })
+    expect([new Date(from).toISOString().slice(0, 10), new Date(to).toISOString().slice(0, 10)]).toEqual(['2026-11-11', '2026-12-02'])
+  })
+  it('🔴 an active subscription is open even when its stored period has passed; a cancelled one ends', () => {
+    const sub = { created_at: '2026-10-01T00:00:00Z', current_period_end: '2026-11-01T00:00:00Z' }
+    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'active' } })[0][1]).toBe(Infinity)
+    expect(acceptedSpans({ trial: none, sub: { ...sub, status: 'cancelled' } })[0][1]).toBe(Date.parse(sub.current_period_end))
+  })
+  it('a charity grant runs from claim to expiry', () => {
+    expect(acceptedSpans({ trial: none, grant: { claimed_at: '2026-10-01T00:00:00Z', expires_at: '2027-04-01T00:00:00Z' } })).toEqual([[Date.parse('2026-10-01'), Date.parse('2027-04-01')]])
   })
 })
 
