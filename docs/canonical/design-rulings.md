@@ -10,24 +10,19 @@ not after.
 
 
 
-## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟡 SHIP WITH AMENDMENT, RULED, NOT BUILT. Today says how to run it and why
+## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟡 SHIP WITH AMENDMENT, RULED, NOT BUILT. The session card draws the session, and is the one way in
 
 | Ruling | |
 |---|---|
-| **Three steps under the Log button, then the reason**, on today's and future unfinished runs | 🟢 **SHIP WITH AMENDMENT** — the screen said *"Zone 2"* four times and never how or why. Below the card, so the 10-22 silhouette refusal (card height) stands |
-| **Amounts follow the distance / time choice; target first** | 🟢 Binding, from `SESSION-STEP-SLOTS-01` |
-| **A run-walk session shows its run-walk instruction** | 🟢 Binding — 0 of 33 say *walk* in the main part |
-| **The zone once in words on the card; one *"Hold the zone."*** | 🟢 **SHIP** — the eyebrow and right-hand zone go, the closing line stays (Collins) |
-| **Next runs under the session (B)** | 🔴 **DON'T SHIP** — Plan's job |
-| **Everything inside the card (C)** | 🔴 **DON'T SHIP** — pushes the Log button down |
-| **Easy days get only the reason** | 🔴 **LOST, Collins** — the slow start is the lesson |
-| **Re-sat: the reason leaves Today; a row under the steps opens the session** | 🟢 **SHIP WITH AMENDMENT** — founder: *"We do want people to open the session too."* Replaces *then the reason* above |
-| **The unfinished card gets the done card's chevron; opens are recorded** | 🟢 **SHIP** — it was always tappable and never said so |
-| **The chevron alone, no row** | 🔴 **LOST, Wroblewski** — a chevron says *more*, the row says *why*. Revisit when opens are counted |
+| **One card: name, time, the drawing (time across, zone up), target, chevron. The whole card opens the session** | 🟢 **SHIP WITH AMENDMENT** — **reverses the 10-22 *Today silhouette* DON'T SHIP**: the repeats it replaces pay for the height, and it carries the zone scale |
+| **40px drawing on the day, 96px on other days** | 🟢 Binding, measured at 375: Log at 683–731 against 682–730 now. 96 on the day hides it behind the menu |
+| **The zone eyebrow, day label and zone bar go from unfinished runs; *"Hold the zone."* stays once** | 🟢 **SHIP** — the drawing does the bar's job |
+| **Steps and the reason on Today** | 🔴 **DON'T SHIP** — the session screen's job. Ruled SHIP earlier the same day, vacated |
+| **A second link beside a tappable card** | 🔴 **DON'T SHIP** (founder) — mark the card instead. Also vacated |
+| **Next runs under the session** | 🔴 **DON'T SHIP** — Plan's job |
+| **96px every day** | 🔴 **LOST, Collins**, on the measurement |
 
-⏸️ **PAUSED by the founder the same day, not to be built:** a second link beside a tappable card is redundant. A one-card alternative is with them.
-
-Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`.
+Sitting: `docs/decisions/design-2026-12-23-today-session-how-why-01.md`, third sitting.
 
 ## 2026-12-23 — `TODAY-DONE-STATE-01` · 🟢 SHIP. A finished session stops being an instruction
 

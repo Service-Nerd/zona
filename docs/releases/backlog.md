@@ -14087,13 +14087,11 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
 
-### 📋 `TODAY-SESSION-HOW-WHY-01` — Today shows how to run the session, and why *(filed 2026-12-23)* 🧭 **DESIGN BOARD: RULED, SHIP WITH AMENDMENT**
+### 📋 `TODAY-SESSION-HOW-WHY-01` — the session card on Today draws the session, and is the one way in *(filed 2026-12-23)* 🧭 **DESIGN BOARD: RULED, SHIP WITH AMENDMENT**
 
-Founder: *"there is a lot of empty/un used space under the session."* Re-sat the same day: steps on Today, the reason inside the session.
-The binding amendments (second ruling wins), the artifacts owed and both sittings are in
-`docs/decisions/design-2026-12-23-today-session-how-why-01.md`. **⏸️ PAUSED by the founder 2026-12-23, do not build either ruling:** *"Why give another link to the session when the session card is
-tappable."* Proposed instead: one larger card that draws the session's shape (time across, zone up), whole card tappable, no steps list and no
-second link. Needs the founder's yes, then the board (it reopens the 10-22 Today silhouette refusal, which rested on card height).
+Founder: *"there is a lot of empty/un used space under the session"*, *"we do want people to open the session too"*. Nine binding amendments and the
+artifacts owed are in `docs/decisions/design-2026-12-23-today-session-how-why-01.md`, **third sitting; the first two are vacated.**
+**Waiting for the founder's go-ahead to build.**
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
