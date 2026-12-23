@@ -356,3 +356,5 @@ slot is `DoneSessionCard`; the zone eyebrow, zone bar, section label and voice a
 day left to log) adds the close line and *Up next*. `showCoachNote`: Kit's note shows only on today, before the session is done; it and
 the close line sit in `Reveal`, so the week strip glides. This replaces the done half of TD-CLOSE; its skipped half is unchanged.
 The effort scale stays for the visit it was answered in, then becomes the *Effort* line. Check: `todayDone.markup.test.ts`.
+
+**Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from `RUN_TYPES`, so the day rendered as rest. No prop change.

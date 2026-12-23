@@ -107,6 +107,25 @@ it('🔴 a rating that fails to save keeps the scale and its message on screen',
   expect(src).toMatch(/const asks = [^\n]*effortError/)
 })
 
+/** 🔴 TODAY-TIME-TRIAL-REST-01: the harness's week 4 carries a real engine time trial on Wednesday. */
+describe('a 5K time-trial day', () => {
+  const TT = new Date(plan.weeks[3].date + 'T12:00:00'); TT.setDate(TT.getDate() + 2)
+  const at = { weekIndex: 3, onManualSaved: () => {} }
+  it('🔴 is the run, never a rest day', async () => {
+    expect(plan.weeks[3].sessions.wed?.type).toBe('hard')
+    const html = await render(TT, null, at)
+    expect(html).toContain('5K time trial')
+    expect(html).toContain('hard.')
+    expect(html).toContain('Log this run')
+    expect(html).not.toContain('Do nothing.')
+  })
+  it('leads the day over a finished lift', async () => {
+    const html = await render(TT, null, { ...at, ...strengthOn(TT, { [isoLocalDate(TT)]: 'done' }) })
+    expect(html).toContain('5K time trial')
+    expect(shown(html, 'close')).toBe(false)
+  })
+})
+
 describe('the done row beside it', () => {
   it('🔴 is a card, not a ghost: white ground, full rail, solid tick', () => {
     const html = renderToStaticMarkup(React.createElement(SessionCard, { type: 'strength', name: 'Full body', durationMin: 57, metric: 'duration', state: 'done' }))

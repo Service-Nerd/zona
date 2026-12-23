@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-23 (latest) — TODAY-DONE-STATE-01 SHIPPED** (last ship `PENDINGSHA`). A finished session on Today says what the runner did, on one card for runs and strength, today or any past day. Design Board SHIP. Not seen on a device. Filed: `TODAY-SKIPPED-TENSE-01`. Earlier the same day: `RUN-ACTIONBAR-GROUND-01` (`d47b9427`), `STRENGTH-SESSION-V2-01` (`e0c5166f`).
+**State at END of 2026-12-23 (latest) — TODAY-TIME-TRIAL-REST-01 SHIPPED** (last ship `PENDINGSHA`). A 5K time-trial day no longer reads as a rest day on Today. Before it, `TODAY-DONE-STATE-01` (`1a99726f`): A finished session on Today says what the runner did, on one card for runs and strength, today or any past day. Design Board SHIP. Not seen on a device. Filed: `TODAY-SKIPPED-TENSE-01`. Earlier the same day: `RUN-ACTIONBAR-GROUND-01` (`d47b9427`), `STRENGTH-SESSION-V2-01` (`e0c5166f`).
 
 **Superseded state, 2026-12-23 — RUN-ACTIONBAR-GROUND-01 SHIPPED** (last ship `d47b9427`). Pinned buttons sit on the nav on the run session, *Adjust your plan* and the guided strength session; one owner, `PinnedActions`. Design Board SHIP. Not seen on a device. Filed: `STEP-ROLE-BLANK-01`. Earlier the same day: `STRENGTH-SESSION-V2-01` (`e0c5166f`).
 
@@ -2009,6 +2009,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **A goal-paced runner who tests slower keeps goal-pace work** (RECAL-GOAL-REACH-DECLINE-01) | ✅ 2026-12-19 | M | 🏃 Coaching Board: Willy binding, ships with or before RECAL-GOAL-REACH-02 |
 | **Runs that arrive before their heart rate never get it** (HK-HR-RETRY-DATE-01) | ✅ 2026-12-20 | S | ⚙️ The retry handed HealthKit a date it rejects; fixed, plus a one-time 30-day backfill |
 | **A data contract for the run record, checked against production** (DATA-CONTRACT-RUNS-01) | ✅ 2026-12-20 | M | ⚙️ Generated doc, build gate, and a pre-push reality check |
+| ⚙️ **A time-trial day shows the time trial, not a rest day** (TODAY-TIME-TRIAL-REST-01) | ✅ 2026-12-23 | S | Defect fix, no board |
 | 🧭 **A finished session on Today says what you did** (TODAY-DONE-STATE-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |

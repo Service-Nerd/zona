@@ -1020,7 +1020,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSession?.displayKey, hasPaidAccess])
 
-  const RUN_TYPES = ['run', 'easy', 'quality', 'race']
+  // `hard` is the 5K time trial (sessionRole `isTimeTrial`). Without it a time-trial day read as a rest day.
+  const RUN_TYPES = ['run', 'easy', 'quality', 'race', 'hard']
   const isRunDay      = selectedEntry && RUN_TYPES.includes(selectedEntry.type)
   const isStrengthDay = selectedEntry?.type === 'strength'
   // STRENGTH-APP-01 (A) — the strength engine's session on the selected date. On a run

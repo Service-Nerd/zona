@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## TODAY-TIME-TRIAL-REST-01 — the hardest day of the block said "do nothing" (2026-12-23)
+
+**Dev.** Today keeps a four-word list of what counts as a run. The 5K time trial is typed `hard`, which was not on it, so the screen fell through to the rest day. One word fixed it.
+
+**Product.** 8 runners have a time trial coming. The plan screen showed it; Today told them to rest.
+
+**AI-building.** Code review found it while checking something else: it marked a lift done on a time-trial day and noticed the trial was nowhere on the screen.
+
 ## TODAY-DONE-STATE-01 — past tense (2026-12-23)
 
 **Dev.** Today had two finished states: a summary card that showed on the day itself, for runs only, and a faded copy of the plan underneath. The next morning the summary was gone and the faded copy still said *6:19 /km or slower* about a run already done at 7:32. One card now, for runs and strength, on any day.
