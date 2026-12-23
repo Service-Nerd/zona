@@ -117,7 +117,8 @@ describe('BACK-ARROW-TITLE-COLLIDE-01 — pushed screens pin their header', () =
     const ALLOWED = [
       'components/shared/PinnedBackHeader.tsx',
       'components/ui/ScreenHeader.tsx',
-      'app/dashboard/DashboardClient.tsx',      // session detail + post-run groups
+      'app/dashboard/DashboardClient.tsx',      // post-run group
+      'components/shared/SessionHeader.tsx',    // run and strength session group (STRENGTH-SESSION-V2-01)
       'app/dashboard/GeneratePlanScreen.tsx',   // wizard step group
       'components/dashboard/MeScreen.tsx',      // DeleteAccountScreen group
       'components/dashboard/SupportScreen.tsx',

@@ -35,8 +35,11 @@ const BARE_BACK_BUTTON: Record<string, string> = {
   //    family, named by `useScrolledContainer` as `BACK-HEADER-OWNER-01`. Floating the
   //    arrow out of one of these tears it off its own title.
   'app/dashboard/DashboardClient.tsx':
-    'holds the session and post-run headers, both `.pinned-chrome` groups, AND the two ' +
+    'holds the post-run header, a `.pinned-chrome` group, AND the two ' +
     'converted screens - a mixed file, so the group arms below check it by position.',
+  'components/shared/SessionHeader.tsx':
+    'the open session header, run and strength (STRENGTH-SESSION-V2-01): a pinned GROUP of arrow, compact title and ' +
+    'type chip, lifted out of DashboardClient.',
   'app/dashboard/GeneratePlanScreen.tsx':
     'the wizard step header is a pinned GROUP (arrow + ProgressLine). BACK-ARROW-FLOAT-03: ' +
     'floating the arrow alone let "where am I" scroll away and the founder caught it.',
@@ -71,6 +74,7 @@ const BARE_BACK_BUTTON: Record<string, string> = {
 
 /** Files that must carry a `.pinned-chrome` group rather than a floating arrow. */
 const PINNED_GROUPS = [
+  'components/shared/SessionHeader.tsx',
   'app/dashboard/DashboardClient.tsx',
   'app/dashboard/GeneratePlanScreen.tsx',
   'components/dashboard/MeScreen.tsx',
@@ -257,15 +261,17 @@ describe('BACK-ARROW-FLOAT-01 — one owner for where the arrow sits', () => {
     //
     // What nothing guarded is the arrow being lifted OUT of the group — exactly what I
     // did to the wizard before the founder caught it. Same arm, same reason.
-    const src = readFileSync('app/dashboard/DashboardClient.tsx', 'utf8')
-    const i = src.indexOf("className={`pinned-chrome")
-    expect(i, 'the session header is not pinned').toBeGreaterThan(-1)
-    const open = src.lastIndexOf('<div', i)
-    const close = src.indexOf('\n      </div>', i)
-    const group = src.slice(open, close)
-    expect(group, 'the arrow must stay inside the pinned group').toContain('<BackButton')
-    expect(group, 'and it must not float out of it').not.toContain('<FloatingBackButton')
-    expect(group, 'z-index from the owner, never a literal').toContain('Z_LAYERS.screenHeader')
+    for (const f of ['components/shared/SessionHeader.tsx', 'app/dashboard/DashboardClient.tsx']) {
+      const src = readFileSync(f, 'utf8')
+      const i = src.indexOf("className={`pinned-chrome")
+      expect(i, `${f}: the header is not pinned`).toBeGreaterThan(-1)
+      const open = src.lastIndexOf('<div', i)
+      const close = src.indexOf('\n      </div>', i)
+      const group = src.slice(open, close)
+      expect(group, `${f}: the arrow must stay inside the pinned group`).toContain('<BackButton')
+      expect(group, `${f}: and it must not float out of it`).not.toContain('<FloatingBackButton')
+      expect(group, `${f}: z-index from the owner, never a literal`).toContain('Z_LAYERS.screenHeader')
+    }
   })
 
   it('does not swallow taps across the top of the screen', () => {
