@@ -18975,7 +18975,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `PENDINGSHA`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
+**State at END of 2026-12-24 (latest) — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `5f8a378b`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
 
 **Superseded state, 2026-12-24 — LR-VOICE-LINE-01 SHIPPED** (last ship `f846ef06`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
 
