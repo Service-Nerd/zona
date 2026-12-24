@@ -14,7 +14,7 @@ const compose = (session: Session, goalPace?: string | null) => composeSession({
  */
 export function runCardShape(session: Session, goalPace?: string | null): SilhouetteSegment[] | null {
   const structure = compose(session, goalPace)
-  // A 5K/10K peak long run (§24b) has a race-pace finish the composer cannot place, and would draw as hard throughout.
+  // A race-pace finish the composer cannot place (its catalogue row is gone) would draw as hard throughout.
   if (session.lr_segment_pace && !structure?.race_pace_segment) return null
   const segments = sessionSilhouette(structure, displayDerivedSet(session, structure) as DerivedSet | null)
   const main = segments?.filter(s => s.part === 'main') ?? []

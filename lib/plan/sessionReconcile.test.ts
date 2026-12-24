@@ -178,12 +178,13 @@ describe('SESSION-RECONCILE-01 — card figures sum to the session total', () =>
             const parts = [
               structure.warmup.distance_km ?? 0,
               structure.main.distance_km ?? 0,
+              structure.lead_in_segment?.distance_km ?? 0,
               structure.race_pace_segment?.distance_km ?? 0,
               structure.cooldown.distance_km ?? 0,
             ]
             const totalForApportion = session.distance_km ?? parts.reduce((a, b) => a + b, 0)
-            const [awu, aeasy, arace, acd] = apportionRoundedDistance(parts, totalForApportion, units)
-            const apportioned = { 'warm-up': awu, 'main-set': aeasy + arace, 'cool-down': acd }
+            const [awu, aeasy, amid, arace, acd] = apportionRoundedDistance(parts, totalForApportion, units)
+            const apportioned = { 'warm-up': awu, 'main-set': aeasy + amid + arace, 'cool-down': acd }
             for (const [name, fig] of [['warm-up', wu], ['main-set', main], ['cool-down', cd]] as const) {
               if (fig.kind === 'min') {
                 expect(apportioned[name], `${label}: ${name} shows minutes but apportioned to ${apportioned[name]} ${units}`).toBe(0)

@@ -105,7 +105,7 @@ describe('what the card says', () => {
     }
   })
   it('🔴 a race-pace finish the composer cannot place is said in words, never drawn as hard throughout', () => {
-    const s = { ...session(5, 'sat'), role: 'long_run' as const, zone: 'Zone 2–3', distance_km: 14, duration_mins: 98, lr_segment_pace: '5:20–5:35 /km' }
+    const s = { ...session(5, 'sat'), role: 'long_run' as const, zone: 'Zone 2–3', catalogue_id: 'gone', distance_km: 14, duration_mins: 98, lr_segment_pace: '5:20–5:35 /km' }
     expect(runCardShape(s)).toBeNull()
     expect(runCardTime(s, false)).toBe('~1h 38')
   })

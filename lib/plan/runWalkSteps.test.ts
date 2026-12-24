@@ -98,7 +98,7 @@ describe('run-walk is drawn as steps', () => {
     expect(s, 'no run-walk session with a repeat of >= 2 and a remainder: the 400-session sample moved').toBeTruthy()
     const st = composeSession({ session: s, catalogueRow: null, goalPace: null } as never)!
     const figures = resolveDisplayFigures(st, { metric: 'duration', units: 'km', sessionDistanceKm: null })
-    const rows = buildSessionRows(st, displayDerivedSet(s, st), { metric: 'duration', units: 'km', formatDist: () => '', figures, raceSegmentTarget: '', raceSegmentSecondary: '' } as never)
+    const rows = buildSessionRows(st, displayDerivedSet(s, st), { metric: 'duration', units: 'km', formatDist: () => '', figures } as never)
     const walks = rows.filter(r => r.row.role === 'Walk')
     expect(walks.length).toBeGreaterThanOrEqual(2)
     expect(walks.every(r => r.row.target === 'Brisk walk' && r.row.glyph === 'walk')).toBe(true)

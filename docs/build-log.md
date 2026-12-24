@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## LR-SEGMENT-UNDRAWN-01 — the easy half was drawn as hard (2026-12-24)
+
+**Dev.** The 5K and 10K peak long run is the one session built without a catalogue entry, so the screen could not tell where the fast part started and drew all of it at the top zone. It now draws three parts. One of the two paces only exists inside a sentence the engine writes, so that is where it is read from.
+
+**Product.** An app about holding back was drawing the easy half of a long run as hard. The rows now name each part and its pace.
+
+**AI-building.** An existing test that every row says what to do failed on my first version: the pace was set by the screen, not by the thing that builds the rows. Moving it there removed the way to forget it. Looking at the real screen found the next bug, a line telling the same runner to stay conversational throughout.
+
 ## HERO-SYMPTOM-H1-01 — start with what they already know (2026-12-24)
 
 **Dev.** A one-line copy change. The old headline was also doing the search work, so the page title now does that alone, and a test stops anyone tidying the two back into agreement.

@@ -26,7 +26,7 @@ import {
   type StepRow,
 } from '@/lib/engine/client'
 import type { DerivedSet } from '@/types/plan'
-import { convertPaceString, formatDistance, formatDuration, formatZone } from '@/lib/format'
+import { formatDistance, formatZone } from '@/lib/format'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 import { Glyph } from '@/components/shared/RowIcon'
@@ -247,16 +247,6 @@ export default function SessionSteps({
   const wuTotal = figures.warmup
   const mainTotal = figures.mainSet
   const cdTotal = figures.cooldown
-  const seg = structure.race_pace_segment
-  // PACE-UNITS-STEPS-01 — `seg.pace_target` is baked `/km` like every other
-  // stored pace. The MP long run is the one row on this card that carries a
-  // single goal pace rather than a band, so an unconverted one is the most
-  // consequential number on the screen for a time-target runner.
-  const racePacePace = (convertPaceString(seg?.pace_target, preferredUnits) ?? seg?.pace_target) ?? ''
-  const racePaceDetail = seg
-    ? (metric === 'distance' ? `${formatDuration(seg.duration_mins)} · ${racePacePace}` : racePacePace)
-    : ''
-
   // 🔴 SESSION-DIST-UNITS-01 — the `??` fallback used to be `${km}${preferredUnits}`,
   // i.e. an UNCONVERTED km value wearing the reader's unit suffix. It only fires
   // when `formatDistance` returns null (null/NaN input), so it could never
@@ -272,10 +262,6 @@ export default function SessionSteps({
     metric, units: preferredUnits,
     formatDist: (km) => formatDistance(km, preferredUnits, { exact: true }) ?? '—',
     figures,
-    // The MP long run's race-pace row takes the same slots: its pace is the
-    // target, its duration the secondary.
-    raceSegmentTarget: racePacePace,
-    raceSegmentSecondary: seg && metric === 'distance' ? formatDuration(seg.duration_mins) ?? '' : '',
     catalogueId,
   })
   const section = (name: SessionRow['section']) => rows.filter(r => r.section === name)

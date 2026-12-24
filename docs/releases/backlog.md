@@ -14094,11 +14094,19 @@ Start by comparing the live listing with `docs/releases/app-store-listing.md`; t
 frames were captured in June (the Today run card, the finished state, the strength session). Frame 1's new headline (`HERO-SYMPTOM-H1-01`) is in the
 screenshots file and not uploaded, so it can go up with this. Any training claim in the words goes to the Coaching Board (W-03).
 
-### 📋 `LR-SEGMENT-UNDRAWN-01` — a 5K/10K peak long run draws as hard throughout on the session screen *(filed 2026-12-23)* ⚙️ **NO BOARD** (defect)
+### ✅ `LR-SEGMENT-UNDRAWN-01` — a 5K/10K peak long run draws as hard throughout on the session screen *(filed 2026-12-23, shipped 2026-12-24)* ⚙️ **NO BOARD** (defect)
 
-§24b's long run (easy, then marathon pace, then half-marathon pace) has no catalogue row, so `composeSession` gives it no segment and
-`sessionSilhouette` draws the whole main part at the top of *"Zone 2–3"*. Today now says it in words instead. The session screen still draws it.
-Fix: give the composer the segments it was built with. Found in code review of `TODAY-SESSION-HOW-WHY-01`.
+✅ **SHIPPED 2026-12-24.** The composer now builds §24b's run: easy, marathon pace, half-marathon pace. The session screen, Today and the step rows all read it.
+Measured on 2,963 generated 5K/10K plans (every 7th `cohortGrid` input): 1,070 such runs in 988 plans, all drawn in three parts. The marathon pace
+is stored only in the engine's note, so it is read from there; without the note the row says Zone 3. Reaches existing plans. Not seen on a device.
+Found on the same screen and filed: `LR-VOICE-LINE-01`.
+
+### 📋 `LR-VOICE-LINE-01` — a long run is told *"Conversational the whole way"*, even one with a race-pace finish *(filed 2026-12-24)* 👤 **FOUNDER** (the words) · ⚙️ then no board
+
+`SessionPopupInner` calls `getSessionVoiceLine(session.type)`, and the engine types every long run `easy`, so the written `long` line (*"Hours, not
+effort. Slower than you think you should."*) is never reached there. On a run that finishes at race pace either line contradicts the prescription.
+The morning push reads `type` too (`buildDailyPushTitle`, `buildDailyPushBody`), so a long run should read *"Easy 15km today"*; not run, read from the code.
+Fix: classify with `coachingSessionType`, and one new line for a run with a faster finish. Same class as `PLAN-LONGRUN-COLOUR-01`.
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
@@ -18951,7 +18959,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
+**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ship `PENDINGSHA`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+
+**Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 
 **Superseded state, 2026-12-23 — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `ac35fb03`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
 

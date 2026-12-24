@@ -55,17 +55,24 @@ export interface RacePaceSegment {
   /** Estimated distance for the segment, in km. Stamped by `withDistances` from
    *  the session's own overall pace, exactly like every `SessionPart`. */
   distance_km?:    number
+  /** The pace in the runner's words, when it is not the race's own ("Half-marathon pace" on a 5K/10K plan, §24b). */
+  name?:           string
 }
+
+/** §24b's marathon-pace middle. `pace_target` is null when the session carries no figure for it. */
+export type LeadInSegment = Omit<RacePaceSegment, 'pace_target' | 'name'> & { pace_target: string | null; name: string }
 
 export interface SessionStructure {
   warmup:             SessionPart
   strides?:           StridesBlock
   main:               SessionPart
+  /** Runs between `main` and `race_pace_segment`. Only the §24b long run has one. */
+  lead_in_segment?:   LeadInSegment
   race_pace_segment?: RacePaceSegment
   cooldown:           SessionPart
   total_duration_mins: number
   /** Stable identifier the UI may use to map to icons/labels. */
-  shape: 'easy_run' | 'long_run' | 'long_run_with_mp' | 'quality_continuous' | 'quality_repeats' | 'quality_progression' | 'time_trial' | 'shakeout' | 'race' | 'strength' | 'rest' | 'unknown'
+  shape: 'easy_run' | 'long_run' | 'long_run_with_mp' | 'long_run_progressive' | 'quality_continuous' | 'quality_repeats' | 'quality_progression' | 'time_trial' | 'shakeout' | 'race' | 'strength' | 'rest' | 'unknown'
 }
 
 // ─── Public API ────────────────────────────────────────────────────────────────
@@ -125,9 +132,8 @@ export function composeSession(args: ComposeArgs): SessionStructure | null {
   // principle, unreachable, and invisible because the card simply looked calm.
   //
   // The join is now the row's own declared shape, the same discriminator
-  // `invariants.ts` already uses. It cannot catch §24b's 5K/10K three-part
-  // segmented long run, which is built inline and has no catalogue row — that
-  // session is NOT this shape and must not be flattened into it.
+  // `invariants.ts` already uses. §24b's 5K/10K three-part long run has no
+  // catalogue row and is NOT this shape: `progressiveLongRun` composes it.
   const isMpLong  = isLong && raceSegmentRow(catalogueRow)
   const isShake   = isShakeout(session)
 
@@ -182,6 +188,10 @@ export function composeSession(args: ComposeArgs): SessionStructure | null {
         // body absorbs the residual. This is the only shape with a part that is
         // not run at the session's average pace.
       }, kmPerMin, session.distance_km ?? null)
+    }
+
+    if (isLong && isProgressiveLongRun(session, catalogueRow)) {
+      return withDistances(progressiveLongRun(session, total, cooldownMins), kmPerMin)
     }
 
     return withDistances(asRunWalk(session, {
@@ -267,6 +277,50 @@ export function composeSession(args: ComposeArgs): SessionStructure | null {
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * LR-SEGMENT-UNDRAWN-01: §24b's 5K/10K peak long run. It is built inline, so a stamped finish pace with no catalogue row
+ * is its signal, the same one `segmentPricing.ts` reads. A stamped `catalogue_id` whose row was not passed is NOT this
+ * run: a §25 long run must never be drawn with §24b's shares.
+ */
+function isProgressiveLongRun(session: Session, row: SessionCatalogueRow | null | undefined): boolean {
+  return !!session.lr_segment_pace && !row && !session.catalogue_id && !session.run_walk_strategy
+}
+
+const SEGMENT_PACE_NAME = { marathonPaceStr: 'Marathon pace', hmPaceStr: 'Half-marathon pace' } as const
+
+/** The middle's pace exists only in the engine's own note, which the enricher must keep word for word. */
+function middlePace(session: Session): string | null {
+  for (const n of session.coach_notes ?? []) {
+    const m = n?.match(/^Middle \d+% .*?: (\d+:\d{2}(?:\s*[–-]\s*\d+:\d{2})? \/km)/)
+    if (m) return m[1]
+  }
+  return null
+}
+
+function progressiveLongRun(session: Session, total: number, cooldownMins: number): SessionStructure {
+  const { LR_5K10K_PEAK_MID_SEGMENT_PCT: mid, LR_5K10K_PEAK_FINAL_SEGMENT_PCT: final } = GENERATION_CONFIG
+  const midMins = Math.round(total * mid)
+  const finalMins = Math.round(total * final)
+  const easy = Math.max(0, total - midMins - finalMins - cooldownMins)
+  // Never more than half the easy share: on a short or eased run a full warm-up left the easy part at 0 minutes.
+  const wuMins = Math.min(SESSION_FORMAT.LONG_RUN_PEAK.warmup_mins, Math.floor(easy / 2))
+  const midPct = Math.round(mid * 100)
+  const finalPct = Math.round(final * 100)
+  const midName = SEGMENT_PACE_NAME[GENERATION_CONFIG.LR_5K10K_PEAK_MID_PACE]
+  const finalName = SEGMENT_PACE_NAME[GENERATION_CONFIG.LR_5K10K_PEAK_FINAL_PACE]
+  return {
+    warmup:   part(wuMins, 'Z1→Z2', 'Easy through warm-up. Build to Z2 over the first third.'),
+    main:     part(easy - wuMins, 'Z2', 'Easy aerobic. Stay calm.'),
+    lead_in_segment: { name: midName, duration_pct: midPct, duration_mins: midMins, pace_target: middlePace(session), description: `Middle ${midPct}% at ${midName.toLowerCase()}.` },
+    race_pace_segment: { name: finalName, duration_pct: finalPct, duration_mins: finalMins, pace_target: session.lr_segment_pace!, description: `Final ${finalPct}% at ${finalName.toLowerCase()} ${session.lr_segment_pace}.` },
+    cooldown: part(cooldownMins, 'Z1', 'Easy walk-jog finish.'),
+    total_duration_mins: total,
+    // Distances come from the uniform rate, not `totalKm`: the note on the same card states each part as a share of the
+    // run's kilometres, and pricing the finish at its own pace would give a second figure beside it.
+    shape: 'long_run_progressive',
+  }
+}
 
 /**
  * RUNWALK-STEPS-01 (§117 Am.6 addendum, Coaching Board 2026-10-22). A §117 run-walk session walks its warm-up for
@@ -358,6 +412,7 @@ function withDistances(
     cooldown: stamp(structure.cooldown, kmPerMin),
     // The race-pace segment is a real chunk of the run (§25, up to 40%). Stamp it
     // too, or the parts on the card sum to (total − segment), not the total.
+    ...(structure.lead_in_segment ? { lead_in_segment: stamp(structure.lead_in_segment, kmPerMin) } : {}),
     ...(seg ? { race_pace_segment: stamp(seg, kmPerMin) } : {}),
   }
 }

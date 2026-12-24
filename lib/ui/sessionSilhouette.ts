@@ -79,11 +79,14 @@ export function sessionSilhouette(structure: SessionStructure | null, derivedSet
     main.push({ part: 'main', mins: structure.main.duration_mins, level: mainZone, work: mainZone >= 3 })
   }
   out.push(...main)
+  // §24b (LR-SEGMENT-UNDRAWN-01): marathon pace, then the faster finish half a level above it, both in Zone 3.
+  const lead = structure.lead_in_segment
+  if (lead && lead.duration_mins > 0) out.push({ part: 'main', mins: lead.duration_mins, level: Math.min(5, mainZone + 1), work: true })
   // An MP long run's race-pace segment closes the main set, a level above the easy body.
   if (structure.race_pace_segment && structure.race_pace_segment.duration_mins > 0) {
     // `main` is already the easy body without the segment (the composer's residual), so nothing comes off it here.
     const seg = structure.race_pace_segment
-    out.push({ part: 'main', mins: seg.duration_mins, level: Math.min(5, mainZone + 1), work: true })
+    out.push({ part: 'main', mins: seg.duration_mins, level: Math.min(5, mainZone + 1) + (lead ? 0.5 : 0), work: true })
   }
   if (structure.cooldown.duration_mins > 0) out.push({ part: 'cooldown', mins: structure.cooldown.duration_mins, level: topZone(structure.cooldown.zone, 1), work: false })
 

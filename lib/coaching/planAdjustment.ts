@@ -202,8 +202,10 @@ const HILL_TYPES = new Set(['hills', 'hill_repeats'])
  * the user's day (CoachingPrinciples §59).
  * Returns null if no adjustment warranted or guards prevent it.
  */
-/** The §25 race-pace line ("Final 40% at MP: 5:41 /km."): a percentage, so it stays true on a trimmed run. */
-const RACE_SEGMENT_LINE = /^Final \d+% at /
+/** The race-pace lines: §25's "Final 40% at MP: 5:41 /km." and §24b's "Middle 20% (≈3 km) at …" / "Final 30% (≈4.5 km) at …". */
+const RACE_SEGMENT_LINE = /^(Middle|Final) \d+% (?:\(≈[^)]*\) )?at /
+/** A share stays true on a trimmed run; its kilometres do not. */
+const withoutKm = (line: string) => line.replace(/^((?:Middle|Final) \d+% )\(≈[^)]*\) /, '$1')
 
 /**
  * ENRICH-LR-SEGMENT-NOTE-01 (code review, fix round) — a reshape that KEEPS a long run's race-pace finish stamped
@@ -220,12 +222,16 @@ function keepRaceSegmentLine(p: ProposedAdjustment | null): ProposedAdjustment |
   const before = new Map(p.sessionsBefore.filter(Boolean).map(s => [s.id, s]))
   let changed = false
   const sessionsAfter = p.sessionsAfter.map(s => {
-    if (!s?.lr_segment_pace || (s.coach_notes ?? []).some(n => !!n && RACE_SEGMENT_LINE.test(n))) return s
-    const line = before.get(s.id)?.coach_notes?.find((n): n is string => !!n && RACE_SEGMENT_LINE.test(n))
-    if (!line) return s
+    if (!s?.lr_segment_pace) return s
+    const lines = (notes: Session['coach_notes']): string[] => ((notes ?? []) as (string | undefined)[]).filter((n): n is string => !!n)
+    const part = (n: string) => n.match(RACE_SEGMENT_LINE)?.[1]
+    const own = lines(s.coach_notes)
+    const segments = lines(before.get(s.id)?.coach_notes).filter(n => part(n))
+      .map(n => own.find(o => part(o) === part(n)) ?? withoutKm(n))
+    if (segments.every(n => own.includes(n))) return s
     changed = true
-    const own = (s.coach_notes ?? []).filter((n): n is string => !!n).slice(0, 2)
-    return { ...s, coach_notes: [...own, line] as unknown as [string, string?, string?] }
+    const rest = own.filter(n => !part(n)).slice(0, 3 - segments.length)
+    return { ...s, coach_notes: [...rest, ...segments] as unknown as [string, string?, string?] }
   })
   return changed ? { ...p, sessionsAfter } : p
 }

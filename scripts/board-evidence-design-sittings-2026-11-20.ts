@@ -135,7 +135,7 @@ function engine() {
         if (!structure) continue
         const opts = { metric, units: 'km' as const, formatDist: (km: number) => formatDistance(km, 'km', { exact: true }) ?? '—' }
         const figures = resolveDisplayFigures(structure, { ...opts, sessionDistanceKm: s.distance_km ?? undefined })
-        const rows = buildSessionRows(structure, s.derived_set, { ...opts, figures, raceSegmentTarget: '', raceSegmentSecondary: '' })
+        const rows = buildSessionRows(structure, s.derived_set, { ...opts, figures })
         for (const r of rows) {
           if (r.row.role === 'Strides') continue
           const u = (r.row as any).amountUnit as string

@@ -50,7 +50,7 @@ const REOPEN_CASES = [
   { title: 'Free, said how it felt: the card first, then the locked preview', props: { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: reopened({ rpe: 3, fatigue_tag: 'Fresh' }) } },
   { title: 'Not rated yet: one line asks, the read does not lead', props: { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: reopened({ rpe: null }) } },
 ]
-// RUN-ACTIONBAR-GROUND-01 — one run session in the app's own scroller: `?frame=todo|logged|skipped|future`. The stacked cases
+// RUN-ACTIONBAR-GROUND-01 — one run session in the app's own scroller: `?frame=todo|logged|skipped|future|longrun`. The stacked cases
 // below have no nav and no scroller, so a pinned bar cannot be judged on them.
 const FRAMED: Record<string, { completion: Record<string, unknown> | null; isFuture?: boolean }> = {
   todo: { completion: null },
@@ -59,9 +59,14 @@ const FRAMED: Record<string, { completion: Record<string, unknown> | null; isFut
   future: { completion: null, isFuture: true },
 }
 const framedEntry = HP.weeks.flatMap(w => Object.entries(w.sessions ?? {}).map(([k, v]) => ({ k, v, n: w.n }))).find(e => e.v?.type === 'quality')!
+// LR-SEGMENT-UNDRAWN-01 — a 10K plan's peak long run, copied from the engine (`cohortGrid`, week 10); the harness plan has none.
+const LONG_10K = { type: 'easy', role: 'long_run', label: 'Long run — marathon pace + HM-pace finish', detail: null, distance_km: 15, duration_mins: 98, primary_metric: 'distance',
+  zone: 'Zone 2–3', hr_target: '< 145 bpm', pace_target: '6:30–7:30 /km', rpe_target: 6, lr_segment_pace: '5:49–6:11 /km', coach_notes: ['Easy for the first 50%. Let the aerobic base work.',
+    'Middle 20% (≈3 km) at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.', 'Final 30% (≈4.5 km) at HM pace: 5:49–6:11 /km. This is the work. Exit feeling like you had more.'] }
 function FramedRun({ state }: { state: string }) {
   const f = FRAMED[state] ?? FRAMED.todo
-  const props = { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: { ...framedEntry.v, title: framedEntry.v?.label, key: framedEntry.k, weekN: framedEntry.n, day: 'Wed', date: '20 Oct', rawDate: '2026-10-20', isPast: !f.isFuture, isFuture: !!f.isFuture, completion: f.completion } }
+  const entry: Record<string, unknown> | null = state === 'longrun' ? LONG_10K : framedEntry.v
+  const props = { ...REOPEN_BASE, hasPaidAccess: false, runAnalysis: null, session: { ...entry, title: entry?.label as string, key: framedEntry.k, weekN: framedEntry.n, day: 'Wed', date: '20 Oct', rawDate: '2026-10-20', isPast: !f.isFuture, isFuture: !!f.isFuture, completion: f.completion } }
   return <AppFrame><SessionScreen {...(props as unknown as React.ComponentProps<typeof SessionScreen>)} /></AppFrame>
 }
 const TRACE_CASES = [

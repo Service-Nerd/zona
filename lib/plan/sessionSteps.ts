@@ -448,6 +448,8 @@ export interface SessionDisplayFigures {
    *  the session has no race-pace segment. */
   mainEasy: string
   racePace: string | null
+  /** §24b's marathon-pace middle; mainEasy + leadIn + racePace sum to `mainSet`. */
+  leadIn: string | null
 }
 
 export interface DisplayFigureOpts {
@@ -487,6 +489,7 @@ export function resolveDisplayFigures(
   opts: DisplayFigureOpts,
 ): SessionDisplayFigures {
   const seg = structure.race_pace_segment
+  const lead = structure.lead_in_segment
 
   // ── Time trial (§78) — the one shape whose parts do not partition the total ──
   //
@@ -512,13 +515,14 @@ export function resolveDisplayFigures(
     const mainStr = opts.metric === 'distance' && trialKm != null
       ? `${apportionRoundedDistance([trialKm], trialKm, opts.units)[0]}${opts.units}`
       : amountStr(structure.main.duration_mins, 'duration', opts.units)
-    return { warmup: wu, mainSet: mainStr, mainEasy: mainStr, racePace: null, cooldown: cd }
+    return { warmup: wu, mainSet: mainStr, mainEasy: mainStr, leadIn: null, racePace: null, cooldown: cd }
   }
 
   const hasDistances =
     structure.warmup.distance_km != null &&
     structure.main.distance_km != null &&
     structure.cooldown.distance_km != null &&
+    (lead == null || lead.distance_km != null) &&
     (seg == null || seg.distance_km != null)
 
   // Distance path only when the toggle is on km AND every part has a distance
@@ -527,11 +531,12 @@ export function resolveDisplayFigures(
     const partsKm = [
       structure.warmup.distance_km!,
       structure.main.distance_km!,
+      lead?.distance_km ?? 0,
       seg?.distance_km ?? 0,
       structure.cooldown.distance_km!,
     ]
     const totalKm = opts.sessionDistanceKm ?? partsKm.reduce((a, b) => a + b, 0)
-    const [wu, easy, race, cd] = apportionRoundedDistance(partsKm, totalKm, opts.units)
+    const [wu, easy, mid, race, cd] = apportionRoundedDistance(partsKm, totalKm, opts.units)
     // ── SUB-UNIT PARTS (UNITS-SUBUNIT-01) ────────────────────────────────────
     //
     // 🔴 A PART THAT APPORTIONS TO ZERO MUST NOT SAY "~0mi". A cool-down of
@@ -570,10 +575,11 @@ export function resolveDisplayFigures(
     return {
       warmup:   part(wu, structure.warmup.duration_mins),
       mainEasy: part(easy, structure.main.duration_mins),
+      leadIn:   lead ? part(mid, lead.duration_mins) : null,
       racePace: seg ? part(race, seg.duration_mins) : null,
       // The main-set header is the SUM of its two rows, so it is sub-unit only
       // when both are. Its duration is the main block's own total.
-      mainSet:  part(easy + race, structure.main.duration_mins + (seg?.duration_mins ?? 0)),
+      mainSet:  part(easy + mid + race, structure.main.duration_mins + (lead?.duration_mins ?? 0) + (seg?.duration_mins ?? 0)),
       cooldown: part(cd, structure.cooldown.duration_mins),
     }
   }
@@ -581,13 +587,15 @@ export function resolveDisplayFigures(
   // Duration path — minutes already sum to the total exactly.
   const wu = structure.warmup.duration_mins
   const easy = structure.main.duration_mins
+  const mid = lead?.duration_mins ?? 0
   const race = seg?.duration_mins ?? 0
   const cd = structure.cooldown.duration_mins
   return {
     warmup:   amountStr(wu, 'duration', opts.units),
     mainEasy: amountStr(easy, 'duration', opts.units),
+    leadIn:   lead ? amountStr(mid, 'duration', opts.units) : null,
     racePace: seg ? amountStr(race, 'duration', opts.units) : null,
-    mainSet:  amountStr(easy + race, 'duration', opts.units),
+    mainSet:  amountStr(easy + mid + race, 'duration', opts.units),
     cooldown: amountStr(cd, 'duration', opts.units),
   }
 }
@@ -626,7 +634,7 @@ export interface SessionRow { section: 'warmup' | 'main' | 'cooldown'; row: Step
 export function buildSessionRows(
   structure: SessionStructure,
   derivedSet: unknown,
-  opts: BuildStepOpts & { figures: SessionDisplayFigures; raceSegmentTarget: string; raceSegmentSecondary: string },
+  opts: BuildStepOpts & { figures: SessionDisplayFigures },
 ): SessionRow[] {
   const out: SessionRow[] = []
   const { figures } = opts
@@ -682,8 +690,19 @@ export function buildSessionRows(
     // description is the instruction — the same split the v2 rows get.
     out.push({ section: 'main', row: row({ kind: 'work', role: seg ? 'Easy' : 'Main set', amount: figures.mainEasy, amountIsEstimate: true, target: formatZone(structure.main.zone), secondary: '', note: structure.main.description }), startsGroup: true })
   }
+  // A race-pace part states its pace as the target, its time as the secondary. Both are set here, so no caller can leave
+  // a row without one. Stored paces are `/km`; the reader's units are applied here (PACE-UNITS-STEPS-01).
+  const segmentTime = (mins: number) => (opts.metric === 'distance' ? formatDuration(mins) ?? '' : '')
+  const lead = structure.lead_in_segment
+  if (lead && figures.leadIn) {
+    // No figure on the session: its zone stands in, never an invented pace.
+    out.push({ section: 'main', row: row({ kind: 'work', role: lead.name, amount: figures.leadIn, amountIsEstimate: true,
+      target: convertPaceString(lead.pace_target, opts.units) ?? 'Zone 3',
+      secondary: segmentTime(lead.duration_mins) }), startsGroup: true })
+  }
   if (seg && figures.racePace) {
-    out.push({ section: 'main', row: row({ kind: 'work', role: 'Race pace', amount: figures.racePace, amountIsEstimate: true, target: opts.raceSegmentTarget, secondary: opts.raceSegmentSecondary }), ...(groups ? {} : { startsGroup: true }) })
+    out.push({ section: 'main', row: row({ kind: 'work', role: seg.name ?? 'Race pace', amount: figures.racePace, amountIsEstimate: true,
+      target: convertPaceString(seg.pace_target, opts.units) ?? seg.pace_target, secondary: segmentTime(seg.duration_mins) }), ...(groups ? {} : { startsGroup: true }) })
   }
 
   out.push({ section: 'cooldown', row: row({ kind: 'rest', role: 'Easy jog / walk', amount: figures.cooldown, amountIsEstimate: true, target: 'Conversational or slower', secondary: '' }) })

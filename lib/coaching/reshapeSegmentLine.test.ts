@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { checkAdjustmentTriggers } from './planAdjustment'
+import { composeSession } from '@/lib/plan/sessionComposer'
 import type { Session } from '@/types/plan'
 
 /**
@@ -30,6 +31,16 @@ describe('ENRICH-LR-SEGMENT-NOTE-01 — a reshape keeps the race-pace line it ke
     expect(sun.lr_segment_pace, 'the stamp survives the trim, which is why the note must').toBe('5:41 /km')
     expect(sun.coach_notes).toContain(SEGMENT)
     expect(sun.coach_notes?.[0]).toMatch(/^Trimmed to /)
+  })
+
+  it('🔴 a trimmed 5K/10K long run keeps both paces, so its marathon-pace row still has a number', () => {
+    const run = { ...mpLongRun(), type: 'easy', role: 'long_run', catalogue_id: undefined, distance_km: 15, duration_mins: 98, lr_segment_pace: '5:49–6:11 /km',
+      coach_notes: ['Easy for the first 50%. Let the aerobic base work.', 'Middle 20% (≈3 km) at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.',
+        'Final 30% (≈4.5 km) at HM pace: 5:49–6:11 /km. This is the work.'] } as unknown as Session
+    const sun = checkAdjustmentTriggers(input(run))!.sessionsAfter.find(s => s.id === 'w6-sun')!
+    expect(sun.coach_notes).toEqual([expect.stringMatching(/^Trimmed to /), 'Middle 20% at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.',
+      'Final 30% at HM pace: 5:49–6:11 /km. This is the work.'])
+    expect(composeSession({ session: sun })!.lead_in_segment!.pace_target).toBe('6:04–6:26 /km')
   })
 
   it('⚠️ a long run with no race-pace finish is untouched', () => {

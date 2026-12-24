@@ -62,7 +62,7 @@ function rendered(stride: number, units: 'km' | 'mi') {
           formatDist: (km: number) => formatDistance(km, units, { exact: true }) ?? '\u2014',
         }
         const figures = resolveDisplayFigures(structure, { ...opts, sessionDistanceKm: undefined })
-        const rows = buildSessionRows(structure, sess.derived_set, { ...opts, figures, raceSegmentTarget: '', raceSegmentSecondary: '' })
+        const rows = buildSessionRows(structure, sess.derived_set, { ...opts, figures })
         let blockIdx = -1
         const steps = isV2DerivedSet(sess.derived_set)
           ? sess.derived_set.blocks.flatMap(b => b.steps)
@@ -125,7 +125,7 @@ function renderedUltra(units: 'km' | 'mi') {
         const opts = { metric: 'distance' as const, units,
           formatDist: (km2: number) => formatDistance(km2, units, { exact: true }) ?? '\u2014' }
         const figures = resolveDisplayFigures(structure, { ...opts, sessionDistanceKm: sess.distance_km ?? undefined })
-        const rows = buildSessionRows(structure, sess.derived_set, { ...opts, figures, raceSegmentTarget: '', raceSegmentSecondary: '' })
+        const rows = buildSessionRows(structure, sess.derived_set, { ...opts, figures })
         const steps = isV2DerivedSet(sess.derived_set) ? sess.derived_set.blocks.flatMap(b => b.steps) : []
         let mainIdx = 0
         for (const r of rows) {
