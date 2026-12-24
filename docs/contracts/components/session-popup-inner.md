@@ -166,3 +166,8 @@ metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false)
 > 2026-12-23 `RUN-ACTIONBAR-GROUND-01`: `actionsSlot` added. The session's actions portal into `SessionScreen`'s root (`data-session-actions`, `display: contents`), because this body sits in a card that clips. Unlogged: *Skip this session* ends the page and `PinnedActions` holds *Log this run* (a non-run: *Mark as done*). Logged: the strip, `divider={false}`. Skipped: *Update log*. Not yet loggable: one line at the end of the page and no bar. `data-pinned-action-bar` is gone; the bar is `data-pinned-actions`.
 
 > 2026-12-23 `TODAY-TIME-TRIAL-REST-01`: the match block, *Mark as done* and *Add a run* ask `isRunSessionType` (`lib/plan/sessionRole.ts`), so a 5K time trial can be linked to its run. No prop change.
+
+## LR-VOICE-LINE-01 (2026-12-24)
+
+The line under the zone card is `getSessionVoiceLine(session)`. It takes the whole session, never `session.type`: a long run is
+`type: 'easy'` with a role. No prop changed.
