@@ -18969,7 +18969,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LR-VOICE-LINE-01 SHIPPED** (last ship `PENDINGSHA`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
+**State at END of 2026-12-24 (latest) — LR-VOICE-LINE-01 SHIPPED** (last ship `f846ef06`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
 
 **Superseded state, 2026-12-24 — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 

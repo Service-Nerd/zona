@@ -25,7 +25,7 @@ describe('getSessionsForDate on a double day', () => {
 describe('the server readers', () => {
   const src = (f: string) => readFileSync(f, 'utf8')
   it('push send-daily: a double day sends the double advice, not a single-session line', () => {
-    expect(src('app/api/push/send-daily/route.ts')).toMatch(/todayAll\.length >= 2 \? doubleAdvice\(\) : buildDailyPushBody\(session\.type\)/)
+    expect(src('app/api/push/send-daily/route.ts')).toMatch(/todayAll\.length >= 2 \? doubleAdvice\(\) : buildDailyPushBody\(session\)/)
     expect(doubleAdvice()).toMatch(/^Two easy runs today\./)
   })
   it('pre-session-readiness: the hard session of the day is the target, else the first', () => {
