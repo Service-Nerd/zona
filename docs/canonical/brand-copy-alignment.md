@@ -154,6 +154,15 @@ Loading copy is intentional brand voice — part of the product experience. Not 
 | OG title | same as `<title>` | ✓ |
 | OG description | same as `<meta description>` | ✓ |
 
+### 2.13 Marketing homepage hero (`app/page.tsx`)
+
+| Surface element | Current value | Source |
+|---|---|---|
+| H1 | `'Training hard but not getting faster?'` | `BRAND.marketingH1` ✓ (founder, 2026-12-24) |
+| Paragraph | `'Your easy runs are probably too hard. …'` | Hardcoded page prose, founder copy |
+| `<title>` | `'Running Plans to Stop You Overtraining'` + `BRAND.name` | Hardcoded on purpose: it carries the search term, not the H1 |
+| Social-share title | `BRAND.appStoreSubtitle` | ✓ |
+
 ---
 
 ## 3. Divergences from Canon

@@ -10,17 +10,14 @@
 // Copy is sourced from `lib/brand.ts` for the locked brand strings so a rename
 // only touches that file. Page-structural marketing prose lives inline here
 // (same precedent as the thesis / pillar cards). Tagline placement:
-//   • Hero kicker         → BRAND.tagline           (voice leads — names the user)
-//   • Hero headline (h1)  → BRAND.marketingH1        (functional, discovery/SEO)
+//   • Hero headline (h1)  → BRAND.marketingH1        (the runner's symptom; <title> carries SEO)
 //   • Closing voice line  → BRAND.brandStatement    (personality moment)
 //
 // ─── Brand-rule note (revisit if challenged) ───────────────────────────────
-// CLAUDE.md locks "never mix two taglines on the same surface" and maps the
-// landing-page hero to appStoreSubtitle. On a *destination marketing* surface
-// (not the App Store), voice should lead — so the tagline is elevated to the
-// hero kicker while the <h1> carries the functional, keyword-bearing headline.
-// This is the deliberate, documented exception for this surface only.
-// Separately: BRAND.voiceAnchor ("Hold the zone.") is product-internal and
+// CLAUDE.md locks "never mix two taglines on the same surface". The hero carries
+// none of the three: the <h1> is the runner's symptom and the paragraph under it
+// is the diagnosis (HERO-SYMPTOM-H1-01). The tagline kicker went in GTM-SITE-01.
+// BRAND.voiceAnchor ("Hold the zone.") is product-internal and
 // explicitly NOT for marketing copy — it has been removed from this hero.
 //
 // ─── Product visuals: the real components, not mockups ────────────────────
@@ -242,9 +239,9 @@ export default async function Home() {
           fontSize: 'var(--fs-lead-lg)', lineHeight: 1.55, color: 'var(--ink-2)',
           maxWidth: '540px', margin: '0 0 var(--space-6)',
         }}>
-          You&apos;re trying hard. That&apos;s the problem. Most amateur runners go medium-hard on
-          everything, never truly recover, never truly push, and wonder why they don&apos;t improve.
-          {' '}{BRAND.name} prescribes the zone for each session and holds you to it.
+          Your easy runs are probably too hard. Most amateur runners go medium-hard on everything,
+          never truly recover and never truly push. {BRAND.name} sets the zone for each session and
+          holds you to it.
         </p>
 
         {/* Primary action — App Store download. Single CTA, post-launch.

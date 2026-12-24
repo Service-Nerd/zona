@@ -14087,6 +14087,13 @@ Founder, from a screenshot. Ruled SHIP and built the same day: `docs/decisions/d
 
 ✅ **SHIPPED 2026-12-23.** Measured first in the app's scroller: 16pt of session showed between the buttons and the nav, and more below it. Swept: *Adjust your plan* floated its Apply bar 98pt above the nav, and the guided strength session kept room for a nav it hides. One owner now, `PinnedActions`. Not seen on a device. Note: `docs/decisions/design-2026-12-23-run-session-pinned-bar.md`.
 
+### 📋 `APPSTORE-LISTING-REVIEW-01` — re-look at the whole App Store page: words and screenshots *(filed 2026-12-24)* 👤 **FOUNDER** (the words), then 🧭 **DESIGN BOARD** (the frames)
+
+Founder: *"I want to re-look at what we publish and screen shots on Apple Store as a whole at some point"*. No date set.
+Start by comparing the live listing with `docs/releases/app-store-listing.md`; they have not been compared here. The app has changed a lot since the
+frames were captured in June (the Today run card, the finished state, the strength session). Frame 1's new headline (`HERO-SYMPTOM-H1-01`) is in the
+screenshots file and not uploaded, so it can go up with this. Any training claim in the words goes to the Coaching Board (W-03).
+
 ### 📋 `LR-SEGMENT-UNDRAWN-01` — a 5K/10K peak long run draws as hard throughout on the session screen *(filed 2026-12-23)* ⚙️ **NO BOARD** (defect)
 
 §24b's long run (easy, then marathon pace, then half-marathon pace) has no catalogue row, so `composeSession` gives it no segment and
@@ -18944,7 +18951,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-23 (latest) — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `ac35fb03`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
+**State at END of 2026-12-24 (latest) — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `PENDINGSHA`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
+
+**Superseded state, 2026-12-23 — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `ac35fb03`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
 
 **Superseded state, 2026-12-23 — HK-RECOVERY-ABSENT-01 SHIPPED** (last ship `7dd12f24`). The live-data check stopped counting free runners' refused recovery samples as a fault. Earlier the same day: `TODAY-DONE-STATE-01`, `TODAY-TIME-TRIAL-REST-01`.
 

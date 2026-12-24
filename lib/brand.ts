@@ -53,19 +53,19 @@ export const BRAND = {
   appStoreSubtitle: 'Plans to stop you overtraining',
 
   /**
-   * Marketing-site H1 (SEO-01, 2026-09-02). Web only — no length limit.
+   * Marketing-site H1. Web only, no length limit. Founder copy
+   * (HERO-SYMPTOM-H1-01, 2026-12-24): it leads with the runner's SYMPTOM, what
+   * they already know is wrong. The diagnosis is the paragraph under it.
    *
-   * SEPARATE FROM `appStoreSubtitle` ON PURPOSE, and they must not be merged.
-   * The subtitle is capped at 30 characters by Apple and is currently 30/30; this
-   * string is 38 and would be rejected by App Store Connect. They are also
-   * different jobs: the subtitle is constrained by a third party and mirrors the
-   * live listing, this one is search copy we control and carries the "running"
-   * keyword the subtitle has no room for.
+   * It no longer carries the "running plans" search term it was given by SEO-01
+   * (2026-09-02). The homepage <title> in app/page.tsx carries that now, so do
+   * not rewrite the title to match this line (lib/marketing/heroHeadline.test.ts).
    *
-   * `appStoreSubtitle` still drives og:title / twitter:title, where brand-first
-   * is correct for social sharing. Changing this string does not touch those.
+   * SEPARATE FROM `appStoreSubtitle` ON PURPOSE, and they must not be merged:
+   * the subtitle is capped at 30 characters by Apple and mirrors the live
+   * listing. It still drives og:title / twitter:title; this string does not.
    */
-  marketingH1: 'Running plans to stop you overtraining',
+  marketingH1: 'Training hard but not getting faster?',
 
   /** Primary tagline. Use on login, loading, OG image, in-app footer moments. Names the user. */
   tagline: "Slow down. You've got a day job.",

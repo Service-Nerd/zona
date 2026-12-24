@@ -48,14 +48,14 @@ exactly this; Apple rejects anything not pixel-exact. `1290 × 2796` is the 6.7"
 
 | # | Job | Variant | Headline | Subline |
 |---|-----|---------|----------|---------|
-| 1 | The sting (thumb-stopper) | hero | **You're trying hard. That's the problem.** | Training plans for runners who never truly ease off. |
+| 1 | The sting (thumb-stopper) | hero | **Training hard but not getting faster?** | Your easy runs are probably too hard. |
 | 2 | The proof (free-tier true) | floating HR chip | **Every run has one job.** | Zone, heart-rate ceiling, and why — on every session. |
 | 3 | The discipline | effort-distribution graphic | **Easy when it's easy. Hard when it's hard.** | No more grey-zone running that goes nowhere. |
 | 4 | Adapts to life | floating PendingAdjustmentBanner | **Miss a day? The plan moves.** | No guilt, no cramming the week back together. |
 | 5 | Honest coaching (deeper/paid) | cropped detail card | **A coach that skips the cheerleading.** | An honest read on every run. Never "great job." |
 | 6 | The calm close | plan arc + trial pill | **You can't outrun your easy days.** | 14 days, no limits. After that, you decide. |
 
-- Frame 1 headline = the core truth.
+- Frame 1 headline = `BRAND.marketingH1`, the runner's symptom; the subline is the diagnosis (founder, 2026-12-24).
 - Frame 4 is a faithful render of the `PendingAdjustmentBanner` component (`components/shared/PendingAdjustmentBanner.tsx`) — amber wash, amber left rail, "PLAN ADJUSTED" eyebrow, real summary text + Confirm/Revert actions. Body keeps "Moved, not crammed. Happens." verbatim per SLT 2026-06-15.
 - Frame 6 headline = `BRAND.brandStatement` (App-Store-permitted); subline = `BRAND.signupSub`. Trial pill says "14 days free" — never a hardcoded price (`BRAND.PRICING` is the only source of truth).
 - Frame 5 must screenshot the **real** post-run reframe component (POST-RUN-REFRAME-01) with AIMark — no mockup drift.
@@ -67,7 +67,7 @@ exactly this; Apple rejects anything not pixel-exact. `1290 × 2796` is the 6.7"
 
 Each frame below specifies the device screen to capture, the setup needed before capture, and a checklist to verify before exporting the PNG. The HTML tool composes the caption + frame furniture — your job is to drop the right device screenshot in.
 
-### Frame 1 — "You're trying hard. That's the problem."
+### Frame 1 — "Training hard but not getting faster?"
 
 **Device screen:** Today screen, populated mid-block week.
 

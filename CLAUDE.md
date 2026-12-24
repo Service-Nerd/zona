@@ -22,9 +22,11 @@ Zone discipline is the product idea: commit to the zone you're in. Run easy when
 
 | Line | Job | `BRAND` constant | Where it appears |
 |---|---|---|---|
-| **"Training plans that stop you overtraining."** | What the app does. Functional, discovery-facing. | `BRAND.appStoreSubtitle` — stored value is the 30-char `"Plans to stop you overtraining"` (Apple caps the subtitle at 30). Marketing H1 is `BRAND.marketingH1`. | App Store subtitle, landing page hero, paid ads |
+| **"Training plans that stop you overtraining."** | What the app does. Functional, discovery-facing. | `BRAND.appStoreSubtitle` — stored value is the 30-char `"Plans to stop you overtraining"` (Apple caps the subtitle at 30). | App Store subtitle, homepage social-share titles, paid ads |
 | **"Slow down. You've got a day job."** | Who the app is for. The demographic hook. | `BRAND.tagline` | Login screen, loading screen, OG image, meta description |
 | **"You can't outrun your easy days."** | How the brand sounds. Voice/personality moment. | `BRAND.brandStatement` | Privacy footer, App Store description (not login — tagline owns that space) |
+
+**Homepage headline: `BRAND.marketingH1`**, "Training hard but not getting faster?" The runner's symptom, with the diagnosis in the line under it (founder, 2026-12-24). Not one of the three taglines. The page `<title>` keeps the "running plans" search term.
 
 **Rules:**
 - Never mix two taglines on the same surface

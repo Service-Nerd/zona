@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## HERO-SYMPTOM-H1-01 — start with what they already know (2026-12-24)
+
+**Dev.** A one-line copy change. The old headline was also doing the search work, so the page title now does that alone, and a test stops anyone tidying the two back into agreement.
+
+**Product.** The old line said what the app does. The new one says what the runner has already noticed, and the next line says why. It is also a line shorter on a phone.
+
+**AI-building.** The headline lived in ten places: code, docs and an App Store image generator that quietly remembers old captions in the browser. The last one would have undone the change on the next export, so it now ignores the retired line.
+
 ## TODAY-SESSION-HOW-WHY-01 — draw the run, don't describe it (2026-12-23)
 
 **Dev.** Two screens each copied a session field by field on its way to the detail screen, and both lists were missing the run-walk instruction. The engine wrote it, the screen could show it, and it was dropped in between. Both now pass the whole thing.

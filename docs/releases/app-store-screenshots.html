@@ -234,8 +234,8 @@
 /* `variant` drives the composition — layout rhythm is the core fix. */
 const FRAMES = [
   { job:'The sting', variant:'hero', shot:'Today screen — “8km, slowly.”',
-    h:"You're trying hard. <em>That's the problem.</em>",
-    p:"Training plans for runners who never truly ease off." },
+    h:"Training hard <em>but not getting faster?</em>",
+    p:"Your easy runs are probably too hard." },
 
   { job:'The proof', variant:'fragment', shot:'Session detail — Zone 2 + HR band + why',
     h:"Every run has one job.",
@@ -456,12 +456,19 @@ function gatherFrame(n){
     p: card.querySelector('p').innerHTML,
   };
 }
+/* Locked copy that has since been replaced in FRAMES. A saved or backed-up caption
+   holding exactly one of these is the old default, not an edit, so it is not restored.
+   When you change a line in FRAMES, add the old one here. */
+const RETIRED_COPY = [
+  "You're trying hard. <em>That's the problem.</em>",
+  "Training plans for runners who never truly ease off.",
+];
 function applyFrame(n, data){
   if (!data) return;
   const card = document.getElementById('frame-'+n)?.closest('.card');
   if (!card) return;
-  if (data.h != null) card.querySelector('h2').innerHTML = data.h;
-  if (data.p != null) card.querySelector('p').innerHTML = data.p;
+  if (data.h != null && !RETIRED_COPY.includes(data.h)) card.querySelector('h2').innerHTML = data.h;
+  if (data.p != null && !RETIRED_COPY.includes(data.p)) card.querySelector('p').innerHTML = data.p;
   if (data.img){
     const slot = card.querySelector('.screen, .detail');
     const img = card.querySelector('.screen img, .detail img');

@@ -39,11 +39,14 @@ This is an internal brief, not a locked string: it is never rendered in the prod
 
 | Line | Job | `BRAND` constant | Where it appears |
 |---|---|---|---|
-| "Training plans that stop you overtraining." *(stored as the 30-char `"Plans to stop you overtraining"` — Apple caps the App Store subtitle at 30; the marketing H1 is the separate `BRAND.marketingH1`)* | **What the app does** — functional, discovery-facing | `BRAND.appStoreSubtitle` — note: the *field value* is trimmed to Apple's 30-char limit (currently `'Plans to stop you overtraining'`); the line above is the full locked concept it stands for | App Store subtitle, landing hero, paid ads |
+| "Training plans that stop you overtraining." *(stored as the 30-char `"Plans to stop you overtraining"` — Apple caps the App Store subtitle at 30; the homepage H1 is the separate `BRAND.marketingH1`, see below)* | **What the app does** — functional, discovery-facing | `BRAND.appStoreSubtitle` — note: the *field value* is trimmed to Apple's 30-char limit (currently `'Plans to stop you overtraining'`); the line above is the full locked concept it stands for | App Store subtitle, homepage social-share titles, paid ads |
 | "Slow down. You've got a day job." | **Who it's for** — the demographic hook | `BRAND.tagline` | Login, loading, OG image, meta description |
 | "You can't outrun your easy days." | **How the brand sounds** — voice moment | `BRAND.brandStatement` | Privacy footer, App Store description (not login — tagline owns that space) |
 
 When in doubt: discovery = #1, in-app = #2, voice moment = #3. Exact values live in `lib/brand.ts` — reference the constant, never paste the string.
+
+**Homepage headline** (`BRAND.marketingH1`): "Training hard but not getting faster?"  
+Leads with the runner's symptom, not our diagnosis (founder, 2026-12-24). The diagnosis, *"Your easy runs are probably too hard"*, is the line under it. Not one of the three locked taglines. The page `<title>` carries the "running plans" search term. Also App Store screenshot 1.
 
 **Tagline** (`BRAND.tagline`): "Slow down. You've got a day job."  
 **Brand statement** (`BRAND.brandStatement`, editorial/App Store only): "You can't outrun your easy days."  

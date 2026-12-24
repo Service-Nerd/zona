@@ -10,6 +10,16 @@ not after.
 
 
 
+## 2026-12-24 — `HERO-SYMPTOM-H1-01` · 🟢 SHIP, fit only. The homepage headline is the runner's symptom
+
+| Ruling | |
+|---|---|
+| **"Training hard but not getting faster?" at the existing `--fs-hero`** | 🟢 **SHIP**. Measured: 2 lines at 375 and 1440 (was 3), 1 at 768. Words are the founder's, not reviewed |
+| **A forced line break** | 🔴 **DON'T SHIP**: it fixes one width and breaks the rest. *"faster?"* sits alone at 560, accepted |
+| **The `<title>` keeps *running plans*** | 👤 **FOUNDER**: the H1 no longer carries the search term. Do not align them |
+
+Sitting: `docs/decisions/design-2026-12-24-hero-symptom-h1.md`. Check: `lib/marketing/heroHeadline.test.ts` (words and title; the wrap is not mechanically checkable).
+
 ## 2026-12-23 — `TODAY-SESSION-HOW-WHY-01` · 🟢 SHIP WITH AMENDMENT, BUILT. The session card draws the session, and is the one way in
 
 | Ruling | |

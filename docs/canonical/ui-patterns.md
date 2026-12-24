@@ -779,6 +779,7 @@ Copy left, product right, at the site width; collapses to one column below ~420p
 - `repeat(auto-fit, minmax(min(100%, 420px), 1fr))`. The `min(100%, …)` is load-bearing: without it the column floors at 420px and overflows a phone.
 - **Left-aligned**, per "left-aligned content with a consistent horizontal margin, never centred-only layouts". The homepage's previous centring was never a reviewed decision.
 - Hero type drops to `clamp(34px, 3.6vw, 52px)`. `design_handoff_v2` raised it to 68px for a FULL-WIDTH hero; in a half-width column that reads cramped rather than confident.
+- **The H1 is the runner's symptom, the paragraph is the diagnosis** (HERO-SYMPTOM-H1-01). Two lines at 375 and 1440, one at 768, with no forced break. A new headline is measured at those three widths before it ships.
 - **Why it exists:** the device shot sat two sections down, so a first-time visitor read a headline, a paragraph, a price and a hardware caveat before seeing evidence the software exists.
 
 ## FAQ disclosure (design_handoff_v2)
