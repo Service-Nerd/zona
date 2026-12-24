@@ -54,32 +54,45 @@ const CAP_NAMED = /history keeps the long run to/
 
 interface Row { input: GeneratorInput; note: string }
 
-/** Back / plantar histories at HM and up — the cell neither standing grid contains. */
-function corpus(): Row[] {
+/** Back / plantar histories at HM and up — the cell neither standing grid contains. Built in four parts, one per arm
+ *  below, so no single arm carries the whole cost: as one part it crossed the 30s limit on a slow CI machine (2026-12-24). */
+const PARTS = [['back', 0], ['back', 1], ['Plantar fasciitis', 0], ['Plantar fasciitis', 1]] as const
+const built = new Map<number, { attempts: number; rows: Row[] }>()
+function part(p: number) {
+  const done = built.get(p)
+  if (done) return done
+  const [injury, half] = PARTS[p]!
   const base = (cohortGrid() as GeneratorInput[]).filter(i => i.race_distance_km >= 21.1)
   const out: Row[] = []
-  for (const injury of [['back'], ['Plantar fasciitis']]) {
-    // Stride 23, not 7: same verdict (0 either way, and 0 un-strided), 5.8s instead of 29.4s.
-    for (let i = 0; i < base.length; i += 23) {
-      const input = { ...base[i]!, injury_history: injury } as GeneratorInput
-      try {
-        const plan = generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan
-        const note = plan.meta.volume_constraint_note
-        if (note) out.push({ input, note })
-      } catch (e) { if (!isDesignedRefusal(e)) throw e }
-    }
+  let attempts = 0
+  // Stride 23, not 7: same verdict (0 either way, and 0 un-strided), 5.8s instead of 29.4s. A half takes every other step.
+  for (let i = half * 23; i < base.length; i += 46) {
+    attempts++
+    const input = { ...base[i]!, injury_history: [injury] } as GeneratorInput
+    try {
+      const plan = generateRulePlan(input, 'paid', COHORT_PLAN_START) as Plan
+      const note = plan.meta.volume_constraint_note
+      if (note) out.push({ input, note })
+    } catch (e) { if (!isDesignedRefusal(e)) throw e }
   }
-  return out
+  const made = { attempts, rows: out }
+  built.set(p, made)
+  return made
 }
 
-// ⚠️ LAZY, NOT MODULE-SCOPE. Generating this corpus costs ~16s, and at module scope that lands
-// in IMPORT time, where `check:slow`'s new-slow-test and drift rules cannot see it at all. The
-// first arm to run pays it, and the duration gate then governs this file like any other.
-let _rows: Row[] | null = null
-const rows = (): Row[] => (_rows ??= corpus())
+// ⚠️ LAZY, NOT MODULE-SCOPE: at module scope the cost lands in IMPORT time, where `check:slow` cannot see it.
+const rows = (): Row[] => PARTS.flatMap((_, p) => part(p).rows)
 const capRows = (): Row[] => rows().filter(r => CAP_NAMED.test(r.note))
 
 describe('NOTE-LEVER-INJURY-CAP-01 — the note never offers a lever that cannot move what it named', () => {
+  it.each(PARTS.map(([injury, half], p) => [injury, half + 1, p] as const))('builds the %s cohort, half %i', (_i, _h, p) => {
+    expect(part(p).rows.length).toBeGreaterThan(200)
+  })
+
+  it('the four parts are the whole corpus: 1,804 attempts', () => {
+    expect(PARTS.reduce((n, _, p) => n + part(p).attempts, 0)).toBe(1_804)
+  })
+
   it('the CONSTRUCTED cohort is real, and the standing grids do not contain it', () => {
     // An empty population passes every arm below, and this cell is one neither grid builds.
     expect(rows().length, 'no back/plantar maintenance notes generated').toBeGreaterThan(1_000)

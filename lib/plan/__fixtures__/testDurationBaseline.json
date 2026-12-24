@@ -13,9 +13,27 @@
     },
     {
       "file": "lib/plan/noteLeverInjuryCap.test.ts",
-      "title": "the CONSTRUCTED cohort is real, and the standing grids do not contain it",
-      "ms": 8400,
-      "reason": "NOTE-LEVER-INJURY-CAP-01. Generates a cohort NEITHER standing grid contains: cohortGrid carries injury_history: [] and targetedGrid is Knee / Shin / Achilles, not back or plantar fasciitis, so the \u00a79 Am. 3 long-run ceiling is unreachable without building the cell. The first arm pays for the whole corpus (lazily, so the cost lands in a test and not in import time) and the rest reuse it. Strided 23, not 7, which took it from 29.4s and 98.2% of budget to this with an identical verdict: 0 either way, and 0 un-strided over the full 41,472-row HM+ grid."
+      "title": "builds the back cohort, half 1",
+      "ms": 1978,
+      "reason": "NOTE-LEVER-INJURY-CAP-01. One quarter of a cohort neither standing grid contains (back and plantar fasciitis at HM and up, 1,804 attempts in all). Split in four on 2026-12-24 because as one test it crossed the 30 s limit on a slow CI machine; same corpus, and an arm holds the 1,804."
+    },
+    {
+      "file": "lib/plan/noteLeverInjuryCap.test.ts",
+      "title": "builds the back cohort, half 2",
+      "ms": 1707,
+      "reason": "NOTE-LEVER-INJURY-CAP-01. One quarter of a cohort neither standing grid contains (back and plantar fasciitis at HM and up, 1,804 attempts in all). Split in four on 2026-12-24 because as one test it crossed the 30 s limit on a slow CI machine; same corpus, and an arm holds the 1,804."
+    },
+    {
+      "file": "lib/plan/noteLeverInjuryCap.test.ts",
+      "title": "builds the Plantar fasciitis cohort, half 1",
+      "ms": 2489,
+      "reason": "NOTE-LEVER-INJURY-CAP-01. One quarter of a cohort neither standing grid contains (back and plantar fasciitis at HM and up, 1,804 attempts in all). Split in four on 2026-12-24 because as one test it crossed the 30 s limit on a slow CI machine; same corpus, and an arm holds the 1,804."
+    },
+    {
+      "file": "lib/plan/noteLeverInjuryCap.test.ts",
+      "title": "builds the Plantar fasciitis cohort, half 2",
+      "ms": 2419,
+      "reason": "NOTE-LEVER-INJURY-CAP-01. One quarter of a cohort neither standing grid contains (back and plantar fasciitis at HM and up, 1,804 attempts in all). Split in four on 2026-12-24 because as one test it crossed the 30 s limit on a slow CI machine; same corpus, and an arm holds the 1,804."
     },
     {
       "file": "lib/plan/intensityRunway.test.ts",
