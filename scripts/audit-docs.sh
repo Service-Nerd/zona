@@ -12,6 +12,10 @@
 # day's ships. An audit is only ever as wide as its list.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Scratch lists live in a folder of this run's own. They were fixed names in /tmp, so two audits at once (a push runs
+# one through its hook) overwrote each other's lists and one reported gaps that were not there (2026-12-24).
+T="$(mktemp -d)" || { echo "audit-docs: no temp folder, nothing checked"; exit 1; }
+trap 'rm -rf "$T"' EXIT
 # ⚠️ `--no-advance` IS A FLAG, NOT A DATE. `push-docs-check.py` runs this on
 # every `git push` and must not move the marker -- a read-only probe with a side
 # effect is the thing this script's own marker comment warns about. Without this
@@ -423,7 +427,7 @@ afail=0
 # captured — which is what the 2026-10 comment above was protecting when it tightened this
 # and accidentally made it too tight.
 sed -nE 's/^\| *`?([A-Z][A-Z0-9]*(-[A-Z0-9]+)+)`?[^|—]{0,60}[—|].*/\1/p' \
-  docs/canonical/feature-registry.md | sort -u > /tmp/_reg
+  docs/canonical/feature-registry.md | sort -u > "$T"/_reg
 
 # ── 🔴 THE PARSE MUST PROVE IT READ EVERY ROW (DOC-AUDIT-REG-FORMAT-01, 2026-11-08) ──
 #
@@ -455,9 +459,9 @@ sed -nE 's/^\| *`?([A-Z][A-Z0-9]*(-[A-Z0-9]+)+)`?[^|—]{0,60}[—|].*/\1/p' \
 # rows whose first cell is followed by an em dash or a pipe, 731 of the 848 — and the
 # remaining 117 are the continuation and header rows this arm's own pattern skips.
 sed -nE 's/^\| *`?([A-Z][A-Z0-9]*(-[A-Z0-9]+)+)`?.*/\1/p' \
-  docs/canonical/feature-registry.md > /tmp/_regleading_rows
-sort -u /tmp/_regleading_rows > /tmp/_regleading
-_regmissed=$(comm -13 /tmp/_reg /tmp/_regleading)
+  docs/canonical/feature-registry.md > "$T"/_regleading_rows
+sort -u "$T"/_regleading_rows > "$T"/_regleading
+_regmissed=$(comm -13 "$T"/_reg "$T"/_regleading)
 _regfail=0
 if [ -n "$_regmissed" ]; then
   say "  ✗ THE REGISTRY HAS A ROW FORMAT \`_reg\` CANNOT READ — every open-item arm is blind to these ids:"
@@ -468,7 +472,7 @@ if [ -n "$_regmissed" ]; then
   done
   say "    Widen the \`_reg\` pattern in scripts/audit-docs.sh, or normalise the row."
 fi
-[ "$_regfail" = "0" ] && say "  registry parse reads every leading-id row: $(wc -l < /tmp/_regleading_rows | tr -d ' ') rows, $(wc -l < /tmp/_regleading | tr -d ' ') distinct ids"
+[ "$_regfail" = "0" ] && say "  registry parse reads every leading-id row: $(wc -l < "$T"/_regleading_rows | tr -d ' ') rows, $(wc -l < "$T"/_regleading | tr -d ' ') distinct ids"
 # Open headers carry a *(provenance)* block; in-item emphasis bullets do not.
 # Without that discriminator this fires on narrative text, which is how four
 # separate parses of this file produced four different counts.
@@ -525,7 +529,7 @@ fi
   # The board-tag bullet (BACKLOG-BULLET-BLIND-01). FIVE shipped items sat open
   # in this shape while this arm printed ok.
   board_tag_bullet_ids docs/releases/backlog.md
-} | sort -u > /tmp/_open
+} | sort -u > "$T"/_open
 # ⚠️ DECLARED EXEMPTIONS — an ID that is legitimately BOTH shipped and open, each with its
 # reason. Added 2026-09-29, when widening `_reg` to the registry's second row format
 # surfaced the first real instance. This is a register, not a silencer: an entry with no
@@ -576,7 +580,7 @@ fi
 #     as finished and the outstanding half was outside every open population. An explicit `OPEN`
 #     beats a stamp now. **Remove when item 6 ships at release.**
 _SHIPPED_AND_OPEN_OK='READINESS-SURFACE-01 STEPPER-CONTROL-01 TODAY-CTA-CLEARANCE-01 NATIVE-BATCH-01 CONTRACT-COVERAGE-03'
-for id in $(comm -12 /tmp/_reg /tmp/_open); do
+for id in $(comm -12 "$T"/_reg "$T"/_open); do
   case " $_SHIPPED_AND_OPEN_OK " in *" $id "*) continue ;; esac
   say "  STILL OPEN $id (has a feature-registry row)"; afail=1; fail=1
 done
@@ -584,7 +588,7 @@ done
 # job and must go, exactly as `configPrincipleSync` fails on a stale baseline row. Without
 # this the list can only ever grow, and a register that only grows is one nobody trusts.
 for id in $_SHIPPED_AND_OPEN_OK; do
-  if ! comm -12 /tmp/_reg /tmp/_open | grep -qx "$id"; then
+  if ! comm -12 "$T"/_reg "$T"/_open | grep -qx "$id"; then
     say "  STALE EXEMPTION $id is no longer both shipped and open — delete it from _SHIPPED_AND_OPEN_OK"
     afail=1; fail=1
   fi
@@ -611,14 +615,14 @@ done
 # FALL; anything new fails.
 say "── registry rows with no build-log entry ──"
 rfail3=0
-grep '^## ' docs/build-log.md > /tmp/_blheads
+grep '^## ' docs/build-log.md > "$T"/_blheads
 grep -oE '^\|[[:space:]]*[A-Z][A-Z0-9]*(-[A-Z0-9]+)+' docs/canonical/feature-registry.md \
-  | grep -oE '[A-Z][A-Z0-9]*(-[A-Z0-9]+)+' | sort -u > /tmp/_regids
+  | grep -oE '[A-Z][A-Z0-9]*(-[A-Z0-9]+)+' | sort -u > "$T"/_regids
 _nobl=0
 while read -r id; do
   [ -z "$id" ] && continue
-  grep -qF -- "$id" /tmp/_blheads || _nobl=$((_nobl + 1))
-done < /tmp/_regids
+  grep -qF -- "$id" "$T"/_blheads || _nobl=$((_nobl + 1))
+done < "$T"/_regids
 REG_NO_BUILDLOG_BASELINE=37
 if [ "$_nobl" -gt "$REG_NO_BUILDLOG_BASELINE" ]; then
   say "  A REGISTRY ROW GAINED NO BUILD-LOG ENTRY ($_nobl vs $REG_NO_BUILDLOG_BASELINE)."
@@ -630,7 +634,7 @@ elif [ "$_nobl" -lt "$REG_NO_BUILDLOG_BASELINE" ]; then
   rfail3=1; fail=1
 fi
 # The population must be real: an empty or collapsed id list passes in silence.
-_regn=$(wc -l < /tmp/_regids | tr -d ' ')
+_regn=$(wc -l < "$T"/_regids | tr -d ' ')
 if [ "$_regn" -lt 400 ]; then
   say "  THE REGISTRY ID SCAN COLLAPSED ($_regn ids) — re-anchor it before trusting this arm."
   rfail3=1; fail=1
@@ -710,7 +714,7 @@ say "── open backlog items with no roadmap line ──"
 # ignored). This asks only "does the roadmap know this item exists at all".
 rfail2=0
 # The roadmap MINUS its dated state paragraphs (see the note in the loop).
-grep -vF 'State at' docs/releases/roadmap.md > /tmp/_rmplan
+grep -vF 'State at' docs/releases/roadmap.md > "$T"/_rmplan
 # ⚠️ FOURTH TIME, and the comment above predicted it while I was writing this
 # one. The blockquote-bullet pattern below is only ONE of the two shapes the
 # backlog actually uses. Measured 2026-09-21: it matched 19 items while TWENTY
@@ -742,11 +746,11 @@ grep -vF 'State at' docs/releases/roadmap.md > /tmp/_rmplan
   # once. Widening this found one real gap on the day: `SITE-FREE-COLUMN-COPY-01`
   # was filed in `backlog.md` with no roadmap line at all.
   board_tag_bullet_ids docs/releases/backlog.md
-} | sort -u > /tmp/_openids
+} | sort -u > "$T"/_openids
 while IFS= read -r id; do
   [ -z "$id" ] && continue
   # Shipped items are not open; the registry check above owns those.
-  grep -qxF "$id" /tmp/_reg && continue
+  grep -qxF "$id" "$T"/_reg && continue
   # ⚠️ A STATE BLOCK IS NOT A ROADMAP LINE. The roadmap side stays loose on
   # purpose (a horizon bullet counts, not just a table row) but the dated
   # "State at END of ..." paragraphs are a RECORD OF WHAT HAPPENED, not a plan,
@@ -761,9 +765,9 @@ while IFS= read -r id; do
   # exits on its first match, SIGPIPEs the upstream grep, and under `pipefail`
   # the pipeline then reports FAILURE for every id that matched. It flagged 62
   # items instead of 2, which is the only reason it got looked at twice.
-  grep -qF "$id" /tmp/_rmplan \
+  grep -qF "$id" "$T"/_rmplan \
     || { say "  NO ROADMAP LINE $id (open in backlog.md)"; rfail2=1; fail=1; }
-done < /tmp/_openids
+done < "$T"/_openids
 [ "$rfail2" = "0" ] && say "  ok"
 
 # ── roadmap says CLOSED while the backlog says OPEN ─────────────────────────
@@ -811,7 +815,7 @@ for id in $(heading_open_ids docs/releases/backlog.md | sort -u | while read -r 
             done); do
   # Skip anything with a registry row: shipped-but-open is the arms above's job,
   # and a part-shipped item legitimately carries both.
-  grep -qxF "$id" /tmp/_reg 2>/dev/null && continue
+  grep -qxF "$id" "$T"/_reg 2>/dev/null && continue
   if grep -qE "^\|.*\(${id}\)[^|]*\| *✅" docs/releases/roadmap.md; then
     say "  ROADMAP SAYS DONE $id (backlog heading says open)"; rcfail=1; fail=1
   fi
@@ -854,7 +858,7 @@ rfail3=0
 # Backlog headings carrying ✅, as `id` in backticks. Emoji optional, same shape
 # fix the arm above needed twice.
 grep -oE '^#{2,4} [^`]*✅[^`]*`[A-Z][A-Z0-9]*(-[A-Z0-9]+)+`' docs/releases/backlog.md \
-  | grep -oE '[A-Z][A-Z0-9]*(-[A-Z0-9]+)+' | sort -u > /tmp/_closedids
+  | grep -oE '[A-Z][A-Z0-9]*(-[A-Z0-9]+)+' | sort -u > "$T"/_closedids
 while IFS= read -r id; do
   [ -z "$id" ] && continue
   # A table row naming this id in its FIRST cell, whose SECOND cell has no ✅.
@@ -875,15 +879,15 @@ while IFS= read -r id; do
     say "  ROADMAP ROW STILL OPEN $id (backlog says ✅)"
     rfail3=1; fail=1
   fi
-done < /tmp/_closedids
+done < "$T"/_closedids
 [ "$rfail3" = "0" ] && say "  ok"
 
 say "── invariants: code vs plan-invariants.md ──"
-grep -oE "'INV-[A-Z0-9-]+'" lib/plan/invariants.ts | tr -d "'" | sort -u > /tmp/_a
-grep -oE '^\| `INV-[A-Z0-9-]+`' docs/canonical/plan-invariants.md | grep -oE 'INV-[A-Z0-9-]+' | sort -u > /tmp/_b
-d=$(comm -3 /tmp/_a /tmp/_b | wc -l | tr -d ' ')
-say "  code=$(wc -l < /tmp/_a | tr -d ' ') doc=$(wc -l < /tmp/_b | tr -d ' ') orphans=$d"
-[ "$d" != "0" ] && { comm -3 /tmp/_a /tmp/_b | sed 's/^/    /'; fail=1; }
+grep -oE "'INV-[A-Z0-9-]+'" lib/plan/invariants.ts | tr -d "'" | sort -u > "$T"/_a
+grep -oE '^\| `INV-[A-Z0-9-]+`' docs/canonical/plan-invariants.md | grep -oE 'INV-[A-Z0-9-]+' | sort -u > "$T"/_b
+d=$(comm -3 "$T"/_a "$T"/_b | wc -l | tr -d ' ')
+say "  code=$(wc -l < "$T"/_a | tr -d ' ') doc=$(wc -l < "$T"/_b | tr -d ' ') orphans=$d"
+[ "$d" != "0" ] && { comm -3 "$T"/_a "$T"/_b | sed 's/^/    /'; fail=1; }
 
 # SINGLE OWNER of "is this route documented?" — used by BOTH the per-change arm
 # and the standing-debt count, so the two can never drift (the producer/checker
@@ -1214,10 +1218,10 @@ for c in docs/contracts/components/*.md; do
     inlist && /`/ { print }
     inlist && /^$/ { inlist=0 }
   ' "$c"
-done | grep -oE '`[^`]+`' | tr -d '`' | grep -E '^components/.*\.tsx$' | sort -u > /tmp/_contracted_paths
+done | grep -oE '`[^`]+`' | tr -d '`' | grep -E '^components/.*\.tsx$' | sort -u > "$T"/_contracted_paths
 # A zero here would make the membership test below accept everything as uncontracted.
-if [ "$(wc -l < /tmp/_contracted_paths | tr -d ' ')" -lt 20 ]; then
-  say "  CONTRACT SET VACUOUS: only $(wc -l < /tmp/_contracted_paths | tr -d ' ') governed paths parsed, expected 20+"
+if [ "$(wc -l < "$T"/_contracted_paths | tr -d ' ')" -lt 20 ]; then
+  say "  CONTRACT SET VACUOUS: only $(wc -l < "$T"/_contracted_paths | tr -d ' ') governed paths parsed, expected 20+"
   fail=1
 fi
 
@@ -1232,7 +1236,7 @@ for f in $(git ls-files 'components/*.tsx' 'components/**/*.tsx'); do
   base=$(basename "$f" .tsx)
   # more than one importer, counting BOTH the alias form and a relative path
   users=$(grep -rlE "from '@/${f%.tsx}'|from '\.{1,2}/([A-Za-z0-9_/-]*/)?${base}'" app components 2>/dev/null | grep -v '\.test\.' | grep -v "^$f$" | wc -l | tr -d ' ')
-  if ! grep -qxF "$f" /tmp/_contracted_paths; then
+  if ! grep -qxF "$f" "$T"/_contracted_paths; then
     missing_any=$((missing_any+1))
     [ "$users" -ge 2 ] && missing=$((missing+1))
   fi
