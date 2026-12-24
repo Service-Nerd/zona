@@ -58,6 +58,14 @@ describe('buildLinkPushCopy', () => {
     expect(buildLinkPushCopy(easy('< 150 bpm'), undefined).title).not.toContain('Held the zone')
   })
 
+  it('🔴 a long run with a race-pace finish gets no heart-rate verdict, over the easy ceiling or under it', () => {
+    const run = { type: 'easy' as const, hr_target: '< 145 bpm' }
+    for (const avg of [138, 158]) {
+      expect(buildLinkPushCopy({ ...run, lr_segment_pace: '5:49–6:11 /km' }, avg).title).toBe("That one's in.")
+      expect(buildLinkPushCopy(run, avg).title).not.toBe("That one's in.")
+    }
+  })
+
   it('always keeps the RPE/feel CTA in the body', () => {
     for (const copy of [
       buildLinkPushCopy(easy('< 145 bpm'), 138),

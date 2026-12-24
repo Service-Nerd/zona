@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## LONG-RUN-TYPE-READERS-01 — fixed before it happened (2026-12-24)
+
+**Dev.** The after-run push compared the whole run's average heart rate with the easy limit. On a long run with a race-pace finish that limit covers only the easy part, so those runs now get the neutral line.
+
+**Product.** Being told "Bit warm, that one." for doing exactly what the plan said is the fastest way to lose a runner's trust in the coach.
+
+**AI-building.** Notifications are stored with their wording, so "has this happened?" had a real answer: 0 of 29. The first run at risk is in the week of 18 January.
+
 ## LR-VOICE-LINE-01 — a line written and never shown (2026-12-24)
 
 **Dev.** The engine files a long run as an easy run with a role. The line for long runs was looked up by type, so it never showed. The lookup now takes the whole session, which makes the mistake hard to repeat.

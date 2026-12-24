@@ -14109,14 +14109,17 @@ you think you should."*; one with a race-pace finish says *"Hold back early. The
 Read from the live plans the same day: 577 long runs, 39 with a finish, 148 under an hour, which get only the second sentence. Not seen on a device.
 Filed: `LONG-RUN-TYPE-READERS-01`.
 
-### 📋 `LONG-RUN-TYPE-READERS-01` — two more places read a long run's raw type *(filed 2026-12-24)* ⚙️ **NO BOARD** · 👤 **FOUNDER** if a push needs new words
+### ✅ `LONG-RUN-TYPE-READERS-01` — the after-run push could tell a runner who finished fast as planned *"Bit warm, that one."* *(filed and shipped 2026-12-24)* ⚙️ **NO BOARD** (existing words)
 
-From `LR-VOICE-LINE-01`. Read from the code. (1) `buildLinkPushCopy` compares a run's average heart rate with the easy ceiling, so a
-long run finished at race pace as prescribed can be told *"Bit warm, that one."* (2) `/api/daily-coach-note` tells the model today is `easy` on a long
-run; its label is passed beside it. 
-**Counted 2026-12-24, from the saved `run_feedback` notifications joined to the plan in force:** 29 sent since 23 September, 6 of them *"Bit warm"*,
-**0 on a run carrying `lr_segment_pace`**. None has come up yet: 37 such runs are ahead on 16 live plans, the first in the week of 2027-01-18. The
-existing neutral line (*"That one's in."*) would fit them with no new words. (2) is not measured.
+✅ **SHIPPED 2026-12-24, before it reached anyone.** `buildLinkPushCopy` compared the whole run's average heart rate with the easy ceiling. A run
+carrying `lr_segment_pace` now gets the existing neutral line, over the ceiling or under it. Counted from the saved `run_feedback` notifications joined
+to the plan in force: 29 since 23 September, 6 *"Bit warm"*, 0 on such a run; 37 are ahead on 16 live plans, the first in the week of 2027-01-18.
+Also checked: the run analysis already scores all 39 stored ones as Zones 1 to 3, and 0 of 136 runs since 1 November lack the zone breakdown it needs.
+
+### 📋 `COACH-NOTE-LONG-RUN-TYPE-01` — the daily coach note tells the model a long run is `easy` *(filed 2026-12-24)* ⚙️ **NO BOARD**
+
+From `LONG-RUN-TYPE-READERS-01`. `/api/daily-coach-note` passes `todaySession.type`; the label is passed beside it. Read from the code, not measured.
+First step: read stored notes for long-run days and see whether any calls the day easy.
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
@@ -18972,7 +18975,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LR-VOICE-LINE-01 SHIPPED** (last ship `f846ef06`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
+**State at END of 2026-12-24 (latest) — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `PENDINGSHA`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
+
+**Superseded state, 2026-12-24 — LR-VOICE-LINE-01 SHIPPED** (last ship `f846ef06`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
 
 **Superseded state, 2026-12-24 — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 

@@ -183,15 +183,16 @@ const CONTROLLED_ZONE_TYPES = new Set(['easy', 'long', 'recovery', 'run'])
  * very screen this push opens.
  */
 export function buildLinkPushCopy(
-  session: Pick<Session, 'type' | 'hr_target'> | null | undefined,
+  session: (Pick<Session, 'type' | 'hr_target'> & Partial<Pick<Session, 'lr_segment_pace'>>) | null | undefined,
   avgHr: number | null | undefined,
 ): { title: string; body: string } {
   const type    = session?.type
   const ceiling = parseHrCeiling(session?.hr_target)
   const hasHr   = typeof avgHr === 'number' && avgHr > 0
 
-  // Controlled-zone day with a ceiling we can compare against.
-  if (type && CONTROLLED_ZONE_TYPES.has(type) && hasHr && ceiling != null) {
+  // Controlled-zone day with a ceiling we can compare against. A long run that finishes at race pace is not one:
+  // `hr_target` caps its easy part only, so its whole-run average says nothing either way (LONG-RUN-TYPE-READERS-01).
+  if (type && !session?.lr_segment_pace && CONTROLLED_ZONE_TYPES.has(type) && hasHr && ceiling != null) {
     return avgHr <= ceiling
       ? { title: 'Held the zone on that one.', body: 'Numbers look good. How did it feel?' }
       : { title: 'Bit warm, that one.',        body: 'Numbers say one thing. How did it feel?' }
