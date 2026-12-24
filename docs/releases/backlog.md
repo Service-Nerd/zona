@@ -14195,6 +14195,9 @@ Found 2026-12-16 reviewing the founder's London plan (Experienced, marathon, no 
 
 Found by code review on ENRICH-LR-SEGMENT-NOTE-01 (2026-12-16). Four `lib/coaching/planAdjustment.ts` reshapes replace a long run's `coach_notes` with one line and keep `...s`, so `lr_segment_pace` and `catalogue_id` survive: the §66 shortfall trim (`Trimmed to Nkm…`), fatigue softening (`Shortened: fatigue accumulating…`), the readiness trim and the injury reduction. On a §25 long run the card's header still says "Finish at 5:41 /km" and the note no longer says how much of the run. **The question for the board:** when a trim, fatigue, readiness or injury reshape hits a race-pace long run, does the race-pace finish stay (keep the `Final N% at` line, scaled to the new distance) or go (drop `lr_segment_pace` and the segment, making it an easy long run)? Injury and readiness suggest go; a shortfall trim may suggest stay. Until it rules, `INV-PLAN-LR-RACE-SEGMENT-PCT` warns on a stored plan rather than refusing the reshape. **Measure first:** how many adjust-plan events in production have hit a §25 long run.
 
+**Added 2026-12-24 (`LR-SEGMENT-UNDRAWN-01` review):** the same question covers a **make-up day**. A skipped race-pace long run moved later in the
+week keeps its finish and its pace lines, while its `detail` says *"Keep the effort easy."* The two disagree, and which one gives way is the board's.
+
 ### 🔲 `DATE-STEP-WEEKS-COUNT-01` — the date step and the reveal note both say "weeks of training" with different counts 🧭 **DESIGN BOARD** then 👤 **FOUNDER**
 
 Found by code review on DIFFICULTY-NOTE-WEEKS-01. The wizard's race-date readback says "16 weeks of training from Monday 4 May" (`runway.weeks`, race week and any auto foundation week included); the reveal note says "15 weeks of training, then race week". Both true, the same words, different numbers. Fix shape: one count or one sentence shape across both.
@@ -18960,7 +18963,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ship `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 
 **Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 

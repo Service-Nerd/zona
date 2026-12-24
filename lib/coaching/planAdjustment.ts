@@ -204,6 +204,8 @@ const HILL_TYPES = new Set(['hills', 'hill_repeats'])
  */
 /** The race-pace lines: §25's "Final 40% at MP: 5:41 /km." and §24b's "Middle 20% (≈3 km) at …" / "Final 30% (≈4.5 km) at …". */
 const RACE_SEGMENT_LINE = /^(Middle|Final) \d+% (?:\(≈[^)]*\) )?at /
+const segmentPart = (line: string) => line.match(RACE_SEGMENT_LINE)?.[1]
+const noteLines = (s: Session | null | undefined): string[] => ((s?.coach_notes ?? []) as (string | undefined)[]).filter((n): n is string => !!n)
 /** A share stays true on a trimmed run; its kilometres do not. */
 const withoutKm = (line: string) => line.replace(/^((?:Middle|Final) \d+% )\(≈[^)]*\) /, '$1')
 
@@ -221,19 +223,17 @@ function keepRaceSegmentLine(p: ProposedAdjustment | null): ProposedAdjustment |
   if (!p) return p
   const before = new Map(p.sessionsBefore.filter(Boolean).map(s => [s.id, s]))
   let changed = false
-  const sessionsAfter = p.sessionsAfter.map(s => {
+  const sessionsAfter = p.sessionsAfter.map((s, i) => {
     if (!s?.lr_segment_pace) return s
-    const lines = (notes: Session['coach_notes']): string[] => ((notes ?? []) as (string | undefined)[]).filter((n): n is string => !!n)
-    const part = (n: string) => n.match(RACE_SEGMENT_LINE)?.[1]
-    const own = lines(s.coach_notes)
-    // A make-up session has no id (it is a new slot), so it is found by the finish it copied.
-    const was = (s.id ? before.get(s.id) : undefined) ?? p.sessionsBefore.find(b => b?.lr_segment_pace === s.lr_segment_pace)
+    const own = noteLines(s)
+    // A make-up session has no id. It stays in its slot, so it is compared with that slot, never with the run it copied.
+    const was = s.id ? before.get(s.id) : p.sessionsBefore[i]
     const sameLength = was?.distance_km === s.distance_km && was?.duration_mins === s.duration_mins
-    const segments = lines(was?.coach_notes).filter(n => part(n))
-      .map(n => { const line = own.find(o => part(o) === part(n)) ?? n; return sameLength ? line : withoutKm(line) })
+    const segments = noteLines(was).filter(segmentPart)
+      .map(n => { const line = own.find(o => segmentPart(o) === segmentPart(n)) ?? n; return sameLength ? line : withoutKm(line) })
     if (segments.every(n => own.includes(n))) return s
     changed = true
-    const rest = own.filter(n => !part(n)).slice(0, 3 - segments.length)
+    const rest = own.filter(n => !segmentPart(n)).slice(0, 3 - segments.length)
     return { ...s, coach_notes: [...rest, ...segments] as unknown as [string, string?, string?] }
   })
   return changed ? { ...p, sessionsAfter } : p
@@ -785,7 +785,9 @@ function buildSkipAdjustment(
       ...skippedRest,
       label: `Make-up ${sessionType} run`,
       detail: 'Rescheduled from earlier this week. Keep the effort easy. This is a catch-up, not extra load.',
-      coach_notes: ['Make-up session. Same effort as the original, no extra load.'] as [string],
+      // A copied race-pace finish keeps the lines that say how much of the run it is (LR-SEGMENT-UNDRAWN-01).
+      coach_notes: ['Make-up session. Same effort as the original, no extra load.',
+        ...(skipped.lr_segment_pace ? noteLines(skipped).filter(segmentPart) : [])] as [string, string?, string?],
     }
     // RESHAPE-FIX-WAVE1 (Defect 2): previously `[...sessionsAfter, makeUpSession]`
     // appended the make-up at array index 7. The apply loop in

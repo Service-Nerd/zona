@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkAdjustmentTriggers } from './planAdjustment'
+import { changesSessions, checkAdjustmentTriggers } from './planAdjustment'
 import { composeSession } from '@/lib/plan/sessionComposer'
 import type { Session } from '@/types/plan'
 
@@ -55,6 +55,15 @@ describe('ENRICH-LR-SEGMENT-NOTE-01 — a reshape keeps the race-pace line it ke
     const moved = r.sessionsAfter[5]
     expect(moved.coach_notes).toEqual([expect.stringMatching(/^Make-up session/), run.coach_notes![1], run.coach_notes![2]])
     expect(midPace(moved)).toBe('6:04–6:26 /km')
+  })
+
+  it('🔴 a trigger that only observes changes nothing, on a week holding an older make-up with no pace lines', () => {
+    const { id: _id, ...copy } = tenK() as Session & { id?: string }
+    const older = { ...copy, coach_notes: ['Make-up session. Same effort as the original, no extra load.'] } as Session
+    const days = [...['mon', 'tue', 'wed', 'thu'].map(rest), { ...tenK(), id: 'w6-fri' } as Session, older, rest('sun')]
+    const r = checkAdjustmentTriggers({ ...input(rest('sun')), currentWeekSessions: days, recentLongRunAnalyses: [], offPlanKm: 30 })!
+    expect(r.trigger.type).toBe('shadow_load')
+    expect(changesSessions(r)).toBe(false)
   })
 
   it('🔴 a load trim that keeps the notes drops the old kilometres from them', () => {
