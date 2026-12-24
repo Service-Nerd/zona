@@ -18951,7 +18951,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `PENDINGSHA`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
+**State at END of 2026-12-24 (latest) — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 
 **Superseded state, 2026-12-23 — TODAY-SESSION-HOW-WHY-01 SHIPPED** (last ships `ac35fb03`, `551c2d73`). The run card on Today draws the session and opens it; the run-walk instruction reaches the session screen.
 
