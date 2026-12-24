@@ -18963,7 +18963,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 
 **Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 
