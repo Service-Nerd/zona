@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ship `PENDINGSHA`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ship `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 
 **Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 

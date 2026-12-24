@@ -33,14 +33,36 @@ describe('ENRICH-LR-SEGMENT-NOTE-01 — a reshape keeps the race-pace line it ke
     expect(sun.coach_notes?.[0]).toMatch(/^Trimmed to /)
   })
 
-  it('🔴 a trimmed 5K/10K long run keeps both paces, so its marathon-pace row still has a number', () => {
-    const run = { ...mpLongRun(), type: 'easy', role: 'long_run', catalogue_id: undefined, distance_km: 15, duration_mins: 98, lr_segment_pace: '5:49–6:11 /km',
+  const tenK = () => ({ ...mpLongRun(), type: 'easy', role: 'long_run', catalogue_id: undefined, distance_km: 15, duration_mins: 98, lr_segment_pace: '5:49–6:11 /km',
       coach_notes: ['Easy for the first 50%. Let the aerobic base work.', 'Middle 20% (≈3 km) at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.',
-        'Final 30% (≈4.5 km) at HM pace: 5:49–6:11 /km. This is the work.'] } as unknown as Session
-    const sun = checkAdjustmentTriggers(input(run))!.sessionsAfter.find(s => s.id === 'w6-sun')!
-    expect(sun.coach_notes).toEqual([expect.stringMatching(/^Trimmed to /), 'Middle 20% at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.',
-      'Final 30% at HM pace: 5:49–6:11 /km. This is the work.'])
-    expect(composeSession({ session: sun })!.lead_in_segment!.pace_target).toBe('6:04–6:26 /km')
+        'Final 30% (≈4.5 km) at HM pace: 5:49–6:11 /km. This is the work.'] } as unknown as Session)
+  const paces = { mid: 'Middle 20% at marathon pace: 6:04–6:26 /km. Controlled, not a tempo session.', fin: 'Final 30% at HM pace: 5:49–6:11 /km. This is the work.' }
+  const midPace = (s: Session) => composeSession({ session: s })!.lead_in_segment!.pace_target
+
+  it('🔴 a trimmed 5K/10K long run keeps both paces, so its marathon-pace row still has a number', () => {
+    const sun = checkAdjustmentTriggers(input(tenK()))!.sessionsAfter.find(s => s.id === 'w6-sun')!
+    expect(sun.coach_notes).toEqual([expect.stringMatching(/^Trimmed to /), paces.mid, paces.fin])
+    expect(midPace(sun)).toBe('6:04–6:26 /km')
+  })
+
+  it('🔴 a skipped one moved to a make-up day keeps both lines, kilometres included: it is the same length', () => {
+    const run = { ...tenK(), id: 'w6-fri' } as Session
+    const days = [...['mon', 'tue', 'wed', 'thu'].map(rest), run, rest('sat'), rest('sun')]
+    const r = checkAdjustmentTriggers({ ...input(rest('sun')), currentWeekSessions: days, recentLongRunAnalyses: [],
+      skipSignal: { reason: 'Life got busy', sessionType: 'long', sessionDay: 'fri', weekSessionsByDay: Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d, i) => [d, days[i]])) },
+    } as unknown as Parameters<typeof checkAdjustmentTriggers>[0])!
+    expect(r.trigger.type).toBe('skip_with_reason')
+    const moved = r.sessionsAfter[5]
+    expect(moved.coach_notes).toEqual([expect.stringMatching(/^Make-up session/), run.coach_notes![1], run.coach_notes![2]])
+    expect(midPace(moved)).toBe('6:04–6:26 /km')
+  })
+
+  it('🔴 a load trim that keeps the notes drops the old kilometres from them', () => {
+    const r = checkAdjustmentTriggers({ ...input(tenK()), linkedKm: 75, recentLongRunAnalyses: [] })!
+    expect(r.trigger.type).toBe('acute_chronic_high')
+    const sun = r.sessionsAfter[6]
+    expect(sun.distance_km).toBeLessThan(15)
+    expect(sun.coach_notes).toEqual(expect.arrayContaining([paces.mid, paces.fin]))
   })
 
   it('⚠️ a long run with no race-pace finish is untouched', () => {

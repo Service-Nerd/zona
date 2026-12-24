@@ -226,8 +226,11 @@ function keepRaceSegmentLine(p: ProposedAdjustment | null): ProposedAdjustment |
     const lines = (notes: Session['coach_notes']): string[] => ((notes ?? []) as (string | undefined)[]).filter((n): n is string => !!n)
     const part = (n: string) => n.match(RACE_SEGMENT_LINE)?.[1]
     const own = lines(s.coach_notes)
-    const segments = lines(before.get(s.id)?.coach_notes).filter(n => part(n))
-      .map(n => own.find(o => part(o) === part(n)) ?? withoutKm(n))
+    // A make-up session has no id (it is a new slot), so it is found by the finish it copied.
+    const was = (s.id ? before.get(s.id) : undefined) ?? p.sessionsBefore.find(b => b?.lr_segment_pace === s.lr_segment_pace)
+    const sameLength = was?.distance_km === s.distance_km && was?.duration_mins === s.duration_mins
+    const segments = lines(was?.coach_notes).filter(n => part(n))
+      .map(n => { const line = own.find(o => part(o) === part(n)) ?? n; return sameLength ? line : withoutKm(line) })
     if (segments.every(n => own.includes(n))) return s
     changed = true
     const rest = own.filter(n => !part(n)).slice(0, 3 - segments.length)
