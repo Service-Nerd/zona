@@ -14111,9 +14111,12 @@ Filed: `LONG-RUN-TYPE-READERS-01`.
 
 ### 📋 `LONG-RUN-TYPE-READERS-01` — two more places read a long run's raw type *(filed 2026-12-24)* ⚙️ **NO BOARD** · 👤 **FOUNDER** if a push needs new words
 
-From `LR-VOICE-LINE-01`. Read from the code, neither measured. (1) `buildLinkPushCopy` compares a run's average heart rate with the easy ceiling, so a
+From `LR-VOICE-LINE-01`. Read from the code. (1) `buildLinkPushCopy` compares a run's average heart rate with the easy ceiling, so a
 long run finished at race pace as prescribed can be told *"Bit warm, that one."* (2) `/api/daily-coach-note` tells the model today is `easy` on a long
-run; its label is passed beside it. First step: count how often (1) has fired on a run carrying `lr_segment_pace`.
+run; its label is passed beside it. 
+**Counted 2026-12-24, from the saved `run_feedback` notifications joined to the plan in force:** 29 sent since 23 September, 6 of them *"Bit warm"*,
+**0 on a run carrying `lr_segment_pace`**. None has come up yet: 37 such runs are ahead on 16 live plans, the first in the week of 2027-01-18. The
+existing neutral line (*"That one's in."*) would fit them with no new words. (2) is not measured.
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
