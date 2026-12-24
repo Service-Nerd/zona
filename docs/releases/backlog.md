@@ -14102,12 +14102,18 @@ is stored only in the engine's note, so it is read from there; without the note 
 that note (trim, fatigue, readiness, injury, make-up day), so `keepRaceSegmentLine` now keeps both §24b lines, without the old kilometres on a shortened run. Reaches existing plans. Not seen on a device.
 Found on the same screen and filed: `LR-VOICE-LINE-01`.
 
-### 📋 `LR-VOICE-LINE-01` — a long run is told *"Conversational the whole way"*, even one with a race-pace finish *(filed 2026-12-24)* 👤 **FOUNDER** (the words) · ⚙️ then no board
+### ✅ `LR-VOICE-LINE-01` — a long run is told *"Conversational the whole way"*, even one with a race-pace finish *(filed and shipped 2026-12-24)* 👤 **FOUNDER** (the words, approved 2026-12-24)
 
-`SessionPopupInner` calls `getSessionVoiceLine(session.type)`, and the engine types every long run `easy`, so the written `long` line (*"Hours, not
-effort. Slower than you think you should."*) is never reached there. On a run that finishes at race pace either line contradicts the prescription.
-The morning push reads `type` too (`buildDailyPushTitle`, `buildDailyPushBody`), so a long run should read *"Easy 15km today"*; not run, read from the code.
-Fix: classify with `coachingSessionType`, and one new line for a run with a faster finish. Same class as `PLAN-LONGRUN-COLOUR-01`.
+✅ **SHIPPED 2026-12-24.** The voice line and the morning push now read the session, not its `type`. A long run says *"Hours, not effort. Slower than
+you think you should."*; one with a race-pace finish says *"Hold back early. The work is at the end."*; the push title says *"The long one today."*
+Read from the live plans the same day: 577 long runs, 39 with a finish, 148 under an hour, which get only the second sentence. Not seen on a device.
+Filed: `LONG-RUN-TYPE-READERS-01`.
+
+### 📋 `LONG-RUN-TYPE-READERS-01` — two more places read a long run's raw type *(filed 2026-12-24)* ⚙️ **NO BOARD** · 👤 **FOUNDER** if a push needs new words
+
+From `LR-VOICE-LINE-01`. Read from the code, neither measured. (1) `buildLinkPushCopy` compares a run's average heart rate with the easy ceiling, so a
+long run finished at race pace as prescribed can be told *"Bit warm, that one."* (2) `/api/daily-coach-note` tells the model today is `easy` on a long
+run; its label is passed beside it. First step: count how often (1) has fired on a run carrying `lr_segment_pace`.
 
 ### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
@@ -18963,7 +18969,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+**State at END of 2026-12-24 (latest) — LR-VOICE-LINE-01 SHIPPED** (last ship `PENDINGSHA`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
+
+**Superseded state, 2026-12-24 — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 
 **Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 

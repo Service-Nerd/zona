@@ -33,7 +33,7 @@ describe('SESSION-MATCH-BLOCK-PLACEMENT-01: the pinned bar holds controls, never
   it('the match block renders in the body, after the zone card and before the voice line', () => {
     const zone = popup.indexOf('data-zone-card')
     const slot = popup.indexOf('{matchBlock}')
-    const voice = popup.indexOf('getSessionVoiceLine(session.type)')
+    const voice = popup.indexOf('getSessionVoiceLine(session)')
     expect(zone).toBeGreaterThan(-1)
     expect(slot).toBeGreaterThan(zone)
     expect(voice).toBeGreaterThan(slot)

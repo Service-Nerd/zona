@@ -1,4 +1,4 @@
-import { isHardEffortType, isHardDay, coachingSessionType } from '@/lib/engine/client'
+import { isHardEffortType, isHardDay, isLongRun, coachingSessionType } from '@/lib/engine/client'
 import type { Session } from '@/types/plan'
 import { BRAND } from '@/lib/brand'
 import { formatSessionMetric, type DistanceUnits, type SessionMetric } from '@/lib/format'
@@ -9,11 +9,19 @@ import { formatSessionMetric, type DistanceUnits, type SessionMetric } from '@/l
 // without dragging in the dashboard tree.
 //
 // Returns null for unknown types so callers can render nothing.
-export function getSessionVoiceLine(sessionType: string | null | undefined): string | null {
-  switch (sessionType) {
+//
+// LR-VOICE-LINE-01: takes the SESSION, never its `type`. The engine types a long run `easy` (`role: 'long_run'`), so a
+// type string gave every long run the easy line, on the session screen and in the morning push.
+type VoicedSession = Pick<Session, 'type'> & Partial<Pick<Session, 'role' | 'label' | 'lr_segment_pace' | 'duration_mins'>>
+export function getSessionVoiceLine(session: VoicedSession | null | undefined): string | null {
+  if (!session) return null
+  // 👤 Founder's words, 2026-12-24. A long run that finishes at race pace is not slow, or conversational, the whole way.
+  if (isLongRun(session) && session.lr_segment_pace) return 'Hold back early. The work is at the end.'
+  switch (coachingSessionType(session)) {
     case 'easy':
     case 'run':       return "Conversational the whole way. If you can talk, you're in."
-    case 'long':      return "Hours, not effort. Slower than you think you should."
+    // Under an hour, or with no time on the session, "Hours" would be untrue (148 of 577 live long runs, 2026-12-24).
+    case 'long':      return (session.duration_mins ?? 0) >= 60 ? 'Hours, not effort. Slower than you think you should.' : 'Slower than you think you should.'
     case 'quality':
     case 'tempo':     return "Comfortably hard. Not all-out. Hold the line."
     // The reps line is RIGHT for intervals and was shared with 'hard', which has none.
@@ -91,14 +99,14 @@ function keySessionNoun(type: string): string {
 // zone-discipline thesis. Body copy (buildDailyPushBody) carries the execution
 // coaching and is unchanged.
 export function buildDailyPushTitle(
-  session: Pick<Session, 'type' | 'duration_mins' | 'distance_km'> | null,
+  session: (VoicedSession & Pick<Session, 'duration_mins' | 'distance_km'>) | null,
   nextKey: NextKeySession | null = null,
   display: PushDisplay = DEFAULT_PUSH_DISPLAY,
 ): string {
   if (!session) return 'Nothing today. On purpose.'
   const metric = formatSessionMetric(session, display.metric, display.units)
 
-  switch (session.type) {
+  switch (coachingSessionType(session)) {
     case 'easy':
     case 'run':
     case 'recovery': {
@@ -135,8 +143,8 @@ export function buildDailyPushTitle(
 
 // Push body: one voice line, no emoji. Rest days return the rest voice line.
 // Unknown types fall back to the brand voice anchor so the push is never empty.
-export function buildDailyPushBody(sessionType: string | null | undefined): string {
-  return getSessionVoiceLine(sessionType) ?? BRAND.voiceAnchor
+export function buildDailyPushBody(session: VoicedSession | null | undefined): string {
+  return getSessionVoiceLine(session) ?? BRAND.voiceAnchor
 }
 
 // ─── Link-time post-run push (POST-RUN-02) ──────────────────────────────────

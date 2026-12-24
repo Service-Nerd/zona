@@ -1286,7 +1286,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             One-sentence Zonna voice anchor under the prescription card.
             Same job as Today's hero — voice in the moment. Session-type-aware. */}
         {(() => {
-          const voice = getSessionVoiceLine(session.type)
+          const voice = getSessionVoiceLine(session)
           if (!voice) return null
           return (
             <div style={{

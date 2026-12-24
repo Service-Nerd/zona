@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## LR-VOICE-LINE-01 — a line written and never shown (2026-12-24)
+
+**Dev.** The engine files a long run as an easy run with a role. The line for long runs was looked up by type, so it never showed. The lookup now takes the whole session, which makes the mistake hard to repeat.
+
+**Product.** Every long run was told to stay conversational, including the ones that finish at race pace. Those now say "Hold back early. The work is at the end."
+
+**AI-building.** Running the new line over live plans before shipping it found 148 long runs under an hour about to be told "Hours, not effort."
+
 ## LR-SEGMENT-UNDRAWN-01 — the easy half was drawn as hard (2026-12-24)
 
 **Dev.** The 5K and 10K peak long run is the one session built without a catalogue entry, so the screen could not tell where the fast part started and drew all of it at the top zone. It now draws three parts. One of the two paces only exists inside a sentence the engine writes, so that is where it is read from.

@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-24 (latest) — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
+**State at END of 2026-12-24 (latest) — LR-VOICE-LINE-01 SHIPPED** (last ship `PENDINGSHA`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
+
+**Superseded state, 2026-12-24 — LR-SEGMENT-UNDRAWN-01 SHIPPED** (last ships `a0b8393e`, `e7fa89c7`, `ffb8bd07`). A 5K/10K peak long run draws easy, marathon pace, then half-marathon pace, instead of hard throughout. Not seen on a device. Filed: `LR-VOICE-LINE-01`. Earlier the same day: `HERO-SYMPTOM-H1-01` (`c8908636`).
 
 **Superseded state, 2026-12-24 — HERO-SYMPTOM-H1-01 SHIPPED** (last ship `c8908636`). The homepage headline leads with the runner's symptom. App Store frame 1 is updated in the repo; the live image waits for the founder to upload it.
 
@@ -2022,7 +2024,8 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **The session card on Today draws the session** (TODAY-SESSION-HOW-WHY-01) | ✅ 2026-12-23 | M | Built and measured in a browser. Not seen on a device |
 | 📣 **Re-look at the whole App Store page, words and screenshots** (APPSTORE-LISTING-REVIEW-01) | 📋 | M | Founder, no date. Includes uploading frame 1's new headline |
 | ⚙️ **A 5K/10K peak long run draws its three parts** (LR-SEGMENT-UNDRAWN-01) | ✅ 2026-12-24 | S | Not seen on a device |
-| 👤 **A long run is told to stay conversational, even with a race-pace finish** (LR-VOICE-LINE-01) | 📋 | S | Needs one line from the founder |
+| 👤 **A long run gets its own line, on the screen and in the morning push** (LR-VOICE-LINE-01) | ✅ 2026-12-24 | S | Founder's words. Not seen on a device |
+| ⚙️ **Two more places read a long run as an easy run** (LONG-RUN-TYPE-READERS-01) | 📋 | S | The after-run push and the daily coach note; count first |
 | 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |

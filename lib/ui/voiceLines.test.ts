@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { buildLinkPushCopy, buildDailyPushTitle, buildDailyPushBody } from './voiceLines'
+import { readFileSync } from 'node:fs'
+import harnessPlan from '@/components/dashboard/__fixtures__/harnessPlan.json'
+import type { Session } from '@/types/plan'
+import { buildLinkPushCopy, buildDailyPushTitle, buildDailyPushBody, getSessionVoiceLine } from './voiceLines'
 
 /**
  * POST-RUN-02 link-push copy. The lock-screen line must prove Kit looked
@@ -165,7 +168,7 @@ describe('PUSH-TT-NOUN-01 — the time trial is not a rep session', () => {
   })
 
   it('the body copy describes a continuous effort, with no reps and no rests in it', () => {
-    const body = buildDailyPushBody('hard')
+    const body = buildDailyPushBody({ type: 'hard' } as never)
     expect(body).not.toMatch(NO_REPS)
     expect(body).toBe('As hard as you can hold, all the way. Not as hard as you can start.')
   })
@@ -173,10 +176,42 @@ describe('PUSH-TT-NOUN-01 — the time trial is not a rep session', () => {
   it('and INTERVALS keeps the reps line, which was right for it all along', () => {
     // The two cases shared one string. Fixing 'hard' by widening the fall-through would
     // have handed interval sessions the time-trial copy instead — the same defect mirrored.
-    expect(buildDailyPushBody('intervals')).toBe("Hard on the reps. Easy on the rests. Don't blur it.")
+    expect(buildDailyPushBody({ type: 'intervals' } as never)).toBe("Hard on the reps. Easy on the rests. Don't blur it.")
     expect(buildDailyPushTitle(
       { type: 'easy', duration_mins: 45 } as never,
       { type: 'intervals', dayName: 'Thursday' },
     )).toContain('Intervals Thursday.')
+  })
+})
+
+// LR-VOICE-LINE-01 — on a real engine plan, whose long runs are `type: 'easy'` + `role: 'long_run'`.
+describe('LR-VOICE-LINE-01 — a long run is not told it is an easy run', () => {
+  const sessions = (harnessPlan as unknown as { weeks: { sessions: Record<string, Session | null> }[] }).weeks
+    .flatMap(w => Object.values(w.sessions ?? {})).filter((s): s is Session => !!s)
+  const long = sessions.find(s => s.role === 'long_run' && !s.lr_segment_pace)!
+  const finish = { ...long, lr_segment_pace: '5:49–6:11 /km' }
+  const EASY = "Conversational the whole way. If you can talk, you're in."
+
+  it('🔴 the long run gets the long line, on the screen and in the push', () => {
+    expect(long.type).toBe('easy')
+    expect(getSessionVoiceLine({ ...long, duration_mins: 60 })).toBe('Hours, not effort. Slower than you think you should.')
+    expect(buildDailyPushBody(long)).toBe(getSessionVoiceLine(long))
+    expect(buildDailyPushTitle(long)).toMatch(/^The long one today\./)
+  })
+  it('🔴 a long run under an hour is not told "Hours"', () => {
+    for (const duration_mins of [59, undefined]) expect(getSessionVoiceLine({ ...long, duration_mins })).toBe('Slower than you think you should.')
+  })
+  it('🔴 one that finishes at race pace gets its own', () => {
+    expect(getSessionVoiceLine(finish)).toBe('Hold back early. The work is at the end.')
+    expect(buildDailyPushTitle(finish)).toMatch(/^The long one today\./)
+  })
+  it('an ordinary easy run keeps the easy line', () => {
+    const easy = sessions.find(s => s.type === 'easy' && !s.role)!
+    expect(getSessionVoiceLine(easy)).toBe(EASY)
+    expect(buildDailyPushTitle(easy)).toMatch(/^Easy /)
+  })
+  it('both callers hand over the session, not its type', () => {
+    expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toContain('getSessionVoiceLine(session)')
+    expect(readFileSync('app/api/push/send-daily/route.ts', 'utf8')).toContain('buildDailyPushBody(session)')
   })
 })

@@ -50,7 +50,7 @@ For each `push_subscriptions` row (grouped by `user_id` so multi-device users ar
    > collision now sends. This route never ran the UI's guard, which is why the fix is in the resolver.
 8. Build the payload via `lib/ui/voiceLines.ts → buildDailyPushTitle / buildDailyPushBody`:
    - `title` — e.g. `"Today: easy 45m."` Prefix comes from `BRAND.push.dailyTraining`.
-   - `body` — voice line for the session type (from `getSessionVoiceLine`).
+   - `body` — voice line for the session (`getSessionVoiceLine`, which takes the whole session: a long run is `type: 'easy'` with a role, LR-VOICE-LINE-01).
    - `tag` — `daily-push-<YYYY-MM-DD>` so platforms collapse duplicates.
    - `data.url` — `/dashboard?screen=today`.
 9. Dispatch to every device for this user: APNs for `platform='ios'`, Web Push otherwise.

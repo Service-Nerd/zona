@@ -306,7 +306,7 @@ export async function POST(req: NextRequest) {
       const payload = session
         ? {
             title: buildDailyPushTitle(session, nextKey, display),
-            body:  todayAll.length >= 2 ? doubleAdvice() : buildDailyPushBody(session.type),
+            body:  todayAll.length >= 2 ? doubleAdvice() : buildDailyPushBody(session),
             tag:   `daily-push-${clock.isoDate}`,
             data:  { url: '/dashboard?screen=today' },
           }

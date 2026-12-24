@@ -12,7 +12,7 @@ describe('the morning push on a strength day', () => {
   it('a rest day with strength speaks about strength', () => {
     const s = pushSessionFor({ type: 'rest' }, ss)!
     expect(buildDailyPushTitle(s as never)).toBe('Strength today.')
-    expect(buildDailyPushBody(s.type)).not.toContain('Do nothing')
+    expect(buildDailyPushBody(s as never)).not.toContain('Do nothing')
   })
   it('a day with no plan session at all, but strength, is still sent', () => {
     expect(pushSessionFor(null, ss)).toMatchObject({ type: 'strength' })
@@ -21,7 +21,7 @@ describe('the morning push on a strength day', () => {
     expect(pushSessionFor({ type: 'easy' }, ss)).toEqual({ type: 'easy' })
   })
   it('🔴 control: a rest day WITHOUT strength still gets the rest line', () => {
-    expect(buildDailyPushBody(pushSessionFor({ type: 'rest' }, null)!.type)).toBe('Do nothing. It helps.')
+    expect(buildDailyPushBody(pushSessionFor({ type: 'rest' }, null) as never)).toBe('Do nothing. It helps.')
   })
   it('the route decides through this owner, not a copy of it', () => {
     const src = readFileSync('app/api/push/send-daily/route.ts', 'utf8')
