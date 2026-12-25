@@ -358,7 +358,7 @@ the close line sit in `Reveal`, so the week strip glides. This replaces the done
 The effort scale stays for the visit it was answered in, then becomes the *Effort* line. Check: `todayDone.markup.test.ts`.
 
 **Skipped (TODAY-SKIPPED-TENSE-01, 2026-12-25).** No prop change. `selectedSettled` = done or skipped, and gates every instruction. The hero is
-`SKIPPED_HERO`, the slot is `DoneSessionCard` with `skipped`. `daySettled` adds *Up next*; `dayClosed` (settled, and something on it was done) alone
+`SKIPPED_HERO` (`skippedHeroThen(reasons)`: *Rest up.* when any session skipped that day says *Injury / illness*), the slot is `DoneSessionCard` with `skipped`. `daySettled` adds *Up next*; `dayClosed` (settled, and something on it was done) alone
 adds the close line. When every session of a double is settled the finished one leads; `otherDone` covers a finished lift beside a skipped run, and finished cross-training beside a skipped lift.
 
 **Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from this screen's own list, so the day rendered as rest; the list is now `isRunSessionType` (`lib/plan/sessionRole.ts`), shared with the session screen. No prop change.

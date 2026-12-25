@@ -37,6 +37,7 @@ A day with anything done in it now says *done*.
 
 **Sierra against Collins** on the headline when the reason is *Injury / illness* (5 of 14). She hears an instruction to an injured runner;
 Collins hears permission. The words are the founder's, so it ships as approved and goes to the founder as a question.
+**Answered the same day:** *"Skipped. Rest up."* for that reason (`SKIPPED-HURT-WORDS-01`).
 
 ## Ruling: SHIP
 
@@ -48,4 +49,6 @@ Pattern: `ui-patterns.md` § 17a and § 1. Constant: `SKIPPED_HERO` (`lib/ui/don
 
 ## Not settled
 
-The injury wording. Not seen on a device. A recovery *ease* card can still sit above a settled session, finished or skipped: older than this, not touched.
+Not seen on a device. A recovery *ease* card can still sit above a settled session, finished or skipped: older than this, not touched.
+*Rest up.* follows the reason alone, as the founder approved it. So it also shows on a past day, and above a lift still to do that day; whether an
+injury skip should quiet that lift is a coaching question, not asked.

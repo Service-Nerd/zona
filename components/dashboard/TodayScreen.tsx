@@ -60,7 +60,7 @@ import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
 import { linkedRun, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
-import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, SKIPPED_HERO, type UpcomingEntry } from '@/lib/ui/doneDay'
+import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, SKIPPED_HERO, skippedHeroThen, type UpcomingEntry } from '@/lib/ui/doneDay'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import DoneSessionCard, { type DoneStat } from '@/components/shared/DoneSessionCard'
 import EasedMark from '@/components/shared/EasedMark'
@@ -1280,6 +1280,9 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     : strengthSkipped && hasPlanSession && selectedComp?.status === 'complete' && selectedSession ? getSessionLabel(selectedSession) : null
   const dayClosed = daySettled && (selectedDone || !!otherDone)
   const heroSkipped = selectedSkipped && !otherDone
+  // Every plan session skipped on this day: being hurt is about the runner, not about which session leads.
+  const skipReasons = [hasPlanSession ? selectedComp : null, companionEntry ? completions[companionEntry.key] : null]
+    .map(c => c?.status === 'skipped' ? c.skip_reason : null)
   const doneFacts = doneRunFacts(selectedComp, stravaRuns, preferredUnits)
   // Kit's note is about TODAY, before the session: never over a settled one, never over another day.
   const showCoachNote = !selectedSettled && (!!selectedSession?.today || !sessions.some(s => s.today))
@@ -1469,7 +1472,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             <div style={{ fontFamily: 'var(--font-ui)', fontSize: '56px', fontWeight: 800, letterSpacing: '-2.5px', lineHeight: 1, marginBottom: 'var(--space-4)', fontVariantNumeric: 'tabular-nums' }}>
               <span style={{ color: 'var(--ink)' }}>{heroSkipped ? SKIPPED_HERO.lead : `${otherDone ?? (strengthDone || isStrengthDay ? 'Strength' : doneHeroLead(doneFacts, heroMetric))},`}</span>
               <br />
-              <span style={{ color: 'var(--moss)' }}>{heroSkipped ? SKIPPED_HERO.then : DONE_HERO_WORD}</span>
+              <span style={{ color: 'var(--moss)' }}>{heroSkipped ? skippedHeroThen(skipReasons) : DONE_HERO_WORD}</span>
             </div>
           </div>
         ) : showSessionHero && selectedSession ? (

@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## SKIPPED-HURT-WORDS-01 — two words for the injured (2026-12-25)
+
+**Dev.** One line picked by the reason the runner already gave.
+
+**Product.** "Skipped. Move on." is right for a busy week and wrong for a bad knee. A third of real skips were injury or illness.
+
+**AI-building.** Counting the live reasons before shipping turned a matter of taste into a question worth asking.
+
 ## TODAY-SKIPPED-TENSE-01 — a skipped run that kept asking (2026-12-25)
 
 **Dev.** Finished and skipped are one state for most of the screen: settled. Naming that once removed five separate conditions that had each forgotten the skipped case.

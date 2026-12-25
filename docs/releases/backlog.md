@@ -14124,7 +14124,10 @@ First step: read stored notes for long-run days and see whether any calls the da
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
 Hero *"Skipped. Move on."*, one quiet card with the reason, *Up next*. Every instruction goes, and so does the red strikethrough.
-**Open with the founder:** whether *Move on.* suits an injury skip (5 of 14 live skips).
+
+### ✅ `SKIPPED-HURT-WORDS-01` — an injured runner is told *"Rest up."*, not *"Move on."* *(shipped 2026-12-25)* 👤 **FOUNDER**
+
+The hero's second line for a skip with the reason *Injury / illness* (5 of 14 live skips when it was asked).
 
 ### 📋 `TODAY-CROSS-TRAIN-HIDDEN-01` — cross-training is not shown on Today when a lift shares the day *(filed 2026-12-25)* 🧭 **DESIGN BOARD**
 

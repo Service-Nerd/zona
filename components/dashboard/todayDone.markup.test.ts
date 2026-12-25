@@ -8,6 +8,7 @@ import type { StrengthSession } from '@/packages/strength'
 import { isoLocalDate } from '@/lib/strength-bridge/display'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD, SKIPPED_HERO } from '@/lib/ui/doneDay'
 import SessionCard from '@/components/shared/SessionCard'
+import { SKIP_REASONS } from '@/lib/coaching/completionVocab'
 import { isRunSessionType, isTimeTrial } from '@/lib/plan/sessionRole'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import { BRAND } from '@/lib/brand'
@@ -192,6 +193,22 @@ describe('a session skipped', () => {
   it('🔴 a new skip clears an older reason', () => {
     expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toMatch(/status === 'skipped' \? \{ skip_reason: null \}/)
   })
+  it('🔴 hurt or ill is told to rest, every other reason to move on', async () => {
+    for (const reason of SKIP_REASONS) {
+      const html = await render(WED, { status: 'skipped', skip_reason: reason })
+      const hurt = reason === 'Injury / illness'
+      expect(html.includes(SKIPPED_HERO.hurt), reason).toBe(hurt)
+      expect(html.includes(SKIPPED_HERO.then), reason).toBe(!hurt)
+    }
+  })
+  it('🔴 hurt on either session of the day counts', async () => {
+    const double = { allOverrides: [{ week_n: 2, original_day: 'mon', new_day: 'wed', new_slot: 'pm' }] }
+    const hurt = { status: 'skipped', skip_reason: 'Injury / illness' }
+    for (const pair of [{ mon: skip, wed: hurt }, { mon: hurt, wed: skip }])
+      expect(await render(WED, null, { ...double, allCompletions: { 2: pair } })).toContain(SKIPPED_HERO.hurt)
+    const withCross: Plan = { ...plan, weeks: plan.weeks.map((w, i) => i !== 1 ? w : { ...w, sessions: { ...w.sessions, wed: { type: 'cross-train', label: 'Bike', detail: null } as never } }) }
+    expect(await render(WED, hurt, { ...strengthOn(WED, { [isoLocalDate(WED)]: 'skipped' }), plan: withCross })).toContain(SKIPPED_HERO.hurt)
+  })
   it('no reason given: no reason row', async () => {
     expect(await render(WED, { status: 'skipped' })).not.toContain('data-skip-reason')
   })
@@ -211,7 +228,7 @@ describe('a session skipped', () => {
     expect(html).toContain('Skipped')
     expect(html).not.toMatch(/--danger|line-through/)
   })
-  it("the words are the founder's", () => { expect(SKIPPED_HERO).toEqual({ lead: 'Skipped.', then: 'Move on.' }) })
+  it("the words are the founder's", () => { expect(SKIPPED_HERO).toEqual({ lead: 'Skipped.', then: 'Move on.', hurt: 'Rest up.' }) })
 })
 
 describe('the done row beside it', () => {

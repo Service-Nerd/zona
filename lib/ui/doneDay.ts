@@ -1,12 +1,16 @@
 // TODAY-DONE-STATE-01 (Design Board 2026-12-23): what Today says once a session is done. Pure, so the node-env suite
 // can reach it. A number that was not measured is never shown as if it had been: it carries "planned".
 import { formatDate, formatDuration, type DistanceUnits, type SessionMetric } from '@/lib/format'
+import type { SkipReason } from '@/lib/engine/client'
 import { runDistance } from '@/lib/health/runDistance'
 import { linkedRun, parseEffortCount, runStatParts } from '@/lib/ui/doneActuals'
 
 export const DONE_HERO_WORD = 'done.'
 /** The founder's words (TODAY-SKIPPED-TENSE-01, 2026-12-25). */
-export const SKIPPED_HERO = { lead: 'Skipped.', then: 'Move on.' } as const
+export const SKIPPED_HERO = { lead: 'Skipped.', then: 'Move on.', hurt: 'Rest up.' } as const
+const HURT: SkipReason = 'Injury / illness'
+/** The hero's second line. "Move on." is no thing to say to someone who is hurt or ill. */
+export const skippedHeroThen = (reasons: (string | null | undefined)[]) => reasons.includes(HURT) ? SKIPPED_HERO.hurt : SKIPPED_HERO.then
 export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
 
 type Completion = Parameters<typeof linkedRun>[0] & { avg_hr?: number | null; rpe?: number | null; fatigue_tag?: string | null; strava_activity_name?: string | null }

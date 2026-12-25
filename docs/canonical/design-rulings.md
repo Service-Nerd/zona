@@ -18,7 +18,7 @@ not after.
 | **`DoneSessionCard` without the ground, tick or shadow, with the reason given** | 🟢 **SHIP** — one card for a settled session |
 | ***Up next* on a skipped day; the close line not** | 🟢 **SHIP** — *"Nothing to prove now"* is for a day that was done |
 | **A skipped row is `--mute`, not red and struck through** | 🟢 **SHIP** — § 1 broke *"no red in the training UI"* |
-| ***Move on.* when the reason is injury (5 of 14 live skips)** | 👤 **FOUNDER** — Sierra against, Collins for; ships as approved until answered |
+| ***Move on.* when the reason is injury (5 of 14 live skips)** | 👤 **FOUNDER, 2026-12-25:** *"Skipped. Rest up."* for that reason only (`SKIPPED-HURT-WORDS-01`). Sierra against *Move on.*, Collins for |
 
 ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-25-today-skipped-state.md`.
 

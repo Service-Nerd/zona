@@ -2488,7 +2488,8 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > - A compact done row (`SessionCard`) keeps its card too. **Done never fades.** Only skipped is transparent.
 > - Anything above the week strip that comes and goes does so in `Reveal`: the strip is under the finger.
 >
-> **Amended 2026-12-25 (`TODAY-SKIPPED-TENSE-01`): a skipped session is settled too**, run or strength, any day. Hero: *"Skipped. Move on."*
+> **Amended 2026-12-25 (`TODAY-SKIPPED-TENSE-01`): a skipped session is settled too**, run or strength, any day. Hero: *"Skipped. Move on."*, or
+> *"Skipped. Rest up."* when the reason is *Injury / illness* (`SKIPPED-HURT-WORDS-01`).
 > The same card with no ground, tick or shadow: *Skipped today*, the planned number, the reason if one was given. *Up next* when nothing else
 > on today is left; never the close line. The *Benched* card is gone.
 > **A day with one session done and one skipped is a done day:** the finished one takes the hero and the close line.
