@@ -2027,9 +2027,9 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 📣 **Re-look at the whole App Store page, words and screenshots** (APPSTORE-LISTING-REVIEW-01) | 📋 | M | Founder, no date. Includes uploading frame 1's new headline |
 | ⚙️ **A 5K/10K peak long run draws its three parts** (LR-SEGMENT-UNDRAWN-01) | ✅ 2026-12-24 | S | Not seen on a device |
 | 👤 **A long run gets its own line, on the screen and in the morning push** (LR-VOICE-LINE-01) | ✅ 2026-12-24 | S | Founder's words. Not seen on a device |
+| 🧭 **A skipped session on Today says so and moves on** (TODAY-SKIPPED-TENSE-01) | ✅ 2026-12-25 | S | Ruled SHIP. Not seen on a device. Founder question open: the injury wording |
 | ⚙️ **The after-run push no longer judges a fast-finish long run by its easy heart rate** (LONG-RUN-TYPE-READERS-01) | ✅ 2026-12-24 | S | Fixed before the first one, week of 2027-01-18 |
 | ⚙️ **The daily coach note is told a long run is easy** (COACH-NOTE-LONG-RUN-TYPE-01) | 📋 | S | Read stored notes first |
-| 🧭 **A skipped session still reads as an instruction** (TODAY-SKIPPED-TENSE-01) | 📋 | S | Needs the founder's words |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |

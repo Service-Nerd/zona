@@ -5,6 +5,8 @@ import { runDistance } from '@/lib/health/runDistance'
 import { linkedRun, parseEffortCount, runStatParts } from '@/lib/ui/doneActuals'
 
 export const DONE_HERO_WORD = 'done.'
+/** The founder's words (TODAY-SKIPPED-TENSE-01, 2026-12-25). */
+export const SKIPPED_HERO = { lead: 'Skipped.', then: 'Move on.' } as const
 export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
 
 type Completion = Parameters<typeof linkedRun>[0] & { avg_hr?: number | null; rpe?: number | null; fatigue_tag?: string | null; strava_activity_name?: string | null }
@@ -52,10 +54,10 @@ export function doneHeroLead(facts: DoneRunFacts, metric: SessionMetric): string
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
 /** "Done today" / "Done Tuesday" / "Done 14 Dec". The day it was RUN when that is known, else the day it was planned. */
-export function doneKicker(on: Date, now: Date): string {
+export function doneKicker(on: Date, now: Date, verb: 'Done' | 'Skipped' = 'Done'): string {
   const days = Math.round((dayStart(now) - dayStart(on)) / 864e5)
-  if (days === 0) return 'Done today'
-  return `Done ${formatDate(on, days > 0 && days < 7 ? 'weekday-name' : 'short')}`
+  if (days === 0) return `${verb} today`
+  return `${verb} ${formatDate(on, days > 0 && days < 7 ? 'weekday-name' : 'short')}`
 }
 
 /** "Easy run — Zone 2" → "Easy run": the zone was the instruction, and the instruction has been followed. */

@@ -4,7 +4,7 @@
 
 ```typescript
 interface DoneSessionCardProps {
-  kicker: string            // doneKicker(): "Done today", "Done Tuesday", "Done 14 Dec"
+  kicker: string            // doneKicker(): "Done today", "Done Tuesday", "Skipped today"
   title: string             // through doneTitle(): the zone instruction is dropped
   colour: string            // getSessionColor(session)
   strength?: boolean        // the dumbbell (ICON-RULE-01, meaning)
@@ -14,6 +14,8 @@ interface DoneSessionCardProps {
   stats?: DoneStat[]        // measured facts only; an unknown one is left out
   effort?: string | null    // doneEffortLine(): "3 / 10 · Fine"
   eased?: ReactNode
+  skipped?: boolean         // TODAY-SKIPPED-TENSE-01: no ground, tick or shadow
+  reason?: string | null    // the skip reason, in the runner's own pick; absent, no row
   onOpen?: () => void       // the facts are one button; absent, nothing looks tappable
   children?: ReactNode      // controls (effort scale, heart-rate retry), outside that button
 }

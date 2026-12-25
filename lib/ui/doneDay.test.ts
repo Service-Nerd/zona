@@ -38,6 +38,8 @@ describe('the words', () => {
   it('names the day it was done', () => {
     expect(doneKicker(now, now)).toBe('Done today')
     expect(doneKicker(new Date(run.start_date), now)).toBe('Done Tuesday')
+    expect(doneKicker(now, now, 'Skipped')).toBe('Skipped today')
+    expect(doneKicker(new Date(run.start_date), now, 'Skipped')).toBe('Skipped Tuesday')
     expect(doneKicker(new Date(2026, 11, 16), now)).toBe('Done 16 Dec')   // the same weekday a week ago is ambiguous
   })
   it('drops the zone instruction from the title and nothing else', () => {

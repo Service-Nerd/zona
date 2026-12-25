@@ -504,7 +504,7 @@ Always use these CSS custom property names. Never hardcode hex values.
 | `--warn` | Coaching, warnings — amber (`#B8853A`) |
 | `--warn-bg` | Warm amber tint — coach block background |
 | `--coach-ink` | Warm dark brown — text on `--warn-bg` only (`#3D2600`) |
-| `--danger` | Errors, skipped (`#B84545`) — never in training UI |
+| `--danger` | Errors (`#B84545`) — never in training UI |
 | `--line` | Standard border (`rgba(26,26,26,0.08)`) |
 | `--line-strong` | Stronger border for current/active states, **and for any bordered element sitting on its own fill** — see below |
 
@@ -856,11 +856,11 @@ Four states: `future` (default), `current`, `done`, `skipped`.
 | `future` | `--card` | `1px solid --line` | Full opacity | `--ink` |
 | `current` | `--card` | `1px solid --line-strong` | Full opacity | `--ink` |
 | `done` | `transparent` | none | 0.3 opacity | `--mute` + moss check circle |
-| `skipped` | `transparent` | `1px dashed --line-strong` | 0.2 opacity | `--danger` strikethrough |
+| `skipped` | `transparent` | `1px dashed --line-strong` | 0.2 opacity | `--mute`, no strikethrough |
 
 Done state: 16px moss check circle (--moss-soft bg, --moss stroke), name in `--mute`, "● via Strava · {activityName}" in 11px `--mute` with the ● alone in `--strava` (6t-j: the orange is a mark, never words; `--strava` text is 2.99:1 on `--bg`).
 
-Skipped state: "Skipped" label 11px 500 `--danger` right side, name struck through.
+Skipped state: "Skipped" label 11px 500 `--mute` right side. It was red and struck through until `TODAY-SKIPPED-TENSE-01`: red is for errors.
 
 Reference: `components/shared/SessionCard.tsx`
 
@@ -2488,17 +2488,21 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > - A compact done row (`SessionCard`) keeps its card too. **Done never fades.** Only skipped is transparent.
 > - Anything above the week strip that comes and goes does so in `Reveal`: the strip is under the finger.
 >
-> Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
+> **Amended 2026-12-25 (`TODAY-SKIPPED-TENSE-01`): a skipped session is settled too**, run or strength, any day. Hero: *"Skipped. Move on."*
+> The same card with no ground, tick or shadow: *Skipped today*, the planned number, the reason if one was given. *Up next* when nothing else
+> on today is left; never the close line. The *Benched* card is gone.
+> **A day with one session done and one skipped is a done day:** the finished one takes the hero and the close line.
+>
+> Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD`, `SKIPPED_HERO` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
 
-When today's session is complete, skipped, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.
+When today's session is complete, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.
 
-**Three voice lines (locked):**
+**Voice lines (locked):**
 
 | State | Eyebrow | Headline | Metric |
 |---|---|---|---|
 | Done (complete) | `Today's done` | "That's the day. Nothing to prove now." | distance done (km / mi) |
 | Rest day | `Rest day` | "Do nothing. It helps." | — |
-| Skipped | `Benched` | "Benched. Tomorrow's still the plan." | — |
 
 **Anatomy:**
 - `--card` bg, `1px --line`, `--radius-lg`, **3px `--moss` left rail** at `left: 8px` (completion accent, not warn)
@@ -3143,7 +3147,7 @@ The canonical visual for "which zone is this session in." 5 segments in a row, o
 
 | Surface | Height | Labels | Notes |
 |---|---|---|---|
-| Today session card | `4px` | off | Skipped runs and unmigrated types only since § 17e: a run still to do draws its own zone scale |
+| Today session card | `4px` | off | Unmigrated types only since § 17e: a run still to do draws its own zone scale |
 | Session Detail prescription | `5px` | on | Prescription is the focal point; labels earn their space |
 | Post-plan zone intro | covered by 5-zone list (Pattern 21 not used) | — | Intro uses the full zone-row pattern with HR ranges |
 
@@ -4006,7 +4010,7 @@ Single-line moss anchor — no card chrome, no border, no eyebrow. Used on the T
 **Why no card:** Today is about *today*; the brand line is anchor, not metric. Wrapping it in card chrome would imply a measurement. The unboxed moss line reads as voice — Kit speaking, not Kit measuring.
 
 **Rules:**
-- Not over a finished session (TODAY-DONE-STATE-01): there is no zone left to hold.
+- Not over a finished or skipped session (TODAY-DONE-STATE-01, TODAY-SKIPPED-TENSE-01): there is no zone left to hold.
 - Single screen only (Today). On Coach the metric does the same job through Pattern 25 ZoneRings; doubling the voice line would be noise.
 - Never combine with other copy on the same row — the line has to breathe.
 - Always uses `BRAND.voiceAnchor`. Don't rephrase. If the anchor string changes, every surface picks up the new value at once.

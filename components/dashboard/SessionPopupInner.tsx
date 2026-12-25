@@ -526,6 +526,8 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
         week_n: weekN,
         session_day: session.key,
         status,
+        // A new skip starts with no reason; the next screen asks. An older one on this row would show as today's.
+        ...(status === 'skipped' ? { skip_reason: null } : {}),
         ...linkFields,
       })
 

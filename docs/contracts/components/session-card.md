@@ -241,6 +241,6 @@ The left accent rail is `SESSION_CARD_RAIL_PX` (6 px, exported from `SessionCard
 
 ## Done is a card, not a ghost (TODAY-DONE-STATE-01, 2026-12-23)
 
-A `done` row keeps the white ground, the full rail and ink text, with a solid `DoneTick`; `skipped` alone is transparent. It is the
+A `done` row keeps the white ground, the full rail and ink text, with a solid `DoneTick`; `skipped` alone is transparent, its name and label `--mute` (TODAY-SKIPPED-TENSE-01). It is the
 COMPACT row (the second session of a day). The day's own finished session is `DoneSessionCard`, so `completion`, `hrPendingState`,
 `onHrRetry` and `isHrRetrying` left this component with it.

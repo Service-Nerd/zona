@@ -139,8 +139,8 @@ export default function SessionCard({
               fontFamily: 'var(--font-ui)',
               fontSize: '15px',
               fontWeight: 600,
-              color: isSkipped ? 'var(--danger)' : 'var(--ink)',
-              textDecoration: isSkipped ? 'line-through' : 'none',
+              // TODAY-SKIPPED-TENSE-01: was red and struck through. Red is for errors, and a missed session is not one.
+              color: isSkipped ? 'var(--mute)' : 'var(--ink)',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -182,7 +182,7 @@ export default function SessionCard({
               fontFamily: 'var(--font-ui)',
               fontSize: '11px',
               fontWeight: 500,
-              color: 'var(--danger)',
+              color: 'var(--mute)',
               flexShrink: 0,
             }}
           >

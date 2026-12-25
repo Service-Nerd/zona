@@ -53,10 +53,10 @@ describe('Today, a run still to do', () => {
     expect(c).not.toMatch(/<button|<a /)
     expect(c).not.toContain('Log this run')
   })
-  it('🔴 control: a skipped run keeps the plain card', async () => {
+  it('🔴 control: a skipped run is not drawn as one still to do', async () => {
     const html = await render(1, 2, { allCompletions: { 2: { wed: { status: 'skipped' } } } })
     expect(html).not.toContain('data-today-run-card')
-    expect(html).toContain('Today&#x27;s session')
+    expect(html).toContain('data-done-card="skipped"')
   })
   it('🔴 a run-walk runner is told to walk, and the walks are drawn', async () => {
     const html = card(await render(1, 2, { patch: { run_walk_strategy: RW, distance_km: undefined, duration_mins: 45 } }))

@@ -85,6 +85,9 @@ export default function TodayActionsPreview() {
       <Case title="Today · marked done, no run">
         <TodayScreen {...(todayBase as any)} stravaRuns={[]} allCompletions={{ [weekN]: { [todayKey]: { status: 'complete' } } }} />
       </Case>
+      <Case title="Today · skipped, with a reason">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" onOpenSession={noop} stravaRuns={[]} allCompletions={{ [weekN]: { [todayKey]: { status: 'skipped', skip_reason: 'Life got busy' } } }} />
+      </Case>
       <Case title="Session · high-confidence match, runner's own title">
         <SessionPopupInner {...sessionBase} preloadedRuns={[titled, other]} autoMatch={{ activity: titled, confidence: 'high' }} />
       </Case>

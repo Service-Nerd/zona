@@ -354,7 +354,11 @@ No prop change. The kicker is `unlinkedRunKicker(when)` and the edge is `UNLINKE
 No prop change. When the selected session is done (`runDone` or `strengthDone`), today or any past day: the hero is `<fact>, done.`; the
 slot is `DoneSessionCard`; the zone eyebrow, zone bar, section label and voice anchor do not render. `dayClosed` (today, and nothing on the
 day left to log) adds the close line and *Up next*. `showCoachNote`: Kit's note shows only on today, before the session is done; it and
-the close line sit in `Reveal`, so the week strip glides. This replaces the done half of TD-CLOSE; its skipped half is unchanged.
+the close line sit in `Reveal`, so the week strip glides. This replaces the done half of TD-CLOSE.
 The effort scale stays for the visit it was answered in, then becomes the *Effort* line. Check: `todayDone.markup.test.ts`.
+
+**Skipped (TODAY-SKIPPED-TENSE-01, 2026-12-25).** No prop change. `selectedSettled` = done or skipped, and gates every instruction. The hero is
+`SKIPPED_HERO`, the slot is `DoneSessionCard` with `skipped`. `daySettled` adds *Up next*; `dayClosed` (settled, and something on it was done) alone
+adds the close line. When every session of a double is settled the finished one leads; `otherDone` covers a finished lift beside a skipped run, and finished cross-training beside a skipped lift.
 
 **Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from this screen's own list, so the day rendered as rest; the list is now `isRunSessionType` (`lib/plan/sessionRole.ts`), shared with the session screen. No prop change.

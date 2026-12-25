@@ -10,6 +10,18 @@ not after.
 
 
 
+## 2026-12-25 — `TODAY-SKIPPED-TENSE-01` · 🟢 SHIP. A skipped session stops being an instruction
+
+| Ruling | |
+|---|---|
+| **The hero is *"Skipped. Move on."*** (founder's words), run or strength, any day | 🟢 **SHIP** — it read *"6km, slowly."* over a skipped run. Supersedes TD-CLOSE's *Benched* card |
+| **`DoneSessionCard` without the ground, tick or shadow, with the reason given** | 🟢 **SHIP** — one card for a settled session |
+| ***Up next* on a skipped day; the close line not** | 🟢 **SHIP** — *"Nothing to prove now"* is for a day that was done |
+| **A skipped row is `--mute`, not red and struck through** | 🟢 **SHIP** — § 1 broke *"no red in the training UI"* |
+| ***Move on.* when the reason is injury (5 of 14 live skips)** | 👤 **FOUNDER** — Sierra against, Collins for; ships as approved until answered |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-25-today-skipped-state.md`.
+
 ## 2026-12-24 — `HERO-SYMPTOM-H1-01` · 🟢 SHIP, fit only. The homepage headline is the runner's symptom
 
 | Ruling | |

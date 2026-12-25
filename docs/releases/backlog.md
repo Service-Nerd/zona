@@ -14121,10 +14121,15 @@ Also checked: the run analysis already scores all 39 stored ones as Zones 1 to 3
 From `LONG-RUN-TYPE-READERS-01`. `/api/daily-coach-note` passes `todaySession.type`; the label is passed beside it. Read from the code, not measured.
 First step: read stored notes for long-run days and see whether any calls the day easy.
 
-### 📋 `TODAY-SKIPPED-TENSE-01` — a skipped session still says *"6km, slowly."* *(filed 2026-12-23)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
+### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
-`TODAY-DONE-STATE-01` put finished sessions in the past tense. A skipped one on Today keeps the instruction as its headline, the zone
-eyebrow and the zone bar, over a *Benched* card. Same problem, `components/dashboard/TodayScreen.tsx`; the headline needs the founder's words.
+Hero *"Skipped. Move on."*, one quiet card with the reason, *Up next*. Every instruction goes, and so does the red strikethrough.
+**Open with the founder:** whether *Move on.* suits an injury skip (5 of 14 live skips).
+
+### 📋 `TODAY-CROSS-TRAIN-HIDDEN-01` — cross-training is not shown on Today when a lift shares the day *(filed 2026-12-25)* 🧭 **DESIGN BOARD**
+
+`strengthOnly` in `components/dashboard/TodayScreen.tsx` is true for any day without a run, so the lift takes the slot and an unlogged `cross-train`
+session has no card. Found in code review of `TODAY-SKIPPED-TENSE-01`; older than it. **0 of 47 live plans hold a cross-train session**, so nobody sees it today.
 
 ### 📋 `STEP-ROLE-BLANK-01` — a work step with an instruction shows a dot and no name *(filed 2026-12-23)* 🧭 **DESIGN BOARD**
 

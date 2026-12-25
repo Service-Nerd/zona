@@ -6,7 +6,7 @@ import type { Plan } from '@/types/plan'
 import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
 import type { StrengthSession } from '@/packages/strength'
 import { isoLocalDate } from '@/lib/strength-bridge/display'
-import { DAY_CLOSE_LINE, DONE_HERO_WORD } from '@/lib/ui/doneDay'
+import { DAY_CLOSE_LINE, DONE_HERO_WORD, SKIPPED_HERO } from '@/lib/ui/doneDay'
 import SessionCard from '@/components/shared/SessionCard'
 import { isRunSessionType, isTimeTrial } from '@/lib/plan/sessionRole'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
@@ -109,6 +109,13 @@ describe('a planned session Today does not lead with, beside a finished lift', (
     expect(shown(await render(WED, null, { ...lifted, plan: withCross }), 'close')).toBe(false)
     expect(shown(await render(WED, { status: 'complete' }, { ...lifted, plan: withCross }), 'close')).toBe(true)
   })
+  it('🔴 done beside a skipped lift: the day says done', async () => {
+    const html = await render(WED, { status: 'complete' }, { ...strengthOn(WED, { [isoLocalDate(WED)]: 'skipped' }), plan: withCross })
+    expect(html).toContain(DONE_HERO_WORD)
+    expect(html).toMatch(/Cross[^<]*,<\/span>/)
+    expect(html).not.toContain(SKIPPED_HERO.then)
+    expect(shown(html, 'close')).toBe(true)
+  })
 })
 
 /** No effect or tap runs in this environment, so the failed-save half is held at its source. */
@@ -142,6 +149,69 @@ describe('a 5K time-trial day', () => {
     expect(html).toContain('5K time trial')
     expect(shown(html, 'close')).toBe(false)
   })
+})
+
+/** 🔴 TODAY-SKIPPED-TENSE-01: a skipped session is settled too. It used to keep every instruction and add a red strike. */
+describe('a session skipped', () => {
+  const skip = { status: 'skipped', skip_reason: 'Life got busy' }
+  const INSTRUCTIONS = ['slowly.', 'Hold the zone ·', BRAND.voiceAnchor, 'or slower', 'Log this run', 'Mark complete', 'with weights.', 'Today&#x27;s session', 'Benched', 'line-through', 'var(--danger)', 'data-done-tick', DONE_HERO_WORD]
+  it('🔴 today: says so once, gives the reason and what is next, and no instruction', async () => {
+    const html = await render(WED, skip, { stravaRuns: [] })
+    for (const there of [SKIPPED_HERO.lead, SKIPPED_HERO.then, 'Skipped today', '>planned<', 'Life got busy', 'data-up-next']) expect(html).toContain(there)
+    for (const gone of INSTRUCTIONS) expect(html).not.toContain(gone)
+    expect(shown(html, 'coach-note')).toBe(false)
+    expect(shown(html, 'close'), '"Nothing to prove now" is for a day that was done').toBe(false)
+  })
+  it('🔴 one of the two done: the day says done, whichever half was skipped', async () => {
+    const double = { allOverrides: [{ week_n: 2, original_day: 'mon', new_day: 'wed', new_slot: 'pm' }] }
+    for (const [mon, wed] of [['complete', 'skipped'], ['skipped', 'complete']]) {
+      const html = await render(WED, null, { ...double, stravaRuns: [], allCompletions: { 2: { mon: { status: mon }, wed: { status: wed } } } })
+      expect(html).toContain('data-slot=')
+      expect(html).toContain(DONE_HERO_WORD)
+      expect(html).not.toContain(SKIPPED_HERO.then)
+      expect(shown(html, 'close')).toBe(true)
+    }
+    const lifted = await render(WED, skip, strengthOn(WED, { [isoLocalDate(WED)]: 'done' }))
+    expect(lifted).toContain('Strength,</span>')
+    expect(lifted).toContain('data-done-card="skipped"')
+    expect(lifted).not.toContain(SKIPPED_HERO.then)
+    expect(shown(lifted, 'close')).toBe(true)
+  })
+  it('🔴 a run moved to another day and finished there does not finish this one', async () => {
+    const html = await render(WED, { status: 'complete' }, { ...strengthOn(WED, { [isoLocalDate(WED)]: 'skipped' }), allOverrides: [{ week_n: 2, original_day: 'wed', new_day: 'tue' }] })
+    expect(html).toContain(SKIPPED_HERO.then)
+    expect(html).not.toContain(DONE_HERO_WORD)
+    expect(shown(html, 'close')).toBe(false)
+  })
+  it('🔴 a skipped lift does not claim it was eased', async () => {
+    const day = (s: string) => { const x = strengthOn(THU, { [isoLocalDate(THU)]: s }); Object.values(x.strength.sessionsByDate).forEach(l => Object.assign(l, { eased_for: 'recovery' })); return x }
+    expect(await render(THU, null, day('done'))).toContain('Eased')
+    expect(await render(THU, null, day('skipped'))).not.toContain('Eased')
+  })
+  /** The write needs a tap and a signed-in client, so it is held at its source. */
+  it('🔴 a new skip clears an older reason', () => {
+    expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toMatch(/status === 'skipped' \? \{ skip_reason: null \}/)
+  })
+  it('no reason given: no reason row', async () => {
+    expect(await render(WED, { status: 'skipped' })).not.toContain('data-skip-reason')
+  })
+  it('🔴 a lift still to come: nothing is "next" yet, and the lift is still there', async () => {
+    const html = await render(WED, skip, strengthOn(WED, {}))
+    expect(html).not.toContain('data-up-next')
+    expect(html).toContain('Full body')
+  })
+  it('🔴 strength on a day with no run gets the same card', async () => {
+    const html = await render(THU, null, strengthOn(THU, { [isoLocalDate(THU)]: 'skipped' }))
+    for (const there of [SKIPPED_HERO.then, 'data-done-card="skipped"', 'Skipped today', '57 min', 'data-up-next']) expect(html).toContain(there)
+    for (const gone of INSTRUCTIONS) expect(html).not.toContain(gone)
+    expect(shown(html, 'close')).toBe(false)
+  })
+  it('🔴 the compact row is quiet, not red', () => {
+    const html = renderToStaticMarkup(React.createElement(SessionCard, { type: 'strength', name: 'Full body', state: 'skipped' }))
+    expect(html).toContain('Skipped')
+    expect(html).not.toMatch(/--danger|line-through/)
+  })
+  it("the words are the founder's", () => { expect(SKIPPED_HERO).toEqual({ lead: 'Skipped.', then: 'Move on.' }) })
 })
 
 describe('the done row beside it', () => {

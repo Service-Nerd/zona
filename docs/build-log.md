@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## TODAY-SKIPPED-TENSE-01 — a skipped run that kept asking (2026-12-25)
+
+**Dev.** Finished and skipped are one state for most of the screen: settled. Naming that once removed five separate conditions that had each forgotten the skipped case.
+
+**Product.** After you skipped a run, the app still told you to run it, twice, and crossed it out in red. Now it says "Skipped. Move on." and shows what is next.
+
+**AI-building.** The rule "no red in the training UI" and the pattern asking for a red strikethrough sat in two documents that had never met. The mock-up of the current screen, not the code, is what made it obvious.
+
 ## LONG-RUN-TYPE-READERS-01 — fixed before it happened (2026-12-24)
 
 **Dev.** The after-run push compared the whole run's average heart rate with the easy limit. On a long run with a race-pace finish that limit covers only the easy part, so those runs now get the neutral line.
