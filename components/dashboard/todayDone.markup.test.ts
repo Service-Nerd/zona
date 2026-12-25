@@ -194,6 +194,7 @@ describe('a session skipped', () => {
     expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toMatch(/status === 'skipped' \? \{ skip_reason: null \}/)
   })
   it('🔴 hurt or ill is told to rest, every other reason to move on', async () => {
+    expect(SKIP_REASONS).toContain('Injury / illness')
     for (const reason of SKIP_REASONS) {
       const html = await render(WED, { status: 'skipped', skip_reason: reason })
       const hurt = reason === 'Injury / illness'
