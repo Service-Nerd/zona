@@ -19022,7 +19022,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-25 (latest) — COACH-NOTE-LONG-RUN-TYPE-01 SHIPPED** (last ship `cf28fdd4`). The daily coach note calls a long run a long run, and never says to stay in Zone 2 on one that finishes faster. New notes only. Filed: `WEEKLY-NOTES-LONG-RUN-TYPE-01`, `RECOVERY-RUN-STALE-FINISH-01`, `COACH-NOTE-EASED-LATE-01`, `COACH-NOTE-ABOVE-CEILING-WORDS-01`. Earlier the same day: `SKIPPED-HURT-WORDS-01` (`b59c5e80`), `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
+**State at END of 2026-12-25 (latest) — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+
+**Superseded state, 2026-12-25 — COACH-NOTE-LONG-RUN-TYPE-01 SHIPPED** (last ship `cf28fdd4`). The daily coach note calls a long run a long run, and never says to stay in Zone 2 on one that finishes faster. New notes only. Filed: `WEEKLY-NOTES-LONG-RUN-TYPE-01`, `RECOVERY-RUN-STALE-FINISH-01`, `COACH-NOTE-EASED-LATE-01`, `COACH-NOTE-ABOVE-CEILING-WORDS-01`. Earlier the same day: `SKIPPED-HURT-WORDS-01` (`b59c5e80`), `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
 
 **Superseded state, 2026-12-25 — SKIPPED-HURT-WORDS-01 SHIPPED** (last ship `b59c5e80`). A session skipped for injury or illness says *"Skipped. Rest up."* Founder's words. Not seen on a device. Earlier the same day: `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
 
