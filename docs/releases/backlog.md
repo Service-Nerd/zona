@@ -19038,7 +19038,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-25 (latest) — SWAP-TO-EASY-KEEPS-SESSION-01 SHIPPED** (last ship `PENDING_SHA`). A hard session swapped to easy is now a real easy run, and the plan check no longer refuses it for the swapped run. Nobody had met it. Filed: `SWAP-TO-EASY-REFUSED-REST-01`, `RESHAPE-WEEKLY-KM-STALE-01`. Earlier the same day: `RECOVERY-RUN-STALE-FINISH-01` (`d46c9400`), `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+**State at END of 2026-12-25 (latest) — SWAP-TO-EASY-KEEPS-SESSION-01 SHIPPED** (last ship `c9abf79d`). A hard session swapped to easy is now a real easy run, and the plan check no longer refuses it for the swapped run. Nobody had met it. Filed: `SWAP-TO-EASY-REFUSED-REST-01`, `RESHAPE-WEEKLY-KM-STALE-01`. Earlier the same day: `RECOVERY-RUN-STALE-FINISH-01` (`d46c9400`), `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
 
 **Superseded state, 2026-12-25 — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
 
