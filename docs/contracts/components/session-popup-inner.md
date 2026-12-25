@@ -171,3 +171,6 @@ metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false)
 
 The line under the zone card is `getSessionVoiceLine(session)`. It takes the whole session, never `session.type`: a long run is
 `type: 'easy'` with a role. No prop changed.
+
+**Skipping (TODAY-SKIPPED-TENSE-01, 2026-12-25).** No prop change. `saveCompletion('skipped')` writes `skip_reason: null`, so a new skip starts with no
+reason and the next screen asks; Today shows the reason, and an older one on the row would have shown as this skip's.
