@@ -2036,7 +2036,11 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **A skipped session on Today says so and moves on** (TODAY-SKIPPED-TENSE-01) | ✅ 2026-12-25 | S | Ruled SHIP. Not seen on a device |
 | 👤 **An injury skip says *Rest up.*** (SKIPPED-HURT-WORDS-01) | ✅ 2026-12-25 | S | Founder's answer |
 | ⚙️ **The after-run push no longer judges a fast-finish long run by its easy heart rate** (LONG-RUN-TYPE-READERS-01) | ✅ 2026-12-24 | S | Fixed before the first one, week of 2027-01-18 |
-| ⚙️ **The daily coach note is told a long run is easy** (COACH-NOTE-LONG-RUN-TYPE-01) | 📋 | S | Read stored notes first |
+| ⚙️ **The daily coach note calls a long run a long run** (COACH-NOTE-LONG-RUN-TYPE-01) | ✅ 2026-12-25 | S | 18 of 37 stored notes had it wrong |
+| ⚙️ **The week-ahead note and weekly report call a long run easy** (WEEKLY-NOTES-LONG-RUN-TYPE-01) | 📋 | S | Read stored ones first |
+| ⚙️ **A recovery run can show an old fast finish** (RECOVERY-RUN-STALE-FINISH-01) | 📋 | S | Count live plans first |
+| 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
+| ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |

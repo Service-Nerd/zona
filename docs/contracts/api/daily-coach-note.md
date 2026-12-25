@@ -153,6 +153,13 @@ adds one fact while it is set: the week rises more than the plan, or the runner'
 allow; keep the easy days easy and move the long run rather than shorten it. The prompt is told never to state a
 percentage. A plan stored with only `load_residual_week` sends `null`.
 
+## 2026-12-25 — COACH-NOTE-LONG-RUN-TYPE-01: a long run is named as one
+
+Request and response unchanged. `todaySessionType` and `lastSession.type` come from `coachingSessionType`, so a long run is `'long'`, not `'easy'`.
+`todayFastFinish` / `lastSession.fastFinish` are set when the session is a long run and carries `lr_segment_pace`: the prompt then drops today's zone, distance and
+name, and the last run's verdict and time above the ceiling. `nailedStreak` steps over such a run, and no streak is
+stated when it is the last one. `todayEased` (`eased_for === 'recovery'`) or a heavy fatigue trend keeps the faster part out of the note.
+
 ## Execution ceiling
 
 `export const maxDuration = 300` — this route can reach the model, so it states its own ceiling

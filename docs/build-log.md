@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## COACH-NOTE-LONG-RUN-TYPE-01 — the coach did not know it was a long run (2026-12-25)
+
+**Dev.** A long run is stored as an easy run. One line of the prompt carried its name, the other only its type, so 18 of 37 notes after a long run said "Sunday's easy".
+
+**Product.** The worst note told a runner to stay in Zone 2 on a run built to finish fast.
+
+**AI-building.** The tests were green three times while the samples were wrong. Given the session's name, "marathon pace + HM-pace finish", the model told people to open at marathon pace. Telling it less worked better than adding rules.
+
 ## SKIPPED-HURT-WORDS-01 — two words for the injured (2026-12-25)
 
 **Dev.** One line picked by the reason the runner already gave.

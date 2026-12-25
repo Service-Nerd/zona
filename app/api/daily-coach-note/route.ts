@@ -7,11 +7,13 @@ import { getUserTier } from '@/lib/trial'
 import { strengthSessionOn } from '@/lib/strength-bridge/serverDay'
 import { strengthSessionTitle } from '@/lib/strength-bridge/display'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { buildDailyCoachNotePrompt } from '@/lib/ai/prompts/dailyCoachNote'
+import { buildDailyCoachNotePrompt, nailedStreak } from '@/lib/ai/prompts/dailyCoachNote'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { achievementLine } from '@/lib/analysis/goalSequencing'
 import {
   zoneForSessionType,
+  coachingSessionType,
+  isLongRun,
   getCurrentWeekIndex,
   isDateWithinWeek,
   isPlanComplete,
@@ -62,6 +64,8 @@ const DOW_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 const DOW_OFFSET: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }
 // Strength sessions are excluded from coaching logic until the feature is built out.
 const EXCLUDED_SESSION_TYPES = ['strength']
+// The stamp alone is not enough: a long run turned into a recovery run after a race still carries it.
+const hasFastFinish = (s: any): boolean => !!s && isLongRun(s) && !!s.lr_segment_pace
 
 export async function GET(req: NextRequest) {
   const user = await getUserFromRequest(req)
@@ -262,7 +266,8 @@ export async function GET(req: NextRequest) {
       lastSession = {
         daysAgo,
         dayName: lastRunDayName,
-        type: lcSession?.type ?? 'run',
+        type: lcSession ? coachingSessionType(lcSession) : 'run',
+        fastFinish: hasFastFinish(lcSession),
         verdict: analysis?.verdict ?? null,
         hrAboveCeilingPct: analysis?.hr_above_ceiling_pct ?? null,
         rpe: lastCompleted.rpe ?? null,
@@ -285,11 +290,10 @@ export async function GET(req: NextRequest) {
     recentTags.filter(t => ['Heavy', 'Wrecked', 'Cooked'].includes(t)).length >= 2
 
   // Consecutive nailed sessions (most recent forward)
-  let consecutiveNailed = 0
-  for (const a of (analysisRes.data ?? [])) {
-    if (a.verdict === 'nailed') consecutiveNailed++
-    else break
-  }
+  const consecutiveNailed = nailedStreak((analysisRes.data ?? []).map((a: any) => ({
+    verdict: a.verdict,
+    fastFinish: hasFastFinish((findWeekByN(plan.weeks, a.week_n) as any)?.sessions?.[a.session_day]),
+  })))
 
   // Race + plan context
   const weeksToRace = weeksUntilRace(plan.meta.race_date)
@@ -317,7 +321,10 @@ export async function GET(req: NextRequest) {
   const promptInput = {
     units: displayUnits,
     todayDayName,
-    todaySessionType:  todaySession?.type ?? null,
+    // A long run is stored as `type: 'easy'`: `coachingSessionType` is what names it.
+    todaySessionType:  todaySession ? coachingSessionType(todaySession) : null,
+    todayFastFinish: hasFastFinish(todaySession),
+    todayEased: todaySession?.eased_for === 'recovery',
     todaySessionLabel: todaySession?.label ?? null,
     todayZoneLabel:    todayZone?.label ?? null,
     todayDistanceKm:   todaySession?.distance_km ?? null,

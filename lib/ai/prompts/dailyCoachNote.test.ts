@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { buildDailyCoachNotePrompt, type DailyCoachNoteInput } from './dailyCoachNote'
+import { buildDailyCoachNotePrompt, nailedStreak, type DailyCoachNoteInput } from './dailyCoachNote'
 
 const base: DailyCoachNoteInput = {
   todayDayName:      'Monday',
@@ -91,5 +92,71 @@ describe('buildDailyCoachNotePrompt — plan complete', () => {
     })
     expect(prompt).not.toMatch(/plan has finished/i)
     expect(prompt).toMatch(/Today \(Monday\): 10km easy/)
+  })
+})
+
+// COACH-NOTE-LONG-RUN-TYPE-01 — 18 of 37 stored notes written after a long run called it "easy", because the engine
+// stores a long run as `type: 'easy'` and the route passed that through.
+describe('buildDailyCoachNotePrompt — long runs', () => {
+  const facts = (p: string) => p.slice(p.indexOf('Now write the daily coach note for this athlete:'))
+  const long = { ...base, planComplete: false, todaySessionType: 'long', todaySessionLabel: 'Long run', todayZoneLabel: 'Zone 2', todayDistanceKm: 13 }
+  const last = { daysAgo: 1, dayName: 'Sunday', type: 'long', verdict: 'off_target', hrAboveCeilingPct: 60, rpe: 7, fatigueTag: 'Heavy' }
+
+  it('names an ordinary long run, and keeps its zone', () => {
+    expect(facts(buildDailyCoachNotePrompt(long))).toContain('Today (Monday): 13km long run (Zone 2)')
+  })
+  it('🔴 gives a faster finish no zone, and says the run is built that way', () => {
+    const f = facts(buildDailyCoachNotePrompt({ ...long, todaySessionLabel: 'Long run — marathon pace + HM-pace finish', todayFastFinish: true }))
+    expect(f).toContain('Today (Monday): long run\n')   // no zone, no distance, no name
+    expect(f).not.toContain('Zone 2')
+    expect(f).toContain('starts at EASY pace and gets faster later on')
+    expect(f).toContain('never name its pace, a distance or a split')
+    expect(f).not.toContain('marathon pace')   // the name was read as "open at marathon pace"
+    expect(f).not.toContain('race pace')   // a 5K runner's finishes at half-marathon pace
+  })
+  it('🔴 does not sell the faster part to a runner whose body is asking for less', () => {
+    const say = (extra: Partial<DailyCoachNoteInput>) => facts(buildDailyCoachNotePrompt({ ...long, todayFastFinish: true, ...extra }))
+    expect(say({ todayEased: true })).toContain('do not mention the faster part at all')
+    expect(say({ heavyFatigueTrend: true })).toContain('do not mention the faster part at all')
+    expect(say({})).not.toContain('do not mention the faster part at all')
+  })
+  it('🔴 claims no nailed streak beside a last run it may not judge', () => {
+    const say = (fastFinish: boolean) => facts(buildDailyCoachNotePrompt({ ...long, consecutiveNailed: 2, lastSession: { ...last, fastFinish } }))
+    expect(say(true)).not.toContain('nailed sessions in a row')
+    expect(say(false)).toContain('2 nailed sessions in a row')
+  })
+  it('names the last long run, with its verdict', () => {
+    expect(facts(buildDailyCoachNotePrompt({ ...long, lastSession: last })))
+      .toContain('Last session: long run yesterday, verdict: off_target, 60% above zone ceiling, RPE 7')
+  })
+  it('🔴 gives a last run with a faster finish no heart-rate verdict, but keeps what the runner said', () => {
+    const f = facts(buildDailyCoachNotePrompt({ ...long, lastSession: { ...last, fastFinish: true } }))
+    expect(f).toContain('Last session: long run yesterday, planned with a faster finish (whether they hit it is not known')
+    expect(f).toContain('RPE 7, tagged Heavy')
+    expect(f).not.toMatch(/off_target|above zone ceiling/)
+  })
+  it('gives it no verdict once the plan is over either', () => {
+    const p = buildDailyCoachNotePrompt({ ...base, planComplete: true, lastSession: { ...last, fastFinish: true } })
+    expect(p).toContain('Last session: long run yesterday')
+    expect(p).not.toContain('off_target')
+  })
+  it('🔴 steps over a faster-finish run when counting nailed runs in a row', () => {
+    const run = (verdict: string, fastFinish = false) => ({ verdict, fastFinish })
+    expect(nailedStreak([run('nailed'), run('nailed', true), run('off_target')])).toBe(1)
+    expect(nailedStreak([run('nailed'), run('off_target', true), run('nailed')])).toBe(2)
+    expect(nailedStreak([run('off_target'), run('nailed')])).toBe(0)
+    expect(nailedStreak([])).toBe(0)
+  })
+  it('🔴 the route classifies both sessions through the owner, never the raw type', () => {
+    const route = readFileSync('app/api/daily-coach-note/route.ts', 'utf8')
+    expect(route).toMatch(/todaySessionType:\s+todaySession \? coachingSessionType\(todaySession\) : null/)
+    expect(route).toMatch(/todayFastFinish: hasFastFinish\(todaySession\)/)
+    expect(route).toMatch(/type: lcSession \? coachingSessionType\(lcSession\) : 'run'/)
+    expect(route).toMatch(/todayEased: todaySession\?\.eased_for === 'recovery'/)
+    expect(route).toMatch(/consecutiveNailed = nailedStreak\(/)
+    expect(route).toMatch(/fastFinish: hasFastFinish\(lcSession\)/)
+    // A long run turned into a recovery run after a race keeps the stamp, so the one read of it asks both.
+    expect(route).toMatch(/!!s && isLongRun\(s\) && !!s\.lr_segment_pace/)
+    expect(route.match(/lr_segment_pace/g)).toHaveLength(1)
   })
 })

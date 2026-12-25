@@ -21,6 +21,14 @@ export interface DailyCoachNoteInput {
   todaySessionLabel: string | null
   /** Today's prescribed zone label, e.g. "Zone 2", "Zone 3". Null on rest days. */
   todayZoneLabel: string | null
+  /** Today is a long run with a faster finish (`lr_segment_pace`). Not "race pace": a 5K or 10K runner's finishes at
+   *  half-marathon pace. The prompt drops the zone (it describes the easy part only), the distance (it was split
+   *  into invented parts, 5 of 45 samples) and the session's name ("marathon
+   *  pace + HM-pace finish" was read as "open at marathon pace" in 7 of 10 samples), and states the order instead
+   *  (COACH-NOTE-LONG-RUN-TYPE-01). */
+  todayFastFinish?: boolean
+  /** The app has already eased today's run for recovery (`eased_for`). */
+  todayEased?: boolean
   /** Today's distance in km if applicable. */
   todayDistanceKm: number | null
   /** STRENGTH-APP-01 (A′) — a strength session today, when the runner has one. On a no-run
@@ -35,7 +43,10 @@ export interface DailyCoachNoteInput {
   lastSession: {
     daysAgo: number                 // 1 = yesterday, 2 = day before, etc.
     dayName: string                 // 'Sunday', 'Monday', etc. — the actual weekday of the run
-    type: string                    // 'easy', 'quality', etc.
+    type: string                    // `coachingSessionType`: 'easy', 'long', 'quality', etc.
+    /** A long run prescribed with a faster finish: its verdict and time above the ceiling are withheld. A run with no zone
+     *  breakdown is scored against the easy ceiling alone, and the stored row does not say which it was. */
+    fastFinish?: boolean
     verdict: string | null          // 'nailed' / 'close' / 'off_target' / 'concerning' / null
     hrAboveCeilingPct: number | null  // % of run above Z2 ceiling (drift signal)
     rpe: number | null              // 1–10
@@ -130,6 +141,10 @@ Example 11b — gap of 2+ days with a ceiling violation (use the day name, NOT "
 Input: today=easy, last=easy on Sunday (2 days ago), off_target, 23% above ceiling
 Output: "Sunday's easy ran hot. Keep this one in the zone from the start."
 
+Example 11c — the last run was the LONG RUN, so call it that, never "easy":
+Input: today=easy, last=long run on Sunday (2 days ago), off_target, 30% above ceiling
+Output: "Sunday's long run ran hot. Keep this one in the zone from the start."
+
 Example 12 — no recent sessions logged (new user or gap after a break):
 Input: today=easy, no recent sessions
 Output: "Nothing from the last few days to go on, so start easy and find your legs before you push them."
@@ -172,6 +187,17 @@ Example R3 — goal race finished, no time recorded:
 Input: plan complete, last=the goal race on Saturday (3 days ago); achievement "Marathon done. In the book."
 Output: "The marathon's in the book. Rest is the work now; the next goal can wait."`
 
+/** Nailed runs in a row, newest first. A run with a faster finish is stepped over: its verdict is not used anywhere
+ *  in this prompt, so it neither adds to a streak nor ends one. */
+export function nailedStreak(rows: readonly { verdict: string | null; fastFinish: boolean }[]): number {
+  const judged = rows.filter(r => !r.fastFinish)
+  const end = judged.findIndex(r => r.verdict !== 'nailed')
+  return end === -1 ? judged.length : end
+}
+
+/** How a session type is said to the model. A bare "long" is not something a runner did. */
+const spoken = (type: string): string => (type === 'long' ? 'long run' : type)
+
 export function buildDailyCoachNotePrompt(input: DailyCoachNoteInput): string {
   const units: DistanceUnits = input.units ?? 'km'
   const { fmtPlanned, fmtRace } = promptDistanceFormatters(units)
@@ -190,7 +216,7 @@ export function buildDailyCoachNotePrompt(input: DailyCoachNoteInput): string {
       const ago = ls.daysAgo === 1 ? 'yesterday' : `on ${ls.dayName} (${ls.daysAgo} days ago)`
       facts.push(lastWasRace
         ? `Last session: the goal race, ${ago}`
-        : `Last session: ${ls.type} ${ago}${ls.verdict ? `, verdict: ${ls.verdict}` : ''}`)
+        : `Last session: ${spoken(ls.type)} ${ago}${ls.verdict && !ls.fastFinish ? `, verdict: ${ls.verdict}` : ''}`)
     } else {
       facts.push('No recent completed sessions')
     }
@@ -240,10 +266,13 @@ Output: one or two short sentences in the voice described above. No quotes. No p
   } else if (input.todaySessionType === 'rest' || !input.todaySessionType) {
     facts.push(`Today (${input.todayDayName}): rest day`)
   } else {
-    const dist = input.todayDistanceKm ? `${fmtPlanned(input.todayDistanceKm)} ` : ''
-    const zone  = input.todayZoneLabel ? ` (${input.todayZoneLabel})` : ''
-    const label = input.todaySessionLabel ? ` — "${input.todaySessionLabel}"` : ''
-    facts.push(`Today (${input.todayDayName}): ${dist}${input.todaySessionType}${zone}${label}`)
+    const dist = input.todayDistanceKm && !input.todayFastFinish ? `${fmtPlanned(input.todayDistanceKm)} ` : ''
+    const zone  = input.todayZoneLabel && !input.todayFastFinish ? ` (${input.todayZoneLabel})` : ''
+    const label = input.todaySessionLabel && !input.todayFastFinish ? ` — "${input.todaySessionLabel}"` : ''
+    facts.push(`Today (${input.todayDayName}): ${dist}${spoken(input.todaySessionType)}${zone}${label}`)
+    if (input.todayFastFinish) facts.push('This long run starts at EASY pace and gets faster later on, on purpose. The start is always easy: never tell them to open at any faster pace, never say the whole run is easy or in one zone, and never urge them to push the faster part. The session shows where it starts and how fast it is: you do not know, so never name its pace, a distance or a split')
+    // An eased run keeps its faster finish on the card (RESHAPE-LR-SEGMENT-NOTE-01 is open), so the note must not sell it.
+    if (input.todayFastFinish && (input.todayEased || input.heavyFatigueTrend)) facts.push('Their body is asking for less today. The message is to hold back; do not mention the faster part at all')
     if (input.todayStrength) facts.push('A strength session follows the run later today. The app already shows it; do not repeat it')
     // §126: a double is a scheduling choice, never extra training (Hutchinson); the app states the gap.
     if (input.todayDouble) facts.push('The runner moved a run to make today a double: two easy runs, both kept easy. The app already says to space them; do not repeat it, and never call it extra training')
@@ -256,12 +285,13 @@ Output: one or two short sentences in the voice described above. No quotes. No p
     const ago = ls.daysAgo === 1
       ? 'yesterday'
       : `on ${ls.dayName} (${ls.daysAgo} days ago)`
-    const parts: string[] = [`${ls.type} ${ago}`]
+    const parts: string[] = [`${spoken(ls.type)} ${ago}${ls.fastFinish ? ', planned with a faster finish (whether they hit it is not known: say the run is done, never that it went well or badly)' : ''}`]
     // §71.1 — never surface a plan-scoring verdict or a zone-ceiling "ran hot"
     // fact for a race. A race is run at race effort, not held in a zone.
-    const lastWasRace = ls.type === 'race'
-    if (ls.verdict && !lastWasRace) parts.push(`verdict: ${ls.verdict}`)
-    if (ls.hrAboveCeilingPct !== null && ls.hrAboveCeilingPct > 15 && !lastWasRace) parts.push(`${Math.round(ls.hrAboveCeilingPct)}% above zone ceiling`)
+    // The same holds for a long run with a faster finish: it may have been scored against the easy ceiling it was told to pass.
+    const noVerdict = ls.type === 'race' || !!ls.fastFinish
+    if (ls.verdict && !noVerdict) parts.push(`verdict: ${ls.verdict}`)
+    if (ls.hrAboveCeilingPct !== null && ls.hrAboveCeilingPct > 15 && !noVerdict) parts.push(`${Math.round(ls.hrAboveCeilingPct)}% above zone ceiling`)
     if (ls.rpe !== null) parts.push(`RPE ${ls.rpe}`)
     if (ls.fatigueTag) parts.push(`tagged ${ls.fatigueTag}`)
     facts.push(`Last session: ${parts.join(', ')}`)
@@ -279,7 +309,8 @@ Output: one or two short sentences in the voice described above. No quotes. No p
 
   // Pattern signals
   if (input.heavyFatigueTrend) facts.push('Pattern: heavy/wrecked fatigue tag in 2+ of last 3 sessions')
-  if (input.consecutiveNailed >= 2) facts.push(`Pattern: ${input.consecutiveNailed} nailed sessions in a row`)
+  // Beside a last run that may not be judged, a streak reads as praise for it.
+  if (input.consecutiveNailed >= 2 && !input.lastSession?.fastFinish) facts.push(`Pattern: ${input.consecutiveNailed} nailed sessions in a row`)
 
   const voiceHeader = buildVoiceHeader({
     role: 'writing a one-sentence daily coach note',

@@ -14116,7 +14116,7 @@ carrying `lr_segment_pace` now gets the existing neutral line, over the ceiling 
 to the plan in force: 29 since 23 September, 6 *"Bit warm"*, 0 on such a run; 37 are ahead on 16 live plans, the first in the week of 2027-01-18.
 Also checked: the run analysis already scores all 39 stored ones as Zones 1 to 3, and 0 of 136 runs since 1 November lack the zone breakdown it needs.
 
-### 📋 `COACH-NOTE-LONG-RUN-TYPE-01` — the daily coach note tells the model a long run is `easy` *(filed 2026-12-24)* ⚙️ **NO BOARD**
+### ✅ `COACH-NOTE-LONG-RUN-TYPE-01` — the daily coach note tells the model a long run is `easy` *(filed 2026-12-24, shipped 2026-12-25)* ⚙️ **NO BOARD**
 
 From `LONG-RUN-TYPE-READERS-01`. **Measured 2026-12-25, read-only, all 604 stored notes** (each matched to the plan live when it was written, then read by hand).
 The filed half is the smaller one: today's line carries the label, the **last-session line carries the type only**.
@@ -14125,8 +14125,29 @@ The filed half is the smaller one: today's line carries the label, the **last-se
 - **Today is a long run: 22 notes, 8 runners. 1 calls it easy**, and it is the worst: 2026-11-29, a long run with a marathon-pace and
   HM-pace finish, described as *"a 19km easy that needs to stay Zone 2"*. `zoneForSessionType` reads the type too.
 
-Fix: `coachingSessionType` for both lines, and no Zone 2 label on a long run with a race-pace segment. Not checked: whether a segment long run
-can reach the *"% above zone ceiling"* fact; none of the 37 did.
+Shipped: both lines go through `coachingSessionType`. A long run with a faster finish (`lr_segment_pace`) gives the model no zone, distance or
+name, only that it starts easy and gets faster later, and nothing about the faster part when the run is eased or fatigue is high. As the last run it
+gives no verdict, no time above the ceiling and no nailed streak. Live-model samples: 45 of 45 start easy and none states a run distance (last wording but one); 48 of the final wording read, none pushes the faster part. A sample is not a guarantee.
+
+### 📋 `WEEKLY-NOTES-LONG-RUN-TYPE-01` — the week-ahead note and the weekly report are told a long run is `easy` *(filed 2026-12-25)* ⚙️ **NO BOARD**
+
+The same defect in two more places, found by the sweep: `/api/plan-weekly-note` sends `Sunday: easy 16km` with no name, and `lib/analysis/weeklyReport.ts`
+passes `session.type` into *"Sunday's easy run"*. Read from the code, not measured. First step: read the stored notes and reports.
+
+### 📋 `COACH-NOTE-EASED-LATE-01` — the coach note does not know a long run was eased for injury, or after the note was written *(filed 2026-12-25)* 🏃 **COACHING BOARD** first (with `RESHAPE-LR-SEGMENT-NOTE-01`) · then ⚙️ **NO BOARD**
+
+From `COACH-NOTE-LONG-RUN-TYPE-01`'s review. Only a readiness ease stamps `eased_for`, so an injury, load or shortfall trim can still be described with its
+faster finish; and the note is cached for the day before the runner confirms an ease. Read from the code, not measured. The prompt never urges the finish.
+
+### 📋 `RECOVERY-RUN-STALE-FINISH-01` — a long run turned into a recovery run after a race keeps `lr_segment_pace` *(filed 2026-12-25)* ⚙️ **NO BOARD**
+
+`toRecoveryRun` (`lib/coaching/postRaceReshape.ts`) clears the role and not the stamp, and `longRunFinishLine` reads the stamp alone, so Today and the
+session screen can show *"Finish at 5:41 /km"* on an easy recovery run. Read from the code, not measured. First step: count live plans that have one.
+
+### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
+
+`dailyCoachNote.ts` gives the model *"85% above zone ceiling"*, which is a share of the run, and the notes repeat it as an amount. Seen in most
+samples of a run that ran hot, and in stored notes. First step: word the fact as a share of the run, then sample.
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
