@@ -14139,10 +14139,16 @@ passes `session.type` into *"Sunday's easy run"*. Read from the code, not measur
 From `COACH-NOTE-LONG-RUN-TYPE-01`'s review. Only a readiness ease stamps `eased_for`, so an injury, load or shortfall trim can still be described with its
 faster finish; and the note is cached for the day before the runner confirms an ease. Read from the code, not measured. The prompt never urges the finish.
 
-### 📋 `RECOVERY-RUN-STALE-FINISH-01` — a long run turned into a recovery run after a race keeps `lr_segment_pace` *(filed 2026-12-25)* ⚙️ **NO BOARD**
+### ✅ `RECOVERY-RUN-STALE-FINISH-01` — a run turned into a recovery run after a race kept what it used to be *(filed and shipped 2026-12-25)* ⚙️ **NO BOARD** (§62 restored)
 
-`toRecoveryRun` (`lib/coaching/postRaceReshape.ts`) clears the role and not the stamp, and `longRunFinishLine` reads the stamp alone, so Today and the
-session screen can show *"Finish at 5:41 /km"* on an easy recovery run. Read from the code, not measured. First step: count live plans that have one.
+Wider than filed. 830 reshapes of sampled `cohortGrid` plans, 1,312 converted sessions: 36 kept `lr_segment_pace` (*"Finish at 5:41 /km"*), 385 kept
+`derived_set`, and 108 drew above easy on the run card. Production: 1 converted run in 47 plans, clean, so nobody had met it. `toRecoveryRun` now
+builds the session and never spreads the old one. After: 0, 0 and 0.
+
+### 📋 `SWAP-TO-EASY-KEEPS-SESSION-01` — a hard session *"swapped to easy"* keeps its name, pace, heart rate and intervals *(filed 2026-12-25)* ⚙️ **NO BOARD** to clear them · 🏃 **COACHING BOARD** if the easy run's targets need choosing
+
+The same spread in three builders of `lib/coaching/planAdjustment.ts` (fatigue, aerobic efficiency, recovery): only `type` and the note change, so the card
+says *"Easy day instead"* over *"Threshold intervals"* and its pace. Read from the code. Production: 0 of 34 stored adjustments are a swap to easy.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 

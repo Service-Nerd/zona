@@ -54,6 +54,23 @@ describe('§62 — the post-race blackout converts the long run too, and it stop
     expect((firstAfter.sessions as any).sun.type).toBe('recovery')
     expect((firstAfter.sessions as any).sun.role).toBeUndefined()
   })
+  it('🔴 a converted session keeps nothing of what it was: no finish pace, no intervals, no targets', () => {
+    const was = {
+      id: 'w3-sun', primary_metric: 'distance', lr_segment_pace: '5:41 /km', catalogue_id: 'mp_long_run', derived_set: { blocks: [] },
+      stimulus: 'race_pace', role: 'long_run', hr_target: '< 145 bpm', pace_target: '6:00 /km', coach_notes: ['Final 40% at MP: 5:41 /km.'],
+      race_opening_pace: '5:41 /km', walk_run_level: { run_mins: 6, walk_mins: 1 }, run_walk_strategy: 'Run 6 minutes, walk 1.',
+      long_run_held: true, weekday_overrun_note: 'Over your limit.', fueling_protocol: 'Gel at 45.', field_added_next_year: 'x',
+    }
+    const p = structuredClone(plan)
+    ;(p.weeks[2].sessions as any).sun = s('easy', { distance_km: 28, duration_mins: 170, ...was })
+    ;(p.weeks[2].sessions as any).tue = s('quality', { distance_km: 10, duration_mins: 60, ...was, role: undefined })
+    const after = computePostRaceReshape(p, { distance_km: 42.2 } as RaceResult, 2)!.reshapedPlan.weeks[2].sessions as any
+    for (const day of ['sun', 'tue']) {
+      expect(Object.keys(after[day]).sort()).toEqual(
+        ['detail', 'distance_km', 'duration_mins', 'id', 'key_session', 'label', 'primary_metric', 'rpe_target', 'type', 'zone'])
+      expect(after[day]).toMatchObject({ id: 'w3-sun', type: 'recovery', label: 'Easy recovery', primary_metric: 'distance', zone: 'Zone 1–2' })
+    }
+  })
 })
 
 describe('the morning push — the long run is a key session', () => {

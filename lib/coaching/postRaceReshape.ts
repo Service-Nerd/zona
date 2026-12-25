@@ -69,24 +69,21 @@ function toRecoveryRun(session: Session, targetKm: number, floors: SessionFloors
   // `km × minPerKm`, and `minPerKmOf` prices the ORIGINAL session through the owner so a
   // duration-anchored one (no `distance_km` to divide by) is priced too.
   const pace = minPerKmOf(session)
+  // BUILT, NEVER SPREAD (RECOVERY-RUN-STALE-FINISH-01). `...session` cleared fields one at a time and missed six: a
+  // converted long run kept its "Finish at" pace, and a converted hard session its interval steps. Only the slot's
+  // identity and the unit it is measured in survive; a field added to `Session` later cannot leak in.
   return {
-    ...session,
+    ...(session.id != null && { id: session.id }),
+    ...(session.primary_metric != null && { primary_metric: session.primary_metric }),
+    ...(session.duration_anchored != null && { duration_anchored: session.duration_anchored }),
     type: 'recovery',
-    // QUALITY-TYPE-NO-OWNER-01: the spread above carries `role: 'long_run'` onto a converted long run. It is a
-    // recovery run now, and every surface that reads the role (colour, §52, isLongRun) must see that.
-    role: undefined,
     label: 'Easy recovery',
     detail: null,
     distance_km:   km,
     duration_mins: pace != null ? Math.round(km * pace) : undefined,
     zone:          'Zone 1–2',
-    hr_target:     undefined,
-    pace_target:   undefined,
     rpe_target:    3,
-    coach_notes:   undefined,   // AI enricher populates
     key_session:   false,
-    run_walk_strategy:  undefined,
-    fueling_protocol:   undefined,
   }
 }
 

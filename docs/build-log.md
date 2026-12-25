@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECOVERY-RUN-STALE-FINISH-01 — a recovery run wearing its old session (2026-12-25)
+
+**Dev.** The converter copied the old session and cleared fields by name. The list had been extended once already. Now it builds a new one, and a field added next year cannot leak.
+
+**Product.** Ten days after a race, "Easy recovery" could have been drawn as a progressive tempo.
+
+**AI-building.** I filed one stale field from reading. Running 830 reshapes found six.
+
 ## COACH-NOTE-LONG-RUN-TYPE-01 — the coach did not know it was a long run (2026-12-25)
 
 **Dev.** A long run is stored as an easy run. One line of the prompt carried its name, the other only its type, so 18 of 37 notes after a long run said "Sunday's easy".
