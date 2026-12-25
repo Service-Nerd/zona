@@ -14166,14 +14166,12 @@ screen shows it, and the extra-running check measures against it, so correcting 
 wiped line, the strides note. The other cuts share the owner: injury refusals 577 → 0 of 1,195, load 330 → 71, shortfall 375 → 156.
 Injury and load are offered without the long run when it cannot be cut, and an injury skip drops the week's strides.
 
-### 📋 `EASE-TRIMS-NEXT-WEEK-01` — the week after other cuts still reads as a jump *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+### 📋 `EASE-TRIMS-NEXT-WEEK-01` — the week after a cut long run *(filed and RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
 
-Refused on §45 in the sample of 1,195 weeks: shortfall 156, load 71; many injury and load offers go out without the long-run cut. The board let the plan resume for a worn-out runner only. And
-**two worn-out weeks running**: 125 of 1,080 sampled second weeks get nothing, because there is no hard session to swap and the cut may not resume twice. First
-step: ask the board whether each may resume, and what a second worn-out week is offered.
-
-**Complete beginners in the build-up block** (`base_build` weeks, staged plans; not in the samples above) are still refused most offers: worn out 19 of 22, injury 41 of 46,
-load 19 of 22, on the on-ramp's own step rules (`INV-PLAN-ONRAMP-*`), which the 2026-12-25 ruling did not cover. Refused before it too (22, 46, 22). Same question for the board.
+Refused today in the sitting's sample: load spike 83 of 1,277, long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319; complete beginners in
+the build-up block 9 in 10, every one because the week still states its old distance. Ruled: load spike resumes once; the other three hold the next long run back to a fair
+step; beginners get the distance restated and resume once when worn out or after a spike. Still open: beginners after an injury skip or short long runs (needs a repeat-the-week
+prototype). Order: the beginner fix first, it needs no later week changed. Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 
