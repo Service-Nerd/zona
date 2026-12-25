@@ -81,3 +81,9 @@ migration pass because that reading was taken while a falsification mutation was
 - **Text colour (ACCENT-TEXT-VARIABLE-01, Design Board 6t-h, 2026-10-22):** small text never takes a hue: a hue with a ratified text shade uses it (`--moss-strong`, `--s-race-strong`, `--s-recov-strong`, `--warn-strong`), otherwise `--ink-2`; a computed colour goes through `hueText()` (`lib/ui/hueText.ts`). The hue stays on marks. Held by `lib/ui/accentText.test.ts`.
 
 **2026-12-05 (`ADR027-B7-DOORS`):** engine imports now come through `@/lib/engine/client`. Props and behaviour unchanged.
+
+## Strides are named when only one side has them (SWAP-TO-EASY-REFUSED-REST-01, 2026-12-25)
+
+Both sides of a changed day come from `labelChange(before, after, units)` (`lib/coaching/diff/sessionDiff.ts`, exported by `@/lib/engine/client`). When one side
+carries strides and the other does not, the side that has them reads `easy 4km + strides`. Strides are read from the label, `detail` or `coach_notes`, and gaining or
+losing them makes the day `modified`. Props unchanged.
