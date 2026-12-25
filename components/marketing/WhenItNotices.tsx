@@ -82,7 +82,7 @@ export function WhenItNotices() {
   const proposed = checkAdjustmentTriggers({
     currentWeekN: week.n,
     totalWeeks:   12,
-    currentWeekSessions: ordered,
+    currentWeekSessions: ordered, plan: null,
     linkedKm: plannedKm, offPlanKm: 0, plannedKm,
     priorWeeksKm: [plannedKm, plannedKm, plannedKm, plannedKm],
     hrInZoneData: running

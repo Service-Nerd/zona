@@ -14145,10 +14145,26 @@ Wider than filed. 830 reshapes of sampled `cohortGrid` plans, 1,312 converted se
 `derived_set`, and 108 drew above easy on the run card. Production: 1 converted run in 47 plans, clean, so nobody had met it. `toRecoveryRun` now
 builds the session and never spreads the old one. After: 0, 0 and 0.
 
-### 📋 `SWAP-TO-EASY-KEEPS-SESSION-01` — a hard session *"swapped to easy"* keeps its name, pace, heart rate and intervals *(filed 2026-12-25)* ⚙️ **NO BOARD** to clear them · 🏃 **COACHING BOARD** if the easy run's targets need choosing
+### ✅ `SWAP-TO-EASY-KEEPS-SESSION-01` — a hard session *"swapped to easy"* kept what it used to be *(filed and shipped 2026-12-25)* ⚙️ **NO BOARD** (§59, §84 and §90 Am. 1 restored)
 
-The same spread in three builders of `lib/coaching/planAdjustment.ts` (fatigue, aerobic efficiency, recovery): only `type` and the note change, so the card
-says *"Easy day instead"* over *"Threshold intervals"* and its pace. Read from the code. Production: 0 of 34 stored adjustments are a swap to easy.
+Worse than filed. The plan check refused the swapped run itself (*"easy run at Zone 3"*), so a tired runner was not offered the easier day: over 349
+sampled plans, **325 of 325** efficiency swaps and **427 of 428** fatigue swaps. Recovery eases skip that check, so those would have shown the old session.
+`lib/coaching/easySwap.ts` now builds the run: targets from the runner's nearest easy run, the same time at easy pace (§90 Am. 1), the long run still
+the longest (§9), inside the weekday limit, never longer than the session it replaces. After: 43 of 325 and 198 of 428 refused, none for the swapped run.
+Code review added three more: a hard session already run this week is left alone, confirming saves the same plan that was checked (the week's own words
+included), and undoing brings the session back with words to match. Production: 0 swaps stored and 0 refused, so nobody had met it; tried on all 245 hard sessions in 47 live plans,
+none keeps its pace or gets longer. The rest is `SWAP-TO-EASY-REFUSED-REST-01`.
+
+### 📋 `RESHAPE-WEEKLY-KM-STALE-01` — after any confirmed change the week still states its old distance *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+
+No reshape updates `week.weekly_km`: a 5K week says 24 km over 22 km of sessions after a swap, and a load trim has always done the same. The Plan
+screen shows it, and the extra-running check measures against it, so correcting it can make that check fire more often. First step: count the size of the gap.
+
+### 📋 `SWAP-TO-EASY-REFUSED-REST-01` — many fatigue swaps are still refused, mostly by the long-run trim that comes with them *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+
+198 of 428 sampled. Cutting the long run 20% (§112) puts other easy runs too close to it (133), makes next week's long run a jump (91) or trips the
+fuelling note (29); the distance is cut and the minutes are not. The others are swaps that leave a VO2 session as the first hard one (34) or similar.
+A refusal means three heavy sessions in a row and no easier week offered. First step: decide which rule gives way when a runner is worn out.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 
@@ -19022,7 +19038,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-25 (latest) — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+**State at END of 2026-12-25 (latest) — SWAP-TO-EASY-KEEPS-SESSION-01 SHIPPED** (last ship `PENDING_SHA`). A hard session swapped to easy is now a real easy run, and the plan check no longer refuses it for the swapped run. Nobody had met it. Filed: `SWAP-TO-EASY-REFUSED-REST-01`, `RESHAPE-WEEKLY-KM-STALE-01`. Earlier the same day: `RECOVERY-RUN-STALE-FINISH-01` (`d46c9400`), `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+
+**Superseded state, 2026-12-25 — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
 
 **Superseded state, 2026-12-25 — COACH-NOTE-LONG-RUN-TYPE-01 SHIPPED** (last ship `cf28fdd4`). The daily coach note calls a long run a long run, and never says to stay in Zone 2 on one that finishes faster. New notes only. Filed: `WEEKLY-NOTES-LONG-RUN-TYPE-01`, `RECOVERY-RUN-STALE-FINISH-01`, `COACH-NOTE-EASED-LATE-01`, `COACH-NOTE-ABOVE-CEILING-WORDS-01`. Earlier the same day: `SKIPPED-HURT-WORDS-01` (`b59c5e80`), `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
 

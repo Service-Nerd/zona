@@ -202,6 +202,8 @@ export interface AdjustmentRequest {
   analyses: readonly AnalysisRow[]
   /** `session_completions` carrying a fatigue tag or a skip reason. */
   completions: readonly CompletionRow[]
+  /** Every day of this week the runner has answered (done or skipped), tagged or not. `completions` holds tagged rows only. */
+  loggedDays?: readonly string[]
   /** `fetchWeeklyLoad`'s result — the single owner of weekly load (LOG-OFFPLAN-01).
    *  The FETCH is the caller's; what the triggers read off it is the engine's. */
   weeklyLoad: ReadonlyMap<number, WeeklyLoad>
@@ -415,6 +417,9 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
   const earliestDayIdx = weekStart
     ? Math.max(0, Math.round((Date.parse(`${todayIso}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 864e5))
     : 0
+  // Logged, not "before today": a session moved to later in the week keeps its original day here, and is still to run.
+  const settledDays = [...[...analyses, ...completions].filter(r => r.week_n === weekN).map(r => r.session_day), ...(req.loggedDays ?? [])]
+    .map(d => DAY_ORDER[d ?? '']).filter(i => i != null)
   const blockedDays = ((plan.meta as unknown as { generator_input?: { days_cannot_train?: string[] } } | undefined)?.generator_input?.days_cannot_train ?? [])
   const skipSignal = req.skipSignal
     ? { ...req.skipSignal, weekSessionsByDay: (week?.sessions ?? {}) as Record<string, Session | undefined | null>,
@@ -483,6 +488,8 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
     // measured correctly; keeping it here is what keeps the fix a coordinate change only.
     weeksIntoPlan: weekIndexOfN(plan.weeks, weekN) + 1,
     currentWeekSessions,
+    plan,
+    settledDays,
     linkedKm:      thisWeek.linkedKm,
     offPlanKm:     thisWeek.offPlanKm,
     plannedKm,
@@ -523,6 +530,7 @@ export function applyAdjustmentToPlan(
   const week = findWeekByN(updated.weeks, weekN)
   if (!week) return updated
 
+  const heldQuality = holdsQuality(week)
   const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
   days.forEach((day, idx) => {
     if (sessionsAfter[idx]) {
@@ -530,25 +538,62 @@ export function applyAdjustmentToPlan(
     }
   })
 
+  settleReshapedWeek(updated, weekN, triggerType, nowIso, heldQuality)
+  return updated
+}
+
+export const holdsQuality = (week: Pick<Plan['weeks'][number], 'sessions'>): boolean =>
+  Object.values(week.sessions).some(s => isQualitySession(s as Session | undefined))
+
+/**
+ * Everything a reshape changes beyond the sessions themselves. Run on the prospective plan that is checked AND on the plan
+ * a runner's confirm saves (`adapt`'s `proposal_answered`): confirm used to write the sessions alone, so the saved plan was
+ * not the one that passed the check, and the week kept promising the session it had lost. Mutates `plan`.
+ * `heldQuality`: whether the week had a quality session before the change, so only a change that removed it is stamped.
+ */
+export function settleReshapedWeek(plan: Plan, weekN: number, triggerType: string | undefined, nowIso: string, heldQuality: boolean): void {
+  const week = findWeekByN(plan.weeks, weekN)
+  if (!week) return
   // GEN-FIX-10 — record an intentional intensity downgrade before validating, so
   // the invariant can distinguish it from a generator defect.
-  recordQualityDowngrade(week, triggerType, nowIso)
+  if (heldQuality) recordQualityDowngrade(week, triggerType, nowIso)
 
   // §27 — a reshape can remove the very session the week's copy promises (the AEF
   // downgrade swaps quality to easy). Re-derive the copy when, and only when, it
   // has become false; enriched copy is a paid deliverable and must not be
   // blanket-reverted to rule-engine strings.
-  refreshWeekCopyIfStale(updated, weekN)
+  refreshWeekCopyIfStale(plan, weekN)
 
   // §32 Am. 1 — the reshape is a producer too. Trimming a week can make the next one rise past the ramp, and the offer
   // must not then sit on it (code review, 2026-12-07). Read from the ramp checks' verdict on THIS plan, as generation
-  // and compose do; `updated` is a deep copy, so the stored plan the caller diffs against is untouched.
-  if (updated.weeks.some(w => !!w.tune_up_callout)) placeTuneUpClearOfRamp(updated, validateStoredPlan(updated))
+  // and compose do; `plan` is a deep copy, so the stored plan the caller diffs against is untouched.
+  if (plan.weeks.some(w => !!w.tune_up_callout)) placeTuneUpClearOfRamp(plan, validateStoredPlan(plan))
   // REENTRY-CUT-NOTE-FOLLOWUPS-01: a downgrade can move the first quality session off threshold, which makes the
   // re-entry note's "leads with tempo and threshold" false. The same cut generation applies, re-run on the result.
-  reconcileReentryNote(updated)
+  reconcileReentryNote(plan)
+}
 
-  return updated
+/** Are the week's label and theme the engine's own words for the sessions it holds now? Asked before an undo writes the days. */
+export function weekWordsAreEngines(plan: Plan, weekN: number): boolean {
+  const words = (p: Plan) => { const w = findWeekByN(p.weeks, weekN); return `${w?.label}|${w?.theme}` }
+  const rewritten = structuredClone(plan)
+  return refreshWeekCopyIfStale(rewritten, weekN, true) && words(rewritten) === words(plan)
+}
+
+/**
+ * An applied change undone, with its days already back. Re-derived from the plan as it is now, not restored from a copy
+ * taken earlier: another change may have landed since. `engineWords`: `weekWordsAreEngines` before the days went back, so
+ * words the change never touched, a coach-written week included, are left alone. A re-entry note cut on confirm stays cut:
+ * what is left of it is still true.
+ */
+export function unsettleReshapedWeek(plan: Plan, weekN: number, nowIso: string, heldQuality: boolean, engineWords: boolean): void {
+  const week = findWeekByN(plan.weeks, weekN)
+  if (!week) return
+  if (!heldQuality && holdsQuality(week)) {
+    delete week.quality_downgraded
+    if (engineWords) refreshWeekCopyIfStale(plan, weekN, true)
+  }
+  settleReshapedWeek(plan, weekN, undefined, nowIso, false)
 }
 
 /**

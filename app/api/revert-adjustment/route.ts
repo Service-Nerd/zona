@@ -67,7 +67,9 @@ export async function POST(req: NextRequest) {
   const sessionsBefore: any[] = adjustment.sessions_before
 
   // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
-  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_after, to: sessionsBefore })
+  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_after, to: sessionsBefore,
+    triggerType: adjustment.trigger_type, now: new Date().toISOString(),
+    answer: adjustment.status === 'pending' ? 'declined' : 'undone' })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK: RESOLVE THE ROW, NEVER SAVE THE PLAN.
   // With nothing on the else this used to SAVE the unchanged plan (an archive row and a write for
   // nothing) and mark the row `reverted`. Marking it is right and is kept: "reverted" claims the

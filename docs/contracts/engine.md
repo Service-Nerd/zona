@@ -2349,7 +2349,7 @@ A caller names what happened and gets back the engine's result, and no longer ed
 |---|---|---|---|
 | `adjustment_check` | `adjust-plan` | `runAdjustmentEngine` | `AdjustmentOutcome` |
 | `readiness_low` | `pre-session-readiness` | `checkAdjustmentTriggers` | a proposal, or `null` |
-| `proposal_answered` | `confirm-adjustment`, `revert-adjustment` | clone + `findWeekByN` + `applyAdjustmentDays` | `{ ok, plan }` or `week_not_found` / `malformed` |
+| `proposal_answered` | `confirm-adjustment`, `revert-adjustment` | clone + `findWeekByN` + `applyAdjustmentDays` + `settleReshapedWeek` / `unsettleReshapedWeek` by `answer` (2026-12-25) | `{ ok, plan }` or `week_not_found` / `malformed` |
 | `benchmark_recorded` | `recalibrate-zones` | `applyRecalibration` + the `recalibrations_applied` stamp | `{ ok: true, plan }`, or `{ ok: false, reason: 'benchmark_unusable' }` when the VDOT is unusable and nothing was re-priced (nothing stamped; BENCHMARK-STAMP-NO-REPRICE-01, 2026-12-18) |
 | `taper_due` | `recalibrate-taper` | `computeTaperRecalibration` | `TaperRecalibrationResult` |
 | `race_result` | `post-race-reshape` | `computePostRaceReshape` | `ReshapeOutput` or `null` |

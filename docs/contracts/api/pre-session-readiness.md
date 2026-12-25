@@ -60,6 +60,9 @@ display only: sleep fires on an absolute threshold.
 - **The eased session carries `eased_for: 'recovery'` in `sessions_after`** (READINESS-SURFACE-01), so the
   "Eased for recovery" mark reaches the plan only when the runner confirms and leaves with a revert (which
   writes `sessions_before`, unstamped). `SessionSchema` keeps the field; `lib/ui/easedMark.test.ts` asserts it.
+- **A hard session eased to easy is a new easy run** (SWAP-TO-EASY-KEEPS-SESSION-01, 2026-12-25), built by `swapToEasy`
+  (`lib/coaching/easySwap.ts`): the slot's `id` and `primary_metric`, the runner's own easy zone, heart rate, pace and
+  walk breaks, never longer. Under the shortest easy distance it is a run by time (`distance_km` absent). No `derived_set`, `catalogue_id` or `stimulus` survives. The route passes the whole `plan` for this.
 - `trigger_detail.sessionDate` stamps the day. A pending readiness change from an earlier date is closed as
   `reverted` on the next run (it never applied), so a stale card cannot surface.
 

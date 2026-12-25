@@ -16,7 +16,7 @@ const s = (type: Session['type'], extra: Partial<Session> = {}): Session => ({ t
 const WEEK: Session[] = [s('easy'), s('quality'), s('rest'), s('tempo'), s('rest'), s('easy', { role: 'long_run', distance_km: 18 }), s('rest')]
 function input(day: string, sessionType: string): AdjustmentCheckInput {
   return {
-    currentWeekN: 3, totalWeeks: 12, currentWeekSessions: WEEK.map(x => ({ ...x })),
+    currentWeekN: 3, totalWeeks: 12, currentWeekSessions: WEEK.map(x => ({ ...x })), plan: null,
     linkedKm: 0, offPlanKm: 0, plannedKm: 8, priorWeeksKm: [], hrInZoneData: [], efTrendPct: null,
     adjustmentsThisWeek: 0, currentPhase: 'build',
     readinessSignal: { sessionType, sessionDay: day, isElevatedRHR: false, isLowHRV: true, isShortSleep: false,

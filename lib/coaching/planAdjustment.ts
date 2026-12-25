@@ -27,7 +27,8 @@ import { isLongRun, isHardDay, isHardDayLabel, isQualitySession, isHardEffort } 
 import { restSession } from '@/lib/plan/weekSessions'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { BRAND } from '@/lib/brand'
-import type { Session } from '@/types/plan'
+import { swapToEasy } from './easySwap'
+import type { Plan, Session } from '@/types/plan'
 import { formatDuration } from '@/lib/format'
 
 export type AdjustmentType = 'reduce_volume' | 'swap_session' | 'extend_recovery' | 'reorder_sessions' | 'flag_for_review'
@@ -89,6 +90,12 @@ export interface AdjustmentCheckInput {
    *  key. Absent → `currentWeekN`, which equals it on every plan without foundation weeks. */
   weeksIntoPlan?:   number
   currentWeekSessions: Session[]
+  /** The whole plan. Read only by a swap to easy, for the runner's own easy targets and weekday limits (`easySwap.ts`).
+   *  Required, so a caller that has no plan to give says so with `null`. */
+  plan: Pick<Plan, 'weeks' | 'meta'> | null
+  /** This week's days (0 = Monday) the runner has already answered. The fatigue and efficiency swaps never
+   *  rewrite one: the runner has run it. */
+  settledDays?: readonly number[]
   /** Runs matched to a prescribed session (LOG-OFFPLAN-01). Drives the ratio. */
   linkedKm:         number
   /** Runs the plan did not prescribe. Drives shadow load ONLY — never the ratio. */
@@ -288,8 +295,12 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   // one rule in two files. It now also counts a 'Too tired' SKIP as evidence —
   // a runner who could not START is reporting more cost than one who ran and
   // tagged Heavy — while requiring at least one logged session in the window.
+  // Worn out with nothing left this week to ease: the load signals are still asked, a "fitter now" one is not.
+  let wornOut = false
   if (input.recentFatigueRows && assessFatigueWindow(input.recentFatigueRows).fires) {
-    return buildFatigueAdjustment(input, FATIGUE_ACCUMULATION_THRESHOLD)
+    const fatigue = buildFatigueAdjustment(input, FATIGUE_ACCUMULATION_THRESHOLD)
+    if (fatigue) return fatigue
+    wornOut = true
   }
 
   // 🔴 LOG-OFFPLAN-01, AND THE SPLIT IS THE RULING. Coaching Board 2026-09-27.
@@ -351,7 +362,9 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   }
 
   if (input.efTrendPct !== null && input.efTrendPct < EF_DECLINE_THRESHOLD_PCT) {
-    return buildEFDeclineAdjustment(input, input.efTrendPct)
+    const decline = buildEFDeclineAdjustment(input, input.efTrendPct)
+    if (decline) return decline
+    wornOut = true
   }
 
   // ENGINE-02 — Long run shortfall (above EF decline; both are structural patterns).
@@ -365,6 +378,7 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   // Lowest priority automatic signal — informational, no session changes.
   // Only fires when we have enough quality session history and the plan is established.
   if (
+    !wornOut &&
     input.recentQualityAnalyses &&
     input.recentQualityAnalyses.length >= FITNESS_SIGNAL_SESSION_THRESHOLD &&
     (input.weeksIntoPlan ?? input.currentWeekN) >= FITNESS_SIGNAL_MIN_PLAN_WEEKS
@@ -533,7 +547,7 @@ function buildShadowLoadAdjustment(input: AdjustmentCheckInput, shadowPct: numbe
   }
 }
 
-function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number): ProposedAdjustment {
+function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number): ProposedAdjustment | null {
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
 
@@ -555,9 +569,11 @@ function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number):
     }
   }
 
-  const sessionsAfter = sessions.map(s => {
-    if (isQualitySession(s)) {
-      return { ...s, type: 'easy' as const, coach_notes: ['Swapped to easy: aerobic efficiency trending down.'] as [string] }
+  const settled = new Set(input.settledDays ?? [])
+  if (!sessions.some((s, i) => isQualitySession(s) && !settled.has(i))) return null
+  const sessionsAfter = sessions.map((s, i) => {
+    if (isQualitySession(s) && !settled.has(i)) {
+      return swapToEasy(s, i, sessions, input.currentWeekN, ['Swapped to easy: aerobic efficiency trending down.'], input.plan)
     }
     return { ...s }
   })
@@ -572,31 +588,31 @@ function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number):
   }
 }
 
-function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: number): ProposedAdjustment {
+function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: number): ProposedAdjustment | null {
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
-  const sessionsAfter  = sessions.map(s => {
-    if (isQualitySession(s)) {
-      return {
+  // The long run is trimmed first: a swapped run is sized against the long run the week will actually hold (§9).
+  const settled = new Set(input.settledDays ?? [])
+  const trims = (s: Session, i: number) => isLongRun(s) && !!s.distance_km && !settled.has(i)
+  const swaps = (s: Session, i: number) => isQualitySession(s) && !settled.has(i)
+  const said = [sessions.some(swaps) && 'Quality swapped to easy', sessions.some(trims) && 'long run trimmed 20%'].filter(Boolean).join('; ')
+  if (!said) return null
+  const trimmed = sessions.map((s, i) => trims(s, i)
+    ? {
         ...s,
-        type: 'easy' as const,
-        coach_notes: [`Swapped to easy: ${consecutiveCount} consecutive heavy sessions. Let the adaptation catch up.`] as [string],
-      }
-    }
-    if (isLongRun(s) && s.distance_km) {
-      return {
-        ...s,
-        distance_km: Math.round(s.distance_km * FATIGUE_SOFTENING_LONG_RUN_PCT * 10) / 10,
+        distance_km: Math.round(s.distance_km! * FATIGUE_SOFTENING_LONG_RUN_PCT * 10) / 10,
         coach_notes: ['Shortened: fatigue accumulating. Same aerobic stimulus, less load.'] as [string],
       }
-    }
-    return { ...s }
-  })
+    : { ...s })
+  const sessionsAfter = trimmed.map((s, i) => swaps(s, i)
+    ? swapToEasy(s, i, trimmed, input.currentWeekN,
+        [`Swapped to easy: ${consecutiveCount} consecutive heavy sessions. Let the adaptation catch up.`], input.plan)
+    : s)
   return {
     weekN:          input.currentWeekN,
     trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount, threshold: FATIGUE_ACCUMULATION_THRESHOLD } },
     adjustmentType: 'swap_session',
-    summary:        `${consecutiveCount} consecutive heavy sessions. Quality swapped to easy; long run trimmed 20%.`,
+    summary:        `${consecutiveCount} consecutive heavy sessions. ${said[0].toUpperCase()}${said.slice(1)}.`,
     sessionsBefore,
     sessionsAfter,
     requiresConfirmation: true,
@@ -663,10 +679,9 @@ function buildReadinessAdjustment(
     if (i !== target) return { ...s }
     if (isQualitySession(s)) {
       return {
-        ...s,
-        type: 'easy' as const,
+        ...swapToEasy(s, i, sessions, input.currentWeekN,
+          [`${BRAND.voiceAnchor} Recovery signals are off (${reasonStr}). Easy day instead: the quality is on the bench.`], input.plan),
         eased_for: 'recovery' as const,   // READINESS-SURFACE-01 — the "Eased for recovery" mark
-        coach_notes: [`${BRAND.voiceAnchor} Recovery signals are off (${reasonStr}). Easy day instead: the quality is on the bench.`] as [string],
       }
     }
     // 🔴 READINESS-LONG-DURATION-01 (2026-11-10) — SCALE WHICHEVER ANCHOR THE SESSION CARRIES.

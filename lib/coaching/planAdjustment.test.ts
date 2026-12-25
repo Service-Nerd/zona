@@ -61,7 +61,7 @@ const longRunWeekMins = (mins: number): Session[] => [
 const baseInput = () => ({
   currentWeekN: 6,
   totalWeeks: 12, // 6 weeks remaining > TAPER_PROTECTION_WEEKS → guards open
-  currentWeekSessions: longRunWeek(20),
+  currentWeekSessions: longRunWeek(20), plan: null,
   linkedKm: 40,
   offPlanKm: 0,
   plannedKm: 40, // shadow load ~0

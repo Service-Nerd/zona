@@ -64,7 +64,7 @@ describe('ADR-027 B4b — adapt(event) is each route\'s old call, unchanged', ()
     const sessions = orderedWeekSessions(w)   // the seven-day shape the route builds
     const hard = DAYS.find(d => /quality|tempo|interval|hard/.test(String((w.sessions as Record<string, Session | undefined>)[d]?.type)))!
     const input: AdjustmentCheckInput = {
-      currentWeekN: w.n, totalWeeks: plan.weeks.length, currentWeekSessions: sessions,
+      currentWeekN: w.n, totalWeeks: plan.weeks.length, currentWeekSessions: sessions, plan: null,
       linkedKm: 0, offPlanKm: 0, plannedKm: 8, priorWeeksKm: [], hrInZoneData: [], efTrendPct: null,
       adjustmentsThisWeek: 0, currentPhase: 'build',
       readinessSignal: {
@@ -83,7 +83,8 @@ describe('ADR-027 B4b — adapt(event) is each route\'s old call, unchanged', ()
     const from = sevenDays(plan, 2)
     const to = from.map((s, i) => DAYS[i] === 'tue' ? { type: 'rest', label: 'Rest', detail: null } : s)
 
-    const out = adapt({ kind: 'proposal_answered', plan, weekN: 2, from, to })
+    const answer = { triggerType: 'recovery', now: '2026-12-08T00:00:00.000Z', answer: 'confirmed' as const }
+    const out = adapt({ kind: 'proposal_answered', plan, weekN: 2, from, to, ...answer })
     const direct = JSON.parse(frozen) as Plan
     expect(applyAdjustmentDays(findWeekByN(direct.weeks, 2)!, from, to).ok).toBe(true)
     expect(out).toEqual({ ok: true, plan: direct })
@@ -91,8 +92,8 @@ describe('ADR-027 B4b — adapt(event) is each route\'s old call, unchanged', ()
     expect(out.ok && findWeekByN(out.plan.weeks, 2)!.sessions.tue?.type).toBe('rest')
 
     // week.n 13 does not exist, though POSITION 13 does (ADJUST-WEEK-COORD-01).
-    expect(adapt({ kind: 'proposal_answered', plan, weekN: 13, from, to })).toEqual({ ok: false, reason: 'week_not_found' })
-    expect(adapt({ kind: 'proposal_answered', plan, weekN: 2, from: from.slice(1), to })).toEqual({ ok: false, reason: 'malformed' })
+    expect(adapt({ kind: 'proposal_answered', plan, weekN: 13, from, to, ...answer })).toEqual({ ok: false, reason: 'week_not_found' })
+    expect(adapt({ kind: 'proposal_answered', plan, weekN: 2, from: from.slice(1), to, ...answer })).toEqual({ ok: false, reason: 'malformed' })
   })
 
   it('benchmark_recorded is applyRecalibration plus the recalibrations_applied stamp', () => {

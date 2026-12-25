@@ -27,7 +27,7 @@
  * down their call graphs is not ruled out here, and `determinism.test.ts` is the gate for that.
  */
 import type { Plan, BenchmarkInput, RaceResult } from '@/types/plan'
-import { runAdjustmentEngine, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
+import { runAdjustmentEngine, settleReshapedWeek, unsettleReshapedWeek, holdsQuality, weekWordsAreEngines, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
 import { checkAdjustmentTriggers, type AdjustmentCheckInput, type ProposedAdjustment } from '@/lib/coaching/planAdjustment'
 import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
 import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
@@ -41,7 +41,7 @@ export type AdaptEvent =
   /** pre-session-readiness: today's recovery signals → a proposal, or none. */
   | { kind: 'readiness_low'; input: AdjustmentCheckInput }
   /** confirm-/revert-adjustment: apply `to` over `from` on week `weekN`, only on the days that differ. */
-  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown }
+  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown; triggerType: string; now: string; answer: 'confirmed' | 'declined' | 'undone' }
   /** recalibrate-zones: a time trial re-prices the weeks from `fromWeekN` (ADR-014). */
   | { kind: 'benchmark_recorded'; plan: Plan; benchmark: BenchmarkInput; fromWeekN: number; recalibrationWeekN: number | null; now: Date }
   /** recalibrate-taper: the taper re-scaled to the peak the runner actually ran. */
@@ -86,8 +86,14 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       const plan = JSON.parse(JSON.stringify(event.plan)) as Plan
       const week = findWeekByN(plan.weeks, event.weekN)
       if (!week) return { ok: false, reason: 'week_not_found' }
+      const heldQuality = holdsQuality(week)
+      const engineWords = event.answer === 'undone' && weekWordsAreEngines(plan, event.weekN)
       const applied = applyAdjustmentDays(week, event.from, event.to)
-      return applied.ok ? { ok: true, plan } : { ok: false, reason: applied.reason }
+      if (!applied.ok) return { ok: false, reason: applied.reason }
+      // The same follow-up the check ran on the prospective plan, so what is saved is what passed it.
+      if (event.answer === 'confirmed') settleReshapedWeek(plan, event.weekN, event.triggerType, event.now, heldQuality)
+      if (event.answer === 'undone') unsettleReshapedWeek(plan, event.weekN, event.now, heldQuality, engineWords)
+      return { ok: true, plan }
     }
     case 'benchmark_recorded': {
       if (!benchmarkRepricable(event.benchmark)) return { ok: false, reason: 'benchmark_unusable' }

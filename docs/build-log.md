@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## SWAP-TO-EASY-KEEPS-SESSION-01 — the easy day the plan check would not allow (2026-12-25)
+
+**Dev.** Three builders changed a session's type and kept the rest. One owner now builds the easy run. `plan` is a required input, so the compiler names any caller that forgets it.
+
+**Product.** The feature that says "you're worn out, take it easy" could not say it. Every sampled efficiency swap was thrown out by our own rules.
+
+**AI-building.** I had read "0 of 34 stored" as rare. It could not have been anything else: the check refused them all.
+
 ## RECOVERY-RUN-STALE-FINISH-01 — a recovery run wearing its old session (2026-12-25)
 
 **Dev.** The converter copied the old session and cleared fields by name. The list had been extended once already. Now it builds a new one, and a field added next year cannot leak.

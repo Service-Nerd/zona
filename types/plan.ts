@@ -264,7 +264,7 @@ export interface Session {
    * closed, on a narrower population where it is harder to notice.
    *
    * ⚠️ The enricher CANNOT set it: `EnrichedWeekSchema` exposes only `label` and
-   * `coach_notes`. It is written by `revertSessionsToRuleCopy` and nowhere else.
+   * `coach_notes`. Written by `revertSessionsToRuleCopy`, and by `swapToEasy`, whose copy is also the engine's.
    */
   enrichment_reverted?: boolean
   /** READINESS-SURFACE-01 — this session was eased because recovery signals were off. Stamped by

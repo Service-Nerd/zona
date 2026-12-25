@@ -47,7 +47,7 @@ const week = (): Session[] => [easy(8), rest(), easy(8), rest(), rest(), rest(),
 const quiet = (): AdjustmentCheckInput => ({
   currentWeekN: 6,
   totalWeeks: 12,
-  currentWeekSessions: week(),
+  currentWeekSessions: week(), plan: null,
   linkedKm: 40,
   offPlanKm: 0,
   plannedKm: 40,
@@ -97,7 +97,8 @@ const FIRING: Record<string, () => AdjustmentCheckInput> = {
   // SENIOR to shadow_load — does not win instead.
   shadow_load: () => ({ ...quiet(), linkedKm: 60, plannedKm: 40, priorWeeksKm: [60, 60, 60, 60] }),
 
-  ef_decline: () => ({ ...quiet(), efTrendPct: -12 }),
+  // A hard session still to run, or there is nothing to swap.
+  ef_decline: () => ({ ...quiet(), efTrendPct: -12, currentWeekSessions: week().map((s, i) => (i === 2 ? { ...s, type: 'quality' as const } : s)) }),
 
   long_run_shortfall: () => ({
     ...quiet(),

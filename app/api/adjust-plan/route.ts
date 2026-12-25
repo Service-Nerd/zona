@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
   // weeks later on all four live rows it touched. The three queries it scopes are keyed by n.
   const weekN = getCurrentWeekN(plan.weeks)
 
-  const [analysisRes, adjustmentsThisWeekRes, existingPendingRes, completionsRes, lastResolvedAdjustmentRes] = await Promise.all([
+  const [analysisRes, adjustmentsThisWeekRes, existingPendingRes, completionsRes, lastResolvedAdjustmentRes, loggedThisWeekRes] = await Promise.all([
     serviceSupabase
       .from('run_analysis')
       // ENGINE-01/02: week_n, pace_score, hr_above_ceiling_pct, distance_score added
@@ -221,12 +221,26 @@ export async function POST(req: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // Every session answered this week, tagged or not: a hard session already run is never swapped to easy.
+    serviceSupabase
+      .from('session_completions')
+      .select('session_day')
+      .eq('user_id', user.id)
+      .is('superseded_at', null)   // PLAN-WEEK-COLLISION-01: live plan only
+      .eq('week_n', weekN)
+      .in('status', ['complete', 'skipped']),
   ])
 
   // Return existing pending adjustment instead of creating a duplicate
   if (existingPendingRes.data) {
     await recordAdjustmentCheck(serviceSupabase, user.id, true)
     return NextResponse.json({ adjustment: existingPendingRes.data, requires_confirmation: true })
+  }
+
+  // Not "nothing run yet": without it a hard session already run could be offered as an easy one.
+  if (loggedThisWeekRes.error) {
+    console.error('[adjust-plan] this week\'s logged days unavailable', loggedThisWeekRes.error.message)
+    return NextResponse.json({ error: 'Could not read this week\'s sessions. No adjustment was checked.' }, { status: 503 })
   }
 
   // Count of adjustments already made this week — enforces MAX_ADJUSTMENTS_PER_WEEK.
@@ -273,6 +287,7 @@ export async function POST(req: NextRequest) {
     adjustmentsThisWeek,
     analyses:    analysisRes.data ?? [],
     completions: completionsRes.data ?? [],
+    loggedDays:  (loggedThisWeekRes.data ?? []).map(r => r.session_day as string),
     weeklyLoad,
     rpeSignal,
     skipSignal: skipSignalRaw,

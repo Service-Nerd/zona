@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-25 (latest) — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+**State at END of 2026-12-25 (latest) — SWAP-TO-EASY-KEEPS-SESSION-01 SHIPPED** (last ship `PENDING_SHA`). A hard session swapped to easy is now a real easy run, and the plan check no longer refuses it for the swapped run. Nobody had met it. Filed: `SWAP-TO-EASY-REFUSED-REST-01`, `RESHAPE-WEEKLY-KM-STALE-01`. Earlier the same day: `RECOVERY-RUN-STALE-FINISH-01` (`d46c9400`), `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
+
+**Superseded state, 2026-12-25 — RECOVERY-RUN-STALE-FINISH-01 SHIPPED** (last ship `d46c9400`). A recovery run made after a race carries nothing of the session it replaced. No live plan had it. Filed: `SWAP-TO-EASY-KEEPS-SESSION-01`. Earlier the same day: `COACH-NOTE-LONG-RUN-TYPE-01` (`cf28fdd4`).
 
 **Superseded state, 2026-12-25 — COACH-NOTE-LONG-RUN-TYPE-01 SHIPPED** (last ship `cf28fdd4`). The daily coach note calls a long run a long run, and never says to stay in Zone 2 on one that finishes faster. New notes only. Filed: `WEEKLY-NOTES-LONG-RUN-TYPE-01`, `RECOVERY-RUN-STALE-FINISH-01`, `COACH-NOTE-EASED-LATE-01`, `COACH-NOTE-ABOVE-CEILING-WORDS-01`. Earlier the same day: `SKIPPED-HURT-WORDS-01` (`b59c5e80`), `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
 
@@ -2043,7 +2045,9 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **The daily coach note calls a long run a long run** (COACH-NOTE-LONG-RUN-TYPE-01) | ✅ 2026-12-25 | S | 18 of 37 stored notes had it wrong |
 | ⚙️ **The week-ahead note and weekly report call a long run easy** (WEEKLY-NOTES-LONG-RUN-TYPE-01) | 📋 | S | Read stored ones first |
 | ⚙️ **A recovery run after a race carries nothing of the session it replaced** (RECOVERY-RUN-STALE-FINISH-01) | ✅ 2026-12-25 | S | Before any runner met it |
-| ⚙️ **A hard session swapped to easy still looks hard** (SWAP-TO-EASY-KEEPS-SESSION-01) | 📋 | S | 0 of 34 stored adjustments so far |
+| ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
+| 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | 📋 | S | Count the gap first |
+| 🏃 **Many fatigue swaps are still refused by the long-run trim** (SWAP-TO-EASY-REFUSED-REST-01) | 📋 | M | Coaching Board: which rule gives way |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |

@@ -18,7 +18,7 @@ const mpLongRun = (): Session => ({
 } as unknown as Session)
 const week = (sun: Session): Session[] => [...['mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(rest), sun]
 const input = (sun: Session) => ({
-  currentWeekN: 6, totalWeeks: 12, currentWeekSessions: week(sun), linkedKm: 40, offPlanKm: 0, plannedKm: 40,
+  currentWeekN: 6, totalWeeks: 12, currentWeekSessions: week(sun), plan: null, linkedKm: 40, offPlanKm: 0, plannedKm: 40,
   priorWeeksKm: [40, 40, 40, 40], hrInZoneData: [], efTrendPct: null, adjustmentsThisWeek: 0, currentPhase: 'build' as const,
   recentLongRunAnalyses: [{ actualKm: 14, plannedKm: 20, weekN: 5 }, { actualKm: 13, plannedKm: 18, weekN: 4 }],
 })

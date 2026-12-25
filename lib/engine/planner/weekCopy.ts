@@ -125,7 +125,7 @@ export function weekTheme(c: WeekContent): string {
  *
  * Returns true when the copy was rewritten.
  */
-export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
+export function refreshWeekCopyIfStale(plan: Plan, weekN: number, always = false): boolean {
   const idx = plan.weeks.findIndex(w => w.n === weekN)
   if (idx < 0) return false
   const w = plan.weeks[idx]
@@ -152,7 +152,7 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number): boolean {
   const copyIsStale = (claimsIntensity && !hasIntensity && !hasBenchmark)
     || (claimsBenchmark && !hasBenchmark)
     || (claimsPeak && !isPlanVolumePeak(w, plan.weeks))
-  if (!copyIsStale) return false
+  if (!copyIsStale && !always) return false
 
   let phaseWeekN = 0
   for (let i = 0; i <= idx; i++) if (plan.weeks[i].phase === phase) phaseWeekN++

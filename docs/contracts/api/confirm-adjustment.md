@@ -139,3 +139,9 @@ what it meters), requires the persistence barrel to stay, and forbids both pre-r
 The route computes its change with `adapt({ kind: 'proposal_answered', … })` from `@/lib/engine` (ARCH-ENG-012). Previously it called the route's own clone + `findWeekByN` + `applyAdjustmentDays` (applying `sessions_after` over `sessions_before`) directly.
 **Behaviour unchanged**: `adapt` calls the same function with the same arguments, and `lib/engine/adapt.test.ts` holds
 each event against a direct call. Request, response, status codes and the save path are as above.
+
+## The week is settled with the sessions — SWAP-TO-EASY-KEEPS-SESSION-01 (2026-12-25)
+
+The event also carries `triggerType`, `now` and `answer: 'confirmed'`. After writing the days `adapt` runs `settleReshapedWeek`, the follow-up the plan
+check runs: `quality_downgraded`, the week's label and theme when they became false, the tune-up offer and the re-entry note. The saved plan is now the
+one that was checked, bar rest days, which stay unset.

@@ -529,3 +529,10 @@ trace.** See `docs/contracts/api/ops-events.md` § `plan_save_conflict`.
 The route computes its change with `adapt({ kind: 'adjustment_check', … })` from `@/lib/engine` (ARCH-ENG-012). Previously it called `runAdjustmentEngine(request)` directly.
 **Behaviour unchanged**: `adapt` calls the same function with the same arguments, and `lib/engine/adapt.test.ts` holds
 each event against a direct call. Request, response, status codes and the save path are as above.
+
+## A swap to easy builds the easy run — SWAP-TO-EASY-KEEPS-SESSION-01 (2026-12-25)
+
+`fatigue_accumulation` and `ef_decline` write a new easy session into `sessions_after` (`lib/coaching/easySwap.ts`), never the hard
+one with its `type` changed. The old shape broke `INV-PLAN-EASY-RUN-ZONE-CAP`, so this route answered `adjustment: null` for it.
+A day the runner has answered this week (done or skipped, tagged or not; a second `session_completions` read, 503 if it fails) is never swapped. With nothing left to
+ease there is no swap, and no "fitness may have moved" signal either.

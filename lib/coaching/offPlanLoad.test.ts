@@ -33,7 +33,7 @@ const week = (km: number): Session[] => [rest(), rest(), rest(), rest(), rest(),
 const base = () => ({
   currentWeekN: 6,
   totalWeeks: 12,
-  currentWeekSessions: week(20),
+  currentWeekSessions: week(20), plan: null,
   linkedKm: 40,
   offPlanKm: 0,
   plannedKm: 40,

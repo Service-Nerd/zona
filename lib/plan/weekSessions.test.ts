@@ -28,7 +28,7 @@ const THREE_DAY_WEEK = {
 } as never
 
 const baseInput = (sessions: ReturnType<typeof orderedWeekSessions>) => ({
-  currentWeekN: 3, totalWeeks: 12, currentWeekSessions: sessions,
+  currentWeekN: 3, totalWeeks: 12, currentWeekSessions: sessions, plan: null,
   linkedKm: 0, offPlanKm: 0, plannedKm: 28.6, priorWeeksKm: [],
   hrInZoneData: [], efTrendPct: null, adjustmentsThisWeek: 0,
 })

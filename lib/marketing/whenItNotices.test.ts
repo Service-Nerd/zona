@@ -38,7 +38,7 @@ function engine() {
   const ordered = orderedWeekSessions(week)
   const plannedKm = ordered.reduce((s, x) => s + (x.distance_km ?? 0), 0)
   const proposed = checkAdjustmentTriggers({
-    currentWeekN: week.n, totalWeeks: 12, currentWeekSessions: ordered,
+    currentWeekN: week.n, totalWeeks: 12, currentWeekSessions: ordered, plan: null,
     linkedKm: plannedKm, offPlanKm: 0, plannedKm,
     priorWeeksKm: [plannedKm, plannedKm, plannedKm, plannedKm],
     hrInZoneData: ordered.filter(s => s.type === 'easy').map(() => ({

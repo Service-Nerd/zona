@@ -173,6 +173,7 @@ export async function GET(req: NextRequest) {
     // The engine's contract is the whole week, Mon → Sun (RESHAPE-FIX-WAVE1's guard). A
     // one-session list THREW here for every softening since 2026-06-26.
     currentWeekSessions: orderedWeekSessions(week),
+    plan,
     // LOG-OFFPLAN-01 — this route never exercises the load triggers (both zero,
     // `priorWeeksKm` empty); it is here for the readiness path only. Split into
     // the two named figures so it cannot silently acquire the old meaning.
