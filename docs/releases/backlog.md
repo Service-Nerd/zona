@@ -14129,6 +14129,11 @@ Hero *"Skipped. Move on."*, one quiet card with the reason, *Up next*. Every ins
 
 The hero's second line for a skip with the reason *Injury / illness* (5 of 14 live skips when it was asked).
 
+### 📋 `INJURY-SKIP-LIFT-01` — *"Rest up."* sits above a strength session still to do *(filed 2026-12-25)* 🏃 **COACHING BOARD** (ruled) · 🧭 **DESIGN BOARD** (placing) · 👤 **FOUNDER** (words)
+
+Ruled 2026-12-25: suggest leaving today's lift too, one tap to skip it, never automatic, no lighter version. Not built. 1 runner uses strength and none of
+the 4 who skipped for injury do, so nobody has met it. Sitting: `docs/decisions/coaching-2026-12-25-injury-skip-same-day-lift.md`.
+
 ### 📋 `TODAY-CROSS-TRAIN-HIDDEN-01` — cross-training is not shown on Today when a lift shares the day *(filed 2026-12-25)* 🧭 **DESIGN BOARD**
 
 `strengthOnly` in `components/dashboard/TodayScreen.tsx` is true for any day without a run, so the lift takes the slot and an unlogged `cross-train`

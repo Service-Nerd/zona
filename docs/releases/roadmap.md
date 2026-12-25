@@ -2031,6 +2031,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 📣 **Re-look at the whole App Store page, words and screenshots** (APPSTORE-LISTING-REVIEW-01) | 📋 | M | Founder, no date. Includes uploading frame 1's new headline |
 | ⚙️ **A 5K/10K peak long run draws its three parts** (LR-SEGMENT-UNDRAWN-01) | ✅ 2026-12-24 | S | Not seen on a device |
 | 👤 **A long run gets its own line, on the screen and in the morning push** (LR-VOICE-LINE-01) | ✅ 2026-12-24 | S | Founder's words. Not seen on a device |
+| 🏃 **After an injury skip, suggest leaving that day's lift too** (INJURY-SKIP-LIFT-01) | 📋 | S | Ruled, not built. Nobody has met it yet |
 | 🧭 **Cross-training is not shown on Today beside a lift** (TODAY-CROSS-TRAIN-HIDDEN-01) | 📋 | S | 0 of 47 live plans hold one |
 | 🧭 **A skipped session on Today says so and moves on** (TODAY-SKIPPED-TENSE-01) | ✅ 2026-12-25 | S | Ruled SHIP. Not seen on a device |
 | 👤 **An injury skip says *Rest up.*** (SKIPPED-HURT-WORDS-01) | ✅ 2026-12-25 | S | Founder's answer |
