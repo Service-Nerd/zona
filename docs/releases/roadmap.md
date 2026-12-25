@@ -2047,7 +2047,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A recovery run after a race carries nothing of the session it replaced** (RECOVERY-RUN-STALE-FINISH-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | 📋 | S | Count the gap first |
-| 🏃 **Many fatigue swaps are still refused by the long-run trim** (SWAP-TO-EASY-REFUSED-REST-01) | 📋 | M | Coaching Board: which rule gives way |
+| 🏃 **Many fatigue swaps are still refused by the long-run trim** (SWAP-TO-EASY-REFUSED-REST-01) | 📋 | M | Ruled 2026-12-25, ready to build |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |

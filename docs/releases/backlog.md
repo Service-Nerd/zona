@@ -14160,11 +14160,12 @@ none keeps its pace or gets longer. The rest is `SWAP-TO-EASY-REFUSED-REST-01`.
 No reshape updates `week.weekly_km`: a 5K week says 24 km over 22 km of sessions after a swap, and a load trim has always done the same. The Plan
 screen shows it, and the extra-running check measures against it, so correcting it can make that check fire more often. First step: count the size of the gap.
 
-### 📋 `SWAP-TO-EASY-REFUSED-REST-01` — many fatigue swaps are still refused, mostly by the long-run trim that comes with them *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+### 📋 `SWAP-TO-EASY-REFUSED-REST-01` — many worn-out runners are refused the easier week *(filed and RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled)
 
-198 of 428 sampled. Cutting the long run 20% (§112) puts other easy runs too close to it (133), makes next week's long run a jump (91) or trips the
-fuelling note (29); the distance is cut and the minutes are not. The others are swaps that leave a VO2 session as the first hard one (34) or similar.
-A refusal means three heavy sessions in a row and no easier week offered. First step: decide which rule gives way when a runner is worn out.
+Refused today: 198 of 428 sampled weeks with a hard session and 287 of 767 without one. Mostly the trim's own faults: easy runs not held at long ÷ 1.25,
+the fuelling note overwritten, minutes not cut, the floor ignored, and **a long run set in minutes never trimmed** (382 of 1,195 weeks). Ruled: put those
+right; the plan resumes the next week, once, not after two softened weeks running; §5 and §53 do not refuse a swap to easy, §79 still does; if the whole
+offer is refused, offer the part that passes. Sitting: `docs/decisions/coaching-2026-12-25-worn-out-swap-refused.md`.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 
