@@ -14118,8 +14118,15 @@ Also checked: the run analysis already scores all 39 stored ones as Zones 1 to 3
 
 ### 📋 `COACH-NOTE-LONG-RUN-TYPE-01` — the daily coach note tells the model a long run is `easy` *(filed 2026-12-24)* ⚙️ **NO BOARD**
 
-From `LONG-RUN-TYPE-READERS-01`. `/api/daily-coach-note` passes `todaySession.type`; the label is passed beside it. Read from the code, not measured.
-First step: read stored notes for long-run days and see whether any calls the day easy.
+From `LONG-RUN-TYPE-READERS-01`. **Measured 2026-12-25, read-only, all 604 stored notes** (each matched to the plan live when it was written, then read by hand).
+The filed half is the smaller one: today's line carries the label, the **last-session line carries the type only**.
+
+- **Last run was a long run: 37 notes, 2 runners. 18 call it easy** (*"Sunday's easy ran 85% hot"*), both runners.
+- **Today is a long run: 22 notes, 8 runners. 1 calls it easy**, and it is the worst: 2026-11-29, a long run with a marathon-pace and
+  HM-pace finish, described as *"a 19km easy that needs to stay Zone 2"*. `zoneForSessionType` reads the type too.
+
+Fix: `coachingSessionType` for both lines, and no Zone 2 label on a long run with a race-pace segment. Not checked: whether a segment long run
+can reach the *"% above zone ceiling"* fact; none of the 37 did.
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
