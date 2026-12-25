@@ -19016,7 +19016,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-25 (latest) — SKIPPED-HURT-WORDS-01 SHIPPED** (last ship `b59c5e80`). A session skipped for injury or illness says *"Skipped. Rest up."* Founder's words. Not seen on a device. Earlier the same day: `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
+**State at END of 2026-12-25 (latest) — COACH-NOTE-LONG-RUN-TYPE-01 SHIPPED** (last ship `cf28fdd4`). The daily coach note calls a long run a long run, and never says to stay in Zone 2 on one that finishes faster. New notes only. Filed: `WEEKLY-NOTES-LONG-RUN-TYPE-01`, `RECOVERY-RUN-STALE-FINISH-01`, `COACH-NOTE-EASED-LATE-01`, `COACH-NOTE-ABOVE-CEILING-WORDS-01`. Earlier the same day: `SKIPPED-HURT-WORDS-01` (`b59c5e80`), `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
+
+**Superseded state, 2026-12-25 — SKIPPED-HURT-WORDS-01 SHIPPED** (last ship `b59c5e80`). A session skipped for injury or illness says *"Skipped. Rest up."* Founder's words. Not seen on a device. Earlier the same day: `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
 
 **Superseded state, 2026-12-25 — TODAY-SKIPPED-TENSE-01 SHIPPED** (last ship `48c0d413`). A skipped session on Today says *"Skipped. Move on."*, with the reason and what is next. Design Board SHIP. Not seen on a device. The injury wording was answered the same day. Filed: `TODAY-CROSS-TRAIN-HIDDEN-01`.
 
