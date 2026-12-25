@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-24 (latest) — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `5f8a378b`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
+**State at END of 2026-12-25 (latest) — TODAY-SKIPPED-TENSE-01 SHIPPED** (last ship `48c0d413`). A skipped session on Today says *"Skipped. Move on."*, with the reason and what is next. Design Board SHIP. Not seen on a device. Founder question open: the wording for an injury skip. Filed: `TODAY-CROSS-TRAIN-HIDDEN-01`.
+
+**Superseded state, 2026-12-24 — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `5f8a378b`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
 
 **Superseded state, 2026-12-24 — LR-VOICE-LINE-01 SHIPPED** (last ship `f846ef06`). A long run gets its own line on the session screen and in the morning push, and one with a race-pace finish its own again. Founder's words. Not seen on a device. Filed: `LONG-RUN-TYPE-READERS-01`.
 
