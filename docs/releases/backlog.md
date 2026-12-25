@@ -18983,7 +18983,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-25 (latest) — TODAY-SKIPPED-TENSE-01 SHIPPED** (last ship `48c0d413`). A skipped session on Today says *"Skipped. Move on."*, with the reason and what is next. Design Board SHIP. Not seen on a device. Founder question open: the wording for an injury skip. Filed: `TODAY-CROSS-TRAIN-HIDDEN-01`.
+**State at END of 2026-12-25 (latest) — SKIPPED-HURT-WORDS-01 SHIPPED** (last ship `b59c5e80`). A session skipped for injury or illness says *"Skipped. Rest up."* Founder's words. Not seen on a device. Earlier the same day: `TODAY-SKIPPED-TENSE-01` (`48c0d413`).
+
+**Superseded state, 2026-12-25 — TODAY-SKIPPED-TENSE-01 SHIPPED** (last ship `48c0d413`). A skipped session on Today says *"Skipped. Move on."*, with the reason and what is next. Design Board SHIP. Not seen on a device. The injury wording was answered the same day. Filed: `TODAY-CROSS-TRAIN-HIDDEN-01`.
 
 **Superseded state, 2026-12-24 — LONG-RUN-TYPE-READERS-01 SHIPPED** (last ship `5f8a378b`). The after-run push gives no heart-rate verdict on a long run with a race-pace finish. Not seen on a device. Filed: `COACH-NOTE-LONG-RUN-TYPE-01`.
 
