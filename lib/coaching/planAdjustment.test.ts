@@ -73,6 +73,16 @@ const baseInput = () => ({
 })
 
 describe('ENGINE-02 — long_run_shortfall', () => {
+  it('🔴 short long runs with nothing left to cut are not answered with "fitness may have moved"', () => {
+    const fast = [5, 5, 4, 4].map(weekN => ({ paceScore: 1, hrAboveCeilingPct: 0, weekN }))
+    const done = longRunWeek(17).map((x, i) => i === 6 ? ({ ...x, trimmed: true } as Session) : x)
+    const input = { ...baseInput(), currentWeekSessions: done, recentQualityAnalyses: fast }
+    expect(checkAdjustmentTriggers(input)?.trigger.type, 'the fixture must earn the fitness signal').toBe('fitness_signal')
+    expect(checkAdjustmentTriggers({ ...input, recentLongRunAnalyses: [
+      { actualKm: 14, plannedKm: 20, weekN: 5 }, { actualKm: 13, plannedKm: 18, weekN: 4 },
+    ] })).toBeNull()
+  })
+
   it('fires when 2 consecutive long runs finish under 82% of plan', () => {
     const result = checkAdjustmentTriggers({
       ...baseInput(),
@@ -609,6 +619,13 @@ describe('READINESS-LONG-DURATION-01 — the ease scales whichever anchor the se
     const after = checkAdjustmentTriggers(readinessInput(both))!.sessionsAfter[6]!
     expect(after.distance_km).toBe(17)     // 20 × 0.85
     expect(after.duration_mins, 'the duration kept its original value beside a cut distance').toBe(119)  // 140 × 0.85
+  })
+
+  it('a run already softened this week keeps its planned size on record when the day eases it again', () => {
+    const cut = longRunWeek(16).map((x, i) => i === 6 ? ({ ...x, softened_to: 0.8, trimmed: true } as Session) : x)
+    const after = checkAdjustmentTriggers(readinessInput(cut))!.sessionsAfter[6]!
+    expect(after.distance_km).toBe(13.6)
+    expect(after.distance_km! / after.softened_to!).toBeCloseTo(20, 5)
   })
 
   it('…and the SUMMARY claims a trim only when one happened', () => {

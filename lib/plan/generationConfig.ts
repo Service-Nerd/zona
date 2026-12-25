@@ -1827,6 +1827,9 @@ export const GENERATION_CONFIG = {
   // pre-deload distance is permitted within LONG_RUN_DELOAD_STEP_BACK_TOLERANCE_PCT.
   LONG_RUN_PROGRESSION_CAP_PCT:           20,
   LONG_RUN_PROGRESSION_CAP_ABS_KM:         5,
+  // §45 Am. 4 (Coaching Board 2026-12-25): how many weeks running a long run may be softened for a worn-out runner and
+  // the plan still resume from its planned size. Past this, every step is read from what was actually set.
+  SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS:     1,
 
   // ── Demonstrated long-run hold (CoachingPrinciples §9 Amendment 4) ─────────
   // LONGRUN-SEED-01 (Coaching Board 2026-12-08, second sitting). In a base loading

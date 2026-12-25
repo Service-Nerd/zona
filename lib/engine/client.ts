@@ -51,7 +51,7 @@ export {
   ZONE_DRIFT_WINDOW,
   ZONE_HELD_MAX_ABOVE_CEILING_PCT,
 } from '@/lib/coaching/constants'
-export { computeSessionDiff, DIFF_DAY_ORDER, labelSession } from '@/lib/coaching/diff/sessionDiff'
+export { computeSessionDiff, DIFF_DAY_ORDER, labelChange, labelSession } from '@/lib/coaching/diff/sessionDiff'
 export type { SessionLike } from '@/lib/coaching/diff/sessionDiff'
 export { acuteChronicRatioOrNull, driftContextFor } from '@/lib/coaching/loadCalc'
 export { dedupeRuns, isInsidePlanWeek, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'

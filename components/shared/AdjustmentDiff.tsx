@@ -14,7 +14,7 @@
 // belongs only on the prose above (via CoachByline in the parent).
 // Mixing provenance signals here would teach users to ignore the mark.
 
-import { computeSessionDiff, labelSession, type SessionLike } from '@/lib/engine/client'
+import { computeSessionDiff, labelSession, labelChange, type SessionLike } from '@/lib/engine/client'
 import type { DistanceUnits } from '@/lib/format'
 import { MICRO_LABELS } from '@/components/shared/microLabels'
 
@@ -73,8 +73,8 @@ export default function AdjustmentDiff({ sessionsBefore, sessionsAfter, units = 
     >
       {changes.map(entry => {
         const dayLabel = DAY_LABEL[entry.day] ?? entry.day
-        const beforeLabel = entry.before ? labelSession(entry.before, units) : 'empty'
-        const afterLabel  = entry.after  ? labelSession(entry.after, units)  : 'empty'
+        const [beforeLabel, afterLabel] = entry.before && entry.after ? labelChange(entry.before, entry.after, units)
+          : [entry.before ? labelSession(entry.before, units) : 'empty', entry.after ? labelSession(entry.after, units) : 'empty']
 
         return (
           <div

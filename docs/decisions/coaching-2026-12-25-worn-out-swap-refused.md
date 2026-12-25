@@ -69,6 +69,21 @@ in the week after a real softening.
 **Expected (prototype):** 7 of 501 weeks with a hard session still refused before the last fallback, if §79 is waived too; 3 findings came from §79, so slightly
 more with it kept. 0 of 693 without one. 84 weeks get no offer because the long run is already at its floor.
 
+## Addendum, at build: strides after an injury skip
+
+Found in code review: with the trims sharing one owner, an injury skip would have put the strides line back beside *"Reduced: injury concern"*. Before, the line was
+wiped and §28 then refused the whole cut (446 of 1,195 sampled weeks), so the runner kept the full week, strides included.
+
+🩹 **Willy.** Somebody who has just told us something hurts does no fast running this week. 🎯 **McMillan.** Agreed, and it costs them nothing.
+**CORRECT:** the strides go, and §28 does not refuse it. A worn-out runner keeps theirs: the board did not rule them out. No dissent.
+
+## Addendum, at build: a run already done
+
+Also from code review: with two of the week's runs done, 168 of 602 sampled weeks were refused because a finished easy run was too long beside the shortened long run.
+
+🎯 **McMillan.** You cannot un-run Tuesday. Refusing Sunday's cut because of it is backwards. 📊 **Seiler.** The ratio is about what we prescribe next.
+**CORRECT:** §9's ratio does not refuse a cut for a day already answered. Runs still to do are held as ruled. No dissent.
+
 ## Artifacts owed at build
 
 Principle: §112 Amendment 2, §45 Amendment 4. Numeric: how many softened weeks in a row may resume (1). Check: `INV-PLAN-LR-PROGRESSION-CAP` reads a stamped

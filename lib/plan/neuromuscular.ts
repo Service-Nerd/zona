@@ -198,6 +198,26 @@ export function ruleLabelCarriesHillStrides(label: string | undefined): boolean 
   return !!label && label.includes(` + ${HILL_STRIDES}`)
 }
 
+/** Does anything the runner reads on this session name strides? The note, the label, or maintenance's `detail`. */
+export function carriesStrides(s: { label?: string | null; detail?: string | null; coach_notes?: readonly (string | null | undefined)[] | null }): boolean {
+  return [s.label, s.detail, ...(s.coach_notes ?? [])].some(n => !!n && /strides/i.test(n))
+}
+
+const plainLabel = (s: Session) => isLongRun(s) ? 'Long run' : isShakeout(s) ? 'Easy shakeout' : s.zone === 'Zone 2' && s.hr_target ? 'Easy run — Zone 2' : 'Easy run'
+
+/** The run without its strides: the note goes, and the label that names them goes with it (STRIDE-VISIBILITY-01). The same
+ *  object when nothing on it names any. A label the model reworded cannot be edited (D-17), so it becomes the engine's plain one. */
+export function withoutStrides(s: Session): Session {
+  if (!carriesStrides(s)) return s
+  const cut = s.label?.replace(/ \+ (hill strides|strides)/, '')
+  const label = cut && /strides/i.test(cut) ? plainLabel(s) : cut
+  const { coach_notes, ...rest } = s
+  const kept = (coach_notes ?? []).filter(n => !!n && !/strides/i.test(n))
+  return { ...rest, ...(label && { label }),
+    detail: s.detail && /strides/i.test(s.detail) ? null : s.detail,
+    ...(kept.length && { coach_notes: kept as Session['coach_notes'] }) }   // the schema wants a note when the field is present
+}
+
 /**
  * STRIDE-VISIBILITY-01 (SLT 2026-09-18, built 2026-09-19) — the label says the
  * session carries strides.

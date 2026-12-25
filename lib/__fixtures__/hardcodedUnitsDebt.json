@@ -11,11 +11,11 @@
   },
   {
    "file": "lib/coaching/planAdjustment.ts",
-   "code": "coach_notes: [`Trimmed to ${reduced}km. Long runs have been finishing short. Build back to full distance when ready.`] as [string],"
+   "code": "? `Trimmed to ${s.distance_km}km. Long runs have been finishing short. Build back to full distance when ready.`"
   },
   {
    "file": "lib/coaching/planAdjustment.ts",
-   "code": "coach_notes: [`Trimmed to ${formatDuration(reducedMins) ?? `${reducedMins} min`}. Long runs have been finishing short. Build back to full time when ready.`] as [string],"
+   "code": ": `Trimmed to ${formatDuration(s.duration_mins!) ?? `${s.duration_mins} min`}. Long runs have been finishing short. Build back to full time when ready.`,"
   },
   {
    "file": "lib/plan/baseVolume.ts",

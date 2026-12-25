@@ -24,6 +24,7 @@
 
 import { formatDistance, formatDuration, type DistanceUnits } from '@/lib/format'
 import { isLongRun } from '@/lib/plan/sessionRole'
+import { carriesStrides } from '@/lib/plan/neuromuscular'
 
 const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 
@@ -39,13 +40,15 @@ type Day = typeof DAY_ORDER[number]
  * enum but TS widens it to `string` here, which is fine — diff doesn't need
  * the enum), and accepts JSON-parsed session objects coming back from the
  * `plan_adjustments` table where `type` is just `string`. Additional fields
- * on the source object are ignored; the diff only cares about these four.
+ * on the source object are ignored; the diff only cares about these six.
  */
 export type SessionLike = {
   type:           string
   label?:         string | null
   distance_km?:   number | null
   duration_mins?: number | null
+  detail?:        string | null
+  coach_notes?:   readonly (string | null | undefined)[] | null
 }
 
 export type DiffKind = 'unchanged' | 'modified' | 'replaced' | 'removed' | 'added'
@@ -72,7 +75,7 @@ export interface DiffEntry {
  * - Same type   → unchanged if all material fields match, else modified
  * - Different type → replaced (this is the "structural change" case)
  *
- * "Material fields" = `type`, `label`, `distance_km`, `duration_mins`.
+ * "Material fields" = `type`, `label`, `distance_km`, `duration_mins`, and whether it carries strides.
  * Coach notes, HR targets, RPE targets, etc. are not material — they
  * can be edited by the AI enricher without the user needing to see a
  * structural diff card.
@@ -123,7 +126,8 @@ export function computeSessionDiff(
     const same =
       bb.label         === aa.label &&
       bb.distance_km   === aa.distance_km &&
-      bb.duration_mins === aa.duration_mins
+      bb.duration_mins === aa.duration_mins &&
+      carriesStrides(bb) === carriesStrides(aa)
     return {
       day,
       kind:   same ? 'unchanged' : 'modified',
@@ -181,15 +185,23 @@ export function summariseDiff(
       continue
     }
     if (e.kind === 'replaced' && e.before && e.after) {
-      out.push(`${dayLabel}: ${labelSession(e.before, units)} → ${labelSession(e.after, units)}`)
+      out.push(`${dayLabel}: ${labelChange(e.before, e.after, units).join(' → ')}`)
       continue
     }
     if (e.kind === 'modified' && e.before && e.after) {
-      out.push(`${dayLabel}: ${labelSession(e.before, units)} → ${labelSession(e.after, units)}`)
+      out.push(`${dayLabel}: ${labelChange(e.before, e.after, units).join(' → ')}`)
       continue
     }
   }
   return out
+}
+
+/** Both sides of a changed day. Strides are named on the side that has them when only one does, or a run that
+ *  lost just those reads as no change. */
+export function labelChange(before: SessionLike, after: SessionLike, units: DistanceUnits = 'km'): [string, string] {
+  const [b, a] = [carriesStrides(before), carriesStrides(after)]
+  const say = (s: SessionLike, own: boolean) => labelSession(s, units) + (own && a !== b ? ' + strides' : '')
+  return [say(before, b), say(after, a)]
 }
 
 /**

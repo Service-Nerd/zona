@@ -14160,12 +14160,20 @@ none keeps its pace or gets longer. The rest is `SWAP-TO-EASY-REFUSED-REST-01`.
 No reshape updates `week.weekly_km`: a 5K week says 24 km over 22 km of sessions after a swap, and a load trim has always done the same. The Plan
 screen shows it, and the extra-running check measures against it, so correcting it can make that check fire more often. First step: count the size of the gap.
 
-### 📋 `SWAP-TO-EASY-REFUSED-REST-01` — many worn-out runners are refused the easier week *(filed and RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled)
+### ✅ `SWAP-TO-EASY-REFUSED-REST-01` — a worn-out runner is offered the easier week *(filed, ruled and shipped 2026-12-25)* 🏃 **COACHING BOARD** (ruled)
 
-Refused today: 198 of 428 sampled weeks with a hard session and 287 of 767 without one. Mostly the trim's own faults: easy runs not held at long ÷ 1.25,
-the fuelling note overwritten, minutes not cut, the floor ignored, and **a long run set in minutes never trimmed** (382 of 1,195 weeks). Ruled: put those
-right; the plan resumes the next week, once, not after two softened weeks running; §5 and §53 do not refuse a swap to easy, §79 still does; if the whole
-offer is refused, offer the part that passes. Sitting: `docs/decisions/coaching-2026-12-25-worn-out-swap-refused.md`.
+§112 Am. 2 and §45 Am. 4. Same sample as before, refused: 198 of 428 → 0 with a hard session, 287 of 767 → 0 without; a wider one, 0 of 3,782. The build found one more
+wiped line, the strides note. The other cuts share the owner: injury refusals 577 → 0 of 1,195, load 330 → 71, shortfall 375 → 156.
+Injury and load are offered without the long run when it cannot be cut, and an injury skip drops the week's strides.
+
+### 📋 `EASE-TRIMS-NEXT-WEEK-01` — the week after other cuts still reads as a jump *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+
+Refused on §45 in the sample of 1,195 weeks: shortfall 156, load 71; many injury and load offers go out without the long-run cut. The board let the plan resume for a worn-out runner only. And
+**two worn-out weeks running**: 125 of 1,080 sampled second weeks get nothing, because there is no hard session to swap and the cut may not resume twice. First
+step: ask the board whether each may resume, and what a second worn-out week is offered.
+
+**Complete beginners in the build-up block** (`base_build` weeks, staged plans; not in the samples above) are still refused most offers: worn out 19 of 22, injury 41 of 46,
+load 19 of 22, on the on-ramp's own step rules (`INV-PLAN-ONRAMP-*`), which the 2026-12-25 ruling did not cover. Refused before it too (22, 46, 22). Same question for the board.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 

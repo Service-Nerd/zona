@@ -29,13 +29,14 @@
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { DAY_ORDER, type Day } from '@/lib/plan/days'
 import { isLongRun } from '@/lib/plan/sessionRole'
+import { withoutStrides } from '@/lib/plan/neuromuscular'
 import { roundDistance } from '@/lib/plan/sessionDistance'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { computeLongRunHrs } from '@/lib/engine/planner/longRunAccess'
 import { shakeoutSession } from './easySessionBuild'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { ZoneTargets } from '@/lib/plan/zones'
-import type { Session, Week } from '@/types/plan'
+import type { Week } from '@/types/plan'
 
 /**
  * MONDAY-RACE-EVE-LONG-RUN-01 (hotfix, 2026-11-22; Coaching Board ADR027-B3-RAISED-LIST-01 ruled INCORRECT).
@@ -85,12 +86,7 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
     if (before?.type !== 'quality') {
       for (const d of DAY_ORDER) {
         const other = prev.sessions[d]
-        if (!other?.coach_notes) continue
-        // The label names the strides it carried (STRIDE-VISIBILITY-01); it must lose them with the note (code review).
-        if (other.coach_notes.some(note => !!note && /strides/i.test(note)) && other.label) other.label = other.label.replace(/ \+ (hill strides|strides)/, '')
-        const kept = other.coach_notes.filter(note => !!note && !/strides/i.test(note))
-        if (kept.length) other.coach_notes = kept as Session['coach_notes']
-        else delete other.coach_notes   // the schema wants at least one note when the field is present
+        if (other) prev.sessions[d] = withoutStrides(other)
       }
       shake.coach_notes = [shake.coach_notes?.[0] ?? 'Short and relaxed. Wake the legs, nothing more.', '4×100m strides at 5K effort, full recovery between.']
     }

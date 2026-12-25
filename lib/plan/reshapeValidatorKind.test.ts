@@ -125,8 +125,9 @@ describe('RESHAPE-VALIDATOR-KIND-01 — the adjust path dispatches by plan kind'
   // owner is what this function validates through, and the race validator is not called
   // here at all.** A check keyed on a spelling guards the spellings it knows.
   it('runAdjustmentEngine validates through validateStoredPlan, not validateReshapedPlan', () => {
-    const body = bodyAfter(SRC('lib/coaching/adjustmentEngine.ts'),
-      'export function runAdjustmentEngine(')
+    const engine = SRC('lib/coaching/adjustmentEngine.ts')
+    expect(bodyAfter(engine, 'export function runAdjustmentEngine('), 'the engine no longer judges its proposal').toMatch(/judgeProposal\(plan, weekN, whole/)
+    const body = bodyAfter(engine, 'export function judgeProposal(')
 
     expect(body, 'the adjust path no longer validates through the kind-dispatching owner — RESHAPE-VALIDATOR-KIND-01')
       .toMatch(/validateStoredPlan\(/)

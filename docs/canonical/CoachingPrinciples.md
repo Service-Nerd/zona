@@ -5091,6 +5091,17 @@ in the plan); measured with §2 Amendment 4 above, `cohort:shape` gates the popu
 the weekday limit: the final weekday pass trimmed the easy runs back after §9 Am. 4's hold had already moved km into the
 long run, and 23 plans got a long run over 60% of the week.
 
+### Amendment 4 — a long run softened for a worn-out runner is read at its planned size, once (SWAP-TO-EASY-REFUSED-REST-01, Coaching Board 2026-12-25)
+
+**Principle.** §112 cuts one long run by 20%. The step to the next long run is measured from the size that run was **planned** at, so the plan resumes, for
+at most `GENERATION_CONFIG.SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS` (1) week. Two softened weeks running are both read at the size actually set.
+
+**Why.** Against the longest long run of the last four weeks, resuming is a median +11% where the plan as written was +9%, and over +30% in 59 of 183
+where the plan already was in 57. It is the plan's own step, not a new one. Twice running is a runner who is not recovering (Willy).
+
+**Check.** `INV-PLAN-LR-PROGRESSION-CAP`, and `INV-PLAN-HELD-LONG-RUN-BOUNDED` where it compares a held run with the runs after it, read `Session.softened_to`, stamped only by the fatigue trim. A recovery, load, injury or shortfall trim is not
+stamped: the board did not rule on those.
+
 ## 46. Peak weekly volume floor for marathon and ultra
 
 **Principle.** Time-targeted plans for the marathon and ultra distances need an absolute weekly-volume floor in peak phase, not just a peak-vs-base ratio. The §23 ratio (peak ≥ 110% of W1) ensures growth but allows a peak of 46km for a 42.2km race — the runner is asked to cover further on race day than in any single training week. That is not a build; it is a hope.
@@ -11938,6 +11949,27 @@ from opposite sides, not because this sitting resolved it.
 **Config.** `FATIGUE_ACCUMULATION_THRESHOLD` (3), `FATIGUE_SOFTENING_LONG_RUN_PCT` (0.80), `FATIGUE_COUNTING_SKIP_REASONS` (`['Too tired']`) and `FATIGUE_WINDOW_REQUIRES_LOGGED_SESSION` (true) in `lib/coaching/constants.ts`.
 
 **Enforcement: a named test, not an invariant, and the reason is structural.** `validatePlan()` validates a generated **plan object**. This mechanism runs at **coaching time** against `session_completions` and never appears in a plan, so no `Plan => Violation[]` can reach it by construction — the same `static` class the invariant-liveness baseline already records. Enforced by `lib/coaching/fatigueAccumulation.test.ts`.
+
+**Amendment 2 — the easier week is offered, and the plan resumes the week after (Coaching Board, 2026-12-25, `SWAP-TO-EASY-REFUSED-REST-01`).**
+
+**Principle.** A worn-out runner's easing is refused only by a rule that protects them.
+
+1. **The trim is done properly.** Distance and minutes move together, a long run set in minutes is cut too, nothing goes under §9's floor, the easy runs
+   beside it are held at long ÷ 1.25 (§9 Am. 2), and §24e's fuelling note stays. A long run is softened once in a week, not twice.
+2. **Swapping a hard session to easy is not refused by §5's VO2 timing or §53's variety** (`SWAP_TO_EASY_NOT_REFUSED_BY`). They govern how a plan
+   introduces its hard sessions, not taking one away. §79's re-entry rule still refuses: a returning runner should not meet VO2 cold (Willy).
+3. **When the whole easing is refused, the part that passes is offered**, the swap first, then the long-run cut.
+4. **The plan resumes the next week**, once: §45 Amendment 4.
+5. **Addendum: an injury skip drops the week's strides**, and §28 does not refuse it for that (`INJURY_SKIP_NOT_REFUSED_BY`). *"Reduced: injury concern"* above
+   *"4×20s strides at 5K effort"* is two instructions. Load and injury cuts follow rule 3 too: refused with the long run, they are offered without it. A walk-run session is never cut: its minutes are its level (§117).
+6. **Addendum: a run already done does not hold the easing back.** §9's long ≥ 1.25 × easy governs what is still prescribed (`DONE_RUN_NOT_REFUSED_BY`), and "once in a
+   week" counts a cut by any weekly trigger (`Session.trimmed`). A recovery ease on the day itself (§59) still applies.
+
+**Why.** A refused offer does not avoid next week's long run. It adds this week's full one first. Measured before: 198 of 428 sampled weeks with a hard
+session refused, 287 of 767 without one, most of them the trim's own faults. **Recorded disagreement:** Willy would hold the next long run back for every
+worn-out runner, McMillan never; measured, holding back costs 50 of 189 their longest run (up to 12%), and Willy moved to *once only*.
+
+**Enforcement.** `lib/coaching/easeRuns.test.ts` (coaching time, not a stored plan: the same structural reason as above).
 
 ---
 

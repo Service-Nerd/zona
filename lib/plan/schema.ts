@@ -26,6 +26,9 @@ export const SessionSchema = z.object({
   // READINESS-SURFACE-01 — same reason: absent here, the stamp is stripped on save and the
   // "Eased for recovery" mark never renders. Round-trip asserted in easedMark.test.ts.
   eased_for: z.literal('recovery').optional(),
+  // §45 Am. 4 — stripped here, the week after a softened long run reads as a spike.
+  softened_to: z.number().gt(0).lt(1).optional(),
+  trimmed: z.literal(true).optional(),
   // INV-PLAN-009: deterministic IDs on R23+ plans; absent on legacy
   id:             z.string().optional(),
   type:           SessionTypeSchema,

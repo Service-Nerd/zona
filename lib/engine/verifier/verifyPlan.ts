@@ -667,13 +667,24 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
       const s = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
       return s ? sessionKmSelfPaced(s) ?? null : null
     }
+    // Am. 4: a long run softened for a worn-out runner is read at its planned size, unless the weeks beside it were too.
+    const share = (i: number) => Object.values((plan.weeks[i]?.sessions ?? {}) as Record<string, Session | undefined>)
+      .find(x => !!x && isLongRun(x))?.softened_to
+    const from = (i: number): number | null => {
+      const km = lr(plan.weeks[i]), s = share(i)
+      if (km == null || s == null) return km
+      let lo = i, hi = i
+      while (share(lo - 1) != null) lo--
+      while (share(hi + 1) != null) hi++
+      return hi - lo + 1 <= GENERATION_CONFIG.SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS ? km / s : km
+    }
     const out: Raw[] = []
     for (let i = 1; i < plan.weeks.length; i++) {
       const prev = plan.weeks[i - 1], curr = plan.weeks[i]
       if (curr.type === 'race' || (prev.phase === 'foundation' && curr.phase !== 'foundation')) continue
-      const a = lr(prev), b = lr(curr)
+      const a = from(i - 1), b = lr(curr)
       if (a == null || b == null) continue
-      const before = i >= 2 ? lr(plan.weeks[i - 2]) : null
+      const before = i >= 2 ? from(i - 2) : null
       const stepBack = prev.type === 'deload' || (before != null && prev.type !== 'race' && a < before - 0.01)
       if (stepBack && before != null && b <= before * tol + 0.01) continue
       const abs = Math.min(GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_ABS_KM, a * GENERATION_CONFIG.LONG_RUN_ABS_STEP_MAX_PCT_OF_LR / 100)
@@ -1005,11 +1016,13 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
     const longOf = (w: Week) => daysOf(w).map(x => x.session).find((x): x is Session => !!x && isLongRun(x))
     // Unheld build/peak long runs only: since §9 Am. 5 a held build week is itself in that set, and a max
     // that contains the run it bounds can never be exceeded by it (code review).
+    // §45 Am. 4: a run softened for a worn-out runner is compared at its planned size.
+    const planned = (l: Session | undefined) => (l?.distance_km ?? 0) / (l?.softened_to ?? 1)
     const laterPeak = Math.max(0, ...plan.weeks
       .filter(w => (w.phase === 'build' || w.phase === 'peak') && !deload(w))
       .map(w => longOf(w))
       .filter(l => !l?.long_run_held)
-      .map(l => l?.distance_km ?? 0))
+      .map(l => planned(l)))
     plan.weeks.forEach((w, i) => {
       for (const { day, session } of daysOf(w)) {
         if (!session?.long_run_held) continue
@@ -1025,7 +1038,7 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
         if (why) { out.push({ rule_id: 'INV-PLAN-HELD-LONG-RUN-BOUNDED', week: w.n, day: day as VerifierDay, detail: why }); continue }
         const next = plan.weeks[i + 1]
         const nextKm = next && deload(next) ? longOf(next)?.distance_km : null
-        if (nextKm != null && nextKm > km! + 1e-9)
+        if (nextKm != null && nextKm > planned(session) + 1e-9)
           out.push({ rule_id: 'INV-PLAN-HELD-LONG-RUN-BOUNDED', week: next.n, day: null,
             detail: `the deload's long run (${nextKm} km) is longer than the held run (${km} km) before it` })
       }

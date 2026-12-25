@@ -64,8 +64,10 @@
 // one of which says so in its own comment — *"the ROUTE is where the axes are
 // assembled ... which is why this reads the shipped source."*
 
+import { carriesStrides } from '@/lib/plan/neuromuscular'
 import {
   checkAdjustmentTriggers,
+  isInjurySkip,
   type AdjustmentCheckInput,
   type ProposedAdjustment,
 } from './planAdjustment'
@@ -73,7 +75,7 @@ import {
 export { changesSessions } from './planAdjustment'
 import { computeReshapeMagnitude, type ReshapeMagnitude } from './reshapeMagnitude'
 import { recordQualityDowngrade } from './qualityDowngrade'
-import { COACHING_RULE_ENGINE_VERSION } from './constants'
+import { COACHING_RULE_ENGINE_VERSION, SWAP_TO_EASY_NOT_REFUSED_BY, INJURY_SKIP_NOT_REFUSED_BY, DONE_RUN_NOT_REFUSED_BY } from './constants'
 import { priorWeeks, EMPTY_LOAD, type WeeklyLoad } from './weeklyActualLoad'
 import { computeSessionDiff } from './diff/sessionDiff'
 import { validateSummaryAgainstDiff } from './diff/validateAiSummary'
@@ -236,8 +238,21 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   const { plan, weekN, isManual } = req
   const nowIso = req.now ?? new Date().toISOString()
 
-  const proposed = checkAdjustmentTriggers(buildAdjustmentSignals(req))
-  if (!proposed) return { kind: 'none' }
+  const signals = buildAdjustmentSignals(req)
+  const whole = checkAdjustmentTriggers(signals)
+  if (!whole) return { kind: 'none' }
+  // §112 Am. 2: when the whole easing breaks a rule, the part that does not is offered, in this order. Nothing passes: the
+  // whole and its reasons go back, so the caller records why.
+  let judged = judgeProposal(plan, weekN, whole, nowIso, signals.settledDays)
+  const parts = whole.trigger.type === 'fatigue_accumulation' ? ['swap', 'trim'] as const
+    : whole.trigger.type === 'acute_chronic_high' || isInjurySkip(whole) ? ['without_long'] as const : []
+  if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
+    const part = checkAdjustmentTriggers({ ...signals, offerPart })
+    if (part?.trigger.type !== whole.trigger.type) continue
+    const j = judgeProposal(plan, weekN, part, nowIso, signals.settledDays)
+    if (j.blockingErrors.length === 0) { judged = j; break }
+  }
+  const { proposed, updatedPlan, blockingErrors, toleratedErrors } = judged
 
   // RESHAPE-FIX-WAVE3 / §69 / ADR-012 — magnitude is the single decision point.
   // The builder's own `requiresConfirmation` is NOT consulted: the 2026-06-26
@@ -247,6 +262,23 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   const requiresConfirmation = isManual || magnitude === 'high'
   const status: 'pending' | 'auto_applied' = requiresConfirmation ? 'pending' : 'auto_applied'
 
+
+  return {
+    kind: 'adjustment',
+    proposed,
+    magnitude,
+    requiresConfirmation,
+    status,
+    updatedPlan,
+    blockingErrors,
+    toleratedErrors,
+    ruleEngineVersion: COACHING_RULE_ENGINE_VERSION,
+  }
+}
+
+/** One proposal, applied and held to the plan's rules. */
+/** Exported for its tests only. */
+export function judgeProposal(plan: Plan, weekN: number, proposed: ProposedAdjustment, nowIso: string, settledDays: readonly number[] = []) {
   const updatedPlan = applyAdjustmentToPlan(
     plan, weekN, proposed.sessionsAfter, proposed.trigger?.type, nowIso,
   )
@@ -290,19 +322,19 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // tolerated; one the reshape introduced is refused, whatever the rule's severity, because the reshaped plan could not
   // be checked. A tolerated one is logged with its tag, so the debt list does not read it as a breach.
   const errs = (p: Plan) => validateStoredPlan(p, weekN).filter(v => v.severity === 'error' || v.unverified)
-  const { blocking: blockingErrors, preexisting: toleratedErrors } = classifyReshapeViolations(errs(plan), errs(updatedPlan))
-
-  return {
-    kind: 'adjustment',
-    proposed,
-    magnitude,
-    requiresConfirmation,
-    status,
-    updatedPlan,
-    blockingErrors,
-    toleratedErrors,
-    ruleEngineVersion: COACHING_RULE_ENGINE_VERSION,
-  }
+  const { blocking, preexisting } = classifyReshapeViolations(errs(plan), errs(updatedPlan))
+  // §112 Am. 2: recorded with the tolerated ones, never swallowed.
+  const swapped = proposed.sessionsAfter.some((s, i) => s.type === 'easy' && isQualitySession(proposed.sessionsBefore[i]))
+  const codes: readonly string[] = [...(swapped ? SWAP_TO_EASY_NOT_REFUSED_BY : []), ...(isInjurySkip(proposed) ? INJURY_SKIP_NOT_REFUSED_BY : [])]
+  // A run already done is a fact, not a prescription: it cannot be shortened, so §9's ratio may not refuse the cut for it.
+  const done = (v: Violation) => v.week === weekN && (DONE_RUN_NOT_REFUSED_BY as readonly string[]).includes(v.code) && settledDays.includes(DAY_ORDER[v.day ?? ''])
+  // A week without strides (an injury skip dropped them) stays without them: a later change that week is not refused for the
+  // same gap. A week that has some is judged as before, wherever the change puts them.
+  const strideless = (p: Plan) => !Object.values(findWeekByN(p.weeks, weekN)?.sessions ?? {}).some(s => s && carriesStrides(s as Session))
+  const noneStill = strideless(plan) && strideless(updatedPlan)
+  const stillNone = (v: Violation) => noneStill && v.week === weekN && (INJURY_SKIP_NOT_REFUSED_BY as readonly string[]).includes(v.code)
+  const waived = (v: Violation) => !v.unverified && (codes.includes(v.code) || done(v) || stillNone(v))
+  return { proposed, updatedPlan, blockingErrors: blocking.filter(v => !waived(v)), toleratedErrors: [...preexisting, ...blocking.filter(waived)] }
 }
 
 /**

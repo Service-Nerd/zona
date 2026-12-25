@@ -536,3 +536,11 @@ each event against a direct call. Request, response, status codes and the save p
 one with its `type` changed. The old shape broke `INV-PLAN-EASY-RUN-ZONE-CAP`, so this route answered `adjustment: null` for it.
 A day the runner has answered this week (done or skipped, tagged or not; a second `session_completions` read, 503 if it fails) is never swapped. With nothing left to
 ease there is no swap, and no "fitness may have moved" signal either.
+
+## A worn-out runner's easing — SWAP-TO-EASY-REFUSED-REST-01 (2026-12-25)
+
+`fatigue_accumulation` (§112 Am. 2): the long run is cut 20% in whichever unit it is set in, never under its floor, and stamped `softened_to` in
+`sessions_after`; easy runs too long beside it are shortened; the strides, fuelling and race-pace lines stay in `coach_notes`. If the whole breaks a rule the
+engine tries the swap alone, then the cut alone, and returns the first that passes, so `adjustment_type` is `reduce_volume` when nothing is swapped. VO2 timing and
+session variety no longer refuse a swap to easy (either trigger); they are recorded as `reshape_preexisting_tolerated`. `acute_chronic_high`,
+`long_run_shortfall` and the injury skip use the same owner (`lib/coaching/easeRuns.ts`), unstamped, and leave days already answered alone; load and injury fall back to the easy runs only. An injury skip drops the week's strides (note and label), walk-run sessions are never cut, and with nothing to change it returns no adjustment. Request and response shapes unchanged.

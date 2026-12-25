@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## SWAP-TO-EASY-REFUSED-REST-01 — the plan that would not bend (2026-12-25)
+
+**Dev.** Four copies of "make this run shorter", each wrong in its own way: distance without time, nothing at all for runs set in minutes, notes thrown away. One owner now.
+
+**Product.** Three heavy sessions in a row and the app went quiet, because easing the week broke rules about how a plan is built.
+
+**AI-building.** The board thought it was choosing between principles. Measured first, most of it was four bugs, and the real question was one line long. Then five code reviews found what my sample could not: every case I had measured was a Monday.
+
 ## SWAP-TO-EASY-KEEPS-SESSION-01 — the easy day the plan check would not allow (2026-12-25)
 
 **Dev.** Three builders changed a session's type and kept the rest. One owner now builds the easy run. `plan` is a required input, so the compiler names any caller that forgets it.

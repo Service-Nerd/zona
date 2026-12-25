@@ -28,6 +28,9 @@ import { restSession } from '@/lib/plan/weekSessions'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { BRAND } from '@/lib/brand'
 import { swapToEasy } from './easySwap'
+import { easeRuns } from './easeRuns'
+import { withoutStrides } from '@/lib/plan/neuromuscular'
+import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import type { Plan, Session } from '@/types/plan'
 import { formatDuration } from '@/lib/format'
 
@@ -96,6 +99,9 @@ export interface AdjustmentCheckInput {
   /** This week's days (0 = Monday) the runner has already answered. The fatigue and efficiency swaps never
    *  rewrite one: the runner has run it. */
   settledDays?: readonly number[]
+  /** §112 Am. 2: which part of an easing to build, asked for when the whole breaks a rule. `swap` and `trim` are the
+   *  worn-out runner's; `without_long` leaves the long run alone (load and injury). Default the whole. */
+  offerPart?: 'whole' | 'swap' | 'trim' | 'without_long'
   /** Runs matched to a prescribed session (LOG-OFFPLAN-01). Drives the ratio. */
   linkedKm:         number
   /** Runs the plan did not prescribe. Drives shadow load ONLY — never the ratio. */
@@ -199,6 +205,7 @@ const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export { RPE_DISCONNECT_THRESHOLD } from './constants'
 import { RPE_DISCONNECT_THRESHOLD } from './constants'
 const SKIP_INJURY_VOLUME_REDUCTION = 0.85  // 15% cut per session
+const LOAD_TRIM_FACTOR = 0.85              // the same 15%, for a high load ratio
 const HILL_TYPES = new Set(['hills', 'hill_repeats'])
 
 /**
@@ -213,6 +220,7 @@ const HILL_TYPES = new Set(['hills', 'hill_repeats'])
 const RACE_SEGMENT_LINE = /^(Middle|Final) \d+% (?:\(≈[^)]*\) )?at /
 const segmentPart = (line: string) => line.match(RACE_SEGMENT_LINE)?.[1]
 const noteLines = (s: Session | null | undefined): string[] => ((s?.coach_notes ?? []) as (string | undefined)[]).filter((n): n is string => !!n)
+const isFuellingLine = (n: string) => n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX)
 /** A share stays true on a trimmed run; its kilometres do not. */
 const withoutKm = (line: string) => line.replace(/^((?:Middle|Final) \d+% )\(≈[^)]*\) /, '$1')
 
@@ -226,28 +234,36 @@ const withoutKm = (line: string) => line.replace(/^((?:Middle|Final) \d+% )\(≈
  * finish is a coaching question, filed as RESHAPE-LR-SEGMENT-NOTE-01. Until it is ruled the stamp stays (as before) and
  * the note now agrees with it. Matched by session `id`, never by day: a reorder moves sessions between days.
  */
-function keepRaceSegmentLine(p: ProposedAdjustment | null): ProposedAdjustment | null {
+export const isInjurySkip = (p: Pick<ProposedAdjustment, 'trigger'>) => p.trigger.type === 'skip_with_reason' && p.trigger.detail.reason === 'Injury / illness'
+
+function keepPrescribedLines(p: ProposedAdjustment | null): ProposedAdjustment | null {
   if (!p) return p
   const before = new Map(p.sessionsBefore.filter(Boolean).map(s => [s.id, s]))
   let changed = false
   const sessionsAfter = p.sessionsAfter.map((s, i) => {
-    if (!s?.lr_segment_pace) return s
+    const isRun = (x: Session | null | undefined) => !!x && (x.type === 'easy' || isLongRun(x))
+    if (!s || !isRun(s)) return s
     const own = noteLines(s)
     // A make-up session has no id. It stays in its slot, so it is compared with that slot, never with the run it copied.
     const was = s.id ? before.get(s.id) : p.sessionsBefore[i]
     const sameLength = was?.distance_km === s.distance_km && was?.duration_mins === s.duration_mins
-    const segments = noteLines(was).filter(segmentPart)
+    const segments = !s.lr_segment_pace ? [] : noteLines(was).filter(segmentPart)
       .map(n => { const line = own.find(o => segmentPart(o) === segmentPart(n)) ?? n; return sameLength ? line : withoutKm(line) })
-    if (segments.every(n => own.includes(n))) return s
+    // §24e's fuelling and §28's strides are prescription too, and every builder that writes its own note wiped them. A run
+    // that WAS a hard session keeps nothing. After an injury skip the strides go (§112 Am. 2 addendum). A moved session with
+    // no id cannot be told from the one whose slot it took, so nothing is carried over.
+    const sameRun = isRun(was) && (!!s.id || p.trigger.type !== 'session_reorder')
+    const kept = [...segments, ...(sameRun ? noteLines(was).filter(n => isFuellingLine(n) || (/strides/i.test(n) && !isInjurySkip(p))) : [])]
+    if (kept.every(n => own.includes(n))) return s
     changed = true
-    const rest = own.filter(n => !segmentPart(n)).slice(0, 3 - segments.length)
-    return { ...s, coach_notes: [...rest, ...segments] as unknown as [string, string?, string?] }
+    const rest = own.filter(n => !kept.includes(n) && !(s.lr_segment_pace && segmentPart(n))).slice(0, Math.max(0, 3 - kept.length))
+    return { ...s, coach_notes: [...rest, ...kept].slice(0, 3) as unknown as [string, string?, string?] }
   })
   return changed ? { ...p, sessionsAfter } : p
 }
 
 export function checkAdjustmentTriggers(input: AdjustmentCheckInput): ProposedAdjustment | null {
-  return keepRaceSegmentLine(proposeAdjustment(input))
+  return keepPrescribedLines(proposeAdjustment(input))
 }
 
 function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | null {
@@ -322,7 +338,9 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   const shadow  = shadowLoadPct(totalKm, input.plannedKm)
 
   if (ratio >= LOAD_RATIO.watch) {
-    return buildReduceVolumeAdjustment(input, ratio)
+    const load = buildReduceVolumeAdjustment(input, ratio)
+    if (load) return load
+    wornOut = true
   }
 
   // Readiness signal — fires above zone_drift because it pre-empts the day.
@@ -371,7 +389,8 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   // Fires only when we have enough long run analysis history.
   if (input.recentLongRunAnalyses && input.recentLongRunAnalyses.length >= LONG_RUN_SHORTFALL_CONSECUTIVE) {
     const shortfall = buildLongRunShortfallAdjustment(input)
-    if (shortfall) return shortfall
+    if (shortfall === 'nothing_to_cut') wornOut = true
+    else if (shortfall) return shortfall
   }
 
   // ENGINE-01 — Fitness signal: consistently fast quality sessions with controlled HR.
@@ -426,21 +445,21 @@ export function changesSessions(p: Pick<ProposedAdjustment, 'sessionsBefore' | '
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 
-function buildReduceVolumeAdjustment(input: AdjustmentCheckInput, ratio: number): ProposedAdjustment {
+function buildReduceVolumeAdjustment(input: AdjustmentCheckInput, ratio: number): ProposedAdjustment | null {
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
-  const sessionsAfter  = sessions.map(s => {
-    if (s.type === 'easy' || isLongRun(s)) {
-      const reduced = s.distance_km ? Math.round(s.distance_km * 0.85 * 10) / 10 : undefined
-      return { ...s, distance_km: reduced }
-    }
-    return { ...s }
+  const withoutLong    = input.offerPart === 'without_long'
+  const sessionsAfter  = easeRuns(sessions, {
+    factor: LOAD_TRIM_FACTOR, runs: withoutLong ? 'easy' : 'long_and_easy', plan: input.plan, settled: new Set(input.settledDays ?? []),
+    note: () => null,   // the run keeps its own notes, as this trim always did
   })
+  if (sessionsAfter.every((s, i) => s === sessions[i])) return null
+  const longCut = sessionsAfter.some((s, i) => isLongRun(s) && s !== sessions[i])
   return {
     weekN:          input.currentWeekN,
     trigger:        { type: 'acute_chronic_high', detail: { ratio, threshold: LOAD_RATIO.watch } },
     adjustmentType: 'reduce_volume',
-    summary:        `Load ratio ${ratio.toFixed(2)}x. Trimmed easy/long sessions ~15% to protect recovery.`,
+    summary:        `Load ratio ${ratio.toFixed(2)}x. Trimmed ${longCut ? 'easy/long' : 'easy'} sessions ~15% to protect recovery.`,
     sessionsBefore,
     sessionsAfter,
     requiresConfirmation: ratio >= LOAD_RATIO.flag,
@@ -588,30 +607,38 @@ function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number):
   }
 }
 
+/**
+ * §112 Am. 2. `input.offerPart` is the part of the easing to build: the engine asks for the whole first, and for a part
+ * only when the whole breaks a rule. A long run already softened this week is not cut a second time.
+ */
 function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: number): ProposedAdjustment | null {
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
-  // The long run is trimmed first: a swapped run is sized against the long run the week will actually hold (§9).
+  const offer   = input.offerPart ?? 'whole'
   const settled = new Set(input.settledDays ?? [])
-  const trims = (s: Session, i: number) => isLongRun(s) && !!s.distance_km && !settled.has(i)
-  const swaps = (s: Session, i: number) => isQualitySession(s) && !settled.has(i)
-  const said = [sessions.some(swaps) && 'Quality swapped to easy', sessions.some(trims) && 'long run trimmed 20%'].filter(Boolean).join('; ')
+  // The long run is trimmed first: a swapped run is sized against the long run the week will actually hold (§9).
+  const long = sessions.findIndex(s => isLongRun(s))
+  const trimmed = offer === 'swap' || sessions[long]?.trimmed ? [...sessions] : easeRuns(sessions, {
+    factor: FATIGUE_SOFTENING_LONG_RUN_PCT, runs: 'long', plan: input.plan, settled, markSoftened: true,
+    note: s => isLongRun(s) ? 'Shortened: fatigue accumulating. Same aerobic stimulus, less load.' : 'Shortened to stay well under the long run. Easy pace, less load.',
+  })
+  const swaps = (s: Session, i: number) => offer !== 'trim' && isQualitySession(s) && !settled.has(i)
+  const share = trimmed[long]?.softened_to
+  const cutLong = long >= 0 && trimmed[long] !== sessions[long]
+  const said = [
+    sessions.some(swaps) && 'Quality swapped to easy',
+    cutLong && share != null && `long run trimmed ${Math.round((1 - share) * 100)}%`,
+    trimmed.some((s, i) => i !== long && s !== sessions[i]) && 'easy runs shortened to match',
+  ].filter(Boolean).join('; ')
   if (!said) return null
-  const trimmed = sessions.map((s, i) => trims(s, i)
-    ? {
-        ...s,
-        distance_km: Math.round(s.distance_km! * FATIGUE_SOFTENING_LONG_RUN_PCT * 10) / 10,
-        coach_notes: ['Shortened: fatigue accumulating. Same aerobic stimulus, less load.'] as [string],
-      }
-    : { ...s })
   const sessionsAfter = trimmed.map((s, i) => swaps(s, i)
     ? swapToEasy(s, i, trimmed, input.currentWeekN,
         [`Swapped to easy: ${consecutiveCount} consecutive heavy sessions. Let the adaptation catch up.`], input.plan)
-    : s)
+    : { ...s })
   return {
     weekN:          input.currentWeekN,
     trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount, threshold: FATIGUE_ACCUMULATION_THRESHOLD } },
-    adjustmentType: 'swap_session',
+    adjustmentType: sessions.some(swaps) ? 'swap_session' : 'reduce_volume',
     summary:        `${consecutiveCount} consecutive heavy sessions. ${said[0].toUpperCase()}${said.slice(1)}.`,
     sessionsBefore,
     sessionsAfter,
@@ -706,6 +733,9 @@ function buildReadinessAdjustment(
         return {
           ...eased,
           eased_for: 'recovery' as const,
+          trimmed: true as const,
+          // The day's own ease may follow a weekly cut. The planned size stays the planned size (§45 Am. 4).
+          ...(s.softened_to != null && { softened_to: s.softened_to * (s.distance_km != null ? eased.distance_km! / s.distance_km : eased.duration_mins! / s.duration_mins!) }),
           coach_notes: [`${BRAND.voiceAnchor} Trimmed today (${reasonStr}). Body's not ready for the full distance.`] as [string],
         }
       }
@@ -826,29 +856,30 @@ function buildSkipAdjustment(
 
   // "Injury / illness" — §21 content filter + volume reduction
   if (reason === 'Injury / illness') {
-    const sessionsAfter = sessions.map(s => {
-      // Quality/interval sessions: add injury caution note (§21 content filter)
-      if (isQualitySession(s)) {
-        return {
-          ...s,
-          coach_notes: ['Injury concern flagged. Keep effort controlled. No pushing through discomfort.'] as [string],
-        }
-      }
-      // Easy/long sessions: 15% volume reduction
-      if ((s.type === 'easy' || isLongRun(s)) && s.distance_km) {
-        return {
-          ...s,
-          distance_km: Math.round(s.distance_km * SKIP_INJURY_VOLUME_REDUCTION * 10) / 10,
-          coach_notes: ['Reduced: injury concern. If pain persists, skip and rest.'] as [string],
-        }
-      }
-      return { ...s }
+    // §21 content filter on the quality sessions, 15% off the runs still to do.
+    const settled = new Set(input.settledDays ?? [])
+    const withoutLong = input.offerPart === 'without_long'
+    const eased = easeRuns(sessions, {
+      factor: SKIP_INJURY_VOLUME_REDUCTION, runs: withoutLong ? 'easy' : 'long_and_easy', plan: input.plan, settled,
+      note: () => 'Reduced: injury concern. If pain persists, skip and rest.',
     })
+    const flags = (s: Session, i: number) => isQualitySession(s) && !settled.has(i)
+    // Every run still to do, cut or not (§112 Am. 2, addendum). Read off the run as it was: the cut wrote its own note.
+    const strided = (s: Session, i: number) => !settled.has(i) && s.type === 'easy' && withoutStrides(s) !== s
+    const said = [
+      eased.some((s, i) => s !== sessions[i]) && `Remaining ${eased.some((s, i) => isLongRun(s) && s !== sessions[i]) ? 'sessions' : 'easy runs'} trimmed 15%`,
+      sessions.some(strided) && 'strides dropped',
+      sessions.some(flags) && 'quality sessions flagged',
+    ].filter(Boolean).join('; ')
+    if (!said) return null
+    const sessionsAfter = eased.map((s, i) => flags(s, i)
+      ? { ...s, coach_notes: ['Injury concern flagged. Keep effort controlled. No pushing through discomfort.'] as [string] }
+      : strided(sessions[i], i) ? { ...withoutStrides(s), label: withoutStrides(sessions[i]).label } : { ...s })
     return {
       weekN:          input.currentWeekN,
       trigger:        { type: 'skip_with_reason', detail: { reason, sessionType, sessionDay } },
       adjustmentType: 'reduce_volume',
-      summary:        `Skipped due to injury concern. Remaining sessions trimmed 15%; quality sessions flagged.`,
+      summary:        `Skipped due to injury concern. ${said[0].toUpperCase()}${said.slice(1)}.`,
       sessionsBefore,
       sessionsAfter,
       requiresConfirmation: true,
@@ -1043,7 +1074,8 @@ export function shortfallAxis(a: {
   return null
 }
 
-function buildLongRunShortfallAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | null {
+/** `nothing_to_cut`: the pattern is there and this week's long run is done or already cut. Not "no pattern". */
+function buildLongRunShortfallAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | 'nothing_to_cut' | null {
   const analyses = (input.recentLongRunAnalyses ?? [])
     .map(a => ({ ...a, axis: shortfallAxis(a) }))
     .filter((a): a is typeof a & { axis: { actual: number; planned: number } } => a.axis !== null)
@@ -1078,33 +1110,16 @@ function buildLongRunShortfallAdjustment(input: AdjustmentCheckInput): ProposedA
   // percentage — §80, and the same pattern PEAK-LR-STEPBACK-MINUTES-01 uses for
   // §47's step-back. Writing a kilometre figure onto a duration-anchored session
   // would silently convert the runner's plan to an axis it has never spoken in.
-  const sessionsAfter  = sessions.map(s => {
-    if (!isLongRun(s)) return { ...s }
-    if (s.distance_km) {
-      const reduced = Math.round(s.distance_km * LONG_RUN_SHORTFALL_REDUCE_PCT * 10) / 10
-      return {
-        ...s,
-        distance_km: reduced,
-        coach_notes: [`Trimmed to ${reduced}km. Long runs have been finishing short. Build back to full distance when ready.`] as [string],
-      }
-    }
-    if (s.duration_mins) {
-      const reducedMins = Math.round(s.duration_mins * LONG_RUN_SHORTFALL_REDUCE_PCT)
-      return {
-        ...s,
-        duration_mins: reducedMins,
-        // §66's voice rule, unchanged: lead with the change, frame it as
-        // alignment not punishment, leave the door open. Never "you keep
-        // failing to finish."
-        // UNITS-DURATION-01 — a trimmed long run is routinely over an hour, and
-        // ADR-015 locks `1h 36`, never `96 min`. Its distance twin above needs
-        // no change: `coach_notes` are converted at the READ (UNITS-PROSE-01),
-        // and a duration carries no unit preference to honour.
-        coach_notes: [`Trimmed to ${formatDuration(reducedMins) ?? `${reducedMins} min`}. Long runs have been finishing short. Build back to full time when ready.`] as [string],
-      }
-    }
-    return { ...s }
+  const sessionsAfter = easeRuns(sessions, {
+    factor: LONG_RUN_SHORTFALL_REDUCE_PCT, runs: 'long', plan: input.plan, settled: new Set(input.settledDays ?? []),
+    // §66's voice rule: lead with the change, frame it as alignment not punishment, leave the door open. A duration goes
+    // through `formatDuration` (UNITS-DURATION-01); a distance is converted at the read (UNITS-PROSE-01).
+    note: (_, s) => !isLongRun(s) ? 'Shortened to stay well under the long run. Easy pace.'
+      : s.distance_km != null
+        ? `Trimmed to ${s.distance_km}km. Long runs have been finishing short. Build back to full distance when ready.`
+        : `Trimmed to ${formatDuration(s.duration_mins!) ?? `${s.duration_mins} min`}. Long runs have been finishing short. Build back to full time when ready.`,
   })
+  if (sessionsAfter.every((s, i) => s === sessions[i])) return 'nothing_to_cut'
 
   const avgCompletion = Math.round(
     recent.reduce((sum, a) => sum + (a.axis.actual / a.axis.planned) * 100, 0) / recent.length

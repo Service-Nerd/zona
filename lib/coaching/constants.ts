@@ -368,6 +368,14 @@ export const FATIGUE_HIGH_TAGS = ['Heavy', 'Wrecked', 'Cooked'] as const
 export const FATIGUE_ACCUMULATION_THRESHOLD = 3   // consecutive sessions before softening fires
 export const FATIGUE_SOFTENING_LONG_RUN_PCT = 0.80 // long run reduced to 80% (20% cut)
 
+// §112 Am. 2 (Coaching Board 2026-12-25) — rules about how a plan INTRODUCES its hard sessions. Taking one away for an
+// easy run is not refused on them. §79's re-entry rule is absent on purpose: it is a safety rule and still refuses.
+export const SWAP_TO_EASY_NOT_REFUSED_BY = ['INV-PLAN-VO2MAX-ONSET', 'INV-PLAN-QUALITY-VARIETY-FULL-PLAN'] as const
+// The same reading for an injury skip: the week's strides are dropped, so §28's "this week carries strides" may not refuse it.
+export const INJURY_SKIP_NOT_REFUSED_BY = ['INV-PLAN-STRIDES-PRESENT'] as const
+// On a day already answered only: an easy run that is done cannot be held under the long run cut after it (§9).
+export const DONE_RUN_NOT_REFUSED_BY = ['INV-PLAN-LONG-IS-LONGEST', 'INV-PLAN-LONG-IS-LONGEST-MINS'] as const
+
 // §112 — a session SKIPPED for these reasons is evidence of cost too. A runner
 // who logs 'Heavy' COMPLETED the session; one who reports 'Too tired' could not
 // begin it, which Willy holds is the stronger signal and Sims reads as a
