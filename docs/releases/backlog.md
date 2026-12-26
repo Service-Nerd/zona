@@ -14191,6 +14191,15 @@ Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refu
 (§12's weekly cap); a worn-out week of equal runs, which gets no offer; and, on race plans, a marked week beside an unmarked cut, still read at its planned size (§112 Am. 3, Limits).
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
+### 📋 `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**
+
+`ManualRunModal` clamps the Average HR field to 60–240 on every key press, so 135 goes 1 → 60, 603 → 240, 2405 → 240. In production 5 manual runs carry a heart rate and 4 read exactly 60 or 240. Fix: hold the text as typed and check the range on save. No other field clamps in its `onChange` by grep.
+
+### 📋 `REST-DAY-RUN-UNSEEN-01` — a run on a rest day is stored and Today says nothing *(founder's report, 2026-12-26)* 🧭 **DESIGN BOARD**
+
+Today looks for a recorded run only on a day with a session (`todayAutoMatch`), so a rest day shows the rest copy and *Log a run*, and the runner logs the same run by hand. The hand-logged copy is stamped when it was typed, so `dedupeRuns` cannot join them and the week counts both.
+Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. First step: a mock-up, then the board.
+
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
 §112 Am. 3 rule 3 says neither trigger cuts them again. The worn-out trim leaves a note that stops it; the load trim leaves none, so a second check that week took an 11 km run to 9.4 km (seen on a generated plan). First step: whether the ledger's duplicate check already stops it in the app.
