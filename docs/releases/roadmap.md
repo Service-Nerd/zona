@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-26 (latest) — REST-DAY-RUN-UNSEEN-01 SHIPPED** (last ship `e62526fc`). A run on a day with no planned run is shown on Today, and a hand log beside it is asked about once. Open: `EXTRA-RUN-PLANNED-DAY-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board). Not seen on a device. Earlier today: MANUAL-HR-CLAMP-01 `a4928fb5`.
+**State at END of 2026-12-26 (latest) — PAST-DAY-RUN-UNSEEN-01 SHIPPED** (last ship `9a7169d3`), with `EXTRA-RUN-PLANNED-DAY-01` and `MATCH-LINKED-RUN-01`. Open: `PAST-DAY-HERO-TENSE-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board), `RELINK-OLD-ID-STAYS-01`. Not seen on a device. Earlier today: REST-DAY-RUN-UNSEEN-01 `e62526fc`, MANUAL-HR-CLAMP-01 `a4928fb5`.
 
 **Earlier 2026-12-26 — EASE-TRIMS-HOLD-BACK-01 SHIPPED** (last ship `1309c7b1`, after `09c31a83`). On a race plan, after short long runs, an injury skip or a second worn-out week, the later long runs are held back so each step up is fair; the card lists every one and always asks. Still open: the same for beginners in the build-up block (`EASE-TRIMS-BEGINNER-HOLD-01`, Coaching Board). Not seen on a device.
 
@@ -2059,6 +2059,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | 🧭 **"Same run?" is not asked when the watch has no distance** (SAME-RUN-NO-DISTANCE-01) | 📋 | S | Design Board: compare the time instead |
 | 🧭 **A past day never logged still tells the runner to run it** (PAST-DAY-HERO-TENSE-01) | 📋 | S | Mock-up first |
+| ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
