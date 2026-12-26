@@ -35,7 +35,7 @@ export interface Session {
   rpe_target?: number                      // 1–10
   coach_notes?: [string, string?, string?] // max 3 bullet points — plain coaching language (INV-PLAN-008)
   lr_segment_pace?: string                 // long-run embedded pace segment, e.g. "5:45–6:05 /km" (§24b/§24d)
-  softened_to?: number                     // long run cut because the runner was worn out: its share of the planned size (0.8). §45 Am. 4; stamped by easeRuns
+  softened_to?: number                     // long run cut because the runner was worn out, or ran too much and the plan needs to resume: its share of the planned size (0.8). §45 Am. 4, §112 Am. 3; stamped by easeRuns
   trimmed?: true                           // long run already cut this week by a reshape; not cut twice (§112 Am. 2)
   race_opening_pace?: string               // race session only, past the §120 Am. 2 goal-pace line: the CURRENT race-fitness
                                            // pace the opening line quotes (§80 Am. 2). Rewritten by recalibration, never faster than goal

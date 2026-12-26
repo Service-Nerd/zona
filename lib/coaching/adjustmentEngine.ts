@@ -245,9 +245,11 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // §112 Am. 2: when the whole easing breaks a rule, the part that does not is offered, in this order. Nothing passes: the
   // whole and its reasons go back, so the caller records why.
   let judged = judgeProposal(plan, weekN, whole, nowIso, signals.settledDays)
-  const parts = whole.trigger.type === 'fatigue_accumulation' 
-    ? (findWeekByN(plan.weeks, weekN)?.phase === 'base_build' ? ['smaller', 'without_long'] as const : ['swap', 'trim'] as const)
-    : whole.trigger.type === 'acute_chronic_high' || isInjurySkip(whole) ? ['without_long'] as const : []
+  const parts = whole.trigger.type === 'fatigue_accumulation'
+    ? (findWeekByN(plan.weeks, weekN)?.phase === 'base_build' ? ['smaller', 'without_long'] as const : ['as_set', 'swap', 'trim', 'without_long'] as const)
+    // A load cut is marked only when it needs to be: a marked week uses up the one resume, and a worn-out week may follow it (§112 Am. 3).
+    : whole.trigger.type === 'acute_chronic_high' ? ['resumes', 'without_long'] as const
+    : isInjurySkip(whole) ? ['without_long'] as const : []
   if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
     const part = checkAdjustmentTriggers({ ...signals, offerPart })
     if (part?.trigger.type !== whole.trigger.type) continue
@@ -525,6 +527,7 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
     currentWeekSessions,
     plan,
     settledDays,
+    injurySkipThisWeek: completions.some(c => c.week_n === weekN && c.skip_reason === 'Injury / illness'),
     linkedKm:      thisWeek.linkedKm,
     offPlanKm:     thisWeek.offPlanKm,
     plannedKm,

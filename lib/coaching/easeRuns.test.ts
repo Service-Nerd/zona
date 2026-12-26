@@ -257,6 +257,79 @@ describe('§45 Am. 4 — read at the planned size, once', () => {
   it('the fixtures price as written', () => expect(sessionKmSelfPaced(week(1, 20).sessions.sun as Session)).toBe(20))
 })
 
+describe('§112 Am. 3 — a load spike resumes once', () => {
+  const load = (n: number) => ({ completions: [], weeklyLoad: new Map([[n, { linkedKm: 60, offPlanKm: 0 }], ...[1, 2, 3, 4].map(k => [n - k, { linkedKm: 30, offPlanKm: 0 }])] as never) })
+  const isLoad = (o: ReturnType<typeof ask>) => o.kind === 'adjustment' && o.proposed.trigger.type === 'acute_chronic_high' ? o : null
+
+  it('🔴 any days already run: the cut is offered whole, marked only when the plan could not otherwise step on from it', () => {
+    let marked = 0, plain = 0
+    for (const { plan, w } of cases) for (const done of [0, 3]) {
+      const out = isLoad(ask(plan, w, { ...load(w.n), loggedDays: DAYS.slice(0, done) }))
+      if (!out) continue
+      expect(out.blockingErrors.map(v => v.code).filter(c => c !== 'INV-PLAN-PEAK-LR-ALTERNATION'), `wk ${w.n}`).toEqual([])
+      const long = longOf(out.proposed.sessionsAfter)
+      if (!long?.trimmed) continue
+      const bare = structuredClone(out.updatedPlan)
+      for (const s of Object.values(bare.weeks.find(x => x.n === w.n)!.sessions)) delete (s as Session | undefined)?.softened_to
+      const steps = (p: Plan) => validateStoredPlan(p, w.n).filter(v => v.severity === 'error').length
+      if (long.softened_to != null) { marked++; expect(steps(bare), `wk ${w.n}: marked for nothing`).toBeGreaterThan(steps(out.updatedPlan)) } else plain++
+    }
+    expect([marked > 0, plain > 0]).toEqual([true, true])
+  })
+
+  it('🔴 a worn-out week after a load cut that needed no mark is eased as it always was; after a marked one it gets the cut unmarked, or the easy runs', () => {
+    let whole = 0, easyOnly = 0, again = 0, asSet = 0
+    for (const { plan, w } of cases) {
+      const one = isLoad(ask(plan, w, load(w.n)))
+      if (!one || one.blockingErrors.length) continue
+      const next = one.updatedPlan.weeks.find(x => x.n === w.n + 1)!, two = ask(one.updatedPlan, next)
+      if (two.kind !== 'adjustment' || two.proposed.trigger.type !== 'fatigue_accumulation' || !open(plan).some(x => x.n === next.n)) continue
+      if (longOf(one.proposed.sessionsAfter)?.softened_to == null) { whole++; expect(two.blockingErrors.filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP').map(v => v.message)).toEqual([]) }
+      else if (longOf(two.proposed.sessionsAfter)?.trimmed && longOf(two.proposed.sessionsAfter)?.softened_to == null) { asSet++; expect(two.blockingErrors).toEqual([]); expect(two.proposed.summary).toMatch(/ong run trimmed \d+%/) }
+      else if (/long run left as it was/.test(two.proposed.summary)) {
+        easyOnly++
+        expect(two.blockingErrors).toEqual([])
+        expect(two.proposed.summary).not.toMatch(/; E/)
+        // Once: the same week is not offered its easy runs shortened a second time.
+        const wk = two.updatedPlan.weeks.find(x => x.n === next.n)!
+        expect(ask(two.updatedPlan, wk).kind).toBe('none')
+        // Nor by a load spike: some of those apply without asking.
+        for (const completions of [worn(next.n - 1), []]) {
+          const third = ask(two.updatedPlan, wk, { completions, weeklyLoad: load(next.n).weeklyLoad })
+          again++; if (third.kind === 'adjustment') expect(third.proposed.sessionsAfter.map(s => s.distance_km)).toEqual(third.proposed.sessionsBefore.map(s => s.distance_km))
+        }
+      }
+    }
+    expect([whole > 0, easyOnly > 0, again > 0, asSet > 0], JSON.stringify([whole, easyOnly, again, asSet])).toEqual([true, true, true, true])
+  })
+
+  it('🔴 a load cut in a week that already had an injury skip never claims the resume', () => {
+    let cut = 0
+    for (const { plan, w } of cases) {
+      const hurt = ask(plan, w, { completions: [], skipSignal: { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' } })
+      if (hurt.kind !== 'adjustment' || hurt.blockingErrors.length) continue
+      const out = isLoad(ask(hurt.updatedPlan, w, { ...load(w.n), completions: [{ week_n: w.n, session_day: 'mon', fatigue_tag: null, skip_reason: 'Injury / illness', status: 'skipped' }] }))
+      if (!out) continue
+      expect(longOf(out.proposed.sessionsAfter)?.softened_to, `wk ${w.n}`).toBeUndefined()
+      if (isLoad(ask(plan, w, load(w.n)))!.proposed.sessionsAfter.some(s => s.softened_to != null)) cut++
+    }
+    expect(cut).toBeGreaterThan(0)
+  })
+
+  it('🔴 a load spike the week after a worn-out one does not resume twice: the easy runs alone are offered', () => {
+    let easyOnly = 0
+    for (const { plan, w } of cases) {
+      const one = ask(plan, w)
+      if (one.kind !== 'adjustment' || one.blockingErrors.length || !longOf(one.proposed.sessionsAfter)?.softened_to) continue
+      const next = one.updatedPlan.weeks.find(x => x.n === w.n + 1)!, two = isLoad(ask(one.updatedPlan, next, load(next.n)))
+      if (!two || two.blockingErrors.length) continue
+      expect(longOf(two.proposed.sessionsAfter)?.softened_to, `wk ${next.n}`).toBeUndefined()
+      if (/Trimmed easy sessions/.test(two.proposed.summary) && !longOf(two.proposed.sessionsAfter)?.trimmed) easyOnly++
+    }
+    expect(easyOnly).toBeGreaterThan(0)
+  })
+})
+
 describe('the other trims share the owner', () => {
   it.each([
     ['injury', { skipSignal: { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' }, completions: [] }],
@@ -274,7 +347,7 @@ describe('the other trims share the owner', () => {
       expect(Array.from(new Set(out.blockingErrors.map(v => v.code))).filter(c => !['INV-PLAN-LR-PROGRESSION-CAP', 'INV-PLAN-PEAK-LR-ALTERNATION', 'INV-PLAN-HELD-LONG-RUN-BOUNDED'].includes(c))).toEqual([])
       out.proposed.sessionsAfter.forEach((s, i) => {
         const b = out.proposed.sessionsBefore[i]
-        expect(s.softened_to).toBeUndefined()
+        if (key === 'injury') expect(s.softened_to).toBeUndefined()
         if (key === 'injury' && s.type === 'easy') expect([s.label, ...(s.coach_notes ?? [])].join(' '), `wk ${w.n}`).not.toMatch(/strides/i)
         if (s.type !== 'easy' || (s.distance_km === b.distance_km && s.duration_mins === b.duration_mins)) return
         cutRuns++
@@ -282,7 +355,8 @@ describe('the other trims share the owner', () => {
       })
     }
     expect(cutRuns).toBeGreaterThan(0)
-    expect(withoutLong, 'a refused cut is offered without the long run').toBeGreaterThan(0)
+    // Load reaches this only after another cut week, asked for below (§112 Am. 3).
+    if (key === 'injury') expect(withoutLong, 'a refused cut is offered without the long run').toBeGreaterThan(0)
   })
   it('an injury skip with nothing left to ease offers nothing', () => {
     const { plan, w } = cases[0]

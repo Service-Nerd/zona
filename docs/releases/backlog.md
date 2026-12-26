@@ -14170,12 +14170,22 @@ Injury and load are offered without the long run when it cannot be cut, and an i
 
 §116 Am. 17. Old code against new on 18,420 generated cases: worn out 309 refused → 0, load spike 1,565 → 0, none newly refused. Also fixed: an undo in a build-up week
 crashed, and a shortened run's description kept its old distance. Known and left: on a ramp stored before 13 December, a cut, a make-up, a recovery ease and its undo in one
-week can state the planned total while the cut stands (under 1 km). The rest is `EASE-TRIMS-RACE-PLANS-01`.
+week can state the planned total while the cut stands (under 1 km). The rest is `EASE-TRIMS-RACE-PLANS-01` and `EASE-TRIMS-HOLD-BACK-01`.
 
-### 📋 `EASE-TRIMS-RACE-PLANS-01` — the week after a cut long run, on race plans *(split out 2026-12-26; RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
+### ✅ `EASE-TRIMS-RACE-PLANS-01` — a load spike on a race plan resumes once *(ruled 2026-12-25, shipped 2026-12-26)* 🏃 **COACHING BOARD** (ruled)
 
-Refused in the sitting's sample: load spike 83 of 1,277, long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319. Ruled: a load spike resumes
-once; the other three hold the next long run back to a fair step. Order: the load spike first, it changes no later week.
+Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest is `EASE-TRIMS-HOLD-BACK-01`.
+
+### 📋 `UNDO-ORDER-RUN-STAYS-CUT-01` — two changes to one long run, undone oldest first, leave it cut *(filed 2026-12-26)* ⚙️ **NO BOARD**
+
+A weekly cut, then a recovery ease on the day, then the weekly cut undone, then the ease: each undo writes back its own earlier copy, so the run ends at the weekly cut (review's sample: 140 of 140).
+Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right. Not measured in production.
+
+### 📋 `EASE-TRIMS-HOLD-BACK-01` — hold the next long run back after a cut, on race plans *(split out 2026-12-26; RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
+
+Refused in the sitting's sample: long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319. Ruled: the next long run is held back to a fair step.
+Since 2026-12-26 a second worn-out week falls back to a cut read as set, then its easy runs alone (127 of 3,633 still refused, on a larger sample).
+Also for the board: a marked week beside an unmarked cut is still read at its planned size (§112 Am. 3, Limits).
 **Beginners, still open for the Coaching Board:** an injury skip (664 of 3,392 offers refused) or short long runs (594 of 720), which need a repeat-the-week prototype; a second
 worn-out week, 42 of 144 refused, and **all 144 with a knee history** (§12's weekly cap); a worn-out week of equal runs, which gets no offer.
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.

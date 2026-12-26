@@ -676,7 +676,7 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
       const s = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
       return s ? sessionKmSelfPaced(s) ?? null : null
     }
-    // Am. 4: a long run softened for a worn-out runner is read at its planned size, unless the weeks beside it were too.
+    // Am. 4: a long run softened for a worn-out runner, or after a load spike, is read at its planned size, unless the weeks beside it were too.
     const share = (i: number) => Object.values((plan.weeks[i]?.sessions ?? {}) as Record<string, Session | undefined>)
       .find(x => !!x && isLongRun(x))?.softened_to
     const from = (i: number): number | null => {
@@ -1022,7 +1022,7 @@ const BATCH_8: Partial<Record<RuleId, Predicate>> = {
     const longOf = (w: Week) => daysOf(w).map(x => x.session).find((x): x is Session => !!x && isLongRun(x))
     // Unheld build/peak long runs only: since §9 Am. 5 a held build week is itself in that set, and a max
     // that contains the run it bounds can never be exceeded by it (code review).
-    // §45 Am. 4: a run softened for a worn-out runner is compared at its planned size.
+    // §45 Am. 4: a softened run is compared at its planned size.
     const planned = (l: Session | undefined) => (l?.distance_km ?? 0) / (l?.softened_to ?? 1)
     const laterPeak = Math.max(0, ...plan.weeks
       .filter(w => (w.phase === 'build' || w.phase === 'peak') && !deload(w))

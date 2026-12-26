@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## EASE-TRIMS-RACE-PLANS-01 — the one-line fix that broke the week after (2026-12-26)
+
+**Dev.** The ruling was one flag on one builder. It fixed every case it was for and refused 592 others: the flag also means "that was your one", and a worn-out week often follows a big one. Now it is set only when needed.
+
+**Product.** Run too much on Sunday, and the app eases the week and carries on. Before, it sometimes said nothing.
+
+**AI-building.** I recorded what the old code did for two weeks running before touching anything. The single-week check was perfect both times. Then a review showed the loss I had written up as unavoidable was not.
+
 ## EASE-TRIMS-NEXT-WEEK-01 — the sum nobody redid (2026-12-25)
 
 **Dev.** Cut a week's runs and its stated total stayed put, so our own check threw the easier week out. Testing the undo turned up a crash that had shipped that morning: the code asked for a label in a phase that has none.

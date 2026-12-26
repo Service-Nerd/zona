@@ -5099,8 +5099,8 @@ at most `GENERATION_CONFIG.SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS` (1) week. Two so
 **Why.** Against the longest long run of the last four weeks, resuming is a median +11% where the plan as written was +9%, and over +30% in 59 of 183
 where the plan already was in 57. It is the plan's own step, not a new one. Twice running is a runner who is not recovering (Willy).
 
-**Check.** `INV-PLAN-LR-PROGRESSION-CAP`, and `INV-PLAN-HELD-LONG-RUN-BOUNDED` where it compares a held run with the runs after it, read `Session.softened_to`, stamped only by the fatigue trim. A recovery, load, injury or shortfall trim is not
-stamped: the board did not rule on those.
+**Check.** `INV-PLAN-LR-PROGRESSION-CAP`, and `INV-PLAN-HELD-LONG-RUN-BOUNDED` where it compares a held run with the runs after it, read `Session.softened_to`, stamped by the fatigue trim, and by a load trim that needs it (§112 Am. 3). A recovery, injury or shortfall trim is not
+stamped.
 
 ## 46. Peak weekly volume floor for marathon and ultra
 
@@ -11970,6 +11970,24 @@ session refused, 287 of 767 without one, most of them the trim's own faults. **R
 worn-out runner, McMillan never; measured, holding back costs 50 of 189 their longest run (up to 12%), and Willy moved to *once only*.
 
 **Enforcement.** `lib/coaching/easeRuns.test.ts` (coaching time, not a stored plan: the same structural reason as above).
+
+**Amendment 3 — a load spike resumes once too (Coaching Board 2026-12-25; built 2026-12-26, `EASE-TRIMS-RACE-PLANS-01`).**
+
+**Principle.** A load spike is evidence about one week, not about the plan. When next week's long run would be too big a step from the cut one, the step is read from the planned size (§45 Am. 4), once.
+
+1. **A load cut claims the resume only when it needs it.** It is offered unmarked first, then marked, then as easy runs alone. An unmarked cut is read at the size set, so it claims nothing. Marking every load
+   cut refused 592 worn-out weeks that follow one and pass today. A worn-out easing refused with the mark is likewise tried without it.
+2. **After an injury skip that week, a load cut is never marked.**
+3. **When the 20% cut does not fit a worn-out week, marked or not, the easy runs alone are offered** (Amendment 2, rule 3). Neither trigger cuts them again that week.
+
+**Why.** 341 race plans, every open week, 3,930 weeks asked: refused 211 → 5 with no day run, 248 → 5 mid-week. What is left is §47's peak alternation. No offer that passed is now refused, in one week or two running;
+after a marked load week 128 worn-out weeks get their easy runs shortened where they got the long run cut too. A second worn-out week running: 127 of 3,633 refused, 141 get the easy runs only.
+**The cost, larger than the board's sample showed (38 against 35):** the change reaches 503 cases; the next long run is over +30% on the last four weeks in 170, where the plan as written was in 125. Median +21% against +16%, largest +75% against +50%.
+
+**Limits.** An injury skip, long runs finishing short and a second worn-out week still do not hold the next long run back: ruled, not built. A worn-out cut is marked whether or not the week had an injury skip, and a skip *after* a marked cut leaves the mark on. A smaller long-run cut is not tried.
+"Two running" counts marked weeks. A marked week beside an unmarked cut is still read at its planned size, so a long run may return to it after two cut weeks: for the board with the hold-back.
+
+**Check.** `INV-PLAN-LR-PROGRESSION-CAP` reads the mark; `lib/coaching/easeRuns.test.ts`. No numeric added.
 
 ---
 

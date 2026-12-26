@@ -20,7 +20,7 @@ export interface EaseRunsOptions {
   settled?: ReadonlySet<number>
   /** The builder's own words for a run it shortened; null keeps the run's notes. */
   note: (before: Session, after: Session) => string | null
-  /** §45 Am. 4: stamp the long run so next week's step is read from its planned size. Worn-out runners only. */
+  /** §45 Am. 4: stamp the long run so next week's step is read from its planned size. Worn out or a load spike only (§112 Am. 3). */
   markSoftened?: boolean
 }
 

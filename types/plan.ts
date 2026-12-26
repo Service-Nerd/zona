@@ -272,7 +272,7 @@ export interface Session {
    *  in the plan only when the runner confirms, and a revert (which restores `sessions_before`)
    *  removes it. Read through `isEasedForRecovery` (lib/ui/easedMark.ts), never directly. */
   eased_for?: 'recovery'
-  /** §45 Am. 4 — the share of its planned size this long run was cut to because the runner was worn out (0.8 = cut 20%).
+  /** §45 Am. 4 — the share of its planned size this long run was cut to because the runner was worn out or ran too much (0.8 = cut 20%).
    *  Next week's step is read from the planned size, so the plan can resume. Stamped by `easeRuns`, removed by an undo. */
   softened_to?: number
   /** This long run was cut this week, by any trigger. No weekly trigger cuts it again (§112 Am. 2). Read by `easeRuns`, removed by an undo. */

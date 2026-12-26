@@ -543,7 +543,12 @@ ease there is no swap, and no "fitness may have moved" signal either.
 `sessions_after`; easy runs too long beside it are shortened; the strides, fuelling and race-pace lines stay in `coach_notes`. If the whole breaks a rule the
 engine tries the swap alone, then the cut alone, and returns the first that passes, so `adjustment_type` is `reduce_volume` when nothing is swapped. VO2 timing and
 session variety no longer refuse a swap to easy (either trigger); they are recorded as `reshape_preexisting_tolerated`. `acute_chronic_high`,
-`long_run_shortfall` and the injury skip use the same owner (`lib/coaching/easeRuns.ts`), unstamped, and leave days already answered alone; load and injury fall back to the easy runs only. An injury skip drops the week's strides (note and label), walk-run sessions are never cut, and with nothing to change it returns no adjustment. Request and response shapes unchanged.
+`long_run_shortfall` and the injury skip use the same owner (`lib/coaching/easeRuns.ts`), unstamped (a load cut may be: next section), and leave days already answered alone; load and injury fall back to the easy runs only. An injury skip drops the week's strides (note and label), walk-run sessions are never cut, and with nothing to change it returns no adjustment. Request and response shapes unchanged.
+
+## A load spike resumes once — EASE-TRIMS-RACE-PLANS-01 (2026-12-26)
+
+`acute_chronic_high` (§112 Am. 3) is tried whole, then whole with the long run stamped `softened_to` so next week steps from its planned size, then on the easy runs only; the first that passes is returned.
+A week with an *Injury / illness* skip is never stamped. A `fatigue_accumulation` easing refused with the stamp is tried without it; refused in every form, it is offered as easy runs only, after which neither trigger cuts that week again. Request and response shapes unchanged.
 
 ## A build-up week restates its total — EASE-TRIMS-NEXT-WEEK-01 (2026-12-25)
 
