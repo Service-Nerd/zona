@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-26 (latest) — EASE-TRIMS-RACE-PLANS-01 SHIPPED** (last ship `09c31a83`, after `02f5ec55` for beginners). On a race plan, a runner who ran too much is offered the easier week with the long run cut, and the plan resumes the next week, once. Still open: holding the next long run back after short long runs, an injury skip or a second worn-out week (`EASE-TRIMS-HOLD-BACK-01`, Design Board first, not approved). Not seen on a device.
+**State at END of 2026-12-26 (latest) — EASE-TRIMS-RACE-PLANS-01 SHIPPED** (last ship `09c31a83`, after `02f5ec55` for beginners). On a race plan, a runner who ran too much is offered the easier week with the long run cut, and the plan resumes the next week, once. Still open: holding the next long run back after short long runs, an injury skip or a second worn-out week (`EASE-TRIMS-HOLD-BACK-01`, ruled by both boards, not approved to build). Not seen on a device.
 
 **Earlier 2026-12-25 — SWAP-TO-EASY-REFUSED-REST-01 SHIPPED** (last ship `150089df`). A worn-out runner is offered the easier week: 485 of 1,195 sampled weeks were refused, now 0. The plan resumes the next week, once. Still refused: complete beginners in the build-up block, a second worn-out week, some load and shortfall cuts (`EASE-TRIMS-NEXT-WEEK-01`, Coaching Board). Not seen on a device.
 
@@ -2052,7 +2052,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | 📋 | S | Count the gap first |
 | ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
-| 🏃 **The week after a cut long run, on race plans** (EASE-TRIMS-HOLD-BACK-01) | 📋 | M | Ruled 2026-12-25; the load spike part shipped 2026-12-26, the hold-back needs the Design Board |
+| 🏃 **The week after a cut long run, on race plans** (EASE-TRIMS-HOLD-BACK-01) | 📋 | M | Ruled 2026-12-25; the load spike part shipped 2026-12-26; the hold-back's card ruled by the Design Board the same day, needs the founder's go-ahead |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |

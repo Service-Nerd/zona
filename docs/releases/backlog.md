@@ -14181,7 +14181,9 @@ Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest is `EASE-TRIMS-HOL
 A weekly cut, then a recovery ease on the day, then the weekly cut undone, then the ease: each undo writes back its own earlier copy, so the run ends at the weekly cut (review's sample: 140 of 140).
 Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right. Not measured in production.
 
-### 📋 `EASE-TRIMS-HOLD-BACK-01` — hold the next long run back after a cut, on race plans *(split out 2026-12-26; RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
+### 📋 `EASE-TRIMS-HOLD-BACK-01` — hold the next long run back after a cut, on race plans *(split out 2026-12-26; both boards RULED, not built)* 🏃 **COACHING BOARD** (ruled 2026-12-25) · 🧭 **DESIGN BOARD** (ruled 2026-12-26) · 👤 **FOUNDER** (the words)
+
+**Next: the founder's go-ahead and words.** Design: `docs/decisions/design-2026-12-26-later-long-runs-on-the-change-card.md`.
 
 Refused in the sitting's sample: long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319. Ruled: the next long run is held back to a fair step.
 Since 2026-12-26 a second worn-out week falls back to a cut read as set, then its easy runs alone (127 of 3,633 still refused, on a larger sample).
@@ -19062,7 +19064,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-26 (latest) — EASE-TRIMS-RACE-PLANS-01 SHIPPED** (last ship `09c31a83`, after `02f5ec55` for beginners). On a race plan, a runner who ran too much is offered the easier week with the long run cut, and the plan resumes the next week, once. Still open: holding the next long run back after short long runs, an injury skip or a second worn-out week (`EASE-TRIMS-HOLD-BACK-01`, Design Board first, not approved). Not seen on a device.
+**State at END of 2026-12-26 (latest) — EASE-TRIMS-RACE-PLANS-01 SHIPPED** (last ship `09c31a83`, after `02f5ec55` for beginners). On a race plan, a runner who ran too much is offered the easier week with the long run cut, and the plan resumes the next week, once. Still open: holding the next long run back after short long runs, an injury skip or a second worn-out week (`EASE-TRIMS-HOLD-BACK-01`, ruled by both boards, not approved to build). Not seen on a device.
 
 **Earlier 2026-12-25 — SWAP-TO-EASY-REFUSED-REST-01 SHIPPED** (last ship `150089df`). A worn-out runner is offered the easier week: 485 of 1,195 sampled weeks were refused, now 0. The plan resumes the next week, once. Still refused: complete beginners in the build-up block, a second worn-out week, some load and shortfall cuts (`EASE-TRIMS-NEXT-WEEK-01`, Coaching Board). Not seen on a device.
 

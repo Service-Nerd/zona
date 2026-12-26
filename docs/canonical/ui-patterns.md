@@ -1430,6 +1430,11 @@ Integration: `DashboardClient.tsx` → `AdjustmentBanner` wrapper (owns API call
 Diff utility: `lib/coaching/diff/sessionDiff.ts` (pure)  
 Summary validator: `lib/coaching/diff/validateAiSummary.ts` (pure)
 
+#### Changes to later weeks *(Design Board 2026-12-26, RULED, NOT BUILT: `EASE-TRIMS-HOLD-BACK-01`)*
+
+Under this week's rows and a `--coach-line` rule: `Later long run(s)` (eyebrow), then one dated row per run changed (`3 JAN  22km → 20km`), date in a
+fixed column. Every changed run is listed, the change always asks, and undo restores them all. Why: the runner agrees only to what they can see.
+
 #### 10a. The band-change notice — a `PendingAdjustmentBanner` variant (`THRESHOLD-BAND-ANCHOR-01`, Design Board 2026-11-16)
 
 🟡 **RULED, NOT BUILT.** The pattern is settled; the build is gated on the Coaching Board's three conditions

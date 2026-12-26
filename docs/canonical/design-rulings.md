@@ -10,6 +10,18 @@ not after.
 
 
 
+## 2026-12-26 — `EASE-TRIMS-HOLD-BACK-01` · 🟡 SHIP WITH AMENDMENT, RULED NOT BUILT. The change card shows later weeks
+
+| Ruling | |
+|---|---|
+| **Same card; under a line, *Later long run(s)*, one dated row per run changed** | 🟢 **SHIP WITH AMENDMENT**. All listed, no expander. One later run in 348 of 513 sampled cases, four at most |
+| **A change that reaches a later week always asks, whatever its size** | 🟢 **Binding**. Narrows ADR-012's size test: a 15% cut could otherwise apply unasked |
+| **A row that would read the same on both sides shows the exact distance** | 🟢 **Binding**. 103 of 737 rows; exception to ADR-015's whole units |
+| **One undivided list · *"next long run"* as a heading** | 🔴 **DON'T SHIP**. *SUN* beside *3 JAN* hides the difference; the run is the one after next in 105 |
+| **Drawing the build as bars** | 🔴 **DON'T SHIP**. Collins lost; reopens if runners confirm and are surprised |
+
+⛔ Veto: none. 👤 Words are the founder's. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-26-later-long-runs-on-the-change-card.md`.
+
 ## 2026-12-25 — `TODAY-SKIPPED-TENSE-01` · 🟢 SHIP. A skipped session stops being an instruction
 
 | Ruling | |
