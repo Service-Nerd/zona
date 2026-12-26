@@ -152,3 +152,5 @@ is back, removes the downgrade stamp and rewrites the week's label and theme if 
 **2026-12-25 (EASE-TRIMS-NEXT-WEEK-01):** on a build-up week an undo gives `weekly_km` its own figure back and removes that cut's trigger from `eased_from.why`; the planned figures stay on record, so the total is right in any order. A change applied before this shipped never moved the total, so its undo leaves it. Before this, `adapt` threw on any undo of an applied change in a build-up or walk-run week (`weekLabel` has no words for those phases).
 
 **2026-12-25 (EASE-TRIMS-NEXT-WEEK-01):** declining a pending change whose confirm had already saved the plan is settled as an undo.
+
+**2026-12-26 (EASE-TRIMS-HOLD-BACK-01):** an undo also puts back every long run in `trigger_detail.later_long_runs`, field by field, so new paces set in between are kept and the minutes follow the distance. One whose day has passed, or whose size has since changed, is left alone. Declining a change that was never saved leaves later weeks alone.

@@ -54,6 +54,16 @@ const sessionBase = {
   zone2Ceiling: 148, preferredMetric: 'distance' as const,
 }
 
+// The sizes are a real case from the 2026-12-26 measurement: a second worn-out week on an 18-week marathon plan.
+const longRun = (km: number) => ({ type: 'easy', role: 'long_run', distance_km: km })
+const weekOf = (wed: any, sun: number) => [null, null, wed, null, null, null, longRun(sun)]
+const laterChange = {
+  id: 'mock', trigger_type: 'fatigue_accumulation', status: 'pending',
+  summary: 'A second heavy week running. This week eases, and the long runs after it build back up more slowly.',
+  sessions_before: weekOf({ type: 'quality', distance_km: 6 }, 17), sessions_after: weekOf({ type: 'easy', distance_km: 4 }, 13.5),
+  trigger_detail: { later_long_runs: [['2027-01-03', 22, 19], ['2027-01-17', 22, 21.5], ['2027-01-24', 27, 25]].map(([date, a, b], i) => ({ weekN: i + 9, day: 'sun', date, before: longRun(a as number), after: longRun(b as number) })) },
+}
+
 function Case({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: '40px' }}>
@@ -78,6 +88,9 @@ export default function TodayActionsPreview() {
       </Case>
       <Case title="Today · a past day done (tap Monday)">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy. Yesterday was the work." firstName="Sam" stravaRuns={[titled, watchRun]} allCompletions={{ [weekN]: { ...done(6)[weekN], mon: { status: 'complete', apple_health_uuid: 'hk-9003', avg_hr: 112, rpe: 3, fatigue_tag: 'Fine' } } }} />
+      </Case>
+      <Case title="Today · a change that reaches later weeks">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} pendingAdjustment={laterChange} />
       </Case>
       <Case title="Today · 5K time trial">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled plan={{ ...plan, weeks: plan.weeks.map((w: any, i: number) => i !== WEEK ? w : { ...w, sessions: { ...w.sessions, [todayKey]: timeTrial } }) }} stravaRuns={[]} allCompletions={{}} />

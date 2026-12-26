@@ -19,7 +19,8 @@ import { InlineError } from './InlineError'
 import CoachByline from './CoachByline'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 import AdjustmentDiff from './AdjustmentDiff'
-import type { SessionLike } from '@/lib/engine/client'
+import LaterLongRuns from './LaterLongRuns'
+import type { SessionLike, LaterLongRun } from '@/lib/engine/client'
 import type { DistanceUnits } from '@/lib/format'
 import Button from '@/components/ui/Button'
 
@@ -42,6 +43,8 @@ type Props = {
    */
   sessionsBefore?: ReadonlyArray<SessionLike | null | undefined>
   sessionsAfter?:  ReadonlyArray<SessionLike | null | undefined>
+  /** Long runs in later weeks held back by the same change (ui-patterns § 10, *Changes to later weeks*). */
+  laterLongRuns?: readonly LaterLongRun[]
   /** User's preferred distance units, forwarded to the diff strip. Default 'km'. */
   units?: DistanceUnits
   /**
@@ -61,6 +64,7 @@ export default function PendingAdjustmentBanner({
   loading = false,
   sessionsBefore,
   sessionsAfter,
+  laterLongRuns,
   units = 'km',
   error = null,
 }: Props) {
@@ -113,6 +117,7 @@ export default function PendingAdjustmentBanner({
       {sessionsBefore && sessionsAfter && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
           <AdjustmentDiff sessionsBefore={sessionsBefore} sessionsAfter={sessionsAfter} units={units} />
+          <LaterLongRuns runs={laterLongRuns} units={units} />
         </div>
       )}
 

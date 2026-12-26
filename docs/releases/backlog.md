@@ -14174,23 +14174,26 @@ week can state the planned total while the cut stands (under 1 km). The rest is 
 
 ### ✅ `EASE-TRIMS-RACE-PLANS-01` — a load spike on a race plan resumes once *(ruled 2026-12-25, shipped 2026-12-26)* 🏃 **COACHING BOARD** (ruled)
 
-Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest is `EASE-TRIMS-HOLD-BACK-01`.
+Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest shipped as `EASE-TRIMS-HOLD-BACK-01`.
 
 ### 📋 `UNDO-ORDER-RUN-STAYS-CUT-01` — two changes to one long run, undone oldest first, leave it cut *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
 A weekly cut, then a recovery ease on the day, then the weekly cut undone, then the ease: each undo writes back its own earlier copy, so the run ends at the weekly cut (review's sample: 140 of 140).
 Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right. Not measured in production.
 
-### 📋 `EASE-TRIMS-HOLD-BACK-01` — hold the next long run back after a cut, on race plans *(split out 2026-12-26; both boards RULED, not built)* 🏃 **COACHING BOARD** (ruled 2026-12-25) · 🧭 **DESIGN BOARD** (ruled 2026-12-26) · 👤 **FOUNDER** (the words)
+### ✅ `EASE-TRIMS-HOLD-BACK-01` — the next long runs are held back after a cut, on race plans *(split out 2026-12-26, shipped the same day)* 🏃 **COACHING BOARD** (ruled 2026-12-25) · 🧭 **DESIGN BOARD** (ruled 2026-12-26) · 👤 **FOUNDER** (the words, approved)
 
-**Next: the founder's go-ahead and words.** Design: `docs/decisions/design-2026-12-26-later-long-runs-on-the-change-card.md`.
+§112 Am. 4, §66 Am. 2. Refused: long runs finishing short 168 → 11 of 972, injury 16 → 0, a second worn-out week 43 → 1 of 1,070.
 
-Refused in the sitting's sample: long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319. Ruled: the next long run is held back to a fair step.
-Since 2026-12-26 a second worn-out week falls back to a cut read as set, then its easy runs alone (127 of 3,633 still refused, on a larger sample).
-Also for the board: a marked week beside an unmarked cut is still read at its planned size (§112 Am. 3, Limits).
-**Beginners, still open for the Coaching Board:** an injury skip (664 of 3,392 offers refused) or short long runs (594 of 720), which need a repeat-the-week prototype; a second
-worn-out week, 42 of 144 refused, and **all 144 with a knee history** (§12's weekly cap); a worn-out week of equal runs, which gets no offer.
+### 📋 `EASE-TRIMS-BEGINNER-HOLD-01` — what an injury skip or short long runs do in a beginner's build-up block *(split out 2026-12-26)* 🏃 **COACHING BOARD**
+
+Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refused) and short long runs (594 of 720) need a repeat-the-week prototype. Also a second worn-out week, 42 of 144 refused, **all 144 with a knee history**
+(§12's weekly cap); a worn-out week of equal runs, which gets no offer; and, on race plans, a marked week beside an unmarked cut, still read at its planned size (§112 Am. 3, Limits).
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
+
+### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
+
+§112 Am. 3 rule 3 says neither trigger cuts them again. The worn-out trim leaves a note that stops it; the load trim leaves none, so a second check that week took an 11 km run to 9.4 km (seen on a generated plan). First step: whether the ledger's duplicate check already stops it in the app.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 

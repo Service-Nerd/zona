@@ -66,6 +66,9 @@ export function computeReshapeMagnitude(
   if (triggerType === 'session_reorder')    return 'high'
   if (triggerType === 'readiness_signal')   return 'high'
 
+  // A change to a later week always asks, whatever its size (Design Board 2026-12-26): the runner is not looking at that week.
+  if (proposed.laterLongRuns?.length) return 'high'
+
   // Coach-note-only — no structural impact on the plan
   if (proposed.adjustmentType === 'flag_for_review') return 'low'
 

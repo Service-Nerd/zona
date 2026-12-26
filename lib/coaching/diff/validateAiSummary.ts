@@ -183,3 +183,11 @@ export function validateSummaryAgainstDiff(
 
   return { ok: true, reason: '' }
 }
+
+/** §112 Am. 4 — prose that says the coming weeks carry on as planned, or picks the plan straight back up. False on a change
+ *  that holds later long runs back. */
+export function claimsLaterWeeksUnchanged(summary: string): boolean {
+  const later = /\b(next|later|following|coming|rest of|else|no other|then|only this|the plan|after (this|that|it))\b/
+  const same = /\b((stays?|remains?) (the same|unchanged|intact|as|put|on)|unchanged|unaffected|intact|untouched|at full|as (planned|normal|usual)|on track|back to (normal|full|the full)|(has|have|does|do|is|are|will)(n't|n’t| not) (chang|affect|touch)\w*|(nothing|only|no other) .*\bchang(e|es|ed)|resumes?|picks? (back )?up|carr(y|ies) on)\b/
+  return summary.toLowerCase().split(/[.!?]+/).some(s => later.test(s) && same.test(s))
+}

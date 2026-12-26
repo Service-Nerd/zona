@@ -69,17 +69,19 @@ import { carriesStrides } from '@/lib/plan/neuromuscular'
 import {
   checkAdjustmentTriggers,
   isInjurySkip,
+  withNoteBesidePrescribed,
   type AdjustmentCheckInput,
   type ProposedAdjustment,
 } from './planAdjustment'
 // WATCHED-SIGNALS-DISCLOSURE-01 — re-exported so the route keeps its one engine door.
 export { changesSessions } from './planAdjustment'
+import { holdLaterLongRuns, writeLaterLongRuns, type LaterLongRun } from './laterLongRuns'
 import { computeReshapeMagnitude, type ReshapeMagnitude } from './reshapeMagnitude'
 import { recordQualityDowngrade } from './qualityDowngrade'
-import { COACHING_RULE_ENGINE_VERSION, SWAP_TO_EASY_NOT_REFUSED_BY, INJURY_SKIP_NOT_REFUSED_BY, DONE_RUN_NOT_REFUSED_BY } from './constants'
+import { COACHING_RULE_ENGINE_VERSION, SWAP_TO_EASY_NOT_REFUSED_BY, LONG_RUN_SHORTFALL_CONSECUTIVE, INJURY_SKIP_NOT_REFUSED_BY, DONE_RUN_NOT_REFUSED_BY } from './constants'
 import { priorWeeks, EMPTY_LOAD, type WeeklyLoad } from './weeklyActualLoad'
 import { computeSessionDiff } from './diff/sessionDiff'
-import { validateSummaryAgainstDiff } from './diff/validateAiSummary'
+import { claimsLaterWeeksUnchanged, validateSummaryAgainstDiff } from './diff/validateAiSummary'
 import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { orderedWeekSessions } from '@/lib/plan/weekSessions'
 import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
@@ -245,14 +247,20 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // §112 Am. 2: when the whole easing breaks a rule, the part that does not is offered, in this order. Nothing passes: the
   // whole and its reasons go back, so the caller records why.
   let judged = judgeProposal(plan, weekN, whole, nowIso, signals.settledDays)
+  const rampWeek = findWeekByN(plan.weeks, weekN)?.phase === 'base_build'
+  // `hold` (§112 Am. 4): the whole cut again, unmarked, with the later long runs held back until the step up is fair.
   const parts = whole.trigger.type === 'fatigue_accumulation'
-    ? (findWeekByN(plan.weeks, weekN)?.phase === 'base_build' ? ['smaller', 'without_long'] as const : ['as_set', 'swap', 'trim', 'without_long'] as const)
+    ? (rampWeek ? ['smaller', 'without_long'] as const : ['as_set', 'hold', 'swap', 'trim', 'without_long'] as const)
     // A load cut is marked only when it needs to be: a marked week uses up the one resume, and a worn-out week may follow it (§112 Am. 3).
     : whole.trigger.type === 'acute_chronic_high' ? ['resumes', 'without_long'] as const
-    : isInjurySkip(whole) ? ['without_long'] as const : []
+    : rampWeek ? (isInjurySkip(whole) ? ['without_long'] as const : [])
+    : isInjurySkip(whole) ? ['hold', 'without_long'] as const
+    : whole.trigger.type === 'long_run_shortfall' ? ['hold'] as const : []
   if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
-    const part = checkAdjustmentTriggers({ ...signals, offerPart })
-    if (part?.trigger.type !== whole.trigger.type) continue
+    const asked = checkAdjustmentTriggers({ ...signals, offerPart: offerPart !== 'hold' ? offerPart : whole.trigger.type === 'fatigue_accumulation' ? 'as_set' : 'whole' })
+    if (asked?.trigger.type !== whole.trigger.type) continue
+    const part = offerPart === 'hold' ? withHeldLongRuns(plan, weekN, asked, nowIso) : asked
+    if (!part) continue
     const j = judgeProposal(plan, weekN, part, nowIso, signals.settledDays)
     if (j.blockingErrors.length === 0) { judged = j; break }
   }
@@ -280,11 +288,27 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   }
 }
 
+/** §112 Am. 4: the change with its later long runs, and the founder's words for it. Null when there is nothing to hold, or it cannot be done. */
+function withHeldLongRuns(plan: Plan, weekN: number, asked: ProposedAdjustment, nowIso: string): ProposedAdjustment | null {
+  const cut = applyAdjustmentToPlan(plan, weekN, asked.sessionsAfter, asked.trigger.type, nowIso)
+  const laterLongRuns = holdLaterLongRuns(plan, cut, weekN, p => validateStoredPlan(p, weekN), withNoteBesidePrescribed)
+  if (!laterLongRuns) return null
+  const slower = 'the long runs after it build back up more slowly.'
+  const last = findWeekByN(plan.weeks, weekN - 1)
+  // Only a worn-out or a too-much week leaves this stamp, so only they are called heavy.
+  const secondWeek = Object.values(last?.sessions ?? {}).some(s => !!s?.softened_to)
+  const summary = asked.trigger.type === 'long_run_shortfall'
+    ? `You've finished about ${asked.trigger.detail.avgCompletionPct}% of your last ${['', 'one', 'two', 'three', 'four'][LONG_RUN_SHORTFALL_CONSECUTIVE]} long runs. This one comes down to match, and the plan builds back from there.`
+    : asked.trigger.type === 'fatigue_accumulation' && secondWeek ? `A second heavy week running. This week eases, and ${slower}`
+    : `${asked.summary} T${slower.slice(1)}`
+  return { ...asked, summary, laterLongRuns }
+}
+
 /** One proposal, applied and held to the plan's rules. */
 /** Exported for its tests only. */
 export function judgeProposal(plan: Plan, weekN: number, proposed: ProposedAdjustment, nowIso: string, settledDays: readonly number[] = []) {
   const updatedPlan = applyAdjustmentToPlan(
-    plan, weekN, proposed.sessionsAfter, proposed.trigger?.type, nowIso,
+    plan, weekN, proposed.sessionsAfter, proposed.trigger?.type, nowIso, proposed.laterLongRuns,
   )
   // 🔴 RESHAPE-VALIDATOR-KIND-01 (2026-11-03) — DISPATCH BY PLAN KIND, and this is the
   // SECOND HALF OF A FIX THAT WAS ONLY EVER APPLIED TO ONE TWIN.
@@ -561,6 +585,7 @@ export function applyAdjustmentToPlan(
   sessionsAfter: Session[],
   triggerType: string | undefined,
   nowIso: string,
+  laterLongRuns: readonly LaterLongRun[] = [],
 ): Plan {
   const updated = JSON.parse(JSON.stringify(plan)) as Plan
   // ADJUST-WEEK-COORD-01 — the SAME owner as the read in `buildAdjustmentSignals`, so the week
@@ -576,6 +601,7 @@ export function applyAdjustmentToPlan(
     }
   })
 
+  writeLaterLongRuns(updated, laterLongRuns, 'apply', nowIso)
   settleReshapedWeek(updated, weekN, triggerType, nowIso, before)
   return updated
 }
@@ -683,6 +709,7 @@ export function acceptAiSummary(
   summary: string,
 ): { ok: true } | { ok: false; reason: string } {
   const diff = computeSessionDiff(proposed.sessionsBefore, proposed.sessionsAfter)
+  if (proposed.laterLongRuns?.length && claimsLaterWeeksUnchanged(summary)) return { ok: false, reason: 'claims later weeks are unchanged, but this holds later long runs back' }
   const v = validateSummaryAgainstDiff(summary, diff)
   return v.ok ? { ok: true } : { ok: false, reason: v.reason }
 }

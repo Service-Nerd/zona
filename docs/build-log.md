@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## EASE-TRIMS-HOLD-BACK-01 — changing a week the runner is not looking at (2026-12-26)
+
+**Dev.** The rule that kept refusing the offer now sizes it: take half a kilometre off the later run, ask the rule again, stop when it is happy. My "held back" note had pushed the fuelling line off one long run, and the plan check caught it.
+
+**Product.** Fall short twice and the plan used to say nothing. Now it eases, lists every later run it touches, and always asks.
+
+**AI-building.** The best bug came from reading a contract I was about to add a line to. It described a half-saved change I had not thought about, and my undo would have missed it.
+
 ## EASE-TRIMS-RACE-PLANS-01 — the one-line fix that broke the week after (2026-12-26)
 
 **Dev.** The ruling was one flag on one builder. It fixed every case it was for and refused 592 others: the flag also means "that was your one", and a worn-out week often follows a big one. Now it is set only when needed.

@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   const sessionsAfter: any[] = adjustment.sessions_after
 
   // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
-  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_before, to: sessionsAfter,
+  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_before, to: sessionsAfter, triggerDetail: adjustment.trigger_detail,
     triggerType: adjustment.trigger_type, now: new Date().toISOString(), answer: 'confirmed' })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK IS A REFUSAL, NOT A CONFIRMATION. This was
   // `if (week) { … }` with nothing on the else, so a row whose week the plan no longer carries

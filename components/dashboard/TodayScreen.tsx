@@ -20,6 +20,7 @@ import {
   isLongRun,
   isHardEffort,
   isRunSessionType,
+  laterLongRunsOf,
   loadResidualWeekScope,
   HEAVIER_WEEK_COACH_LINE,
   parseLocalDate,
@@ -163,6 +164,7 @@ function AdjustmentBanner({ adjustment, onConfirmed, onReverted, preferredUnits 
         error={saveError}
         sessionsBefore={adjustment.sessions_before ?? undefined}
         sessionsAfter={adjustment.sessions_after ?? undefined}
+        laterLongRuns={laterLongRunsOf(adjustment.trigger_detail)}
         units={preferredUnits}
       >
         {adjustment.summary}

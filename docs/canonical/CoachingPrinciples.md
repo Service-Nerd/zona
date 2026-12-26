@@ -6234,6 +6234,8 @@ The third bullet above used to read *"duration-primary long runs are out of scop
 
 **Config.** No new numeric. New columns `run_analysis.planned_load_mins` / `actual_load_mins` (migration `20260914_run_analysis_load_mins.sql`), written on every analysis by both analyse-run paths. Enforced by `INV-PLAN-LONG-RUN-HAS-AN-AXIS` (the plan-side precondition) plus `planAdjustment.test.ts` (the trigger itself is runtime, not a plan property — see below).
 
+**Amendment 2 — the build continues from what the runner is finishing (Coaching Board 2026-12-25; built 2026-12-26, `EASE-TRIMS-HOLD-BACK-01`).** The plan does not go back to its old next step after this cut: that step is the one they are not finishing. The later long runs are held back to a fair one (§112 Am. 4).
+
 Config: `LONG_RUN_SHORTFALL_COMPLETION_PCT`, `LONG_RUN_SHORTFALL_CONSECUTIVE`, `LONG_RUN_SHORTFALL_REDUCE_PCT` in `lib/coaching/constants.ts`.
 Engine: `buildLongRunShortfallAdjustment` in `lib/coaching/planAdjustment.ts`.
 
@@ -11984,10 +11986,29 @@ worn-out runner, McMillan never; measured, holding back costs 50 of 189 their lo
 after a marked load week 128 worn-out weeks get their easy runs shortened where they got the long run cut too. A second worn-out week running: 127 of 3,633 refused, 141 get the easy runs only.
 **The cost, larger than the board's sample showed (38 against 35):** the change reaches 503 cases; the next long run is over +30% on the last four weeks in 170, where the plan as written was in 125. Median +21% against +16%, largest +75% against +50%.
 
-**Limits.** An injury skip, long runs finishing short and a second worn-out week still do not hold the next long run back: ruled, not built. A worn-out cut is marked whether or not the week had an injury skip, and a skip *after* a marked cut leaves the mark on. A smaller long-run cut is not tried.
-"Two running" counts marked weeks. A marked week beside an unmarked cut is still read at its planned size, so a long run may return to it after two cut weeks: for the board with the hold-back.
+**Limits.** A worn-out cut is marked whether or not the week had an injury skip, and a skip *after* a marked cut leaves the mark on. A smaller long-run cut is not tried.
+"Two running" counts marked weeks. A marked week beside an unmarked cut is still read at its planned size, so a long run may return to it after two cut weeks: still for the board.
 
 **Check.** `INV-PLAN-LR-PROGRESSION-CAP` reads the mark; `lib/coaching/easeRuns.test.ts`. No numeric added.
+
+**Amendment 4 — where the plan may not resume, the next long runs are held back (Coaching Board 2026-12-25; built 2026-12-26, `EASE-TRIMS-HOLD-BACK-01`).**
+
+**Principle.** After long runs that finish short (§66 Am. 2), an injury skip, or a second worn-out week running, a cut that would make a later step too big is kept, and the later long runs come down until each step is one §45 allows.
+
+1. **Only as far as the step needs.** One rounding step at a time (`LATER_LONG_RUN_STEP_MINS`, 5, for a run set in minutes), re-checked against the rule itself, never under §9's floor for that runner. The whole change must still pass the plan check, §24's floor for the longest run included.
+2. **The first worn-out week and a load spike are not held back**: they resume, once (Amendments 2 and 3).
+3. **A held run carries no mark**: it is the plan now, and its own week can still be cut on its own evidence. Its note says why it is shorter, beside any fuelling, strides or race-pace line.
+4. **Not in the build-up block**: the board asked for evidence first.
+5. **It always asks, and an undo puts every held run back**, unless that run's day has passed or its size has since changed.
+
+**Why.** Refusing the cut does not avoid the next long run. It gives the runner this week's full one first.
+
+**Measured.** 112 race and build-up plans, every open week asked. Refused, before → after: long runs finishing short 168 → 11 of 972, injury 16 → 0 of 1,276, a second worn-out week 43 → 1 of 1,070. No offer that passed is refused; no first worn-out week is held back.
+Of 1,736 held changes, 1,182 move one later run and four is the most. **The cost:** the plan's longest run is shorter in 93, by 17% at most.
+
+**Limits.** An easy run in a later week is not shortened, so a held run that would sit too close to one is refused as before. The build-up block's refusals are unchanged.
+
+**Check.** `lib/coaching/laterLongRuns.test.ts`; `INV-PLAN-LR-PROGRESSION-CAP` decides the size.
 
 ---
 

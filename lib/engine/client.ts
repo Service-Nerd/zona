@@ -53,6 +53,8 @@ export {
 } from '@/lib/coaching/constants'
 export { computeSessionDiff, DIFF_DAY_ORDER, labelChange, labelSession } from '@/lib/coaching/diff/sessionDiff'
 export type { SessionLike } from '@/lib/coaching/diff/sessionDiff'
+export { laterLongRunsOf } from '@/lib/coaching/laterLongRuns'
+export type { LaterLongRun } from '@/lib/coaching/laterLongRuns'
 export { acuteChronicRatioOrNull, driftContextFor } from '@/lib/coaching/loadCalc'
 export { dedupeRuns, isInsidePlanWeek, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'
 export type { ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'

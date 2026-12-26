@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   const sessionsBefore: any[] = adjustment.sessions_before
 
   // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
-  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_after, to: sessionsBefore,
+  const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_after, to: sessionsBefore, triggerDetail: adjustment.trigger_detail,
     triggerType: adjustment.trigger_type, now: new Date().toISOString(),
     answer: adjustment.status === 'pending' ? 'declined' : 'undone' })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK: RESOLVE THE ROW, NEVER SAVE THE PLAN.

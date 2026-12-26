@@ -200,8 +200,10 @@ export function summariseDiff(
  *  lost just those reads as no change. */
 export function labelChange(before: SessionLike, after: SessionLike, units: DistanceUnits = 'km'): [string, string] {
   const [b, a] = [carriesStrides(before), carriesStrides(after)]
-  const say = (s: SessionLike, own: boolean) => labelSession(s, units) + (own && a !== b ? ' + strides' : '')
-  return [say(before, b), say(after, a)]
+  const say = (s: SessionLike, own: boolean, exact = false) => labelSession(s, units, exact) + (own && a !== b ? ' + strides' : '')
+  const labels: [string, string] = [say(before, b), say(after, a)]
+  // Rounded to the same whole number, a run that got shorter reads as no change (Design Board 2026-12-26).
+  return labels[0] === labels[1] && before.distance_km !== after.distance_km ? [say(before, b, true), say(after, a, true)] : labels
 }
 
 /**
@@ -214,7 +216,7 @@ export function labelChange(before: SessionLike, after: SessionLike, units: Dist
  *   { type: 'long', duration_mins: 180 }              → "long 3h"
  *   { type: 'strength', label: 'Mobility only' }      → "strength (Mobility only)"
  */
-export function labelSession(s: SessionLike, units: DistanceUnits = 'km'): string {
+export function labelSession(s: SessionLike, units: DistanceUnits = 'km', exact = false): string {
   // 🔴 AMENDMENT 4 (Design Board MODIFY-CONFIRM-DIFF-01, 2026-10-13) — READ THE
   // ROLE, NOT THE TYPE. A long run is `type: 'easy'` with `role: 'long_run'`
   // (so §52/§9's ratio rules treat it as aerobic volume), so this printed
@@ -235,7 +237,7 @@ export function labelSession(s: SessionLike, units: DistanceUnits = 'km'): strin
     // `exact: true` here rendered "easy 5.3mi" in the adjustment diff beside a
     // session card reading "5mi" for the same 8.5 km run. ADR-015: planned
     // distances round to whole units; `exact` belongs to MEASURED values.
-    return `${type} ${formatDistance(s.distance_km, units)}`
+    return `${type} ${formatDistance(s.distance_km, units, { exact })}`
   }
   if (typeof s.duration_mins === 'number' && s.duration_mins > 0) {
     return `${type} ${formatDuration(s.duration_mins)}`

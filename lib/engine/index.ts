@@ -235,7 +235,7 @@ export {
   ZONE_DRIFT_ABOVE_CEILING_PCT,
   ZONE_HELD_MAX_ABOVE_CEILING_PCT,
 } from '@/lib/coaching/constants'
-export { computeSessionDiff, summariseDiff } from '@/lib/coaching/diff/sessionDiff'
+export { computeSessionDiff, labelChange, summariseDiff } from '@/lib/coaching/diff/sessionDiff'
 export { acuteChronicRatioOrNull, shadowLoadPct, zoneDisciplineScore } from '@/lib/coaching/loadCalc'
 export { checkAdjustmentTriggers, zoneDriftNoteOf } from '@/lib/coaching/planAdjustment'
 export type { AdjustmentCheckInput, ProposedAdjustment } from '@/lib/coaching/planAdjustment'

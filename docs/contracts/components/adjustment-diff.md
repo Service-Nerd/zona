@@ -87,3 +87,5 @@ migration pass because that reading was taken while a falsification mutation was
 Both sides of a changed day come from `labelChange(before, after, units)` (`lib/coaching/diff/sessionDiff.ts`, exported by `@/lib/engine/client`). When one side
 carries strides and the other does not, the side that has them reads `easy 4km + strides`. Strides are read from the label, `detail` or `coach_notes`, and gaining or
 losing them makes the day `modified`. Props unchanged.
+
+**2026-12-26 (EASE-TRIMS-HOLD-BACK-01):** when a distance changed but both sides would round to the same label, both read exactly (`22km → 21.5km`). Later weeks are not this component's: `LaterLongRuns` lists them beneath it.

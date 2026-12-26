@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-15",
+  "measured": "2026-12-26",
   "totals": {
-    "files": 201,
-    "deep_imports": 549,
-    "alias_imports": 151,
+    "files": 202,
+    "deep_imports": 550,
+    "alias_imports": 152,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -26,7 +26,6 @@
     "components/dashboard/CoachTeaser.tsx": 1,
     "components/dashboard/HRZonesSection.tsx": 1,
     "components/dashboard/MeScreen.tsx": 1,
-    "components/dashboard/OrientationScreen.tsx": 1,
     "components/dashboard/SessionPopupInner.tsx": 1,
     "components/dashboard/StrengthChangeConfirm.tsx": 1,
     "components/dashboard/TodayScreen.tsx": 1,
@@ -36,6 +35,7 @@
     "components/shared/EffortRecord.tsx": 1,
     "components/shared/FatigueChips.tsx": 1,
     "components/shared/FirstRunCard.tsx": 1,
+    "components/shared/LaterLongRuns.tsx": 1,
     "components/shared/LoadHistory.tsx": 1,
     "components/shared/LoadShape.tsx": 1,
     "components/shared/ModifyPlanConfirm.tsx": 1,

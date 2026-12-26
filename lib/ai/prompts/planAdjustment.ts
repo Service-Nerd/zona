@@ -1,5 +1,5 @@
 import type { DistanceUnits } from '@/lib/format'
-import { type ProposedAdjustment, computeSessionDiff, summariseDiff } from '@/lib/engine'
+import { type ProposedAdjustment, computeSessionDiff, labelChange, summariseDiff } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
 
 // Few-shot examples — Zonna voice for adjustment explanations.
@@ -84,6 +84,11 @@ export function buildAdjustmentExplanationPrompt(
     ? structuralDiff.map(line => `- ${line}`).join('\n')
     : '- (no per-day changes — coaching-note adjustment only)'
 
+  const later = (adjustment.laterLongRuns ?? []).map(l => `- Later week, long run: ${labelChange(l.before, l.after, units).join(' → ')}`)
+  const laterBlock = later.length > 0
+    ? `\n\nLater long runs held back by the same change, so the step up stays fair (listed for the runner too; never say later weeks are unchanged or carry on as planned):\n${later.join('\n')}`
+    : ''
+
   const voiceHeader = buildVoiceHeader({
     role: 'explaining a plan adjustment',
     outputConstraint: 'One paragraph, 1–3 sentences. Fewer is fine if the trigger is simple.',
@@ -121,7 +126,7 @@ Adjustment type: ${adjustmentType}
 Engine summary (rule-based, factual): ${summary}
 
 Structural diff (every line here is a real change — do not claim any of these are unchanged):
-${diffBlock}
+${diffBlock}${laterBlock}
 
 Write 1–3 sentences explaining the WHY behind the change. Fewer is fine. Plain text only. No headers. No enumeration of the diff. Numbers only from Trigger detail.`
 }

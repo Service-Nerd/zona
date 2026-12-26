@@ -10,7 +10,7 @@ not after.
 
 
 
-## 2026-12-26 — `EASE-TRIMS-HOLD-BACK-01` · 🟡 SHIP WITH AMENDMENT, RULED NOT BUILT. The change card shows later weeks
+## 2026-12-26 — `EASE-TRIMS-HOLD-BACK-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. The change card shows later weeks
 
 | Ruling | |
 |---|---|

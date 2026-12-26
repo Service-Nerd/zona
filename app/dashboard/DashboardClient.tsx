@@ -79,6 +79,7 @@ import {
   renderPlanProse,
   planProseContext,
   catalogueRowFor,
+  laterLongRunsOf,
 } from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import { handoverCopy, stagedHandoverCopy } from '@/lib/ui/handoverCopy'
@@ -5015,6 +5016,7 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
               error={saveError}
               sessionsBefore={adjustment.sessions_before ?? undefined}
               sessionsAfter={adjustment.sessions_after ?? undefined}
+              laterLongRuns={laterLongRunsOf(adjustment.trigger_detail)}
               units={preferredUnits}
             >
               {adjustment.summary}

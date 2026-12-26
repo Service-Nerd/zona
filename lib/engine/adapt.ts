@@ -29,6 +29,7 @@
 import type { Plan, BenchmarkInput, RaceResult } from '@/types/plan'
 import { runAdjustmentEngine, settleReshapedWeek, unsettleReshapedWeek, weekBefore, weekWordsAreEngines, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
 import { checkAdjustmentTriggers, type AdjustmentCheckInput, type ProposedAdjustment } from '@/lib/coaching/planAdjustment'
+import { laterLongRunsOf, longRunDayPassed, writeLaterLongRuns } from '@/lib/coaching/laterLongRuns'
 import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
 import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
 import { computePostRaceReshape, type ReshapeOutput } from '@/lib/coaching/postRaceReshape'
@@ -41,7 +42,7 @@ export type AdaptEvent =
   /** pre-session-readiness: today's recovery signals → a proposal, or none. */
   | { kind: 'readiness_low'; input: AdjustmentCheckInput }
   /** confirm-/revert-adjustment: apply `to` over `from` on week `weekN`, only on the days that differ. */
-  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown; triggerType: string; now: string; answer: 'confirmed' | 'declined' | 'undone' }
+  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown; triggerType: string; now: string; triggerDetail?: unknown; answer: 'confirmed' | 'declined' | 'undone' }
   /** recalibrate-zones: a time trial re-prices the weeks from `fromWeekN` (ADR-014). */
   | { kind: 'benchmark_recorded'; plan: Plan; benchmark: BenchmarkInput; fromWeekN: number; recalibrationWeekN: number | null; now: Date }
   /** recalibrate-taper: the taper re-scaled to the peak the runner actually ran. */
@@ -53,7 +54,7 @@ export type ProposalAnsweredOutcome =
   | { ok: true; plan: Plan }
   /** `week_not_found`: the plan no longer carries `week.n === weekN` (ADJUST-WEEK-COORD-01).
    *  `malformed`: `from` or `to` is not a seven-day array (READINESS-WRONG-DAY-01). */
-  | { ok: false; reason: 'week_not_found' | 'malformed' }
+  | { ok: false; reason: 'week_not_found' | 'malformed' | 'long_run_done' }
 
 /** `benchmark_unusable`: the benchmark implies no usable VDOT (an unparseable time, or a 30-minute trial whose
  *  distance gives a VDOT ≤ 0), so `applyRecalibration` re-priced nothing. Refused rather than stamped, or the
@@ -91,10 +92,15 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       const daysBefore = JSON.stringify(week.sessions)
       const applied = applyAdjustmentDays(week, event.from, event.to)
       if (!applied.ok) return { ok: false, reason: applied.reason }
+      // A decline that changed the days is an undo: the confirm saved the plan but not its own status, so the row stayed pending.
+      const undo = event.answer === 'undone' || (event.answer === 'declined' && JSON.stringify(week.sessions) !== daysBefore)
+      const later = laterLongRunsOf(event.triggerDetail)
+      // Once this week's long run day has gone, holding later ones back rests on a cut that never happened. Refused, not half applied.
+      if (event.answer === 'confirmed' && later.length && longRunDayPassed(week, event.now)) return { ok: false, reason: 'long_run_done' }
+      if (undo || event.answer === 'confirmed') writeLaterLongRuns(plan, later, undo ? 'undo' : 'apply', event.now)
       // The same follow-up the check ran on the prospective plan, so what is saved is what passed it.
       if (event.answer === 'confirmed') settleReshapedWeek(plan, event.weekN, event.triggerType, event.now, before)
-      // A decline that changed the days is an undo: the confirm saved the plan but not its own status, so the row stayed pending.
-      if (event.answer === 'undone' || (event.answer === 'declined' && JSON.stringify(week.sessions) !== daysBefore)) unsettleReshapedWeek(plan, event.weekN, event.triggerType, event.now, before, engineWords)
+      if (undo) unsettleReshapedWeek(plan, event.weekN, event.triggerType, event.now, before, engineWords)
       return { ok: true, plan }
     }
     case 'benchmark_recorded': {

@@ -67,6 +67,7 @@ export type AdjustmentType = 'reduce_volume' | 'swap_session' | 'extend_recovery
 // existing consumer is untouched and there is still exactly one definition.
 export { TRIGGER_TYPES, DETECTED_TRIGGER_TYPES, type TriggerType } from '@/lib/engine/contracts/triggers'
 import type { TriggerType } from '@/lib/engine/contracts/triggers'
+import type { LaterLongRun } from './laterLongRuns'
 
 export interface AdjustmentTrigger {
   type:   TriggerType
@@ -80,6 +81,8 @@ export interface ProposedAdjustment {
   summary:        string
   sessionsBefore: Session[]
   sessionsAfter:  Session[]
+  /** §112 Am. 4: long runs in later weeks held back with this one. Absent on every other change. */
+  laterLongRuns?: LaterLongRun[]
   requiresConfirmation: boolean
 }
 
@@ -264,6 +267,13 @@ function keepPrescribedLines(p: ProposedAdjustment | null): ProposedAdjustment |
     return { ...s, coach_notes: [...rest, ...kept].slice(0, 3) as unknown as [string, string?, string?] }
   })
   return changed ? { ...p, sessionsAfter } : p
+}
+
+/** `now` with `line` as its note, beside the prescribed lines (fuelling, strides, race-pace finish) `was` carried. */
+export function withNoteBesidePrescribed(was: Session, now: Session, line: string): Session {
+  const noted = { ...now, coach_notes: [line] as [string] }
+  return keepPrescribedLines({ weekN: 0, trigger: { type: 'long_run_shortfall', detail: {} }, adjustmentType: 'reduce_volume', summary: '',
+    sessionsBefore: [was], sessionsAfter: [noted], requiresConfirmation: true })?.sessionsAfter[0] ?? noted
 }
 
 export function checkAdjustmentTriggers(input: AdjustmentCheckInput): ProposedAdjustment | null {

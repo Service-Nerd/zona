@@ -442,7 +442,8 @@ export async function POST(req: NextRequest) {
     user_id:         user.id,
     week_n:          weekN,
     trigger_type:    proposed.trigger.type,
-    trigger_detail:  proposed.trigger.detail,
+    // Later long runs held back with this change (§112 Am. 4) sit beside the trigger, so confirm and revert can write them.
+    trigger_detail:  proposed.laterLongRuns ? { ...proposed.trigger.detail, later_long_runs: proposed.laterLongRuns } : proposed.trigger.detail,
     adjustment_type: proposed.adjustmentType,
     summary:         explanationText,
     sessions_before: proposed.sessionsBefore,

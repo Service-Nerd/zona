@@ -550,6 +550,12 @@ session variety no longer refuse a swap to easy (either trigger); they are recor
 `acute_chronic_high` (§112 Am. 3) is tried whole, then whole with the long run stamped `softened_to` so next week steps from its planned size, then on the easy runs only; the first that passes is returned.
 A week with an *Injury / illness* skip is never stamped. A `fatigue_accumulation` easing refused with the stamp is tried without it; refused in every form, it is offered as easy runs only, after which neither trigger cuts that week again. Request and response shapes unchanged.
 
+## A change can reach later weeks — EASE-TRIMS-HOLD-BACK-01 (2026-12-26)
+
+On a race plan, a `long_run_shortfall`, injury skip or worn-out cut that would make a later long run too big a step is tried again with the later long runs held back (§112 Am. 4). When that is what passes, the row's `trigger_detail` gains
+`later_long_runs: { weekN, day, date, before, after }[]`; read it with `laterLongRunsOf(trigger_detail)`, which returns `[]` for any other row. Such a change is always `pending`, whatever its size. `sessions_before` and `sessions_after` stay this week only.
+The model is told the later runs, and prose saying later weeks carry on as planned is refused for the rule's own summary. No migration.
+
 ## A build-up week restates its total — EASE-TRIMS-NEXT-WEEK-01 (2026-12-25)
 
 On a `base_build` week every cut lowers `weekly_km` with the runs and records the planned figures and its trigger in `eased_from`; the ramp rules use them only when every trigger there is `fatigue_accumulation` or `acute_chronic_high` (§116 Am. 17).

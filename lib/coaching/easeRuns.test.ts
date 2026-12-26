@@ -1,7 +1,8 @@
 // SWAP-TO-EASY-REFUSED-REST-01 — §112 Amendment 2 and §45 Amendment 4.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { judgeProposal, runAdjustmentEngine } from './adjustmentEngine'
+import { checkAdjustmentTriggers } from './planAdjustment'
+import { buildAdjustmentSignals, judgeProposal, runAdjustmentEngine } from './adjustmentEngine'
 import { easeRuns } from './easeRuns'
 import { computeSessionDiff, labelChange } from './diff/sessionDiff'
 import { withoutStrides } from '@/lib/plan/neuromuscular'
@@ -277,30 +278,17 @@ describe('§112 Am. 3 — a load spike resumes once', () => {
     expect([marked > 0, plain > 0]).toEqual([true, true])
   })
 
-  it('🔴 a worn-out week after a load cut that needed no mark is eased as it always was; after a marked one it gets the cut unmarked, or the easy runs', () => {
-    let whole = 0, easyOnly = 0, again = 0, asSet = 0
+  it('🔴 a worn-out week after a load cut that needed no mark is eased as it always was; after a marked one it gets the cut unmarked, with the later long runs held back when they must be', () => {
+    let whole = 0, asSet = 0
     for (const { plan, w } of cases) {
       const one = isLoad(ask(plan, w, load(w.n)))
       if (!one || one.blockingErrors.length) continue
       const next = one.updatedPlan.weeks.find(x => x.n === w.n + 1)!, two = ask(one.updatedPlan, next)
       if (two.kind !== 'adjustment' || two.proposed.trigger.type !== 'fatigue_accumulation' || !open(plan).some(x => x.n === next.n)) continue
       if (longOf(one.proposed.sessionsAfter)?.softened_to == null) { whole++; expect(two.blockingErrors.filter(v => v.code === 'INV-PLAN-LR-PROGRESSION-CAP').map(v => v.message)).toEqual([]) }
-      else if (longOf(two.proposed.sessionsAfter)?.trimmed && longOf(two.proposed.sessionsAfter)?.softened_to == null) { asSet++; expect(two.blockingErrors).toEqual([]); expect(two.proposed.summary).toMatch(/ong run trimmed \d+%/) }
-      else if (/long run left as it was/.test(two.proposed.summary)) {
-        easyOnly++
-        expect(two.blockingErrors).toEqual([])
-        expect(two.proposed.summary).not.toMatch(/; E/)
-        // Once: the same week is not offered its easy runs shortened a second time.
-        const wk = two.updatedPlan.weeks.find(x => x.n === next.n)!
-        expect(ask(two.updatedPlan, wk).kind).toBe('none')
-        // Nor by a load spike: some of those apply without asking.
-        for (const completions of [worn(next.n - 1), []]) {
-          const third = ask(two.updatedPlan, wk, { completions, weeklyLoad: load(next.n).weeklyLoad })
-          again++; if (third.kind === 'adjustment') expect(third.proposed.sessionsAfter.map(s => s.distance_km)).toEqual(third.proposed.sessionsBefore.map(s => s.distance_km))
-        }
-      }
+      else if (longOf(two.proposed.sessionsAfter)?.trimmed && longOf(two.proposed.sessionsAfter)?.softened_to == null) { asSet++; expect(two.blockingErrors).toEqual([]); expect(two.proposed.summary).toMatch(two.proposed.laterLongRuns ? /^A second heavy week running\./ : /ong run trimmed \d+%/) }
     }
-    expect([whole > 0, easyOnly > 0, again > 0, asSet > 0], JSON.stringify([whole, easyOnly, again, asSet])).toEqual([true, true, true, true])
+    expect([whole > 0, asSet > 0], JSON.stringify([whole, asSet])).toEqual([true, true])
   })
 
   it('🔴 a load cut in a week that already had an injury skip never claims the resume', () => {
@@ -327,6 +315,20 @@ describe('§112 Am. 3 — a load spike resumes once', () => {
       if (/Trimmed easy sessions/.test(two.proposed.summary) && !longOf(two.proposed.sessionsAfter)?.trimmed) easyOnly++
     }
     expect(easyOnly).toBeGreaterThan(0)
+  })
+
+  it('🔴 easy runs already shortened alone for a worn-out week are not cut again by either trigger', () => {
+    let asked = 0
+    for (const { plan, w } of cases) {
+      const request = { plan, weekN: w.n, isManual: false, adjustmentsThisWeek: 0, analyses: [], completions: worn(w.n - 1), weeklyLoad: new Map(), now: `${w.date}T06:00:00Z` }
+      const easy = checkAdjustmentTriggers({ ...buildAdjustmentSignals(request), offerPart: 'without_long' })
+      if (easy?.trigger.type !== 'fatigue_accumulation' || !/easy runs shortened, long run left/.test(easy.summary) || !isLoad(ask(plan, w, load(w.n)))) continue
+      const eased = judgeProposal(plan, w.n, easy, request.now).updatedPlan
+      asked++
+      expect(ask(eased, w).kind, `wk ${w.n} worn out`).toBe('none')
+      expect(isLoad(ask(eased, w, load(w.n))), `wk ${w.n} load`).toBeFalsy()
+    }
+    expect(asked).toBeGreaterThan(0)
   })
 })
 

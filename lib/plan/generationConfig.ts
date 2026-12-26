@@ -1830,6 +1830,8 @@ export const GENERATION_CONFIG = {
   // §45 Am. 4 (Coaching Board 2026-12-25): how many weeks running a long run may be softened (worn out, or a load spike) and
   // the plan still resume from its planned size. Past this, every step is read from what was actually set.
   SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS:     1,
+  // §112 Am. 4: a later long run set in minutes is held back in steps of this many; one set in distance uses the rounding step.
+  LATER_LONG_RUN_STEP_MINS:                5,
 
   // ── Demonstrated long-run hold (CoachingPrinciples §9 Amendment 4) ─────────
   // LONGRUN-SEED-01 (Coaching Board 2026-12-08, second sitting). In a base loading

@@ -145,3 +145,5 @@ each event against a direct call. Request, response, status codes and the save p
 The event also carries `triggerType`, `now` and `answer: 'confirmed'`. After writing the days `adapt` runs `settleReshapedWeek`, the follow-up the plan
 check runs: `quality_downgraded`, the week's label and theme when they became false, the tune-up offer and the re-entry note, and on a build-up week `weekly_km` and `eased_from` (§116 Am. 17). The saved plan is now the
 one that was checked, bar rest days, which stay unset.
+
+**2026-12-26 (EASE-TRIMS-HOLD-BACK-01):** the event also carries `triggerDetail`, the row's `trigger_detail`. `adapt` writes each long run in its `later_long_runs` onto its own week, moving only the fields the hold changed. One whose day has passed, or whose size is no longer what the change was built on, is left alone. Confirmed after the change's own long run day (UTC date), it is refused with the existing 409 and nothing is written; the card stays and Revert clears it.

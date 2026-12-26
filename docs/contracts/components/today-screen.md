@@ -362,3 +362,5 @@ The effort scale stays for the visit it was answered in, then becomes the *Effor
 adds the close line. When every session of a double is settled the finished one leads; `otherDone` covers a finished lift beside a skipped run, and finished cross-training beside a skipped lift.
 
 **Run types (TODAY-TIME-TRIAL-REST-01, 2026-12-23).** `hard` (the 5K time trial) is a run day. It was missing from this screen's own list, so the day rendered as rest; the list is now `isRunSessionType` (`lib/plan/sessionRole.ts`), shared with the session screen. No prop change.
+
+**2026-12-26 (EASE-TRIMS-HOLD-BACK-01):** the plan-change card also lists later long runs the change holds back, read from the row's `trigger_detail`. Props unchanged.
