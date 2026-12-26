@@ -14198,7 +14198,7 @@ Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 ### 📋 `REST-DAY-RUN-UNSEEN-01` — a run on a rest day is stored and Today says nothing *(founder's report, 2026-12-26)* 🧭 **DESIGN BOARD**
 
 Today looks for a recorded run only on a day with a session (`todayAutoMatch`), so a rest day shows the rest copy and *Log a run*, and the runner logs the same run by hand. The hand-logged copy is stamped when it was typed, so `dedupeRuns` cannot join them and the week counts both.
-Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. First step: a mock-up, then the board.
+Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. ⚖️ **RULED 2026-12-26, SHIP WITH AMENDMENT, not built** (`docs/decisions/design-2026-12-26-rest-day-run.md`): the run replaces the rest message, on a card with no tick; *Same run?* is asked on the card when a hand log and a recorded run could be one. Needs the founder's go-ahead to build.
 
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 

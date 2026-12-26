@@ -10,6 +10,18 @@ not after.
 
 
 
+## 2026-12-26 — `REST-DAY-RUN-UNSEEN-01` · 🟢 SHIP WITH AMENDMENT. A run on a rest day is shown (ruled, not built)
+
+| Ruling | |
+|---|---|
+| **A recorded run replaces the rest message on a day with no planned run**, today or past: *"10.8km, done."* and one card per run | 🟢 **SHIP** — 11 of 53 recorded runs in 60 days never showed |
+| **The card is solid, with no tick, no session colour and no mark on the week strip** | 🟢 **SHIP WITH AMENDMENT** (Silvanto) — a tick means a planned session was kept. Dashed stays for a run waiting to be linked |
+| ***Log another run*; no question when it is tapped** | 🟢 **SHIP** |
+| ***"Same run?"* on the card, when a hand log and a recorded run that day are of similar distance** | 🟢 **SHIP** — asked once, nothing deleted; merging by itself stays refused (`DATA-DUPLICATE-RUN-01`) |
+| ***"So much for rest."*** | 🔴 **LOST, Collins** — a verdict on what the Coaching Board ruled an observation (`LOG-OFFPLAN-01`) |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-26-rest-day-run.md`.
+
 ## 2026-12-26 — `EASE-TRIMS-HOLD-BACK-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. The change card shows later weeks
 
 | Ruling | |
