@@ -14207,7 +14207,13 @@ The ruling compares distances, so a treadmill run stored at 0 km beside a hand l
 
 ### 📋 `PAST-DAY-HERO-TENSE-01` — a past planned day never logged still says *"12km, slowly."* *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
 
-Collins raised it in the `PAST-DAY-RUN-UNSEEN-01` sitting and lost for want of a drawing. First step: a mock-up.
+**Ruled 2026-12-26: SHIP WITH AMENDMENT, waiting for the founder's go-ahead to build.** Six points and the checks:
+`docs/decisions/design-2026-12-26-past-day-hero.md`.
+
+### 📋 `MISSED-SHEET-HAS-RUN-01` — the sheet on opening says *"Missed session"* about a day we hold a run for *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+
+`MissedSessionSheet` (`app/dashboard/DashboardClient.tsx`) is raised from completions alone and never asks the matcher. Read from the code, not
+seen happening; 20 past open days in 60 had a run recorded that day. First step: a mock-up.
 
 ### 📋 `RELINK-OLD-ID-STAYS-01` — swapping a session's run between Apple Health and Strava keeps the old run's id on the row *(filed 2026-12-26)* ⚙️ **NO BOARD**
 

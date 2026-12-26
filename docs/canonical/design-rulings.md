@@ -10,6 +10,18 @@ not after.
 
 
 
+## 2026-12-26 — `PAST-DAY-HERO-TENSE-01` · 🟢 SHIP WITH AMENDMENT, not built. A past day never logged asks instead of instructs
+
+| Ruling | |
+|---|---|
+| **The hero is the day, then *"Did you run?"*; strength and cross-training say *"Did you do it?"*** | 🟢 **SHIP** — 62 of 86 planned runs were left open in weeks the runner was active |
+| ***"You ran."* only over a run from that day** | 🟢 **Binding** (Sierra) |
+| ***I didn't run*, quiet, under *Log this run*; it opens the existing reasons sheet and saves nothing before a reason** | 🟢 **SHIP** (Wroblewski) — not a second way to skip |
+| **Under 360px the day name shortens; the hero does not shrink** | 🟢 **Binding** (Silvanto) — *"Wednesday."* is 320px in 288 |
+| **Marking the session card as past** | ⚪ **LOST, Collins** — it is still what was planned |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-26-past-day-hero.md`.
+
 ## 2026-12-26 — `PAST-DAY-RUN-UNSEEN-01` + `EXTRA-RUN-PLANNED-DAY-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. A run on a planned day
 
 | Ruling | |
@@ -18,7 +30,7 @@ not after.
 | **A run a session already holds is never offered; one from another day names its day, and waits until that day's own planned runs are settled (added in code review)** | 🟢 **Binding** (Sierra, Silvanto) — Today offered an earlier day's run on 8 of 261 planned days, 5 already linked |
 | **One card while the planned run is open** | 🟢 **SHIP** — two dashed cards is a picker (Wroblewski) |
 | **The *Extra run* card once every planned run that day is done or skipped** | 🟢 **SHIP** — 0 in 60 days, and it is where the second run goes once the first is linked |
-| **A new hero for a past, unlogged day (*"12km, slowly."*)** | ⚪ **LOST for now, Collins** — a separate question; reopens with a mock-up |
+| **A new hero for a past, unlogged day (*"12km, slowly."*)** | ⚪ **LOST for now, Collins** — reopened with a mock-up and won the same day, `PAST-DAY-HERO-TENSE-01` |
 
 ⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-26-past-day-run.md`.
 
