@@ -14210,13 +14210,21 @@ The ruling compares distances, so a treadmill run stored at 0 km beside a hand l
 Left out of `REST-DAY-RUN-UNSEEN-01` by the ruling. The run counts toward the week, and Today shows only the planned session. The *Same run?* question is not asked there either, so a hand log beside a recorded run on such a day counts twice.
 
 **Counted 2026-12-26 (production, read-only, 60 days, plan days as written): 0 days had the planned run logged and an extra run beside it.**
-All 18 days with an unlinked run on a planned-run day had the session still open, which is `PAST-DAY-RUN-UNSEEN-01`. Mocked up, not ruled.
+All 18 days with an unlinked run on a planned-run day had the session still open, which is `PAST-DAY-RUN-UNSEEN-01`.
+**Ruled 2026-12-26, not built:** shown once every planned run that day is done or skipped.
 
 ### 📋 `PAST-DAY-RUN-UNSEEN-01` — a past planned run never logged does not show the run we recorded that day *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
 
 `todayAutoMatch` (`components/dashboard/TodayScreen.tsx`) answers only for today, so once the day passes the *Not linked yet* card goes and
 *Log this run* opens manual entry for a run already held. 18 of the 36 planned-run days with a run in 60 days, 9 runners; the matcher offers a
-run on all 18. Proposed: the same card and the same button on a past day. The match must be a run from that day that no session holds.
+run on all 18. **Ruled 2026-12-26 (SHIP WITH AMENDMENT), not built:** the same card and button on a past day, one card while the run is open.
+Needs `MATCH-LINKED-RUN-01` first. Sitting: `docs/decisions/design-2026-12-26-past-day-run.md`.
+
+### 🔴 `MATCH-LINKED-RUN-01` — Today can offer a run that already belongs to another session as *Not linked yet* *(filed 2026-12-26)* ⚙️ **NO BOARD**
+
+`findMatchCandidates` takes any run within two days and is never told which are linked, so on an easy day an earlier run of similar distance and
+low heart rate scores medium. Replayed on production: 8 of 261 planned days, 5 of them runs another session holds. The card gives a time and
+no day, and *Log this run* would put one run on two sessions. Fix: leave linked runs out before matching, on Today and the session screen.
 
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
