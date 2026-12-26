@@ -27,7 +27,7 @@
  * down their call graphs is not ruled out here, and `determinism.test.ts` is the gate for that.
  */
 import type { Plan, BenchmarkInput, RaceResult } from '@/types/plan'
-import { runAdjustmentEngine, settleReshapedWeek, unsettleReshapedWeek, holdsQuality, weekWordsAreEngines, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
+import { runAdjustmentEngine, settleReshapedWeek, unsettleReshapedWeek, weekBefore, weekWordsAreEngines, type AdjustmentRequest, type AdjustmentOutcome } from '@/lib/coaching/adjustmentEngine'
 import { checkAdjustmentTriggers, type AdjustmentCheckInput, type ProposedAdjustment } from '@/lib/coaching/planAdjustment'
 import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
 import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
@@ -86,13 +86,15 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       const plan = JSON.parse(JSON.stringify(event.plan)) as Plan
       const week = findWeekByN(plan.weeks, event.weekN)
       if (!week) return { ok: false, reason: 'week_not_found' }
-      const heldQuality = holdsQuality(week)
-      const engineWords = event.answer === 'undone' && weekWordsAreEngines(plan, event.weekN)
+      const before = weekBefore(week)
+      const engineWords = event.answer !== 'confirmed' && weekWordsAreEngines(plan, event.weekN)
+      const daysBefore = JSON.stringify(week.sessions)
       const applied = applyAdjustmentDays(week, event.from, event.to)
       if (!applied.ok) return { ok: false, reason: applied.reason }
       // The same follow-up the check ran on the prospective plan, so what is saved is what passed it.
-      if (event.answer === 'confirmed') settleReshapedWeek(plan, event.weekN, event.triggerType, event.now, heldQuality)
-      if (event.answer === 'undone') unsettleReshapedWeek(plan, event.weekN, event.now, heldQuality, engineWords)
+      if (event.answer === 'confirmed') settleReshapedWeek(plan, event.weekN, event.triggerType, event.now, before)
+      // A decline that changed the days is an undo: the confirm saved the plan but not its own status, so the row stayed pending.
+      if (event.answer === 'undone' || (event.answer === 'declined' && JSON.stringify(week.sessions) !== daysBefore)) unsettleReshapedWeek(plan, event.weekN, event.triggerType, event.now, before, engineWords)
       return { ok: true, plan }
     }
     case 'benchmark_recorded': {

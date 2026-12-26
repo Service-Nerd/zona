@@ -475,6 +475,11 @@ export interface Week {
     at:      string      // ISO timestamp
   }
 
+  /** §116 Am. 17 — a build-up week a change has touched: its stated total, its runs' distance and its longest run as planned,
+   *  and the trigger of each cut still standing. The ramp's growth rules read the planned size only when every cut is one the
+   *  plan resumes from (`RESUMES_THE_RAMP`). Written once by `restateRampWeek`; `why` is empty when every cut is undone. */
+  eased_from?: { km: number; run_km: number; longest_km: number; why: string[] }
+
   /** AI-DEPTH-07 — race-day result captured into the plan on the race week.
    *  Populated post-event (by an explicit log-result action; not by Strava
    *  webhooks). Consumed by AI-DEPTH-08 (post-race reshape) and any future

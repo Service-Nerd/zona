@@ -374,7 +374,7 @@ export const SWAP_TO_EASY_NOT_REFUSED_BY = ['INV-PLAN-VO2MAX-ONSET', 'INV-PLAN-Q
 // The same reading for an injury skip: the week's strides are dropped, so §28's "this week carries strides" may not refuse it.
 export const INJURY_SKIP_NOT_REFUSED_BY = ['INV-PLAN-STRIDES-PRESENT'] as const
 // On a day already answered only: an easy run that is done cannot be held under the long run cut after it (§9).
-export const DONE_RUN_NOT_REFUSED_BY = ['INV-PLAN-LONG-IS-LONGEST', 'INV-PLAN-LONG-IS-LONGEST-MINS'] as const
+export const DONE_RUN_NOT_REFUSED_BY = ['INV-PLAN-LONG-IS-LONGEST', 'INV-PLAN-LONG-IS-LONGEST-MINS', 'INV-PLAN-ONRAMP-LONG-RUN'] as const
 
 // §112 — a session SKIPPED for these reasons is evidence of cost too. A runner
 // who logs 'Heavy' COMPLETED the session; one who reports 'Too tired' could not

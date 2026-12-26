@@ -148,3 +148,7 @@ each event against a direct call. Request, response, status codes and the save p
 The event also carries `triggerType`, `now` and `answer`: `'declined'` for a pending row (only the days are written), `'undone'` for an applied one.
 An undo also runs `unsettleReshapedWeek`, which, once the hard session
 is back, removes the downgrade stamp and rewrites the week's label and theme if they were the engine's words for the eased week. A re-entry note cut on confirm stays cut.
+
+**2026-12-25 (EASE-TRIMS-NEXT-WEEK-01):** on a build-up week an undo gives `weekly_km` its own figure back and removes that cut's trigger from `eased_from.why`; the planned figures stay on record, so the total is right in any order. A change applied before this shipped never moved the total, so its undo leaves it. Before this, `adapt` threw on any undo of an applied change in a build-up or walk-run week (`weekLabel` has no words for those phases).
+
+**2026-12-25 (EASE-TRIMS-NEXT-WEEK-01):** declining a pending change whose confirm had already saved the plan is settled as an undo.

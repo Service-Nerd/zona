@@ -88,6 +88,7 @@ export interface Week {
   long_run_hrs: number | null
   weekly_km: number
   weekly_duration_mins?: number   // for time-based plans, alongside weekly_km
+  eased_from?: { km: number; run_km: number; longest_km: number; why: string[] }  // build-up week a change shortened: what it held as planned, and each cut's trigger (§116 Am. 17)
   race_notes?: string
   tune_up_callout?: string        // L-01 — optional mid-build tune-up race suggestion
 

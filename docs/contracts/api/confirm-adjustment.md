@@ -143,5 +143,5 @@ each event against a direct call. Request, response, status codes and the save p
 ## The week is settled with the sessions — SWAP-TO-EASY-KEEPS-SESSION-01 (2026-12-25)
 
 The event also carries `triggerType`, `now` and `answer: 'confirmed'`. After writing the days `adapt` runs `settleReshapedWeek`, the follow-up the plan
-check runs: `quality_downgraded`, the week's label and theme when they became false, the tune-up offer and the re-entry note. The saved plan is now the
+check runs: `quality_downgraded`, the week's label and theme when they became false, the tune-up offer and the re-entry note, and on a build-up week `weekly_km` and `eased_from` (§116 Am. 17). The saved plan is now the
 one that was checked, bar rest days, which stay unset.

@@ -14166,12 +14166,15 @@ screen shows it, and the extra-running check measures against it, so correcting 
 wiped line, the strides note. The other cuts share the owner: injury refusals 577 → 0 of 1,195, load 330 → 71, shortfall 375 → 156.
 Injury and load are offered without the long run when it cannot be cut, and an injury skip drops the week's strides.
 
-### 📋 `EASE-TRIMS-NEXT-WEEK-01` — the week after a cut long run *(filed and RULED 2026-12-25, not built)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
+### 📋 `EASE-TRIMS-NEXT-WEEK-01` — the week after a cut long run *(filed and RULED 2026-12-25; beginner part shipped the same day)* 🏃 **COACHING BOARD** (ruled) · then 🧭 **DESIGN BOARD** (showing a change to a later week)
 
 Refused today in the sitting's sample: load spike 83 of 1,277, long runs finishing short 162 of 899, second worn-out week 234 of 1,180, injury 5 of 1,319; complete beginners in
 the build-up block 9 in 10, every one because the week still states its old distance. Ruled: load spike resumes once; the other three hold the next long run back to a fair
 step; beginners get the distance restated and resume once when worn out or after a spike. Still open: beginners after an injury skip or short long runs (needs a repeat-the-week
-prototype). Order: the beginner fix first, it needs no later week changed. Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
+prototype). **Shipped for beginners (§116 Am. 17):** old code against new on 18,420 generated cases, worn out 309 refused → 0, load spike 1,565 → 0, none newly refused.
+Also fixed there: an undo in a build-up week crashed, and a shortened run's description kept its old distance. **Left:** race plans (load spike resumes once; then the hold-back,
+Design Board first); beginners after an injury skip (664 of 3,392 offers refused) or short long runs (594 of 720); a second worn-out week, where 42 of 144 are still refused and **all 144 with a knee history** (Coaching Board: §12's cap); a worn-out week of equal runs gets no offer (38 of 234).
+Known and left: on a ramp stored before 13 December, a cut, a make-up, a recovery ease and its undo in one week can state the planned total while the cut stands (under 1 km). Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 ### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
 

@@ -64,6 +64,7 @@
 // one of which says so in its own comment — *"the ROUTE is where the axes are
 // assembled ... which is why this reads the shipped source."*
 
+import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
 import { carriesStrides } from '@/lib/plan/neuromuscular'
 import {
   checkAdjustmentTriggers,
@@ -244,7 +245,8 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // §112 Am. 2: when the whole easing breaks a rule, the part that does not is offered, in this order. Nothing passes: the
   // whole and its reasons go back, so the caller records why.
   let judged = judgeProposal(plan, weekN, whole, nowIso, signals.settledDays)
-  const parts = whole.trigger.type === 'fatigue_accumulation' ? ['swap', 'trim'] as const
+  const parts = whole.trigger.type === 'fatigue_accumulation' 
+    ? (findWeekByN(plan.weeks, weekN)?.phase === 'base_build' ? ['smaller', 'without_long'] as const : ['swap', 'trim'] as const)
     : whole.trigger.type === 'acute_chronic_high' || isInjurySkip(whole) ? ['without_long'] as const : []
   if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
     const part = checkAdjustmentTriggers({ ...signals, offerPart })
@@ -409,7 +411,8 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
   // (`autoAnalyse.ts`, `DashboardClient.tsx`) — that strip is harmless and is left alone
   // deliberately, because removing it would reject any historical row that still has one.
   const thisWeekAnalyses = analyses.filter(a => a.week_n === weekN)
-  const plannedKm = week?.weekly_km ?? 0
+  // As planned, not as cut: distance already run must not read as extra because the week was then made shorter.
+  const plannedKm = week?.eased_from?.km ?? week?.weekly_km ?? 0
 
   // ⚠️ A FETCH FAILURE MUST NOT READ AS "THE RUNNER DID NOTHING" — that is §68
   // Am.1's failure exactly. The caller refuses to answer at all rather than
@@ -562,7 +565,7 @@ export function applyAdjustmentToPlan(
   const week = findWeekByN(updated.weeks, weekN)
   if (!week) return updated
 
-  const heldQuality = holdsQuality(week)
+  const before = weekBefore(week)
   const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
   days.forEach((day, idx) => {
     if (sessionsAfter[idx]) {
@@ -570,25 +573,54 @@ export function applyAdjustmentToPlan(
     }
   })
 
-  settleReshapedWeek(updated, weekN, triggerType, nowIso, heldQuality)
+  settleReshapedWeek(updated, weekN, triggerType, nowIso, before)
   return updated
 }
 
 export const holdsQuality = (week: Pick<Plan['weeks'][number], 'sessions'>): boolean =>
   Object.values(week.sessions).some(s => isQualitySession(s as Session | undefined))
 
+/** What a week held before its sessions were rewritten. Read it first: the follow-up below needs both sides. */
+export interface WeekBefore { heldQuality: boolean; runKm: number; longestKm: number }
+export function weekBefore(week: Pick<Plan['weeks'][number], 'sessions'>): WeekBefore {
+  const kms = Object.values(week.sessions).filter((s): s is Session => !!s && s.type !== 'rest' && s.type !== 'cross-train' && s.type !== 'strength')
+    .map(s => sessionKmSelfPaced(s) ?? 0)
+  return { heldQuality: holdsQuality(week), runKm: kms.reduce((a, k) => a + k, 0), longestKm: Math.max(0, ...kms) }
+}
+
+/**
+ * §116 Am. 17 — a build-up week states what its runs place. A cut lowers the total by what it removed; an undo works it out from
+ * the runs now in the week and the planned figures recorded at the first change, so the order of undoing does not matter. A
+ * make-up run raises nothing: it sits beside the skipped one it replaces. A week with no record was cut before totals moved, so
+ * its undo leaves the total alone.
+ */
+function restateRampWeek(week: Plan['weeks'][number], triggerType: string | undefined, before: WeekBefore, undone: boolean): void {
+  if (week.phase !== 'base_build') return
+  const runKm = weekBefore(week).runKm, moved = runKm - before.runKm
+  if (Math.abs(moved) <= 0.01 || (!week.eased_from && undone)) return
+  const from = week.eased_from ?? { km: week.weekly_km, run_km: before.runKm, longest_km: before.longestKm, why: [] }
+  const why = [...from.why]
+  if (undone && moved > 0 && why.includes(triggerType ?? '')) why.splice(why.indexOf(triggerType ?? ''), 1)
+  if (!undone && moved < 0) why.push(triggerType ?? 'unknown')
+  week.weekly_km = Math.round((undone ? Math.min(from.km, from.km + runKm - from.run_km) : week.weekly_km + Math.min(moved, 0)) * 10) / 10
+  // Undone: the runs decide. All back, and no cut stands; still short (an older cut written back), and one does.
+  const standing = runKm < from.run_km - 0.01
+  week.eased_from = { ...from, why: !undone ? why : Math.abs(runKm - from.run_km) <= 0.01 ? [] : standing && !why.length ? ['unknown'] : why }
+}
+
 /**
  * Everything a reshape changes beyond the sessions themselves. Run on the prospective plan that is checked AND on the plan
  * a runner's confirm saves (`adapt`'s `proposal_answered`): confirm used to write the sessions alone, so the saved plan was
  * not the one that passed the check, and the week kept promising the session it had lost. Mutates `plan`.
- * `heldQuality`: whether the week had a quality session before the change, so only a change that removed it is stamped.
+ * `before`: `weekBefore` of the week, so only a change that removed a quality session, or distance, is stamped.
  */
-export function settleReshapedWeek(plan: Plan, weekN: number, triggerType: string | undefined, nowIso: string, heldQuality: boolean): void {
+export function settleReshapedWeek(plan: Plan, weekN: number, triggerType: string | undefined, nowIso: string, before: WeekBefore, undone = false): void {
   const week = findWeekByN(plan.weeks, weekN)
   if (!week) return
+  restateRampWeek(week, triggerType, before, undone)
   // GEN-FIX-10 — record an intentional intensity downgrade before validating, so
   // the invariant can distinguish it from a generator defect.
-  if (heldQuality) recordQualityDowngrade(week, triggerType, nowIso)
+  if (before.heldQuality && !undone) recordQualityDowngrade(week, triggerType, nowIso)
 
   // §27 — a reshape can remove the very session the week's copy promises (the AEF
   // downgrade swaps quality to easy). Re-derive the copy when, and only when, it
@@ -618,14 +650,14 @@ export function weekWordsAreEngines(plan: Plan, weekN: number): boolean {
  * words the change never touched, a coach-written week included, are left alone. A re-entry note cut on confirm stays cut:
  * what is left of it is still true.
  */
-export function unsettleReshapedWeek(plan: Plan, weekN: number, nowIso: string, heldQuality: boolean, engineWords: boolean): void {
+export function unsettleReshapedWeek(plan: Plan, weekN: number, triggerType: string, nowIso: string, before: WeekBefore, engineWords: boolean): void {
   const week = findWeekByN(plan.weeks, weekN)
   if (!week) return
-  if (!heldQuality && holdsQuality(week)) {
+  if (!before.heldQuality && holdsQuality(week)) {
     delete week.quality_downgraded
     if (engineWords) refreshWeekCopyIfStale(plan, weekN, true)
   }
-  settleReshapedWeek(plan, weekN, undefined, nowIso, false)
+  settleReshapedWeek(plan, weekN, triggerType, nowIso, before, true)
 }
 
 /**

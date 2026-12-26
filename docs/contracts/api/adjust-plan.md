@@ -544,3 +544,8 @@ ease there is no swap, and no "fitness may have moved" signal either.
 engine tries the swap alone, then the cut alone, and returns the first that passes, so `adjustment_type` is `reduce_volume` when nothing is swapped. VO2 timing and
 session variety no longer refuse a swap to easy (either trigger); they are recorded as `reshape_preexisting_tolerated`. `acute_chronic_high`,
 `long_run_shortfall` and the injury skip use the same owner (`lib/coaching/easeRuns.ts`), unstamped, and leave days already answered alone; load and injury fall back to the easy runs only. An injury skip drops the week's strides (note and label), walk-run sessions are never cut, and with nothing to change it returns no adjustment. Request and response shapes unchanged.
+
+## A build-up week restates its total — EASE-TRIMS-NEXT-WEEK-01 (2026-12-25)
+
+On a `base_build` week every cut lowers `weekly_km` with the runs and records the planned figures and its trigger in `eased_from`; the ramp rules use them only when every trigger there is `fatigue_accumulation` or `acute_chronic_high` (§116 Am. 17).
+When the worn-out easing is refused there, half the usual cut is tried, then the easy runs alone. A shortened run's `detail` states its new distance. Request and response shapes unchanged.

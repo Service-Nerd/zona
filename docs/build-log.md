@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## EASE-TRIMS-NEXT-WEEK-01 — the sum nobody redid (2026-12-25)
+
+**Dev.** Cut a week's runs and its stated total stayed put, so our own check threw the easier week out. Testing the undo turned up a crash that had shipped that morning: the code asked for a label in a phase that has none.
+
+**Product.** Complete beginners were refused nine times in ten. The people least sure they are allowed to stop were the ones we said nothing to.
+
+**AI-building.** The board ruled on a second bad week from 12 cases. Once the first week worked there were hundreds, and the answer that fitted all 12 fitted few of them. Then eleven code reviews, nearly all finding a real case my tests had not built.
+
 ## SWAP-TO-EASY-REFUSED-REST-01 — the plan that would not bend (2026-12-25)
 
 **Dev.** Four copies of "make this run shorter", each wrong in its own way: distance without time, nothing at all for runs set in minutes, notes thrown away. One owner now.

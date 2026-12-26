@@ -130,10 +130,8 @@ export function refreshWeekCopyIfStale(plan: Plan, weekN: number, always = false
   if (idx < 0) return false
   const w = plan.weeks[idx]
   const phase = w.phase
-  // Foundation and maintenance weeks are generated elsewhere with their own copy.
-  if (!phase || phase === 'foundation' || phase === 'maintenance_restoration' || phase === 'maintenance_base') {
-    return false
-  }
+  // Foundation, build-up, walk-run and maintenance weeks are generated elsewhere with their own copy.
+  if (!phase || !(phase in WEEK_LABELS)) return false
 
   const hasIntensity = Object.values(w.sessions).some(
     x => isQualitySession(x))
@@ -187,7 +185,7 @@ export function demoteFalseVolumePeakClaims(plan: Plan): number[] {
   const out: number[] = []
   main.forEach(w => {
     const phase = w.phase
-    if (!phase || phase === 'foundation' || phase === 'maintenance_restoration' || phase === 'maintenance_base') return
+    if (!phase || !(phase in WEEK_LABELS)) return
     if (!/highest volume|fitness is built/.test(`${w.label ?? ''} | ${w.theme ?? ''}`.toLowerCase())) return
     // Every OTHER main week, earlier included: a peak week after a §47 step-back beats the week before it and can still
     // sit under an earlier, bigger week (code review, 2026-12-10).

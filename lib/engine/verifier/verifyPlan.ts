@@ -656,6 +656,15 @@ const BATCH_4: Partial<Record<RuleId, Predicate>> = {
 }
 Object.assign(PREDICATES, BATCH_4)
 
+/** §45 Am. 4, §116 Am. 17: a plan resumes from a cut week's planned size only while the run of cut weeks it is in is short enough. */
+const resumesAt = (i: number, cut: (i: number) => boolean): boolean => {
+  if (!cut(i)) return false
+  let lo = i, hi = i
+  while (cut(lo - 1)) lo--
+  while (cut(hi + 1)) hi++
+  return hi - lo + 1 <= GENERATION_CONFIG.SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS
+}
+
 const BATCH_5: Partial<Record<RuleId, Predicate>> = {
   // §45 (+ Am. 2): the long run grows at most LONG_RUN_PROGRESSION_CAP_PCT, or an absolute step that tapers with
   // the run's length, plus one rounding step. After a step-back or deload week the bar is the week BEFORE it,
@@ -673,10 +682,7 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
     const from = (i: number): number | null => {
       const km = lr(plan.weeks[i]), s = share(i)
       if (km == null || s == null) return km
-      let lo = i, hi = i
-      while (share(lo - 1) != null) lo--
-      while (share(hi + 1) != null) hi++
-      return hi - lo + 1 <= GENERATION_CONFIG.SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS ? km / s : km
+      return resumesAt(i, x => share(x) != null) ? km / s : km
     }
     const out: Raw[] = []
     for (let i = 1; i < plan.weeks.length; i++) {
@@ -3265,6 +3271,25 @@ const isDl = (w: Week) => w.type === 'deload' || w.badge === 'deload'
 const rampRuns = (w: Week) => Object.values(w.sessions ?? {}).filter((s): s is Session => !!s && s.type !== 'rest' && s.type !== 'cross-train')
 const rampKm = (w: Week | undefined) => w?.weekly_km ?? 0
 const longestRun = (w: Week) => Math.max(0, ...rampRuns(w).map(s => sessionKmSelfPaced(s) ?? 0))
+// §116 Am. 17. Whether the ramp CLIMBS is asked of the week as planned: a week cut for the runner is not a ramp that stalled.
+// What the NEXT week may step up FROM is the planned size once, and what was left of it when the week beside it was cut too.
+// An injury skip or short long runs in the same week take the long run's right to resume away. The week's distance is read as
+// planned there, as it always was: not ruled, and holding it would refuse an injured runner the easier week.
+/** Held by the runner's limit, or cut since: a cut moves the runs off the limit, and the week was judged as planned when it was built. */
+const heldOrCut = (w: Week, gi: GeneratorInput | undefined): boolean => !!w.eased_from || budgetHeld(w, gi)
+const RESUMES_THE_RAMP: ReadonlySet<string> = new Set(['fatigue_accumulation', 'acute_chronic_high'])
+// A recovery ease on the day itself changes nothing: the planned size stays the planned size (§45 Am. 4, §59).
+const cutsOf = (w: Week | undefined) => w?.eased_from?.why.filter(t => t !== 'readiness_signal') ?? []
+const easedFrom = (w: Week | undefined) => {
+  const why = cutsOf(w)
+  return why.length && why.every(t => RESUMES_THE_RAMP.has(t)) ? w!.eased_from : undefined
+}
+const climbKm = (w: Week | undefined) => w?.eased_from?.km ?? rampKm(w)
+// Volume and the longest run are judged apart: a second cut that left the longest run alone does not break its run of one.
+const forLoad = (w: Week | undefined) => cutsOf(w).some(t => RESUMES_THE_RAMP.has(t) || t === 'unknown')   // a cut whose reason was lost holds
+const stepKm = (ramp: Week[], i: number) => forLoad(ramp[i]) && !resumesAt(i, x => forLoad(ramp[x])) ? rampKm(ramp[i]) : climbKm(ramp[i])
+const longestCut = (w: Week | undefined) => !!cutsOf(w).length && longestRun(w!) < w!.eased_from!.longest_km - 0.05   // for any reason: two running is two
+const stepLongest = (ramp: Week[], i: number) => easedFrom(ramp[i]) && resumesAt(i, x => longestCut(ramp[x])) ? ramp[i].eased_from!.longest_km : longestRun(ramp[i])
 // §116 Am. 14 — a ramp week is HELD BY THE RUNNER'S BUDGET when every easy run on a weekday with a stated limit sits at
 // it, and at least one does: one more rounding step (DISTANCE_ROUNDING_PRECISION_KM, the grid the producer sizes on) at
 // that run's own pace would pass the stated minutes. Recomputed from the sessions and the runner's stated limits, never
@@ -3316,8 +3341,9 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       const mayEqual = capped && j > 0 && isDl(ramp[j - 1])
       // §116 Am. 14: a week the runner's own weekday limit holds may sit at or below the last; the budget, not the ramp,
       // stopped it. Never-climbing blocks are withheld before generation returns (`budget_cannot_climb`).
-      if (budgetHeld(build[i], bbMeta(plan).generator_input)) continue
-      if (mayEqual ? rampKm(build[i]) < rampKm(build[i - 1]) : rampKm(build[i]) <= rampKm(build[i - 1])) out.push({ rule_id: R, week: build[i].n, day: null, detail: vs('does not climb', rampKm(build[i]), rampKm(build[i - 1])) })
+      if (heldOrCut(build[i], bbMeta(plan).generator_input)) continue
+      const at = climbKm(build[i]), last = climbKm(build[i - 1])
+      if (mayEqual ? at < last : at <= last) out.push({ rule_id: R, week: build[i].n, day: null, detail: vs('does not climb', at, last) })
     }
     const last = ramp[ramp.length - 1]
     if (isDl(last)) out.push({ rule_id: R, week: last.n, day: null, detail: 'ends on a deload' })
@@ -3326,12 +3352,12 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
         const w = ramp[j], prev = ramp[j - 1]
         if (isDl(w)) continue
         const bounce = isDl(prev) && j >= 2
-        const limit = bounce ? rampKm(ramp[j - 2]) : rampKm(prev) * (1 + GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100) + 0.1
+        const limit = bounce ? stepKm(ramp, j - 2) : stepKm(ramp, j - 1) * (1 + GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100) + 0.1
         if (rampKm(w) > limit + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs(bounce ? 'returns above its pre-deload week' : 'over the injury cap', rampKm(w), limit) })
       }
       const pre = ramp.filter((w, j) => j + 1 < ramp.length && isDl(ramp[j + 1]) && !isDl(w))
       // §116 Am. 14: a pre-deload week the runner's weekday limit holds is exempt, as a held build week is above.
-      for (let j = 1; j < pre.length; j++) if (!budgetHeld(pre[j], bbMeta(plan).generator_input) && rampKm(pre[j]) <= rampKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: vs('a cycle that does not gain', rampKm(pre[j]), rampKm(pre[j - 1])) })
+      for (let j = 1; j < pre.length; j++) if (!heldOrCut(pre[j], bbMeta(plan).generator_input) && climbKm(pre[j]) <= climbKm(pre[j - 1])) out.push({ rule_id: R, week: pre[j].n, day: null, detail: vs('a cycle that does not gain', climbKm(pre[j]), climbKm(pre[j - 1])) })
     }
     return out
   },
@@ -3346,14 +3372,14 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       const w = ramp[i], l = longestRun(w)
       if (i > 0 && !isDl(w) && !isDl(ramp[i - 1]) && prev != null && prev > 0 && 100 * (l - prev) / prev > GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT + 0.5)
         out.push({ rule_id: R, week: w.n, day: null, detail: vs('longest run steps too far', l, prev) })
-      prev = l
+      prev = stepLongest(ramp, i)
     }
     if (bbMeta(plan).onramp_spaced === true) {
       let lastBuild: number | null = null
-      for (const w of ramp) {
+      for (const [i, w] of Array.from(ramp.entries())) {
         const l = longestRun(w)
         if (isDl(w) && lastBuild != null && l > lastBuild + 0.05) out.push({ rule_id: R, week: w.n, day: null, detail: vs('a deload holding a longer run', l, lastBuild) })
-        if (!isDl(w)) lastBuild = l
+        if (!isDl(w)) lastBuild = stepLongest(ramp, i)
       }
     }
     return out
@@ -3377,7 +3403,8 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
     const stepCap = (prev: number) => Math.min(prev * (1 + GENERATION_CONFIG.LONG_RUN_PROGRESSION_CAP_PCT / 100),
       prev + GENERATION_CONFIG.BASE_BUILD_LONG_RUN_STEP_MAX_KM)
     let prevLongest: number | null = null, lastBuildKm: number | null = null
-    for (const w of rampOf(plan)) {
+    const ramp = rampOf(plan)
+    for (const [i, w] of Array.from(ramp.entries())) {
       const rs = rampRuns(w), kms = rs.map(s => sessionKmSelfPaced(s) ?? 0)
       const longs = rs.filter(s => isLongRun(s))
       const lr = longs.length === 1 ? longs[0] : null
@@ -3387,28 +3414,31 @@ const BATCH_34: Partial<Record<RuleId, Predicate>> = {
       const climbForbids = (() => {
         const pct = Math.min(GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY,
           Math.max(GENERATION_CONFIG.FOUNDATION_LONG_RUN_MAX_PCT, nRuns >= 2 ? 100 * ratio / (ratio + nRuns - 1) : 100))
-        const long = Math.floor(Math.min(prevLongest == null ? Infinity : stepCap(prevLongest), rampKm(w) * pct / 100) * 10 + 1e-9) / 10
+        const long = Math.floor(Math.min(prevLongest == null ? Infinity : stepCap(prevLongest), climbKm(w) * pct / 100) * 10 + 1e-9) / 10
         if (long < longFloor - 1e-9) return true
         const held = Math.floor((long / ratio) * 10 + 1e-9) / 10
         // §116 Am. 16: a §12-capped ramp never holds a week below its own curve, so its guard is the week itself.
-        if (bbMeta(plan).onramp_profile === 'volume_capped_injury') return long + held * (rs.length - 1) <= rampKm(w) + 0.05
+        if (bbMeta(plan).onramp_profile === 'volume_capped_injury') return long + held * (rs.length - 1) <= climbKm(w) + 0.05
         if (lastBuildKm == null) return false
         return long + held * (rs.length - 1) <= lastBuildKm + 0.05
       })()
       if (!isDl(w) && rs.length >= 2 && Math.max(0, ...kms) >= longFloor - 1e-9) {
         // §116 Am. 14: a week the runner's weekday limit holds may carry equal runs: the volume the capped days could not
         // take moved to the open days, which then out-grow the long run's ratio. Proven from the plan (`budgetHeld`).
-        if (longs.length !== 1 && !(longs.length === 0 && (climbForbids || budgetHeld(w, gi)))) out.push({ rule_id: R, week: w.n, day: null, detail: `${longs.length} long runs in a ${rs.length}-run week` })
+        if (longs.length !== 1 && !(longs.length === 0 && (climbForbids || heldOrCut(w, gi)))) out.push({ rule_id: R, week: w.n, day: null, detail: `${longs.length} long runs in a ${rs.length}-run week` })
         else if (lrKm != null) {
-          const over = rs.filter(s => s !== lr).map(s => sessionKmSelfPaced(s) ?? 0).find(k => lrKm < ratio * k - 0.1 - 1e-9)
-          if (over != null) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run under §9\'s ratio to an easy run', lrKm, over) })
+          // Named by its day, so an easing is not refused for a run already done (§112 Am. 2, `DONE_RUN_NOT_REFUSED_BY`).
+          for (const [day, s] of Object.entries(w.sessions ?? {}) as [VerifierDay, Session | undefined][]) {
+            const over = s && s !== lr && rs.includes(s) ? sessionKmSelfPaced(s) ?? 0 : 0
+            if (lrKm < ratio * over - 0.1 - 1e-9) out.push({ rule_id: R, week: w.n, day, detail: vs('long run under §9\'s ratio to an easy run', lrKm, over) })
+          }
           // The step is from the previous week's LONGEST run of any kind, as the producer bounds it, so the first long run
           // after an equal-run week is checked too.
           if (prevLongest != null && lrKm > stepCap(prevLongest) + 0.1 + 1e-9) out.push({ rule_id: R, week: w.n, day: null, detail: vs('long run steps too far', lrKm, prevLongest) })
         }
       }
-      if (kms.length && Math.max(...kms) > 0) prevLongest = Math.max(...kms)
-      if (!isDl(w)) lastBuildKm = rampKm(w)
+      if (kms.length && Math.max(...kms) > 0) prevLongest = stepLongest(ramp, i)
+      if (!isDl(w)) lastBuildKm = climbKm(w)
     }
     return out
   },

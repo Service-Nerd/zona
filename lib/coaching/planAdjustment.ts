@@ -100,8 +100,8 @@ export interface AdjustmentCheckInput {
    *  rewrite one: the runner has run it. */
   settledDays?: readonly number[]
   /** §112 Am. 2: which part of an easing to build, asked for when the whole breaks a rule. `swap` and `trim` are the
-   *  worn-out runner's; `without_long` leaves the long run alone (load and injury). Default the whole. */
-  offerPart?: 'whole' | 'swap' | 'trim' | 'without_long'
+   *  worn-out runner's, `smaller` theirs in a build-up block; `without_long` leaves the long run alone (load and injury). Default the whole. */
+  offerPart?: 'whole' | 'swap' | 'trim' | 'without_long' | 'smaller'
   /** Runs matched to a prescribed session (LOG-OFFPLAN-01). Drives the ratio. */
   linkedKm:         number
   /** Runs the plan did not prescribe. Drives shadow load ONLY — never the ratio. */
@@ -445,7 +445,12 @@ export function changesSessions(p: Pick<ProposedAdjustment, 'sessionsBefore' | '
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 
+/** Once a week (§112 Am. 2). The long run carries its own mark; what else a build-up week was cut for is on its record. */
+const alreadyEased = (input: AdjustmentCheckInput, trigger: AdjustmentTrigger['type']): boolean =>
+  !!input.plan?.weeks.find(w => w.n === input.currentWeekN)?.eased_from?.why.some(t => t === trigger || t === 'unknown')
+
 function buildReduceVolumeAdjustment(input: AdjustmentCheckInput, ratio: number): ProposedAdjustment | null {
+  if (alreadyEased(input, 'acute_chronic_high')) return null
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
   const withoutLong    = input.offerPart === 'without_long'
@@ -609,17 +614,20 @@ function buildEFDeclineAdjustment(input: AdjustmentCheckInput, efTrend: number):
 
 /**
  * §112 Am. 2. `input.offerPart` is the part of the easing to build: the engine asks for the whole first, and for a part
- * only when the whole breaks a rule. A long run already softened this week is not cut a second time.
+ * only when the whole breaks a rule; `smaller` is half the usual cut (§116 Am. 17). A long run already softened this week is not cut a second time.
  */
 function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: number): ProposedAdjustment | null {
+  if (alreadyEased(input, 'fatigue_accumulation')) return null
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
   const offer   = input.offerPart ?? 'whole'
   const settled = new Set(input.settledDays ?? [])
   // The long run is trimmed first: a swapped run is sized against the long run the week will actually hold (§9).
   const long = sessions.findIndex(s => isLongRun(s))
-  const trimmed = offer === 'swap' || sessions[long]?.trimmed ? [...sessions] : easeRuns(sessions, {
-    factor: FATIGUE_SOFTENING_LONG_RUN_PCT, runs: 'long', plan: input.plan, settled, markSoftened: true,
+  const trimmed = offer === 'swap' || sessions[long]?.trimmed ? [...sessions] : offer === 'without_long' ? easeRuns(sessions, {
+    factor: FATIGUE_SOFTENING_LONG_RUN_PCT, runs: 'easy', plan: input.plan, settled, note: () => 'Shortened: fatigue accumulating. Easy pace, less load.',
+  }) : easeRuns(sessions, {
+    factor: offer === 'smaller' ? (1 + FATIGUE_SOFTENING_LONG_RUN_PCT) / 2 : FATIGUE_SOFTENING_LONG_RUN_PCT, runs: 'long', plan: input.plan, settled, markSoftened: true,
     note: s => isLongRun(s) ? 'Shortened: fatigue accumulating. Same aerobic stimulus, less load.' : 'Shortened to stay well under the long run. Easy pace, less load.',
   })
   const swaps = (s: Session, i: number) => offer !== 'trim' && isQualitySession(s) && !settled.has(i)
@@ -628,7 +636,7 @@ function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: n
   const said = [
     sessions.some(swaps) && 'Quality swapped to easy',
     cutLong && share != null && `long run trimmed ${Math.round((1 - share) * 100)}%`,
-    trimmed.some((s, i) => i !== long && s !== sessions[i]) && 'easy runs shortened to match',
+    trimmed.some((s, i) => i !== long && s !== sessions[i]) && (cutLong ? 'easy runs shortened to match' : 'Easy runs shortened, long run left as it was'),
   ].filter(Boolean).join('; ')
   if (!said) return null
   const sessionsAfter = trimmed.map((s, i) => swaps(s, i)

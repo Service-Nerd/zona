@@ -12323,6 +12323,24 @@ way neither sitting saw; they are returned to the board before §116's flag may 
 - **C5** — measured: of 880 staged cases, **71.0% clean**; the rest are C4 (WEEK1-LEAP 10.0%, LONG-RUN-SHORT 9.8%, both
   6.2%) and §113 on the recorded long run (3.1%).
 
+### §116 Amendment 17 — A CUT WEEK STATES ITS NEW TOTAL, AND THE RAMP RESUMES ONCE *(Coaching Board 2026-12-25, `EASE-TRIMS-NEXT-WEEK-01`; built 2026-12-25)*
+
+**Principle.**
+
+1. **A build-up week states what its runs place, after a change as well as before one** (Am. 14). Any cut lowers `weekly_km` by what it removed; an undo gives the original back. A make-up run does not raise it.
+2. **Worn out (§112) or a load spike: the ramp resumes the next week, once.** The week records what it held as planned and why it was cut (`Week.eased_from`). A cut for any other reason in the same week ends the long run's right to resume; a recovery ease on the day (§59) does not. Whether the ramp climbs is
+   judged at the planned size. The step into the next week is judged from the planned size for `SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS` (1) week, then from what was left. The longest run and the week's distance are counted apart. The week's distance is held only on a knee or shin ramp: a healthy ramp has no weekly step limit (§116), so after two cut weeks only its longest run is.
+3. **A second worn-out week gets the smaller cut that fits:** half the usual cut, else the easy runs alone with the long run left as it was.
+
+**Why.** Every one of these offers was refused because the week still stated its old distance: a sum not redone, on the runners least likely to know they can just stop (Sims).
+Old code against new on 18,420 generated cases, varying the days already run and a weekday limit: worn out 309 refused → 0, load spike 1,565 → 0, and no offer that passed is now refused.
+A second worn-out week (288 offers): 102 of 144 pass with no injury history, **0 of 144 with a knee history**.
+
+**Limits.** Still refused in a second week: nothing left above the floor, a two-run step-back week at §52's 60%, and every knee or shin history, where §12's weekly cap was not relaxed: that needs its own ruling.
+An injury skip or short long runs restate the total but do not resume (insufficient evidence). Whether the ramp climbs is still read at the planned size there: a cut week is not a ramp that stalled. Nor is the week's distance held back there: both as before. Neither easing is offered twice in a week. A worn-out week of equal runs has no long run to cut, so it gets no offer.
+
+**Check.** `INV-PLAN-ONRAMP-CURVE-CLIMBS`, `-PER-RUN-STEP` and `-LONG-RUN` read `eased_from`; `lib/coaching/easeRamp.test.ts`. No numeric added.
+
 ### §116 Amendment 16 — §116 AMENDMENT 1, MADE LITERAL FOR A §12-CAPPED RUNNER *(Coaching Board 2026-11-21, `ONRAMP-INJURY-CLIMB-01`, ADR-027 hotfix 2)*
 
 *Numbered 16 because 13, 14 and 15 are reserved by `coaching-2026-11-20-phase0-collisions-numbering.md`

@@ -6,7 +6,7 @@
 // easy runs beside a shortened long run are held at long ÷ 1.25 (§9 Am. 2).
 import { isLongRun, isShakeout } from '@/lib/plan/sessionRole'
 import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
-import { scaleSessionAnchors } from '@/lib/plan/scaleSessionAnchors'
+import { scaleSessionAnchors, withDetailKm } from '@/lib/plan/scaleSessionAnchors'
 import { sessionFloorsFor } from '@/lib/plan/sessionFloors'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { Plan, Session } from '@/types/plan'
@@ -40,7 +40,7 @@ function heldBeside(s: Session, long: Session): Session {
   if (s.distance_km != null) {
     if (long.distance_km == null || s.distance_km * ratio <= long.distance_km + 0.01) return s
     const km = Math.round(downTo(long.distance_km / ratio, 0.1) * 10) / 10
-    return { ...s, distance_km: km, ...(s.duration_mins != null && { duration_mins: Math.round(s.duration_mins * km / s.distance_km) }) }
+    return withDetailKm({ ...s, distance_km: km, ...(s.duration_mins != null && { duration_mins: Math.round(s.duration_mins * km / s.distance_km) }) })
   }
   if (s.duration_mins == null || long.duration_mins == null || s.duration_mins * ratio <= long.duration_mins) return s
   return { ...s, duration_mins: Math.floor(long.duration_mins / ratio) }

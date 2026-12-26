@@ -55,6 +55,14 @@ export interface ScaleSessionOptions {
   clearCoachNotes?: boolean
 }
 
+/** Build-up, foundation and maintenance runs open their `detail` with the distance ("8.7km easy. …"), and the runner reads it
+ *  beside the card's own figure. It moves with the distance. */
+export function withDetailKm(s: Session): Session {
+  if (s.distance_km == null || !s.detail) return s
+  const detail = s.detail.replace(/^\d+(\.\d+)?(?=km)/, s.distance_km.toFixed(1))
+  return detail === s.detail ? s : { ...s, detail }
+}
+
 export function scaleSessionAnchors(
   session: Session,
   factor: number,
@@ -71,14 +79,14 @@ export function scaleSessionAnchors(
     // The effective ratio, so a duration carried alongside moves by the same amount the
     // distance actually moved — including when the floor bound it.
     const effective = newKm / session.distance_km
-    return {
+    return withDetailKm({
       ...session,
       distance_km: newKm,
       ...(session.duration_mins != null
         ? { duration_mins: Math.round(session.duration_mins * effective) }
         : {}),
       ...notes,
-    }
+    })
   }
 
   if (session.duration_mins != null && session.duration_mins > 0) {
