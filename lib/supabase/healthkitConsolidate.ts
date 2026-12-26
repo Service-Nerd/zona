@@ -17,6 +17,7 @@
 // type stay consistent.
 
 import type { HRStreamSummary } from '@/lib/strava'
+import { isUnclaimedOffPlanLog, offPlanLogBase, withSameRunAnswer, type SameRunAnswer } from '@/lib/engine'
 import { decideLateArrival, hrArrivalStamp } from '@/lib/analysis/lateArrivalGate'
 
 interface MatchableStravaActivity {
@@ -147,6 +148,32 @@ export async function revertHealthKitEnrichment(
     name: HEALTHKIT_RUN_NAME,
   }).eq('id', rowId)
   return { error: error ?? null }
+}
+
+/**
+ * REST-DAY-RUN-UNSEEN-01 — store the runner's answer to "Same run?" on their own hand log. Both rows must be theirs.
+ * Sending an answer again, or the other one, replaces it.
+ */
+export async function recordSameRunAnswer(
+  supabase: any, userId: string, manualUuid: string, appleHealthUuid: string, answer: SameRunAnswer,
+): Promise<'ok' | 'not_found' | 'failed'> {
+  const base = offPlanLogBase(manualUuid)
+  if (!base) return 'not_found'
+  const { data: run, error: runErr } = await supabase.from('strava_activities')
+    .select('id').eq('user_id', userId).eq('apple_health_uuid', appleHealthUuid).limit(1)
+  if (runErr) { console.error('[same-run] run read failed', runErr.message); return 'failed' }
+  if (!run?.length) return 'not_found'
+  // Found by its base key and rebuilt from what is stored, so a screen holding an older key can still change its answer.
+  const { data: logs, error: logErr } = await supabase.from('strava_activities')
+    .select('id, manual_uuid').eq('user_id', userId).eq('source', 'manual').like('manual_uuid', `${base}%`)
+  if (logErr) { console.error('[same-run] log read failed', logErr.message); return 'failed' }
+  const log = (logs ?? []).find((l: { manual_uuid: string }) => offPlanLogBase(l.manual_uuid) === base)
+  if (!log) return 'not_found'
+  const { data, error } = await supabase.from('strava_activities')
+    .update({ manual_uuid: withSameRunAnswer(log.manual_uuid, answer, appleHealthUuid) })
+    .eq('user_id', userId).eq('id', log.id).select('id')
+  if (error) { console.error('[same-run] update failed', error.message); return 'failed' }
+  return data?.length ? 'ok' : 'not_found'
 }
 
 // ─── INGEST-DEDUP-01: HealthKit-side consolidation ──────────────────────────
@@ -280,12 +307,15 @@ export async function consolidateIncomingHealthKitRow(
   withinFreshWindow?: boolean
 }> {
   const startMs = new Date(row.start_date).getTime()
-  const { data: candidates } = await supabase
+  const { data: nearby } = await supabase
     .from('strava_activities')
-    .select('id, apple_health_uuid, strava_activity_id, distance_m, start_date, hr_in_zone_pct')
+    .select('id, apple_health_uuid, strava_activity_id, manual_uuid, distance_m, start_date, hr_in_zone_pct')
     .eq('user_id', userId)
     .gte('start_date', new Date(startMs - DEDUP_WINDOW_MS).toISOString())
     .lte('start_date', new Date(startMs + DEDUP_WINDOW_MS).toISOString())
+
+  // An off-plan hand log is never turned into this run on its time: Today asks the runner (REST-DAY-RUN-UNSEEN-01).
+  const candidates = (nearby ?? []).filter((c: any) => !isUnclaimedOffPlanLog(c))
 
   const decision = resolveHealthKitDuplicate(
     {
@@ -294,7 +324,7 @@ export async function consolidateIncomingHealthKitRow(
       startMs,
       hasHrSummary:    row.hr_in_zone_pct != null,
     },
-    (candidates ?? []).map((c: any) => ({
+    candidates.map((c: any) => ({
       id:                 c.id,
       apple_health_uuid:  c.apple_health_uuid,
       strava_activity_id: c.strava_activity_id,
@@ -309,7 +339,7 @@ export async function consolidateIncomingHealthKitRow(
   // Resolve the canonical row's apple_health_uuid for the return value. If
   // convertToHk is true, the canonical becomes HK with the incoming uuid;
   // otherwise it's whatever the matched candidate already carried.
-  const matchedCandidate = (candidates ?? []).find((c: any) => c.id === decision.matchId)
+  const matchedCandidate = candidates.find((c: any) => c.id === decision.matchId)
   const canonicalAppleHealthUuid: string | null = decision.convertToHk
     ? row.apple_health_uuid
     : (matchedCandidate?.apple_health_uuid ?? null)

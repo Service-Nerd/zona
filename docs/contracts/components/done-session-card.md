@@ -15,6 +15,7 @@ interface DoneSessionCardProps {
   effort?: string | null    // doneEffortLine(): "3 / 10 · Fine"
   eased?: ReactNode
   skipped?: boolean         // TODAY-SKIPPED-TENSE-01: no ground, tick or shadow
+  extra?: boolean           // REST-DAY-RUN-UNSEEN-01: a run the plan did not ask for. No tick, quiet kicker; caller passes --mute, never a session hue
   reason?: string | null    // the skip reason, in the runner's own pick; absent, no row
   onOpen?: () => void       // the facts are one button; absent, nothing looks tappable
   children?: ReactNode      // controls (effort scale, heart-rate retry), outside that button

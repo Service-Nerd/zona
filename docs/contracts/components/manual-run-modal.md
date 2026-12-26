@@ -60,7 +60,7 @@ interface ManualRunModalProps {
    `bucketLoadByPlanWeek` could file it in the wrong PLAN WEEK, and the §58 cohort and the pace
    trend ordered it wrongly. Measured on production: two 7.5 km logs entered in one sitting for
    `week_1 mon` and `week_1 wed` carried the same timestamp, which is what made them look like
-   one duplicated run. ⚠️ **Optional, and it falls back to now, deliberately** — an off-plan log
+   one duplicated run. ⚠️ **Optional, and it falls back to now, deliberately** (Today passes midday of a PAST rest day the runner is looking at, `offPlanLogDate`) — an off-plan log
    genuinely has no session date, and a caller that cannot supply one must still be able to log.
 2. 🔴 **`offPlan` WRITES THE ACTIVITY ROW ONLY — no completion, no scoring** (`LOG-OFFPLAN-02`).
    That is not a shortcut: an off-plan run has no prescription to be scored against.

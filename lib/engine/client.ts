@@ -17,6 +17,7 @@
 export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'
 export type { FatigueTag } from '@/lib/coaching/completionVocab'
 export {
+  DUPLICATE_ACTIVITY,
   BEHIND_VERDICT_MIN_SESSIONS,
   COACH_EASY_SHARE_MIN_RUNS,
   COACH_EFFORT_MIN_RUNS,
@@ -56,7 +57,8 @@ export type { SessionLike } from '@/lib/coaching/diff/sessionDiff'
 export { laterLongRunsOf } from '@/lib/coaching/laterLongRuns'
 export type { LaterLongRun } from '@/lib/coaching/laterLongRuns'
 export { acuteChronicRatioOrNull, driftContextFor } from '@/lib/coaching/loadCalc'
-export { dedupeRuns, isInsidePlanWeek, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'
+export { isOffPlanLog, isUnclaimedOffPlanLog, sameRunAnswers, withSameRunAnswer } from '@/lib/coaching/offPlanLog'
+export { dedupeRuns, isInsidePlanWeek, isLinked, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'
 export type { ActivityLogRow } from '@/lib/coaching/weeklyActualLoad'
 export {
   hrBandForZoneString,

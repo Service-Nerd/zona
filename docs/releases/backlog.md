@@ -14195,10 +14195,19 @@ Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 `ManualRunModal` clamps the Average HR field to 60–240 on every key press, so 135 goes 1 → 60, 603 → 240, 2405 → 240. In production 5 manual runs carry a heart rate and 4 read exactly 60 or 240. **Shipped 2026-12-26:** the field holds the text as typed, and `readTypedAvgHr` (`lib/health/typedAvgHr.ts`) checks the range on save; out of range is asked about, never adjusted. No other field clamps while typing, and a test holds that. The four damaged readings cannot be recovered; the founder's was deleted on request, so three remain, all reading 60.
 
-### 📋 `REST-DAY-RUN-UNSEEN-01` — a run on a rest day is stored and Today says nothing *(founder's report, 2026-12-26)* 🧭 **DESIGN BOARD**
+### ✅ `REST-DAY-RUN-UNSEEN-01` — a run on a rest day is stored and Today says nothing *(founder's report, shipped 2026-12-26)* 🧭 **DESIGN BOARD**
 
 Today looks for a recorded run only on a day with a session (`todayAutoMatch`), so a rest day shows the rest copy and *Log a run*, and the runner logs the same run by hand. The hand-logged copy is stamped when it was typed, so `dedupeRuns` cannot join them and the week counts both.
-Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. ⚖️ **RULED 2026-12-26, SHIP WITH AMENDMENT, not built** (`docs/decisions/design-2026-12-26-rest-day-run.md`): the run replaces the rest message, on a card with no tick; *Same run?* is asked on the card when a hand log and a recorded run could be one. Needs the founder's go-ahead to build.
+Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. ⚖️ **RULED 2026-12-26, SHIP WITH AMENDMENT, not built** (`docs/decisions/design-2026-12-26-rest-day-run.md`): the run replaces the rest message, on a card with no tick; *Same run?* is asked on the card when a hand log and a recorded run could be one.
+**Shipped 2026-12-26**, on a founder yes. The answer lives in the hand log's own `manual_uuid` (`lib/coaching/offPlanLog.ts`), so there is no migration and nothing is deleted.
+
+### 📋 `SAME-RUN-NO-DISTANCE-01` — *"Same run?"* is not asked when the watch stored the run with no distance *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+
+The ruling compares distances, so a treadmill run stored at 0 km beside a hand log of it reads *"2 runs, done."* The week is right (only the hand log has a distance). Seen twice on 9 days with an off-plan log in production. Proposed: compare the time instead when one side has no distance.
+
+### 📋 `EXTRA-RUN-PLANNED-DAY-01` — an extra run on a day that also has a planned run is still not shown *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+
+Left out of `REST-DAY-RUN-UNSEEN-01` by the ruling. The run counts toward the week, and Today shows only the planned session. The *Same run?* question is not asked there either, so a hand log beside a recorded run on such a day counts twice. First step: count how often it happens in production.
 
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 

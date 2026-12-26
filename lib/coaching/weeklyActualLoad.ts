@@ -45,6 +45,7 @@
 // cap (`INJURY_WEEKLY_INCREASE_CAP_PCT`) was ruled CORRECT and is blocked on
 // sample size. `linkedKm` is what the cap still reads. Do not quietly switch it.
 
+import { isAnsweredSame, isUntimedOffPlanLog } from './offPlanLog'
 import type { Plan } from '@/types/plan'
 import { getWeekIndexForDate, weekNAt } from '@/lib/plan/weekResolution'
 import { DUPLICATE_ACTIVITY } from './constants'
@@ -233,7 +234,9 @@ export function isLinked(r: ActivityLogRow, linkedKeys: ReadonlySet<string>): bo
  */
 export function dedupeRuns<T extends ActivityLogRow>(rows: readonly T[], opts: DedupeOptions = {}): T[] {
   const out: T[] = []
-  for (const r of [...rows].sort((a, b) => a.start_date.localeCompare(b.start_date))) {
+  // REST-DAY-RUN-UNSEEN-01 — a hand log the runner said is a recorded run is not a second run. Dropped even when the
+  // recorded copy is not in `rows`: a fitness reader filters some of those out, and the hand log must not stand in.
+  for (const r of rows.filter(r => !isAnsweredSame(r)).sort((a, b) => a.start_date.localeCompare(b.start_date))) {
     const t = new Date(r.start_date).getTime()
     const d = r.distance_m ?? 0
     const dup = out.find(o => {
@@ -249,6 +252,8 @@ export function dedupeRuns<T extends ActivityLogRow>(rows: readonly T[], opts: D
       // upserts one row and two different keys are two runs here too. Merging identical off-plan logs by time was
       // tried and refused in review: two real runs backfilled with the sheet's defaults look identical.
       if (o.manual_uuid && r.manual_uuid && o.manual_uuid !== r.manual_uuid) return false
+      // A log put on a past day carries no real time, so time cannot say it is this run. The runner is asked instead.
+      if (isUntimedOffPlanLog(o) || isUntimedOffPlanLog(r)) return false
       if (sameDeviceRun(o, r)) return true
       const od = o.distance_m ?? 0
       return Math.abs(new Date(o.start_date).getTime() - t) < DUPLICATE_ACTIVITY.WINDOW_MINS * 60_000

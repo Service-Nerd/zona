@@ -144,7 +144,13 @@ describe('every query feeding dedupeRuns selects its columns', () => {
   const files = execSync(`grep -rlE "manual_uuid" app lib components --include=*.ts --include=*.tsx`, { encoding: 'utf8' })
     .split('\n').filter(f => f && !/\.test\.|weeklyActualLoad\.ts$/.test(f))
   const selects = files.flatMap(f => Array.from(readFileSync(f, 'utf8').matchAll(/\.select\(([^)]*)\)/g)).map(m => ({ f, sel: m[1] })))
-  const feeders = selects.filter(x => x.sel.includes('manual_uuid'))
+  // Not feeders: this file looks a row up by its identity (ingest consolidation, the "Same run?" answer) and never counts.
+  const IDENTITY_LOOKUPS = 'lib/supabase/healthkitConsolidate.ts'
+  const feeders = selects.filter(x => x.sel.includes('manual_uuid') && x.f !== IDENTITY_LOOKUPS)
+  it('the exempt file still reads the key and still never dedupes', () => {
+    expect(selects.some(x => x.f === IDENTITY_LOOKUPS && x.sel.includes('manual_uuid'))).toBe(true)
+    expect(readFileSync(IDENTITY_LOOKUPS, 'utf8')).not.toContain('dedupeRuns')
+  })
   it('finds the six known feeders', () => {
     // Three counted runs from the start; three more (run history, race times, the wizard's benchmark estimate) read
     // the log raw until code review round 7, and weighed a stored copy twice.

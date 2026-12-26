@@ -12,7 +12,7 @@ export interface DoneStat { label: string; value: string; unit?: string }
 
 const rule = { marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)' } as const
 
-export default function DoneSessionCard({ kicker, title, colour, strength = false, value, note, sub, stats = [], effort, eased, skipped = false, reason, onOpen, children }: {
+export default function DoneSessionCard({ kicker, title, colour, strength = false, value, note, sub, stats = [], effort, eased, skipped = false, extra = false, reason, onOpen, children }: {
   /** "Done today", "Done Tuesday". */
   kicker: string
   title: string
@@ -29,6 +29,8 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
   effort?: string | null
   eased?: ReactNode
   skipped?: boolean
+  /** A run the plan did not ask for (REST-DAY-RUN-UNSEEN-01). No tick: a tick means a planned session was done. */
+  extra?: boolean
   /** Why it was skipped, in the runner's own pick. Left out when they gave none. */
   reason?: string | null
   onOpen?: () => void
@@ -36,7 +38,7 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
   children?: ReactNode
 }) {
   return (
-    <div data-done-card={skipped ? 'skipped' : 'done'} style={{
+    <div data-done-card={skipped ? 'skipped' : extra ? 'extra' : 'done'} style={{
       display: 'flex', overflow: 'hidden', borderRadius: 'var(--radius-md)', fontFamily: 'var(--font-ui)',
       background: skipped ? 'transparent' : 'var(--card)',
       border: skipped ? '1px dashed var(--line-strong)' : '1px solid var(--line)',
@@ -49,8 +51,8 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
           color: skipped ? 'var(--ink-2)' : 'var(--ink)', textAlign: 'left', cursor: onOpen ? 'pointer' : 'default',
         }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            {!skipped && <DoneTick size={20} />}
-            <span style={{ flex: 1, ...MICRO_LABELS.eyebrow, color: skipped ? 'var(--mute)' : 'var(--moss-strong)' }}>{kicker}</span>
+            {!skipped && !extra && <DoneTick size={20} />}
+            <span style={{ flex: 1, ...MICRO_LABELS.eyebrow, color: skipped || extra ? 'var(--mute)' : 'var(--moss-strong)' }}>{kicker}</span>
             {onOpen && <span style={{ display: 'flex', color: 'var(--mute)' }}><Chevron /></span>}
           </span>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
@@ -61,7 +63,7 @@ export default function DoneSessionCard({ kicker, title, colour, strength = fals
           {(sub || (note && value)) && (
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: '2px', fontSize: '12px', color: 'var(--mute)' }}>
               <span>{sub}</span>
-              {note && value && <span>{note}</span>}
+              {note && value && <span style={{ whiteSpace: 'nowrap' }}>{note}</span>}
             </span>
           )}
           {eased && <span style={{ display: 'block', marginTop: '2px' }}>{eased}</span>}

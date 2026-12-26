@@ -36,6 +36,7 @@ interface TodayScreenProps {
   preferredMetric: 'distance' | 'duration'
   sessionMetricOverrides: Record<string, 'distance' | 'duration'>
   stravaRuns: any[]
+  activityRows?: LogRow[] | null   // REST-DAY-RUN-UNSEEN-01: the whole activity log, every source; null until read
   stagedTotalWeeks?: number   // TODAY-WEEK-OF-TOTAL-01: a staged plan's race timeline, from stagedDisplay in DashboardClient; eyebrow reads "Week N of M"
   allOverrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
   overridesReady: boolean
@@ -142,6 +143,11 @@ interface TodayScreenProps {
     `answer(kind)` covers both sessions; equal stacked buttons; copy from `lib/ui/recoveryCardCopy.ts`.
     `TodayStrength` gains `recoveryEases` and `onRecoveryAnswer`; `readinessData` gains `warranted`, `signals` and
     `detail.sleepBaseline`. Gate: `components/dashboard/recoveryCard.markup.test.ts`.
+12. 🔴 **A day with no planned run shows a run that was run on it** (`REST-DAY-RUN-UNSEEN-01`, Design Board 2026-12-26), today or
+    past. On a rest day it replaces the rest message, the rest hero and the coach note; on a strength or cross-training day it sits
+    under that day's card. Facts from `extraRunsOn` (`lib/ui/extraRuns.ts`); a run any completion holds is not extra. *"Same run?"*
+    posts `/api/health/same-run`, then `onManualSaved`, which must re-read `activityRows`. A hand log made while looking at a past
+    rest day is dated that day. Gate: `components/dashboard/restDayRun.markup.test.ts`.
 
 ## Not this component's
 

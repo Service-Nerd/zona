@@ -22,7 +22,7 @@ import { MICRO_LABELS, FIELD_HINT } from '@/components/shared/microLabels'
 import Button from '@/components/ui/Button'
 import DistanceStepper from '@/components/shared/DistanceStepper'
 import FatigueChips from '@/components/shared/FatigueChips'
-import { formatDistance } from '@/lib/format'
+import { formatDate, formatDistance } from '@/lib/format'
 import { upsertCompletion } from '@/lib/supabase/completions'
 import { getSessionColor } from '@/lib/session-types'
 import { authedFetch } from '@/lib/supabase/authedFetch'
@@ -413,7 +413,10 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
                 <div style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {accumulate
                     ? `Adds to your ${formatDistance(existingTotalKm ?? 0, preferredUnits, { exact: true }) ?? ''} so far`
-                    : isEdit ? 'Correct what you logged' : 'Manual entry · no Strava needed'}
+                    : isEdit ? 'Correct what you logged'
+                    // A log for a past day says which day, or it reads as today's.
+                    : offPlan && sessionDate ? `For ${formatDate(sessionDate, 'weekday-short')}`
+                    : 'Manual entry · no Strava needed'}
                 </div>
               </div>
             </div>

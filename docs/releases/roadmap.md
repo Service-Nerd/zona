@@ -2056,7 +2056,9 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
 | 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, which shipped 2026-12-26 for race plans; needs a prototype, then the Coaching Board |
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
-| 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | 📋 | M | Design Board ruled 2026-12-26 (ship with amendment); awaiting the founder's go-ahead |
+| 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
+| 🧭 **"Same run?" is not asked when the watch has no distance** (SAME-RUN-NO-DISTANCE-01) | 📋 | S | Design Board: compare the time instead |
+| 🧭 **An extra run on a planned day is still not shown** (EXTRA-RUN-PLANNED-DAY-01) | 📋 | S | Count how often first, then Design Board |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |

@@ -7,9 +7,9 @@
   ],
   "measured": "2026-12-26",
   "totals": {
-    "files": 202,
-    "deep_imports": 550,
-    "alias_imports": 152,
+    "files": 203,
+    "deep_imports": 551,
+    "alias_imports": 153,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -79,6 +79,7 @@
     "lib/supabase/sessionEffort.ts": 1,
     "lib/ui/ceremonyLines.ts": 1,
     "lib/ui/completionCopy.ts": 1,
+    "lib/ui/extraRuns.ts": 1,
     "lib/ui/handoverCopy.ts": 1,
     "lib/ui/kitReceipts.ts": 1,
     "lib/ui/levelCardCopy.ts": 1,

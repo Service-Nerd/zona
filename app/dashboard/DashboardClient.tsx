@@ -1261,6 +1261,9 @@ export default function DashboardClient() {
   // COACH-RINGS-SOURCE-01: the same read feeds the zone rings (every run with a zone split this plan week).
   // Null until the read returns, so the rings hold their skeleton instead of flashing an empty state.
   const [recentActivity, setRecentActivity] = useState<any[] | null>(null)
+  // REST-DAY-RUN-UNSEEN-01: Today shows a rest day's run from this read. A hand log never changes `stravaRuns`, so
+  // saving one or answering "Same run?" bumps this; `stravaRuns` by identity also catches heart rate landing late.
+  const [activityRev, setActivityRev] = useState(0)
   useEffect(() => {
     if (!userId || !plan) return
     let cancelled = false
@@ -1274,18 +1277,19 @@ export default function DashboardClient() {
       // (≥ 56 days) while the drift window is a ROW count (8), which covers any runner
       // doing more than about one easy run a week; below that the pattern's own floor
       // (`ZONE_DRIFT_MIN_ROWS`) keeps it silent anyway.
-      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, source, hr_above_ceiling_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
+      .select('start_date, distance_m, reported_distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, source, avg_hr, hr_above_ceiling_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
       .eq('user_id', userId)
       .gte('start_date', since)
       .then(({ data, error }: { data: any[] | null; error: unknown }) => {
         if (cancelled) return
-        if (error) { console.error('[coach] load picture read failed', error); setLoadPicture(null); setRecentActivity([]); return }
+        // A failed re-read keeps what is on screen: an empty log would put the rest message back over a run that was run.
+        if (error) { console.error('[coach] load picture read failed', error); setRecentActivity(held => held ?? []); return }
         setLoadPicture(computeLoadPicture(data ?? [], plan, new Date()))
         setRecentActivity(data ?? [])
       })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, plan, stravaRuns?.length])
+  }, [userId, plan, stravaRuns, activityRev])
 
   // Deep-link target for push notifications. Captured on mount; applied by a
   // separate effect once `plan` has loaded (we need the plan to resolve the
@@ -3354,7 +3358,7 @@ export default function DashboardClient() {
         paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
-        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={allCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} onManualSaved={refreshCompletions} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
+        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={allCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
           // Behaviour-triggered by ruling: only once a plan exists. Never for an
           // unknown user — trackEvent would no-op and the tap would be silently
           // lost, which is worse than not asking at all.

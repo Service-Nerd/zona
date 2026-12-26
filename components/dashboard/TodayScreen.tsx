@@ -60,6 +60,7 @@ import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
+import { EXTRA_RUN_TITLE, extraRunLine, extraRunsLead, extraRunsOn, offPlanLogDate, sameRunLine, withSavedAnswers, type ExtraRun, type LogRow, type SavedSameRun } from '@/lib/ui/extraRuns'
 import { linkedRun, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, SKIPPED_HERO, skippedHeroThen, type UpcomingEntry } from '@/lib/ui/doneDay'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
@@ -368,8 +369,10 @@ function ReadinessSteadyChip({ detail }: {
   )
 }
 
-function RestDayCard({ session, nextSession, weekPhase, weekType, fitnessLevel, firstName, onLogRun, onStrengthInvite }: {
+function RestDayCard({ session, nextSession, weekPhase, weekType, fitnessLevel, firstName, onLogRun, onStrengthInvite, ran }: {
   session: SessionEntry | null
+  /** REST-DAY-RUN-UNSEEN-01 — the day's run cards, in place of the rest message. */
+  ran?: React.ReactNode
   nextSession: SessionEntry | null
   weekPhase?: string
   weekType?: string
@@ -398,6 +401,7 @@ function RestDayCard({ session, nextSession, weekPhase, weekType, fitnessLevel, 
 
   return (
     <div style={{ margin: '12px 12px 0' }}>
+      {ran ?? (
       <div style={{
         background: 'var(--card-bg)', borderRadius: '16px',
         border: '0.5px solid var(--border-col)', padding: '20px 18px', marginBottom: 'var(--space-3)',
@@ -412,6 +416,7 @@ function RestDayCard({ session, nextSession, weekPhase, weekType, fitnessLevel, 
           {copy.body}
         </div>
       </div>
+      )}
 
       {nextSession && (
         <div style={{
@@ -446,7 +451,7 @@ function RestDayCard({ session, nextSession, weekPhase, weekType, fitnessLevel, 
       {onLogRun && (
         <Button variant="secondary" fullWidth
           onClick={onLogRun} style={{ marginTop: 'var(--space-3)' }}>
-          Log a run
+          {ran ? 'Log another run' : 'Log a run'}
         </Button>
       )}
     </div>
@@ -674,6 +679,68 @@ function getRestCopy(weekType?: string, weekPhase?: string, sessionType?: string
   }
 }
 
+/** What the day came to: "6km, done.", "Skipped. Move on.", and a rest day's run. */
+function DoneHero({ greeting, lead, then }: { greeting: string; lead: string; then: string }) {
+  return (
+    <div data-done-hero>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 600, color: 'var(--mute)', marginBottom: '4px', lineHeight: 1 }}>
+        {greeting}
+      </div>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: '56px', fontWeight: 800, letterSpacing: '-2.5px', lineHeight: 1, marginBottom: 'var(--space-4)', fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ color: 'var(--ink)' }}>{lead}</span>
+        <br />
+        <span style={{ color: 'var(--moss)' }}>{then}</span>
+      </div>
+    </div>
+  )
+}
+
+/** REST-DAY-RUN-UNSEEN-01 (Design Board 2026-12-26) — the runs on a day the plan gave none, one card each. */
+function ExtraRunCards({ runs, day, now, pending, onAnswer }: {
+  runs: ExtraRun[]
+  day: Date
+  now: Date
+  pending: { key: string; state: 'saving' | 'failed' } | null
+  onAnswer: (run: ExtraRun, same: boolean) => void
+}) {
+  const when = day.toDateString() === now.toDateString() ? 'Today' : formatDate(day, 'weekday-name')
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+      {runs.map(r => {
+        const [pace, paceUnit] = r.pace?.split('/') ?? []
+        const saving = pending?.key === r.key && pending.state === 'saving'
+        return (
+          <DoneSessionCard key={r.key} extra
+            kicker={[when, r.at].filter(Boolean).join(' · ')}
+            title={EXTRA_RUN_TITLE}
+            colour="var(--mute)"
+            value={r.distance}
+            note={r.typed ? DISTANCE_REPORTED_LABEL : null}
+            sub={extraRunLine(r)}
+            stats={[
+              ...(r.time ? [{ label: 'Time', value: r.time }] : []),
+              ...(pace ? [{ label: 'Pace', value: pace, unit: `/${paceUnit}` }] : []),
+              ...(r.avgHr ? [{ label: 'Avg HR', value: String(r.avgHr), unit: ' bpm' }] : []),
+            ]}
+          >
+            {r.ask && (
+              <div data-same-run style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--line)', fontSize: '14px', lineHeight: 1.45 }}>
+                <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{sameRunLine(r)}</div>
+                <div style={{ color: 'var(--ink-2)' }}>Same run?</div>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+                  <div style={{ flex: 1 }}><Button variant="secondary" fullWidth disabled={saving} onClick={() => onAnswer(r, true)}>Same run</Button></div>
+                  <div style={{ flex: 1 }}><Button variant="secondary" fullWidth disabled={saving} onClick={() => onAnswer(r, false)}>Two runs</Button></div>
+                </div>
+                {pending?.key === r.key && pending.state === 'failed' && <InlineError style={{ marginTop: 'var(--space-2)' }}>Didn&apos;t save. Tap it again.</InlineError>}
+              </div>
+            )}
+          </DoneSessionCard>
+        )
+      })}
+    </div>
+  )
+}
+
 /** The hero's greeting line: one owner for every hero variant (was three inline copies). */
 function heroGreeting(firstName?: string | null): string {
   const h = new Date().getHours()
@@ -681,7 +748,7 @@ function heroGreeting(firstName?: string | null): string {
   return firstName ? `${greeting}, ${firstName}` : greeting
 }
 
-export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
+export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, activityRows = null, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
   recalTile?: React.ReactNode
   /** OPS-ATTRIB-01 — passed as a NODE, the same shape as `recalTile`, so Today
    *  does not need a Supabase client or the answered-state. Design Board
@@ -694,6 +761,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   daysToRace: number; raceName: string; preferredMetric: 'distance' | 'duration'
   sessionMetricOverrides: Record<string, 'distance' | 'duration'>
   stravaRuns: any[]
+  /** REST-DAY-RUN-UNSEEN-01 — the whole activity log, every source; null until read. */
+  activityRows?: LogRow[] | null
   /** TODAY-WEEK-OF-TOTAL-01 — a staged plan's race timeline length, from `stagedDisplay` in the dashboard (it imports the engine, so it stays out of this client file). */
   stagedTotalWeeks?: number
   allOverrides: { week_n: number; original_day: string; new_day: string; new_slot?: 'am' | 'pm' | null }[]
@@ -1080,6 +1149,24 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     onManualSaved?.()
   }
 
+  const linkedRunKeys = useMemo(() => new Set(Object.values(allCompletions).flatMap(w => Object.values(w ?? {}))
+    .flatMap((c: any) => [c?.strava_activity_id != null && `s:${c.strava_activity_id}`, c?.apple_health_uuid && `h:${c.apple_health_uuid}`])
+    .filter((k): k is string => !!k)), [allCompletions])
+  const [sameRun, setSameRun] = useState<{ key: string; state: 'saving' | 'failed' } | null>(null)
+  const [savedSameRun, setSavedSameRun] = useState<SavedSameRun[]>([])
+  async function answerSameRun(run: ExtraRun, same: boolean) {
+    if (!run.ask || sameRun?.state === 'saving') return
+    setSameRun({ key: run.key, state: 'saving' })
+    const { manualUuid, appleHealthUuid } = run.ask
+    const res = await authedFetch('/api/health/same-run', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ manualUuid, appleHealthUuid, same }),
+    }).catch(() => null)
+    if (!res?.ok) { setSameRun({ key: run.key, state: 'failed' }); return }
+    setSavedSameRun(held => [...held, { manualUuid, appleHealthUuid, same }])
+    setSameRun(null)
+    onManualSaved?.()
+  }
+
   const todayAutoMatch = useMemo(() => {
     if (!selectedSession?.today) return null
     return resolveAutoMatch(selectedSession, (currentWeek as any)?.date, selectedSession.key, stravaRuns)
@@ -1287,8 +1374,15 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     .map(c => c?.status === 'skipped' ? c.skip_reason : null)
   const doneFacts = doneRunFacts(selectedComp, stravaRuns, preferredUnits)
   // Kit's note is about TODAY, before the session: never over a settled one, never over another day.
-  const showCoachNote = !selectedSettled && (!!selectedSession?.today || !sessions.some(s => s.today))
+  // REST-DAY-RUN-UNSEEN-01 — a day the plan gave no run, and the runner ran. `restRun` replaces the rest message; on a
+  // strength or cross-training day the run sits under that day's own card.
+  const extraRuns = selectedSession && !isRunDay && !planNotStarted
+    ? extraRunsOn(withSavedAnswers(activityRows, savedSameRun), selectedSession.rawDate, linkedRunKeys, preferredUnits) : []
+  const restRun = extraRuns.length > 0 && !showSessionHero && !strengthOnly && (!selectedEntry || selectedEntry.type === 'rest')
+  const showCoachNote = !selectedSettled && !restRun && (!!selectedSession?.today || !sessions.some(s => s.today))
   const upNext = daySettled ? nextUp(upcomingEntries(), now) : null
+
+  const extraRunCards = selectedSession && <ExtraRunCards runs={extraRuns} day={selectedSession.rawDate} now={now} pending={sameRun} onAnswer={(r, same) => { void answerSameRun(r, same) }} />
 
   const plannedValue = !selectedSession ? null
     : heroMetric === 'duration' && selectedSession.duration ? selectedSession.duration
@@ -1467,16 +1561,11 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             )}
           </>
         ) : selectedSettled ? (
-          <div data-done-hero>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 600, color: 'var(--mute)', marginBottom: '4px', lineHeight: 1 }}>
-              {heroGreeting(firstName)}
-            </div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: '56px', fontWeight: 800, letterSpacing: '-2.5px', lineHeight: 1, marginBottom: 'var(--space-4)', fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ color: 'var(--ink)' }}>{heroSkipped ? SKIPPED_HERO.lead : `${otherDone ?? (strengthDone || isStrengthDay ? 'Strength' : doneHeroLead(doneFacts, heroMetric))},`}</span>
-              <br />
-              <span style={{ color: 'var(--moss)' }}>{heroSkipped ? skippedHeroThen(skipReasons) : DONE_HERO_WORD}</span>
-            </div>
-          </div>
+          <DoneHero greeting={heroGreeting(firstName)}
+            lead={heroSkipped ? SKIPPED_HERO.lead : `${otherDone ?? (strengthDone || isStrengthDay ? 'Strength' : doneHeroLead(doneFacts, heroMetric))},`}
+            then={heroSkipped ? skippedHeroThen(skipReasons) : DONE_HERO_WORD} />
+        ) : restRun ? (
+          <DoneHero greeting={heroGreeting(firstName)} lead={`${extraRunsLead(extraRuns, heroMetric)},`} then={DONE_HERO_WORD} />
         ) : showSessionHero && selectedSession ? (
           <>
             <div style={{
@@ -2520,6 +2609,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
         {/* Rest day — show RestDayCard */}
         {!showSessionHero && !strengthOnly && (
           <RestDayCard
+            ran={restRun ? extraRunCards : undefined}
             onLogRun={() => setShowOffPlanLog(true)}
             session={selectedSession}
             nextSession={nextRunSession}
@@ -2530,6 +2620,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             onStrengthInvite={onStrengthInvite && showsStrengthInvite(sessions, selectedKey) ? onStrengthInvite : undefined}
           />
         )}
+
+        {extraRuns.length > 0 && !restRun && <div style={{ marginTop: 'var(--space-3)' }}>{extraRunCards}</div>}
 
         {/* Up next: the one decision left once today is closed. A line, not a control. */}
         {upNext && (
@@ -2631,6 +2723,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           weekN={weekNum}
           sessionKey={null}
           offPlan
+          sessionDate={offPlanLogDate(selectedSession?.rawDate, new Date())}
           preferredUnits={preferredUnits}
           onClose={() => setShowOffPlanLog(false)}
           onSaved={() => { setShowOffPlanLog(false); onManualSaved?.() }}

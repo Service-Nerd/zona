@@ -10,7 +10,7 @@ not after.
 
 
 
-## 2026-12-26 — `REST-DAY-RUN-UNSEEN-01` · 🟢 SHIP WITH AMENDMENT. A run on a rest day is shown (ruled, not built)
+## 2026-12-26 — `REST-DAY-RUN-UNSEEN-01` · 🟢 SHIP WITH AMENDMENT. A run on a rest day is shown (built 2026-12-26)
 
 | Ruling | |
 |---|---|

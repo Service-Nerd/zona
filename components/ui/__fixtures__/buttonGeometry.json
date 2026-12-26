@@ -905,35 +905,35 @@
   },
   "components/dashboard/TodayScreen.tsx#Button6": {
     "floor": 44,
-    "padY": 14,
+    "padY": null,
     "font": null,
-    "radius": "var(--radius-md)",
-    "height": 45,
-    "width": "100%"
+    "radius": null,
+    "height": 47,
+    "width": "full"
   },
   "components/dashboard/TodayScreen.tsx#Button7": {
     "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "full"
+  },
+  "components/dashboard/TodayScreen.tsx#Button8": {
+    "floor": 44,
     "padY": 14,
     "font": null,
     "radius": "var(--radius-md)",
     "height": 45,
     "width": "100%"
   },
-  "components/dashboard/TodayScreen.tsx#Button8": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
-    "width": "full"
-  },
   "components/dashboard/TodayScreen.tsx#Button9": {
     "floor": 44,
-    "padY": null,
+    "padY": 14,
     "font": null,
-    "radius": null,
-    "height": 47,
-    "width": "full"
+    "radius": "var(--radius-md)",
+    "height": 45,
+    "width": "100%"
   },
   "components/dashboard/TodayScreen.tsx#Button10": {
     "floor": 44,
@@ -1000,6 +1000,22 @@
     "width": "full"
   },
   "components/dashboard/TodayScreen.tsx#Button18": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "full"
+  },
+  "components/dashboard/TodayScreen.tsx#Button19": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "full"
+  },
+  "components/dashboard/TodayScreen.tsx#Button20": {
     "floor": 44,
     "padY": null,
     "font": null,

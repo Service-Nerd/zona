@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## REST-DAY-RUN-UNSEEN-01 — do nothing, it helps, says the app, after a 10.8k (2026-12-26)
+
+**Dev.** The answer to "Same run?" is a few characters on the end of the hand log's own id. Every place that counts runs already reads that id, so one filter fixed all of them and no table changed.
+
+**Product.** 11 of 53 recorded runs in two months fell on a day with no session, and Today said nothing about any of them. So people typed them in again, and the week counted both.
+
+**AI-building.** Four review rounds found twenty problems my tests did not. Most came from trusting a time: a hand log's time is when you typed it, not when you ran. Each fix that forgot that made a new bug.
+
 ## MANUAL-HR-CLAMP-01 — the box that finished your sentence (2026-12-26)
 
 **Dev.** The heart rate field forced its number into range on every key press. Type 1, it becomes 60; add 3, 603 becomes 240. Nobody could type a normal reading. Now it waits until you press save.

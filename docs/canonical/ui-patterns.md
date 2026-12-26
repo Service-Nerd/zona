@@ -2502,6 +2502,12 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > on today is left; never the close line. The *Benched* card is gone.
 > **A day with one session done and one skipped is a done day:** the finished one takes the hero and the close line.
 >
+> **Amended 2026-12-26 (`REST-DAY-RUN-UNSEEN-01`): a run on a day with no planned run is shown**, today or past. On a rest day the hero
+> says *"10.8km, done."* (*"2 runs, done."*) and `DoneSessionCard extra` replaces the rest message: *Today · 09:20*, *Extra run*, *"Not on
+> your plan. Counts toward your week."*, time, pace, heart rate. **No tick, no session hue, nothing on the week strip:** a tick means a
+> planned session was done. The button reads *Log another run*. When a hand log that day is of similar distance the card asks *"Same
+> run?"*, two equal buttons, once. Dashed stays for a run waiting to be linked. Words: `lib/ui/extraRuns.ts`. Check: `restDayRun.markup.test.ts`.
+>
 > Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD`, `SKIPPED_HERO` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
 
 When today's session is complete, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.

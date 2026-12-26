@@ -64,6 +64,12 @@ const laterChange = {
   trigger_detail: { later_long_runs: [['2027-01-03', 22, 19], ['2027-01-17', 22, 21.5], ['2027-01-24', 27, 25]].map(([date, a, b], i) => ({ weekN: i + 9, day: 'sun', date, before: longRun(a as number), after: longRun(b as number) })) },
 }
 
+// The founder's rest-day run of 26 Dec 2026 and the hand log beside it (REST-DAY-RUN-UNSEEN-01).
+const restPlan = { ...plan, weeks: plan.weeks.map((w: any, i: number) => { if (i !== WEEK) return w; const { [todayKey]: _today, ...sessions } = w.sessions; return { ...w, sessions } }) }
+const ran = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString() }
+const restRun = { start_date: ran(9, 20), distance_m: 10764.4, moving_time_s: 4768, elapsed_time_s: 4768, activity_type: 'Run', sport_type: 'Run', strava_activity_id: null, apple_health_uuid: 'hk-rest', manual_uuid: null, avg_hr: 135 }
+const typedRun = { ...restRun, start_date: ran(11, 41), distance_m: 10700, apple_health_uuid: null, manual_uuid: 'manual-offplan-1-a', avg_hr: null }
+
 function Case({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: '40px' }}>
@@ -88,6 +94,12 @@ export default function TodayActionsPreview() {
       </Case>
       <Case title="Today · a past day done (tap Monday)">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy. Yesterday was the work." firstName="Sam" stravaRuns={[titled, watchRun]} allCompletions={{ [weekN]: { ...done(6)[weekN], mon: { status: 'complete', apple_health_uuid: 'hk-9003', avg_hr: 112, rpe: 3, fatigue_tag: 'Fine' } } }} />
+      </Case>
+      <Case title="Today · a rest day with a run">
+        <TodayScreen {...(todayBase as any)} plan={restPlan} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} activityRows={[restRun]} />
+      </Case>
+      <Case title="Today · a rest day, one run recorded and one typed">
+        <TodayScreen {...(todayBase as any)} plan={restPlan} hasPaidAccess coachNoteSettled firstName="Sam" stravaRuns={[]} allCompletions={{}} activityRows={[restRun, typedRun]} />
       </Case>
       <Case title="Today · a change that reaches later weeks">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} pendingAdjustment={laterChange} />
