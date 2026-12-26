@@ -2051,6 +2051,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A recovery run after a race carries nothing of the session it replaced** (RECOVERY-RUN-STALE-FINISH-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | 📋 | S | Count the gap first |
+| ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
 | 🏃 **The week after a cut long run, on race plans** (EASE-TRIMS-HOLD-BACK-01) | 📋 | M | Ruled 2026-12-25; the load spike part shipped 2026-12-26, the hold-back needs the Design Board |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
