@@ -19085,7 +19085,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-26 (latest) — MANUAL-HR-CLAMP-01 SHIPPED** (last ship `a4928fb5`). A heart rate typed for a hand-logged run is saved as typed. Open: a run on a rest day is stored but not shown (`REST-DAY-RUN-UNSEEN-01`, mock-up then Design Board). Not seen on a device.
+**State at END of 2026-12-26 (latest) — REST-DAY-RUN-UNSEEN-01 SHIPPED** (last ship `e62526fc`). A run on a day with no planned run is shown on Today, and a hand log beside it is asked about once. Open: `EXTRA-RUN-PLANNED-DAY-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board). Not seen on a device. Earlier today: MANUAL-HR-CLAMP-01 `a4928fb5`.
 
 **Earlier 2026-12-26 — EASE-TRIMS-HOLD-BACK-01 SHIPPED** (last ship `1309c7b1`, after `09c31a83`). On a race plan, after short long runs, an injury skip or a second worn-out week, the later long runs are held back so each step up is fair; the card lists every one and always asks. Still open: the same for beginners in the build-up block (`EASE-TRIMS-BEGINNER-HOLD-01`, Coaching Board). Not seen on a device.
 

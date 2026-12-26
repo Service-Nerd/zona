@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-26 (latest) — MANUAL-HR-CLAMP-01 SHIPPED** (last ship `a4928fb5`). A heart rate typed for a hand-logged run is saved as typed. Open: a run on a rest day is stored but not shown (`REST-DAY-RUN-UNSEEN-01`, mock-up then Design Board). Not seen on a device.
+**State at END of 2026-12-26 (latest) — REST-DAY-RUN-UNSEEN-01 SHIPPED** (last ship `e62526fc`). A run on a day with no planned run is shown on Today, and a hand log beside it is asked about once. Open: `EXTRA-RUN-PLANNED-DAY-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board). Not seen on a device. Earlier today: MANUAL-HR-CLAMP-01 `a4928fb5`.
 
 **Earlier 2026-12-26 — EASE-TRIMS-HOLD-BACK-01 SHIPPED** (last ship `1309c7b1`, after `09c31a83`). On a race plan, after short long runs, an injury skip or a second worn-out week, the later long runs are held back so each step up is fair; the card lists every one and always asks. Still open: the same for beginners in the build-up block (`EASE-TRIMS-BEGINNER-HOLD-01`, Coaching Board). Not seen on a device.
 
