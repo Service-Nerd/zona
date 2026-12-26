@@ -94,6 +94,9 @@ interface ManualRunModalProps {
    (`MANUAL-UUID-PLAN-SCOPE-01`, 2026-12-22): ingest stores it under the current plan's week date, so a new
    plan's week 1 Wednesday no longer overwrites the last plan's (3 rows, 1 runner). Held by
    `lib/health/manualSessionUuid.test.ts`.
+9. 🔴 **The average heart rate is held as typed and read once, on save** (`MANUAL-HR-CLAMP-01`, 2026-12-26).
+   Blank is no reading; outside 60 to 240 shows an error and stops the save. Never clamp while typing.
+   Held by `lib/health/typedAvgHr.test.ts`.
 
 ## Pattern
 

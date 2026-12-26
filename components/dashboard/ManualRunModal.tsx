@@ -8,6 +8,8 @@
 //
 // ⚠️ The body is UNCHANGED. Edit it in a separate commit so the move stays a move.
 
+import { readTypedAvgHr, TYPED_AVG_HR_INVALID, TYPED_AVG_HR_MAX, TYPED_AVG_HR_MIN } from '@/lib/health/typedAvgHr'
+import { InlineError } from '@/components/shared/InlineError'
 import { legacyManualSessionUuid } from '@/lib/health/manualSessionUuid'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { hueText } from '@/lib/ui/hueText'
@@ -105,7 +107,8 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
   const [minutes, setMinutes] = useState(initMinutes)
   const [seconds, setSeconds] = useState(0)
   const [notes, setNotes]   = useState('')
-  const [avgHr, setAvgHr]   = useState<number | null>(null)   // DS-06 — optional
+  const [avgHrText, setAvgHrText] = useState('')   // DS-06 — optional. As typed: MANUAL-HR-CLAMP-01.
+  const [avgHrInvalid, setAvgHrInvalid] = useState(false)
   const [rpe, setRpe]       = useState<number | null>(null)
   const [fatigueTag, setFatigueTag] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -138,6 +141,8 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
 
   async function save() {
     if (!hasData) return
+    const avgHr = readTypedAvgHr(avgHrText)
+    if (avgHr === 'invalid') { setAvgHrInvalid(true); return }
     setSaving(true)
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -475,14 +480,12 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
                   inputMode="numeric"
                   placeholder="—"
                   ariaLabel="Average heart rate in beats per minute"
-                  min={60}
-                  max={240}
-                  value={avgHr === null ? '' : String(avgHr)}
-                  onChange={v => {
-                    const n = parseInt(v, 10)
-                    setAvgHr(Number.isFinite(n) ? Math.min(240, Math.max(60, n)) : null)
-                  }}
+                  min={TYPED_AVG_HR_MIN}
+                  max={TYPED_AVG_HR_MAX}
+                  value={avgHrText}
+                  onChange={v => { setAvgHrText(v); setAvgHrInvalid(false) }}
                 />
+                {avgHrInvalid && <InlineError>{TYPED_AVG_HR_INVALID}</InlineError>}
                 <div style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
                   From your watch or chest strap, if you had one.
                 </div>

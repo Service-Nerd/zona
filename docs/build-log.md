@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## MANUAL-HR-CLAMP-01 — the box that finished your sentence (2026-12-26)
+
+**Dev.** The heart rate field forced its number into range on every key press. Type 1, it becomes 60; add 3, 603 becomes 240. Nobody could type a normal reading. Now it waits until you press save.
+
+**Product.** Five hand-logged runs ever carried a heart rate and four read exactly 60 or 240. The field looked used, so nothing looked wrong.
+
+**AI-building.** The report guessed the app was adding 60. The stored row said 240 left the phone as 240, which ruled the server out in one query.
+
 ## EASE-TRIMS-HOLD-BACK-01 — changing a week the runner is not looking at (2026-12-26)
 
 **Dev.** The rule that kept refusing the offer now sizes it: take half a kilometre off the later run, ask the rule again, stop when it is happy. My "held back" note had pushed the fuelling line off one long run, and the plan check caught it.

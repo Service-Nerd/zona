@@ -14191,9 +14191,9 @@ Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refu
 (§12's weekly cap); a worn-out week of equal runs, which gets no offer; and, on race plans, a marked week beside an unmarked cut, still read at its planned size (§112 Am. 3, Limits).
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
-### 📋 `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**
+### ✅ `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**
 
-`ManualRunModal` clamps the Average HR field to 60–240 on every key press, so 135 goes 1 → 60, 603 → 240, 2405 → 240. In production 5 manual runs carry a heart rate and 4 read exactly 60 or 240. Fix: hold the text as typed and check the range on save. No other field clamps in its `onChange` by grep.
+`ManualRunModal` clamps the Average HR field to 60–240 on every key press, so 135 goes 1 → 60, 603 → 240, 2405 → 240. In production 5 manual runs carry a heart rate and 4 read exactly 60 or 240. **Shipped 2026-12-26:** the field holds the text as typed, and `readTypedAvgHr` (`lib/health/typedAvgHr.ts`) checks the range on save; out of range is asked about, never adjusted. No other field clamps while typing, and a test holds that. The four damaged readings cannot be recovered; the founder's was deleted on request, so three remain, all reading 60.
 
 ### 📋 `REST-DAY-RUN-UNSEEN-01` — a run on a rest day is stored and Today says nothing *(founder's report, 2026-12-26)* 🧭 **DESIGN BOARD**
 

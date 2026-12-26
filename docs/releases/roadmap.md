@@ -2053,7 +2053,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | 📋 | S | Count the gap first |
 | ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
 | 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, which shipped 2026-12-26 for race plans; needs a prototype, then the Coaching Board |
-| ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | 📋 | S | Founder's report 2026-12-26; cause found |
+| ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | 📋 | M | Founder's report 2026-12-26; mock-up, then the Design Board |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
