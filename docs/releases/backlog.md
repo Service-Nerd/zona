@@ -14207,7 +14207,16 @@ The ruling compares distances, so a treadmill run stored at 0 km beside a hand l
 
 ### 📋 `EXTRA-RUN-PLANNED-DAY-01` — an extra run on a day that also has a planned run is still not shown *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
 
-Left out of `REST-DAY-RUN-UNSEEN-01` by the ruling. The run counts toward the week, and Today shows only the planned session. The *Same run?* question is not asked there either, so a hand log beside a recorded run on such a day counts twice. First step: count how often it happens in production.
+Left out of `REST-DAY-RUN-UNSEEN-01` by the ruling. The run counts toward the week, and Today shows only the planned session. The *Same run?* question is not asked there either, so a hand log beside a recorded run on such a day counts twice.
+
+**Counted 2026-12-26 (production, read-only, 60 days, plan days as written): 0 days had the planned run logged and an extra run beside it.**
+All 18 days with an unlinked run on a planned-run day had the session still open, which is `PAST-DAY-RUN-UNSEEN-01`. Mocked up, not ruled.
+
+### 📋 `PAST-DAY-RUN-UNSEEN-01` — a past planned run never logged does not show the run we recorded that day *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+
+`todayAutoMatch` (`components/dashboard/TodayScreen.tsx`) answers only for today, so once the day passes the *Not linked yet* card goes and
+*Log this run* opens manual entry for a run already held. 18 of the 36 planned-run days with a run in 60 days, 9 runners; the matcher offers a
+run on all 18. Proposed: the same card and the same button on a past day. The match must be a run from that day that no session holds.
 
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
