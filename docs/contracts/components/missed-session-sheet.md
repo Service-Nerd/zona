@@ -1,10 +1,12 @@
-# `components/dashboard/MissedSessionSheet.tsx`
+# Contract — MissedSessionSheet
+
+**Component:** `components/dashboard/MissedSessionSheet.tsx`
 
 **Written 2026-12-26 (`PAST-DAY-HERO-TENSE-01`).** Why a past session was not done. Raised by the dashboard on opening the app, for the first open
 past day of the week, and by *I didn't run* on Today.
 
-```ts
-{
+```typescript
+interface MissedSessionSheetProps {
   day: string
   session: any
   asked?: boolean
