@@ -19062,7 +19062,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-26 (latest) — EASE-TRIMS-NEXT-WEEK-01 (beginners) SHIPPED** (last ship `02f5ec55`). A beginner in the build-up block who is worn out, or ran too much, is offered the easier week, and undoing a change there no longer crashes. Still refused: a second worn-out week for every runner with a knee or shin history, and beginners' injury and short-long-run cuts in part. Race plans next, not approved. Not seen on a device.
+**State at END of 2026-12-26 (latest) — EASE-TRIMS-RACE-PLANS-01 SHIPPED** (last ship `09c31a83`, after `02f5ec55` for beginners). On a race plan, a runner who ran too much is offered the easier week with the long run cut, and the plan resumes the next week, once. Still open: holding the next long run back after short long runs, an injury skip or a second worn-out week (`EASE-TRIMS-HOLD-BACK-01`, Design Board first, not approved). Not seen on a device.
 
 **Earlier 2026-12-25 — SWAP-TO-EASY-REFUSED-REST-01 SHIPPED** (last ship `150089df`). A worn-out runner is offered the easier week: 485 of 1,195 sampled weeks were refused, now 0. The plan resumes the next week, once. Still refused: complete beginners in the build-up block, a second worn-out week, some load and shortfall cuts (`EASE-TRIMS-NEXT-WEEK-01`, Coaching Board). Not seen on a device.
 
