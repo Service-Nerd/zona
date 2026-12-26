@@ -10,7 +10,7 @@ not after.
 
 
 
-## 2026-12-26 — `PAST-DAY-HERO-TENSE-01` · 🟢 SHIP WITH AMENDMENT, not built. A past day never logged asks instead of instructs
+## 2026-12-26 — `PAST-DAY-HERO-TENSE-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. A past day never logged asks instead of instructs
 
 | Ruling | |
 |---|---|

@@ -2513,6 +2513,11 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > day names it (*Not linked yet · Tuesday 18:42*) and waits until that day's own planned runs are settled. Once every planned run is skipped or
 > holds its recording, any other run that day is the *Extra run* card below. Check: `plannedDayRun.markup.test.ts`, `linkedRunMatch.test.ts`.
 >
+> **Amended 2026-12-26 (`PAST-DAY-HERO-TENSE-01`): a past day never answered asks.** The hero is the day, then *"Did you run?"*; *"You ran."* only over
+> a run from that day; strength, or the other half of an answered double, *"Did you do it?"*. *I didn't run* sits quiet under *Log this run* and opens
+> `MissedSessionSheet`; nothing is saved before a reason. Until the runs and the log are read, no question and no quiet button. *"Hold the zone."*
+> goes. Under 360px the day name shortens; the hero does not shrink. Constants: `PAST_HERO`, `DID_NOT_RUN`, `DID_NOT_DO`. Check: `pastDayHero.markup.test.ts`.
+>
 > Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD`, `SKIPPED_HERO` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
 
 When today's session is complete, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.

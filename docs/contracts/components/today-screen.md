@@ -45,6 +45,9 @@ interface TodayScreenProps {
   preferredUnits: 'km' | 'mi'
   zone2Ceiling: number | null
   onManualSaved?: () => void
+  evidenceUnread?: boolean
+  skipNotSaved?: { weekN: number; key: string; day: string } | null
+  onDidNotRun?: (weekN: number, day: string, session: any) => void
   restingHR?: number | null
   maxHR?: number | null
   aerobicPace?: string | null
@@ -151,6 +154,9 @@ interface TodayScreenProps {
 13. **A run on a planned day** (`EXTRA-RUN-PLANNED-DAY-01`, Design Board 2026-12-26): the *Extra run* card shows once `matchContext().settledOn`
     says every planned run that day is skipped or holds its recording. The match takes `allCompletions`, `activityRows`, `plan` and `allOverrides`,
     so a run any session holds is never offered (`MATCH-LINKED-RUN-01`). Gate: `components/dashboard/plannedDayRun.markup.test.ts`.
+14. **A past day never answered** (`PAST-DAY-HERO-TENSE-01`, Design Board 2026-12-26): the hero asks. `evidenceUnread` holds the question and
+    `onDidNotRun` back until the runs and the log are read. `onDidNotRun` saves nothing; it opens `MissedSessionSheet`. `skipNotSaved` is a skip that
+    failed to save. The parent lays an unsaved skip over `allCompletions` (`lib/ui/pendingSkips.ts`). Gate: `pastDayHero.markup.test.ts`.
 
 ## Not this component's
 

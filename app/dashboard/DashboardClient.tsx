@@ -70,7 +70,6 @@ import {
   planRationaleNotes,
   adjustmentLines,
   calendarChangedWeeks,
-  SKIP_REASONS,
   isFatigueTag,
   isReengagementWeek,
   composeSession,
@@ -177,6 +176,8 @@ import { NotificationBell } from '@/components/shared/NotificationBell'
 import { NotificationRow, type NotificationItem } from '@/components/shared/NotificationRow'
 import TrendCard from '@/components/shared/TrendCard'
 import type { SparkBucket } from '@/lib/ui/trendSparkline'
+import { withPendingSkips, type PendingSkip } from '@/lib/ui/pendingSkips'
+import MissedSessionSheet from '@/components/dashboard/MissedSessionSheet'
 import RaceResultSheet, { type ReshapeProposal } from '@/components/training/RaceResultSheet'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import NextGoalCard from '@/components/training/NextGoalCard'
@@ -1065,7 +1066,8 @@ export default function DashboardClient() {
   }, [plan, activeSessionData])
 
   // Trigger 3: missed session prompt — shown once per session on app open
-  const [missedSessionPrompt, setMissedSessionPrompt] = useState<{ weekN: number; day: string; session: any } | null>(null)
+  /** `asked`: the runner tapped *I didn't run* on Today (PAST-DAY-HERO-TENSE-01), so the sheet asks only why. */
+  const [missedSessionPrompt, setMissedSessionPrompt] = useState<{ weekN: number; day: string; session: any; asked?: boolean } | null>(null)
 
   // Post-wizard orientation — shown once after first-ever plan generation (B-002)
   const [showOrientation, setShowOrientation] = useState(false)
@@ -1211,6 +1213,12 @@ export default function DashboardClient() {
 
   // All completions — fetched once at top level, refreshed on save
   const [allCompletions, setAllCompletions] = useState<Record<number, Record<string, any>>>({})
+  /** The last skip that did not save: its week, its completion key, and the day it sat on. */
+  const [skipNotSaved, setSkipNotSaved] = useState<{ weekN: number; key: string; day: string } | null>(null)
+  const [pendingSkips, setPendingSkips] = useState<PendingSkip[]>([])
+  const todayCompletions = useMemo(() => withPendingSkips(allCompletions, pendingSkips), [allCompletions, pendingSkips])
+  /** The completions were read. False on a failed read, when an empty map does not mean nothing is logged. */
+  const [completionsRead, setCompletionsRead] = useState(false)
 
   // Activity ids the orphan auto-heal has already re-tried this session, so a
   // persistently-failing link (e.g. deleted Strava activity) can't re-fire on
@@ -1219,6 +1227,11 @@ export default function DashboardClient() {
 
   const [stravaRuns, setStravaRuns] = useState<any[] | null>(null)
   const [stravaLoading, setStravaLoading] = useState(true)
+  /** Strava ids already held on an Apple Health row, from every read of them, so one run is never listed twice. */
+  const hkStravaIdsRef = useRef(new Set<number>())
+  const noteHkStravaIds = (rows: { strava_activity_id: number | null }[] | null) => rows?.forEach(r => { if (r.strava_activity_id != null) hkStravaIdsRef.current.add(r.strava_activity_id) })
+  /** The recorded runs were read. False on a failed read, which leaves an empty list that means nothing. */
+  const [runsRead, setRunsRead] = useState(false)
   const [stravaConnected, setStravaConnected] = useState(false)
 
   // Screen guide state — shows first-load popup per screen
@@ -1644,7 +1657,9 @@ export default function DashboardClient() {
         .order('start_date', { ascending: false })
         .limit(100)
       if (hkErr) { console.error('[refreshHealthKitRuns] query failed', hkErr); return }
+      setRunsRead(true)
       if (!hkRows?.length) return
+      noteHkStravaIds(hkRows)
       const newHkRuns = hkRows.map((r: any) => ({
         id:                   r.apple_health_uuid,
         source:               'apple_health' as const,
@@ -1810,6 +1825,7 @@ export default function DashboardClient() {
             completionsMap[r.week_n][r.session_day] = r
           })
           setAllCompletions(completionsMap)
+          setCompletionsRead(true)
         }
 
         if (settingsRes.error) console.error('user_settings query failed:', settingsRes.error)
@@ -1878,7 +1894,8 @@ export default function DashboardClient() {
         // future, which the day-of-week-only check would falsely flag as
         // "missed". Same logic protects the in-flight current week — only
         // sessions whose calendar date is strictly before today can be missed.
-        if (loadedPlan.weeks.length > 0) {
+        // A failed read of the log is not an empty log: it would call logged days missed.
+        if (completionsRes.data && loadedPlan.weeks.length > 0) {
           const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
           const today = new Date()
           today.setHours(0, 0, 0, 0)
@@ -2260,7 +2277,6 @@ export default function DashboardClient() {
         // Strava is connected — so the client-side auto-match and the manual
         // picker can see treadmill / Apple Watch runs, not just Strava runs.
         let healthKitRuns: any[] = []
-        let hkStravaIds = new Set<number>()
         try {
           // HK-ELEV-COLUMN-01 — same wrong column, same swallowed error, on the
           // INITIAL load. See refreshHealthKitRuns above.
@@ -2292,14 +2308,13 @@ export default function DashboardClient() {
             max_heartrate:        r.max_hr ?? undefined,
             average_speed:        r.avg_speed ?? undefined,
           }))
-          hkStravaIds = new Set(
-            (hkRows ?? [])
-              .map((r: any) => r.strava_activity_id)
-              .filter((x: any): x is number => x != null)
-          )
+          // Shown before Strava is asked: a refused token or a failed page used to leave these runs unseen all session.
+          // Every write in this load keeps a newer list `refreshHealthKitRuns` may have put there while it ran.
+          if (!hkErr) { setStravaRuns(prev => prev ?? healthKitRuns); setRunsRead(true) }
+          noteHkStravaIds(hkRows)
         } catch {}
 
-        if (!data?.strava_refresh_token) { setStravaRuns(healthKitRuns); setStravaLoading(false); return }
+        if (!data?.strava_refresh_token) { setStravaRuns(prev => prev ?? healthKitRuns); setStravaLoading(false); return }
 
         // Use cached access token if still valid (Strava tokens last 6 hours)
         let access_token: string | null = null
@@ -2341,8 +2356,8 @@ export default function DashboardClient() {
         // physical run, per tryEnrichHealthKitRow) so the list never shows the
         // workout twice. HealthKit runs lead — Apple Health is the primary
         // iOS source (ADR-011).
-        const runs = getRuns(activities).filter((r: any) => !hkStravaIds.has(r.id))
-        setStravaRuns([...healthKitRuns, ...runs])
+        const runs = getRuns(activities).filter((r: any) => !hkStravaIdsRef.current.has(r.id))
+        setStravaRuns(prev => [...(prev?.filter((r: any) => r.source === 'apple_health') ?? healthKitRuns), ...runs])
         setStravaConnected(true)
       // BOOT-HANG-01 — this was `} catch {}` around the WHOLE boot: any throw before setAppReady left the loading
       // screen up forever, with no log. Errors now reach fetchSettings(), which decides by `appReleasedRef`.
@@ -2406,6 +2421,7 @@ export default function DashboardClient() {
           map[r.week_n][r.session_day] = r
         })
         setAllCompletions(map)
+        setCompletionsRead(true)
       }
     } catch {}
   }
@@ -3300,7 +3316,8 @@ export default function DashboardClient() {
     if (!plan?.weeks?.length) return null
     const flat: { week_n: number; session_day: string }[] = []
     for (const [wk, days] of Object.entries(allCompletions)) {
-      for (const day of Object.keys(days ?? {})) flat.push({ week_n: Number(wk), session_day: day })
+      // Done only: a skipped trial is a row too, and there is no time to enter for it.
+      for (const [day, c] of Object.entries(days ?? {})) if (c?.status === 'complete') flat.push({ week_n: Number(wk), session_day: day })
     }
     return nextRecalibrationDue(plan, flat, plan.meta?.recalibrations_applied ?? [])
   })()
@@ -3361,7 +3378,7 @@ export default function DashboardClient() {
         paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
-        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={allCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
+        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} skipNotSaved={skipNotSaved} evidenceUnread={!runsRead || !completionsRead || stravaLoading || recentActivity === null} onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={todayCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
           // Behaviour-triggered by ruling: only once a plan exists. Never for an
           // unknown user — trackEvent would no-op and the tap would be silently
           // lost, which is worse than not asking at all.
@@ -3928,44 +3945,40 @@ export default function DashboardClient() {
       {/* Trigger 3: missed session prompt */}
       {missedSessionPrompt && (
         <MissedSessionSheet
+          key={`${missedSessionPrompt.weekN}-${missedSessionPrompt.day}`}
           day={missedSessionPrompt.day}
           session={missedSessionPrompt.session}
-          weekN={missedSessionPrompt.weekN}
+          asked={missedSessionPrompt.asked}
           onSkip={async (reason) => {
+            const { weekN, session, day } = missedSessionPrompt
+            // Completion key = original_day (session.key). After a swap, the slot (`day`) and the original day diverge;
+            // the rest of the system reads completions by original_day.
+            const completionKey = session.key ?? day
+            // Answered at once: the day reads as skipped and the sheet goes, so it cannot be answered twice while it saves.
+            const answer: PendingSkip = { week_n: weekN, session_day: completionKey, status: 'skipped', skip_reason: reason }
+            setPendingSkips(held => [...held, answer])
+            setSkipNotSaved(null)
             setMissedSessionPrompt(null)
-            // Mark as skipped with the given reason
-            try {
-              const { data: { user } } = await supabase.auth.getUser()
-              if (!user) return
-              // Completion key = original_day (session.key). After a swap, the slot
-              // (missedSessionPrompt.day) and the original day diverge; the rest of
-              // the system reads completions by original_day.
-              const completionKey = missedSessionPrompt.session.key ?? missedSessionPrompt.day
-              await upsertCompletion(supabase, {
-        week_n: missedSessionPrompt.weekN,
-                session_day: completionKey,
-                status: 'skipped',
-                // FIRSTRUN-MISSED-01 — the reason is NOT a fatigue level. It
-                // used to go into fatigue_tag, where no fatigue consumer could
-                // match it AND it occupied a slot in the five-entry fatigue
-                // trend whose last three drive `heavyFatigue`. Measured in
-                // production: 13 of 83 tagged rows were reasons, and two users
-                // had all three of their last-three slots taken by them, making
-                // their high-fatigue trigger unreachable.
-                skip_reason: reason,
+            const saved = await (async () => {
+              try {
+                const { data: { user } } = await supabase.auth.getUser()
+                // FIRSTRUN-MISSED-01 — the reason goes in `skip_reason`, never `fatigue_tag`: there it took a slot in the
+                // fatigue trend that drives `heavyFatigue` (13 of 83 tagged rows in production were reasons).
+                return !!user && !(await upsertCompletion(supabase, answer)).error
+              } catch { return false }
+            })()
+            // A run logged while this saved stands until the re-read says what the row holds.
+            if (saved) setAllCompletions(prev => prev[weekN]?.[completionKey]?.status ? prev : { ...prev, [weekN]: { ...prev[weekN], [completionKey]: answer } })
+            setPendingSkips(held => held.filter(p => p !== answer))
+            // Not saved: the day goes back to asking, and says so there. No sheet comes back over what the runner is doing now.
+            if (!saved) { setSkipNotSaved({ weekN, key: completionKey, day }); return }
+            // Trigger 2: fire skip adjustment (except "Too tired" — absorbed). Only once the skip is saved.
+            if (reason !== 'Too tired') {
+              void authedFetch('/api/adjust-plan', {
+                method: 'POST',
+                body: JSON.stringify({ skipReason: reason, sessionType: coachingSessionType(session), sessionDay: completionKey }),
               })
-              // Trigger 2: fire skip adjustment (except "Too tired" — absorbed)
-              if (reason !== 'Too tired') {
-                void authedFetch('/api/adjust-plan', {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    skipReason: reason,
-                    sessionType: coachingSessionType(missedSessionPrompt.session),
-                    sessionDay: completionKey,
-                  }),
-                })
-              }
-            } catch {}
+            }
             void refreshCompletions()
           }}
           onDidIt={() => {
@@ -3974,7 +3987,7 @@ export default function DashboardClient() {
             setScreen('session')
             setMissedSessionPrompt(null)
           }}
-          onDismiss={() => setMissedSessionPrompt(null)}
+          onDismiss={() => setMissedSessionPrompt(cur => cur === missedSessionPrompt ? null : cur)}
         />
       )}
 
@@ -4631,76 +4644,6 @@ function markGuideSeen(screen: string) {
 
 // ── MISSED SESSION SHEET (Trigger 3) ─────────────────────────────────────────
 
-const DAY_LABELS: Record<string, string> = {
-  mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday',
-  fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
-}
-
-function MissedSessionSheet({
-  day, session, weekN, onSkip, onDidIt, onDismiss,
-}: {
-  day: string
-  session: any
-  weekN: number
-  onSkip: (reason: string) => void
-  onDidIt: () => void
-  onDismiss: () => void
-}) {
-  const dayLabel = DAY_LABELS[day] ?? day
-
-  return (
-    <Sheet onClose={onDismiss} ariaLabel="Missed session">
-      {(close) => (
-      <div style={{ padding: '6px 20px 24px' }}>
-
-        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--mute)', marginBottom: 6 }}>
-          Missed session
-        </p>
-        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '17px', fontWeight: 700, color: 'var(--ink)', marginBottom: 4 }}>
-          {sessionDisplayLabel(session) || 'Session'} — {dayLabel}
-        </p>
-        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--mute)', marginBottom: 24 }}>
-          Looks like {dayLabel}&apos;s session wasn&apos;t logged. What happened?
-        </p>
-
-        {/* Skip reason buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
-          {SKIP_REASONS.map(reason => (
-            <Button variant="secondary" 
-              key={reason}
-              onClick={() => onSkip(reason)}>
-              {reason}
-            </Button>
-          ))}
-        </div>
-
-        {/* I actually did it */}
-        <Button variant="primary" fullWidth
-          onClick={onDidIt} style={{ marginBottom: 8 }}>
-          I actually ran it →
-        </Button>
-
-        {/* 🔴 FIRSTRUN-MARATHON-01 — the DISMISS BUTTON IS GONE (Design Board
-            re-sitting, 2026-10-05). 📱 Wroblewski: six controls on the screen
-            where someone has just missed a run. `Sheet` already carries its own
-            close, so this was a second way to do the one thing the sheet does by
-            default — `LOG-ONE-INTENTION-01`'s class, one intention one control.
-            Five now: four reasons and the escape.
-
-            ⚠️ AND NO SHIFT IS CLAIMED HERE, DELIBERATELY. The board's first
-            ruling led this sheet with the locked line "Plan's been shifted."
-            Measured: this sheet renders BEFORE anything shifts, `/api/adjust-plan`
-            fires AFTER the runner answers and is `void authedFetch` (fire and
-            forget), and for `'Too tired'` it is absorbed and NEVER fires. There is
-            no moment here at which that sentence is true.
-            The shift is announced where it actually happens, by surfaces that
-            already exist and already gate on a real adjustment: the pending
-            banner on Today, and "Changed this week" in Plan adjustments. */}
-      </div>
-      )}
-    </Sheet>
-  )
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 

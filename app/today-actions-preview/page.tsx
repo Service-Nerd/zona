@@ -9,8 +9,10 @@
 // ⚠️ The session screen's LOGGED state is not here. It reads the completion from Supabase on mount,
 // so it cannot render signed out.
 
+import { useState } from 'react'
 import { notFound } from 'next/navigation'
 import TodayScreen from '@/components/dashboard/TodayScreen'
+import MissedSessionSheet from '@/components/dashboard/MissedSessionSheet'
 import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import harnessPlanJson from '@/components/dashboard/__fixtures__/harnessPlan.json'
 import type { Plan } from '@/types/plan'
@@ -80,6 +82,8 @@ function Case({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export default function TodayActionsPreview() {
+  const [asked, setAsked] = useState<{ day: string; session: any } | null>(null)
+  const [notSaved, setNotSaved] = useState<{ weekN: number; key: string; day: string } | null>(null)
   if (process.env.NODE_ENV === 'production') notFound()
   return (
     <div style={{ background: 'var(--bg)', minHeight: '100vh', padding: '24px 0 64px', maxWidth: 420, margin: '0 auto' }}>
@@ -103,6 +107,10 @@ export default function TodayActionsPreview() {
       </Case>
       <Case title="Today · a past day with a run, not logged (tap Monday)">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled firstName="Sam" onOpenSession={noop} stravaRuns={[watchRun]} allCompletions={{}} />
+      </Case>
+      <Case title="Today · a past day, nothing recorded (tap Monday; the save always fails here)">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled firstName="Sam" onOpenSession={noop} stravaRuns={[]} allCompletions={{}} skipNotSaved={notSaved} onDidNotRun={(_n: number, day: string, s: any) => setAsked({ day, session: s })} />
+        {asked && <MissedSessionSheet {...asked} asked onSkip={() => { setNotSaved({ weekN, key: asked.session.key, day: asked.day }); setAsked(null) }} onDidIt={noop} onDismiss={() => setAsked(null)} />}
       </Case>
       <Case title="Today · planned run logged, then an extra run">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled firstName="Sam" onOpenSession={noop} stravaRuns={[titled]} allCompletions={done(6)} activityRows={[{ ...restRun, start_date: titled.start_date, distance_m: titled.distance, strava_activity_id: titled.id, apple_health_uuid: null }, { ...restRun, start_date: ran(17, 5), distance_m: 4210, moving_time_s: 1890 }]} />

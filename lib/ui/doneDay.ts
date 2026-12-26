@@ -13,6 +13,13 @@ const HURT = 'Injury / illness'
 export const skippedHeroThen = (reasons: (string | null | undefined)[]) => reasons.includes(HURT) ? SKIPPED_HERO.hurt : SKIPPED_HERO.then
 export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
 
+/** PAST-DAY-HERO-TENSE-01 (Design Board 2026-12-26) — a past planned day with no answer asks; it does not instruct.
+ *  `ran` is said only over a run from that day. A day that was not a run never says "run". */
+export const PAST_HERO = { ask: 'Did you run?', ran: 'You ran.', askOther: 'Did you do it?' } as const
+export const DID_NOT_RUN = "I didn't run"
+/** The other run of a double whose first half is logged. */
+export const DID_NOT_DO = "I didn't do it"
+
 type Completion = Parameters<typeof linkedRun>[0] & { avg_hr?: number | null; rpe?: number | null; fatigue_tag?: string | null; strava_activity_name?: string | null }
 type Run = NonNullable<Parameters<typeof linkedRun>[1]>[number] & { start_date?: string | null; average_heartrate?: number | null; reported_distance?: number | null }
 
@@ -62,6 +69,13 @@ export function doneKicker(on: Date, now: Date, verb: 'Done' | 'Skipped' = 'Done
   const days = Math.round((dayStart(now) - dayStart(on)) / 864e5)
   if (days === 0) return `${verb} today`
   return `${verb} ${formatDate(on, days > 0 && days < 7 ? 'weekday-name' : 'short')}`
+}
+
+/** The past day, for the hero: "Wednesday", with "Wed" for a phone it does not fit. A week or more back, the date. */
+export function pastDayName(on: Date, now: Date): { full: string; short: string } {
+  const recent = Math.round((dayStart(now) - dayStart(on)) / 864e5) < 7
+  const as = (style: 'weekday-name' | 'weekday-only' | 'short') => formatDate(on, style) ?? ''
+  return recent ? { full: as('weekday-name'), short: as('weekday-only') } : { full: as('short'), short: as('short') }
 }
 
 /** "Easy run — Zone 2" → "Easy run": the zone was the instruction, and the instruction has been followed. */

@@ -14205,10 +14205,10 @@ Proposed: show the recorded run on the rest-day card as an extra run that counts
 
 The ruling compares distances, so a treadmill run stored at 0 km beside a hand log of it reads *"2 runs, done."* The week is right (only the hand log has a distance). Seen twice on 9 days with an off-plan log in production. Proposed: compare the time instead when one side has no distance.
 
-### 📋 `PAST-DAY-HERO-TENSE-01` — a past planned day never logged still says *"12km, slowly."* *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+### 📋 `SKIP-OVER-DONE-01` — a skip that lands after a run was auto-linked turns the logged day into a skipped one *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
-**Ruled 2026-12-26: SHIP WITH AMENDMENT, waiting for the founder's go-ahead to build.** Six points and the checks:
-`docs/decisions/design-2026-12-26-past-day-hero.md`.
+`upsert_session_completion` writes `status: 'skipped'` over a `complete` row, and every skip path uses it. The window is seconds; read from the
+code, not seen. First step: count skipped rows that hold a run id.
 
 ### 📋 `MISSED-SHEET-HAS-RUN-01` — the sheet on opening says *"Missed session"* about a day we hold a run for *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
 

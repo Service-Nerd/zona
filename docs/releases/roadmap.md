@@ -2058,7 +2058,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | 🧭 **"Same run?" is not asked when the watch has no distance** (SAME-RUN-NO-DISTANCE-01) | 📋 | S | Design Board: compare the time instead |
-| 🧭 **A past day never logged still tells the runner to run it** (PAST-DAY-HERO-TENSE-01) | 📋 | S | Ruled, not built |
+| ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | 📋 | S | Count first |
 | 🧭 **"Missed session" about a day we hold a run for** (MISSED-SHEET-HAS-RUN-01) | 📋 | S | Mock-up first |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |

@@ -62,7 +62,7 @@ import { classifyHrPending } from '@/lib/analysis/hrPending'
 import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
 import { EXTRA_RUN_TITLE, extraRunLine, extraRunsLead, extraRunsOn, offPlanLogDate, sameRunLine, withSavedAnswers, type ExtraRun, type LogRow, type SavedSameRun } from '@/lib/ui/extraRuns'
 import { linkedRun, unlinkedRunKicker, unlinkedRunWhen, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
-import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, SKIPPED_HERO, skippedHeroThen, type UpcomingEntry } from '@/lib/ui/doneDay'
+import { DAY_CLOSE_LINE, DID_NOT_DO, DID_NOT_RUN, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, PAST_HERO, pastDayName, SKIPPED_HERO, skippedHeroThen, type UpcomingEntry } from '@/lib/ui/doneDay'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import DoneSessionCard, { type DoneStat } from '@/components/shared/DoneSessionCard'
 import EasedMark from '@/components/shared/EasedMark'
@@ -70,6 +70,7 @@ import { sessionParts, trainingParts } from '@/lib/strength-bridge/sessionParts'
 import { longRunFinishLine } from '@/lib/ui/longRunFinish'
 import RPEScale from '@/components/shared/RPEScale'
 import { InlineError } from '@/components/shared/InlineError'
+import { DAY_LABELS } from '@/components/dashboard/MissedSessionSheet'
 import { createClient } from '@/lib/supabase/client'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { runStatParts } from '@/lib/ui/doneActuals'
@@ -680,7 +681,7 @@ function getRestCopy(weekType?: string, weekPhase?: string, sessionType?: string
 }
 
 /** What the day came to: "6km, done.", "Skipped. Move on.", and a rest day's run. */
-function DoneHero({ greeting, lead, then }: { greeting: string; lead: string; then: string }) {
+function DoneHero({ greeting, lead, then }: { greeting: string; lead: React.ReactNode; then: string }) {
   return (
     <div data-done-hero>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: '15px', fontWeight: 600, color: 'var(--mute)', marginBottom: '4px', lineHeight: 1 }}>
@@ -748,7 +749,7 @@ function heroGreeting(firstName?: string | null): string {
   return firstName ? `${greeting}, ${firstName}` : greeting
 }
 
-export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, activityRows = null, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
+export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToRace, raceName, preferredMetric, sessionMetricOverrides, stravaRuns, activityRows = null, allOverrides, overridesReady, onOpenSession, allCompletions, preferredUnits, zone2Ceiling, onManualSaved, onDidNotRun, evidenceUnread = false, skipNotSaved = null, restingHR, maxHR, aerobicPace, stravaLoading, firstName, pendingAdjustment, readinessData, onAdjustmentConfirmed, onAdjustmentReverted, trialDaysLeft, onUpgrade, hasPaidAccess, dailyCoachNote, coachNoteSettled, runAnalysisMap, runAnalysisReady, onOpenCoach, onOpenPostRun, unreadNotifications = 0, onOpenNotifications, showRacePrompt, pendingReshape, nextGoalData, onPickNextGoal, onDismissNextGoal, showMaintCard, onDismissMaintCard, showMaintTransition, handover, onBuildRacePlan, onDismissHandover, handoverBusy, handoverError = null, handoverAckLabel = null, onHandoverAcknowledge, maintReengagement, maintThemeLine, onSeeMaintPlan, onAckMaintTransition, onLogRaceResult, onReshapeAccepted, onReshapeDismissed, recalTile, attributionRow, strength = null, onStrengthInvite, checkpointLine = null, checkpointConsent = null, onCheckpointOption }: {
   recalTile?: React.ReactNode
   /** OPS-ATTRIB-01 — passed as a NODE, the same shape as `recalTile`, so Today
    *  does not need a Supabase client or the answered-state. Design Board
@@ -778,6 +779,13 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   preferredUnits: 'km' | 'mi'
   zone2Ceiling: number | null
   onManualSaved?: () => void
+  /** *I didn't run* on a past day: opens the reasons sheet. Nothing is saved until a reason is picked. */
+  /** The recorded runs or the log are not in yet, or failed to load: nothing there does not mean nobody ran. A Strava
+   *  link that is refused does not count: it stays refused, and Apple Health is the record (ADR-011). */
+  evidenceUnread?: boolean
+  /** A skip that did not save: said beside that day's button, or on whichever day is showing. */
+  skipNotSaved?: { weekN: number; key: string; day: string } | null
+  onDidNotRun?: (weekN: number, day: string, session: any) => void
   restingHR?: number | null; maxHR?: number | null; aerobicPace?: string | null
   stravaLoading?: boolean
   firstName?: string
@@ -1382,6 +1390,27 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   const showCoachNote = !selectedSettled && !restRun && (!!selectedSession?.today || !sessions.some(s => s.today))
   const upNext = daySettled ? nextUp(upcomingEntries(), now) : null
 
+  // PAST-DAY-HERO-TENSE-01 — a past day with its session still unanswered: the hero asks, and nothing instructs.
+  const pastOpen = !!selectedSession && !planNotStarted && !selectedSettled && selectedSession.rawDate < now
+    && (!!showSessionHero || strengthOnly)
+  // A race result is held on the week, not as a completion.
+  const raceResult = selectedSession?.type === 'race' && !!(currentWeek as { result_embedded?: unknown }).result_embedded
+  // One run of a double is already answered, done or skipped, so "did you run" is not the question about the other.
+  const otherAnswered = !!companionEntry && !!completions[companionEntry.key]?.status
+  // A run logged by hand names no recording, so one found that day may be that run and not this one.
+  const mayBeOther = otherAnswered && !runLog.settledOn(selectedSession!.rawDate, { weekStart: (currentWeek as { date: string }).date, dayKey: selectedSession!.key })
+  const ranThatDay = pastOpen && (raceResult || !!todayAutoMatch && !mayBeOther && new Date((todayAutoMatch.activity as { start_date: string }).start_date).toDateString() === selectedSession!.rawDate.toDateString())
+  // Until the runs and the log are in we cannot know: the question waits, or it would ask a runner whose run we hold.
+  const mayAsk = pastOpen && !evidenceUnread && !ranThatDay
+  const unsaved = skipNotSaved && skipNotSaved.weekN === weekNum && !completions[skipNotSaved.key]?.status ? skipNotSaved : null
+  const unsavedHere = !!unsaved && mayAsk && !!isRunDay && unsaved.key === selectedCompletionKey
+  const didNotRun = () => {
+    if (!selectedSession) return
+    const { rawDate } = selectedSession
+    onDidNotRun?.(weekNum, DOW_ORDER[(rawDate.getDay() + 6) % 7], { ...selectedSession, rawDate: rawDate.toISOString() })
+  }
+  const pastDay = pastOpen ? pastDayName(selectedSession!.rawDate, now) : null
+
   const extraRunCards = selectedSession && <ExtraRunCards runs={extraRuns} day={selectedSession.rawDate} now={now} pending={sameRun} onAnswer={(r, same) => { void answerSameRun(r, same) }} />
 
   const plannedValue = !selectedSession ? null
@@ -1566,6 +1595,10 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             then={heroSkipped ? skippedHeroThen(skipReasons) : DONE_HERO_WORD} />
         ) : restRun ? (
           <DoneHero greeting={heroGreeting(firstName)} lead={`${extraRunsLead(extraRuns, heroMetric)},`} then={DONE_HERO_WORD} />
+        ) : pastDay ? (
+          <DoneHero greeting={heroGreeting(firstName)}
+            lead={<><span className="hero-day-full">{pastDay.full}.</span><span className="hero-day-short">{pastDay.short}.</span></>}
+            then={ranThatDay ? PAST_HERO.ran : mayAsk ? (!isRunDay || otherAnswered ? PAST_HERO.askOther : PAST_HERO.ask) : '\u00a0'} />
         ) : showSessionHero && selectedSession ? (
           <>
             <div style={{
@@ -2507,6 +2540,16 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                 Log this run
               </Button>
             )}
+            {/* Quiet, because not doing it is not a peer of doing it (RUN-ACTIONBAR-GROUND-01). */}
+            {mayAsk && isRunDay && onDidNotRun && (
+              <Button variant="quiet" fullWidth style={{ marginTop: 'var(--space-1)' }}
+                onClick={didNotRun}>
+                {otherAnswered ? DID_NOT_DO : DID_NOT_RUN}
+              </Button>
+            )}
+            {unsavedHere && (
+              <InlineError align="center" style={{ marginTop: 'var(--space-1)' }}>That didn&apos;t save. Try again.</InlineError>
+            )}
 
             {/* SESSION-SLOTS-01 (Design Board) — the other run of a double: the same compact
                 SessionCard row as strength's second session, under its AM / PM eyebrow, and the
@@ -2606,6 +2649,10 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           </>
         )}
 
+        {unsaved && !unsavedHere && (
+          <InlineError style={{ marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>{DAY_LABELS[unsaved.day] ?? 'That day'}&apos;s answer didn&apos;t save.</InlineError>
+        )}
+
         {/* Rest day — show RestDayCard */}
         {!showSessionHero && !strengthOnly && (
           <RestDayCard
@@ -2689,7 +2736,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           discipline RHETORIC — a single moss line that anchors the day's
           job. Source: BRAND.voiceAnchor ("Hold the zone."). No card chrome:
           the strip earns presence through typography, not borders. */}
-      {!selectedSettled && <div style={{ padding: '18px 16px 0' }}>
+      {!selectedSettled && !pastOpen && <div style={{ padding: '18px 16px 0' }}>
         <div
           style={{
             fontFamily: 'var(--font-ui)',

@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PAST-DAY-HERO-TENSE-01 — the screen that kept telling you to run last Monday (2026-12-26)
+
+**Dev.** An empty list means three things: nothing there, not loaded yet, failed to load. The old headline did not care. A headline that asks "did you run?" has to know which.
+
+**Product.** In weeks a runner did anything at all, 62 of 86 planned runs were never answered. The app's reply was to keep saying "12km, slowly." about a day that had gone.
+
+**AI-building.** Two sentences and a button took seven review rounds. My first fix for a failed save would have crashed the dashboard at the moment it was meant to help. The rounds only stopped once I deleted the clever part.
+
 ## PAST-DAY-RUN-UNSEEN-01 + EXTRA-RUN-PLANNED-DAY-01 + MATCH-LINKED-RUN-01 — the run was there until midnight (2026-12-26)
 
 **Dev.** The matcher picks a session's most likely run and was never told which runs were taken. So today's card could offer yesterday's run, already linked, with a time and no day.

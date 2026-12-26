@@ -15,7 +15,7 @@
 // Grouped by declaring module, sorted. No `export *`.
 
 export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'
-export type { FatigueTag } from '@/lib/coaching/completionVocab'
+export type { FatigueTag, SkipReason } from '@/lib/coaching/completionVocab'
 export {
   DUPLICATE_ACTIVITY,
   BEHIND_VERDICT_MIN_SESSIONS,

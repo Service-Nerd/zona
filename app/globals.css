@@ -745,6 +745,14 @@ details[open] > summary > span[aria-hidden] { transform: rotate(45deg); }
   .fact-sep-in { display: none; }
 }
 
+/* PAST-DAY-HERO-TENSE-01: "Wednesday." at the hero size is 320px wide, and a 320px phone has 288. The hero does not
+ * shrink (Design Board), so the day name shortens. */
+.hero-day-short { display: none; }
+@media (max-width: 359px) {
+  .hero-day-full { display: none; }
+  .hero-day-short { display: inline; }
+}
+
 @media (max-width: 560px) {
   .fact-row {
     justify-content: center;

@@ -1,6 +1,6 @@
 # Design Board: the hero on a past day never logged (`PAST-DAY-HERO-TENSE-01`)
 
-2026-12-26. Hard trigger: a new hero state on Today. Tier: FREE. Founder saw the mock-up first and sent it here; nothing is built.
+2026-12-26. Hard trigger: a new hero state on Today. Tier: FREE. Founder saw the mock-up first and sent it here.
 
 ## Settled ground
 
@@ -40,3 +40,10 @@ has one owner; nothing saved before a reason.
 ## Not settled
 
 The sheet on opening says *"Missed session"* even when we hold a run from that day (`MISSED-SHEET-HAS-RUN-01`). Not seen on a device.
+
+## Built 2026-12-26: narrowings from code review
+
+- The question and the quiet button wait until the runs and the log are read. A failed read is not an empty one.
+- The other half of a double that is already answered asks *"Did you do it?"* / *"I didn't do it"*.
+- A race whose result is held says *"You ran."*
+- A skip that does not save says so beside the button, or on whichever day is showing.

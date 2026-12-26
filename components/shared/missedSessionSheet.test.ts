@@ -17,9 +17,10 @@
 // already exist and already gate on a real adjustment — the pending banner on
 // Today and "Changed this week" in Plan adjustments — so no new surface was built.
 import { describe, it, expect } from 'vitest'
-import { dashboardSource } from '@/lib/testing/dashboardSources'
+import { readFileSync } from 'node:fs'
 
-const SRC = () => dashboardSource()
+// Its own file since PAST-DAY-HERO-TENSE-01: *I didn't run* on Today opens the same sheet.
+const SRC = () => readFileSync('components/dashboard/MissedSessionSheet.tsx', 'utf8')
 
 /**
  * Comment text blanked, line count preserved.
@@ -39,7 +40,7 @@ const strip = (src: string) => src
 /** The missed-session sheet's own JSX, bounded — never the whole hub. */
 function sheet() {
   const src = strip(SRC())
-  const at = src.indexOf('ariaLabel="Missed session"')
+  const at = src.indexOf('ariaLabel={title}')
   expect(at, 'the missed-session sheet moved — re-anchor this gate').toBeGreaterThan(-1)
   const end = src.indexOf('</Sheet>', at)
   expect(end, 'the sheet has no closing tag — the bound is wrong').toBeGreaterThan(at)

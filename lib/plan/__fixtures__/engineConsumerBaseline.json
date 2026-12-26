@@ -7,9 +7,9 @@
   ],
   "measured": "2026-12-26",
   "totals": {
-    "files": 203,
-    "deep_imports": 551,
-    "alias_imports": 153,
+    "files": 204,
+    "deep_imports": 552,
+    "alias_imports": 154,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -26,6 +26,7 @@
     "components/dashboard/CoachTeaser.tsx": 1,
     "components/dashboard/HRZonesSection.tsx": 1,
     "components/dashboard/MeScreen.tsx": 1,
+    "components/dashboard/MissedSessionSheet.tsx": 1,
     "components/dashboard/SessionPopupInner.tsx": 1,
     "components/dashboard/StrengthChangeConfirm.tsx": 1,
     "components/dashboard/TodayScreen.tsx": 1,

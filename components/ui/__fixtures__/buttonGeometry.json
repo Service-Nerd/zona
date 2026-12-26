@@ -141,7 +141,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "auto"
+    "width": "full"
   },
   "app/dashboard/DashboardClient.tsx#Button7": {
     "floor": 44,
@@ -153,11 +153,11 @@
   },
   "app/dashboard/DashboardClient.tsx#Button8": {
     "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
-    "width": "full"
+    "padY": 8,
+    "font": 13,
+    "radius": "8px",
+    "height": 44,
+    "width": "auto"
   },
   "app/dashboard/DashboardClient.tsx#Button9": {
     "floor": 44,
@@ -169,19 +169,19 @@
   },
   "app/dashboard/DashboardClient.tsx#Button10": {
     "floor": 44,
-    "padY": 8,
-    "font": 13,
-    "radius": "8px",
-    "height": 44,
-    "width": "auto"
-  },
-  "app/dashboard/DashboardClient.tsx#Button11": {
-    "floor": 44,
     "padY": null,
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
+    "width": "auto"
+  },
+  "app/dashboard/DashboardClient.tsx#Button11": {
+    "floor": 44,
+    "padY": 2,
+    "font": 11,
+    "radius": null,
+    "height": 44,
+    "width": "auto"
   },
   "app/dashboard/DashboardClient.tsx#Button12": {
     "floor": 44,
@@ -189,11 +189,11 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "auto"
+    "width": "full"
   },
   "app/dashboard/DashboardClient.tsx#Button13": {
     "floor": 44,
-    "padY": 2,
+    "padY": null,
     "font": 11,
     "radius": null,
     "height": 44,
@@ -202,36 +202,20 @@
   "app/dashboard/DashboardClient.tsx#Button14": {
     "floor": 44,
     "padY": null,
-    "font": null,
+    "font": 11,
     "radius": null,
-    "height": 47,
-    "width": "full"
+    "height": 44,
+    "width": "auto"
   },
   "app/dashboard/DashboardClient.tsx#Button15": {
     "floor": 44,
     "padY": null,
-    "font": 11,
+    "font": null,
     "radius": null,
     "height": 44,
     "width": "auto"
   },
   "app/dashboard/DashboardClient.tsx#Button16": {
-    "floor": 44,
-    "padY": null,
-    "font": 11,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "app/dashboard/DashboardClient.tsx#Button17": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 44,
-    "width": "auto"
-  },
-  "app/dashboard/DashboardClient.tsx#Button18": {
     "floor": 44,
     "padY": 14,
     "font": null,
@@ -239,7 +223,7 @@
     "height": 45,
     "width": "100%"
   },
-  "app/dashboard/DashboardClient.tsx#Button19": {
+  "app/dashboard/DashboardClient.tsx#Button17": {
     "floor": 44,
     "padY": null,
     "font": null,
@@ -542,6 +526,22 @@
     "radius": null,
     "height": 44,
     "width": "auto"
+  },
+  "components/dashboard/MissedSessionSheet.tsx#Button1": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "auto"
+  },
+  "components/dashboard/MissedSessionSheet.tsx#Button2": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "full"
   },
   "components/dashboard/OrientationScreen.tsx#Button1": {
     "floor": 44,
@@ -1016,6 +1016,14 @@
     "width": "full"
   },
   "components/dashboard/TodayScreen.tsx#Button20": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "full"
+  },
+  "components/dashboard/TodayScreen.tsx#Button21": {
     "floor": 44,
     "padY": null,
     "font": null,
