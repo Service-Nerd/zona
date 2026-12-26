@@ -2508,6 +2508,11 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > planned session was done. The button reads *Log another run*. When a hand log that day is of similar distance the card asks *"Same
 > run?"*, two equal buttons, once. Dashed stays for a run waiting to be linked. Words: `lib/ui/extraRuns.ts`. Check: `restDayRun.markup.test.ts`.
 >
+> **Amended 2026-12-26 (`PAST-DAY-RUN-UNSEEN-01`, `EXTRA-RUN-PLANNED-DAY-01`): a run on a planned day.** While the planned run is open, today or
+> past, one *Not linked yet* card sits under it and *Log this run* opens with that run. A run a session holds is never offered; one from another
+> day names it (*Not linked yet · Tuesday 18:42*) and waits until that day's own planned runs are settled. Once every planned run is skipped or
+> holds its recording, any other run that day is the *Extra run* card below. Check: `plannedDayRun.markup.test.ts`, `linkedRunMatch.test.ts`.
+>
 > Constants: `DAY_CLOSE_LINE`, `DONE_HERO_WORD`, `SKIPPED_HERO` (`lib/ui/doneDay.ts`). Check: `components/dashboard/todayDone.markup.test.ts`.
 
 When today's session is complete, or is a rest day, Today renders a small **calm closing read** above the session card. The brand's anti-cheerleading thesis is most visible here: restraint as reward, no confetti, no streak burn, no celebration.

@@ -4,7 +4,9 @@
 session?"* asked **client-side**, before the runner is made to choose.
 
 ```ts
-resolveAutoMatch(session, weekStartDate, dayKey, activities): AutoMatch | null
+resolveAutoMatch(session, weekStartDate, dayKey, activities, log: MatchContext): AutoMatch | null
+matchContext({ completions, rows, weeks, overrides }): MatchContext   // { linked, settledOn(date, except?) }
+linkedRunKeys(completions, rows): Set<string>
 sessionDateFor(weekStartDate, dayKey): Date | null
 ```
 
@@ -12,6 +14,11 @@ sessionDateFor(weekStartDate, dayKey): Date | null
 and Today pass it; it is the day the session SITS on, after the runner's moves). Only a caller without it falls
 back to `sessionDateFor(weekStartDate, dayKey)`, where `dayKey` is the ORIGINAL day (the completion key). Matching on
 the original day missed every moved session.
+
+**What it never offers (`MATCH-LINKED-RUN-01`, 2026-12-26):** a run any session holds, through either id or any copy of it (stored twice, or a
+live Strava copy); a device fragment under `EXTRA_RUN_MIN`; anything for a session that is not a run. A run from the session's own day comes
+first. One from another day is offered only when that day's own planned runs are settled: skipped, or holding one recording each. Until the
+activity log is read, no other day counts as settled. `DashboardClient` leaves the open session's own link out of `completions`.
 
 ## Why it exists
 

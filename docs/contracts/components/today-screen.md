@@ -148,6 +148,9 @@ interface TodayScreenProps {
     under that day's card. Facts from `extraRunsOn` (`lib/ui/extraRuns.ts`); a run any completion holds is not extra. *"Same run?"*
     posts `/api/health/same-run`, then `onManualSaved`, which must re-read `activityRows`. A hand log made while looking at a past
     rest day is dated that day. Gate: `components/dashboard/restDayRun.markup.test.ts`.
+13. **A run on a planned day** (`EXTRA-RUN-PLANNED-DAY-01`, Design Board 2026-12-26): the *Extra run* card shows once `matchContext().settledOn`
+    says every planned run that day is skipped or holds its recording. The match takes `allCompletions`, `activityRows`, `plan` and `allOverrides`,
+    so a run any session holds is never offered (`MATCH-LINKED-RUN-01`). Gate: `components/dashboard/plannedDayRun.markup.test.ts`.
 
 ## Not this component's
 
@@ -335,7 +338,7 @@ No prop change. **Effort:** a logged session's close card carries `RPEScale` (*H
 through `saveSessionEffort` with **no fatigue tag** (an unset tag leaves the stored one alone), then calls
 `onManualSaved`; a failure shows an `InlineError` and clears the optimistic value. While that scale shows, today's
 session is dropped from the missing-RPE nudge list (`nudgesShown`), so the runner is asked once.
-**Unlinked run:** when `todayAutoMatch` exists and the session has no completion, a muted dashed card under the
+**Unlinked run:** when `todayAutoMatch` exists (today or a past day, `PAST-DAY-RUN-UNSEEN-01`) and the session has no completion, a muted dashed card under the
 session card shows *Not linked yet · time*, the runner's own title if any, and distance · time · pace
 (`runStatParts`). It has no control of its own: the existing *Log this run* button opens the session to confirm.
 ⚠️ Eligibility is `resolveAutoMatch` (the same match the button acts on), not `RUN-UNMATCHED-PROMPT-01`'s predicate

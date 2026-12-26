@@ -83,7 +83,7 @@ import {
 } from '@/lib/engine/client'
 import StagedRaceBlockCard from '@/components/shared/StagedRaceBlockCard'
 import { handoverCopy, stagedHandoverCopy } from '@/lib/ui/handoverCopy'
-import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
+import { matchContext, resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import MePlanCard from '@/components/shared/MePlanCard'
 import { useIsNative } from '@/lib/useIsNative'
 import ZoneWeekBlock from '@/components/shared/ZoneWeekBlock'
@@ -3067,13 +3067,16 @@ export default function DashboardClient() {
   const activeAutoMatch = useMemo<{ activity: any; confidence: 'high' | 'medium' } | null>(() => {
     if (!activeSessionData || !plan || plan === EMPTY_PLAN) return null
     if (!stravaRuns || !stravaRuns.length) return null
+    // This session's own link is left out: linked while the screen was open, it must be offered that run again, not another.
+    const { weekN, key } = activeSessionData as { weekN: number; key: string }
+    const completions = { ...allCompletions, [weekN]: { ...allCompletions[weekN], [key]: undefined } }
     // LOG-ONE-INTENTION-01 — the SINGLE OWNER answers this now, so Today and
     // the session screen cannot drift. The twelve lines that were here were
     // about to be copied into TodayScreen, which is how a parallel classifier
     // gets born.
     const week = (plan.weeks as any[] | undefined)?.find((w: any) => w.n === activeSessionData.weekN)
-    return resolveAutoMatch(activeSessionData, week?.date, activeSessionData.key as string, stravaRuns)
-  }, [activeSessionData, plan, stravaRuns])
+    return resolveAutoMatch(activeSessionData, week?.date, activeSessionData.key as string, stravaRuns, matchContext({ completions, rows: recentActivity, weeks: plan.weeks, overrides: allOverrides }))
+  }, [activeSessionData, plan, stravaRuns, allCompletions, recentActivity, allOverrides])
   const PACE_CACHE_KEY = 'rts_aerobic_pace_cache'
   const [cachedAerobicPace, setCachedAerobicPace] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null
@@ -3796,7 +3799,7 @@ export default function DashboardClient() {
             }}
           />
         )}
-        {screen === 'post-run' && activePostRunData && <PostRunScreen data={activePostRunData} restingHR={restingHR} maxHR={effectiveMaxHR} preferredMetric={preferredMetric} onUpgrade={() => openUpgrade('post_run')} driftContext={buildDriftContext(plan, runAnalysisMap, activePostRunData.weekN, activePostRunData.session?.key)} onBack={() => { setActivePostRunData(null); setActiveSessionData((d: any) => d && { ...d, openedBy: 'link' }); setScreen(postRunOrigin === 'session' && activeSessionData ? 'session' : 'today') }} onDone={() => {
+        {screen === 'post-run' && activePostRunData && <PostRunScreen data={activePostRunData} restingHR={restingHR} maxHR={effectiveMaxHR} preferredMetric={preferredMetric} onUpgrade={() => openUpgrade('post_run')} driftContext={buildDriftContext(plan, runAnalysisMap, activePostRunData.weekN, activePostRunData.session?.key)} onBack={() => { setActivePostRunData(null); setActiveSessionData((d: any) => d && { ...d, completion: allCompletions[d.weekN]?.[d.key] ?? d.completion, openedBy: 'link' }); setScreen(postRunOrigin === 'session' && activeSessionData ? 'session' : 'today') }} onDone={() => {
           // POST-RUN-02: terminus. Route to SessionScreen for this session
           // with the freshest completion merged in, so the verdict (which
           // SessionScreen renders inline) is the resting state — not Today.

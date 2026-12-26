@@ -34,21 +34,24 @@ const run = {
   start_date: RUN_ON_THE_DAY, distance: 9880, moving_time: 3667,
 }
 
+const NONE = { linked: new Set<string>(), settledOn: () => true }
+
 describe('resolveAutoMatch cannot know the session is already logged', () => {
   // This is the root cause, asserted rather than described. If a completion argument is
   // ever added to the resolver, this arm is the one that should be revisited.
   it('matches a run inside the window with no knowledge of completion state', () => {
-    const m = resolveAutoMatch(session, WEEK_START, SESSION_KEY, [run])
+    const m = resolveAutoMatch(session, WEEK_START, SESSION_KEY, [run], NONE)
     expect(m).not.toBeNull()
     expect((m!.activity as { id: string }).id).toBe('run-A')
-    // Its whole signature is session / week start / day key / activities.
-    expect(resolveAutoMatch.length).toBe(4)
+    // Its whole signature is session / week start / day key / activities / what the log already holds.
+    // MATCH-LINKED-RUN-01 added the fifth: runs OTHER sessions hold. Still nothing about this one.
+    expect(resolveAutoMatch.length).toBe(5)
   })
 
   it('so the CALLER is the only place the completion state can be checked', () => {
     // Proving the resolver is innocent is half the claim; the other half is that the
     // caller now does the work. Asserted structurally below.
-    expect(resolveAutoMatch(session, WEEK_START, SESSION_KEY, [])).toBeNull()
+    expect(resolveAutoMatch(session, WEEK_START, SESSION_KEY, [], NONE)).toBeNull()
   })
 })
 

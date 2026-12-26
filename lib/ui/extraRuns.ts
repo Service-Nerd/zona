@@ -10,6 +10,8 @@ import { runStatParts } from '@/lib/ui/doneActuals'
 /** A device writes stray fragments (measured: 27 s, 0 km). Below both of these a row is not a run anyone went on. */
 export const EXTRA_RUN_MIN = { KM: 0.5, MINS: 5 } as const
 
+export const isRealRun = (km: number, secs: number | null | undefined) => km >= EXTRA_RUN_MIN.KM || (secs ?? 0) / 60 >= EXTRA_RUN_MIN.MINS
+
 export type LogRow = ActivityLogRow & { avg_hr?: number | null }
 
 export interface ExtraRun {
@@ -46,7 +48,7 @@ export function withSavedAnswers(rows: readonly LogRow[] | null, saved: readonly
 /** Every run on `day` that no session holds, earliest first. A hand log still in question sits on the run it may be. */
 export function extraRunsOn(rows: readonly LogRow[] | null | undefined, day: Date, linkedKeys: ReadonlySet<string>, units: DistanceUnits): ExtraRun[] {
   const all = dedupeRuns((rows ?? []).filter(r => isRun(r) && onDay(r.start_date, day)))
-    .filter(r => km(r) >= EXTRA_RUN_MIN.KM || (r.moving_time_s ?? 0) / 60 >= EXTRA_RUN_MIN.MINS)
+    .filter(r => isRealRun(km(r), r.moving_time_s))
   const held = (r: LogRow) => isLinked(r, linkedKeys)
   // A session's own hand log (`manual-w…`) belongs to that session.
   const runs = all.filter(r => !held(r) && (!isHandLog(r) || isOffPlanLog(r.manual_uuid)))

@@ -59,9 +59,9 @@ import { NotificationBell } from '@/components/shared/NotificationBell'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { authedFetch } from '@/lib/supabase/authedFetch'
 import { classifyHrPending } from '@/lib/analysis/hrPending'
-import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, formatTimeOfDay, resolveSessionMetric } from '@/lib/format'
+import { convertDistanceString, convertPaceString, formatDate, formatDistance, formatDuration, formatRaceCountdown, resolveSessionMetric } from '@/lib/format'
 import { EXTRA_RUN_TITLE, extraRunLine, extraRunsLead, extraRunsOn, offPlanLogDate, sameRunLine, withSavedAnswers, type ExtraRun, type LogRow, type SavedSameRun } from '@/lib/ui/extraRuns'
-import { linkedRun, unlinkedRunKicker, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
+import { linkedRun, unlinkedRunKicker, unlinkedRunWhen, UNLINKED_RUN_EDGE } from '@/lib/ui/doneActuals'
 import { DAY_CLOSE_LINE, DONE_HERO_WORD, doneEffortLine, doneHeroLead, doneKicker, doneRunFacts, doneTitle, nextUp, SKIPPED_HERO, skippedHeroThen, type UpcomingEntry } from '@/lib/ui/doneDay'
 import { DISTANCE_REPORTED_LABEL } from '@/components/shared/AddDistanceRow'
 import DoneSessionCard, { type DoneStat } from '@/components/shared/DoneSessionCard'
@@ -76,7 +76,7 @@ import { runStatParts } from '@/lib/ui/doneActuals'
 import { runnerAuthoredTitle } from '@/lib/health/activityTitle'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
-import { resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
+import { matchContext, resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StrengthSession } from '@/packages/strength'
 import { STRENGTH_AFTER_RUN_LINE, STRENGTH_HERO_ADVERB, sessionShapeLine, strengthSessionTitle, STRENGTH_REST_INVITE, isoLocalDate } from '@/lib/strength-bridge/display'
@@ -1149,9 +1149,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     onManualSaved?.()
   }
 
-  const linkedRunKeys = useMemo(() => new Set(Object.values(allCompletions).flatMap(w => Object.values(w ?? {}))
-    .flatMap((c: any) => [c?.strava_activity_id != null && `s:${c.strava_activity_id}`, c?.apple_health_uuid && `h:${c.apple_health_uuid}`])
-    .filter((k): k is string => !!k)), [allCompletions])
+  const runLog = useMemo(() => matchContext({ completions: allCompletions, rows: activityRows, weeks: plan.weeks, overrides: allOverrides }), [allCompletions, activityRows, plan, allOverrides])
   const [sameRun, setSameRun] = useState<{ key: string; state: 'saving' | 'failed' } | null>(null)
   const [savedSameRun, setSavedSameRun] = useState<SavedSameRun[]>([])
   async function answerSameRun(run: ExtraRun, same: boolean) {
@@ -1167,10 +1165,11 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     onManualSaved?.()
   }
 
+  // PAST-DAY-RUN-UNSEEN-01 (Design Board 2026-12-26) — a past day too: the run did not go away when the day did.
   const todayAutoMatch = useMemo(() => {
-    if (!selectedSession?.today) return null
-    return resolveAutoMatch(selectedSession, (currentWeek as any)?.date, selectedSession.key, stravaRuns)
-  }, [selectedSession, currentWeek, stravaRuns])
+    if (!selectedSession || (!selectedSession.today && selectedSession.rawDate > new Date())) return null
+    return resolveAutoMatch(selectedSession, (currentWeek as any)?.date, selectedSession.key, stravaRuns, runLog)
+  }, [selectedSession, currentWeek, stravaRuns, runLog])
 
   const [retryingForHrUuid, setRetryingForHrUuid] = useState<string | null>(null)
   const handleHrRetry = useCallback(async (uuid: string) => {
@@ -1376,8 +1375,9 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // Kit's note is about TODAY, before the session: never over a settled one, never over another day.
   // REST-DAY-RUN-UNSEEN-01 — a day the plan gave no run, and the runner ran. `restRun` replaces the rest message; on a
   // strength or cross-training day the run sits under that day's own card.
-  const extraRuns = selectedSession && !isRunDay && !planNotStarted
-    ? extraRunsOn(withSavedAnswers(activityRows, savedSameRun), selectedSession.rawDate, linkedRunKeys, preferredUnits) : []
+  // EXTRA-RUN-PLANNED-DAY-01 — on a planned day too, once `settledOn` says every planned run has its own recording or was skipped.
+  const extraRuns = selectedSession && !planNotStarted && runLog.settledOn(selectedSession.rawDate)
+    ? extraRunsOn(withSavedAnswers(activityRows, savedSameRun), selectedSession.rawDate, runLog.linked, preferredUnits) : []
   const restRun = extraRuns.length > 0 && !showSessionHero && !strengthOnly && (!selectedEntry || selectedEntry.type === 'rest')
   const showCoachNote = !selectedSettled && !restRun && (!!selectedSession?.today || !sessions.some(s => s.today))
   const upNext = daySettled ? nextUp(upcomingEntries(), now) : null
@@ -2426,7 +2426,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               const act: any = todayAutoMatch.activity
               const p = runStatParts(typeof act.distance === 'number' ? act.distance / 1000 : null, act.moving_time, preferredUnits)
               const facts = [p.distance, p.time, p.pace].filter(Boolean).join(' · ')
-              const when = formatTimeOfDay(act.start_date)
+              const when = unlinkedRunWhen(act.start_date, selectedSession.rawDate)
               return (
                 <div data-unlinked-run style={{
                   marginTop: 'var(--space-2)', border: UNLINKED_RUN_EDGE, borderRadius: 'var(--radius-md)',
@@ -2495,7 +2495,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
                       ...selectedSession,
                       rawDate: selectedSession.rawDate.toISOString(),
                       completion: completions[selectedCompletionKey],
-                      isPast: false,
+                      isPast: !selectedSession.today,
                       isFuture: false,
                       weekN: weekNum,
                       openedBy: 'log',

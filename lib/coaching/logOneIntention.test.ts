@@ -33,6 +33,8 @@ const DASH = execSync("git ls-files 'app/dashboard/DashboardClient.tsx' 'compone
   { encoding: 'utf8' }).trim().split('\n').filter(f => f && !f.includes('.test.'))
   .map(f => strip(fs.readFileSync(path.join(ROOT, f), 'utf8'))).join('\n')
 
+const NONE = { linked: new Set<string>(), settledOn: () => true }
+
 describe('LOG-OFFPLAN-02 — an off-plan run writes the activity log and NOTHING else', () => {
   it('🔴 the off-plan branch never writes a completion or a score', () => {
     // 🔴 THE SILENT FAILURE THIS HOLDS SHUT. `session_completions` is keyed
@@ -157,10 +159,10 @@ describe('LOG-ONE-INTENTION-01 — one intention, one verb, one button', () => {
 
 describe('resolveAutoMatch — the owner', () => {
   it('🔴 returns null for "we do not know", never throws', () => {
-    expect(resolveAutoMatch(null, '2026-09-21', 'mon', [])).toBeNull()
-    expect(resolveAutoMatch({}, undefined, 'mon', [{}])).toBeNull()
-    expect(resolveAutoMatch({}, '2026-09-21', undefined, [{}])).toBeNull()
-    expect(resolveAutoMatch({}, '2026-09-21', 'mon', [])).toBeNull()
+    expect(resolveAutoMatch(null, '2026-09-21', 'mon', [], NONE)).toBeNull()
+    expect(resolveAutoMatch({}, undefined, 'mon', [{}], NONE)).toBeNull()
+    expect(resolveAutoMatch({}, '2026-09-21', undefined, [{}], NONE)).toBeNull()
+    expect(resolveAutoMatch({}, '2026-09-21', 'mon', [], NONE)).toBeNull()
   })
 
   // 🔴 THE ARM THIS DESCRIBE BLOCK WAS MISSING, AND THE REASON IT MATTERED.
@@ -184,7 +186,7 @@ describe('resolveAutoMatch — the owner', () => {
     }
     // Week starting Monday 2026-10-05, `wed` → 2026-10-07. Same weekday, 8 km planned
     // against 9.88 km actual (ratio 1.235, inside the 0.75–1.40 band).
-    const m = resolveAutoMatch({ type: 'easy', distance_km: 8, label: 'Easy run' }, '2026-10-05', 'wed', [run])
+    const m = resolveAutoMatch({ type: 'easy', distance_km: 8, label: 'Easy run' }, '2026-10-05', 'wed', [run], NONE)
     expect(m).not.toBeNull()
     expect(m!.confidence).toBe('high')
     expect((m!.activity as { id: string }).id).toBe('run-A')
@@ -197,7 +199,7 @@ describe('resolveAutoMatch — the owner', () => {
       id: 'run-B', type: 'Run', sport_type: 'Run',
       start_date: '2026-10-12T13:45:00.000Z', distance: 9880, moving_time: 3667,
     }
-    expect(resolveAutoMatch({ type: 'easy', distance_km: 8 }, '2026-10-05', 'wed', [faraway])).toBeNull()
+    expect(resolveAutoMatch({ type: 'easy', distance_km: 8 }, '2026-10-05', 'wed', [faraway], NONE)).toBeNull()
   })
 
   // 🔴 AUTOMATCH-MOVED-DATE-01 — a session MOVED from Monday to Saturday carries key 'mon' (its
@@ -205,16 +207,16 @@ describe('resolveAutoMatch — the owner', () => {
   it('🔴 a moved session is matched on the day it now sits, not the day it came from', () => {
     const satRun = { id: 'run-S', type: 'Run', sport_type: 'Run', start_date: '2026-10-10T08:30:00.000Z', distance: 9880, moving_time: 3667 }
     const moved = { type: 'easy', distance_km: 8, label: 'Easy run', key: 'mon', rawDate: new Date(2026, 9, 10).toISOString() }
-    const m = resolveAutoMatch(moved, '2026-10-05', 'mon', [satRun])
+    const m = resolveAutoMatch(moved, '2026-10-05', 'mon', [satRun], NONE)
     expect(m, 'matched against Monday, five days away').not.toBeNull()
     expect((m!.activity as { id: string }).id).toBe('run-S')
     // And the run on the day it LEFT is not offered for it.
     const monRun = { ...satRun, id: 'run-M', start_date: '2026-10-05T08:30:00.000Z' }
-    expect(resolveAutoMatch(moved, '2026-10-05', 'mon', [monRun])).toBeNull()
+    expect(resolveAutoMatch(moved, '2026-10-05', 'mon', [monRun], NONE)).toBeNull()
   })
   it('a path with no rawDate still falls back to the week start + day key', () => {
     const run = { id: 'run-A', type: 'Run', sport_type: 'Run', start_date: '2026-10-07T13:45:00.000Z', distance: 9880, moving_time: 3667 }
-    expect(resolveAutoMatch({ type: 'easy', distance_km: 8 }, '2026-10-05', 'wed', [run])).not.toBeNull()
+    expect(resolveAutoMatch({ type: 'easy', distance_km: 8 }, '2026-10-05', 'wed', [run], NONE)).not.toBeNull()
   })
 
   it('offsets the session date by its day key', () => {

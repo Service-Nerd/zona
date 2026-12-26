@@ -59,3 +59,9 @@ a planned run is open; markup for a past day with a run and without one.
 ## Not settled
 
 Not seen on a device. The hero on a past, unlogged day.
+
+## Built 2026-12-26: three narrowings from code review
+
+- A run from another day is offered only once that day's own planned runs are settled; until then it is that day's evidence.
+- No *Extra run* card beside a planned run logged by hand or topped up with *Add a run*: the recording may be that run.
+- A stray device fragment (`EXTRA_RUN_MIN`) is not a run. Production replay: runs already linked offered 5 times before, 0 after.

@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PAST-DAY-RUN-UNSEEN-01 + EXTRA-RUN-PLANNED-DAY-01 + MATCH-LINKED-RUN-01 — the run was there until midnight (2026-12-26)
+
+**Dev.** The matcher picks a session's most likely run and was never told which runs were taken. So today's card could offer yesterday's run, already linked, with a time and no day.
+
+**Product.** I set out to design an extra run beside a planned one. Production said that had happened 0 times in 60 days. What had happened, 18 times, was a planned run nobody logged and a recording we stopped mentioning the next morning.
+
+**AI-building.** Four review rounds found fifteen problems in a change of about a hundred lines, and the last two came from a fix I then took out. Leaving out taken runs sounds like one filter; each round found another way for a run to be taken.
+
 ## REST-DAY-RUN-UNSEEN-01 — do nothing, it helps, says the app, after a 10.8k (2026-12-26)
 
 **Dev.** The answer to "Same run?" is a few characters on the end of the hand log's own id. Every place that counts runs already reads that id, so one filter fixed all of them and no table changed.

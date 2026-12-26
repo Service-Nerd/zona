@@ -10,12 +10,12 @@ not after.
 
 
 
-## 2026-12-26 — `PAST-DAY-RUN-UNSEEN-01` + `EXTRA-RUN-PLANNED-DAY-01` · 🟢 SHIP WITH AMENDMENT, not built. A run on a planned day
+## 2026-12-26 — `PAST-DAY-RUN-UNSEEN-01` + `EXTRA-RUN-PLANNED-DAY-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. A run on a planned day
 
 | Ruling | |
 |---|---|
 | **The *Not linked yet* card and *Log this run* work the same on a past day whose planned run is open** | 🟢 **SHIP** — 18 of 36 planned days with a run were never logged |
-| **A run a session already holds is never offered; one from another day names its day** | 🟢 **Binding** (Sierra, Silvanto) — Today offered an earlier day's run on 8 of 261 planned days, 5 already linked |
+| **A run a session already holds is never offered; one from another day names its day, and waits until that day's own planned runs are settled (added in code review)** | 🟢 **Binding** (Sierra, Silvanto) — Today offered an earlier day's run on 8 of 261 planned days, 5 already linked |
 | **One card while the planned run is open** | 🟢 **SHIP** — two dashed cards is a picker (Wroblewski) |
 | **The *Extra run* card once every planned run that day is done or skipped** | 🟢 **SHIP** — 0 in 60 days, and it is where the second run goes once the first is linked |
 | **A new hero for a past, unlogged day (*"12km, slowly."*)** | ⚪ **LOST for now, Collins** — a separate question; reopens with a mock-up |

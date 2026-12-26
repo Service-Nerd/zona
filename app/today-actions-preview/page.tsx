@@ -101,6 +101,12 @@ export default function TodayActionsPreview() {
       <Case title="Today · a rest day, one run recorded and one typed">
         <TodayScreen {...(todayBase as any)} plan={restPlan} hasPaidAccess coachNoteSettled firstName="Sam" stravaRuns={[]} allCompletions={{}} activityRows={[restRun, typedRun]} />
       </Case>
+      <Case title="Today · a past day with a run, not logged (tap Monday)">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled firstName="Sam" onOpenSession={noop} stravaRuns={[watchRun]} allCompletions={{}} />
+      </Case>
+      <Case title="Today · planned run logged, then an extra run">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled firstName="Sam" onOpenSession={noop} stravaRuns={[titled]} allCompletions={done(6)} activityRows={[{ ...restRun, start_date: titled.start_date, distance_m: titled.distance, strava_activity_id: titled.id, apple_health_uuid: null }, { ...restRun, start_date: ran(17, 5), distance_m: 4210, moving_time_s: 1890 }]} />
+      </Case>
       <Case title="Today · a change that reaches later weeks">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} pendingAdjustment={laterChange} />
       </Case>
