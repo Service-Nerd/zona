@@ -14215,7 +14215,11 @@ code, not seen. Counted 2026-12-27: 0 of 38 skipped rows hold a run id. Not proo
 `saveCompletion` (`components/dashboard/SessionPopupInner.tsx`) writes one id column and leaves the other, so the replaced run still counts as
 held: the picker hides it and it is never offered to its own session. Clearing the other column was tried and taken out in review: it drops the
 Apple Health link when the pick is the Strava copy of the same run, and leaves the old run's analysis under the new one. Needs all three together.
-First step: count rows holding two ids that name different runs.
+
+**Counted 2026-12-27 (production, read-only): 0 rows affected.** 145 of 408 completions hold a run id, 1 holds both, and both name the same stored run.
+No runner has Strava connected (0 stored tokens) and 1 of 32 holds runs from both sources. **Parked: build it before Strava is offered again.** It is
+worse than filed when it does happen: every reader takes the Apple Health id first, so after a swap to a Strava run the session still shows the old one.
+Not visible to the count: a swapped session later skipped, because a skip clears both ids.
 
 ### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
