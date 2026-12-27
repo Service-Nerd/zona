@@ -35,9 +35,6 @@ export interface TypedRun { run: RunRecord; role: string; analyses: AnalysedRunR
 
 const DAY_MS = 86_400_000
 
-/** A session's own hand log names its week and day, and its stored start is not a real clock (`manualSessionUuid.ts`). */
-const HAND_LOG = /^manual-w(-?\d+)-(mon|tue|wed|thu|fri|sat|sun)-(\d{4}-\d{2}-\d{2})$/
-
 /** The plans a link's `week_n` may count in: the live one unless the row was replaced, then each archived after it. */
 function plansFor(a: RunLink, plans: RunnerPlans): (Plan | null)[] {
   const written = Date.parse(a.created_at)
@@ -47,25 +44,16 @@ function plansFor(a: RunLink, plans: RunnerPlans): (Plan | null)[] {
   return a.superseded_at ? after : [plans.live, ...after]
 }
 
-/** The role of the session on `day` of the first of these plans whose week `n` is the week in question. */
-function roleIn(plans: readonly (Plan | null)[], n: number | null, day: string | null, isTheWeek: (date: string) => boolean): string | null {
-  // Week 4 of one plan is not week 4 of the next, so the week's own date has to agree.
-  const week = plans.flatMap(p => p?.weeks ?? []).find(w => w.n === n && isTheWeek(String(w.date).slice(0, 10)))
-  const session = day ? (week?.sessions as Record<string, unknown> | undefined)?.[day] : null
-  return session ? coachingSessionType(session as never) : null
-}
-
+/** The role of the linked session, in the first of those plans whose week of that number is the week it was run in. */
 function plannedRole(run: RunRecord, a: RunLink, plans: RunnerPlans): string | null {
-  return roleIn(plansFor(a, plans), a.week_n, a.session_day, date => {
-    // A day's slack each side: the week starts on a local date.
+  const isItsWeek = (date: string) => {
+    // Week 4 of one plan is not week 4 of the next. A day's slack each side: the week starts on a local date.
     const daysIn = (run.startDate.getTime() - Date.parse(`${date}T00:00:00Z`)) / DAY_MS
     return daysIn >= -1 && daysIn < 8
-  })
-}
-
-function handLoggedRole(run: RunRecord, plans: RunnerPlans): string | null {
-  const m = HAND_LOG.exec(run.manualUuid ?? '')
-  return m && roleIn([plans.live, ...plans.archived.map(p => p.plan_json)], Number(m[1]), m[2], date => date === m[3])
+  }
+  const week = plansFor(a, plans).flatMap(p => p?.weeks ?? []).find(w => w.n === a.week_n && isItsWeek(String(w.date).slice(0, 10)))
+  const session = a.session_day ? (week?.sessions as Record<string, unknown> | undefined)?.[a.session_day] : null
+  return session ? coachingSessionType(session as never) : null
 }
 
 /** Null, never a guess, when a run stamped `easy` cannot be told from a long run. */
@@ -84,7 +72,8 @@ function byRun<T extends RunLink>(rows: readonly T[]): (run: RunRecord) => T[] {
 }
 
 /**
- * The runs whose role is known. A run never linked to a session has none and is left out. A completion speaks only for a
+ * The runs whose role is known. A run never linked to a session has none and is left out, and so is a hand log:
+ * it almost never has a heart rate (2 of 40), which is what the card reports. A completion speaks only for a
  * run with no analysis: an analysis that disagrees with the plan must not be overruled by the plan again.
  */
 export function typedRuns(
@@ -95,7 +84,7 @@ export function typedRuns(
     const rows = analysesOf(run).map(a => ({ a, role: roleOf(run, a, plans) }))
     const role = rows.length
       ? rows.find(r => r.role)?.role
-      : completionsOf(run).map(c => plannedRole(run, c, plans)).find(r => r) ?? handLoggedRole(run, plans)
+      : completionsOf(run).map(c => plannedRole(run, c, plans)).find(r => r)
     return role ? [{ run, role, analyses: rows.filter(r => r.role === role).map(r => r.a) }] : []
   })
 }

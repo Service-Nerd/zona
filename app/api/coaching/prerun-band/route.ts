@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
     readPlanJson(service, user.id),
     fetchArchivedPlans(service, user.id),
   ])
+  if (!analysed) return NextResponse.json({ cohort: null })
   if (live.error) console.warn('[prerun-band] plan read failed', live.error)
 
   const similar = typedRuns(near, analysed, completed, { live: live.plan, archived }).filter(t => t.role === sessionType)

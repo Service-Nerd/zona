@@ -56,8 +56,9 @@ on the wire if a card ever wants it.
 - **A run's role comes from the plan it was done on**, because `run_analysis.session_type` stores a long run as `easy`.
   A live row reads the live plan, then the archive if the live plan no longer has that week; a superseded row reads the
   first plan archived after the row was written. The plan's week must contain the run's date (a day's slack each side).
-- **The link comes from `run_analysis`, else `session_completions`** (a free-tier run is never analysed), **else a hand
-  log's own id**, which names its session. A run stamped `easy` that no plan can place, or a run never
+- **The link comes from `run_analysis`, else `session_completions`** (a free-tier run is never
+  analysed). A hand log is left out: 2 of 40 have a heart rate, which is what the card reports. If the analysis read fails there
+  is no card. A run stamped `easy` that no plan can place, or a run never
   linked to a session, has no role and is left out: it is never guessed.
 - **The HR axis is dropped because the run has not happened.** It is the only §58 axis this route drops.
 - **§58's window applies**: 180 days for a runner with 30 runs in them, otherwise 365.

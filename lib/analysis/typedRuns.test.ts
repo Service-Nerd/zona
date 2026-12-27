@@ -52,14 +52,6 @@ describe('typedRuns', () => {
     expect(at([], plan(LONG))).toBe('long')
     expect(at([row()], plan(HARD))).toBeUndefined()
   })
-  it('a hand log is read from the session its id names, not from when it was typed', () => {
-    const log = (manualUuid: string) => ({ startDate: new Date('2026-12-25T08:00:00Z'), keys: [], manualUuid }) as unknown as RunRecord
-    const of = (id: string, live: Plan | null, archived: ArchivedPlan[] = []) => typedRuns([log(id)], [], [], { live, archived })[0]?.role
-    expect(of('manual-w4-sun-2026-11-02', plan(LONG))).toBe('long')
-    expect(of('manual-w4-sun-2026-11-02', plan(EASY, '2026-12-14'), [arch('2026-12-01T00:00:00Z', plan(LONG))])).toBe('long')
-    expect(of('manual-w4-sun-2026-11-09', plan(LONG))).toBeUndefined()
-    expect(of('manual-offplan-1', plan(LONG))).toBeUndefined()
-  })
   it('leaves out a run nobody linked to a session', () => {
     expect(typedRuns([run(undefined, ['h:z'])], [row()], [], { live: plan(EASY), archived: [] })).toEqual([])
   })

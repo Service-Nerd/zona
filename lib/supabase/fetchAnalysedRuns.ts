@@ -6,15 +6,15 @@ import type { AnalysedRunRow, ArchivedPlan, RunLink } from '@/lib/analysis/typed
  *
  * Not filtered on `superseded_at`, on purpose: the caller joins on the RUN, and a run done on an earlier plan is still
  * one of "your last similar runs". Zone share is a discipline field, which §71 Am. 1 lets cross a race boundary.
- * A failed read returns no rows, so the card is left off rather than guessed.
+ * A failed read is null, not "no analyses": without them the plan alone would name every run.
  */
-export async function fetchAnalysedRuns(supabase: SupabaseClient, userId: string): Promise<AnalysedRunRow[]> {
+export async function fetchAnalysedRuns(supabase: SupabaseClient, userId: string): Promise<AnalysedRunRow[] | null> {
   const { data, error } = await supabase
     .from('run_analysis')
     .select('strava_activity_id, apple_health_uuid, session_type, week_n, session_day, created_at, superseded_at, hr_in_zone_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
     .eq('user_id', userId)
   if (error) console.warn('[fetchAnalysedRuns] read failed', error.message)
-  return error || !data ? [] : (data as AnalysedRunRow[])
+  return error || !data ? null : (data as AnalysedRunRow[])
 }
 
 /** Every run linked to a session by a completion: a free-tier run has no analysis. Unfiltered for the same reason. */

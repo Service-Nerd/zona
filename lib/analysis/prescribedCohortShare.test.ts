@@ -85,18 +85,18 @@ describe('from the stored rows to the figure', () => {
   it('joins a run to its analysis by either id, so a tempo reads 70% and never the 10% easy share', async () => {
     const history = await fetchRunHistory(client([act('a', 10), act('b', 12), act('c', 14)]), 'u', 365)
     const analysed = await fetchAnalysedRuns(client([row('a'), row('b'), row('other', { strava_activity_id: 914 })]), 'u')
-    expect(prescribedInZone(history, analysed, 'quality')).toEqual({ pct: 70, runs: 3 })
+    expect(prescribedInZone(history, analysed!, 'quality')).toEqual({ pct: 70, runs: 3 })
     expect(summariseCohort(history)).not.toHaveProperty('avgInZonePct')
   })
-  it('a failed read leaves the figure off', async () => {
-    expect(await fetchAnalysedRuns(client([row('a')], { message: 'no' }), 'u')).toEqual([])
+  it('a failed read is not "no analyses"', async () => {
+    expect(await fetchAnalysedRuns(client([row('a')], { message: 'no' }), 'u')).toBeNull()
   })
 })
 
-const db = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]> }))
+const db = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]>, fail: '' }))
 vi.mock('@/lib/supabase/getUserFromRequest', () => ({ getUserFromRequest: async () => ({ id: 'u' }) }))
 vi.mock('@/lib/trial', () => ({ getUserTier: async () => 'paid' }))
-vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ from: (t: string) => client(db.rows[t]).from() }) }))
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ from: (t: string) => client(db.rows[t], db.fail === t ? { message: 'no' } : null).from() }) }))
 
 const ask = async (type: string) => {
   const { GET } = await import('@/app/api/coaching/prerun-band/route')
@@ -132,11 +132,11 @@ describe('GET /api/coaching/prerun-band, and the card it feeds', () => {
     seed([2, 4, 6].map(d => recent(`r${d}`, d)), [], monday, [], [2, 4, 6].map(d => row(`r${d}`, { session_type: undefined })))
     expect(await ask('easy')).toContain('Last 3 similar easy runs')
   })
-  it('counts hand-logged runs, which carry only the id of their session', async () => {
-    const week = day(7).slice(0, 10), days = ['mon', 'tue', 'wed']
-    const live = { weeks: [{ n: 1, date: week, sessions: Object.fromEntries(days.map(d => [d, { type: 'easy' }])) }] }
-    seed(days.map((d, i) => ({ ...recent('x', i + 1), apple_health_uuid: null, manual_uuid: `manual-w1-${d}-${week}` })), [], live)
-    expect(await ask('easy')).toContain('Last 3 similar easy runs')
+  it('shows no card when the analyses cannot be read, though completions could name the runs', async () => {
+    const monday = { weeks: [{ n: 1, date: day(7).slice(0, 10), sessions: { tue: { type: 'easy' } } }] }
+    seed([2, 4, 6].map(d => recent(`r${d}`, d)), [], monday, [], [2, 4, 6].map(d => row(`r${d}`)))
+    db.fail = 'run_analysis'
+    try { expect(await ask('easy')).toBeNull() } finally { db.fail = '' }
   })
   it('leaves last winter out for a runner with 30 runs in the last six months', async () => {
     const days = [...Array.from({ length: 30 }, (_, i) => i + 1), 200]

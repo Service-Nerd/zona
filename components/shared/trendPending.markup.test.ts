@@ -12,7 +12,7 @@ const html = (p: any) => renderToStaticMarkup(React.createElement(TrendCard, p))
 /** A run `monthsAgo` months back (mid-month), `km` long. */
 const run = (monthsAgo: number, km: number, hr = 140): RunRecord => {
   const d = new Date(); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() - monthsAgo)
-  return { source: 'apple_health' as any, startDate: d, distanceKm: km, movingTimeSec: km * 360, avgHr: hr, avgSpeedMs: null, hrInZonePct: null, hrAboveCeilingPct: null, hrBelowFloorPct: null, keys: [], manualUuid: null, zoneSplit: null }
+  return { source: 'apple_health' as any, startDate: d, distanceKm: km, movingTimeSec: km * 360, avgHr: hr, avgSpeedMs: null, hrInZonePct: null, hrAboveCeilingPct: null, hrBelowFloorPct: null, keys: [], zoneSplit: null }
 }
 
 describe('trendReadiness counts the same cohort the series is built from', () => {
