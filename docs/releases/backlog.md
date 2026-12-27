@@ -14201,14 +14201,16 @@ Today looks for a recorded run only on a day with a session (`todayAutoMatch`), 
 Proposed: show the recorded run on the rest-day card as an extra run that counts toward the week, and offer it before a manual log. ⚖️ **RULED 2026-12-26, SHIP WITH AMENDMENT, not built** (`docs/decisions/design-2026-12-26-rest-day-run.md`): the run replaces the rest message, on a card with no tick; *Same run?* is asked on the card when a hand log and a recorded run could be one.
 **Shipped 2026-12-26**, on a founder yes. The answer lives in the hand log's own `manual_uuid` (`lib/coaching/offPlanLog.ts`), so there is no migration and nothing is deleted.
 
-### 📋 `SAME-RUN-NO-DISTANCE-01` — *"Same run?"* is not asked when the watch stored the run with no distance *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
+### 🔴 `SAME-RUN-NO-DISTANCE-01` — *"Same run?"* when the watch stored no distance *(filed 2026-12-26)* 🧭 **DESIGN BOARD** · **CLOSED 2026-12-27: DON'T SHIP (not permanent)**
 
-The ruling compares distances, so a treadmill run stored at 0 km beside a hand log of it reads *"2 runs, done."* The week is right (only the hand log has a distance). Seen twice on 9 days with an off-plan log in production. Proposed: compare the time instead when one side has no distance.
+Comparing the time instead would have asked on 0 of 9 days. The item said the case was seen twice; the replay found it once, at 82 against 31 minutes.
+Note: `docs/decisions/design-2026-12-27-same-run-no-distance.md`.
 
 ### 📋 `SKIP-OVER-DONE-01` — a skip that lands after a run was auto-linked turns the logged day into a skipped one *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
 `upsert_session_completion` writes `status: 'skipped'` over a `complete` row, and every skip path uses it. The window is seconds; read from the
-code, not seen. Counted 2026-12-27: 0 of 38 skipped rows hold a run id. Not proof it never happened: whether the write clears the id was not checked.
+code, not seen. Counted 2026-12-27: 0 of 38 skipped rows hold a run id. Not proof it never happened: a skip saved from the
+session screen clears both ids.
 
 ### 📋 `RELINK-OLD-ID-STAYS-01` — swapping a session's run between Apple Health and Strava keeps the old run's id on the row *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
@@ -19097,7 +19099,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-27 (latest) — MISSED-SHEET-HAS-RUN-01 SHIPPED** (last ship `51b40aca`). Open: `SAME-RUN-NO-DISTANCE-01` (Design Board), `RELINK-OLD-ID-STAYS-01`, `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-27 (latest) — MISSED-SHEET-HAS-RUN-01 SHIPPED** (last ship `51b40aca`). Open: `SKIP-OVER-DONE-01`; `RELINK-OLD-ID-STAYS-01` parked until Strava returns. `SAME-RUN-NO-DISTANCE-01` closed, DON'T SHIP. Not seen on a device.
 
 **Superseded state, 2026-12-26 — PAST-DAY-HERO-TENSE-01 SHIPPED** (last ship `fa2c9a97`). Open: `MISSED-SHEET-HAS-RUN-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board), `RELINK-OLD-ID-STAYS-01`, `SKIP-OVER-DONE-01`. Not seen on a device. Earlier today: PAST-DAY-RUN-UNSEEN-01 `9a7169d3`, REST-DAY-RUN-UNSEEN-01 `e62526fc`, MANUAL-HR-CLAMP-01 `a4928fb5`.
 

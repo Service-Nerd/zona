@@ -10,6 +10,15 @@ not after.
 
 
 
+## 2026-12-27 — `SAME-RUN-NO-DISTANCE-01` · 🔴 DON'T SHIP (not permanent). *"Same run?"* keeps comparing distance only
+
+| Ruling | |
+|---|---|
+| **Compare the time when the recorded run has no distance** | 🔴 **DON'T SHIP** — it changes 0 of the 9 days with an off-plan hand log, and runs of similar length are common |
+| **Ask with no comparison when a day has one of each** | ⚪ **LOST, Collins** — it would have asked about an 82-minute log and a 31-minute run |
+
+Reopens on a real day where the two are within 10% on time. ⛔ Veto: none. Note: `docs/decisions/design-2026-12-27-same-run-no-distance.md`.
+
 ## 2026-12-27 — `MISSED-SHEET-HAS-RUN-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-27. The sheet that opens with the app stops saying "missed"
 
 | Ruling | |
