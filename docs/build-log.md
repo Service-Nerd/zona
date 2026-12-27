@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PRERUN-BAND-TYPE-UNUSED-01 — twenty runners had the card, three keep it (2026-12-27)
+
+**Dev.** A long run is stored as an easy run. Only the plan it was done on knows the difference, and plans get replaced, so the card reads the archive.
+
+**Product.** "Your last 5 similar easy runs" could include a tempo. Counted honestly, most runners do not have three yet. The card goes quiet until they do.
+
+**AI-building.** The review said I had missed hand-logged runs, so I added them, and the next review found three bugs in that. Two of forty have a heart rate. I took them back out.
+
 ## RECAL-HR-WRONG-WEEK-01 — a fallback that was always taken (2026-12-27)
 
 **Dev.** The code handled "week_8_fri" and fell back to week 1 for a bare "fri". Only bare weekdays were ever stored.

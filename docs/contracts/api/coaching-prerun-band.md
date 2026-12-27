@@ -75,7 +75,7 @@ on the wire if a card ever wants it.
 ## What the role axis costs (measured 2026-12-27, production, read-only)
 
 Of 528 current-plan sessions that showed the card on distance alone, **82** still do (20 runners → 3): 77 easy, 5 long,
-0 tempo. Of the 316 in weeks still to come, 62. 120 of 646 stored runs have a known role. The average heart rate moved by
+0 tempo. Of the 316 in weeks still to come, 62. 119 of 646 stored runs have a known role. The average heart rate moved by
 3 bpm or more on 35 of the 82, and by up to 15.
 
 🔻 The engine types interval sessions `quality`, which the card words "tempo run", as the rest of the app does.

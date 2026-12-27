@@ -728,64 +728,11 @@ mine did neither correctly. **A second implementation of a checker's parser is a
 wrong**, which is the `deloadCadence` lesson from the opposite side — and the fix was to run the real
 gate with a probe value rather than to re-derive its answer.
 
-### 🔲 `PRERUN-BAND-TYPE-UNUSED-01` — the pre-run cohort ignores §58's role axis and its window, and the card names a type the filter never applied *(filed 2026-12-01, found by writing the route's first contract under `ADR027-B7-PURITY-PAID`; routing corrected by code review the same hour)* ⚙️ **NO BOARD** — a defect fix restoring documented intent
+### ✅ `PRERUN-BAND-TYPE-UNUSED-01` — *"Last 5 similar easy runs"* now counts easy runs only *(filed 2026-12-01, shipped 2026-12-27)* ⚙️ **NO BOARD**
 
-🟡 **BUILT 2026-12-27, NOT LIVE** (local branch `prerun-band-type`, waiting on the founder). Counted with the built code: 528
-current-plan sessions show the card today, **81** would (20 runners → 3). Details in the route's contract.
-
-`GET /api/coaching/prerun-band` checks `session_type` is present and never filters the cohort on it. (Since 2026-12-27 the in-zone figure IS read
-by type, `COHORT-IN-ZONE-WRONG-BAND-01`; the count and the heart rate still are not.) The cohort is
-`history.filter(run => distance ratio within ±15%)` over everything `fetchRunHistory` returns,
-which is every activity typed `Run`.
-
-🔴 **AND THE COPY ASSERTS OTHERWISE, ON TODAY, FOR EVERY PAID RUNNER WITH ENOUGH HISTORY.**
-`PreRunBandCard.tsx:84` renders **`Last {cohortSize} similar {noun}s`**, with `noun` from
-`sessionNoun(sessionType)`. So a runner about to do a 6 km easy run is told *"Last 5 similar easy
-runs: 147 bpm avg · 88% in zone"* over a cohort that may contain a 6 km tempo and a 6 km parkrun.
-
-🔴 **I FILED THIS FOR THE COACHING BOARD AND §58 HAD ALREADY RULED ON IT, IN 2026-08-15, IN AS MANY
-WORDS.** *"**This section binds the reframe route.** `app/api/post-run-reframe/route.ts` is a
-consumer of this principle, **not the owner of a parallel cohort model. Any new comparison surface
-matches here.**"* And the third axis, same section: *"Cohort matching also requires the same
-**coaching role**, resolved through `coachingSessionType()` (`lib/plan/sessionRole.ts`) — **never a
-raw `session.type`**."* §58 Amendment 7 closes it: *"**A cohort's label must match its pool** …
-the reported label is the same value the filter used. A mismatch … makes a specific claim about
-training the runner did not do."* **So this is a defect against settled doctrine, not a question
-for a sitting** — the *read the adjacent ruling first* class, which I have a standing memory about.
-
-⚠️ **AND THE CONSEQUENCE OF THAT CORRECTION IS THAT THE CHEAP FIX IS NOT AVAILABLE.** Dropping the
-noun from the copy (*"Last 5 similar runs"*) would make the sentence true and the COHORT still
-wrong: §58 wants the role axis for a coaching reason, not a labelling one — *"a rising RPE trend
-specifically on long runs is an early tissue-tolerance warning; pooled with short easy runs it
-averages away."* The label is downstream of the pool, not a substitute for fixing it.
-
-📐 **THREE NON-COMPLIANCES, ALL MEASURED 2026-12-01:**
-
-| | |
-|---|---|
-| **Role axis absent** | `session_type` is validated and never read; nothing calls `coachingSessionType()` |
-| **Parallel cohort model** | the route hand-rolls `DISTANCE_TOLERANCE_PCT` into its own `.filter()` instead of calling `findSimilarRuns` — the exact thing §58 forbids by name |
-| **Dense-runner window never applied** | `analyse-run:292` and `post-run-reframe:272` both do `fetchRunHistory(WINDOW_DAYS_DEFAULT)` then `pickWindowDays(recentCount)`. This route does only the first, so `WINDOW_DAYS_DENSE` / `DENSE_THRESHOLD` are unreachable from it |
-
-🔑 **WHY IT CANNOT JUST CALL `findSimilarRuns`, AND THIS IS THE ACTUAL WORK.** That function is
-§58's **two**-axis matcher: distance band **and** HR band. Pre-run there is no HR — the run has not
-happened — and the route's header is right to say so. So the fix needs a §58-compliant matcher with
-the **role and distance axes and no HR axis**, owned in `lib/analysis/runHistory.ts` beside
-`findSimilarRuns` rather than inlined at a third call site. One owner, two entry points.
-
-🔻 **AND A FOURTH DEFECT RIDES ALONG, which the remedy above does NOT fix.** `sessionNoun`'s
-`'long'` branch is **unreachable for every engine-generated plan**: the generator models a long run
-as `type: 'easy'` (INV-CLASS — §58's own third-axis paragraph says this), and `TodayScreen` passes
-`selectedSession.type`. So a long run reads *"easy run"* today, and would keep reading it after a
-role-axis fix unless the card is passed the ROLE too. **This is `PLAN-LONGRUN-COLOUR-01` exactly**
-— a declared branch nothing can reach, in a display map, for the same reason. Fixing the pool and
-leaving the noun on the raw type would satisfy Amendment 7 only by accident.
-
-📐 **WHAT IS NOT MEASURED, and should be before the fix lands rather than before a sitting:** how
-much the cohort actually shrinks. Narrowing it moves runners under `MIN_COHORT_SIZE` (3) and the
-card then renders nothing — §58 names that cost and pays it with a wider window, which is the same
-lever available here via `pickWindowDays`. Production is read-only queryable from this machine
-(`strava_activities`). **NOT MEASURED.**
+Every figure on the before-run card covers past runs of today's role (§58), and a long run is called one. The role comes from the plan the
+run was done on; a run whose role is unknown is left out. Of 528 live-plan sessions that showed the card, 82 still do (20 runners → 3); the
+founder chose that over a wrong number. It returns after three linked runs of a type and distance.
 
 ### 🔲 `RUNHISTORY-SOURCE-SYNTHETIC-01` — the run-history reader stamps `source: 'strava'` on every row, and the field is read by nothing *(filed 2026-12-01, found while splitting the module under `ADR027-B7-PURITY-PAID`)* ⚙️ **NO BOARD** (defect fix restoring documented intent; ADR-011 already settled the SOR)
 
@@ -19119,7 +19066,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-27 (latest) — COHORT-IN-ZONE-WRONG-BAND-01 SHIPPED** (last ship `502b2f9b`). The before-run card's "in zone" is the zone each past run was meant to be in, or it is left off. With it: `RECAL-HR-WRONG-WEEK-01`. Open: `SKIP-OVER-DONE-01`, `PRERUN-BAND-TYPE-UNUSED-01`. Not seen on a device.
+**State at END of 2026-12-27 (latest) — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `17f44dc0`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+
+**Superseded state, 2026-12-27 — COHORT-IN-ZONE-WRONG-BAND-01 SHIPPED** (last ship `502b2f9b`). The before-run card's "in zone" is the zone each past run was meant to be in, or it is left off. With it: `RECAL-HR-WRONG-WEEK-01`. Open: `SKIP-OVER-DONE-01`, `PRERUN-BAND-TYPE-UNUSED-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — FEEDBACK-SPLIT-MISREAD-01 SHIPPED** (last ship `9fdb9a91`). The feedback note is told where the heart rate was as a finished comparison. Filed: `COHORT-IN-ZONE-WRONG-BAND-01`. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
