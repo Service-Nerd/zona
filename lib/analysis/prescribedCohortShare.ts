@@ -4,8 +4,7 @@
 // `run_analysis.hr_in_zone_pct` is the share of the session's own zones, but only where the row carries the zone split:
 // without one it is the easy-zone share again (`prescribedZoneFigures`' fallback).
 
-import { COHORT_SIMILARITY } from '@/lib/engine'
-import { copyKeys } from '@/lib/engine/client'
+import { COHORT_SIMILARITY, copyKeys } from '@/lib/engine'
 import type { RunRecord } from '@/lib/analysis/runHistory'
 import { prescribedZoneFigures } from '@/lib/analysis/prescribedZoneFigures'
 

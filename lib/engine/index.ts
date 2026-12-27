@@ -242,7 +242,7 @@ export type { AdjustmentCheckInput, ProposedAdjustment } from '@/lib/coaching/pl
 export type { DistanceBucket } from '@/lib/coaching/postRaceReshape'
 export { isUnclaimedOffPlanLog, offPlanLogBase, withSameRunAnswer } from '@/lib/coaching/offPlanLog'
 export type { SameRunAnswer } from '@/lib/coaching/offPlanLog'
-export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks, dedupeRuns, isRun } from '@/lib/coaching/weeklyActualLoad'
+export { activityKey, bucketLoadByPlanWeek, EMPTY_LOAD, priorWeeks, dedupeRuns, isRun, copyKeys } from '@/lib/coaching/weeklyActualLoad'
 export type { ActivityLogRow, WeeklyLoad } from '@/lib/coaching/weeklyActualLoad'
 export { prescribedHrBand, zoneForSessionType } from '@/lib/coaching/zoneRules'
 export type { Tier } from './planner/tier'

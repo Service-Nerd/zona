@@ -21,7 +21,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RunRecord } from '@/lib/analysis/runHistory'
-import { copyKeys, dedupeRuns, type ActivityLogRow } from '@/lib/engine/client'
+import { copyKeys, dedupeRuns, type ActivityLogRow } from '@/lib/engine'
 
 /**
  * Reads the runner's run history. Source-agnostic interface; the current
