@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-27 (latest) — COACH-NOTE-ABOVE-CEILING-WORDS-01 SHIPPED** (last ship `e32df696`). New daily coach notes say how much of a run was hot, never a percentage. Filed: `POST-RUN-CEILING-WORDS-01` (founder: voice spec). Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-27 (latest) — POST-RUN-CEILING-WORDS-01 SHIPPED** (last ship `29546ec1`). The post-run reframe says a run was over the ceiling for most of it, never "80% above". Filed: `FEEDBACK-SPLIT-MISREAD-01`. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+
+**Superseded state, 2026-12-27 — COACH-NOTE-ABOVE-CEILING-WORDS-01 SHIPPED** (last ship `e32df696`). New daily coach notes say how much of a run was hot, never a percentage. Filed: `POST-RUN-CEILING-WORDS-01` (founder: voice spec). Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — MISSED-SHEET-HAS-RUN-01 SHIPPED** (last ship `51b40aca`). Open: `SKIP-OVER-DONE-01`; `RELINK-OLD-ID-STAYS-01` parked until Strava returns. `SAME-RUN-NO-DISTANCE-01` closed, DON'T SHIP. Not seen on a device.
 
