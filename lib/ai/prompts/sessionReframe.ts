@@ -33,12 +33,12 @@ import { LIMITER } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { promptDistanceFormatters, largerSide, shareOfRun } from '@/lib/ai/prompts/promptFormat'
 import type { ReframeTier } from '@/lib/analysis/reframeTier'
 
 /** Builder version — bump when the prompt structure or instructions change.
  *  Persisted on session_reflections.reframe_prompt_version for regression tracking. */
-export const REFRAME_PROMPT_VERSION = '1.0.0'
+export const REFRAME_PROMPT_VERSION = '1.1.0'
 
 export interface SessionReframePromptInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km', keeping every km
@@ -138,8 +138,8 @@ export interface SessionReframePromptInput {
 const FEW_SHOT_EXAMPLES = `
 Example 1 — Tier A — easy went hot earlier in week, today's easy ran below zone (spiral):
 Runner said: "the 2nd run of the week and it feels awful. I feel worse than i ever have, questioning if im good enough and i feel a failure. I feel i cant make the goal."
-Inputs: Easy run today, 80min, 47% below zone ceiling. Tuesday's easy was 80% above ceiling. Race in 7 weeks.
-Output: "You're not failing, even though it feels like it. Tuesday was 80% above your zone ceiling, and today is your body settling that bill, not a verdict on the race. The work underneath is happening: you've stayed consistent through a tough block, and that's the fitness you'll lean on. Seven weeks to race day."
+Inputs: Easy run today, 80min, heart rate below the zone for about half of the run. Tuesday's easy: over the zone ceiling for most of the run. Race in 7 weeks.
+Output: "You're not failing, even though it feels like it. Tuesday was over your zone ceiling for most of the run, and today is your body settling that bill, not a verdict on the race. The work underneath is happening: you've stayed consistent through a tough block, and that's the fitness you'll lean on. Seven weeks to race day."
 
 Example 2 — Tier A — long run felt awful but cohort says fitness improving:
 Runner said: "Worst long run in months. I can't do this."
@@ -229,7 +229,7 @@ ULTRA-DISTANCE EFFORT (${fmtDist(actualDistKm, 0)}) — for sentence 2 (CAUSE), 
 
   // Session block — what just happened
   const hrLine = actualAvgHr
-    ? `Avg HR: ${actualAvgHr} bpm${hrInZonePct !== null ? `, ${hrInZonePct.toFixed(0)}% in zone` : ''}${hrAboveCeilingPct !== null && hrAboveCeilingPct > 10 ? `, ${hrAboveCeilingPct.toFixed(0)}% above ceiling` : ''}${hrBelowFloorPct !== null && hrBelowFloorPct > 10 ? `, ${hrBelowFloorPct.toFixed(0)}% below floor` : ''}`
+    ? `Avg HR: ${actualAvgHr} bpm${hrInZonePct !== null ? `, ${hrInZonePct.toFixed(0)}% in zone` : ''}${hrAboveCeilingPct !== null && hrAboveCeilingPct > 10 ? `, over the zone ceiling for ${shareOfRun(hrAboveCeilingPct)}` : ''}${hrBelowFloorPct !== null && hrBelowFloorPct > 10 ? `, below the zone for ${shareOfRun(hrBelowFloorPct)}` : ''}${largerSide(hrAboveCeilingPct, hrBelowFloorPct)}`
     : 'HR: not recorded'
 
   // Tier A evidence — render when data is present

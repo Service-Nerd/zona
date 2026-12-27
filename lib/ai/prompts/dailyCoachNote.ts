@@ -8,7 +8,7 @@
 import { buildVoiceHeader } from './voiceRules'
 import { zoneVerdict } from '@/lib/analysis/zoneVerdict'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { promptDistanceFormatters, shareOfRun } from '@/lib/ai/prompts/promptFormat'
 
 export interface DailyCoachNoteInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km' so km prompts stay
@@ -202,8 +202,7 @@ const spoken = (type: string): string => (type === 'long' ? 'long run' : type)
 /** How much of the run was over the ceiling, in words. The number is a share of the TIME, and given as one it was repeated
  *  as an amount: "ran 99% hot", "past the ceiling by 74 percent" (83 of 612 stored notes, COACH-NOTE-ABOVE-CEILING-WORDS-01). */
 export function overCeiling(pct: number): string {
-  const share = pct >= 90 ? 'nearly all' : pct >= 60 ? 'most' : pct >= 40 ? 'about half' : 'part'
-  return `heart rate over the zone ceiling for ${share} of the run`
+  return `heart rate over the zone ceiling for ${shareOfRun(pct)}`
 }
 
 export function buildDailyCoachNotePrompt(input: DailyCoachNoteInput): string {

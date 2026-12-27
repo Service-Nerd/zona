@@ -271,7 +271,7 @@ The post-run reframe is the **only surface** where Zonna's voice extends beyond 
 | # | Sentence job | Register |
 |---|---|---|
 | 1 | **Acknowledge** — warmth-as-permission. Never invalidation, never cheerleading. | Warm. *"You're allowed a bad one."* / *"Hard week catching up."* / *"Don't take that to heart."* / *"You're not failing, even though it feels like it."* |
-| 2 | **Cause** — name what the data actually says happened. | Specific, named. *"Tuesday was 80% above your zone ceiling."* |
+| 2 | **Cause** — name what the data actually says happened. | Specific, named. *"Tuesday was over your zone ceiling for most of the run."* Say how much of the run, in words; never a percentage "above" |
 | 3 | **Progress** *(optional — include when evidence exists)* — where the work IS paying off. | Specific evidence. Trend / cohort / completion rate / RPE pattern / consistency claim. |
 | 4 | **Anchor** — return to the goal at the right altitude. | Factual, not motivational. Race name + time-to-race when available; next session or rest day otherwise. |
 

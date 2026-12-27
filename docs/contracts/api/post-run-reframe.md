@@ -268,3 +268,9 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+## Time outside the zone
+
+The share of the run above the ceiling or below the floor reaches the model in words (`shareOfRun`, `lib/ai/prompts/promptFormat.ts`), past 10% as before.
+Time in zone stays a percentage. `POST-RUN-CEILING-WORDS-01`; prompt version `1.1.0`.
+When a run spent 10% or more on both sides, the line also says which was larger (`largerSide`).

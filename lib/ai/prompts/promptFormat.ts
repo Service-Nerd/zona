@@ -69,3 +69,20 @@ export function promptDistanceFormatters(units: DistanceUnits): PromptDistanceFo
     fmtRace: (km) => formatDistance(km, units, { exact: true }) ?? PROMPT_DISTANCE_FALLBACK,
   }
 }
+
+/**
+ * A share of a run's TIME, in words: "most of the run". Heart-rate time outside the zone reaches the model this way,
+ * because a percentage was repeated as an amount: "80% above your zone ceiling" (POST-RUN-CEILING-WORDS-01).
+ */
+export function shareOfRun(pct: number): string {
+  const share = pct >= 90 ? 'nearly all' : pct >= 60 ? 'most' : pct >= 40 ? 'about half'
+    : pct >= 10 ? 'part' : pct >= 0.5 ? 'a little' : 'none'
+  return `${share} of the run`
+}
+
+/** Which side of the zone was the larger, when a run spent real time on both: the words alone can be the same for 39% and 11%. */
+export function largerSide(abovePct: number | null | undefined, belowPct: number | null | undefined): string {
+  if (abovePct == null || belowPct == null || Math.min(abovePct, belowPct) < 10) return ''
+  const [above, below] = [Math.round(abovePct), Math.round(belowPct)]
+  return above === below ? '' : above > below ? '; of the time outside it, more was above than below' : '; of the time outside it, more was below than above'
+}

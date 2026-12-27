@@ -8,7 +8,7 @@ The voice rules these cases must honour live in [brand.md § Reframe Voice](./br
 
 ## Case A — Tier A · Strava connected · spiral after going too hard
 
-**Scenario:** Second run of the week. Tuesday's "easy" went hot (80% above zone ceiling). Friday the body cashed the cheque — a 10:00/km recovery shuffle. The runner spirals: feels worse than they ever have, questions whether they can hit their goal race.
+**Scenario:** Second run of the week. Tuesday's "easy" went hot (over the zone ceiling for most of the run). Friday the body cashed the cheque — a 10:00/km recovery shuffle. The runner spirals: feels worse than they ever have, questions whether they can hit their goal race.
 
 **Source:** Real data from the runner this feature was built for. Captured 2026-05-22.
 
@@ -16,8 +16,8 @@ The voice rules these cases must honour live in [brand.md § Reframe Voice](./br
 
 | Field | Value |
 |---|---|
-| Today's session | Easy run, Fri 2026-05-22 — 8.02 km, 80 min, avg HR 117, avg pace ~10:00/km, 47% below zone ceiling, 1% above |
-| Previous session | Easy run, Tue 2026-05-19 — 8.82 km, 57 min, avg HR 159, avg pace ~6:26/km, **80% above zone ceiling** |
+| Today's session | Easy run, Fri 2026-05-22 — 8.02 km, 80 min, avg HR 117, avg pace ~10:00/km, below the zone for about half of the run |
+| Previous session | Easy run, Tue 2026-05-19 — 8.82 km, 57 min, avg HR 159, avg pace ~6:26/km, **over the zone ceiling for most of the run (80% of the time)** |
 | Plan context | Race to the Stones (100km ultra) — race date 2026-07-11 → **~7 weeks out** |
 | Cohort context | Available (R25 cut #1 shipped) |
 | Trend context | Not yet available (AI-DEPTH-03 not shipped) |
@@ -27,11 +27,11 @@ The voice rules these cases must honour live in [brand.md § Reframe Voice](./br
 > *"the 2nd run of the week and it feels awful. I feel worse than i ever have, questioning if im good enough and i feel a failure. I feel i cant make the goal ive set myself for race to stones."*
 
 **Ideal reframe:**
-> *"You're not failing, even though it feels like it. Tuesday was 80% above your zone ceiling — Friday is your body settling that bill, not a verdict on Race to the Stones. The work underneath is happening: you've stayed consistent through a tough block, and that's the fitness you'll lean on. Seven weeks to race day."*
+> *"You're not failing, even though it feels like it. Tuesday was over your zone ceiling for most of the run — Friday is your body settling that bill, not a verdict on Race to the Stones. The work underneath is happening: you've stayed consistent through a tough block, and that's the fitness you'll lean on. Seven weeks to race day."*
 
 **Why this is right:**
 - Sentence 1: warmth-as-permission. *"Not failing"* directly answers the spiral; *"even though it feels like it"* validates the feeling without endorsing the conclusion.
-- Sentence 2: names the specific cause from real data. 80% above zone is not abstract — it's the diagnosis.
+- Sentence 2: names the specific cause from real data. *"For most of the run"* is not abstract, it's the diagnosis, and unlike *"80% above"* it cannot be read as how far over (founder, 2026-12-27).
 - Sentence 3: progress claim. Without the trend backend, this is a qualitative consistency claim (Tier A graceful degradation when numerical trend is unavailable).
 - Sentence 4: race name + time-to-race. Factual anchor, not motivational.
 - Closes warm, not punitive. No *"Hold the zone next session."*

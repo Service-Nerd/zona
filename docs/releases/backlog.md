@@ -14227,11 +14227,17 @@ Not visible to the count: a swapped session later skipped, because a skip clears
 
 §112 Am. 3 rule 3 says neither trigger cuts them again. The worn-out trim leaves a note that stops it; the load trim leaves none, so a second check that week took an 11 km run to 9.4 km (seen on a generated plan). First step: whether the ledger's duplicate check already stops it in the app.
 
-### 📋 `POST-RUN-CEILING-WORDS-01` — the after-run notes can still say *"80% above your zone ceiling"* *(filed 2026-12-27)* 👤 **FOUNDER** (the voice spec) · ⚙️ **NO BOARD** for the facts line
+### ✅ `POST-RUN-CEILING-WORDS-01` — the reframe no longer says *"80% above your zone ceiling"* *(filed and shipped 2026-12-27)* 👤 **FOUNDER** (approved the sentence)
 
-`COACH-NOTE-ABOVE-CEILING-WORDS-01` fixed the daily note. `sessionReframe.ts` gives the model *"80% above ceiling"* and an example that says it back; that
-sentence is also in `brand.md` § Reframe Voice and `reframe-golden-cases.md`, which are locked. 0 of 8 stored reframes say it. `sessionFeedback.ts` gives
-*"66% above it"*; 9 of 242 stored notes give a percentage, most say it as a share, one does not (*"You sat 66% above ceiling overall"*).
+*"Tuesday was over your zone ceiling for most of the run."* In the voice guide, the golden cases and the reframe prompt. The short feedback note was tried
+and put back: see `FEEDBACK-SPLIT-MISREAD-01`.
+
+### 📋 `FEEDBACK-SPLIT-MISREAD-01` — the feedback note can say *"more time above the band than in it"* when that is false *(filed 2026-12-27)* ⚙️ **NO BOARD**
+
+`sessionFeedback.ts` gives the model three shares and it compares them wrongly. Invented tempo, 51% in, 38% above, 11% below: most of 24 samples of the live
+prompt say it. **0 of 163 stored notes with a split do**, so the shape is rare. Tried and not better: shares written as *"for 38% of the run"* (fewer of these,
+but *"10 beats above the band for most of it"* on a run 55% below went 1 of 24 to 4), naming the largest share, words only. Likely fix: the code writes the
+comparison and the model is not given the raw split. The same prompt's *"66% above it"* came back as an amount in 1 of 242 notes.
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 

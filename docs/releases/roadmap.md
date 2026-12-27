@@ -2062,7 +2062,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | 📋 | S | Count first |
-| 👤 **After-run notes can still say "80% above your zone ceiling"** (POST-RUN-CEILING-WORDS-01) | 📋 | S | Founder first: the sentence is in the locked voice spec |
+| **Feedback note can say "more time above the band than in it" when that is false** (FEEDBACK-SPLIT-MISREAD-01) | 📋 | S | 0 of 163 stored notes; seen in samples only |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |

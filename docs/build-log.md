@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## POST-RUN-CEILING-WORDS-01 — the fix that worked twice and failed the third time (2026-12-27)
+
+**Dev.** Words instead of percentages fixed the daily note and the reframe. In the short feedback note the same words threw away which share was bigger, and the note started inventing it. That one went back as it was.
+
+**Product.** "80% above your ceiling" was in our own voice guide, as the example of how to say it well.
+
+**AI-building.** I nearly shipped it on a clean first sample, because I had sampled easy cases. Sampling the live prompt on the awkward ones showed it already gets a simple comparison wrong. The baseline is part of the test.
+
 ## COACH-NOTE-ABOVE-CEILING-WORDS-01 — "ran 99% hot" (2026-12-27)
 
 **Dev.** The prompt said "85% above zone ceiling". True, and useless: it meant 85% of the time. The model compressed it to "ran 85% hot" in 29 of 36 samples. Words cannot be compressed into a wrong number, so the number is gone. 0 of 36 since.
