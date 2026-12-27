@@ -38,6 +38,12 @@ const ALLOWED: { file: string; table?: string; why: string }[] = [
     why: 'Joined to runs by RUN id, never by week: a run done on an earlier plan is still one of the runner\'s last '
        + 'similar runs, and its zone share is a discipline field (§71 Am. 1). COHORT-IN-ZONE-WRONG-BAND-01.',
   },
+  {
+    file: 'lib/supabase/fetchAnalysedRuns.ts',
+    table: 'session_completions',
+    why: 'Joined to runs by RUN id. A replaced row\'s week is read from the plan archived after it, never the live one '
+       + '(typedRuns.ts). PRERUN-BAND-TYPE-UNUSED-01.',
+  },
   // app/api/delete-account/route.ts was allowlisted here with the reason
   // "deletes every row for the user regardless of plan". IT DID NOT. It named
   // three tables out of twenty-four and there was no foreign key behind it, so

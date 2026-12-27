@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AnalysedRunRow, ArchivedPlan } from '@/lib/analysis/typedRuns'
+import type { AnalysedRunRow, ArchivedPlan, RunLink } from '@/lib/analysis/typedRuns'
 
 /**
  * COHORT-IN-ZONE-WRONG-BAND-01: which session each analysed run was linked to, and its share of that session's zones.
@@ -15,6 +15,16 @@ export async function fetchAnalysedRuns(supabase: SupabaseClient, userId: string
     .eq('user_id', userId)
   if (error) console.warn('[fetchAnalysedRuns] read failed', error.message)
   return error || !data ? [] : (data as AnalysedRunRow[])
+}
+
+/** Every run linked to a session by a completion: a free-tier run has no analysis. Unfiltered for the same reason. */
+export async function fetchCompletedRuns(supabase: SupabaseClient, userId: string): Promise<RunLink[]> {
+  const { data, error } = await supabase
+    .from('session_completions')
+    .select('strava_activity_id, apple_health_uuid, week_n, session_day, created_at, superseded_at')
+    .eq('user_id', userId)
+  if (error) console.warn('[fetchCompletedRuns] read failed', error.message)
+  return error || !data ? [] : (data as RunLink[])
 }
 
 /** The runner's replaced plans, which is where a superseded row's `week_n` still means something. */

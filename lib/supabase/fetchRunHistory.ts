@@ -80,6 +80,7 @@ function mapStravaRowToRunRecord(row: RawActivityRow): RunRecord {
     hrAboveCeilingPct: row.hr_above_ceiling_pct,
     hrBelowFloorPct: row.hr_below_floor_pct,
     keys: copyKeys(row),
+    manualUuid: row.manual_uuid ?? null,
     zoneSplit: row.hr_pct_z2 == null ? null : { z1: row.hr_pct_z1, z2: row.hr_pct_z2, z3: row.hr_pct_z3, z4_5: row.hr_pct_z4_5 },
   }
 }

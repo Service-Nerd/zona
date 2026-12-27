@@ -10,7 +10,7 @@ and found it had **no contract at all** — one of `CONTRACT-COVERAGE-01`'s 8 of
 Tier: **PAID / trial**, via the `activity_intelligence` gate. `CoachingPrinciples §58`
 (past-self comparison via cohort similarity) governs the cohort.
 
-**Readers:** `fetchRunHistory`, `fetchAnalysedRuns`, `fetchArchivedPlans` (`lib/supabase/`), `readPlanJson`.
+**Readers:** `fetchRunHistory`, `fetchAnalysedRuns`, `fetchCompletedRuns`, `fetchArchivedPlans` (`lib/supabase/`), `readPlanJson`.
 **Arithmetic:** `runsNearDistance`, `withinCohortWindow`, `summariseCohort` (`lib/analysis/runHistory.ts`),
 `typedRuns` (`lib/analysis/typedRuns.ts`), `prescribedInZone`.
 
@@ -54,8 +54,10 @@ on the wire if a card ever wants it.
 - **Every figure covers the same runs: today's role, within ±15% of today's distance** (§58, `PRERUN-BAND-TYPE-UNUSED-01`).
   The in-zone figure may cover fewer, and then says how many.
 - **A run's role comes from the plan it was done on**, because `run_analysis.session_type` stores a long run as `easy`.
-  A live row reads the live plan; a superseded row reads the first plan archived after the row was written. The plan's
-  week must contain the run's date (a day's slack each side). A run stamped `easy` that no plan can place, or a run never
+  A live row reads the live plan, then the archive if the live plan no longer has that week; a superseded row reads the
+  first plan archived after the row was written. The plan's week must contain the run's date (a day's slack each side).
+- **The link comes from `run_analysis`, else `session_completions`** (a free-tier run is never analysed), **else a hand
+  log's own id**, which names its session. A run stamped `easy` that no plan can place, or a run never
   linked to a session, has no role and is left out: it is never guessed.
 - **The HR axis is dropped because the run has not happened.** It is the only §58 axis this route drops.
 - **§58's window applies**: 180 days for a runner with 30 runs in them, otherwise 365.
@@ -71,9 +73,9 @@ on the wire if a card ever wants it.
 
 ## What the role axis costs (measured 2026-12-27, production, read-only)
 
-Of 528 current-plan sessions that showed the card on distance alone, **81** still do (20 runners → 3): 77 easy, 4 long,
-0 tempo. Of the 316 in weeks still to come, 61. 102 of 646 stored runs have a known role. The average heart rate moved by
-3 bpm or more on 43 of the 81, and by up to 15.
+Of 528 current-plan sessions that showed the card on distance alone, **82** still do (20 runners → 3): 77 easy, 5 long,
+0 tempo. Of the 316 in weeks still to come, 62. 120 of 646 stored runs have a known role. The average heart rate moved by
+3 bpm or more on 35 of the 82, and by up to 15.
 
 🔻 The engine types interval sessions `quality`, which the card words "tempo run", as the rest of the app does.
 

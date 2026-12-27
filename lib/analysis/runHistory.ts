@@ -30,6 +30,8 @@ export interface RunRecord {
   hrBelowFloorPct: number | null
   /** Every stored copy's id (`copyKeys`), to join this run to what was recorded about it. */
   keys: string[]
+  /** A hand log's id, which names its session. Null for a device's run. */
+  manualUuid: string | null
   /** Share of the run in each zone, under the runner's current zones. Null when it was never split. */
   zoneSplit: { z1: number | null; z2: number | null; z3: number | null; z4_5: number | null } | null
 }

@@ -11,7 +11,7 @@ const row = (over: Partial<AnalysedRunRow> = {}) => ({ apple_health_uuid: 'a', s
   session_day: 'sun', created_at: '2026-11-08T10:00:00+00:00', superseded_at: null, ...over }) as AnalysedRunRow
 const OLD = { superseded_at: '2026-11-20T00:00:00+00:00' }
 const arch = (archived_at: string, plan_json: Plan): ArchivedPlan => ({ archived_at, plan_json })
-const role = (r: AnalysedRunRow, live: Plan | null, archived: ArchivedPlan[] = [], at = run()) => typedRuns([at], [r], { live, archived })[0]?.role
+const role = (r: AnalysedRunRow, live: Plan | null, archived: ArchivedPlan[] = [], at = run()) => typedRuns([at], [r], [], { live, archived })[0]?.role
 
 describe('typedRuns', () => {
   it('tells a long run from an easy run on the live plan', () => {
@@ -40,11 +40,28 @@ describe('typedRuns', () => {
     expect(role(row({ session_type: null }), null)).toBeUndefined()
   })
   it('counts one run once when two of its copies were analysed', () => {
-    const got = typedRuns([run(undefined, ['s:1', 'h:a'])], [row(), row({ apple_health_uuid: 'x', strava_activity_id: 1 })], { live: plan(EASY), archived: [] })
+    const got = typedRuns([run(undefined, ['s:1', 'h:a'])], [row(), row({ apple_health_uuid: 'x', strava_activity_id: 1 })], [], { live: plan(EASY), archived: [] })
     expect(got.map(t => t.analyses.length)).toEqual([2])
   })
+  it('a week the rebuilt plan no longer has is read from the archive, though its row was never replaced', () => {
+    const rebuilt = { weeks: [{ n: 5, date: '2026-11-09', sessions: { sun: EASY } }] } as unknown as Plan
+    expect(role(row(), rebuilt, [arch('2026-11-20T00:00:00Z', plan(LONG))])).toBe('long')
+  })
+  it('a completion speaks for a run with no analysis, and never overrules one', () => {
+    const at = (rows: AnalysedRunRow[], p: Plan) => typedRuns([run()], rows, [row({ session_type: undefined })], { live: p, archived: [] })[0]?.role
+    expect(at([], plan(LONG))).toBe('long')
+    expect(at([row()], plan(HARD))).toBeUndefined()
+  })
+  it('a hand log is read from the session its id names, not from when it was typed', () => {
+    const log = (manualUuid: string) => ({ startDate: new Date('2026-12-25T08:00:00Z'), keys: [], manualUuid }) as unknown as RunRecord
+    const of = (id: string, live: Plan | null, archived: ArchivedPlan[] = []) => typedRuns([log(id)], [], [], { live, archived })[0]?.role
+    expect(of('manual-w4-sun-2026-11-02', plan(LONG))).toBe('long')
+    expect(of('manual-w4-sun-2026-11-02', plan(EASY, '2026-12-14'), [arch('2026-12-01T00:00:00Z', plan(LONG))])).toBe('long')
+    expect(of('manual-w4-sun-2026-11-09', plan(LONG))).toBeUndefined()
+    expect(of('manual-offplan-1', plan(LONG))).toBeUndefined()
+  })
   it('leaves out a run nobody linked to a session', () => {
-    expect(typedRuns([run(undefined, ['h:z'])], [row()], { live: plan(EASY), archived: [] })).toEqual([])
+    expect(typedRuns([run(undefined, ['h:z'])], [row()], [], { live: plan(EASY), archived: [] })).toEqual([])
   })
 })
 

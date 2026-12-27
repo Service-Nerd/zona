@@ -21,7 +21,7 @@ const row = (id: string, over: Partial<AnalysedRunRow> = {}): AnalysedRunRow =>
 /** A plan whose week 1 (from `date`) has this on Tuesday. */
 const plan = (tue: Record<string, unknown>, date = '2026-12-14') => ({ weeks: [{ n: 1, date, sessions: { tue } }] }) as unknown as Plan
 const prescribedInZone = (rs: RunRecord[], rows: AnalysedRunRow[], role: string) =>
-  inZone(typedRuns(rs, rows, { live: plan({ type: role }), archived: [] }).filter(t => t.role === role))
+  inZone(typedRuns(rs, rows, [], { live: plan({ type: role }), archived: [] }).filter(t => t.role === role))
 const runs = ['a', 'b', 'c'].map(k => run(`h:${k}`))
 
 describe('prescribedInZone', () => {
@@ -45,7 +45,7 @@ describe('prescribedInZone', () => {
   })
   it('takes no figure from a run analysed before types were recorded, though its role is known', () => {
     const rows = ['a', 'b', 'c'].map(k => row(k, { session_type: null }))
-    expect(typedRuns(runs, rows, { live: plan({ type: 'quality' }), archived: [] })).toHaveLength(3)
+    expect(typedRuns(runs, rows, [], { live: plan({ type: 'quality' }), archived: [] })).toHaveLength(3)
     expect(prescribedInZone(runs, rows, 'quality')).toBeNull()
   })
   it('counts a genuine 0', () => {
@@ -108,8 +108,8 @@ describe('GET /api/coaching/prerun-band, and the card it feeds', () => {
   // Read against today, so the runs stay inside the year window whenever this is run.
   const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
   const recent = (id: string, n: number, hr = 160) => ({ ...act(id, 10), strava_activity_id: null, start_date: day(n), avg_hr: hr })
-  const seed = (acts: unknown[], rows: unknown[], live: unknown = null, archived: unknown[] = []) => {
-    db.rows = { strava_activities: acts, run_analysis: rows, plans: live ? [{ plan_json: live, updated_at: day(0) }] : [], plan_archive: archived }
+  const seed = (acts: unknown[], rows: unknown[], live: unknown = null, archived: unknown[] = [], completions: unknown[] = []) => {
+    db.rows = { strava_activities: acts, run_analysis: rows, plans: live ? [{ plan_json: live, updated_at: day(0) }] : [], plan_archive: archived, session_completions: completions }
   }
   it('shows the figure for the runs of the type asked about, and no card for a type with too few', async () => {
     seed([2, 4, 6].map(d => recent(`r${d}`, d)), [2, 4, 6].map(d => row(`r${d}`)))
@@ -126,6 +126,17 @@ describe('GET /api/coaching/prerun-band, and the card it feeds', () => {
   it('names how many runs the in-zone figure covers when it is not all of them', async () => {
     seed([2, 4, 6, 8].map(d => recent(`r${d}`, d)), [2, 4, 6, 8].map(d => row(`r${d}`, d === 2 ? { hr_in_zone_pct: null } : {})))
     expect(await ask('quality')).toContain('>160 bpm avg · 70% in zone (3 runs)<')
+  })
+  it('counts runs linked by a runner who had no analysis then', async () => {
+    const monday = { weeks: [{ n: 1, date: day(7).slice(0, 10), sessions: { tue: { type: 'easy' } } }] }
+    seed([2, 4, 6].map(d => recent(`r${d}`, d)), [], monday, [], [2, 4, 6].map(d => row(`r${d}`, { session_type: undefined })))
+    expect(await ask('easy')).toContain('Last 3 similar easy runs')
+  })
+  it('counts hand-logged runs, which carry only the id of their session', async () => {
+    const week = day(7).slice(0, 10), days = ['mon', 'tue', 'wed']
+    const live = { weeks: [{ n: 1, date: week, sessions: Object.fromEntries(days.map(d => [d, { type: 'easy' }])) }] }
+    seed(days.map((d, i) => ({ ...recent('x', i + 1), apple_health_uuid: null, manual_uuid: `manual-w1-${d}-${week}` })), [], live)
+    expect(await ask('easy')).toContain('Last 3 similar easy runs')
   })
   it('leaves last winter out for a runner with 30 runs in the last six months', async () => {
     const days = [...Array.from({ length: 30 }, (_, i) => i + 1), 200]

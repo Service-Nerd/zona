@@ -25,7 +25,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
-import { fetchAnalysedRuns, fetchArchivedPlans } from '@/lib/supabase/fetchAnalysedRuns'
+import { fetchAnalysedRuns, fetchArchivedPlans, fetchCompletedRuns } from '@/lib/supabase/fetchAnalysedRuns'
 import { runsNearDistance, summariseCohort, withinCohortWindow } from '@/lib/analysis/runHistory'
 import { typedRuns } from '@/lib/analysis/typedRuns'
 import { readPlanJson } from '@/lib/planRead'
@@ -62,14 +62,15 @@ export async function GET(req: NextRequest) {
   const near = runsNearDistance(withinCohortWindow(history, now), distanceKm)
   if (near.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return NextResponse.json({ cohort: null })
 
-  const [analysed, live, archived] = await Promise.all([
+  const [analysed, completed, live, archived] = await Promise.all([
     fetchAnalysedRuns(service, user.id),
+    fetchCompletedRuns(service, user.id),
     readPlanJson(service, user.id),
     fetchArchivedPlans(service, user.id),
   ])
   if (live.error) console.warn('[prerun-band] plan read failed', live.error)
 
-  const similar = typedRuns(near, analysed, { live: live.plan, archived }).filter(t => t.role === sessionType)
+  const similar = typedRuns(near, analysed, completed, { live: live.plan, archived }).filter(t => t.role === sessionType)
   if (similar.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return NextResponse.json({ cohort: null })
 
   const cohort = summariseCohort(similar.map(t => t.run))
