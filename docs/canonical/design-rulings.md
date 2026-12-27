@@ -10,6 +10,18 @@ not after.
 
 
 
+## 2026-12-27 — `MISSED-SHEET-HAS-RUN-01` · 🟢 SHIP WITH AMENDMENT, not built. The sheet that opens with the app stops saying "missed"
+
+| Ruling | |
+|---|---|
+| **A run from that day is held: *"Monday. You ran."*, its card, *Log this run*, no reasons** | 🟢 **SHIP** — 20 past open days in 60 had one |
+| **No run: *"Did you run?"*, *Log this run* first, then the same four reasons** | 🟢 **SHIP** — the reasons still trigger the adjustment (`FIRSTRUN-MARATHON-01`) |
+| **A quiet *Not this one* under the held run; it leads to the question and saves nothing** | 🟢 **Binding** (Wroblewski) — a closed sheet comes back on every load |
+| **It waits for the runs and the log, and does not open once the runner has tapped anything or left Today** | 🟢 **Binding** (Wroblewski) |
+| **Dropping the sheet, since Today asks** | ⚪ **LOST, Collins** — Today asks only after a tap on the day. Reopens if Today shows an open past day without one |
+
+⛔ Veto: none. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-12-27-missed-sheet.md`.
+
 ## 2026-12-26 — `PAST-DAY-HERO-TENSE-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-26. A past day never logged asks instead of instructs
 
 | Ruling | |
