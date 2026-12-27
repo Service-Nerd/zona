@@ -156,7 +156,7 @@ interface TodayScreenProps {
     so a run any session holds is never offered (`MATCH-LINKED-RUN-01`). Gate: `components/dashboard/plannedDayRun.markup.test.ts`.
 14. **A past day never answered** (`PAST-DAY-HERO-TENSE-01`, Design Board 2026-12-26): the hero asks. `evidenceUnread` holds the question and
     `onDidNotRun` back until the runs and the log are read. `onDidNotRun` saves nothing; it opens `MissedSessionSheet`. `skipNotSaved` is a skip that
-    failed to save. The parent lays an unsaved skip over `allCompletions` (`lib/ui/pendingSkips.ts`). Gate: `pastDayHero.markup.test.ts`.
+    failed to save. The parent lays an unsaved skip over `allCompletions` (`lib/ui/pendingSkips.ts`). "You ran." comes from `ownDayRun`, which the sheet on opening asks too (`MISSED-SHEET-HAS-RUN-01`). Gate: `pastDayHero.markup.test.ts`.
 
 ## Not this component's
 
