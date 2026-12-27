@@ -2063,7 +2063,6 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
-| ⚙️ **The coach note says "85% over" for 85% of the run** (COACH-NOTE-ABOVE-CEILING-WORDS-01) | 📋 | S | Wording of one fact, then sample |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |

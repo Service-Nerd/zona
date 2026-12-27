@@ -160,6 +160,11 @@ Request and response unchanged. `todaySessionType` and `lastSession.type` come f
 name, and the last run's verdict and time above the ceiling. `nailedStreak` steps over such a run, and no streak is
 stated when it is the last one. `todayEased` (`eased_for === 'recovery'`) or a heavy fatigue trend keeps the faster part out of the note.
 
+## Time over the ceiling
+
+`hrAboveCeilingPct` reaches the model as words (`overCeiling`: part, about half, most, nearly all of the run) and only past the app's drift line
+(`zoneVerdict`, 20%). No percentage enters the prompt: given one, notes said *"ran 99% hot"* (`COACH-NOTE-ABOVE-CEILING-WORDS-01`).
+
 ## Execution ceiling
 
 `export const maxDuration = 300` — this route can reach the model, so it states its own ceiling

@@ -6,6 +6,7 @@
 // voice instructions here. Output contract: exactly one sentence. No quotes.
 
 import { buildVoiceHeader } from './voiceRules'
+import { zoneVerdict } from '@/lib/analysis/zoneVerdict'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 
@@ -48,7 +49,7 @@ export interface DailyCoachNoteInput {
      *  breakdown is scored against the easy ceiling alone, and the stored row does not say which it was. */
     fastFinish?: boolean
     verdict: string | null          // 'nailed' / 'close' / 'off_target' / 'concerning' / null
-    hrAboveCeilingPct: number | null  // % of run above Z2 ceiling (drift signal)
+    hrAboveCeilingPct: number | null  // share of the run above the zone ceiling; reaches the model as words (`overCeiling`)
     rpe: number | null              // 1–10
     fatigueTag: string | null       // 'Fresh' / 'Fine' / 'Heavy' / 'Wrecked'
   } | null
@@ -94,7 +95,7 @@ export interface DailyCoachNoteInput {
 // reality being acknowledged in one sentence. NEVER generic phase strings.
 const FEW_SHOT_EXAMPLES = `
 Example 1 — yesterday's easy ran hot, today is also easy:
-Input: today=easy, last=easy 1 day ago, off_target, 38% above ceiling
+Input: today=easy, last=easy 1 day ago, off_target, heart rate over the zone ceiling for part of the run
 Output: "Yesterday's easy ran hot. Pull this one back from the start."
 
 Example 2 — two nailed sessions, today is the long run:
@@ -134,15 +135,15 @@ Input: today=easy, last=easy 2 days ago, nailed; no flags
 Output: "Easy day. You know the drill: embarrassingly slow, the whole way."
 
 Example 11 — easy session, zone discipline is the message:
-Input: today=easy (Zone 2), last=easy 1 day ago, off_target, 42% above ceiling
+Input: today=easy (Zone 2), last=easy 1 day ago, off_target, heart rate over the zone ceiling for about half of the run
 Output: "Hold the zone today. Yesterday's easy wasn't."
 
 Example 11b — gap of 2+ days with a ceiling violation (use the day name, NOT "yesterday"):
-Input: today=easy, last=easy on Sunday (2 days ago), off_target, 23% above ceiling
+Input: today=easy, last=easy on Sunday (2 days ago), off_target, heart rate over the zone ceiling for part of the run
 Output: "Sunday's easy ran hot. Keep this one in the zone from the start."
 
 Example 11c — the last run was the LONG RUN, so call it that, never "easy":
-Input: today=easy, last=long run on Sunday (2 days ago), off_target, 30% above ceiling
+Input: today=easy, last=long run on Sunday (2 days ago), off_target, heart rate over the zone ceiling for part of the run
 Output: "Sunday's long run ran hot. Keep this one in the zone from the start."
 
 Example 12 — no recent sessions logged (new user or gap after a break):
@@ -197,6 +198,13 @@ export function nailedStreak(rows: readonly { verdict: string | null; fastFinish
 
 /** How a session type is said to the model. A bare "long" is not something a runner did. */
 const spoken = (type: string): string => (type === 'long' ? 'long run' : type)
+
+/** How much of the run was over the ceiling, in words. The number is a share of the TIME, and given as one it was repeated
+ *  as an amount: "ran 99% hot", "past the ceiling by 74 percent" (83 of 612 stored notes, COACH-NOTE-ABOVE-CEILING-WORDS-01). */
+export function overCeiling(pct: number): string {
+  const share = pct >= 90 ? 'nearly all' : pct >= 60 ? 'most' : pct >= 40 ? 'about half' : 'part'
+  return `heart rate over the zone ceiling for ${share} of the run`
+}
 
 export function buildDailyCoachNotePrompt(input: DailyCoachNoteInput): string {
   const units: DistanceUnits = input.units ?? 'km'
@@ -291,7 +299,8 @@ Output: one or two short sentences in the voice described above. No quotes. No p
     // The same holds for a long run with a faster finish: it may have been scored against the easy ceiling it was told to pass.
     const noVerdict = ls.type === 'race' || !!ls.fastFinish
     if (ls.verdict && !noVerdict) parts.push(`verdict: ${ls.verdict}`)
-    if (ls.hrAboveCeilingPct !== null && ls.hrAboveCeilingPct > 15 && !noVerdict) parts.push(`${Math.round(ls.hrAboveCeilingPct)}% above zone ceiling`)
+    // Said only past the app's own drift line. Under it only the session's own verdict is given.
+    if (ls.hrAboveCeilingPct !== null && zoneVerdict(ls.hrAboveCeilingPct) === 'drifted' && !noVerdict) parts.push(overCeiling(ls.hrAboveCeilingPct))
     if (ls.rpe !== null) parts.push(`RPE ${ls.rpe}`)
     if (ls.fatigueTag) parts.push(`tagged ${ls.fatigueTag}`)
     facts.push(`Last session: ${parts.join(', ')}`)

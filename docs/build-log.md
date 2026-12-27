@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## COACH-NOTE-ABOVE-CEILING-WORDS-01 — "ran 99% hot" (2026-12-27)
+
+**Dev.** The prompt said "85% above zone ceiling". True, and useless: it meant 85% of the time. The model compressed it to "ran 85% hot" in 29 of 36 samples. Words cannot be compressed into a wrong number, so the number is gone. 0 of 36 since.
+
+**Product.** 83 of 612 stored notes had it, 49 in the last month. I had it filed as a wording nit.
+
+**AI-building.** My first count said zero notes were affected. The script was reading every column except the one with the note in it. A zero that contradicts what you have already seen is a broken query until proven otherwise.
+
 ## MISSED-SHEET-HAS-RUN-01 — we told people they had missed a run we were holding (2026-12-27)
 
 **Dev.** My first cut waited for the phone's sync with an effect that depended on a function rebuilt every render. On an iPhone it would have re-read the runs for ever. The test I wrote for it passed, because it checked the text of the line, not what the line did.

@@ -14227,10 +14227,11 @@ Not visible to the count: a swapped session later skipped, because a skip clears
 
 §112 Am. 3 rule 3 says neither trigger cuts them again. The worn-out trim leaves a note that stops it; the load trim leaves none, so a second check that week took an 11 km run to 9.4 km (seen on a generated plan). First step: whether the ledger's duplicate check already stops it in the app.
 
-### 📋 `COACH-NOTE-ABOVE-CEILING-WORDS-01` — *"went 85% over the ceiling"* means 85% **of the run** was over it *(filed 2026-12-25)* ⚙️ **NO BOARD**
+### 📋 `POST-RUN-CEILING-WORDS-01` — the after-run notes can still say *"80% above your zone ceiling"* *(filed 2026-12-27)* 👤 **FOUNDER** (the voice spec) · ⚙️ **NO BOARD** for the facts line
 
-`dailyCoachNote.ts` gives the model *"85% above zone ceiling"*, which is a share of the run, and the notes repeat it as an amount. Seen in most
-samples of a run that ran hot, and in stored notes. First step: word the fact as a share of the run, then sample.
+`COACH-NOTE-ABOVE-CEILING-WORDS-01` fixed the daily note. `sessionReframe.ts` gives the model *"80% above ceiling"* and an example that says it back; that
+sentence is also in `brand.md` § Reframe Voice and `reframe-golden-cases.md`, which are locked. 0 of 8 stored reframes say it. `sessionFeedback.ts` gives
+*"66% above it"*; 9 of 242 stored notes give a percentage, most say it as a share, one does not (*"You sat 66% above ceiling overall"*).
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { buildDailyCoachNotePrompt, nailedStreak, type DailyCoachNoteInput } from './dailyCoachNote'
+import { buildDailyCoachNotePrompt, nailedStreak, overCeiling, type DailyCoachNoteInput } from './dailyCoachNote'
 
 const base: DailyCoachNoteInput = {
   todayDayName:      'Monday',
@@ -78,7 +78,7 @@ describe('buildDailyCoachNotePrompt — plan complete', () => {
     })
     // The verdict fact line (few-shot examples mention off_target; the facts must not).
     expect(prompt).not.toMatch(/verdict: off_target/)
-    expect(prompt).not.toMatch(/above zone ceiling/)
+    expect(prompt).not.toMatch(/last session:.*zone ceiling/i)
   })
 
   it('falls through to the normal note when the plan is still running', () => {
@@ -127,13 +127,13 @@ describe('buildDailyCoachNotePrompt — long runs', () => {
   })
   it('names the last long run, with its verdict', () => {
     expect(facts(buildDailyCoachNotePrompt({ ...long, lastSession: last })))
-      .toContain('Last session: long run yesterday, verdict: off_target, 60% above zone ceiling, RPE 7')
+      .toContain('Last session: long run yesterday, verdict: off_target, heart rate over the zone ceiling for most of the run, RPE 7')
   })
   it('🔴 gives a last run with a faster finish no heart-rate verdict, but keeps what the runner said', () => {
     const f = facts(buildDailyCoachNotePrompt({ ...long, lastSession: { ...last, fastFinish: true } }))
     expect(f).toContain('Last session: long run yesterday, planned with a faster finish (whether they hit it is not known')
     expect(f).toContain('RPE 7, tagged Heavy')
-    expect(f).not.toMatch(/off_target|above zone ceiling/)
+    expect(f).not.toMatch(/off_target|zone ceiling/)
   })
   it('gives it no verdict once the plan is over either', () => {
     const p = buildDailyCoachNotePrompt({ ...base, planComplete: true, lastSession: { ...last, fastFinish: true } })
@@ -158,5 +158,25 @@ describe('buildDailyCoachNotePrompt — long runs', () => {
     // A long run turned into a recovery run after a race keeps the stamp, so the one read of it asks both.
     expect(route).toMatch(/!!s && isLongRun\(s\) && !!s\.lr_segment_pace/)
     expect(route.match(/lr_segment_pace/g)).toHaveLength(1)
+  })
+})
+
+// COACH-NOTE-ABOVE-CEILING-WORDS-01: "85% above zone ceiling" is a share of the run, and notes said "ran 85% hot".
+describe('time over the ceiling reaches the model as words', () => {
+  const at = (pct: number) => buildDailyCoachNotePrompt({
+    ...base, weeksToRace: 9, todaySessionType: 'easy', todayZoneLabel: 'Zone 2', todayDistanceKm: 8,
+    lastSession: { daysAgo: 1, dayName: 'Sunday', type: 'easy', verdict: 'off_target', hrAboveCeilingPct: pct, rpe: null, fatigueTag: null },
+  })
+  it('🔴 no percentage reaches the prompt, examples included', () => {
+    for (const pct of [16, 23, 38, 50, 66, 85, 99, 100]) expect(at(pct), `${pct}`).not.toMatch(/\d\s?(%|percent)/i)
+  })
+  it('the words match the share, at each edge', () => {
+    const word = (n: number) => overCeiling(n).match(/over the zone ceiling for (.+) of the run/)![1]
+    expect([20.1, 39.9, 40, 59.9, 60, 89.9, 90, 100].map(word))
+      .toEqual(['part', 'part', 'about half', 'about half', 'most', 'most', 'nearly all', 'nearly all'])
+  })
+  it('🔴 a run inside the drift line is not mentioned, in praise or blame', () => {
+    for (const pct of [0, 16, 20]) expect(at(pct)).not.toMatch(/last session:.*ceiling/i)
+    expect(at(20.1)).toMatch(/last session:.*over the zone ceiling for part of the run/i)
   })
 })
