@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-27 (latest) — MISSED-SHEET-HAS-RUN-01 SHIPPED** (last ship `51b40aca`). Open: `SKIP-OVER-DONE-01`; `RELINK-OLD-ID-STAYS-01` parked until Strava returns. `SAME-RUN-NO-DISTANCE-01` closed, DON'T SHIP. Not seen on a device.
+**State at END of 2026-12-27 (latest) — COACH-NOTE-ABOVE-CEILING-WORDS-01 SHIPPED** (last ship `e32df696`). New daily coach notes say how much of a run was hot, never a percentage. Filed: `POST-RUN-CEILING-WORDS-01` (founder: voice spec). Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+
+**Superseded state, 2026-12-27 — MISSED-SHEET-HAS-RUN-01 SHIPPED** (last ship `51b40aca`). Open: `SKIP-OVER-DONE-01`; `RELINK-OLD-ID-STAYS-01` parked until Strava returns. `SAME-RUN-NO-DISTANCE-01` closed, DON'T SHIP. Not seen on a device.
 
 **Superseded state, 2026-12-26 — PAST-DAY-HERO-TENSE-01 SHIPPED** (last ship `fa2c9a97`). Open: `MISSED-SHEET-HAS-RUN-01`, `SAME-RUN-NO-DISTANCE-01` (Design Board), `RELINK-OLD-ID-STAYS-01`, `SKIP-OVER-DONE-01`. Not seen on a device. Earlier today: PAST-DAY-RUN-UNSEEN-01 `9a7169d3`, REST-DAY-RUN-UNSEEN-01 `e62526fc`, MANUAL-HR-CLAMP-01 `a4928fb5`.
 
@@ -2060,6 +2062,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | 📋 | S | Count first |
+| 👤 **After-run notes can still say "80% above your zone ceiling"** (POST-RUN-CEILING-WORDS-01) | 📋 | S | Founder first: the sentence is in the locked voice spec |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
