@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## FEEDBACK-SPLIT-MISREAD-01 — 38 is not more than 51 (2026-12-27)
+
+**Dev.** Given 51%, 38% and 11%, the model wrote "more time above the band than in it" most of the time. So the code compares and the model talks.
+
+**Product.** Reading the notes caught what the score missed: "a quarter of the run" had become "the final quarter". Nobody had told it when.
+
+**AI-building.** The review found the "usual" we compare against is a different zone from the run being judged. I had just turned that into a confident sentence. Finishing the sum for the model only helps if the sum is right.
+
 ## POST-RUN-CEILING-WORDS-01 — the fix that worked twice and failed the third time (2026-12-27)
 
 **Dev.** Words instead of percentages fixed the daily note and the reframe. In the short feedback note the same words threw away which share was bigger, and the note started inventing it. That one went back as it was.

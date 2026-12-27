@@ -274,3 +274,4 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 The share of the run above the ceiling or below the floor reaches the model in words (`shareOfRun`, `lib/ai/prompts/promptFormat.ts`), past 10% as before.
 Time in zone stays a percentage. `POST-RUN-CEILING-WORDS-01`; prompt version `1.1.0`.
 When a run spent 10% or more on both sides, the line also says which was larger (`largerSide`).
+The similar-runs average of time in zone is not sent: it is the easy-zone share whatever was prescribed (`FEEDBACK-SPLIT-MISREAD-01`).

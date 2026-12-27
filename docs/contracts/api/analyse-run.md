@@ -262,3 +262,9 @@ consumer surface and would have become public API when the engine extracts.
 ⚠️ Recorded here because `audit-docs.sh` holds the rule *touch a route, touch its contract*, and
 that rule has no exemption for a mechanical repoint — deliberately, since a gate with an
 "it's only an import" escape hatch is a gate that stops noticing.
+
+## Heart-rate split in the prompt
+
+The model gets where the heart rate was as a finished comparison in words (`zoneSplitLine`, `lib/ai/prompts/promptFormat.ts`), not three percentages: it
+compared those wrongly (`FEEDBACK-SPLIT-MISREAD-01`). Time in zone on the last run of the type is worded too. The similar-runs average of time in zone is
+not sent: it is the easy-zone share whatever was prescribed. The line says the timing within the run is unknown unless the drift block is shown. Response fields are unchanged.

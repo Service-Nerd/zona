@@ -86,3 +86,27 @@ export function largerSide(abovePct: number | null | undefined, belowPct: number
   const [above, below] = [Math.round(abovePct), Math.round(belowPct)]
   return above === below ? '' : above > below ? '; of the time outside it, more was above than below' : '; of the time outside it, more was below than above'
 }
+
+/** A share of a run in everyday fractions. */
+export const partOfRun = (pct: number): string =>
+  pct === 100 ? 'the whole run' : pct >= 85 ? 'nearly all of the run' : pct >= 71 ? 'about three quarters of the run'
+    : pct >= 61 ? 'about two thirds of the run' : pct >= 53 ? 'just over half the run' : pct >= 47 ? 'about half the run'
+      : pct >= 42 ? 'nearly half the run' : pct >= 36 ? 'over a third of the run' : pct >= 29 ? 'about a third of the run' : pct >= 20 ? 'about a quarter of the run'
+        : pct >= 10 ? 'a small part of the run' : 'almost none of the run'
+
+/**
+ * Where the heart rate was, largest first, with the comparison already made. Given three percentages, the model compared them itself and got it
+ * wrong: a run 51% in and 38% above "spent more time above the band than in it" (FEEDBACK-SPLIT-MISREAD-01).
+ */
+export function zoneSplitLine(inPct: number | null | undefined, abovePct: number | null | undefined, belowPct: number | null | undefined): string {
+  const parts = ([['in the prescribed band', inPct], ['above it', abovePct], ['below it', belowPct]] as const)
+    .flatMap(([where, pct]) => (pct == null ? [] : [{ where, pct }]))
+    .sort((a, b) => b.pct - a.pct)
+  if (parts.length === 0) return ''
+  const [first, ...rest] = parts
+  const said = rest.filter(p => p.pct > 0).map(p => `${p.where} for ${partOfRun(p.pct)}`)
+  const never = rest.filter(p => p.pct === 0).map(p => `never ${p.where}`)
+  const nearTie = rest.length > 0 && first.pct - rest[0].pct <= 3
+  const headline = nearTie ? ', about the same as the next part' : parts.length < 3 ? '' : first.pct > 50 ? ', more than everywhere else put together' : ', the largest part but not most of the run'
+  return [`${first.where} for ${partOfRun(first.pct)}${headline}`, ...said, ...never].join('; ')
+}

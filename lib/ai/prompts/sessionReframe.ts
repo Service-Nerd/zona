@@ -238,7 +238,6 @@ ULTRA-DISTANCE EFFORT (${fmtDist(actualDistKm, 0)}) — for sentence 2 (CAUSE), 
 Past-self cohort — your last ${cohortContext.cohortSize} similar runs (matched on distance ±15% and HR band):
 - Avg HR: ${cohortContext.avgHr ?? '—'} bpm
 - Avg pace: ${pace(cohortContext.avgPaceSecPerKm)}
-- Avg in-zone: ${cohortContext.avgInZonePct !== null ? `${cohortContext.avgInZonePct}%` : '—'}
 - Typical distance: ${fmtDist(cohortContext.medianDistanceKm, 1)}
 `
     : ''

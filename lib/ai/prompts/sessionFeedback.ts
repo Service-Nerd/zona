@@ -11,7 +11,7 @@ import { readBudgetInstruction } from '@/lib/analysis/readBudget'
 import { buildVoiceHeader } from './voiceRules'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRaceSigned } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { partOfRun, promptDistanceFormatters, zoneSplitLine } from '@/lib/ai/prompts/promptFormat'
 
 export interface SessionFeedbackPromptInput {
   session: Session
@@ -224,25 +224,13 @@ POST-RACE MAINTENANCE — this run is part of a recovery/maintenance block after
     : (plan.meta.zone2_ceiling ? `≤${plan.meta.zone2_ceiling}` : null)
   const zoneStr = prescribedZoneLabel && zoneTarget ? `${prescribedZoneLabel}, ${zoneTarget}` : zoneTarget ?? null
 
-  // READ-DIRECTION-OVERCLAIM-01 — ALL THREE FIGURES, UNCONDITIONALLY WHERE THEY EXIST.
-  //
-  // 🔴 The old line stated "in zone" always and "above ceiling" only above 10, and
-  // NEVER stated below-floor. So the model saw 32% in and 39% above and had to infer
-  // the missing 29% — and wrote "spent most of it above the zone" about the LARGEST of
-  // three buckets that was nowhere near a majority. It had two thirds of a split and
-  // reported it as a whole.
-  //
-  // ⚠️ The >10 threshold is gone with it. Suppressing a small figure is what forced
-  // the inference: a model told two numbers that do not sum to 100 will supply the
-  // third itself.
-  const hrSplit = [
-    hrInZonePct       !== null && hrInZonePct       !== undefined ? `${hrInZonePct.toFixed(0)}% in the prescribed band` : null,
-    hrAboveCeilingPct !== null && hrAboveCeilingPct !== undefined ? `${hrAboveCeilingPct.toFixed(0)}% above it` : null,
-    hrBelowFloorPct   !== null && hrBelowFloorPct   !== undefined ? `${hrBelowFloorPct.toFixed(0)}% below it` : null,
-  ].filter(Boolean).join(', ')
+  // READ-DIRECTION-OVERCLAIM-01, FEEDBACK-SPLIT-MISREAD-01 — all three parts of the split, with the comparison already made.
+  // Told two figures, the model invented the third; told all three, it compared them wrongly. "A quarter of the run" then
+  // became "the final quarter", so the line also says the timing is not known (unless the drift block below gives it).
+  const hrSplit = zoneSplitLine(hrInZonePct, hrAboveCeilingPct, hrBelowFloorPct)
 
   const hrLine = actualAvgHr
-    ? `Avg HR: ${actualAvgHr} bpm${zoneStr ? ` (target: ${zoneStr})` : ''}${hrSplit ? `. Split: ${hrSplit}` : ''}`
+    ? `Avg HR: ${actualAvgHr} bpm${zoneStr ? ` (target: ${zoneStr})` : ''}${hrSplit ? `. Where it was, largest first: ${hrSplit}${streamSummary && !isRace && !isUltraEffort ? '' : '. When in the run the heart rate did this is not recorded: for heart rate, never say first half, back half, final quarter, early or late'}` : ''}`
     : 'HR: not recorded'
 
   const efLine = efTrendPct !== null
@@ -256,7 +244,7 @@ POST-RACE MAINTENANCE — this run is part of a recovery/maintenance block after
     ? `
 Most recent same-type session (single specific run, not averaged):
 - ${previousSimilarSession.dayLabel}, ${previousSimilarSession.daysAgo} day${previousSimilarSession.daysAgo === 1 ? '' : 's'} ago
-- Verdict: ${previousSimilarSession.verdict ?? 'unknown'}${previousSimilarSession.hrInZonePct != null ? `, ${previousSimilarSession.hrInZonePct.toFixed(0)}% in zone` : ''}
+- Verdict: ${previousSimilarSession.verdict ?? 'unknown'}${previousSimilarSession.hrInZonePct != null ? `, in zone for ${partOfRun(previousSimilarSession.hrInZonePct)}` : ''}
 
 Continuity rule: reference this run ONLY if today's outcome continues, reverses, or directly contrasts it — e.g. "Tuesday's easy nailed, this one drifted" or "second easy in a row that ran hot". Otherwise ignore. Never reference gratuitously.
 `
@@ -316,15 +304,15 @@ Limiter rule: when confidence is high, name the limiter as part of the read — 
     : ''
 
   // Past-self cohort block (CoachingPrinciples §58). Empty string when no cohort.
+  // No time in zone: the average is the easy-zone share of every run, whatever was prescribed, so today's cannot be compared with it.
   const cohortBlock = cohortContext
     ? `
 Past-self cohort — your last ${cohortContext.cohortSize} similar runs (matched on distance ±15% and HR band):
 - Avg HR: ${cohortContext.avgHr ?? '—'} bpm
 - Avg pace: ${pace(cohortContext.avgPaceSecPerKm)}
-- Avg in-zone: ${cohortContext.avgInZonePct !== null ? `${cohortContext.avgInZonePct}%` : '—'}
 - Typical distance: ${fmtDist(cohortContext.medianDistanceKm, 1)}
 
-If today's numbers diverge meaningfully from this cohort (HR ±5 bpm, pace ±${formatPaceDelta(10, units)}, in-zone ±15%), reference the comparison directly in your feedback. Don't speculate causes — observation only.
+If today's numbers diverge meaningfully from this cohort (HR ±5 bpm or pace ±${formatPaceDelta(10, units)}), reference the comparison directly in your feedback. Don't speculate causes — observation only.
 `
     : ''
 

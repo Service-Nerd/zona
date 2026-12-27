@@ -14232,12 +14232,16 @@ Not visible to the count: a swapped session later skipped, because a skip clears
 *"Tuesday was over your zone ceiling for most of the run."* In the voice guide, the golden cases and the reframe prompt. The short feedback note was tried
 and put back: see `FEEDBACK-SPLIT-MISREAD-01`.
 
-### 📋 `FEEDBACK-SPLIT-MISREAD-01` — the feedback note can say *"more time above the band than in it"* when that is false *(filed 2026-12-27)* ⚙️ **NO BOARD**
+### ✅ `FEEDBACK-SPLIT-MISREAD-01` — the feedback note no longer compares the heart-rate shares itself *(filed and shipped 2026-12-27)* ⚙️ **NO BOARD**
 
-`sessionFeedback.ts` gives the model three shares and it compares them wrongly. Invented tempo, 51% in, 38% above, 11% below: most of 24 samples of the live
-prompt say it. **0 of 163 stored notes with a split do**, so the shape is rare. Tried and not better: shares written as *"for 38% of the run"* (fewer of these,
-but *"10 beats above the band for most of it"* on a run 55% below went 1 of 24 to 4), naming the largest share, words only. Likely fix: the code writes the
-comparison and the model is not given the raw split. The same prompt's *"66% above it"* came back as an amount in 1 of 242 notes.
+The code works out which part was largest and says it in words (`zoneSplitLine`). On invented runs the live prompt gave a false comparison or a bare
+*"38% above"* in 24 of 144 notes; none in 144 on the final wording. 0 of 163 stored notes had the false comparison.
+
+### 📋 `COHORT-IN-ZONE-WRONG-BAND-01` — *"your last 5 runs: 73% in zone"* is always the easy zone *(filed 2026-12-27)* ⚙️ **NO BOARD** to correct the number · 🧭 **DESIGN BOARD** if the line goes
+
+`summariseCohort` averages `strava_activities.hr_in_zone_pct`, the easy-zone share of every run. `PreRunBandCard` on Today prints it as *"in zone"*, wrong for a
+tempo, and low for an easy run spent partly in Zone 1 (that counts as in zone when scored). Both after-run prompts stopped using it in
+`FEEDBACK-SPLIT-MISREAD-01`. Not counted: how many runners have seen it on a hard session.
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 
