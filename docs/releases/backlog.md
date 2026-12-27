@@ -19110,7 +19110,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-27 (latest) — POST-RUN-CEILING-WORDS-01 SHIPPED** (last ship `29546ec1`). The post-run reframe says a run was over the ceiling for most of it, never "80% above". Filed: `FEEDBACK-SPLIT-MISREAD-01`. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-27 (latest) — FEEDBACK-SPLIT-MISREAD-01 SHIPPED** (last ship `9fdb9a91`). The feedback note is told where the heart rate was as a finished comparison. Filed: `COHORT-IN-ZONE-WRONG-BAND-01`. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+
+**Superseded state, 2026-12-27 — POST-RUN-CEILING-WORDS-01 SHIPPED** (last ship `29546ec1`). The post-run reframe says a run was over the ceiling for most of it, never "80% above". Filed: `FEEDBACK-SPLIT-MISREAD-01`. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — COACH-NOTE-ABOVE-CEILING-WORDS-01 SHIPPED** (last ship `e32df696`). New daily coach notes say how much of a run was hot, never a percentage. Filed: `POST-RUN-CEILING-WORDS-01` (founder: voice spec). Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
