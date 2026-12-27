@@ -10,7 +10,7 @@ not after.
 
 
 
-## 2026-12-27 — `MISSED-SHEET-HAS-RUN-01` · 🟢 SHIP WITH AMENDMENT, not built. The sheet that opens with the app stops saying "missed"
+## 2026-12-27 — `MISSED-SHEET-HAS-RUN-01` · 🟢 SHIP WITH AMENDMENT, BUILT 2026-12-27. The sheet that opens with the app stops saying "missed"
 
 | Ruling | |
 |---|---|

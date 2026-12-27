@@ -2513,6 +2513,11 @@ Constants: `TODAY_SHAPE_TALL_PX`, `SILHOUETTE_HEIGHT_PX`, `SILHOUETTE_TOP_LEVEL`
 > day names it (*Not linked yet · Tuesday 18:42*) and waits until that day's own planned runs are settled. Once every planned run is skipped or
 > holds its recording, any other run that day is the *Extra run* card below. Check: `plannedDayRun.markup.test.ts`, `linkedRunMatch.test.ts`.
 >
+> **Amended 2026-12-27 (`MISSED-SHEET-HAS-RUN-01`): the sheet that opens with the app says what we know.** It never says "missed". A run held from that
+> day: *"Monday. You ran."*, the run's card, *Log this run*, a quiet *Not this one*. None held: *"Did you run?"*, *Log this run* first, then the four
+> reasons. It waits for the runs, the log and the phone's sync, and does not open after a tap. A reason, which saves at one tap, never appears by itself
+> where another button was. Strings: `OPEN_DAY`. Which day and which run: `lib/ui/openDayAsk.ts`. Check: `openDayAsk.markup.test.ts`.
+>
 > **Amended 2026-12-26 (`PAST-DAY-HERO-TENSE-01`): a past day never answered asks.** The hero is the day, then *"Did you run?"*; *"You ran."* only over
 > a run from that day; strength, or the other half of an answered double, *"Did you do it?"*. *I didn't run* sits quiet under *Log this run* and opens
 > `MissedSessionSheet`; nothing is saved before a reason. Until the runs and the log are read, no question and no quiet button. *"Hold the zone."*

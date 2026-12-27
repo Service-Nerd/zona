@@ -66,7 +66,7 @@ describe('FIRSTRUN-MARATHON-01 — the sheet asks, it does not claim', () => {
   })
 
   it('the escape stays — one way to disagree', () => {
-    expect(sheet()).toContain('I actually ran it')
+    expect(sheet()).toContain('onClick={() => onDidIt(answering)}')
   })
 
   it('🔴 the redundant Dismiss button is gone, and stays gone', () => {

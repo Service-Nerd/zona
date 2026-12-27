@@ -351,6 +351,22 @@
     "height": 47,
     "width": "auto"
   },
+  "app/today-actions-preview/page.tsx#Button1": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 44,
+    "width": "auto"
+  },
+  "app/today-actions-preview/page.tsx#Button2": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 44,
+    "width": "auto"
+  },
   "components/ErrorBoundary.tsx#button[btn-btn-ghost-btn-regular]1": {
     "floor": 44,
     "padY": null,
@@ -533,7 +549,7 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "auto"
+    "width": "full"
   },
   "components/dashboard/MissedSessionSheet.tsx#Button2": {
     "floor": 44,
@@ -542,6 +558,14 @@
     "radius": null,
     "height": 47,
     "width": "full"
+  },
+  "components/dashboard/MissedSessionSheet.tsx#Button3": {
+    "floor": 44,
+    "padY": null,
+    "font": null,
+    "radius": null,
+    "height": 47,
+    "width": "auto"
   },
   "components/dashboard/OrientationScreen.tsx#Button1": {
     "floor": 44,

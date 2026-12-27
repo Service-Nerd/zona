@@ -170,3 +170,11 @@ export function resolveAutoMatch(
   }
   return null
 }
+
+/** The offered run, only when it is this session's own: run on its day, and not one that may belong to the other half
+ *  of a double. A half logged by hand names no recording, so one found that day may be that half. Today's "You ran." and
+ *  the sheet on opening both ask here (MISSED-SHEET-HAS-RUN-01). */
+export function ownDayRun(match: AutoMatch | null, day: Date, otherAnswered: boolean, log: MatchContext, self: { weekStart: string; dayKey: string }): AutoMatch | null {
+  if (!match || (otherAnswered && !log.settledOn(day, self))) return null
+  return new Date((match.activity as { start_date: string }).start_date).toDateString() === day.toDateString() ? match : null
+}

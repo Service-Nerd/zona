@@ -77,7 +77,7 @@ import { runStatParts } from '@/lib/ui/doneActuals'
 import { runnerAuthoredTitle } from '@/lib/health/activityTitle'
 import { getSessionColor, getSessionLabel } from '@/lib/session-types'
 import { defaultSelectedKey, selectionResetKey } from '@/lib/ui/todaySelection'
-import { matchContext, resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
+import { matchContext, ownDayRun, resolveAutoMatch } from '@/lib/analysis/sessionAutoMatch'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StrengthSession } from '@/packages/strength'
 import { STRENGTH_AFTER_RUN_LINE, STRENGTH_HERO_ADVERB, sessionShapeLine, strengthSessionTitle, STRENGTH_REST_INVITE, isoLocalDate } from '@/lib/strength-bridge/display'
@@ -1397,9 +1397,8 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   const raceResult = selectedSession?.type === 'race' && !!(currentWeek as { result_embedded?: unknown }).result_embedded
   // One run of a double is already answered, done or skipped, so "did you run" is not the question about the other.
   const otherAnswered = !!companionEntry && !!completions[companionEntry.key]?.status
-  // A run logged by hand names no recording, so one found that day may be that run and not this one.
-  const mayBeOther = otherAnswered && !runLog.settledOn(selectedSession!.rawDate, { weekStart: (currentWeek as { date: string }).date, dayKey: selectedSession!.key })
-  const ranThatDay = pastOpen && (raceResult || !!todayAutoMatch && !mayBeOther && new Date((todayAutoMatch.activity as { start_date: string }).start_date).toDateString() === selectedSession!.rawDate.toDateString())
+  const ranThatDay = pastOpen && (raceResult || !!ownDayRun(todayAutoMatch, selectedSession!.rawDate, otherAnswered, runLog,
+    { weekStart: (currentWeek as { date: string }).date, dayKey: selectedSession!.key }))
   // Until the runs and the log are in we cannot know: the question waits, or it would ask a runner whose run we hold.
   const mayAsk = pastOpen && !evidenceUnread && !ranThatDay
   const unsaved = skipNotSaved && skipNotSaved.weekN === weekNum && !completions[skipNotSaved.key]?.status ? skipNotSaved : null

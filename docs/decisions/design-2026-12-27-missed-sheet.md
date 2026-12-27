@@ -1,6 +1,6 @@
 # Design Board: the sheet that opens with the app (`MISSED-SHEET-HAS-RUN-01`)
 
-2026-12-27. Hard trigger: a new state of a shared sheet. Tier: FREE. Founder saw the mock-up first and sent it here. No build yet.
+2026-12-27. Hard trigger: a new state of a shared sheet. Tier: FREE. Founder saw the mock-up first and sent it here.
 
 ## Settled ground
 
@@ -47,3 +47,16 @@ run; *Not this one* writes nothing; not raised before the reads, after a tap, or
 ## Not settled
 
 How often runners close the sheet: not recorded. Whether it should stop asking after a few closes. Not seen on a device.
+
+## Built 2026-12-27: what changed on the way
+
+- **The planned distance is left out.** The mock-up said *"The plan had an easy run, 12km."* `FIRSTRUN-MARATHON-01` rules out reciting what was not done,
+  and this sitting's scan missed it. It says *"Planned: Easy run."*
+- It also waits for the phone's own sync, up to 8 seconds, or it would ask about a run seconds from arriving.
+- *Not this one* is final for that sheet. *Log this run* then opens the session with no match offered; its picker lists every run.
+- A strength day's button says *"Log it"*.
+- A distance the runner typed is marked and gives no pace.
+- If the run is linked elsewhere while the sheet shows it, *I didn't do it* takes the quiet button's place. The reasons wait for that tap, and a double
+  tap is ignored.
+- A race whose result is held is not asked about. If the session gets answered while the sheet is up, the sheet closes.
+- The grey line is 14px, on the type scale; it was 13px. That includes the sheet *I didn't run* opens.

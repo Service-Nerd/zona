@@ -16,6 +16,8 @@ export const DAY_CLOSE_LINE = "That's the day. Nothing to prove now."
 /** PAST-DAY-HERO-TENSE-01 (Design Board 2026-12-26) — a past planned day with no answer asks; it does not instruct.
  *  `ran` is said only over a run from that day. A day that was not a run never says "run". */
 export const PAST_HERO = { ask: 'Did you run?', ran: 'You ran.', askOther: 'Did you do it?' } as const
+/** MISSED-SHEET-HAS-RUN-01 (Design Board 2026-12-27) — the sheet that opens with the app. It never says "missed". */
+export const OPEN_DAY = { eyebrow: 'Not logged yet', isThisIt: 'Is this it?', notThis: 'Not this one', logRun: 'Log this run', logOther: 'Log it', reasons: 'If not, what got in the way?' } as const
 export const DID_NOT_RUN = "I didn't run"
 /** The other run of a double whose first half is logged. */
 export const DID_NOT_DO = "I didn't do it"

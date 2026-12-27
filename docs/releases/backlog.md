@@ -14210,13 +14210,6 @@ The ruling compares distances, so a treadmill run stored at 0 km beside a hand l
 `upsert_session_completion` writes `status: 'skipped'` over a `complete` row, and every skip path uses it. The window is seconds; read from the
 code, not seen. Counted 2026-12-27: 0 of 38 skipped rows hold a run id. Not proof it never happened: whether the write clears the id was not checked.
 
-### 📋 `MISSED-SHEET-HAS-RUN-01` — the sheet on opening says *"Missed session"* about a day we hold a run for *(filed 2026-12-26)* 🧭 **DESIGN BOARD**
-
-`MissedSessionSheet` (`app/dashboard/DashboardClient.tsx`) is raised from completions alone and never asks the matcher. Read from the code, not
-seen happening; 20 past open days in 60 had a run recorded that day.
-
-🟢 **RULED 2026-12-27, SHIP WITH AMENDMENT, not built:** `docs/decisions/design-2026-12-27-missed-sheet.md`. Waiting for the founder's go-ahead.
-
 ### 📋 `RELINK-OLD-ID-STAYS-01` — swapping a session's run between Apple Health and Strava keeps the old run's id on the row *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
 `saveCompletion` (`components/dashboard/SessionPopupInner.tsx`) writes one id column and leaves the other, so the replaced run still counts as

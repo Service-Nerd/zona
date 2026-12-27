@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## MISSED-SHEET-HAS-RUN-01 — we told people they had missed a run we were holding (2026-12-27)
+
+**Dev.** My first cut waited for the phone's sync with an effect that depended on a function rebuilt every render. On an iPhone it would have re-read the runs for ever. The test I wrote for it passed, because it checked the text of the line, not what the line did.
+
+**Product.** "Missed" is a verdict. We had no evidence for it, and on 20 days in 60 we had evidence against it.
+
+**AI-building.** Six review rounds. When round five found five faults in the fixes for round four, the answer was not a sixth fix. It was to delete the idea that the sheet should keep changing its mind.
+
 ## PAST-DAY-HERO-TENSE-01 — the screen that kept telling you to run last Monday (2026-12-26)
 
 **Dev.** An empty list means three things: nothing there, not loaded yet, failed to load. The old headline did not care. A headline that asks "did you run?" has to know which.

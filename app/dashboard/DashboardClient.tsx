@@ -49,7 +49,6 @@ import {
   getCurrentWeekIndex,
   isDatePastWeek,
   parseLocalDate,
-  resolveEffectiveDay,
   SESSION_OVERRIDE_COLUMNS,
   sessionDisplayLabel,
   GENERATION_CONFIG,
@@ -207,6 +206,8 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
 import PullToRefresh from '@/components/shared/PullToRefresh'
 import { syncOnAppOpen } from '@/lib/health/clientSync'
+import { useAfterPhoneSync } from '@/lib/ui/useAfterPhoneSync'
+import { openDayAsk, PHONE_SYNC_WAIT_MS, sameAsk, type DayPrompt } from '@/lib/ui/openDayAsk'
 const GeneratePlanScreen = dynamic(() => import('./GeneratePlanScreen'), { ssr: false })
 const UpgradeScreen = dynamic(() => import('./UpgradeScreen'), { ssr: false })
 const BenchmarkUpdateScreen = dynamic(() => import('./BenchmarkUpdateScreen'), { ssr: false })
@@ -241,7 +242,7 @@ import LockedCoachingPreview from '@/components/dashboard/LockedCoachingPreview'
 import PendingAnalysisCard from '@/components/dashboard/PendingAnalysisCard'
 import ConnectRunsBanner from '@/components/dashboard/ConnectRunsBanner'
 import SupportScreen from '@/components/dashboard/SupportScreen'
-import { DAY_OFFSETS, DOW_FULL, DOW_LETTER, DOW_ORDER, PUSH_OFF_KEY, ZONE_DEFS, calculateZones, computeSessionDate, displayZonesForSession, fmtDurationMins, getReflectResponse, rpeColour } from '@/components/dashboard/dashboardHelpers'
+import { DAY_OFFSETS, DOW_FULL, DOW_LETTER, DOW_ORDER, PUSH_OFF_KEY, ZONE_DEFS, calculateZones, displayZonesForSession, fmtDurationMins, getReflectResponse, rpeColour } from '@/components/dashboard/dashboardHelpers'
 import type { PostRunData, SessionEntry } from '@/components/dashboard/dashboardHelpers'
 import IconMe from '@/components/dashboard/IconMe'
 import AppleHealthConnectionRow from '@/components/dashboard/AppleHealthConnectionRow'
@@ -1067,7 +1068,11 @@ export default function DashboardClient() {
 
   // Trigger 3: missed session prompt — shown once per session on app open
   /** `asked`: the runner tapped *I didn't run* on Today (PAST-DAY-HERO-TENSE-01), so the sheet asks only why. */
-  const [missedSessionPrompt, setMissedSessionPrompt] = useState<{ weekN: number; day: string; session: any; asked?: boolean } | null>(null)
+  const [missedSessionPrompt, setMissedSessionPrompt] = useState<DayPrompt | null>(null)
+  /** The app has opened and has not asked about an open past day yet. */
+  const [openDayDue, setOpenDayDue] = useState(false)
+  /** The phone's own sync has finished and been re-read, or there is none to wait for. */
+  const [phoneSynced, setPhoneSynced] = useState(false)
 
   // Post-wizard orientation — shown once after first-ever plan generation (B-002)
   const [showOrientation, setShowOrientation] = useState(false)
@@ -1684,7 +1689,7 @@ export default function DashboardClient() {
       })
       // Also refresh completions — auto-match may have written a completion
       // while the app was backgrounded / while ingest was in flight.
-      void refreshCompletions()
+      await refreshCompletions()
     } catch {}
   }, [supabase, refreshCompletions])
 
@@ -1701,12 +1706,34 @@ export default function DashboardClient() {
   // listener closes that race: refreshHealthKitRuns() re-queries strava_activities
   // AND calls refreshCompletions(), so the Today screen reflects the auto-link
   // without the user needing to background+foreground or open the session card.
+  useAfterPhoneSync(appReady, refreshHealthKitRuns, useCallback(() => setPhoneSynced(true), []))
+
+  // MISSED-SHEET-HAS-RUN-01 (Design Board 2026-12-27) — the sheet about an open past day. It waits for the runs and the log,
+  // and it does not open over a runner who has already started doing something: Today asks the same question there.
+  const evidenceUnread = !runsRead || !completionsRead || stravaLoading || recentActivity === null
   useEffect(() => {
-    if (!appReady) return
-    const handler: EventListener = () => { void refreshHealthKitRuns() }
-    window.addEventListener('zonna:sync-complete', handler)
-    return () => window.removeEventListener('zonna:sync-complete', handler)
-  }, [appReady, refreshHealthKitRuns])
+    if (!openDayDue || !appReady) return
+    const drop = () => setOpenDayDue(false)
+    window.addEventListener('pointerdown', drop, true); window.addEventListener('keydown', drop, true)
+    // On the web there is no phone sync; on a phone that never finishes one, ask from what we hold.
+    const wait = window.setTimeout(() => setPhoneSynced(true), Capacitor.isNativePlatform() ? PHONE_SYNC_WAIT_MS : 0)
+    return () => { window.removeEventListener('pointerdown', drop, true); window.removeEventListener('keydown', drop, true); window.clearTimeout(wait) }
+  }, [openDayDue, appReady])
+  const askOpenDay = useCallback(() => plan && openDayAsk({
+    weeks: plan.weeks, overrides: allOverrides, completions: todayCompletions, runs: stravaRuns ?? [], rows: recentActivity, now: new Date(),
+  }), [plan, allOverrides, todayCompletions, stravaRuns, recentActivity])
+  useEffect(() => {
+    if (!openDayDue || !appReady || !plan) return
+    if (screen !== 'today') { setOpenDayDue(false); return }
+    if (evidenceUnread || !overridesReady || !phoneSynced || missedSessionPrompt || showConnectRuns || showOrientation || showPushOnboarding) return
+    setOpenDayDue(false)
+    const ask = askOpenDay()
+    if (ask) setMissedSessionPrompt(ask)
+  }, [openDayDue, appReady, plan, screen, evidenceUnread, overridesReady, phoneSynced, missedSessionPrompt, showConnectRuns, showOrientation, showPushOnboarding, askOpenDay])
+  // The sheet that opened by itself reads what we hold NOW, so a run that lands, or is linked elsewhere, while it is up is
+  // never contradicted. Once its session is answered there is nothing left to ask, and it closes.
+  const openPrompt = useMemo<DayPrompt | null>(() => !missedSessionPrompt || missedSessionPrompt.asked ? missedSessionPrompt : sameAsk(missedSessionPrompt, askOpenDay()), [missedSessionPrompt, askOpenDay])
+  useEffect(() => { if (missedSessionPrompt && !openPrompt) setMissedSessionPrompt(null) }, [missedSessionPrompt, openPrompt])
 
   // Daily coach note — paid/trial only. Skip fetch entirely for free users.
   // Cached daily; the route returns instantly on cache hit, so this only
@@ -1888,61 +1915,8 @@ export default function DashboardClient() {
           }
         }
 
-        // Trigger 3: miss detection — past days this week with a scheduled session and no completion.
-        // Compare actual calendar dates, not day-of-week indices: a plan that
-        // hasn't started yet has its first week's Mon-Fri in the calendar
-        // future, which the day-of-week-only check would falsely flag as
-        // "missed". Same logic protects the in-flight current week — only
-        // sessions whose calendar date is strictly before today can be missed.
-        // A failed read of the log is not an empty log: it would call logged days missed.
-        if (completionsRes.data && loadedPlan.weeks.length > 0) {
-          const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-          const today = new Date()
-          today.setHours(0, 0, 0, 0)
-          const wIdx     = getCurrentWeekIndex(loadedPlan.weeks)
-          // ADJUST-WEEK-COORD-01 — `week.n`: completions, overrides and the prompt's
-          // completion upsert are all keyed by it. Position + 1 queried a later week on
-          // a foundation plan, so a missed session there was never prompted.
-          const wN       = weekNAt(loadedPlan.weeks, wIdx)
-          const week     = loadedPlan.weeks[wIdx]
-          const thisWeekCompletions = completionsMap[wN] ?? {}
-          if (week) {
-            const weekStart = parseLocalDate((week as any).date)
-            // Apply swap/move overrides so a swapped session is checked against
-            // the slot it now sits in, not the day it was originally defined on.
-            // Completions are keyed by original_day — see effectiveSessions.ts.
-            const weekOverrides = (overridesRes.data ?? []).filter((o: any) => o.week_n === wN)
-            const effective = resolveEffectiveDay(week, weekOverrides)
-            for (const dayKey of WEEK_DAYS) {
-              const dayDate = computeSessionDate(weekStart, dayKey)
-              if (dayDate >= today) break // today or future — not missable
-              // SESSION-SLOTS-01 — the first unlogged session of the day, AM before PM (a double holds two).
-              const eff = (effective[dayKey] ?? []).find(e => e.session.type !== 'rest' && !thisWeekCompletions[e.originalDay])
-              if (!eff) continue
-              {
-                // Build the activeSessionData shape now — same fields the card
-                // path attaches (rawDate, weekN, completion) — so opening the
-                // session via "I actually ran it" yields the same picker
-                // behaviour as opening via the card. Without these fields the
-                // picker falls back to a date-agnostic 5-day window and shows
-                // runs from days after the missed session (which look like
-                // duplicates of the actual run when Strava names are generic).
-                setMissedSessionPrompt({
-                  weekN: wN,
-                  day: dayKey,                        // slot — used for display
-                  session: {
-                    ...eff.session,
-                    key:        eff.originalDay,      // canonical id for upsert
-                    weekN:      wN,
-                    rawDate:    dayDate.toISOString(),
-                    completion: thisWeekCompletions[eff.originalDay] ?? null,
-                  },
-                })
-                break // one at a time
-              }
-            }
-          }
-        }
+        // Trigger 3: a past session nobody has answered. Raised further down, once the runs and the log are read.
+        setOpenDayDue(true)
 
         // Admin flag
         if (data?.is_admin) setIsAdmin(true)
@@ -3083,6 +3057,9 @@ export default function DashboardClient() {
   const activeAutoMatch = useMemo<{ activity: any; confidence: 'high' | 'medium' } | null>(() => {
     if (!activeSessionData || !plan || plan === EMPTY_PLAN) return null
     if (!stravaRuns || !stravaRuns.length) return null
+    // *Not this one* on the opening sheet: do not hand the same run straight back.
+    // *Not this one* on the opening sheet: offer no match, or the same run comes straight back. The picker lists them all.
+    if (activeSessionData.matchRejected) return null
     // This session's own link is left out: linked while the screen was open, it must be offered that run again, not another.
     const { weekN, key } = activeSessionData as { weekN: number; key: string }
     const completions = { ...allCompletions, [weekN]: { ...allCompletions[weekN], [key]: undefined } }
@@ -3378,7 +3355,7 @@ export default function DashboardClient() {
         paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
-        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} skipNotSaved={skipNotSaved} evidenceUnread={!runsRead || !completionsRead || stravaLoading || recentActivity === null} onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={todayCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
+        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} skipNotSaved={skipNotSaved} evidenceUnread={evidenceUnread} onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={todayCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
           // Behaviour-triggered by ruling: only once a plan exists. Never for an
           // unknown user — trackEvent would no-op and the tap would be silently
           // lost, which is worse than not asking at all.
@@ -3943,14 +3920,17 @@ export default function DashboardClient() {
       )}
 
       {/* Trigger 3: missed session prompt */}
-      {missedSessionPrompt && (
+      {openPrompt && (
         <MissedSessionSheet
-          key={`${missedSessionPrompt.weekN}-${missedSessionPrompt.day}`}
-          day={missedSessionPrompt.day}
-          session={missedSessionPrompt.session}
-          asked={missedSessionPrompt.asked}
+          key={`${openPrompt.weekN}-${openPrompt.day}`}
+          day={openPrompt.day}
+          session={openPrompt.session}
+          run={openPrompt.run}
+          other={openPrompt.other}
+          units={preferredUnits}
+          asked={openPrompt.asked}
           onSkip={async (reason) => {
-            const { weekN, session, day } = missedSessionPrompt
+            const { weekN, session, day } = openPrompt
             // Completion key = original_day (session.key). After a swap, the slot (`day`) and the original day diverge;
             // the rest of the system reads completions by original_day.
             const completionKey = session.key ?? day
@@ -3981,9 +3961,9 @@ export default function DashboardClient() {
             }
             void refreshCompletions()
           }}
-          onDidIt={() => {
+          onDidIt={rejected => {
             // Open the session so the user can log it properly
-            setActiveSessionData({ ...missedSessionPrompt.session, openedBy: 'link' })
+            setActiveSessionData({ ...openPrompt.session, openedBy: 'link', matchRejected: rejected })
             setScreen('session')
             setMissedSessionPrompt(null)
           }}

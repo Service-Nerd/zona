@@ -100,8 +100,8 @@ describe('the reasons sheet has one owner', () => {
   it('🔴 asked, it wants only the reason', async () => {
     const html = await sheet(true)
     expect(html).toContain('What got in the way?'); expect(html).toContain('Bad weather')
-    expect(html).not.toContain('I actually ran it'); expect(html).not.toContain('Missed session')
-    expect(await sheet(), 'control: raised on opening').toContain('I actually ran it')
+    expect(html).not.toContain('Log this run'); expect(html).not.toMatch(/missed/i)
+    expect(await sheet(), 'control: raised on opening').toContain('Log this run')
   })
   it('🔴 the button saves nothing; an answer that did not save is undone, said, and never adjusts the plan', () => {
     const dash = readFileSync('app/dashboard/DashboardClient.tsx', 'utf8')
@@ -120,10 +120,9 @@ describe('the reasons sheet has one owner', () => {
     expect(withPendingSkips(held, [])).toBe(held)
     expect(withPendingSkips(held, [{ ...skip, session_day: 'mon' }])[2].mon.status, 'a run logged meanwhile stands').toBe('complete')
     const dash = readFileSync('app/dashboard/DashboardClient.tsx', 'utf8')
-    expect(dash).toContain('allCompletions={todayCompletions}'); expect(dash).toContain('evidenceUnread={!runsRead || !completionsRead || stravaLoading || recentActivity === null}')
+    expect(dash).toContain('allCompletions={todayCompletions}'); expect(dash).toContain('const evidenceUnread = !runsRead || !completionsRead || stravaLoading || recentActivity === null'); expect(dash).toContain('evidenceUnread={evidenceUnread}')
     expect(dash, 'a skipped time trial has no time to enter').toContain("if (c?.status === 'complete') flat.push({ week_n: Number(wk), session_day: day })")
     expect(dash.split('setCompletionsRead(true)'), 'set on opening and on every re-read').toHaveLength(3)
-    expect(dash).toContain('if (completionsRes.data && loadedPlan.weeks.length > 0)')
   })
   it('🔴 a skip that did not save is said on its own day, or on the day showing, only while it is open', async () => {
     const failed = { weekN: 2, key: 'wed', day: 'wed' }
