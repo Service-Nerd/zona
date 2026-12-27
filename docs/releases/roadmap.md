@@ -2066,7 +2066,8 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | 📋 | S | Count first |
-| **"73% in zone" on the before-run card is always the easy zone** (COHORT-IN-ZONE-WRONG-BAND-01) | 📋 | S | Wrong for a tempo; found in code review |
+| **"73% in zone" on the before-run card is always the easy zone** (COHORT-IN-ZONE-WRONG-BAND-01) | ✅ | S | Wrong for a tempo; found in code review |
+| **Correcting heart-rate numbers re-scores past runs against week 1's session** (RECAL-HR-WRONG-WEEK-01) | ✅ | S | Found while fixing the before-run card, which reads those scores |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | ⚙️ **A load spike can shorten the same easy runs twice in a week** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Filed 2026-12-26 |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |

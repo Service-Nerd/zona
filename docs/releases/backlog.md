@@ -730,8 +730,8 @@ gate with a probe value rather than to re-derive its answer.
 
 ### 🔲 `PRERUN-BAND-TYPE-UNUSED-01` — the pre-run cohort ignores §58's role axis and its window, and the card names a type the filter never applied *(filed 2026-12-01, found by writing the route's first contract under `ADR027-B7-PURITY-PAID`; routing corrected by code review the same hour)* ⚙️ **NO BOARD** — a defect fix restoring documented intent
 
-`GET /api/coaching/prerun-band` reads `session_type` at `route.ts:38`, checks it is present at
-`:41`, and **never references it again.** The cohort is
+`GET /api/coaching/prerun-band` checks `session_type` is present and never filters the cohort on it. (Since 2026-12-27 the in-zone figure IS read
+by type, `COHORT-IN-ZONE-WRONG-BAND-01`; the count and the heart rate still are not.) The cohort is
 `history.filter(run => distance ratio within ±15%)` over everything `fetchRunHistory` returns,
 which is every activity typed `Run`.
 
@@ -14237,11 +14237,17 @@ and put back: see `FEEDBACK-SPLIT-MISREAD-01`.
 The code works out which part was largest and says it in words (`zoneSplitLine`). On invented runs the live prompt gave a false comparison or a bare
 *"38% above"* in 24 of 144 notes; none in 144 on the final wording. 0 of 163 stored notes had the false comparison.
 
-### 📋 `COHORT-IN-ZONE-WRONG-BAND-01` — *"your last 5 runs: 73% in zone"* is always the easy zone *(filed 2026-12-27)* ⚙️ **NO BOARD** to correct the number · 🧭 **DESIGN BOARD** if the line goes
+### ✅ `COHORT-IN-ZONE-WRONG-BAND-01` — *"73% in zone"* before a run is now the zone each run was meant to be in *(filed and shipped 2026-12-27)* ⚙️ **NO BOARD**
 
-`summariseCohort` averages `strava_activities.hr_in_zone_pct`, the easy-zone share of every run. `PreRunBandCard` on Today prints it as *"in zone"*, wrong for a
-tempo, and low for an easy run spent partly in Zone 1 (that counts as in zone when scored). Both after-run prompts stopped using it in
-`FEEDBACK-SPLIT-MISREAD-01`. Not counted: how many runners have seen it on a hard session.
+It was the easy-zone share of every run. Now it is read from the runs of today's type, each against its own zones, and left off when fewer than three can
+say. When it covers fewer runs than the card counts it says so: *"73% in zone (3 runs)"*. On live plans (2026-12-27): of 528 sessions that would get the card, 409 showed the figure before and 48 do now, all easy. No hard session has three
+analysed hard runs yet, so there the card shows heart rate only.
+
+### ✅ `RECAL-HR-WRONG-WEEK-01` — correcting your heart-rate numbers re-scored past runs against week 1's session *(filed and shipped 2026-12-27)* ⚙️ **NO BOARD**
+
+`/api/recalibrate-hr` read the week out of `session_day`, which only holds a weekday, so it always used `plan.weeks[0]`: a tempo in week 8 was re-scored
+as whatever week 1 had that day. It uses `week_n` now, and stores the split it scored on. Fixed here because the before-run card reads those scores. Of the 45 scored runs that record their
+type, none shows the damage; the older ones cannot be checked, and nothing stored was repaired.
 
 ### ✅ `TODAY-SKIPPED-TENSE-01` — a skipped session still said *"6km, slowly."* *(filed 2026-12-23, shipped 2026-12-25)* 🧭 **DESIGN BOARD** · 👤 **FOUNDER** (the words)
 

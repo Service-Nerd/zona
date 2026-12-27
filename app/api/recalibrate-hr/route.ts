@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
   // Load run_analysis rows for the same window so we can patch them
   const { data: analyses } = await supabase
     .from('run_analysis')
-    .select('id, strava_activity_id, apple_health_uuid, session_day')
+    .select('id, strava_activity_id, apple_health_uuid, week_n, session_day, session_type')
     .eq('user_id', user.id)
     .is('superseded_at', null)   // PLAN-WEEK-COLLISION-01: live plan only
     .gte('created_at', cutoff.toISOString())
@@ -186,20 +186,18 @@ export async function POST(req: NextRequest) {
       let sessionType: string | null = null
       let sessionForDay: { type?: string } | null = null
       if (plan?.weeks && sessionDay) {
-        // session_day format: "week_N_dow" or just "dow"
-        const parts    = sessionDay.split('_')
-        const dow      = parts[parts.length - 1] as string
-        const weekN    = parts.length >= 3 ? Number(parts[1]) : null
-        const week     = weekN != null
-          ? plan.weeks.find((w: any) => w.n === weekN)
-          : plan.weeks[0]
-        if (week?.sessions?.[dow]) {
-          sessionForDay = week.sessions[dow]
+        // `session_day` is a bare weekday; the week is its own column. This used to fall back to `plan.weeks[0]` and
+        // re-score every run against week 1's session (RECAL-HR-WRONG-WEEK-01).
+        const week = plan.weeks.find((w: any) => w.n === analysis.week_n)
+        if (week?.sessions?.[sessionDay]) {
+          sessionForDay = week.sessions[sessionDay]
           sessionType   = sessionForDay?.type ?? null
         }
       }
 
       if (!sessionType) continue
+      // The plan has changed since: this run was done as another type, and that session is gone. Leave it as scored.
+      if (analysis.session_type && analysis.session_type !== sessionType) continue
       // §123 — the WHOLE session, not just its type: the band set comes from its
       // structure, and a type-only read is the defect this fix removes.
       const derived = prescribedZoneFigures(
@@ -215,6 +213,8 @@ export async function POST(req: NextRequest) {
         hr_above_ceiling_pct: derived.hrAboveCeilingPct,
         // Written too, so the three figures in one row cannot come from two rules.
         hr_below_floor_pct:   derived.hrBelowFloorPct,
+        // And the split they came from, which the Coach rings and the before-run card read off this row.
+        hr_pct_z1: z1, hr_pct_z2: z2, hr_pct_z3: z3, hr_pct_z4_5: z4_5,
       }).eq('id', analysis.id)
 
       updated++

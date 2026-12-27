@@ -6,6 +6,22 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RECAL-HR-WRONG-WEEK-01 — a fallback that was always taken (2026-12-27)
+
+**Dev.** The code handled "week_8_fri" and fell back to week 1 for a bare "fri". Only bare weekdays were ever stored.
+
+**Product.** Correct your max heart rate and every tempo could be marked as an easy run. Nobody would have known why.
+
+**AI-building.** I found it, filed it, and left it. The review pointed out I had just built something that reads what it writes.
+
+## COHORT-IN-ZONE-WRONG-BAND-01 — the right number is mostly no number (2026-12-27)
+
+**Dev.** One column name, two meanings: on the run it is the easy zone, on the analysis it is the session's own zone. The card read the wrong one. The easy-zone average is gone from the shared summary, so nothing can pick it up again.
+
+**Product.** Done honestly, the figure drops from 409 live sessions to 48. Most past runs never recorded what they were meant to be. A blank beats a wrong 73%.
+
+**AI-building.** Swapping the column was not enough. Before a tempo it would have averaged easy runs against the easy zone, correctly, under the words "similar tempo runs". Then the review found the "right" column goes stale when a runner corrects their heart rate.
+
 ## FEEDBACK-SPLIT-MISREAD-01 — 38 is not more than 51 (2026-12-27)
 
 **Dev.** Given 51%, 38% and 11%, the model wrote "more time above the band than in it" most of the time. So the code compares and the model talks.

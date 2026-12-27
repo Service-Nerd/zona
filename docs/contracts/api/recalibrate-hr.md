@@ -30,6 +30,7 @@ stored `hr_bpm_histogram`.
 | `run_analysis.hr_in_zone_pct` | share inside the band(s) the session prescribed |
 | `run_analysis.hr_above_ceiling_pct` | share above every prescribed band |
 | `run_analysis.hr_below_floor_pct` | ⚠️ **added 2026-10-08.** Previously left untouched, so a recalibrated row carried two figures from the new rule and one from the old |
+| `run_analysis.hr_pct_z1` … `hr_pct_z4_5` | added 2026-12-27: the split the three figures came from, so the row agrees with itself (Coach rings, before-run card) |
 
 ⛔ **It does NOT touch `strava_activities.hr_in_zone_pct` / `hr_above_ceiling_pct`.** Those
 are Z2-anchored by definition and `lib/analysis/limiter.ts` reads them as an overload signal
@@ -51,6 +52,11 @@ and the **whole session** is passed to it — not just `session.type`.
 > every row it touched**, and the three figures in one row would have come from two
 > different rules. The drift the singularity doctrine exists to prevent, by the shortest
 > available route.
+
+**Which session.** Each run is re-scored against the session at its own `week_n` + `session_day`. Until 2026-12-27 the week
+was read out of `session_day`, which only holds a weekday, so every run was scored against week 1
+(`RECAL-HR-WRONG-WEEK-01`). A run whose week or day has no session in the live plan, or whose
+session there is now a different type from the one it was scored as, is left as it was.
 
 ## Response — 200
 
