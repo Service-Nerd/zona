@@ -22,7 +22,7 @@ import { COHORT_SIMILARITY as C, RUN_HR_PLAUSIBLE } from './constants'
 const run = (over: Partial<RunRecord> = {}): RunRecord => ({
   source: 'strava', startDate: new Date('2026-05-01T08:00:00Z'),
   distanceKm: 10, movingTimeSec: 3300, avgHr: 140, avgSpeedMs: 3.03,
-  hrInZonePct: 80, hrAboveCeilingPct: 10, hrBelowFloorPct: 10, ...over,
+  hrInZonePct: 80, hrAboveCeilingPct: 10, hrBelowFloorPct: 10, keys: [], zoneSplit: null, ...over,
 } as RunRecord)
 
 const EXCLUDE = new Date('2026-06-01T08:00:00Z')
@@ -82,7 +82,7 @@ describe('§58 — the summary, and what it refuses to summarise', () => {
     expect(summariseCohort([])).toBeNull()
   })
 
-  it('averages HR, pace and in-zone, and takes the MEDIAN distance', () => {
+  it('averages HR and pace, and takes the MEDIAN distance', () => {
     const s = summariseCohort([
       run({ distanceKm: 9,  avgHr: 140, movingTimeSec: 2700, hrInZonePct: 70 }),
       run({ distanceKm: 10, avgHr: 150, movingTimeSec: 3000, hrInZonePct: 80 }),
@@ -90,7 +90,7 @@ describe('§58 — the summary, and what it refuses to summarise', () => {
     ])!
     expect(s.cohortSize).toBe(3)
     expect(s.avgHr).toBe(150)
-    expect(s.avgInZonePct).toBe(80)
+    expect(s, 'the easy-zone share must not come back as "in zone"').not.toHaveProperty('avgInZonePct')
     expect(s.medianDistanceKm).toBe(10)
     expect(s.avgPaceSecPerKm).toBe(300)
   })

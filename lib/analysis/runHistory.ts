@@ -28,13 +28,16 @@ export interface RunRecord {
   hrInZonePct: number | null
   hrAboveCeilingPct: number | null
   hrBelowFloorPct: number | null
+  /** Every stored copy's id (`copyKeys`), to join this run to what was recorded about it. */
+  keys: string[]
+  /** Share of the run in each zone, under the runner's current zones. Null when it was never split. */
+  zoneSplit: { z1: number | null; z2: number | null; z3: number | null; z4_5: number | null } | null
 }
 
 export interface CohortSummary {
   cohortSize: number
   avgHr: number | null
   avgPaceSecPerKm: number | null
-  avgInZonePct: number | null
   medianDistanceKm: number
 }
 
@@ -104,6 +107,7 @@ export function findSimilarRuns(
   })
 }
 
+/** No time-in-zone here: `hrInZonePct` is the EASY-zone share of every run. See `prescribedCohortShare.ts`. */
 export function summariseCohort(cohort: RunRecord[]): CohortSummary | null {
   if (!cohort.length) return null
 
@@ -112,14 +116,12 @@ export function summariseCohort(cohort: RunRecord[]): CohortSummary | null {
   const paces   = cohort
     .filter(r => r.movingTimeSec > 0 && r.distanceKm > 0)
     .map(r => r.movingTimeSec / r.distanceKm)
-  const inZones = cohort.map(r => r.hrInZonePct).filter((v): v is number => v !== null)
   const dists   = cohort.map(r => r.distanceKm).slice().sort((a, b) => a - b)
 
   return {
     cohortSize:       cohort.length,
     avgHr:            meanHr(cohort),
     avgPaceSecPerKm:  paces.length   ? Math.round(paces.reduce((s, v) => s + v, 0) / paces.length)     : null,
-    avgInZonePct:     inZones.length ? Math.round(inZones.reduce((s, v) => s + v, 0) / inZones.length) : null,
     medianDistanceKm: dists[Math.floor(dists.length / 2)],
   }
 }

@@ -9,11 +9,13 @@
  * Auth: paid/trial — activity_intelligence gate.
  *
  * Query params:
- *   session_type  — session type label for display (e.g. 'easy', 'long'). Required.
+ *   session_type  — today's session type (e.g. 'easy', 'quality'). Required. Picks which past runs the in-zone
+ *                   figure is read from; it does NOT filter the cohort (PRERUN-BAND-TYPE-UNUSED-01).
  *   distance_km   — today's planned distance. Required. Cohort matches ±15%.
  *
  * Returns:
- *   { cohort: CohortSummary }  — when ≥ MIN_COHORT_SIZE similar runs exist
+ *   { cohort: CohortSummary & { avgInZonePct, inZoneRuns } }  — when ≥ MIN_COHORT_SIZE similar runs exist. avgInZonePct
+ *                                is null when fewer than that many can say; inZoneRuns is how many it covers
  *   { cohort: null }           — not enough data
  */
 
@@ -23,7 +25,9 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
+import { fetchAnalysedRuns } from '@/lib/supabase/fetchAnalysedRuns'
 import { summariseCohort } from '@/lib/analysis/runHistory'
+import { prescribedInZone } from '@/lib/analysis/prescribedCohortShare'
 import { COHORT_SIMILARITY } from '@/lib/engine'
 
 export async function GET(req: NextRequest) {
@@ -51,7 +55,10 @@ export async function GET(req: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
 
-  const history = await fetchRunHistory(service, user.id, COHORT_SIMILARITY.WINDOW_DAYS_DEFAULT)
+  const [history, analysed] = await Promise.all([
+    fetchRunHistory(service, user.id, COHORT_SIMILARITY.WINDOW_DAYS_DEFAULT),
+    fetchAnalysedRuns(service, user.id),
+  ])
 
   // Distance-only match for pre-run context — no HR known yet.
   // ±DISTANCE_TOLERANCE_PCT window (15%) around today's planned distance.
@@ -66,5 +73,8 @@ export async function GET(req: NextRequest) {
   }
 
   const cohort = summariseCohort(similar)
-  return NextResponse.json({ cohort })
+  const inZone = prescribedInZone(similar, analysed, sessionType)
+  return NextResponse.json({
+    cohort: cohort && { ...cohort, avgInZonePct: inZone?.pct ?? null, inZoneRuns: inZone?.runs ?? 0 },
+  })
 }

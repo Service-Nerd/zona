@@ -9,6 +9,9 @@ import { MICRO_LABELS } from './microLabels'
 // not a competing surface. Uses --bg-soft (inset / informational) rather than
 // --card so it reads as secondary to the session card beneath it.
 //
+// "in zone" is each past run's OWN prescribed zone, over runs of today's type, and is left off when fewer than three
+// of them can say (COHORT-IN-ZONE-WRONG-BAND-01).
+//
 // States:
 //   live     — cohort data available, ≥ 3 similar runs
 //   skeleton — loading shimmer while fetch is in flight
@@ -18,15 +21,17 @@ import { MICRO_LABELS } from './microLabels'
 // PullToRefresh — a dangling reference, corrected to say so rather than point
 // somewhere plausible (2026-09-12).
 
-interface CohortSummary {
+export interface PreRunCohort {
   cohortSize: number
   avgHr: number | null
   avgInZonePct: number | null
+  /** How many of the cohort's runs `avgInZonePct` covers. */
+  inZoneRuns: number
   medianDistanceKm: number
 }
 
 type PreRunBandCardProps =
-  | { state: 'live'; cohort: CohortSummary; sessionType: string }
+  | { state: 'live'; cohort: PreRunCohort; sessionType: string }
   | { state: 'skeleton' }
 
 /** Friendly session noun for display, e.g. "easy run", "long run".
@@ -75,7 +80,8 @@ export default function PreRunBandCard(props: PreRunBandCardProps) {
   // Build the stats string — only include fields we have data for.
   const parts: string[] = []
   if (cohort.avgHr != null)       parts.push(`${Math.round(cohort.avgHr)} bpm avg`)
-  if (cohort.avgInZonePct != null) parts.push(`${Math.round(cohort.avgInZonePct)}% in zone`)
+  // Fewer runs can say what zone they were meant for than ran the distance, so the figure names its own count.
+  if (cohort.avgInZonePct != null) parts.push(`${Math.round(cohort.avgInZonePct)}% in zone${cohort.inZoneRuns < cohort.cohortSize ? ` (${cohort.inZoneRuns} runs)` : ''}`)
 
   // If we somehow have no usable stats, don't render.
   if (!parts.length) return null

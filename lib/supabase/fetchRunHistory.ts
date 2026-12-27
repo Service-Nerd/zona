@@ -21,7 +21,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RunRecord } from '@/lib/analysis/runHistory'
-import { dedupeRuns, type ActivityLogRow } from '@/lib/engine'
+import { copyKeys, dedupeRuns, type ActivityLogRow } from '@/lib/engine/client'
 
 /**
  * Reads the runner's run history. Source-agnostic interface; the current
@@ -38,7 +38,7 @@ export async function fetchRunHistory(
 
   const { data, error } = await supabase
     .from('strava_activities')
-    .select('start_date, distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, avg_hr, avg_speed, hr_in_zone_pct, hr_above_ceiling_pct, hr_below_floor_pct')
+    .select('start_date, distance_m, activity_type, sport_type, strava_activity_id, apple_health_uuid, manual_uuid, elapsed_time_s, moving_time_s, avg_hr, avg_speed, hr_in_zone_pct, hr_above_ceiling_pct, hr_below_floor_pct, hr_pct_z1, hr_pct_z2, hr_pct_z3, hr_pct_z4_5')
     .eq('user_id', userId)
     .gte('start_date', since.toISOString())
     .order('start_date', { ascending: false })
@@ -60,6 +60,10 @@ interface RawActivityRow extends ActivityLogRow {
   hr_in_zone_pct: number | null
   hr_above_ceiling_pct: number | null
   hr_below_floor_pct: number | null
+  hr_pct_z1: number | null
+  hr_pct_z2: number | null
+  hr_pct_z3: number | null
+  hr_pct_z4_5: number | null
   activity_type: string | null
   sport_type: string | null
 }
@@ -75,5 +79,7 @@ function mapStravaRowToRunRecord(row: RawActivityRow): RunRecord {
     hrInZonePct: row.hr_in_zone_pct,
     hrAboveCeilingPct: row.hr_above_ceiling_pct,
     hrBelowFloorPct: row.hr_below_floor_pct,
+    keys: copyKeys(row),
+    zoneSplit: row.hr_pct_z2 == null ? null : { z1: row.hr_pct_z1, z2: row.hr_pct_z2, z3: row.hr_pct_z3, z4_5: row.hr_pct_z4_5 },
   }
 }

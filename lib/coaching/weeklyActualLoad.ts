@@ -166,12 +166,13 @@ const HR_FIELD_GROUPS = [
   ['max_hr'],
 ] as const
 
+type RunIds = Pick<ActivityLogRow, 'strava_activity_id' | 'apple_health_uuid' | 'merged_keys'>
 /** Every stored copy's `activityKey` for a (possibly merged) run. A lookup keyed on a copy, such as "which session
  *  was this run linked to", must try all of them: the copy that was linked may be the one not kept. */
-export const copyKeys = (r: ActivityLogRow): string[] => r.merged_keys ?? ownKeys(r)
+export const copyKeys = (r: RunIds): string[] => r.merged_keys ?? ownKeys(r)
 /** Both ids of one stored row. `activityKey` prefers the Strava id, but a HealthKit row Strava enriched carries both,
  *  and a link may name either (code review, DATA-DUPLICATE-RUN-01). */
-const ownKeys = (r: ActivityLogRow): string[] => [
+const ownKeys = (r: RunIds): string[] => [
   r.strava_activity_id != null ? `s:${r.strava_activity_id}` : null,
   r.apple_health_uuid != null ? `h:${r.apple_health_uuid}` : null,
 ].filter((k): k is string => k != null)

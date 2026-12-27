@@ -24,7 +24,7 @@ Authorization: Bearer <supabase access token>
 
 | Param | Required | Meaning |
 |---|---|---|
-| `session_type` | yes | 🔴 **Validated as present and then NEVER READ.** See below |
+| `session_type` | yes | picks which past runs `avgInZonePct` is read from. 🔴 **It does not filter the cohort.** See below |
 | `distance_km` | yes | today's planned distance. The cohort matches this ±`DISTANCE_TOLERANCE_PCT` (15%) |
 
 ## Responses
@@ -38,13 +38,22 @@ Authorization: Bearer <supabase access token>
 | 200 | `{ cohort: null }` | fewer than `MIN_COHORT_SIZE` similar runs. **Not an error** |
 | 200 | `{ cohort: CohortSummary }` | enough similar runs |
 
-`CohortSummary` carries **five** fields (`cohortSize`, `avgHr`, `avgPaceSecPerKm`,
-`avgInZonePct`, `medianDistanceKm`). ⚠️ **The consumer declares a four-field shape** and drops
+The cohort carries **six** fields: the four of `CohortSummary` (`cohortSize`, `avgHr`, `avgPaceSecPerKm`,
+`medianDistanceKm`) and two this route adds, `avgInZonePct` and `inZoneRuns` (how many runs the figure covers).
+⚠️ **The consumer (`PreRunCohort`) declares five** and drops
 `avgPaceSecPerKm` (`TodayScreen.tsx:955`). Narrowing, not a defect — but a pace figure is already
 on the wire if a card ever wants it.
 
 ## Contract
 
+- **`avgInZonePct` is each run's share of the zone it was MEANT to be in** (`COHORT-IN-ZONE-WRONG-BAND-01`, 2026-12-27),
+  from `run_analysis` via `prescribedInZone`, over the cohort's runs stamped with today's `session_type`. It is `null`,
+  and the card leaves the figure off, when fewer than `MIN_COHORT_SIZE` of them can say: never analysed, type not
+  recorded (rows before 2026-10-07), no zone split, or a zone split that no longer matches the run's (over a point apart: zones since corrected, Strava
+  replaced it, or the other device's copy was the one scored). An
+  easy run scored before 2026-10-30 is lifted to the current rule. The reader crosses plans on purpose.
+- **`cohortSize` and `avgHr` cover every run of that distance, whatever its type**, so the card adds *"(3 runs)"* to the
+  figure when it covers fewer.
 - **Dropping the HR axis is correct and is the ONLY axis it may drop.** The run has not happened,
   so there is no HR band to match on; the route's own header says so and is right. ⚠️ **That
   argument does not extend to the ROLE axis**, which §58 added as a third requirement in 2026-08-15
@@ -75,8 +84,7 @@ on the wire if a card ever wants it.
 
 ## 🔴 `PRERUN-BAND-TYPE-UNUSED-01` — three §58 non-compliances, and a card that names a type the filter never applied
 
-**Found 2026-12-01 by writing this contract.** `session_type` is read at `route.ts:38`, checked for
-presence at `:41`, and **never referenced again**: the cohort is
+**Found 2026-12-01 by writing this contract.** `session_type` never reaches the cohort filter (since 2026-12-27 it does pick the runs behind `avgInZonePct`): the cohort is
 `history.filter(run => distanceRatio within ±15%)` over everything `fetchRunHistory` returns, which
 is every activity typed `Run`.
 

@@ -38,7 +38,7 @@ import NextGoalCard from '@/components/training/NextGoalCard'
 import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner'
 import { PLAN_CHANGE_SAVE_FAILED } from '@/lib/ui/planChangeCopy'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
-import PreRunBandCard from '@/components/shared/PreRunBandCard'
+import PreRunBandCard, { type PreRunCohort } from '@/components/shared/PreRunBandCard'
 import HrPendingStatusRow from '@/components/shared/HrPendingStatusRow'
 import SessionCard from '@/components/shared/SessionCard'
 import TodayRunCard from '@/components/shared/TodayRunCard'
@@ -1060,12 +1060,13 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // R25 Cut #2 — pre-run band: cohort stats for similar past runs shown above
   // today's session card. PAID only. Fires when a today session with a planned
   // distance is selected; silently absent when < 3 similar runs exist.
-  const [preRunBand, setPreRunBand] = useState<{ cohortSize: number; avgHr: number | null; avgInZonePct: number | null; medianDistanceKm: number } | null>(null)
+  const [preRunBand, setPreRunBand] = useState<PreRunCohort | null>(null)
   const [preRunBandLoading, setPreRunBandLoading] = useState(false)
   useEffect(() => {
     const PRE_RUN_TYPES = new Set(['easy', 'long', 'run', 'quality', 'tempo', 'intervals', 'recovery'])
     if (!hasPaidAccess || !selectedSession?.today || !PRE_RUN_TYPES.has(selectedSession.type) || !selectedSession.distance) {
       setPreRunBand(null)
+      setPreRunBandLoading(false)   // a cancelled fetch does not clear it, and the skeleton would stay up
       return
     }
     setPreRunBandLoading(true)
@@ -1082,15 +1083,16 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
     let cancelled = false
     authedFetch(`/api/coaching/prerun-band?${params}`)
       .then(r => r.ok ? r.json() : null)
-      .then((data: { cohort: { cohortSize: number; avgHr: number | null; avgInZonePct: number | null; medianDistanceKm: number } | null } | null) => {
+      .then((data: { cohort: PreRunCohort | null } | null) => {
         if (!cancelled) setPreRunBand(data?.cohort ?? null)
       })
       .catch(() => { if (!cancelled) setPreRunBand(null) })
       .finally(() => { if (!cancelled) setPreRunBandLoading(false) })
     return () => { cancelled = true }
-  // selectedSession.displayKey changes when user picks a different day
+  // displayKey changes with the day; type and distance change when a two-session day moves on to its second session,
+  // and the figure is read by type (COHORT-IN-ZONE-WRONG-BAND-01).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSession?.displayKey, hasPaidAccess])
+  }, [selectedSession?.displayKey, selectedSession?.type, selectedSession?.distance, hasPaidAccess])
 
   const isRunDay      = selectedEntry && isRunSessionType(selectedEntry.type)
   const isStrengthDay = selectedEntry?.type === 'strength'

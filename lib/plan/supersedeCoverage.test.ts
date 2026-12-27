@@ -32,6 +32,12 @@ const SCAN_DIRS = ['app', 'lib']
  * one is marked.
  */
 const ALLOWED: { file: string; table?: string; why: string }[] = [
+  {
+    file: 'lib/supabase/fetchAnalysedRuns.ts',
+    table: 'run_analysis',
+    why: 'Joined to runs by RUN id, never by week: a run done on an earlier plan is still one of the runner\'s last '
+       + 'similar runs, and its zone share is a discipline field (§71 Am. 1). COHORT-IN-ZONE-WRONG-BAND-01.',
+  },
   // app/api/delete-account/route.ts was allowlisted here with the reason
   // "deletes every row for the user regardless of plan". IT DID NOT. It named
   // three tables out of twenty-four and there was no foreign key behind it, so

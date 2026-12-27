@@ -184,6 +184,9 @@ const EXPECT_FILTERS: Record<string, Expectation> = {
    */
   'lib/ops/runRead.ts': true,
 
+  // COHORT-IN-ZONE-WRONG-BAND-01: joined by RUN id, and selects a discipline field only (§71 Am. 1).
+  'lib/supabase/fetchAnalysedRuns.ts': false,
+
   /**
    * ACT-TRIAL-AT-FIRST-READ-01 — `getUserTier` reads the EARLIEST analysis to decide when a
    * runner's trial clock started.
