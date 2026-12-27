@@ -4,21 +4,10 @@
 // `run_analysis.hr_in_zone_pct` is the share of the session's own zones, but only where the row carries the zone split:
 // without one it is the easy-zone share again (`prescribedZoneFigures`' fallback).
 
-import { COHORT_SIMILARITY, copyKeys } from '@/lib/engine'
+import { COHORT_SIMILARITY } from '@/lib/engine'
 import type { RunRecord } from '@/lib/analysis/runHistory'
+import type { AnalysedRunRow, TypedRun } from '@/lib/analysis/typedRuns'
 import { prescribedZoneFigures } from '@/lib/analysis/prescribedZoneFigures'
-
-/** One analysed run: what it was meant to be, how much of it was in that session's zones, and the split it was read from. */
-export interface AnalysedRunRow {
-  strava_activity_id: number | string | null
-  apple_health_uuid:  string | null
-  session_type:       string | null
-  hr_in_zone_pct:     number | null
-  hr_pct_z1:          number | null
-  hr_pct_z2:          number | null
-  hr_pct_z3:          number | null
-  hr_pct_z4_5:        number | null
-}
 
 export interface PrescribedShare { pct: number; runs: number }
 
@@ -41,16 +30,12 @@ function shareOf(run: RunRecord, a: AnalysedRunRow): number | null {
 const NONE = { hrInZonePct: null, hrAboveCeilingPct: null, hrBelowFloorPct: null }
 
 /**
- * Mean share in the prescribed zone, and how many runs it covers, over the cohort's runs that were the same type as
- * today's session. Null, never a guess, when fewer than `MIN_COHORT_SIZE` of them can say.
+ * Mean share in the prescribed zone, and how many of these runs it covers. Null, never a guess, when fewer than
+ * `MIN_COHORT_SIZE` of them can say. The caller has already picked runs of one role (`typedRuns`).
  */
-export function prescribedInZone(
-  cohort: readonly RunRecord[], analyses: readonly AnalysedRunRow[], sessionType: string,
-): PrescribedShare | null {
-  const byKey = new Map<string, AnalysedRunRow>()
-  for (const a of analyses) if (a.session_type === sessionType) for (const k of copyKeys(a)) byKey.set(k, a)
+export function prescribedInZone(cohort: readonly TypedRun[]): PrescribedShare | null {
   const shares = cohort
-    .map(r => r.keys.map(k => byKey.get(k)).map(a => a ? shareOf(r, a) : null).find(v => v != null))
+    .map(t => t.analyses.map(a => shareOf(t.run, a)).find(v => v != null))
     .filter((v): v is number => v != null)
   if (shares.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return null
   return { pct: Math.round(shares.reduce((s, v) => s + v, 0) / shares.length), runs: shares.length }

@@ -20,6 +20,7 @@ import {
   isLongRun,
   isHardEffort,
   isRunSessionType,
+  coachingSessionType,
   laterLongRunsOf,
   loadResidualWeekScope,
   HEAVIER_WEEK_COACH_LINE,
@@ -1062,16 +1063,18 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
   // distance is selected; silently absent when < 3 similar runs exist.
   const [preRunBand, setPreRunBand] = useState<PreRunCohort | null>(null)
   const [preRunBandLoading, setPreRunBandLoading] = useState(false)
+  // The role, not the raw type: a long run is typed `easy`, and the card's words must match the runs it counted (§58).
+  const preRunRole = selectedSession ? coachingSessionType(selectedSession) : ''
   useEffect(() => {
     const PRE_RUN_TYPES = new Set(['easy', 'long', 'run', 'quality', 'tempo', 'intervals', 'recovery'])
-    if (!hasPaidAccess || !selectedSession?.today || !PRE_RUN_TYPES.has(selectedSession.type) || !selectedSession.distance) {
+    if (!hasPaidAccess || !selectedSession?.today || !PRE_RUN_TYPES.has(preRunRole) || !selectedSession.distance) {
       setPreRunBand(null)
       setPreRunBandLoading(false)   // a cancelled fetch does not clear it, and the skeleton would stay up
       return
     }
     setPreRunBandLoading(true)
     const params = new URLSearchParams({
-      session_type: selectedSession.type,
+      session_type: preRunRole,
       distance_km:  String(selectedSession.distance),
     })
     // 🔴 CANCELLATION, because this effect re-fires on every day the runner taps and the
@@ -1089,10 +1092,10 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
       .catch(() => { if (!cancelled) setPreRunBand(null) })
       .finally(() => { if (!cancelled) setPreRunBandLoading(false) })
     return () => { cancelled = true }
-  // displayKey changes with the day; type and distance change when a two-session day moves on to its second session,
-  // and the figure is read by type (COHORT-IN-ZONE-WRONG-BAND-01).
+  // displayKey changes with the day; role and distance change when a two-session day moves on to its second session,
+  // and the runs are picked by role (COHORT-IN-ZONE-WRONG-BAND-01).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSession?.displayKey, selectedSession?.type, selectedSession?.distance, hasPaidAccess])
+  }, [selectedSession?.displayKey, preRunRole, selectedSession?.distance, hasPaidAccess])
 
   const isRunDay      = selectedEntry && isRunSessionType(selectedEntry.type)
   const isStrengthDay = selectedEntry?.type === 'strength'
@@ -2321,7 +2324,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
               preRunBandLoading
                 ? <PreRunBandCard state="skeleton" />
                 : preRunBand
-                ? <PreRunBandCard state="live" cohort={preRunBand} sessionType={selectedSession.type} />
+                ? <PreRunBandCard state="live" cohort={preRunBand} sessionType={preRunRole} />
                 : null
             )}
 

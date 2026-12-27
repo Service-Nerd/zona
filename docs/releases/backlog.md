@@ -730,6 +730,9 @@ gate with a probe value rather than to re-derive its answer.
 
 ### 🔲 `PRERUN-BAND-TYPE-UNUSED-01` — the pre-run cohort ignores §58's role axis and its window, and the card names a type the filter never applied *(filed 2026-12-01, found by writing the route's first contract under `ADR027-B7-PURITY-PAID`; routing corrected by code review the same hour)* ⚙️ **NO BOARD** — a defect fix restoring documented intent
 
+🟡 **BUILT 2026-12-27, NOT LIVE** (local branch `prerun-band-type`, waiting on the founder). Counted with the built code: 528
+current-plan sessions show the card today, **81** would (20 runners → 3). Details in the route's contract.
+
 `GET /api/coaching/prerun-band` checks `session_type` is present and never filters the cohort on it. (Since 2026-12-27 the in-zone figure IS read
 by type, `COHORT-IN-ZONE-WRONG-BAND-01`; the count and the heart rate still are not.) The cohort is
 `history.filter(run => distance ratio within ±15%)` over everything `fetchRunHistory` returns,

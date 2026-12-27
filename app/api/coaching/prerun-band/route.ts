@@ -2,15 +2,15 @@
  * GET /api/coaching/prerun-band
  *
  * R25 Cut #2 — Today screen pre-run band.
- * Returns cohort stats for similar-distance past runs so the Today screen can
- * show "your last N similar [type] runs averaged X bpm · Y% in zone" before
- * the user heads out. Distance-only match (no HR band — the run hasn't happened).
+ * Returns stats for the runner's past runs of the same role and a similar distance, so the Today screen can show
+ * "your last N similar [type] runs averaged X bpm · Y% in zone" before the user heads out (§58). No HR axis: the run
+ * hasn't happened.
  *
  * Auth: paid/trial — activity_intelligence gate.
  *
  * Query params:
- *   session_type  — today's session type (e.g. 'easy', 'quality'). Required. Picks which past runs the in-zone
- *                   figure is read from; it does NOT filter the cohort (PRERUN-BAND-TYPE-UNUSED-01).
+ *   session_type  — today's ROLE from `coachingSessionType` ('long' for a long run, never the raw 'easy'). Required.
+ *                   Only past runs known to have the same role count.
  *   distance_km   — today's planned distance. Required. Cohort matches ±15%.
  *
  * Returns:
@@ -25,8 +25,10 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { fetchRunHistory } from '@/lib/supabase/fetchRunHistory'
-import { fetchAnalysedRuns } from '@/lib/supabase/fetchAnalysedRuns'
-import { summariseCohort } from '@/lib/analysis/runHistory'
+import { fetchAnalysedRuns, fetchArchivedPlans } from '@/lib/supabase/fetchAnalysedRuns'
+import { runsNearDistance, summariseCohort, withinCohortWindow } from '@/lib/analysis/runHistory'
+import { typedRuns } from '@/lib/analysis/typedRuns'
+import { readPlanJson } from '@/lib/planRead'
 import { prescribedInZone } from '@/lib/analysis/prescribedCohortShare'
 import { COHORT_SIMILARITY } from '@/lib/engine'
 
@@ -55,25 +57,23 @@ export async function GET(req: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
 
-  const [history, analysed] = await Promise.all([
-    fetchRunHistory(service, user.id, COHORT_SIMILARITY.WINDOW_DAYS_DEFAULT),
+  const now = new Date()
+  const history = await fetchRunHistory(service, user.id, COHORT_SIMILARITY.WINDOW_DAYS_DEFAULT)
+  const near = runsNearDistance(withinCohortWindow(history, now), distanceKm)
+  if (near.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return NextResponse.json({ cohort: null })
+
+  const [analysed, live, archived] = await Promise.all([
     fetchAnalysedRuns(service, user.id),
+    readPlanJson(service, user.id),
+    fetchArchivedPlans(service, user.id),
   ])
+  if (live.error) console.warn('[prerun-band] plan read failed', live.error)
 
-  // Distance-only match for pre-run context — no HR known yet.
-  // ±DISTANCE_TOLERANCE_PCT window (15%) around today's planned distance.
-  const tolerance = COHORT_SIMILARITY.DISTANCE_TOLERANCE_PCT / 100
-  const similar = history.filter(run => {
-    const ratio = run.distanceKm / distanceKm
-    return ratio >= (1 - tolerance) && ratio <= (1 + tolerance)
-  })
+  const similar = typedRuns(near, analysed, { live: live.plan, archived }).filter(t => t.role === sessionType)
+  if (similar.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return NextResponse.json({ cohort: null })
 
-  if (similar.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) {
-    return NextResponse.json({ cohort: null })
-  }
-
-  const cohort = summariseCohort(similar)
-  const inZone = prescribedInZone(similar, analysed, sessionType)
+  const cohort = summariseCohort(similar.map(t => t.run))
+  const inZone = prescribedInZone(similar)
   return NextResponse.json({
     cohort: cohort && { ...cohort, avgInZonePct: inZone?.pct ?? null, inZoneRuns: inZone?.runs ?? 0 },
   })

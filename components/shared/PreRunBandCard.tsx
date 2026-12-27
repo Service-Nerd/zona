@@ -9,7 +9,7 @@ import { MICRO_LABELS } from './microLabels'
 // not a competing surface. Uses --bg-soft (inset / informational) rather than
 // --card so it reads as secondary to the session card beneath it.
 //
-// "in zone" is each past run's OWN prescribed zone, over runs of today's type, and is left off when fewer than three
+// "in zone" is each past run's OWN prescribed zone, over the runs counted, and is left off when fewer than three
 // of them can say (COHORT-IN-ZONE-WRONG-BAND-01).
 //
 // States:
@@ -34,23 +34,11 @@ type PreRunBandCardProps =
   | { state: 'live'; cohort: PreRunCohort; sessionType: string }
   | { state: 'skeleton' }
 
-/** Friendly session noun for display, e.g. "easy run", "long run".
- *
- * 🔻 `'long'` IS UNREACHABLE FOR EVERY ENGINE-GENERATED PLAN, and the branch is left in place
- * deliberately rather than deleted (`PRERUN-BAND-TYPE-UNUSED-01`, found 2026-12-01). The
- * generator models a long run as `type: 'easy'` (INV-CLASS — §58's own third-axis paragraph
- * says so), and `TodayScreen` passes `selectedSession.type`, so **a long run reads "easy run"**.
- *
- * ⚠️ **This is `PLAN-LONGRUN-COLOUR-01` in a display map** — a declared branch nothing can
- * reach, for the identical reason: resolve the role, never the raw type. The fix belongs with
- * `PRERUN-BAND-TYPE-UNUSED-01`, because §58 Amendment 7 binds the LABEL to the POOL (*"the
- * reported label is the same value the filter used"*) and the pool is wrong first. Deleting the
- * branch now would make the card permanently unable to say "long run" once the pool is fixed.
- */
+/** Friendly session noun, from the ROLE the runs were picked by (`coachingSessionType`), so a long run says "long run". */
 function sessionNoun(type: string): string {
   switch (type) {
     case 'easy':      return 'easy run'
-    case 'long':      return 'long run'   // 🔻 unreachable today — see the header
+    case 'long':      return 'long run'
     case 'quality':
     case 'tempo':     return 'tempo run'
     case 'intervals': return 'interval session'

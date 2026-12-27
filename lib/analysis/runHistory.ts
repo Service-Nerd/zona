@@ -82,6 +82,18 @@ export function classifyHrBand(avgHr: number | null): HrBand | null {
   return 'high'
 }
 
+/** §58's distance axis, on its own: before a run there is no heart rate to match on. */
+export function runsNearDistance(cohort: RunRecord[], distanceKm: number): RunRecord[] {
+  const tol = COHORT_SIMILARITY.DISTANCE_TOLERANCE_PCT / 100
+  return cohort.filter(r => r.distanceKm >= distanceKm * (1 - tol) && r.distanceKm <= distanceKm * (1 + tol))
+}
+
+/** §58's window: a runner with plenty of recent runs is compared with the last six months, everyone else with the year. */
+export function withinCohortWindow(history: RunRecord[], now: Date): RunRecord[] {
+  const since = (days: number) => history.filter(r => r.startDate.getTime() >= now.getTime() - days * 86_400_000)
+  return since(pickWindowDays(since(COHORT_SIMILARITY.WINDOW_DAYS_DENSE).length))
+}
+
 /**
  * Two-axis similarity (cut #1): distance band + HR band.
  * Excludes the run being analysed (matched by start-date timestamp).
@@ -91,17 +103,13 @@ export function findSimilarRuns(
   target: { distanceKm: number; avgHr: number | null },
   excludeStartDate: Date,
 ): RunRecord[] {
-  const tol = COHORT_SIMILARITY.DISTANCE_TOLERANCE_PCT / 100
-  const lo  = target.distanceKm * (1 - tol)
-  const hi  = target.distanceKm * (1 + tol)
   const targetBand = classifyHrBand(target.avgHr)
   const excludeMs  = excludeStartDate.getTime()
 
-  return cohort.filter(r => {
+  return runsNearDistance(cohort, target.distanceKm).filter(r => {
     // DATA-DUPLICATE-RUN-01: the run under analysis can sit in history as another device's copy, a few seconds or
     // minutes off (or merged under that copy's start). Nobody starts a second run inside the duplicate window.
     if (Math.abs(r.startDate.getTime() - excludeMs) < DUPLICATE_ACTIVITY.WINDOW_MINS * 60_000) return false
-    if (r.distanceKm < lo || r.distanceKm > hi) return false
     if (targetBand && classifyHrBand(r.avgHr) !== targetBand) return false
     return true
   })
