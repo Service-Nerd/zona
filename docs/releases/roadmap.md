@@ -38,7 +38,7 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-28 (latest) — SKIP-OVER-DONE-01 SHIPPED** (last ship `SHIPSHA`). A skip never replaces a completed session. No SQL. Not seen on a device.
+**State at END of 2026-12-28 (latest) — SKIP-OVER-DONE-01 SHIPPED** (last ship `ba6bd517`). A skip never replaces a completed session. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-27 — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
