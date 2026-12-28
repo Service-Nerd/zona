@@ -31,7 +31,7 @@ import { runDistance } from '@/lib/health/runDistance'
 import { hueText } from '@/lib/ui/hueText'
 import AIMark from '@/components/shared/AIMark'
 import EasedMark from '@/components/shared/EasedMark'
-import { isEasedForRecovery } from '@/lib/ui/easedMark'
+import { isEasedForRecovery, injuryLineFor } from '@/lib/ui/easedMark'
 import Button from '@/components/ui/Button'
 import CoachNoteBlock from '@/components/shared/CoachNoteBlock'
 import ManualRunModal from '@/components/dashboard/ManualRunModal'
@@ -247,6 +247,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   const isAlreadyLinked = completion?.strava_activity_id != null
     || completion?.apple_health_uuid != null
   const isSkipped = completion?.status === 'skipped'
+  const injuryLine = injuryLineFor(session, isComplete || isSkipped)
 
   // Load existing RPE/fatigue from completion
   useEffect(() => {
@@ -1728,13 +1729,14 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             </div>
           )}
 
-          {(session.coach_notes?.filter(Boolean).length > 0 || guidance) && (
+          {(session.coach_notes?.filter(Boolean).length > 0 || guidance || injuryLine) && (
             <div style={{ padding: '14px 18px', borderBottom: '0.5px solid var(--border-col)' }}>
               <CoachNoteBlock
                 label="WHY THIS SESSION"
                 variant="why"
                 aiGenerated={aiNotes}
               >
+                {injuryLine && <>{injuryLine} </>}
                 {session.coach_notes?.filter(Boolean).length > 0 ? (
                   // Structured coach notes from plan JSON (AI-generated). Pass through
                   // renderGuidance so {{token}} placeholders the enricher emitted resolve

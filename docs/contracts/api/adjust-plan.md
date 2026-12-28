@@ -550,6 +550,11 @@ session variety no longer refuse a swap to easy (either trigger); they are recor
 `acute_chronic_high` (§112 Am. 3) is tried whole, then whole with the long run stamped `softened_to` so next week steps from its planned size, then on the easy runs only; the first that passes is returned.
 A week with an *Injury / illness* skip is never stamped. A `fatigue_accumulation` easing refused with the stamp is tried without it; refused in every form, it is offered as easy runs only, after which neither trigger cuts that week again. Request and response shapes unchanged.
 
+## Each run is shortened once a week, and an injury skip is always answered — LOAD-EASY-TRIM-REPEATS-01 (2026-12-28)
+
+§112 Am. 5. A run any weekly trigger shortened comes back with `trimmed: true` in `sessions_after`, easy runs now included, and no weekly trigger shortens it again (§9's hold beside a long run cut second excepted). A trigger with nothing left to shorten falls through to the next.
+An *Injury / illness* skip puts its line on every run still to do. With no run shortened, `adjustment_type` is `flag_for_review` and only `injury_flag: true`, a hard session's note and strides change; still `pending`. `injury_flag` is a new optional session field, on a run left at its length. When every cut is refused, that is what is returned. When the runs already carry the line and nothing else would change, `adjustment` is `null`. Nothing else in the request or response changed.
+
 ## A change can reach later weeks — EASE-TRIMS-HOLD-BACK-01 (2026-12-26)
 
 On a race plan, a `long_run_shortfall`, injury skip or worn-out cut that would make a later long run too big a step is tried again with the later long runs held back (§112 Am. 4). When that is what passes, the row's `trigger_detail` gains

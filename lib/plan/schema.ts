@@ -29,6 +29,7 @@ export const SessionSchema = z.object({
   // §45 Am. 4 — stripped here, the week after a softened long run reads as a spike.
   softened_to: z.number().gt(0).lt(1).optional(),
   trimmed: z.literal(true).optional(),
+  injury_flag: z.literal(true).optional(),
   // INV-PLAN-009: deterministic IDs on R23+ plans; absent on legacy
   id:             z.string().optional(),
   type:           SessionTypeSchema,

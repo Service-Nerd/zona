@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { checkAdjustmentTriggers } from './planAdjustment'
 import { buildAdjustmentSignals, judgeProposal, runAdjustmentEngine } from './adjustmentEngine'
 import { easeRuns } from './easeRuns'
+import { applyAdjustmentDays } from './applyAdjustmentDays'
 import { computeSessionDiff, labelChange } from './diff/sessionDiff'
 import { withoutStrides } from '@/lib/plan/neuromuscular'
 import { adapt } from '@/lib/engine/adapt'
@@ -296,7 +297,8 @@ describe('§112 Am. 3 — a load spike resumes once', () => {
     for (const { plan, w } of cases) {
       const hurt = ask(plan, w, { completions: [], skipSignal: { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' } })
       if (hurt.kind !== 'adjustment' || hurt.blockingErrors.length) continue
-      const out = isLoad(ask(hurt.updatedPlan, w, { ...load(w.n), completions: [{ week_n: w.n, session_day: 'mon', fatigue_tag: null, skip_reason: 'Injury / illness', status: 'skipped' }] }))
+      // The injury change was turned down, so the runs are still whole: taken, there is nothing left for a load check (Am. 5).
+      const out = isLoad(ask(plan, w, { ...load(w.n), completions: [{ week_n: w.n, session_day: 'mon', fatigue_tag: null, skip_reason: 'Injury / illness', status: 'skipped' }] }))
       if (!out) continue
       expect(longOf(out.proposed.sessionsAfter)?.softened_to, `wk ${w.n}`).toBeUndefined()
       if (isLoad(ask(plan, w, load(w.n)))!.proposed.sessionsAfter.some(s => s.softened_to != null)) cut++
@@ -332,6 +334,216 @@ describe('§112 Am. 3 — a load spike resumes once', () => {
   })
 })
 
+describe('§112 Am. 5 — a run is shortened once in a week, whichever check asks', () => {
+  const HURT = { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' }
+  const over = (kind: string, n: number, linkedKm: number) => kind === 'worn' ? {} : kind === 'injury' ? { completions: [], skipSignal: HURT }
+    : { completions: [], weeklyLoad: new Map([[n, { linkedKm, offPlanKm: 0 }], ...[1, 2, 3, 4].map(k => [n - k, { linkedKm: 30, offPlanKm: 0 }])] as never) }
+  const size = (s: Session) => s.distance_km ?? s.duration_mins ?? 0
+  const isRun = (s: Session) => s.type === 'easy'
+  const pair = (plan: Plan, w: Week, a: string, b: string, days: number) => {
+    const one = ask(plan, w, { ...over(a, w.n, 60), loggedDays: DAYS.slice(0, days) })
+    if (one.kind !== 'adjustment' || one.blockingErrors.length) return null
+    // A different ratio, as one more linked run gives: the ledger only stops an identical one.
+    const two = ask(one.updatedPlan, w, { ...over(b, w.n, 66), loggedDays: DAYS.slice(0, days), adjustmentsThisWeek: 1 })
+    return { one: one.proposed, eased: one.updatedPlan, two }
+  }
+  const KINDS = ['load', 'worn', 'injury']
+
+  it.each(KINDS.flatMap(a => KINDS.map(b => [a, b])))('🔴 %s then %s: no run is cut twice, and nothing left is refused for it', (a, b) => {
+    let first = 0
+    for (const { plan, w } of cases) for (const days of [0, 2]) {
+      const p = pair(plan, w, a, b, days)
+      if (!p) continue
+      const cut = p.one.sessionsAfter.map((s, i) => isRun(s) && isRun(p.one.sessionsBefore[i]) && size(s) < size(p.one.sessionsBefore[i]))
+      if (cut.some((c, i) => c && !isLongRun(p.one.sessionsAfter[i]))) first++
+      if (p.two.kind !== 'adjustment') continue
+      const { sessionsBefore: from, sessionsAfter: to } = p.two.proposed
+      const longMoved = to.some((s, i) => isLongRun(s) && size(s) < size(from[i]))
+      cut.forEach((c, i) => { if (c && !longMoved) expect(size(to[i]), `wk ${w.n} ${DAYS[i]}`).toBe(size(from[i])) })
+      if (longMoved) cut.forEach((c, i) => { if (c && isLongRun(from[i])) expect(size(to[i])).toBe(size(from[i])) })
+    }
+    expect(first).toBeGreaterThan(0)
+  })
+
+  it('🔴 a second load check that has nothing left to cut offers no cut', () => {
+    let quiet = 0
+    for (const { plan, w } of cases) {
+      const p = pair(plan, w, 'load', 'load', 0)
+      if (!p || !p.one.sessionsAfter.some(s => s.trimmed && !isLongRun(s))) continue
+      if (p.two.kind === 'adjustment') expect(p.two.proposed.trigger.type).not.toBe('acute_chronic_high'); else quiet++
+    }
+    expect(quiet).toBeGreaterThan(0)
+  })
+
+  it('🔴 an injury skip is answered on every run still to do, whatever came first', () => {
+    let nothingLeft = 0, answered = 0
+    for (const { plan, w } of cases) for (const a of ['load', 'worn']) for (const days of [0, 2]) {
+      const p = pair(plan, w, a, 'injury', days)
+      if (!p) continue
+      const todo = p.one.sessionsAfter.filter((s, i) => i >= days && isRun(s))
+      if (!todo.length) continue
+      if (p.two.kind !== 'adjustment') throw new Error(`wk ${w.n}: no answer after ${a}`)
+      expect(p.two.blockingErrors.map(v => v.message), `wk ${w.n}`).toEqual([])
+      answered++
+      const { sessionsBefore: from, sessionsAfter: to, summary } = p.two.proposed
+      to.forEach((s, i) => {
+        if (i < days) return expect(s).toEqual(from[i])
+        if (!isRun(s)) return
+        const cut = size(s) < size(from[i]), reduced = (s.coach_notes ?? []).some(n => /Reduced: injury concern/.test(n ?? ''))
+        expect([!!s.injury_flag, reduced], `wk ${w.n} ${DAYS[i]}`).toEqual([!cut, cut])
+        // Left at its length: every note it had is still there, strides aside.
+        if (!cut) expect((from[i].coach_notes ?? []).filter(n => !/strides/i.test(n ?? '')), `wk ${w.n} ${DAYS[i]}`).toEqual((s.coach_notes ?? []).filter(n => !/strides/i.test(n ?? '')))
+      })
+      if (to.every((s, i) => size(s) === size(from[i]))) { nothingLeft++; expect(summary).not.toMatch(/trimmed/); expect(p.two.proposed.adjustmentType).toBe('flag_for_review') }
+      else expect(p.two.proposed.adjustmentType).toBe('reduce_volume')
+    }
+    expect(Math.min(nothingLeft, answered)).toBeGreaterThan(0)
+  })
+
+  it('a second injury skip repeats nothing: no card that changes nothing', () => {
+    let quiet = 0
+    for (const { plan, w } of cases) {
+      const p = pair(plan, w, 'injury', 'injury', 0)
+      if (!p) continue
+      if (p.two.kind === 'none') { quiet++; continue }
+      expect(p.two.proposed.sessionsAfter).not.toEqual(p.two.proposed.sessionsBefore)
+    }
+    expect(quiet).toBeGreaterThan(0)
+  })
+
+  it('🔴 an undo gives the easy runs back uncut and unmarked, so a later check may ask', () => {
+    let undone = 0
+    for (const { plan, w } of cases) {
+      const one = ask(plan, w, over('load', w.n, 60))
+      if (one.kind !== 'adjustment' || one.blockingErrors.length || !one.proposed.sessionsAfter.some(s => s.trimmed && !isLongRun(s))) continue
+      const { sessionsBefore: from, sessionsAfter: to } = one.proposed
+      const e = { kind: 'proposal_answered' as const, weekN: w.n, triggerType: 'acute_chronic_high', now: `${w.date}T06:00:00Z` }
+      const yes = adapt({ ...e, plan, from, to, answer: 'confirmed' })
+      const no = yes.ok ? adapt({ ...e, plan: yes.plan, from: to, to: from, answer: 'undone' }) : yes
+      if (!yes.ok || !no.ok) throw new Error('not answered')
+      expect(JSON.stringify(yes.plan)).toContain('"trimmed":true')
+      expect(JSON.stringify(no.plan)).not.toContain('"trimmed"')
+      if (++undone === 5) break
+    }
+    expect(undone).toBeGreaterThan(0)
+  })
+
+  it('🔴 a load cut then an injury skip, undone in either order, leaves every run whole and unmarked', () => {
+    let both = 0
+    for (const { plan, w } of cases.filter((_, i) => i % 3 === 0)) {
+      const p = pair(plan, w, 'load', 'injury', 0)
+      if (!p || p.two.kind !== 'adjustment') continue
+      const e = { kind: 'proposal_answered' as const, weekN: w.n, now: `${w.date}T06:00:00Z`, answer: 'undone' as const }
+      const undo = (from: Plan, o: typeof p.one, triggerType: string) => { const r = adapt({ ...e, plan: from, triggerType, from: o.sessionsAfter, to: o.sessionsBefore }); if (!r.ok) throw new Error(r.reason); return r.plan }
+      const two = p.two
+      const runs = (x: Plan) => orderedWeekSessions(x.weeks.find(k => k.n === w.n)!).map(s => [s.type, s.distance_km, s.duration_mins, s.trimmed, s.softened_to, s.injury_flag, s.label, s.detail, s.coach_notes])
+      const oldest = undo(undo(two.updatedPlan, p.one, 'acute_chronic_high'), two.proposed, 'skip_with_reason')
+      const newest = undo(undo(two.updatedPlan, two.proposed, 'skip_with_reason'), p.one, 'acute_chronic_high')
+      // Oldest first is exact wherever the injury skip only marked the run. Where it also took the strides off one the load check
+      // had cut, both changed that run: UNDO-ORDER-RUN-STAYS-CUT-01.
+      const strided = orderedWeekSessions(w).map(s => withoutStrides(s) !== s)
+      const marked = (x: Plan) => runs(x).filter((_, i) => !strided[i])
+      expect(marked(oldest), `wk ${w.n} oldest first`).toEqual(marked(plan)); expect(runs(newest), `wk ${w.n} newest first`).toEqual(runs(plan))
+      both++
+    }
+    expect(both).toBeGreaterThan(0)
+  })
+
+  it('🔴 only one of two changes undone: the other one stands, words and all', () => {
+    let loadGone = 0, injuryGone = 0
+    for (const { plan, w } of cases.filter((_, i) => i % 3 === 0)) for (const [a, b] of [['load', 'injury'], ['injury', 'load'], ['worn', 'injury'], ['injury', 'worn']]) {
+      const p = pair(plan, w, a, b, 0)
+      if (!p || p.two.kind !== 'adjustment' || p.two.proposed.trigger.type === 'shadow_load' || p.two.blockingErrors.length) continue
+      const e = { kind: 'proposal_answered' as const, weekN: w.n, now: `${w.date}T06:00:00Z`, answer: 'undone' as const }
+      const r = adapt({ ...e, plan: p.two.updatedPlan, triggerType: p.one.trigger.type, from: p.one.sessionsAfter, to: p.one.sessionsBefore })
+      if (!r.ok) throw new Error(r.reason)
+      const flagged = (x: Plan) => orderedWeekSessions(x.weeks.find(k => k.n === w.n)!).map(s => !!s.injury_flag)
+      if (b === 'injury') { loadGone++; expect(flagged(r.plan), `wk ${w.n} ${a}`).toEqual(flagged(p.two.updatedPlan)) }
+      else {
+        const last = adapt({ ...e, plan: r.plan, triggerType: p.two.proposed.trigger.type, from: p.two.proposed.sessionsAfter, to: p.two.proposed.sessionsBefore })
+        if (!last.ok) throw new Error(last.reason)
+        injuryGone++; expect(flagged(r.plan).some(Boolean), `wk ${w.n} ${b}`).toBe(false); expect(flagged(last.plan).some(Boolean)).toBe(false)
+      }
+    }
+    expect(Math.min(loadGone, injuryGone)).toBeGreaterThan(0)
+  })
+
+  it('🔴 the sentence counts the runs when only some were shortened', () => {
+    const seen = new Set<string>()
+    for (const { plan, w } of cases) for (const [a, b] of [['load', 'injury'], ['injury', 'load'], ['worn', 'injury'], ['worn', 'load']]) {
+      const p = pair(plan, w, a, b, 0)
+      if (p?.two.kind !== 'adjustment') continue
+      const { sessionsBefore: was, sessionsAfter: now, summary, trigger } = p.two.proposed
+      if (!/trimmed|Trimmed/.test(summary) || !['skip_with_reason', 'acute_chronic_high'].includes(trigger.type)) continue
+      const easy = was.map((s, i) => s.type === 'easy' && !isLongRun(s) ? size(now[i]) < size(s) : null).filter(x => x !== null)
+      const cut = was.filter((s, i) => size(now[i]) < size(s)).length
+      const said = /(\d+) of the remaining runs/.exec(summary)
+      if (said) { seen.add('some'); expect(Number(said[1]), summary).toBe(cut) }
+      else { seen.add('all'); expect(easy.every(Boolean), `wk ${w.n} ${a} then ${b}: ${summary}`).toBe(true) }
+    }
+    expect(seen).toEqual(new Set(['some', 'all']))
+  })
+
+  it('🔴 declining a card on a flagged run changes nothing, whatever order the database keeps its fields in', () => {
+    const flagged = { type: 'easy', injury_flag: true, label: 'Easy run', detail: null, distance_km: 8 } as Session
+    const rest = { type: 'rest', label: 'Rest', detail: null } as Session
+    const week = { sessions: { mon: flagged } } as unknown as Week, was = JSON.stringify(week)
+    const plain = { type: 'easy', label: 'Easy run', detail: null, distance_km: 8 } as Session
+    for (const before of [flagged, plain]) {
+      applyAdjustmentDays(week, [{ ...before, distance_km: 7 }, ...Array(6).fill(rest)], [before, ...Array(6).fill(rest)])
+      expect(JSON.stringify(week)).toBe(was)
+    }
+  })
+
+  it('🔴 a run missed earlier in the week is not one still to come: no card for it alone', () => {
+    let seen = 0
+    for (const { plan, w } of cases) {
+      const p = pair(plan, w, 'load', 'injury', 0)
+      const days = p && orderedWeekSessions(p.eased.weeks.find(x => x.n === w.n)!)
+      const at = days ? days.findIndex((s, i) => i > 0 && i < 6 && s.type === 'easy' && !isLongRun(s) && s.trimmed && withoutStrides(s) === s) : -1
+      if (!p || at < 0) continue
+      const on = (day: number) => { const d = new Date(`${w.date}T06:00:00Z`); d.setUTCDate(d.getUTCDate() + day); return ask(p.eased, w, { ...over('injury', w.n, 0), adjustmentsThisWeek: 1, now: d.toISOString(), loggedDays: DAYS.filter((_, i) => i !== at) }).kind }
+      seen++
+      expect([on(at), on(at + 1), on(at + 2)], `wk ${w.n}`).toEqual(['adjustment', 'adjustment', 'none'])   // the day after: still today, west of UTC
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('🔴 a recovery run and race day carry it too: every run still to do', () => {
+    const { plan, w } = cases[0], days = orderedWeekSessions(w)
+    const at = days.findIndex((s, i) => i > 0 && s.type === 'easy' && !isLongRun(s))   // Monday is the skipped day
+    expect(at).toBeGreaterThan(0)
+    for (const type of ['recovery', 'race'] as const) {
+      const p = structuredClone(plan), week = p.weeks.find(x => x.n === w.n)!
+      week.sessions[DAYS[at]] = { ...days[at], type, coach_notes: undefined } as never
+      const out = ask(p, week, { ...over('injury', w.n, 0), loggedDays: DAYS.filter((_, i) => i !== at) })
+      if (out.kind !== 'adjustment') throw new Error(`${type}: no answer`)
+      expect(out.proposed.sessionsAfter[at].injury_flag, type).toBe(true)
+    }
+  })
+
+  it('🔴 a 5K time trial still to come is flagged too, with its instructions left whole, even when it is all that is left', () => {
+    let trials = 0
+    for (const { plan } of cases.filter((c, i) => cases.findIndex(x => x.plan === c.plan) === i)) for (const w of open(plan)) {
+      const ss = orderedWeekSessions(w), at = ss.findIndex(s => s.type === 'hard')
+      if (at < 0) continue
+      const out = ask(plan, w, { ...over('injury', w.n, 0), loggedDays: DAYS.filter((_, i) => i !== at) })
+      if (out.kind !== 'adjustment') throw new Error(`wk ${w.n}: no answer before a time trial`)
+      trials++
+      expect(out.proposed.sessionsAfter[at]).toEqual({ ...ss[at], injury_flag: true })
+      expect(SessionSchema.parse(out.proposed.sessionsAfter[at]).injury_flag, 'kept by a save').toBe(true)
+    }
+    expect(trials).toBeGreaterThan(0)
+  })
+
+  it('§9 wins: a long run cut second may still bring a shortened easy run down, no further than long ÷ 1.25', () => {
+    const run = (o: Partial<Session>): Session => ({ type: 'easy', label: 'Easy run', detail: null, ...o }) as Session
+    const week = [run({ distance_km: 12, trimmed: true }), run({ distance_km: 6, trimmed: true }), run({ role: 'long_run', label: 'Long run', distance_km: 15 })]
+    const [a, b, long] = easeRuns(week, { factor: 0.8, runs: 'long_and_easy', plan: null, note: () => null })
+    expect([a.distance_km, b, long.distance_km]).toEqual([9.6, week[1], 12])
+  })
+})
+
 describe('the other trims share the owner', () => {
   it.each([
     ['injury', { skipSignal: { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' }, completions: [] }],
@@ -344,7 +556,9 @@ describe('the other trims share the owner', () => {
       if (out.kind !== 'adjustment' || out.proposed.trigger.type === 'shadow_load') continue
       if (/easy runs trimmed|Trimmed easy sessions/.test(out.proposed.summary)) {
         withoutLong++
-        expect(longOf(out.proposed.sessionsAfter)).toEqual(longOf(out.proposed.sessionsBefore))
+        // Left at its length. An injury skip still writes its line on it (Am. 5).
+        const kept = (x?: Session) => [x?.distance_km, x?.duration_mins, x?.trimmed]
+        expect(kept(longOf(out.proposed.sessionsAfter))).toEqual(kept(longOf(out.proposed.sessionsBefore)))
       }
       expect(Array.from(new Set(out.blockingErrors.map(v => v.code))).filter(c => !['INV-PLAN-LR-PROGRESSION-CAP', 'INV-PLAN-PEAK-LR-ALTERNATION', 'INV-PLAN-HELD-LONG-RUN-BOUNDED'].includes(c))).toEqual([])
       out.proposed.sessionsAfter.forEach((s, i) => {

@@ -1,6 +1,7 @@
 // EASE-TRIMS-NEXT-WEEK-01 (beginners) — §116 Amendment 17: a build-up week that is cut says so, and the block carries on.
 import { describe, it, expect } from 'vitest'
-import { runAdjustmentEngine } from './adjustmentEngine'
+import { buildAdjustmentSignals, judgeProposal, runAdjustmentEngine } from './adjustmentEngine'
+import { checkAdjustmentTriggers } from './planAdjustment'
 import { easeRuns } from './easeRuns'
 import { adapt } from '@/lib/engine/adapt'
 import { generateStagedRacePlan } from '@/lib/plan/stagedRacePlan'
@@ -115,7 +116,11 @@ describe('§116 Am. 17 — a cut build-up week', () => {
       if (one.kind !== 'adjustment') continue
       const eased = one.updatedPlan, two = hurt(eased, at(eased, w.n))
       if (two.kind !== 'adjustment') continue
-      both++; if (two.blockingErrors.length) barred++
+      both++
+      // The cut itself is refused, because the block may no longer resume from the planned size. The runner gets the words (§112 Am. 5).
+      const request = { plan: eased, weekN: w.n, isManual: false, adjustmentsThisWeek: 0, analyses: [], completions: [], weeklyLoad: new Map(), now: `${w.date}T06:00:00Z`, skipSignal: { reason: 'Injury / illness', sessionType: 'easy', sessionDay: 'mon' } }
+      const whole = checkAdjustmentTriggers(buildAdjustmentSignals(request))!
+      if (judgeProposal(eased, w.n, whole, request.now).blockingErrors.length) { barred++; expect(two.blockingErrors).toEqual([]) }
       const e = { kind: 'proposal_answered' as const, weekN: w.n, now: `${w.date}T06:00:00Z`, answer: 'undone' as const }
       const undo = (p: Plan, o: typeof one, triggerType: string) => { const r = adapt({ ...e, plan: p, triggerType, from: o.proposed.sessionsAfter, to: o.proposed.sessionsBefore }); if (!r.ok) throw new Error(r.reason); return r.plan }
       const first = undo(two.updatedPlan, one, 'fatigue_accumulation')
@@ -123,11 +128,35 @@ describe('§116 Am. 17 — a cut build-up week', () => {
       // The older cut undone first: its day goes back, then the newer undo writes back the week it was made on, older cut and all.
       const other = at(undo(first, two, 'skip_with_reason'), w.n)
       expect(other.weekly_km - placed(other)).toBeCloseTo(w.weekly_km - placed(w), 1)
-      if (placed(other) < placed(w) - 0.01) { stillCut++; const p = undo(first, two, 'skip_with_reason'); expect(ask(p, at(p, w.n), 'worn').kind).toBe('none'); expect(other.eased_from!.why.length).toBeGreaterThan(0) }
+      // No run is cut by both (Am. 5), so either order gives the planned week back. A recovery ease on a cut long run is the one
+      // that still can be: there an older cut written back stands, and the week says a reason was lost.
+      expect(placed(other)).toBeCloseTo(placed(w), 1)
+      const days = orderedWeekSessions(at(eased, w.n)) as Session[], easedDay = days.map(x => x.role === 'long_run' ? scaleSessionAnchors(x, 0.85) : x)
+      const ease = adapt({ ...e, answer: 'confirmed', plan: eased, triggerType: 'readiness_signal', from: days, to: easedDay })
+      if (!ease.ok) throw new Error(ease.reason)
+      const older = undo(ease.plan, one, 'fatigue_accumulation'), last = adapt({ ...e, plan: older, triggerType: 'readiness_signal', from: easedDay, to: days })
+      if (!last.ok) throw new Error(last.reason)
+      if (placed(at(last.plan, w.n)) < placed(w) - 0.01) { stillCut++; expect(at(last.plan, w.n).eased_from!.why.length).toBeGreaterThan(0); expect(ask(last.plan, at(last.plan, w.n), 'worn').kind).toBe('none') }
       const back = undo(undo(two.updatedPlan, two, 'skip_with_reason'), one, 'fatigue_accumulation')
       expect([at(back, w.n).weekly_km, at(back, w.n).eased_from!.why]).toEqual([w.weekly_km, []])
     }
     expect([both > 0, barred > 0, stillCut > 0]).toEqual([true, true, true])
+  })
+
+  it('🔴 §112 Am. 5: an injury skip is always answered here too, with the words alone when no cut fits', () => {
+    let wordsOnly = 0, again = 0
+    for (const { plan, w } of cases) for (const first of [null, 'worn', 'load'] as const) {
+      const one = first && ask(plan, w, first)
+      if (one && (one.kind !== 'adjustment' || one.blockingErrors.length)) continue
+      const from = one ? one.updatedPlan : plan, out = hurt(from, at(from, w.n))
+      if (out.kind !== 'adjustment') throw new Error(`wk ${w.n} after ${first}: no answer`)
+      expect(out.blockingErrors.map(v => v.message), `wk ${w.n} after ${first}`).toEqual([])
+      out.proposed.sessionsAfter.forEach((s, i) => { if (s.type === 'easy') expect(!!s.injury_flag || /injury concern/i.test((s.coach_notes ?? []).join(' ')), `wk ${w.n} ${DAYS[i]}`).toBe(true) })
+      if (Math.abs(placed(at(out.updatedPlan, w.n)) - placed(at(from, w.n))) < 0.01) { wordsOnly++; expect(out.proposed.summary).not.toMatch(/trimmed/) }
+      const twice = hurt(out.updatedPlan, at(out.updatedPlan, w.n))
+      if (twice.kind === 'none') again++; else expect(twice.blockingErrors).toEqual([])
+    }
+    expect(Math.min(wordsOnly, again)).toBeGreaterThan(0)
   })
 
   it('🔴 a cut for any reason is not read as a ramp that stalled, and a load cut still fits after a recovery ease', () => {
@@ -245,7 +274,9 @@ describe('§116 Am. 17 — a cut build-up week', () => {
       const cutWeek = at(one.updatedPlan, w.n), two = ask(one.updatedPlan, cutWeek, 'load')
       if (two.kind === 'adjustment' && two.proposed.trigger.type === 'acute_chronic_high') {
         const r = adapt({ kind: 'proposal_answered', plan: two.updatedPlan, weekN: w.n, triggerType: 'fatigue_accumulation', now: `${w.date}T06:00:00Z`, answer: 'undone', from: one.proposed.sessionsAfter, to: one.proposed.sessionsBefore })
-        if (r.ok && placed(at(r.plan, w.n)) >= placed(w) - 0.01) { back++; expect(at(r.plan, w.n).eased_from!.why).toEqual([]) }
+        // The load cut took the runs the first one left (§112 Am. 5), so both are undone before the week is whole again.
+        const r2 = r.ok ? adapt({ kind: 'proposal_answered', plan: r.plan, weekN: w.n, triggerType: 'acute_chronic_high', now: `${w.date}T06:00:00Z`, answer: 'undone', from: two.proposed.sessionsAfter, to: two.proposed.sessionsBefore.map((x, i) => orderedWeekSessions(w)[i] ?? x) }) : r
+        if (r2.ok && placed(at(r2.plan, w.n)) >= placed(w) - 0.01) { back++; expect(at(r2.plan, w.n).eased_from!.why).toEqual([]) }
       }
       for (const day of DAYS) {
         if (cutWeek.sessions[day]?.type !== 'easy') continue

@@ -18,7 +18,7 @@ Required. Returns 422 if missing.
 { "plan": { /* full updated Plan object */ } }
 ```
 
-The returned plan has the adjustment's `sessions_before` snapshot restored to the relevant week.
+The returned plan has the adjustment's `sessions_before` snapshot restored to the relevant week, on the days it changed. `injury_flag` (§112 Am. 5) goes on and comes off by itself: a day where only the flag changed keeps its run as it is now, and a flag another change put there stays.
 
 ## Error responses
 

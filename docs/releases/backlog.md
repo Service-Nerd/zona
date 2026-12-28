@@ -14129,6 +14129,7 @@ Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest shipped as `EASE-T
 ### 📋 `UNDO-ORDER-RUN-STAYS-CUT-01` — two changes to one long run, undone oldest first, leave it cut *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
 A weekly cut, then a recovery ease on the day, then the weekly cut undone, then the ease: each undo writes back its own earlier copy, so the run ends at the weekly cut (review's sample: 140 of 140).
+Also (found 2026-12-28, by replaying a load or worn-out change with an injury skip): undoing the older one brings back strides the skip took off, or a swapped hard session without the skip's note. Undo by field was tried and dropped: it left runs half changed when two cards were open at once.
 Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right. Not measured in production.
 
 ### ✅ `EASE-TRIMS-HOLD-BACK-01` — the next long runs are held back after a cut, on race plans *(split out 2026-12-26, shipped the same day)* 🏃 **COACHING BOARD** (ruled 2026-12-25) · 🧭 **DESIGN BOARD** (ruled 2026-12-26) · 👤 **FOUNDER** (the words, approved)
@@ -14174,17 +14175,10 @@ No runner has Strava connected (0 stored tokens) and 1 of 32 holds runs from bot
 worse than filed when it does happen: every reader takes the Apple Health id first, so after a swap to a Strava run the session still shows the old one.
 Not visible to the count: a swapped session later skipped, because a skip clears both ids.
 
-### 📋 `LOAD-EASY-TRIM-REPEATS-01` — a load spike that shortened only the easy runs can shorten them again that week *(filed 2026-12-26)* 🏃 **COACHING BOARD** (ruled 2026-12-28), then build
+### ✅ `LOAD-EASY-TRIM-REPEATS-01` — an easy run is shortened once in a week, and an injury skip is always answered *(filed 2026-12-26, ruled and shipped 2026-12-28)* 🏃 **COACHING BOARD**
 
-§112 Am. 3 rule 3 says neither trigger cuts them again. The worn-out trim leaves a note that stops it; the load trim leaves none, so a second check that week took an 11 km run to 9.4 km (seen on a generated plan). First step: whether the ledger's duplicate check already stops it in the app.
-
-**Measured 2026-12-28, wider than filed.** 53 generated race plans, every open week, start of week: after a load cut, a second load check with a new ratio cuts the same easy runs again in
-301 of 336 weeks (138 applied without asking), e.g. 46 → 39 → 33 min, or 5 → 4.3 → 4 km. After an injury skip: the same. **Corrected at the sitting:** a worn-out check after a load cut swaps the hard session and shortens no easy run again; a load check after a worn-out cut does, in 161 of 555. The long run is
-protected by `Session.trimmed`; an easy run has no mark. The ledger's duplicate check only stops an identical ratio, so one more linked run gets past it. `MAX_ADJUSTMENTS_PER_WEEK` (2) is the only limit.
-Rule 3 covers a week where the easy runs alone were cut (2 of the 336). The usual case, long run and easy runs both cut, is not written down: that is the board's question.
-Production: one load cut ever offered, turned down by the runner; no week holds two cuts.
-
-**RULED 2026-12-28, not built** (`docs/decisions/coaching-2026-12-28-easy-runs-once-a-week.md`): each easy run is shortened once in a week, whichever check asks first; an injury skip is always answered, even with nothing left to shorten; §9's 1.25 still holds. Build: the long run's mark on easy runs, taken off by an undo; §112 Am. 5; tests over every pair of checks.
+§112 Am. 5. Before, a second check cut the same easy runs again: 301 of 561 race weeks for two load checks, 138 of them without asking. Now 0 in every pair of checks. No runner was affected: one load cut was ever offered, and it was turned down.
+An injury skip used to say nothing when there was nothing left to cut, or when the plan's rules refused the cut. Sitting and counts: `docs/decisions/coaching-2026-12-28-easy-runs-once-a-week.md`.
 
 ### ✅ `POST-RUN-CEILING-WORDS-01` — the reframe no longer says *"80% above your zone ceiling"* *(filed and shipped 2026-12-27)* 👤 **FOUNDER** (approved the sentence)
 

@@ -71,3 +71,14 @@ and that protects more than another 15% off a run they may not be fit to start. 
 3. Check: `lib/coaching/easeRuns.test.ts`, every pair of checks above, start of week and mid-week. Coaching time, not a stored plan, so no plan invariant (§112's own reason).
 
 **Reaches live plans** as they are next eased: it changes what a check offers, not the stored plan. **SLT escalation:** none.
+
+## Built 2026-12-28
+
+As ruled, §112 Am. 5. The build measured what the sitting had not:
+
+- **An injury skip with no earlier cut** was unanswered in 7 of 602 race weeks and 20 of 210 build-up weeks, and refused outright in 61 of the 210. After a load cut in the build-up block it was unanswered or refused in 171 of 186. Now answered in every one: when the plan's rules refuse the cut, the words go alone. A 5K time trial still to come is warned too; it was not, in all 224 race weeks that hold one (review's sample of 253 plans).
+- **No run is cut twice** in any pair, race or build-up, start of week or two days in.
+- **More changes end with nothing to offer**, as intended: a second load check after a load cut offered nothing in 10 of 561 race weeks, and was refused in 2 where only a long run was left. In the build-up block a load check after an injury skip is refused more often (41 of 155, was 15 of 129): the easy runs it used to cut again were its fallback.
+- The live prompt, 14 answers on invented runs with no run shortened: none claimed a cut.
+- **Undoing the cut alone** would have taken the injury line off with it. The line is now a mark of its own on the run (`Session.injury_flag`), so undoing one leaves the other. Two changes that both rewrite the same run still undo in order only (`UNDO-ORDER-RUN-STAYS-CUT-01`).
+- **The card counts the runs** when only some were shortened ("2 of the remaining runs trimmed 15%"). It used to say all of them.

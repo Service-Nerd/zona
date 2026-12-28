@@ -14,6 +14,13 @@ export function isEasedForRecovery(s: Pick<Session, 'eased_for'> | { eased_for?:
   return s?.eased_for === 'recovery'
 }
 
+/** §112 Am. 5: said ahead of a run's own notes while it is still to do, when a run this week was skipped for injury and this one
+ *  was left at its length. The words of the note a shortened quality session carries. */
+export const INJURY_LINE = 'Injury concern flagged. If pain persists, skip and rest.'
+export function injuryLineFor(s: { injury_flag?: true } | null | undefined, answered: boolean): string | null {
+  return s?.injury_flag && !answered ? INJURY_LINE : null
+}
+
 /**
  * "Changed this week" (PlanAdjustmentsScreen) lists what the plan changed without a fresh decision:
  * silent `auto_applied` changes, and recovery eases the runner confirmed (READINESS-SURFACE-01).

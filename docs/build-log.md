@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## LOAD-EASY-TRIM-REPEATS-01 — take a bit off, once (2026-12-28)
+
+**Dev.** Long runs had a mark saying "already cut this week". Easy runs did not. One field, now on both, and undo takes it off.
+
+**Product.** 46 minutes, then 39, then 33, some of it without asking. Two small cuts slipped past the rule that says ask before a big one, because each was measured against the week the last one left.
+
+**AI-building.** The board added a condition: an injury skip must never be met with silence. Building that found the bigger gap. For beginners, the plan's own rules refused the cut in 61 of 210 weeks, and the advice was thrown away with it. I had also told the founder a tiredness check did this too. It did not, and the table for the board is what caught it.
+
+**The honest bit.** Five review rounds. The advice was first a note, and every round found another line it pushed out or another undo that lost it. Then I tried to rebuild undo itself, which nobody asked for, and that made it worse. It settled when the advice got a field of its own and undo went back to how it was.
+
 ## SKIP-OVER-DONE-01 — a skip can't take back a run (2026-12-28)
 
 **Dev.** The skip was a plain overwrite. Now it is an update that only touches unfinished sessions, then an insert the database refuses if one got there first. No SQL needed.

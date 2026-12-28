@@ -253,8 +253,9 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
     ? (rampWeek ? ['smaller', 'without_long'] as const : ['as_set', 'hold', 'swap', 'trim', 'without_long'] as const)
     // A load cut is marked only when it needs to be: a marked week uses up the one resume, and a worn-out week may follow it (§112 Am. 3).
     : whole.trigger.type === 'acute_chronic_high' ? ['resumes', 'without_long'] as const
-    : rampWeek ? (isInjurySkip(whole) ? ['without_long'] as const : [])
-    : isInjurySkip(whole) ? ['hold', 'without_long'] as const
+    // An injury skip is always answered: refused with every cut, it still gets its words (§112 Am. 5).
+    : rampWeek ? (isInjurySkip(whole) ? ['without_long', 'words'] as const : [])
+    : isInjurySkip(whole) ? ['hold', 'without_long', 'words'] as const
     : whole.trigger.type === 'long_run_shortfall' ? ['hold'] as const : []
   if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
     const asked = checkAdjustmentTriggers({ ...signals, offerPart: offerPart !== 'hold' ? offerPart : whole.trigger.type === 'fatigue_accumulation' ? 'as_set' : 'whole' })
@@ -264,6 +265,8 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
     const j = judgeProposal(plan, weekN, part, nowIso, signals.settledDays)
     if (j.blockingErrors.length === 0) { judged = j; break }
   }
+  // Refused, and the words are already on every run: answered earlier this week, not a refusal.
+  if (judged.blockingErrors.length > 0 && isInjurySkip(whole) && !checkAdjustmentTriggers({ ...signals, offerPart: 'words' })) return { kind: 'none' }
   const { proposed, updatedPlan, blockingErrors, toleratedErrors } = judged
 
   // RESHAPE-FIX-WAVE3 / §69 / ADR-012 — magnitude is the single decision point.

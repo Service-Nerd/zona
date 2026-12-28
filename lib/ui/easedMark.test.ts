@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { SessionSchema } from '@/lib/plan/schema'
 import { checkAdjustmentTriggers, type AdjustmentCheckInput } from '@/lib/coaching/planAdjustment'
 import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
-import { isEasedForRecovery, RECENT_CHANGES_FILTER, EASED_FOR_RECOVERY_LABEL } from './easedMark'
+import { INJURY_LINE, injuryLineFor, isEasedForRecovery, RECENT_CHANGES_FILTER, EASED_FOR_RECOVERY_LABEL } from './easedMark'
 import type { Session, Week } from '@/types/plan'
 
 /**
@@ -60,5 +60,19 @@ describe('"Changed this week"', () => {
   })
   it('the words are the ruling\'s', () => {
     expect(EASED_FOR_RECOVERY_LABEL).toBe('Eased for recovery')
+  })
+})
+
+describe('§112 Am. 5: the injury line', () => {
+  it('🔴 shows on a flagged run until it is answered, and on no other', () => {
+    expect(injuryLineFor({ injury_flag: true }, false)).toBe(INJURY_LINE)
+    expect(injuryLineFor({ injury_flag: true }, true)).toBeNull()
+    expect(injuryLineFor({}, false)).toBeNull()
+  })
+  it('🔴 the session screen renders it, and opens the block for it when the run has no notes', () => {
+    const src = readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(src).toContain('injuryLineFor(session, isComplete || isSkipped)')
+    expect(src).toContain('{injuryLine && <>{injuryLine} </>}')
+    expect(src).toContain('|| guidance || injuryLine) && (')
   })
 })

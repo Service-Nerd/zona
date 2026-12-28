@@ -12010,6 +12010,21 @@ Of 1,736 held changes, 1,182 move one later run and four is the most. **The cost
 
 **Check.** `lib/coaching/laterLongRuns.test.ts`; `INV-PLAN-LR-PROGRESSION-CAP` decides the size.
 
+**Amendment 5 — an easy run is shortened once in a week too (Coaching Board and built 2026-12-28, `LOAD-EASY-TRIM-REPEATS-01`).**
+
+**Principle.** One week's evidence takes one cut from a run, whichever check asks first.
+
+1. **Amendment 2's rule 6 covers easy runs.** A run no check has shortened yet may still be, by a second one. The run carries the mark (`Session.trimmed`), and an undo takes it off.
+2. **An injury skip is always answered.** Every run still to do says so, strides go and hard sessions are flagged, whether or not a run is shortened, and when the plan's rules refuse every cut. A run left at its length never says *"Reduced"*. A 5K time trial, a recovery run and race day count. The run left at its length carries a mark (`Session.injury_flag`), not a fourth note, so its pacing and fuelling lines stay; the session screen says the words ahead of them until the run is answered.
+3. **§9's ratio still holds.** When the long run is cut second, an easy run may come down again, only to long ÷ 1.25.
+
+**Why.** A second load reading built on the same runs is not new evidence, and these cuts never touch the hard session, so repeating them leaves a proportionally harder week (Seiler). Two could also pass §69's 15% without the runner being asked: 34 of 47 weeks where both were silent.
+**Recorded disagreement:** Willy would let an injury skip cut further; carried by rule 2. Measured before and after: `docs/decisions/coaching-2026-12-28-easy-runs-once-a-week.md`.
+
+**Limits.** §124's two changes a week still applies to an injury skip. An injury skip that shortens nothing does not end the resume of an earlier cut that week (as Amendment 3's limit already allows on a race plan). An easy run made from a swapped hard session has not been cut, so it may be, once. A load check left with only a long-run cut the plan's rules refuse is still refused, and logged. A run moved later in the week is planned under its old day, so once that day has passed it is marked but does not bring a card by itself.
+
+**Check.** `lib/coaching/easeRuns.test.ts` (every pair of checks, start of week and mid-week) and `easeRamp.test.ts` (the build-up block). No numeric added.
+
 ---
 
 

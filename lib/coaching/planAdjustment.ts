@@ -23,7 +23,7 @@ import {
 import { acuteChronicRatio, shadowLoadPct, zoneDisciplineScore, zoneDriftScore } from './loadCalc'
 import { weekHasRestDay, findQualityLongSpacingViolations } from '@/lib/plan/invariants'
 import { scaleSessionAnchors } from '@/lib/plan/scaleSessionAnchors'
-import { isLongRun, isHardDay, isHardDayLabel, isQualitySession, isHardEffort } from '@/lib/plan/sessionRole'
+import { isLongRun, isHardDay, isHardDayLabel, isQualitySession, isHardEffort, isRunSessionType } from '@/lib/plan/sessionRole'
 import { restSession } from '@/lib/plan/weekSessions'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { BRAND } from '@/lib/brand'
@@ -107,8 +107,8 @@ export interface AdjustmentCheckInput {
   /** §112 Am. 2: which part of an easing to build, asked for when the whole breaks a rule. `swap` and `trim` are the
    *  worn-out runner's, `smaller` theirs in a build-up block; `without_long` leaves the long run alone (load and injury). `resumes` is the whole
    *  load cut with the long run marked, so next week steps from its planned size (§112 Am. 3); `as_set` is the
-   *  whole worn-out easing without that mark. Default the whole. */
-  offerPart?: 'whole' | 'resumes' | 'as_set' | 'swap' | 'trim' | 'without_long' | 'smaller'
+   *  whole worn-out easing without that mark; `words` is an injury skip's advice with no run shortened (§112 Am. 5). Default the whole. */
+  offerPart?: 'whole' | 'resumes' | 'as_set' | 'swap' | 'trim' | 'without_long' | 'smaller' | 'words'
   /** Runs matched to a prescribed session (LOG-OFFPLAN-01). Drives the ratio. */
   linkedKm:         number
   /** Runs the plan did not prescribe. Drives shadow load ONLY — never the ratio. */
@@ -467,6 +467,13 @@ const alreadyEased = (input: AdjustmentCheckInput, trigger: AdjustmentTrigger['t
 const FATIGUE_EASY_NOTE = 'Shortened: fatigue accumulating. Easy pace, less load.'
 const easyRunsEased = (input: AdjustmentCheckInput) => input.currentWeekSessions.some(s => noteLines(s).includes(FATIGUE_EASY_NOTE))
 
+/** What an easing shortened, for the sentence that says so. `all` = every easy run still to do, and the long run if it was cut. */
+function cutOf(before: readonly Session[], after: readonly Session[], settled: ReadonlySet<number>) {
+  const is = (i: number) => after[i] !== before[i]
+  const long = before.some((s, i) => isLongRun(s) && is(i))
+  return { count: before.filter((_, i) => is(i)).length, long, all: before.every((s, i) => settled.has(i) || s.type !== 'easy' || isLongRun(s) || is(i)) }
+}
+
 function buildReduceVolumeAdjustment(input: AdjustmentCheckInput, ratio: number): ProposedAdjustment | null {
   if (alreadyEased(input, 'acute_chronic_high') || easyRunsEased(input)) return null
   const sessions       = input.currentWeekSessions
@@ -478,12 +485,12 @@ function buildReduceVolumeAdjustment(input: AdjustmentCheckInput, ratio: number)
     note: () => null,   // the run keeps its own notes, as this trim always did
   })
   if (sessionsAfter.every((s, i) => s === sessions[i])) return null
-  const longCut = sessionsAfter.some((s, i) => isLongRun(s) && s !== sessions[i])
+  const cut = cutOf(sessions, sessionsAfter, new Set(input.settledDays ?? []))
   return {
     weekN:          input.currentWeekN,
     trigger:        { type: 'acute_chronic_high', detail: { ratio, threshold: LOAD_RATIO.watch } },
     adjustmentType: 'reduce_volume',
-    summary:        `Load ratio ${ratio.toFixed(2)}x. Trimmed ${longCut ? 'easy/long' : 'easy'} sessions ~15% to protect recovery.`,
+    summary:        `Load ratio ${ratio.toFixed(2)}x. Trimmed ${cut.all ? `${cut.long ? 'easy/long' : 'easy'} sessions` : `${cut.count} of the remaining runs`} ~15% to protect recovery.`,
     sessionsBefore,
     sessionsAfter,
     requiresConfirmation: ratio >= LOAD_RATIO.flag,
@@ -886,26 +893,38 @@ function buildSkipAdjustment(
     // §21 content filter on the quality sessions, 15% off the runs still to do.
     const settled = new Set(input.settledDays ?? [])
     const withoutLong = input.offerPart === 'without_long'
-    const eased = easeRuns(sessions, {
+    const eased = input.offerPart === 'words' ? [...sessions] : easeRuns(sessions, {
       factor: SKIP_INJURY_VOLUME_REDUCTION, runs: withoutLong ? 'easy' : 'long_and_easy', plan: input.plan, settled,
       note: () => 'Reduced: injury concern. If pain persists, skip and rest.',
     })
     const flags = (s: Session, i: number) => isQualitySession(s) && !settled.has(i)
     // Every run still to do, cut or not (§112 Am. 2, addendum). Read off the run as it was: the cut wrote its own note.
     const strided = (s: Session, i: number) => !settled.has(i) && s.type === 'easy' && withoutStrides(s) !== s
+    // §112 Am. 5: a run this skip leaves at its length says so too. A flag, not a note: a run has three notes and they are prescription.
+    const warned = (s: Session, i: number) => !settled.has(i) && (isRunSessionType(s.type) || s.type === 'recovery') && !isQualitySession(s) && !s.injury_flag
+      && eased[i] === s && !noteLines(s).some(n => /injury concern/i.test(n))
+    const cut = cutOf(sessions, eased, settled)
+    // A run moved to later this week keeps its old day here, so an earlier one is marked too, but is not by itself a reason for a card.
+    // One day of slack: the index is the UTC date, and west of it this evening is still the day before.
+    const ahead = sessions.some((s, i) => i >= (signal.earliestDayIdx ?? 0) - 1 && warned(s, i))
     const said = [
-      eased.some((s, i) => s !== sessions[i]) && `Remaining ${eased.some((s, i) => isLongRun(s) && s !== sessions[i]) ? 'sessions' : 'easy runs'} trimmed 15%`,
+      cut.count > 0 && (cut.all ? `Remaining ${cut.long ? 'sessions' : 'easy runs'} trimmed 15%` : `${cut.count} of the remaining runs trimmed 15%`),
       sessions.some(strided) && 'strides dropped',
       sessions.some(flags) && 'quality sessions flagged',
+      cut.count === 0 && ahead && 'reminder added to the runs left this week',
     ].filter(Boolean).join('; ')
     if (!said) return null
     const sessionsAfter = eased.map((s, i) => flags(s, i)
       ? { ...s, coach_notes: ['Injury concern flagged. Keep effort controlled. No pushing through discomfort.'] as [string] }
       : strided(sessions[i], i) ? { ...withoutStrides(s), label: withoutStrides(sessions[i]).label } : { ...s })
+      .map((s, i) => warned(sessions[i], i) ? { ...s, injury_flag: true as const } : s)
+    // Every run already says so: there is nothing to confirm.
+    if (JSON.stringify(sessionsAfter) === JSON.stringify(sessionsBefore)) return null
     return {
       weekN:          input.currentWeekN,
       trigger:        { type: 'skip_with_reason', detail: { reason, sessionType, sessionDay } },
-      adjustmentType: 'reduce_volume',
+      // Read off what changed: the card's sentence is written from this, and "reduced" would claim a cut that was not made.
+      adjustmentType: cut.count > 0 ? 'reduce_volume' : 'flag_for_review',
       summary:        `Skipped due to injury concern. ${said[0].toUpperCase()}${said.slice(1)}.`,
       sessionsBefore,
       sessionsAfter,

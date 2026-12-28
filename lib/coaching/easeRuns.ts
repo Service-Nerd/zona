@@ -60,13 +60,18 @@ export function easeRuns(week: readonly Session[], o: EaseRunsOptions): Session[
       const share = (s.distance_km != null ? after.distance_km! / s.distance_km : after.duration_mins! / s.duration_mins!)
       return { ...after, trimmed: true as const, ...(o.markSoftened && { softened_to: share }) }
     }
-    return o.runs !== 'long' && isEasyRun(s) ? shorten(s, o.factor, floors.easy) : s
+    // An easy run too: once a week, whichever trigger asked first (§112 Am. 5).
+    if (o.runs === 'long' || s.trimmed || !isEasyRun(s)) return s
+    const after = shorten(s, o.factor, floors.easy)
+    return after === s ? s : { ...after, trimmed: true as const }
   })
   const li = cut.findIndex(s => isLongRun(s))
   const long = li >= 0 && cut[li] !== week[li] ? cut[li] : null
   return cut.map((s, i) => {
-    const after = long && open(i) && isEasyRun(s) ? heldBeside(s, long) : s
-    if (after === week[i]) return after
+    // §9's ratio may bring an easy run down again when the long run is cut second (§112 Am. 5, rule 3).
+    const held = long && open(i) && isEasyRun(s) ? heldBeside(s, long) : s
+    if (held === week[i]) return held
+    const after = held === s ? s : { ...held, trimmed: true as const }
     const note = o.note(week[i], after)
     return note ? { ...after, coach_notes: [note] as [string] } : after
   })
