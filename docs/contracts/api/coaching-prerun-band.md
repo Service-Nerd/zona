@@ -61,7 +61,7 @@ on the wire if a card ever wants it.
   is no card. A run stamped `easy` that no plan can place, or a run never
   linked to a session, has no role and is left out: it is never guessed.
 - **The HR axis is dropped because the run has not happened.** It is the only §58 axis this route drops.
-- **§58's window applies**: 180 days for a runner with 30 runs in them, otherwise 365.
+- **§58's window applies**: 180 days for a runner with 30 device runs in them, otherwise 365.
 - **`{ cohort: null }` renders NOTHING** — the parent drops the card rather than showing an empty
   state (`PreRunBandCard`'s *"no empty-state clutter"*). An absent card is the pending state.
 - **Service-role client**, because the route is Bearer-authed: the cookie client has no session on

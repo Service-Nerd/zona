@@ -59,7 +59,9 @@ export async function GET(req: NextRequest) {
 
   const now = new Date()
   const history = await fetchRunHistory(service, user.id, COHORT_SIMILARITY.WINDOW_DAYS_DEFAULT)
-  const near = runsNearDistance(withinCohortWindow(history, now), distanceKm)
+  // A hand log has no device id. It never counts here (`typedRuns`), so it must not shorten the window either.
+  const deviceRuns = history.filter(r => r.keys.length > 0)
+  const near = runsNearDistance(withinCohortWindow(deviceRuns, now), distanceKm)
   if (near.length < COHORT_SIMILARITY.MIN_COHORT_SIZE) return NextResponse.json({ cohort: null })
 
   const [analysed, completed, live, archived] = await Promise.all([

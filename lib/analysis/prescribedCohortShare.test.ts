@@ -138,6 +138,12 @@ describe('GET /api/coaching/prerun-band, and the card it feeds', () => {
     db.fail = 'run_analysis'
     try { expect(await ask('easy')).toBeNull() } finally { db.fail = '' }
   })
+  it('looks back a year when only hand logs make up the 30', async () => {
+    const logs = Array.from({ length: 28 }, (_, i) => ({ ...recent('x', i + 1), apple_health_uuid: null, manual_uuid: `m${i}` }))
+    const days = [40, 50, 200, 210]
+    seed([...logs, ...days.map(d => recent(`r${d}`, d))], days.map(d => row(`r${d}`)))
+    expect(await ask('quality')).toContain('Last 4 similar')
+  })
   it('leaves last winter out for a runner with 30 runs in the last six months', async () => {
     const days = [...Array.from({ length: 30 }, (_, i) => i + 1), 200]
     seed(days.map(d => recent(`r${d}`, d)), days.map(d => row(`r${d}`)))
