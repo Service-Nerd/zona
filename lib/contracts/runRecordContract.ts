@@ -158,7 +158,7 @@ export const RUN_RECORD_CONTRACT: Record<RunRecordTable, { meaning: string; dele
       skip_reason: { format: `text: one of SKIP_REASONS (${SKIP_REASONS.length})`, meaning: 'Why a session was skipped', sor: 'The runner', transform: 'As chosen', producers: [COMPLETIONS], fill: 'when_available' },
       superseded_at: { format: TS, meaning: 'Set when a new plan retires the row; only rows where it is null are live', sor: 'Plan lifecycle', transform: 'Stamped on regenerate (PLAN-WEEK-COLLISION-01)', producers: ['lib/supabase/supersedeWeekKeyedRows.ts'], fill: 'when_available' },
       created_at: { format: TS, meaning: 'First stored', sor: 'Database', transform: 'now() default', producers: [DB_DEFAULT], fill: 'always' },
-      updated_at: { format: TS, meaning: 'Last change', sor: 'Writer', transform: 'now() default; set explicitly by the auto-link, unlink and HR mirror', producers: [DB_DEFAULT, AUTO, 'app/api/strava/unlink-activity/route.ts', 'lib/supabase/completionHrMirror.ts'], fill: 'always' },
+      updated_at: { format: TS, meaning: 'Last change', sor: 'Writer', transform: 'now() default; set explicitly by the auto-link, unlink, skip and HR mirror', producers: [DB_DEFAULT, COMPLETIONS, AUTO, 'app/api/strava/unlink-activity/route.ts', 'lib/supabase/completionHrMirror.ts'], fill: 'always' },
     },
   },
 }

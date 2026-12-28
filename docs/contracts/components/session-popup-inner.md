@@ -172,5 +172,8 @@ metric grid renders only when no zone card does (`zoneCardCarriesMetrics` false)
 The line under the zone card is `getSessionVoiceLine(session)`. It takes the whole session, never `session.type`: a long run is
 `type: 'easy'` with a role. No prop changed.
 
+**A skip never replaces a completed session (SKIP-OVER-DONE-01, 2026-12-28).** No prop change. Both skip writes go through `saveSkip`; when it answers
+`already_done` nothing was written, so the screen calls `onSaved`, then `onClose` if the runner is still on it, and the plan is not adjusted.
+
 **Skipping (TODAY-SKIPPED-TENSE-01, 2026-12-25).** No prop change. `saveCompletion('skipped')` writes `skip_reason: null`, so a new skip starts with no
 reason and the next screen asks; Today shows the reason, and an older one on the row would have shown as this skip's.

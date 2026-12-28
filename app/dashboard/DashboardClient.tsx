@@ -97,7 +97,7 @@ import StravaPanel from '@/components/strava/StravaPanel'
 import { convertDistanceString, convertPaceString, formatPace } from '@/lib/format'
 import { readPlanStream, type PlanStreamMessage } from '@/lib/planStream'
 import { createEnrichSaveCoordinator } from '@/lib/ui/enrichSaveCoordinator'
-import { upsertCompletion } from '@/lib/supabase/completions'
+import { saveSkip } from '@/lib/supabase/completions'
 import { mergeHealthKitRuns } from '@/lib/health/mergeHealthKitRuns'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/analytics'
@@ -3939,14 +3939,12 @@ export default function DashboardClient() {
             setPendingSkips(held => [...held, answer])
             setSkipNotSaved(null)
             setMissedSessionPrompt(null)
-            const saved = await (async () => {
-              try {
-                const { data: { user } } = await supabase.auth.getUser()
-                // FIRSTRUN-MISSED-01 — the reason goes in `skip_reason`, never `fatigue_tag`: there it took a slot in the
-                // fatigue trend that drives `heavyFatigue` (13 of 83 tagged rows in production were reasons).
-                return !!user && !(await upsertCompletion(supabase, answer)).error
-              } catch { return false }
-            })()
+            // FIRSTRUN-MISSED-01 — the reason goes in `skip_reason`, never `fatigue_tag`: there it took a slot in the
+            // fatigue trend that drives `heavyFatigue` (13 of 83 tagged rows in production were reasons).
+            const outcome = await saveSkip(supabase, { week_n: weekN, session_day: completionKey, skip_reason: reason }).then(r => r.outcome, () => null)
+            // SKIP-OVER-DONE-01: a run got there first. Nothing was written and nothing adjusts; the day reads as done.
+            if (outcome === 'already_done') { await refreshCompletions(); setPendingSkips(held => held.filter(p => p !== answer)); return }
+            const saved = outcome === 'skipped'
             // A run logged while this saved stands until the re-read says what the row holds.
             if (saved) setAllCompletions(prev => prev[weekN]?.[completionKey]?.status ? prev : { ...prev, [weekN]: { ...prev[weekN], [completionKey]: answer } })
             setPendingSkips(held => held.filter(p => p !== answer))

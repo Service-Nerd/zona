@@ -9,7 +9,7 @@
 // effort must not erase how the runner said their body felt. `upsertCompletion` drops undefined keys.
 // ⚠️ The error is RETURNED. The session screen's version swallowed it, so a failed write looked like a saved one.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { upsertCompletion } from '@/lib/supabase/completions'
+import { saveSkip, upsertCompletion } from '@/lib/supabase/completions'
 import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
 import { coachingSessionType, isLongRun } from '@/lib/engine/client'
 
@@ -41,14 +41,18 @@ export async function saveSessionEffort(
     avgHr: w.avgHr ?? null,
     zone2Ceiling: w.zone2Ceiling ?? undefined,
   })
-  const { error } = await upsertCompletion(supabase, {
+  const row = {
     week_n: w.weekN,
     session_day: w.sessionKey,
-    status: w.status ?? 'complete',
     rpe: w.rpe,
-    fatigue_tag: w.fatigueTag,
+    ...(w.fatigueTag !== undefined ? { fatigue_tag: w.fatigueTag } : {}),
     coaching_flag: flag,
-  })
+  }
+  // A screen that still says skipped must not put a session done since back to skipped (SKIP-OVER-DONE-01).
+  const skip = w.status === 'skipped' ? await saveSkip(supabase, row) : null
+  const { error } = !skip || skip.outcome === 'already_done'
+    ? await upsertCompletion(supabase, { ...row, status: 'complete' })
+    : skip
   if (error) return { error }
 
   if (w.fatigueTag && (ADJUST_ON_TAGS as readonly string[]).includes(w.fatigueTag)) {

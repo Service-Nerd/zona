@@ -14156,11 +14156,12 @@ Proposed: show the recorded run on the rest-day card as an extra run that counts
 Comparing the time instead would have asked on 0 of 9 days. The item said the case was seen twice; the replay found it once, at 82 against 31 minutes.
 Note: `docs/decisions/design-2026-12-27-same-run-no-distance.md`.
 
-### 📋 `SKIP-OVER-DONE-01` — a skip that lands after a run was auto-linked turns the logged day into a skipped one *(filed 2026-12-26)* ⚙️ **NO BOARD**
+### ✅ `SKIP-OVER-DONE-01` — a skip never replaces a completed session *(filed 2026-12-26, shipped 2026-12-28)* ⚙️ **NO BOARD**
 
-`upsert_session_completion` writes `status: 'skipped'` over a `complete` row, and every skip path uses it. The window is seconds; read from the
-code, not seen. Counted 2026-12-27: 0 of 38 skipped rows hold a run id. Not proof it never happened: a skip saved from the
-session screen clears both ids.
+`saveSkip` (`lib/supabase/completions.ts`) owns every skip: a conditional update, then an insert that meets the live unique key. No SQL to run. The session
+screen holds a snapshot, so the window was as long as it stayed open, not seconds. Rating from a screen that still said skipped did the same; fixed with it.
+Counted 2026-12-28 (production, read-only): 39 skipped rows, 25 never changed after saving, 12 changed within 4 seconds with no trace of a run, 2 on an
+admin account's old plans. All 93 analysed Apple Health runs are held by a session. A hand log skipped within seconds would not show.
 
 ### 📋 `RELINK-OLD-ID-STAYS-01` — swapping a session's run between Apple Health and Strava keeps the old run's id on the row *(filed 2026-12-26)* ⚙️ **NO BOARD**
 
@@ -19066,7 +19067,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-27 (latest) — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-28 (latest) — SKIP-OVER-DONE-01 SHIPPED** (last ship `SHIPSHA`). A skip never replaces a completed session. No SQL. Not seen on a device.
+
+**Superseded state, 2026-12-27 — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — COHORT-IN-ZONE-WRONG-BAND-01 SHIPPED** (last ship `502b2f9b`). The before-run card's "in zone" is the zone each past run was meant to be in, or it is left off. With it: `RECAL-HR-WRONG-WEEK-01`. Open: `SKIP-OVER-DONE-01`, `PRERUN-BAND-TYPE-UNUSED-01`. Not seen on a device.
 

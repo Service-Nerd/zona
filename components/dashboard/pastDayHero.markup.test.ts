@@ -108,7 +108,7 @@ describe('the reasons sheet has one owner', () => {
     expect(dash).toContain('onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })}')
     const at = dash.indexOf('<MissedSessionSheet')
     const skip = dash.slice(at, dash.indexOf('onDidIt=', at))
-    const order = ['setPendingSkips(held => [...held, answer])', 'setMissedSessionPrompt(null)', 'upsertCompletion(supabase, answer)).error', 'if (saved) setAllCompletions(prev => prev[weekN]?.[completionKey]?.status ? prev :', 'held.filter(p => p !== answer)', 'if (!saved) { setSkipNotSaved({ weekN, key: completionKey, day }); return }', "'/api/adjust-plan'"].map(x => skip.indexOf(x))
+    const order = ['setPendingSkips(held => [...held, answer])', 'setMissedSessionPrompt(null)', 'await saveSkip(supabase, {', "if (outcome === 'already_done') { await refreshCompletions(); setPendingSkips(held => held.filter(p => p !== answer)); return }", 'if (saved) setAllCompletions(prev => prev[weekN]?.[completionKey]?.status ? prev :', '\n            setPendingSkips(held => held.filter(p => p !== answer))', 'if (!saved) { setSkipNotSaved({ weekN, key: completionKey, day }); return }', "'/api/adjust-plan'"].map(x => skip.indexOf(x))
     expect(order.every((n, i) => n > (order[i - 1] ?? 0)), String(order)).toBe(true)
     expect(dash).toContain('onDismiss={() => setMissedSessionPrompt(cur => cur === missedSessionPrompt ? null : cur)}')
   })

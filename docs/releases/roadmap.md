@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-27 (latest) — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-28 (latest) — SKIP-OVER-DONE-01 SHIPPED** (last ship `SHIPSHA`). A skip never replaces a completed session. No SQL. Not seen on a device.
+
+**Superseded state, 2026-12-27 — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — COHORT-IN-ZONE-WRONG-BAND-01 SHIPPED** (last ship `502b2f9b`). The before-run card's "in zone" is the zone each past run was meant to be in, or it is left off. With it: `RECAL-HR-WRONG-WEEK-01`. Open: `SKIP-OVER-DONE-01`, `PRERUN-BAND-TYPE-UNUSED-01`. Not seen on a device.
 
@@ -2069,7 +2071,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, which shipped 2026-12-26 for race plans; needs a prototype, then the Coaching Board |
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
-| ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | 📋 | S | Count first |
+| ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | ✅ | S | Shipped 2026-12-28; no runner was found affected |
 | **"73% in zone" on the before-run card is always the easy zone** (COHORT-IN-ZONE-WRONG-BAND-01) | ✅ | S | Wrong for a tempo; found in code review |
 | **Correcting heart-rate numbers re-scores past runs against week 1's session** (RECAL-HR-WRONG-WEEK-01) | ✅ | S | Found while fixing the before-run card, which reads those scores |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |

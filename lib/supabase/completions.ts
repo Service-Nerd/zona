@@ -42,7 +42,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export interface CompletionWrite {
   week_n: number
   session_day: string
-  status?: string
+  /** Never 'skipped': this write replaces whatever is there. A skip goes through `saveSkip` (SKIP-OVER-DONE-01). */
+  status?: 'complete'
   skip_reason?: string | null
   rpe?: number | null
   fatigue_tag?: string | null
@@ -89,4 +90,39 @@ export async function upsertCompletion(
     return { error: new Error('That run is already linked to another session.') }
   }
   return { error: new Error(error.message) }
+}
+
+export type SkipWrite = Omit<CompletionWrite, 'status'>
+
+/**
+ * SKIP-OVER-DONE-01 — the single owner of saving a skip. A skip never replaces a completed session: the screen asking may
+ * have been open since before a run linked itself. `already_done` means the row was complete and nothing was written.
+ *
+ * Both halves are atomic in the database: the update carries its own condition, and the insert meets the live unique key.
+ */
+export async function saveSkip(
+  supabase: SupabaseClient,
+  { week_n, session_day, ...write }: SkipWrite,
+): Promise<{ outcome: 'skipped' | 'already_done' | null; error: Error | null }> {
+  const { data: auth } = await supabase.auth.getUser()
+  const user_id = auth?.user?.id
+  if (!user_id) return { outcome: null, error: new Error('Not signed in.') }
+
+  const row = { ...write, status: 'skipped' }
+  // 'now' is read by Postgres, so the stamp is the server's clock and never the phone's. The insert takes the column default.
+  const resave = () => supabase.from('session_completions').update({ ...row, updated_at: 'now' })
+    .eq('user_id', user_id).eq('week_n', week_n).eq('session_day', session_day)
+    .is('superseded_at', null).neq('status', 'complete').select('week_n')
+
+  // Second pass: another device saved a skip between our update and our insert.
+  for (let pass = 0; pass < 2; pass++) {
+    const updated = await resave()
+    if (updated.error) return { outcome: null, error: new Error(updated.error.message) }
+    if (updated.data?.length) return { outcome: 'skipped', error: null }
+    if (pass === 1) break
+    const { error } = await supabase.from('session_completions').insert({ user_id, week_n, session_day, ...row })
+    if (!error) return { outcome: 'skipped', error: null }
+    if (error.code !== '23505') return { outcome: null, error: new Error(error.message) }
+  }
+  return { outcome: 'already_done', error: null }
 }

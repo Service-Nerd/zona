@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## SKIP-OVER-DONE-01 — a skip can't take back a run (2026-12-28)
+
+**Dev.** The skip was a plain overwrite. Now it is an update that only touches unfinished sessions, then an insert the database refuses if one got there first. No SQL needed.
+
+**Product.** Nobody was hit, as far as the data can show. It is still the kind of thing a runner would never forgive: you ran it, and the app says you skipped it.
+
+**AI-building.** I had filed the window as seconds. The screen holds a copy of the session from when it opened, so it was as long as you left it open. And rating a skipped session had the same bug.
+
 ## PRERUN-BAND-TYPE-UNUSED-01 — twenty runners had the card, three keep it (2026-12-27)
 
 **Dev.** A long run is stored as an easy run. Only the plan it was done on knows the difference, and plans get replaced, so the card reads the archive.

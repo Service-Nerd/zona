@@ -191,7 +191,7 @@ describe('a session skipped', () => {
   })
   /** The write needs a tap and a signed-in client, so it is held at its source. */
   it('🔴 a new skip clears an older reason', () => {
-    expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toMatch(/status === 'skipped' \? \{ skip_reason: null \}/)
+    expect(readFileSync('components/dashboard/SessionPopupInner.tsx', 'utf8')).toMatch(/saveSkip\(supabase, \{[^}]*skip_reason: null, \.\.\.linkFields/)
   })
   it('🔴 hurt or ill is told to rest, every other reason to move on', async () => {
     expect(SKIP_REASONS).toContain('Injury / illness')

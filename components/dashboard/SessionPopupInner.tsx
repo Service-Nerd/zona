@@ -73,7 +73,7 @@ import { displayZonesForSession, fmtDurationMins, getReflectResponse, getSession
 import { getCompletionCopy } from '@/lib/ui/completionCopy'
 import { getSessionVoiceLine } from '@/lib/ui/voiceLines'
 import { syncOnAppOpen } from '@/lib/health/clientSync'
-import { upsertCompletion } from '@/lib/supabase/completions'
+import { saveSkip, upsertCompletion } from '@/lib/supabase/completions'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { useDisciplineLedger } from '@/lib/ui/useDisciplineLedger'
 import React, { useEffect, useRef, useState } from 'react'
@@ -491,6 +491,12 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
   const [pickerRevealed, setPickerRevealed] = useState(false)
   const showRunList = pickerCopy.changeLabel == null || pickerRevealed
 
+  // SKIP-OVER-DONE-01: a run got there first. `session` is a snapshot, so only the screen behind this one can show it as
+  // done. A runner who has already left is not pulled back.
+  const onScreen = useRef(true)
+  useEffect(() => { onScreen.current = true; return () => { onScreen.current = false } }, [])
+  function closeAsDone() { onSaved?.(); if (onScreen.current) onClose() }
+
   async function saveCompletion(status: 'complete' | 'skipped', overrideActivity?: any) {
     setSaving(true)
     try {
@@ -522,14 +528,13 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                 avg_hr:               activity.average_heartrate ? Math.round(activity.average_heartrate) : null,
               }
             : {}
-      await upsertCompletion(supabase, {
-        week_n: weekN,
-        session_day: session.key,
-        status,
+      if (status === 'skipped') {
         // A new skip starts with no reason; the next screen asks. An older one on this row would show as today's.
-        ...(status === 'skipped' ? { skip_reason: null } : {}),
-        ...linkFields,
-      })
+        const { outcome } = await saveSkip(supabase, { week_n: weekN, session_day: session.key, skip_reason: null, ...linkFields })
+        if (outcome === 'already_done') { closeAsDone(); return }
+      } else {
+        await upsertCompletion(supabase, { week_n: weekN, session_day: session.key, status, ...linkFields })
+      }
 
       // Stage the activity link. For the manual-link path through Reflect this
       // ref fires on Reflect close (legacy flow). For the new POST-RUN-01 path
@@ -922,11 +927,9 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                 setSkipReason(reason)
                 setReflectResponse(getSkipResponse(reason))
                 try {
-                  const { data: { user } } = await supabase.auth.getUser()
-                  if (user) {
-                    await upsertCompletion(supabase, {
-        week_n: weekN, session_day: session.key,
-                      status: 'skipped', skip_reason: reason, })
+                  const { outcome } = await saveSkip(supabase, { week_n: weekN, session_day: session.key, skip_reason: reason })
+                  if (outcome === 'already_done') { closeAsDone(); return }
+                  if (outcome === 'skipped') {
                     // Trigger 2: skip with reason — fire adjustment check (not "Too tired" — absorbed)
                     if (reason !== 'Too tired') {
                       void authedFetch('/api/adjust-plan', {
