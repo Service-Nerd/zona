@@ -2075,7 +2075,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **"73% in zone" on the before-run card is always the easy zone** (COHORT-IN-ZONE-WRONG-BAND-01) | ✅ | S | Wrong for a tempo; found in code review |
 | **Correcting heart-rate numbers re-scores past runs against week 1's session** (RECAL-HR-WRONG-WEEK-01) | ✅ | S | Found while fixing the before-run card, which reads those scores |
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
-| 🏃 **A second change in a week can shorten the same easy runs again** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Measured 2026-12-28, no runner affected; Coaching Board next |
+| 🏃 **A second change in a week can shorten the same easy runs again** (LOAD-EASY-TRIM-REPEATS-01) | 📋 | S | Ruled 2026-12-28: once each per week, an injury skip always answered. Not built; no runner affected next |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
