@@ -19066,7 +19066,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-27 (latest) — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `17f44dc0`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
+**State at END of 2026-12-27 (latest) — PRERUN-BAND-TYPE-UNUSED-01 SHIPPED** (last ship `2b76fd87`). The before-run card counts only runs of the same type, and calls a long run a long run. 20 runners with the card before, 3 now, until more runs are linked. Open: `SKIP-OVER-DONE-01`. Not seen on a device.
 
 **Superseded state, 2026-12-27 — COHORT-IN-ZONE-WRONG-BAND-01 SHIPPED** (last ship `502b2f9b`). The before-run card's "in zone" is the zone each past run was meant to be in, or it is left off. With it: `RECAL-HR-WRONG-WEEK-01`. Open: `SKIP-OVER-DONE-01`, `PRERUN-BAND-TYPE-UNUSED-01`. Not seen on a device.
 
