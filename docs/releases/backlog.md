@@ -14105,10 +14105,10 @@ Code review added three more: a hard session already run this week is left alone
 included), and undoing brings the session back with words to match. Production: 0 swaps stored and 0 refused, so nobody had met it; tried on all 245 hard sessions in 47 live plans,
 none keeps its pace or gets longer. The rest is `SWAP-TO-EASY-REFUSED-REST-01`.
 
-### 📋 `RESHAPE-WEEKLY-KM-STALE-01` — after any confirmed change the week still states its old distance *(filed 2026-12-25)* 🏃 **COACHING BOARD**
+### ✅ `RESHAPE-WEEKLY-KM-STALE-01` — a race-plan week's total stays as planned after a cut *(filed 2026-12-25, ruled DON'T BUILD 2026-12-29)* 🏃 **COACHING BOARD** (ruled)
 
-No reshape updates `week.weekly_km`: a 5K week says 24 km over 22 km of sessions after a swap, and a load trim has always done the same. The Plan
-screen shows it, and the extra-running check measures against it, so correcting it can make that check fire more often. First step: count the size of the gap.
+Closed, nothing built. Lowering the total was ruled incorrect: the taper check (§68) and the extra-running check both need the planned figure. The entry was also wrong about the Plan screen:
+its weekly target adds up the runs. No stored week is affected. Reopen conditions: `docs/decisions/coaching-2026-12-29-week-total-after-a-cut.md`.
 
 ### ✅ `SWAP-TO-EASY-REFUSED-REST-01` — a worn-out runner is offered the easier week *(filed, ruled and shipped 2026-12-25)* 🏃 **COACHING BOARD** (ruled)
 
