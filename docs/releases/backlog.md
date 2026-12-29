@@ -14140,6 +14140,10 @@ Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRI
 
 Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refused) and short long runs (594 of 720) need a repeat-the-week prototype. Also a second worn-out week, 42 of 144 refused, **all 144 with a knee history**
 (§12's weekly cap); a worn-out week of equal runs, which gets no offer; and, on race plans, a marked week beside an unmarked cut, still read at its planned size (§112 Am. 3, Limits).
+**Measured again 2026-12-29** (288 staged half and marathon plans, 2,026 build-up weeks; the figures above predate §112 Am. 5):
+- **The larger gap is the worn-out week of equal runs: 1,379 of 2,026 weeks have no long run, and all 1,379 get no offer.** The cut is written for the long run and the hard session, and these weeks have neither. A load spike in the same weeks is offered a cut in 1,033, none refused.
+- Injury skip: always answered now, 0 refused. A cut fits in 1,189 weeks; 837 get the words alone. Short long runs: 246 refused, 92 offered. Second worn-out week: 274 of 499 refused; with a knee history none of 312 is offered a cut (214 refused, 98 no offer).
+- Real plans: 5 have build-up weeks, 28 weeks open to a change, 27 of them equal runs. One injury skip so far, no long run logged, so no short ones.
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 ### ✅ `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**
