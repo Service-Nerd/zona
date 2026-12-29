@@ -452,7 +452,9 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       '(`ADJUST-ENGINE-ENTRY-01`, reached through `adapt` since ADR027-B4B-ADAPT); `getCurrentWeekN` is ADR-016 read-model API and scopes three ' +
       'of this route\'s own queries. Anything else is engine surface entering the route through ' +
       'the door while the DEEP count stays at zero.',
-    ).toEqual(['acceptAiSummary', 'adapt', 'changesSessions', 'getCurrentWeekN'])
+      // EASE-TRIMS-BEGINNER-HOLD-01 (2026-12-29): the runner's moves and own date are read here, and a rest day
+      // that can no longer be taken is retired here, because both are reads and writes of rows.
+    ).toEqual(['SESSION_OVERRIDE_COLUMNS', 'acceptAiSummary', 'adapt', 'changesSessions', 'findWeekByN', 'getCurrentWeekN', 'resolveAsOf', 'restDayGone'])
 
     // And never back through a file inside the engine.
     for (const bypass of ['@/lib/coaching/adjustmentEngine', '@/lib/plan/engine',
@@ -506,7 +508,9 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
         door!,
         `${route} takes a different set through the door. Each addition is engine surface ` +
         'entering the route while the DEEP count stays at zero.',
-      ).toEqual(['adapt'])   // ADR027-B4B-ADAPT: the week lookup and splice moved behind `proposal_answered`
+      // ADR027-B4B-ADAPT: the week lookup and splice moved behind `proposal_answered`. Confirm also reads the
+      // runner's moves and own date (EASE-TRIMS-BEGINNER-HOLD-01) and hands both to `adapt`, which decides.
+      ).toEqual(route.includes('confirm-') ? ['SESSION_OVERRIDE_COLUMNS', 'adapt', 'resolveAsOf'] : ['adapt'])
 
       // The persistence barrel stays, and must: ADR-027 § B7 decision 4 keeps the writer in the app.
       expect(importsModule(src, '@/lib/plan'),

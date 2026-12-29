@@ -127,7 +127,7 @@ import { profileInitials } from '@/lib/profileInitials'
 import { Wordmark } from '@/components/ui/Wordmark'
 import CoachNoteBlock from '@/components/shared/CoachNoteBlock'
 import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner'
-import { PLAN_CHANGE_SAVE_FAILED, PLAN_CHECK_REFUSED } from '@/lib/ui/planChangeCopy'
+import { PLAN_CHANGE_SAVE_FAILED, confirmFailedCopy, PLAN_CHECK_REFUSED } from '@/lib/ui/planChangeCopy'
 import { RECENT_CHANGES_FILTER } from '@/lib/ui/easedMark'
 import { liftSuggestionsFor, logsOn } from '@/lib/strength-bridge/progressionView'
 import { hardRunBeside } from '@/lib/strength-bridge/hardRunBeside'
@@ -2379,6 +2379,17 @@ export default function DashboardClient() {
     } catch {}
   }
 
+  /** Show the offer waiting now, or none. `gone`: the one on screen is answered or retired, so it goes even if the read fails. */
+  async function refreshPendingAdjustment(gone: boolean) {
+    if (gone) setPendingAdjustment(null)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data, error } = await supabase.from('plan_adjustments').select('*').eq('user_id', user.id).is('superseded_at', null).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      if (!error) setPendingAdjustment(data)
+    } catch {}
+  }
+
   async function refreshCompletions() {
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -3355,7 +3366,7 @@ export default function DashboardClient() {
         paddingBottom={screen === 'strength-guided' ? 0 : navReservePx(bottomNavH)}
         disabled={!pullToRefreshEnabled}
       >
-        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} skipNotSaved={skipNotSaved} evidenceUnread={evidenceUnread} onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={todayCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { setPlan(p); setPendingAdjustment(null) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
+        {screen === 'today'    && <TodayScreen plan={plan} weekIndex={currentWeekIndex} skipNotSaved={skipNotSaved} evidenceUnread={evidenceUnread} onDidNotRun={(weekN, day, session) => setMissedSessionPrompt({ weekN, day, session, asked: true })} stagedTotalWeeks={stagedView?.totalWeeks} daysToRace={daysToRace} raceName={raceName} preferredMetric={preferredMetric} sessionMetricOverrides={sessionMetricOverrides} stravaRuns={stravaRuns ?? []} allOverrides={allOverrides} overridesReady={overridesReady} onOpenSession={(s: any) => { setActiveSessionData(s); setSessionOrigin('today'); setScreen('session') }} allCompletions={todayCompletions} preferredUnits={preferredUnits} zone2Ceiling={effectiveZone2Ceiling} activityRows={recentActivity} onManualSaved={() => { setActivityRev(n => n + 1); return refreshCompletions() }} restingHR={restingHR} maxHR={effectiveMaxHR} aerobicPace={aerobicPace} stravaLoading={stravaLoading} firstName={firstName} pendingAdjustment={pendingAdjustment} readinessData={readinessData} onAdjustmentConfirmed={(p) => { setPlan(p); setPendingAdjustment(null) }} onAdjustmentReverted={(p) => { if (p) { setPlan(p); setPendingAdjustment(null) } else void refreshPendingAdjustment(true) }} trialDaysLeft={trialDaysLeft} onUpgrade={() => openUpgrade('today')} hasPaidAccess={hasPaidAccess} attributionRow={
           // Behaviour-triggered by ruling: only once a plan exists. Never for an
           // unknown user — trackEvent would no-op and the tap would be silently
           // lost, which is worse than not asking at all.
@@ -3824,7 +3835,7 @@ export default function DashboardClient() {
         }} />}
         {screen === 'benchmark' && plan && <BenchmarkUpdateScreen plan={plan} units={preferredUnits} stravaConnected={stravaConnected} onBack={() => setScreen('me')} onUpdated={(updatedPlan) => { setPlan(updatedPlan) }} />}
         {screen === 'recalibration' && <RecalibrationEntryScreen distanceKm={recalDistanceKm} status={recalStatus} onBack={() => { setRecalStatus('idle'); setScreen('today') }} onConfirm={handleRecalConfirm} />}
-        {screen === 'reshape'   && <ReshapeScreen plan={plan} onBack={() => { setMeOpenSection('plan-adjustments'); setScreen('me') }} onReshapeApplied={(updatedPlan) => { setPlan(updatedPlan); setPendingAdjustment(null); setScreen('today') }} onChecked={(foundChange) => { setLastAdjustmentCheckAt(new Date().toISOString()); setLastAdjustmentCheckFoundChange(foundChange) }} onOpenBenchmark={() => setScreen('benchmark')} preferredUnits={preferredUnits} />}
+        {screen === 'reshape'   && <ReshapeScreen plan={plan} onBack={() => { setMeOpenSection('plan-adjustments'); setScreen('me') }} onReshapeApplied={(updatedPlan) => { setPlan(updatedPlan); setPendingAdjustment(null); setScreen('today') }} onPlanSaved={setPlan} onOfferGone={() => void refreshPendingAdjustment(true)} onChecked={(foundChange) => { setLastAdjustmentCheckAt(new Date().toISOString()); setLastAdjustmentCheckFoundChange(foundChange); void refreshPendingAdjustment(false) }} onOpenBenchmark={() => setScreen('benchmark')} preferredUnits={preferredUnits} />}
         {screen === 'founder'   && <FounderNoteScreen onBack={() => setScreen('me')} />}
         {/* ZONES-SURFACE-01 — a full screen, never a sheet (no-popups rule), entered from
             Me. 🔴 NOT from Coach: `screen-architecture.md` puts "Profile or settings" in
@@ -4830,10 +4841,14 @@ function karvonenZone(
 // ── ReshapeScreen ─────────────────────────────────────────────────────────────
 // User-initiated plan reshape. Calls /api/adjust-plan with manual:true, shows result.
 
-function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpenBenchmark, preferredUnits = 'km' }: {
+function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onPlanSaved, onOfferGone, onChecked, onOpenBenchmark, preferredUnits = 'km' }: {
   plan: Plan | null
   onBack: () => void
   onReshapeApplied: (plan: any) => void
+  /** The check itself saved the plan (advice noted on the runs): take the copy, stay on this screen. */
+  onPlanSaved?: (plan: any) => void
+  /** The offer was reverted here: the parent's copy must go too, or Today and Me keep showing it. */
+  onOfferGone?: () => void
   /** Fired after a successful engine evaluation (manual run). Lets the parent
    *  refresh the "Last checked …" line on the Me screen without a re-fetch. */
   onChecked?: (foundChange: boolean) => void
@@ -4841,8 +4856,10 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
   onOpenBenchmark?: () => void
   preferredUnits?: 'km' | 'mi'
 }) {
-  const [status, setStatus]               = useState<'loading' | 'found' | 'clean' | 'error'>('loading')
+  const [status, setStatus]               = useState<'loading' | 'found' | 'advice' | 'clean' | 'error'>('loading')
   const [adjustment, setAdjustment]       = useState<any | null>(null)
+  /** §112 Am. 6: worn out, and words are the whole answer. */
+  const [advice, setAdvice]               = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [error, setError]                 = useState<string | null>(null)
   // PLAN-CHANGE-FAIL-VISIBLE-01 — kept apart from `error`, which drives the 'error'
@@ -4869,6 +4886,7 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
       // check did not run. Reuses the existing `error` status deliberately: no new pattern, so
       // no Design Board trigger — the panel and Back button already exist for this status.
       if (data.refused) { setError(PLAN_CHECK_REFUSED); setStatus('error'); return }
+      if (data.advice) { setAdvice(data.advice); setStatus('advice'); onChecked?.(false); if (data.plan) onPlanSaved?.(data.plan); return }
       if (data.adjustment) { setAdjustment(data.adjustment); setStatus('found'); onChecked?.(true) }
       else { setStatus('clean'); onChecked?.(false) }
     } catch { setError('Could not reach the server. Check your connection.'); setStatus('error') }
@@ -4884,7 +4902,8 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
         body: JSON.stringify({ adjustment_id: adjustment.id }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
+      if (data.reason === 'closed') { void analyse(); return }   // the offer is gone: look again
+      if (!res.ok) { setSaveError(confirmFailedCopy(data.reason)); return }
       onReshapeApplied(data.plan)
     } catch { setSaveError(PLAN_CHANGE_SAVE_FAILED) } finally { setActionLoading(false) }
   }
@@ -4898,7 +4917,7 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adjustment_id: adjustment.id }),
       })
-      if (res.ok) onBack()
+      if (res.ok || (await res.json().catch(() => null))?.reason === 'closed') { onOfferGone?.(); onBack() }
       else setSaveError(PLAN_CHANGE_SAVE_FAILED)
     } catch { setSaveError(PLAN_CHANGE_SAVE_FAILED) } finally { setActionLoading(false) }
   }
@@ -4934,6 +4953,9 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
             ))}
           </div>
         )}
+
+        {/* §112 Am. 6: advice alone. Already on the runs, so nothing to confirm or revert; fixed words, so no AIMark. */}
+        {status === 'advice' && <CoachNoteBlock>{advice}</CoachNoteBlock>}
 
         {status === 'found' && adjustment && (
           <>
@@ -4990,7 +5012,7 @@ function ReshapeScreen({ plan: _plan, onBack, onReshapeApplied, onChecked, onOpe
         )}
       </div>
 
-      {(status === 'clean' || status === 'error') && (
+      {(status === 'clean' || status === 'error' || status === 'advice') && (
         <div style={{ flexShrink: 0, padding: '12px 20px calc(12px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)', background: 'var(--bg)' }}>
           {/* S2 — dismiss is never the CTA colour. */}
           <Button variant="secondary" fullWidth  onClick={onBack}>

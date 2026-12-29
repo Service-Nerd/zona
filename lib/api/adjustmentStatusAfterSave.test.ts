@@ -22,6 +22,11 @@ const S = vi.hoisted(() => ({
   adjustment: null as Record<string, unknown> | null,
   readError: null as string | null,
   failWrite: null as string | null,
+  logged: [] as string[],
+  loggedError: false,
+  adjustmentError: null as { code: string } | null,
+  moves: [] as { week_n: number; original_day: string; new_day: string }[],
+  weekDate: null as string | null,
   // CONFIRM-REVERT-WRITE-ERRORS-01 — a conditional update on this table matches 0 rows, which is
   // what a concurrent answer looks like from here. `observedStatus` is what the read-back finds.
   conflictTable: null as string | null,
@@ -37,7 +42,7 @@ vi.mock('@/lib/plan', () => ({
   // PLANS-SINGLE-NOT-MAYBE-01 — the routes now read through the shared owner.
   readPlanJson: async () => S.readError
     ? { plan: null, error: S.readError }
-    : { plan: { meta: {}, weeks: [{ n: 3, sessions: {} }] }, error: null },
+    : { plan: { meta: {}, weeks: [{ n: 3, sessions: S.weekDate ? { thu: { type: 'easy', label: 'Easy run', distance_km: 3 } } : {}, ...(S.weekDate ? { date: S.weekDate } : {}) }] }, error: null },
   savePlanForUser: async () => {
     if (S.saveThrows) throw new Error('new row violates row-level security policy for table "plans"')
     S.saved++
@@ -51,9 +56,11 @@ vi.mock('@supabase/supabase-js', () => ({
       const chain = () => q
       Object.assign(q, {
         select: chain, is: chain,
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: S.moves, error: null }).then(ok),
+        in: async () => S.loggedError ? { data: null, error: { message: 'boom' } } : { data: S.logged.map(session_day => ({ session_day })), error: null },
         eq: (col: string, val: unknown) => { readFilters[col] = val; return q },
         single: async () => table === 'plan_adjustments'
-          ? { data: S.adjustment, error: null }
+          ? { data: S.adjustment, error: S.adjustmentError }
           : { data: { plan_json: { meta: {}, weeks: [{ n: 3, sessions: {} }] } }, error: null },
         // The conflict read-back: `applyAnsweredProposal` asks what the row actually holds so
         // the event can name it. Only reached when a conditional update matched nothing.
@@ -104,7 +111,7 @@ const SESSIONS_AFTER  = [REST, REST, REST, { type: 'easy', label: 'Easy run' }, 
 
 beforeEach(() => {
   S.saveThrows = false; S.saved = 0; S.updates = []; S.events = []; S.readError = null; S.failWrite = null
-  S.conflictTable = null; S.observedStatus = 'reverted'
+  S.conflictTable = null; S.observedStatus = 'reverted'; S.logged = []; S.loggedError = false; S.adjustmentError = null; S.moves = []; S.weekDate = null
   S.adjustment = { id: 'a1', user_id: 'u1', status: 'pending', week_n: 3, sessions_after: SESSIONS_AFTER, sessions_before: SESSIONS_BEFORE }
 })
 
@@ -292,5 +299,36 @@ describe('CONFIRM-REVERT-WRITE-ERRORS-01 — the transition is checked, conditio
     expect(res.status).toBe(200)
     expect(S.updates.find(u => u.table === 'plan_adjustments')?.filters).toMatchObject({ status: 'confirmed' })
     expect(S.events.filter(e => e.kind === 'proposal_transition_incomplete')).toEqual([])
+  })
+})
+
+describe.each(['confirm-adjustment', 'revert-adjustment'] as const)('an offer that is no longer there: %s', route => {
+  it('🔴 says `closed`, so the card clears; a failed read does not', async () => {
+    S.adjustment = null
+    expect(await (await call(route)).json()).toMatchObject({ reason: 'closed' })
+    S.adjustmentError = { code: '57014' }
+    expect((await (await call(route)).json()).reason).toBeUndefined()
+  })
+})
+
+describe('EASE-TRIMS-BEGINNER-HOLD-01 — a rest day accepted late (§112 Am. 6)', () => {
+  const run = { type: 'easy', label: 'Easy run', distance_km: 3 }
+  const offer = () => { S.weekDate = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10); S.adjustment = { ...S.adjustment, trigger_type: 'fatigue_accumulation', sessions_before: [REST, REST, REST, run, REST, REST, REST], sessions_after: [REST, REST, REST, REST, REST, REST, REST] } }
+  it('🔴 the run is already logged: refused by name, nothing saved, nothing marked', async () => {
+    offer(); S.logged = ['thu']
+    const res = await call('confirm-adjustment')
+    expect([res.status, (await res.json()).reason, S.saved, S.updates.length]).toEqual([409, 'rest_day_gone', 0, 0])
+  })
+  it('🔴 the run has been moved since: refused, because the card names its old day', async () => {
+    offer(); S.moves = [{ week_n: 3, original_day: 'thu', new_day: 'sat' }]
+    expect([(await call('confirm-adjustment')).status, S.saved]).toEqual([409, 0])
+  })
+  it('still to do: it saves', async () => {
+    offer()
+    expect([(await call('confirm-adjustment')).status, S.saved]).toEqual([200, 1])
+  })
+  it('🔴 what has been logged cannot be read: nothing is saved', async () => {
+    offer(); S.loggedError = true
+    expect([(await call('confirm-adjustment')).status, S.saved]).toEqual([503, 0])
   })
 })

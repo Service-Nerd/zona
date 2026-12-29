@@ -56,7 +56,7 @@ interface TodayScreenProps {
   pendingAdjustment?: any | null
   readinessData?: {
   onAdjustmentConfirmed?: (plan: any) => void
-  onAdjustmentReverted?: (plan: any) => void
+  onAdjustmentReverted?: (plan: any) => void   // null: the offer was already gone, so the parent re-reads the pending one
   trialDaysLeft?: number | null
   onUpgrade?: () => void
   hasPaidAccess?: boolean

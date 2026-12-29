@@ -69,12 +69,16 @@ import { carriesStrides } from '@/lib/plan/neuromuscular'
 import {
   checkAdjustmentTriggers,
   isInjurySkip,
+  restDayChoices,
+  fatigueWordsSaid,
+  FATIGUE_WORDS,
   withNoteBesidePrescribed,
   type AdjustmentCheckInput,
   type ProposedAdjustment,
 } from './planAdjustment'
 // WATCHED-SIGNALS-DISCLOSURE-01 — re-exported so the route keeps its one engine door.
 export { changesSessions } from './planAdjustment'
+import { assessFatigueWindow } from './fatigueAccumulation'
 import { holdLaterLongRuns, writeLaterLongRuns, type LaterLongRun } from './laterLongRuns'
 import { computeReshapeMagnitude, type ReshapeMagnitude } from './reshapeMagnitude'
 import { recordQualityDowngrade } from './qualityDowngrade'
@@ -84,6 +88,7 @@ import { computeSessionDiff } from './diff/sessionDiff'
 import { claimsLaterWeeksUnchanged, validateSummaryAgainstDiff } from './diff/validateAiSummary'
 import { isLongRun, isQualitySession } from '@/lib/plan/sessionRole'
 import { orderedWeekSessions } from '@/lib/plan/weekSessions'
+import { effectiveDayIndexes, type SessionOverride } from '@/lib/plan/effectiveSessions'
 import { findWeekByN, lastWeekN, weekIndexOfN } from '@/lib/plan/weekResolution'
 import { type Violation } from '@/lib/plan/invariants'
 import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
@@ -146,7 +151,7 @@ const RECENT_LONG_RUN_MAX      = 4
 export type AdjustmentOutcome =
   /** The engine ran and nothing needs changing. The caller still stamps the
    *  check time — the engine HAVING run is the fact that line reports. */
-  | { kind: 'none' }
+  | { kind: 'none'; advice?: string }   // `advice`: worn out, and told so earlier this week (§112 Am. 6). Not "plan looks good"
   /** A proposed adjustment, resolved: §69 magnitude applied, the prospective plan
    *  built and run past the constitutional layer. */
   | {
@@ -209,6 +214,14 @@ export interface AdjustmentRequest {
   completions: readonly CompletionRow[]
   /** Every day of this week the runner has answered (done or skipped), tagged or not. `completions` holds tagged rows only. */
   loggedDays?: readonly string[]
+  /** Those of them skipped, reason given or not (`completions` holds only the ones with a reason). */
+  skippedDays?: readonly string[]
+  /** The runner's moves this week (`session_overrides`). */
+  overrides?: readonly SessionOverride[]
+  /** The runner's own date, YYYY-MM-DD. Absent: `now`'s UTC date. */
+  today?: string
+  /** False: `today` is the server's date, and the runner's may be the day before. */
+  timezone_known?: boolean
   /** `fetchWeeklyLoad`'s result — the single owner of weekly load (LOG-OFFPLAN-01).
    *  The FETCH is the caller's; what the triggers read off it is the engine's. */
   weeklyLoad: ReadonlyMap<number, WeeklyLoad>
@@ -243,7 +256,8 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
 
   const signals = buildAdjustmentSignals(req)
   const whole = checkAdjustmentTriggers(signals)
-  if (!whole) return { kind: 'none' }
+  const answered: Extract<AdjustmentOutcome, { kind: 'none' }> = fatigueWordsSaid(signals) && assessFatigueWindow(signals.recentFatigueRows ?? []).fires ? { kind: 'none', advice: FATIGUE_WORDS } : { kind: 'none' }
+  if (!whole) return answered
   // §112 Am. 2: when the whole easing breaks a rule, the part that does not is offered, in this order. Nothing passes: the
   // whole and its reasons go back, so the caller records why.
   let judged = judgeProposal(plan, weekN, whole, nowIso, signals.settledDays)
@@ -257,6 +271,14 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
     : rampWeek ? (isInjurySkip(whole) ? ['without_long', 'words'] as const : [])
     : isInjurySkip(whole) ? ['hold', 'without_long', 'words'] as const
     : whole.trigger.type === 'long_run_shortfall' ? ['hold'] as const : []
+  // §112 Am. 6: the next run may not be able to come out (§116's spacing), so the others are asked in turn.
+  const choices = whole.trigger.type === 'fatigue_accumulation' ? restDayChoices(signals) : []
+  for (const restDay of choices.slice(1)) {
+    if (judged.blockingErrors.length === 0) break
+    const asked = checkAdjustmentTriggers({ ...signals, restDay })
+    const j = asked && judgeProposal(plan, weekN, asked, nowIso, signals.settledDays)
+    if (j && j.blockingErrors.length === 0) judged = j
+  }
   if (judged.blockingErrors.length > 0) for (const offerPart of parts) {
     const asked = checkAdjustmentTriggers({ ...signals, offerPart: offerPart !== 'hold' ? offerPart : whole.trigger.type === 'fatigue_accumulation' ? 'as_set' : 'whole' })
     if (asked?.trigger.type !== whole.trigger.type) continue
@@ -265,8 +287,15 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
     const j = judgeProposal(plan, weekN, part, nowIso, signals.settledDays)
     if (j.blockingErrors.length === 0) { judged = j; break }
   }
+  // Worn out, and every change refused: the advice alone (§112 Am. 6). Null when it was already said this week.
+  if (judged.blockingErrors.length > 0) {
+    const words = checkAdjustmentTriggers({ ...signals, offerPart: 'words' })
+    const j = words?.wordsOnly && judgeProposal(plan, weekN, words, nowIso, signals.settledDays)
+    if (j && j.blockingErrors.length === 0) judged = j
+  }
   // Refused, and the words are already on every run: answered earlier this week, not a refusal.
   if (judged.blockingErrors.length > 0 && isInjurySkip(whole) && !checkAdjustmentTriggers({ ...signals, offerPart: 'words' })) return { kind: 'none' }
+  if (judged.blockingErrors.length > 0 && answered.advice && !['skip_with_reason', 'session_reorder'].includes(whole.trigger.type)) return answered
   const { proposed, updatedPlan, blockingErrors, toleratedErrors } = judged
 
   // RESHAPE-FIX-WAVE3 / §69 / ADR-012 — magnitude is the single decision point.
@@ -274,7 +303,8 @@ export function runAdjustmentEngine(req: AdjustmentRequest): AdjustmentOutcome {
   // incident's tue↔thu swap set it false because no §7 alternation fired, and the
   // swap landed the long run on a Tuesday.
   const magnitude = computeReshapeMagnitude(proposed)
-  const requiresConfirmation = isManual || magnitude === 'high'
+  // Words alone change no run, so there is nothing to confirm, asked for or not.
+  const requiresConfirmation = !proposed.wordsOnly && (isManual || magnitude === 'high')
   const status: 'pending' | 'auto_applied' = requiresConfirmation ? 'pending' : 'auto_applied'
 
 
@@ -478,9 +508,11 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
   // have already passed (from the week's own Monday and the request's clock, the date part only).
   const weekStart = String((week as unknown as { date?: string } | undefined)?.date ?? '').slice(0, 10)
   const todayIso = (req.now ?? new Date().toISOString()).slice(0, 10)
-  const earliestDayIdx = weekStart
-    ? Math.max(0, Math.round((Date.parse(`${todayIso}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 864e5))
+  const dayIdxOf = (iso: string) => weekStart
+    ? Math.max(0, Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 864e5))
     : 0
+  const earliestDayIdx = dayIdxOf(todayIso)
+  const todayIdx = dayIdxOf(req.today ?? todayIso)
   // Logged, not "before today": a session moved to later in the week keeps its original day here, and is still to run.
   const settledDays = [...[...analyses, ...completions].filter(r => r.week_n === weekN).map(r => r.session_day), ...(req.loggedDays ?? [])]
     .map(d => DAY_ORDER[d ?? '']).filter(i => i != null)
@@ -554,6 +586,11 @@ export function buildAdjustmentSignals(req: AdjustmentRequest): AdjustmentCheckI
     currentWeekSessions,
     plan,
     settledDays,
+    skippedDays: [...completions.filter(c => c.week_n === weekN && c.status === 'skipped').map(c => c.session_day), ...(req.skippedDays ?? [])].map(d => DAY_ORDER[d ?? '']).filter(i => i != null),
+    dayOf: week && req.overrides?.length ? effectiveDayIndexes(week, req.overrides) : undefined,
+    todayIdx,
+    // The week comes from the server's date, which can be a day behind the runner's; an unknown timezone can be a day ahead.
+    openFromIdx: Math.min(todayIdx - (req.timezone_known === false ? 1 : 0), Math.max(6, earliestDayIdx)),
     injurySkipThisWeek: completions.some(c => c.week_n === weekN && c.skip_reason === 'Injury / illness'),
     linkedKm:      thisWeek.linkedKm,
     offPlanKm:     thisWeek.offPlanKm,

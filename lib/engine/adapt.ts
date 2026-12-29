@@ -31,6 +31,7 @@ import { runAdjustmentEngine, settleReshapedWeek, unsettleReshapedWeek, weekBefo
 import { checkAdjustmentTriggers, type AdjustmentCheckInput, type ProposedAdjustment } from '@/lib/coaching/planAdjustment'
 import { laterLongRunsOf, longRunDayPassed, writeLaterLongRuns } from '@/lib/coaching/laterLongRuns'
 import { applyAdjustmentDays } from '@/lib/coaching/applyAdjustmentDays'
+import { restDayGone, type WeekSince } from '@/lib/coaching/restDayGone'
 import { computeTaperRecalibration, type TaperRecalibrationResult } from '@/lib/plan/taperRecalibration'
 import { computePostRaceReshape, type ReshapeOutput } from '@/lib/coaching/postRaceReshape'
 import { findWeekByN } from '@/lib/plan/weekResolution'
@@ -42,7 +43,9 @@ export type AdaptEvent =
   /** pre-session-readiness: today's recovery signals → a proposal, or none. */
   | { kind: 'readiness_low'; input: AdjustmentCheckInput }
   /** confirm-/revert-adjustment: apply `to` over `from` on week `weekN`, only on the days that differ. */
-  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown; triggerType: string; now: string; triggerDetail?: unknown; answer: 'confirmed' | 'declined' | 'undone' }
+  | { kind: 'proposal_answered'; plan: Plan; weekN: number; from: unknown; to: unknown; triggerType: string; now: string; triggerDetail?: unknown; answer: 'confirmed' | 'declined' | 'undone'
+      /** Read on a confirm. Absent: nothing answered or moved, and `now`'s UTC date. */
+      since?: WeekSince }
   /** recalibrate-zones: a time trial re-prices the weeks from `fromWeekN` (ADR-014). */
   | { kind: 'benchmark_recorded'; plan: Plan; benchmark: BenchmarkInput; fromWeekN: number; recalibrationWeekN: number | null; now: Date }
   /** recalibrate-taper: the taper re-scaled to the peak the runner actually ran. */
@@ -54,7 +57,7 @@ export type ProposalAnsweredOutcome =
   | { ok: true; plan: Plan }
   /** `week_not_found`: the plan no longer carries `week.n === weekN` (ADJUST-WEEK-COORD-01).
    *  `malformed`: `from` or `to` is not a seven-day array (READINESS-WRONG-DAY-01). */
-  | { ok: false; reason: 'week_not_found' | 'malformed' | 'long_run_done' }
+  | { ok: false; reason: 'week_not_found' | 'malformed' | 'long_run_done' | 'rest_day_gone' }
 
 /** `benchmark_unusable`: the benchmark implies no usable VDOT (an unparseable time, or a 30-minute trial whose
  *  distance gives a VDOT ≤ 0), so `applyRecalibration` re-priced nothing. Refused rather than stamped, or the
@@ -90,6 +93,8 @@ export function adapt(event: AdaptEvent): AdaptOutcomes[AdaptKind] {
       const before = weekBefore(week)
       const engineWords = event.answer !== 'confirmed' && weekWordsAreEngines(plan, event.weekN)
       const daysBefore = JSON.stringify(week.sessions)
+      // A run already done, or whose day has gone, cannot become the rest day: confirming late would delete it (§112 Am. 6).
+      if (event.answer === 'confirmed' && restDayGone(week, event, event.since ?? { today: event.now.slice(0, 10) })) return { ok: false, reason: 'rest_day_gone' }
       const applied = applyAdjustmentDays(week, event.from, event.to)
       if (!applied.ok) return { ok: false, reason: applied.reason }
       // A decline that changed the days is an undo: the confirm saved the plan but not its own status, so the row stayed pending.

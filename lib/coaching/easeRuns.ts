@@ -24,7 +24,7 @@ export interface EaseRunsOptions {
   markSoftened?: boolean
 }
 
-const isEasyRun = (s: Session) => s.type === 'easy' && !s.walk_run_level && !isLongRun(s) && !isShakeout(s)
+export const isEasyRun = (s: Session) => s.type === 'easy' && !s.walk_run_level && !isLongRun(s) && !isShakeout(s)
 const downTo = (n: number, step: number) => Math.floor(n / step + 1e-6) * step
 
 function shorten(s: Session, factor: number, floorKm: number): Session {

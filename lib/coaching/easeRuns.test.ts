@@ -133,7 +133,9 @@ describe('§112 Am. 2 — a worn-out runner is offered the easier week', () => {
       const then = ask(load.updatedPlan, w)
       if (then.kind !== 'adjustment' || then.proposed.trigger.type !== 'fatigue_accumulation') continue
       both++
-      expect(longOf(then.proposed.sessionsAfter)).toEqual(longOf(then.proposed.sessionsBefore))
+      // Where every further cut is refused the run may gain the worn-out advice (§112 Am. 6), never a second cut.
+      const size = (ss: Session[]) => { const { coach_notes: _n, ...rest } = longOf(ss)!; return rest }
+      expect(size(then.proposed.sessionsAfter)).toEqual(size(then.proposed.sessionsBefore))
     }
     expect(both).toBeGreaterThan(0)
   })

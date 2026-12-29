@@ -1,6 +1,6 @@
 import { getUserFromRequest } from '@/lib/supabase/getUserFromRequest'
 import { NextRequest, NextResponse } from 'next/server'
-import { adapt } from '@/lib/engine'
+import { adapt, resolveAsOf, SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (adjError || !adjustment) {
-    return NextResponse.json({ error: 'Adjustment not found' }, { status: 404 })
+    // `closed`: read, and no longer there. A failed read is not that, so the card stays.
+    return NextResponse.json({ error: 'Adjustment not found', ...(!adjError || adjError.code === 'PGRST116' ? { reason: 'closed' } : {}) }, { status: 404 })
   }
 
   if (adjustment.status !== 'pending') {
@@ -64,9 +65,20 @@ export async function POST(req: NextRequest) {
   const weekN           = adjustment.week_n
   const sessionsAfter: any[] = adjustment.sessions_after
 
+  // What the runner has done since the offer was made: a run already answered or moved cannot become a rest day (§112 Am. 6).
+  const [logged, moves, settings] = await Promise.all([
+    serviceSupabase.from('session_completions').select('session_day').eq('user_id', user.id).is('superseded_at', null).eq('week_n', weekN).in('status', ['complete', 'skipped']),
+    serviceSupabase.from('session_overrides').select(SESSION_OVERRIDE_COLUMNS).eq('user_id', user.id).is('superseded_at', null).eq('week_n', weekN),
+    serviceSupabase.from('user_settings').select('timezone').eq('id', user.id).maybeSingle(),
+  ])
+  if (logged.error || moves.error) return NextResponse.json({ error: 'Could not read this week\'s sessions' }, { status: 503 })
+
+  const local = resolveAsOf(new Date(), settings.data?.timezone)   // unread or unset: `timezone_known` is false
+
   // ADR-027 B4b — the engine applies the answer (`adapt`, ARCH-ENG-012); this route never edits plan JSON.
   const answered = adapt({ kind: 'proposal_answered', plan, weekN, from: adjustment.sessions_before, to: sessionsAfter, triggerDetail: adjustment.trigger_detail,
-    triggerType: adjustment.trigger_type, now: new Date().toISOString(), answer: 'confirmed' })
+    triggerType: adjustment.trigger_type, now: new Date().toISOString(), answer: 'confirmed',
+    since: { loggedDays: (logged.data ?? []).map(r => r.session_day as string), overrides: moves.data ?? [], today: local.as_of, timezone_known: local.timezone_known } })
   // 🔴 ADJUST-WEEK-COORD-01 — NO MATCHING WEEK IS A REFUSAL, NOT A CONFIRMATION. This was
   // `if (week) { … }` with nothing on the else, so a row whose week the plan no longer carries
   // was saved unchanged and then marked `confirmed`: a change recorded as applied that was
@@ -76,7 +88,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This change can no longer be applied', reason: 'week_not_found' }, { status: 409 })
   }
   // READINESS-WRONG-DAY-01 — only the days that changed, and never a malformed row.
-  if (!answered.ok) return NextResponse.json({ error: 'This change can no longer be applied' }, { status: 409 })
+  if (!answered.ok) return NextResponse.json({ error: 'This change can no longer be applied', reason: answered.reason }, { status: 409 })
   const updatedPlan = answered.plan
 
   // Resetting last_adjustment_check_found_change here too: previously this

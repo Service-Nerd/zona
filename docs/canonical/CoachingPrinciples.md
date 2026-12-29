@@ -12025,6 +12025,23 @@ Of 1,736 held changes, 1,182 move one later run and four is the most. **The cost
 
 **Check.** `lib/coaching/easeRuns.test.ts` (every pair of checks, start of week and mid-week) and `easeRamp.test.ts` (the build-up block). No numeric added.
 
+**Amendment 6 — a build-up week of equal runs gives up a run, and a worn-out runner is always answered (Coaching Board and built 2026-12-29, `EASE-TRIMS-BEGINNER-HOLD-01`).**
+
+**Principle.** The usual easing cuts the long run and the hard session. Most build-up weeks have neither.
+
+1. **Three equal runs or more: one becomes a rest day.** The next run still to do, or another when §116's spacing refuses that one. It always asks, and the ramp resumes the next week, once (§116 Am. 17). A run skipped, with or without a reason, or missed with nothing logged does not count toward the three. A run already shortened this week is not taken out (Am. 5), nor is one the runner has moved, because the plan files it under its old day, nor one sharing its day with a run moved there. Every run is judged by the day it is on now, on the runner's own date. A rest day cannot be accepted once that run is logged, moved or missed; the next check closes such an offer and carries on.
+2. **Two runs, or none that can come out: the runs left are 20% shorter**, never under their floor.
+3. **A second worn-out week running gets the same offer where it fits.** §12's weekly cap for a knee or shin history is not relaxed.
+4. **Where no change fits, the runner gets words alone**, once a week: an inbox entry and a line on each run still to do that has room for one (three notes at most, and advice never pushes a coaching line out). Asked again that week while still worn out, the runner sees the same words, never "plan looks good". The words are shown as written, never reworded by the model, because they are about sleep, food and illness. This covers a race plan whose every cut was refused too. They ask for nothing, so there is nothing to confirm, and they take none of the week's allowance of changes, so they never silence an injury skip.
+
+**Why.** The typical run in these weeks is 19 minutes: a fifth off is 2 to 3 minutes, and it makes the next week a bigger step (Hutchinson, Willy).
+**Recorded disagreement:** McMillan would take a run out of a two-run week too; not measured. Figures: `docs/decisions/coaching-2026-12-29-worn-out-beginner-week.md`.
+
+**Limits.** Walk-run weeks still get no offer (§117; not measured). No automatic check runs in the last `TAPER_PROTECTION_WEEKS` weeks of a plan, a build-up plan included. The cap of two changes a week still applies, so a runner already on two gets no answer. With no timezone stored, the day is the server's: a runner far east of the UK can be offered a day that has just gone. Where the runner has moved every run left, none is taken out: the easy runs are shortened instead.
+
+**Config.** `FATIGUE_DAY_OFF_MIN_RUNS` (3); `FATIGUE_SOFTENING_LONG_RUN_PCT` serves rule 2.
+**Check.** `lib/coaching/easeRamp.test.ts` and `lib/api/adjustPlanRoute.test.ts`. Coaching time, not a stored plan, so no plan invariant.
+
 ---
 
 
@@ -12391,7 +12408,7 @@ Old code against new on 18,420 generated cases, varying the days already run and
 A second worn-out week (288 offers): 102 of 144 pass with no injury history, **0 of 144 with a knee history**.
 
 **Limits.** Still refused in a second week: nothing left above the floor, a two-run step-back week at §52's 60%, and every knee or shin history, where §12's weekly cap was not relaxed: that needs its own ruling.
-An injury skip or short long runs restate the total but do not resume (insufficient evidence). Whether the ramp climbs is still read at the planned size there: a cut week is not a ramp that stalled. Nor is the week's distance held back there: both as before. Neither easing is offered twice in a week. A worn-out week of equal runs has no long run to cut, so it gets no offer.
+An injury skip or short long runs restate the total but do not resume (insufficient evidence). Whether the ramp climbs is still read at the planned size there: a cut week is not a ramp that stalled. Nor is the week's distance held back there: both as before. Neither easing is offered twice in a week. A worn-out week of equal runs has no long run to cut: §112 Amendment 6 gives it a rest day instead.
 
 **Check.** `INV-PLAN-ONRAMP-CURVE-CLIMBS`, `-PER-RUN-STEP` and `-LONG-RUN` read `eased_from`; `lib/coaching/easeRamp.test.ts`. No numeric added.
 

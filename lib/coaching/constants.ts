@@ -367,6 +367,8 @@ export const MAX_ADJUSTMENTS_PER_WEEK = 2
 export const FATIGUE_HIGH_TAGS = ['Heavy', 'Wrecked', 'Cooked'] as const
 export const FATIGUE_ACCUMULATION_THRESHOLD = 3   // consecutive sessions before softening fires
 export const FATIGUE_SOFTENING_LONG_RUN_PCT = 0.80 // long run reduced to 80% (20% cut)
+/** §112 Am. 6: the fewest runs a build-up week of equal runs must still hold before one may become a rest day. */
+export const FATIGUE_DAY_OFF_MIN_RUNS = 3
 
 // §112 Am. 2 (Coaching Board 2026-12-25) — rules about how a plan INTRODUCES its hard sessions. Taking one away for an
 // easy run is not refused on them. §79's re-entry rule is absent on purpose: it is a safety rule and still refuses.

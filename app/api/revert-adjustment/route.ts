@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (adjError || !adjustment) {
-    return NextResponse.json({ error: 'Adjustment not found' }, { status: 404 })
+    // `closed`: read, and no longer there. A failed read is not that, so the card stays.
+    return NextResponse.json({ error: 'Adjustment not found', ...(!adjError || adjError.code === 'PGRST116' ? { reason: 'closed' } : {}) }, { status: 404 })
   }
 
   if (adjustment.status === 'reverted') {

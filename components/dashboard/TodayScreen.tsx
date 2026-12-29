@@ -37,7 +37,7 @@ import ConnectRunsBanner from '@/components/dashboard/ConnectRunsBanner'
 import ManualRunModal from '@/components/dashboard/ManualRunModal'
 import NextGoalCard from '@/components/training/NextGoalCard'
 import PendingAdjustmentBanner from '@/components/shared/PendingAdjustmentBanner'
-import { PLAN_CHANGE_SAVE_FAILED } from '@/lib/ui/planChangeCopy'
+import { PLAN_CHANGE_SAVE_FAILED, confirmFailedCopy } from '@/lib/ui/planChangeCopy'
 import PostRaceReshapeCard from '@/components/training/PostRaceReshapeCard'
 import PreRunBandCard, { type PreRunCohort } from '@/components/shared/PreRunBandCard'
 import HrPendingStatusRow from '@/components/shared/HrPendingStatusRow'
@@ -134,7 +134,8 @@ function AdjustmentBanner({ adjustment, onConfirmed, onReverted, preferredUnits 
         body: JSON.stringify({ adjustment_id: adjustment.id }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
+      if (data.reason === 'closed') { onReverted?.(null); setDismissed(true); return }   // the offer is gone: so is its card
+      if (!res.ok) { setSaveError(confirmFailedCopy(data.reason)); return }
       onConfirmed?.(data.plan)
     } catch { setSaveError(PLAN_CHANGE_SAVE_FAILED) } finally { setLoading(false) }
   }
@@ -148,8 +149,8 @@ function AdjustmentBanner({ adjustment, onConfirmed, onReverted, preferredUnits 
         body: JSON.stringify({ adjustment_id: adjustment.id }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      onReverted?.(data.plan)
+      if (!res.ok && data.reason !== 'closed') throw new Error(data.error)
+      onReverted?.(data.plan ?? null)
       setDismissed(true)
     } catch { setSaveError(PLAN_CHANGE_SAVE_FAILED) } finally { setLoading(false) }
   }
@@ -2155,7 +2156,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
             />
           ) : (
             <div style={{ marginBottom: 'var(--space-4)' }}>
-              <AdjustmentBanner
+              <AdjustmentBanner key={pendingAdjustment.id}
                 adjustment={pendingAdjustment}
                 onConfirmed={onAdjustmentConfirmed}
                 onReverted={onAdjustmentReverted}

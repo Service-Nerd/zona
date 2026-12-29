@@ -152,3 +152,11 @@ export function slotForOriginalDay(
   const o = weekOverrides.find(x => x.original_day === originalDay)
   return (o?.new_day ?? originalDay) as DayKey
 }
+
+/** Where each planned day's session sits after the runner's moves: index = the plan's day (0 = Monday), value = the day it is on now. */
+export function effectiveDayIndexes(week: Parameters<typeof resolveEffectiveDay>[0], weekOverrides: ReadonlyArray<SessionOverride>): number[] {
+  const out = DAY_KEYS.map((_, i) => i)
+  const days = resolveEffectiveDay(week, weekOverrides)
+  DAY_KEYS.forEach((day, at) => { for (const e of days[day] ?? []) out[DAY_KEYS.indexOf(e.originalDay)] = at })
+  return out
+}

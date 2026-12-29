@@ -14136,6 +14136,10 @@ Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRI
 
 §112 Am. 4, §66 Am. 2. Refused: long runs finishing short 168 → 11 of 972, injury 16 → 0, a second worn-out week 43 → 1 of 1,070.
 
+### 📋 `ADJUST-ROW-BEFORE-SAVE-01` — an automatic change is written down before the plan is saved *(filed 2026-12-29, code review)* ⚙️ **NO BOARD**
+
+`app/api/adjust-plan/route.ts` inserts the `auto_applied` row, then calls `savePlanForUser`. If that save fails, the row says applied and the plan has no change, and the next check matches the row as a duplicate and saves nothing. Every automatic change has this, not only the worn-out words. The failure is recorded (`plan_save_failed`); how often it has happened is not measured. Fix: save first, then write the row, as `applyAnsweredProposal` does.
+
 ### 📋 `EASE-TRIMS-BEGINNER-HOLD-01` — what an injury skip or short long runs do in a beginner's build-up block *(split out 2026-12-26)* 🏃 **COACHING BOARD**
 
 Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refused) and short long runs (594 of 720) need a repeat-the-week prototype. Also a second worn-out week, 42 of 144 refused, **all 144 with a knee history**
@@ -14144,8 +14148,8 @@ Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refu
 - **The larger gap is the worn-out week of equal runs: 1,379 of 2,026 weeks have no long run, and all 1,379 get no offer.** The cut is written for the long run and the hard session, and these weeks have neither. A load spike in the same weeks is offered a cut in 1,033, none refused.
 - Injury skip: always answered now, 0 refused. A cut fits in 1,189 weeks; 837 get the words alone. Short long runs: 246 refused, 92 offered. Second worn-out week: 274 of 499 refused; with a knee history none of 312 is offered a cut (214 refused, 98 no offer).
 - Real plans: 5 have build-up weeks, 28 weeks open to a change, 27 of them equal runs. One injury skip so far, no long run logged, so no short ones.
-⚖️ **Worn-out part RULED 2026-12-29, not built:** in a week of three equal runs or more, one run becomes a rest day, always asked; two-run weeks are shortened 20%; where nothing fits, words alone. Real runners: the worn-out signal has never been met. Note: `docs/decisions/coaching-2026-12-29-worn-out-beginner-week.md`.
-Still open: short long runs, and the walk-run weeks, where a worn-out runner gets no offer either (not measured).
+✅ **Worn-out part RULED and BUILT 2026-12-29 (§112 Am. 6):** in a week of three equal runs or more, one run becomes a rest day, always asked; two-run weeks are shortened 20%; where nothing fits, words alone. Real runners: the worn-out signal has never been met. Note: `docs/decisions/coaching-2026-12-29-worn-out-beginner-week.md`.
+Still open: short long runs, the last three weeks of a build-up plan (no automatic check runs there), and the walk-run weeks, where a worn-out runner gets no offer either (not measured).
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 ### ✅ `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**

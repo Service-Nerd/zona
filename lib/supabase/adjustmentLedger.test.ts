@@ -77,7 +77,7 @@ describe('ADJUST-LEDGER-DUPLICATE-01 — a re-write, not a second thing the runn
     // The seam this file cannot otherwise reach: the predicate can be perfect and the route can
     // still hand it the wrong rows, or re-derive the cap inline and drift from CAPPED_STATUSES.
     const src = readFileSync('app/api/adjust-plan/route.ts', 'utf8')
-    expect(src).toMatch(/duplicateOf\(weekRows, adjustmentRow\)/)
+    expect(src).toMatch(/duplicateOf\(isManual \|\| isExplicitSignal \? weekRows\.filter\(r => r\.status !== 'reverted'\) : weekRows, adjustmentRow\)/)
     expect(src).toMatch(/weekRows\.filter\(countsTowardCap\)/)
     // The query must fetch the payload, or `duplicateOf` compares undefined to undefined and
     // suppresses every adjustment in the week.

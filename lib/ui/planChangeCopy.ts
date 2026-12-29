@@ -3,6 +3,9 @@
 // Reshape screen. It was the Adjust sheet's own string, written once; the other three
 // surfaces said nothing at all. One owner so the four cannot drift.
 export const PLAN_CHANGE_SAVE_FAILED = 'Could not save that change. Try again.'
+/** §112 Am. 6: a rest day accepted after the run was done, moved or missed. Trying again cannot help. */
+export const REST_DAY_GONE = 'That run is already done, moved or missed. Tap Revert and the plan stays as it is.'
+export const confirmFailedCopy = (reason: unknown): string => reason === 'rest_day_gone' ? REST_DAY_GONE : PLAN_CHANGE_SAVE_FAILED
 
 // 🔴 PLAN-CHECK-REFUSED-01 (2026-11-03) — a REFUSAL WAS SHOWN AS REASSURANCE.
 //

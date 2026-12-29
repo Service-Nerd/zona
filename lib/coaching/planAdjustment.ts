@@ -11,6 +11,7 @@ import {
   FATIGUE_HIGH_TAGS,
   FATIGUE_ACCUMULATION_THRESHOLD,
   FATIGUE_SOFTENING_LONG_RUN_PCT,
+  FATIGUE_DAY_OFF_MIN_RUNS,
   READINESS,
   FITNESS_SIGNAL_PACE_SCORE_MAX,
   FITNESS_SIGNAL_HR_CEILING_MAX,
@@ -28,7 +29,7 @@ import { restSession } from '@/lib/plan/weekSessions'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { BRAND } from '@/lib/brand'
 import { swapToEasy } from './easySwap'
-import { easeRuns } from './easeRuns'
+import { easeRuns, isEasyRun } from './easeRuns'
 import { withoutStrides } from '@/lib/plan/neuromuscular'
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import type { Plan, Session } from '@/types/plan'
@@ -68,6 +69,7 @@ export type AdjustmentType = 'reduce_volume' | 'swap_session' | 'extend_recovery
 export { TRIGGER_TYPES, DETECTED_TRIGGER_TYPES, type TriggerType } from '@/lib/engine/contracts/triggers'
 import type { TriggerType } from '@/lib/engine/contracts/triggers'
 import type { LaterLongRun } from './laterLongRuns'
+import { dayIsItsOwn } from './restDayGone'
 
 export interface AdjustmentTrigger {
   type:   TriggerType
@@ -83,6 +85,8 @@ export interface ProposedAdjustment {
   sessionsAfter:  Session[]
   /** §112 Am. 4: long runs in later weeks held back with this one. Absent on every other change. */
   laterLongRuns?: LaterLongRun[]
+  /** Advice alone, no run changed: `summary` is shown as written, never reworded by the model (§112 Am. 6). */
+  wordsOnly?: true
   requiresConfirmation: boolean
 }
 
@@ -102,12 +106,22 @@ export interface AdjustmentCheckInput {
   /** This week's days (0 = Monday) the runner has already answered. The fatigue and efficiency swaps never
    *  rewrite one: the runner has run it. */
   settledDays?: readonly number[]
+  /** This week's days (0 = Monday) skipped, a subset of `settledDays`: a skipped run no longer counts as one the week holds. */
+  skippedDays?: readonly number[]
+  /** The first day of this week that has not passed (0 = Monday … 7 = the week is over). */
+  todayIdx?: number
+  /** The first day a run may still be to do. Earlier than `todayIdx` when the runner's own date is not certain. Absent: `todayIdx`. */
+  openFromIdx?: number
+  /** The day each planned day's session is on after the runner's moves (`effectiveDayIndexes`). Absent: nothing moved. */
+  dayOf?: readonly number[]
+  /** §112 Am. 6: which run becomes the rest day, asked for when the next one is refused. Default the next one still to do. */
+  restDay?: number
   /** A session this week was skipped for injury or illness: a load cut may not then claim the resume (§112 Am. 3). */
   injurySkipThisWeek?: boolean
   /** §112 Am. 2: which part of an easing to build, asked for when the whole breaks a rule. `swap` and `trim` are the
    *  worn-out runner's, `smaller` theirs in a build-up block; `without_long` leaves the long run alone (load and injury). `resumes` is the whole
    *  load cut with the long run marked, so next week steps from its planned size (§112 Am. 3); `as_set` is the
-   *  whole worn-out easing without that mark; `words` is an injury skip's advice with no run shortened (§112 Am. 5). Default the whole. */
+   *  whole worn-out easing without that mark; `words` is advice with no run shortened: an injury skip's (§112 Am. 5) or a worn-out runner's (Am. 6). Default the whole. */
   offerPart?: 'whole' | 'resumes' | 'as_set' | 'swap' | 'trim' | 'without_long' | 'smaller' | 'words'
   /** Runs matched to a prescribed session (LOG-OFFPLAN-01). Drives the ratio. */
   linkedKm:         number
@@ -327,7 +341,9 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
   // tagged Heavy — while requiring at least one logged session in the window.
   // Worn out with nothing left this week to ease: the load signals are still asked, a "fitter now" one is not.
   let wornOut = false
-  if (input.recentFatigueRows && assessFatigueWindow(input.recentFatigueRows).fires) {
+  const fatigued = !!input.recentFatigueRows && assessFatigueWindow(input.recentFatigueRows).fires
+  if (fatigued) {
+    if (input.offerPart === 'words') return buildFatigueWords(input)
     const fatigue = buildFatigueAdjustment(input, FATIGUE_ACCUMULATION_THRESHOLD)
     if (fatigue) return fatigue
     wornOut = true
@@ -370,6 +386,12 @@ function proposeAdjustment(input: AdjustmentCheckInput): ProposedAdjustment | nu
     // the whole function. See READINESS-LONG-DURATION-01 at the builder.
     const readiness = buildReadinessAdjustment(input, input.readinessSignal)
     if (readiness) return readiness
+  }
+
+  // §112 Am. 6: worn out in a build-up week with nothing left to cut. Ahead of the checks below, which may only observe.
+  if (fatigued && inBuildUpRuns(input)) {
+    const words = buildFatigueWords(input)
+    if (words) return words
   }
 
   // §12 Amendment 1 / TRIGGER-AUDIT-01 — drift is DIRECTIONAL.
@@ -466,6 +488,61 @@ const alreadyEased = (input: AdjustmentCheckInput, trigger: AdjustmentTrigger['t
 /** Outside a build-up block this note is the only record that the easy runs alone were shortened: neither worn-out nor load cuts them again that week. */
 const FATIGUE_EASY_NOTE = 'Shortened: fatigue accumulating. Easy pace, less load.'
 const easyRunsEased = (input: AdjustmentCheckInput) => input.currentWeekSessions.some(s => noteLines(s).includes(FATIGUE_EASY_NOTE))
+
+/** The founder's words (§112 Am. 6). */
+const HEAVY_IN_A_ROW = 'Three heavy sessions in a row.'
+export const FATIGUE_WORDS = `${HEAVY_IN_A_ROW} Check sleep, food and stress before you blame the running. If you're still worn out, skip a run. If you feel ill, don't run at all.`
+const FATIGUE_WORDS_NOTE = "Still worn out? Skip this one. It's fine."
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
+
+/** A build-up week of runs, walk-run weeks excepted: those are not ruled (§117). */
+const inBuildUpRuns = (input: AdjustmentCheckInput) =>
+  input.plan?.weeks.find(w => w.n === input.currentWeekN)?.phase === 'base_build' && !input.currentWeekSessions.some(s => s.walk_run_level)
+
+/** §112 Am. 6: a build-up week with no long run and no hard session, so the usual easing has nothing to cut. */
+const isEqualRunWeek = (input: AdjustmentCheckInput) =>
+  inBuildUpRuns(input) && input.currentWeekSessions.some(isEasyRun) && !input.currentWeekSessions.some(s => isLongRun(s) || isQualitySession(s))
+
+/** Has the day this session is on now passed? */
+const dayGone = (input: AdjustmentCheckInput, i: number) => (input.dayOf?.[i] ?? i) < (input.openFromIdx ?? input.todayIdx ?? 0)
+
+/** The runs that may become the rest day, the next one still to do first. A run already shortened this week is not cut again (Am. 5). */
+export function restDayChoices(input: AdjustmentCheckInput): number[] {
+  if (!isEqualRunWeek(input)) return []
+  // Done or still to do. A run skipped, or missed with nothing logged, is not one the week holds.
+  const held = (i: number) => input.settledDays?.includes(i) ? !input.skippedDays?.includes(i) : !dayGone(input, i)
+  const runs = input.currentWeekSessions.flatMap((s, i) => isEasyRun(s) && held(i) ? [i] : [])
+  if (runs.length < FATIGUE_DAY_OFF_MIN_RUNS) return []
+  // The plan files a moved run under its old day, so naming it would name the wrong one; nor is a day off one with a second run on it.
+  return runs.filter(i => i >= (input.todayIdx ?? 0) && !input.settledDays?.includes(i) && (!input.dayOf || dayIsItsOwn(input.currentWeekSessions, input.dayOf, i)) && !input.currentWeekSessions[i].trimmed)
+}
+
+/** A run this week already says it was cut or swapped for fatigue: the runner has had their answer. */
+const easedForFatigue = (input: AdjustmentCheckInput) =>
+  input.currentWeekSessions.some(s => noteLines(s).some(n => /^Shortened: fatigue accumulating|consecutive heavy sessions/.test(n)))
+
+/** The worn-out advice is already on this week's runs. */
+export const fatigueWordsSaid = (input: AdjustmentCheckInput) => input.currentWeekSessions.some(s => noteLines(s).includes(FATIGUE_WORDS_NOTE))
+
+/** Worn out, and no change fits: the advice, and a line on each run still to do. Once a week. */
+function buildFatigueWords(input: AdjustmentCheckInput): ProposedAdjustment | null {
+  const sessions = input.currentWeekSessions
+  if (alreadyEased(input, 'fatigue_accumulation') || easedForFatigue(input) || fatigueWordsSaid(input)) return null
+  const open = (s: Session, i: number) => (isEasyRun(s) || isLongRun(s)) && !dayGone(input, i) && !input.settledDays?.includes(i)
+  // A run with a full set of notes keeps them all: advice never pushes a coaching line out.
+  const noted = (s: Session, i: number) => open(s, i) && noteLines(s).length < 3
+  if (!sessions.some(open)) return null
+  return {
+    weekN:          input.currentWeekN,
+    trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount: FATIGUE_ACCUMULATION_THRESHOLD, threshold: FATIGUE_ACCUMULATION_THRESHOLD, words_only: true } },   // told apart from a cut in the ledger
+    adjustmentType: 'flag_for_review',
+    summary:        FATIGUE_WORDS,
+    wordsOnly:      true,
+    sessionsBefore: sessions.map(s => ({ ...s })),
+    sessionsAfter:  sessions.map((s, i) => noted(s, i) ? { ...s, coach_notes: [FATIGUE_WORDS_NOTE, ...noteLines(s)] as [string, string?, string?] } : { ...s }),
+    requiresConfirmation: false,
+  }
+}
 
 /** What an easing shortened, for the sentence that says so. `all` = every easy run still to do, and the long run if it was cut. */
 function cutOf(before: readonly Session[], after: readonly Session[], settled: ReadonlySet<number>) {
@@ -646,8 +723,21 @@ function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: n
   if (alreadyEased(input, 'fatigue_accumulation') || easyRunsEased(input)) return null
   const sessions       = input.currentWeekSessions
   const sessionsBefore = sessions.map(s => ({ ...s }))
-  const offer   = input.offerPart ?? 'whole'
-  const settled = new Set(input.settledDays ?? [])
+  const equal   = isEqualRunWeek(input)
+  // §112 Am. 6: a build-up week of equal runs gives up one run; only when none can go are they shortened.
+  const restDay = equal && !input.offerPart ? input.restDay ?? restDayChoices(input)[0] : undefined
+  if (restDay != null) return {
+    weekN:          input.currentWeekN,
+    trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount, threshold: FATIGUE_ACCUMULATION_THRESHOLD, rest_day: DAY_ORDER[restDay] } },   // another day is another offer
+    adjustmentType: 'extend_recovery',
+    summary:        `${HEAVY_IN_A_ROW} ${DAY_NAMES[restDay]}'s run becomes a rest day. The plan carries on next week.`,
+    sessionsBefore,
+    sessionsAfter:  sessions.map((s, i) => i === restDay ? restSession() : { ...s }),
+    requiresConfirmation: true,
+  }
+  const offer   = equal ? 'without_long' : input.offerPart ?? 'whole'
+  const passed  = equal ? DAY_ORDER.map((_, i) => i).filter(i => dayGone(input, i)) : []
+  const settled = new Set([...(input.settledDays ?? []), ...passed])
   // The long run is trimmed first: a swapped run is sized against the long run the week will actually hold (§9).
   const long = sessions.findIndex(s => isLongRun(s))
   const trimmed = offer === 'swap' || sessions[long]?.trimmed ? [...sessions] : offer === 'without_long' ? easeRuns(sessions, {
@@ -671,9 +761,9 @@ function buildFatigueAdjustment(input: AdjustmentCheckInput, consecutiveCount: n
     : { ...s })
   return {
     weekN:          input.currentWeekN,
-    trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount, threshold: FATIGUE_ACCUMULATION_THRESHOLD } },
+    trigger:        { type: 'fatigue_accumulation', detail: { consecutiveCount, threshold: FATIGUE_ACCUMULATION_THRESHOLD, days: DAY_ORDER.filter((_, i) => trimmed[i] !== sessions[i] || (sessions[i] && swaps(sessions[i], i))) } },   // a cut to other runs is another offer
     adjustmentType: sessions.some(swaps) ? 'swap_session' : 'reduce_volume',
-    summary:        `${consecutiveCount} consecutive heavy sessions. ${said[0].toUpperCase()}${said.slice(1)}.`,
+    summary:        equal ? `${HEAVY_IN_A_ROW} ${cutOf(sessions, trimmed, settled).all ? 'The' : 'Some of the'} runs left this week are shorter.` : `${consecutiveCount} consecutive heavy sessions. ${said[0].toUpperCase()}${said.slice(1)}.`,
     sessionsBefore,
     sessionsAfter,
     requiresConfirmation: true,

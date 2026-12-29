@@ -26,7 +26,7 @@ The returned plan has the adjustment's `sessions_after` applied to the relevant 
 |--------|-----------|
 | 401 | No valid session |
 | 403 | Free tier |
-| 404 | Adjustment not found (or belongs to another user) |
+| 404 | Adjustment not found (or belongs to another user). `reason: 'closed'` when the read worked and the offer is gone: the client clears its card |
 | 409 | Adjustment status is not `pending` |
 | 422 | `adjustment_id` missing |
 | 500 | `{ error: 'Could not save the plan' }`. The plan save threw. **The adjustment stays `pending` and the Me flag is untouched**, and `plan_save_failed` is recorded with `route: 'confirm-adjustment'` (ADJUST-STATUS-WITHOUT-SAVE-01) |
@@ -147,3 +147,5 @@ check runs: `quality_downgraded`, the week's label and theme when they became fa
 one that was checked, bar rest days, which stay unset.
 
 **2026-12-26 (EASE-TRIMS-HOLD-BACK-01):** the event also carries `triggerDetail`, the row's `trigger_detail`. `adapt` writes each long run in its `later_long_runs` onto its own week, moving only the fields the hold changed. One whose day has passed, or whose size is no longer what the change was built on, is left alone. Confirmed after the change's own long run day (UTC date), it is refused with the existing 409 and nothing is written; the card stays and Revert clears it.
+
+**2026-12-29 (EASE-TRIMS-BEGINNER-HOLD-01):** the route also reads the week's answered sessions, the runner's moves and their timezone. A worn-out offer that rests a run already logged, moved to another day, or missed, is refused: `409 { error: 'This change can no longer be applied', reason: 'rest_day_gone' }`, nothing saved, the row still `pending`. Every engine refusal now carries its `reason`. If the week's sessions or moves cannot be read: `503`, nothing saved.

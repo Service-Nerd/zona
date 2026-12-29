@@ -12,7 +12,7 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 // this route through the `@/lib/plan` barrel, which leaves that barrel holding persistence only.
 // `fetchWeeklyLoad` is I/O, not engine: the FETCH is the caller's, what the triggers read off the
 // result is the engine's.
-import { adapt, acceptAiSummary, changesSessions, getCurrentWeekN } from '@/lib/engine'
+import { adapt, acceptAiSummary, changesSessions, findWeekByN, getCurrentWeekN, resolveAsOf, restDayGone, SESSION_OVERRIDE_COLUMNS } from '@/lib/engine'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 // The AI layer stays here (ADR-006): these two assemble runner-facing voice for a
 // model the engine may not call, and their failure must be silent.
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
   // weeks later on all four live rows it touched. The three queries it scopes are keyed by n.
   const weekN = getCurrentWeekN(plan.weeks)
 
-  const [analysisRes, adjustmentsThisWeekRes, existingPendingRes, completionsRes, lastResolvedAdjustmentRes, loggedThisWeekRes] = await Promise.all([
+  const [analysisRes, adjustmentsThisWeekRes, existingPendingRes, completionsRes, lastResolvedAdjustmentRes, loggedThisWeekRes, movesRes, zoneRes] = await Promise.all([
     serviceSupabase
       .from('run_analysis')
       // ENGINE-01/02: week_n, pace_score, hr_above_ceiling_pct, distance_score added
@@ -224,22 +224,50 @@ export async function POST(req: NextRequest) {
     // Every session answered this week, tagged or not: a hard session already run is never swapped to easy.
     serviceSupabase
       .from('session_completions')
-      .select('session_day')
+      .select('session_day, status')
       .eq('user_id', user.id)
       .is('superseded_at', null)   // PLAN-WEEK-COLLISION-01: live plan only
       .eq('week_n', weekN)
       .in('status', ['complete', 'skipped']),
+    serviceSupabase
+      .from('session_overrides')
+      .select(SESSION_OVERRIDE_COLUMNS)
+      .eq('user_id', user.id)
+      .is('superseded_at', null)   // PLAN-WEEK-COLLISION-01: live plan only
+      .eq('week_n', weekN),
+    serviceSupabase.from('user_settings').select('timezone').eq('id', user.id).maybeSingle(),
   ])
 
+  const unread = loggedThisWeekRes.error ?? movesRes.error
+  const loggedDays = (loggedThisWeekRes.data ?? []).map(r => r.session_day as string)
+  const overrides = movesRes.data ?? []
+  const { as_of: today, timezone_known } = resolveAsOf(new Date(), zoneRes.data?.timezone)
+
+  // A rest day offered for a run since done, moved or missed can only be refused (§112 Am. 6). It never applied, so it is
+  // retired with `superseded_at`, which every reader already skips, and this check goes on: left open it would hold back
+  // every later one, an injury skip included. Of two checks at once only the one whose write lands carries on, so they
+  // make one offer; what the runner did themselves (a skip, a move) is always answered.
+  const pending = existingPendingRes.data
+  const offeredWeek = pending && !unread ? findWeekByN(plan.weeks, pending.week_n) : null
+  let closed = false
+  // The logs and moves read above are this week's: an offer from another week is judged on its date alone.
+  const thisWeek = pending?.week_n === weekN
+  if (pending && offeredWeek && restDayGone(offeredWeek, { triggerType: pending.trigger_type, from: pending.sessions_before, to: pending.sessions_after }, { ...(thisWeek ? { loggedDays, overrides } : {}), today, timezone_known })) {
+    const { data: gone, error } = await serviceSupabase.from('plan_adjustments').update({ status: 'reverted', superseded_at: new Date().toISOString() })
+      .eq('id', pending.id).eq('status', 'pending').is('superseded_at', null).select('id')
+    if (error) await recordOpsEvent('stale_offer_not_retired', { route: 'adjust-plan', week_n: pending.week_n, message: error.message }, user.id)
+    closed = !!gone?.length || isExplicitSignal
+  }
+
   // Return existing pending adjustment instead of creating a duplicate
-  if (existingPendingRes.data) {
+  if (pending && !closed) {
     await recordAdjustmentCheck(serviceSupabase, user.id, true)
     return NextResponse.json({ adjustment: existingPendingRes.data, requires_confirmation: true })
   }
 
   // Not "nothing run yet": without it a hard session already run could be offered as an easy one.
-  if (loggedThisWeekRes.error) {
-    console.error('[adjust-plan] this week\'s logged days unavailable', loggedThisWeekRes.error.message)
+  if (unread) {
+    console.error('[adjust-plan] this week\'s logged days or moves unavailable', unread.message)
     return NextResponse.json({ error: 'Could not read this week\'s sessions. No adjustment was checked.' }, { status: 503 })
   }
 
@@ -247,7 +275,8 @@ export async function POST(req: NextRequest) {
   // ⚠️ `reverted` is excluded HERE, so widening the query above for the duplicate check did not
   // quietly widen the cap. A reverted adjustment is one the runner rejected; counting it toward
   // their weekly allowance would punish them for saying no.
-  const weekRows = (adjustmentsThisWeekRes.data ?? []) as LedgerRowLike[]
+  // Read before the offer above was retired, so it is dropped here too.
+  const weekRows = ((adjustmentsThisWeekRes.data ?? []) as LedgerRowLike[]).filter(r => !closed || r.id !== pending.id)
   const adjustmentsThisWeek = weekRows.filter(countsTowardCap).length
 
   // 🔴 LOG-OFFPLAN-01 — the week's load comes from the SINGLE OWNER, which reads
@@ -287,7 +316,11 @@ export async function POST(req: NextRequest) {
     adjustmentsThisWeek,
     analyses:    analysisRes.data ?? [],
     completions: completionsRes.data ?? [],
-    loggedDays:  (loggedThisWeekRes.data ?? []).map(r => r.session_day as string),
+    loggedDays,
+    skippedDays: (loggedThisWeekRes.data ?? []).filter(r => r.status === 'skipped').map(r => r.session_day as string),
+    overrides,
+    today,
+    timezone_known,
     weeklyLoad,
     rpeSignal,
     skipSignal: skipSignalRaw,
@@ -300,7 +333,7 @@ export async function POST(req: NextRequest) {
   // early-exit paths above (403 / user_disabled / 404) deliberately do not stamp.
   if (outcome.kind === 'none') {
     await recordAdjustmentCheck(serviceSupabase, user.id, false)
-    return NextResponse.json({ adjustment: null, message: 'No adjustment needed' })
+    return NextResponse.json({ adjustment: null, message: 'No adjustment needed', ...(outcome.advice ? { advice: outcome.advice } : {}) })
   }
 
   // ⚠️ DESTRUCTURED, NOT PROPERTY-ACCESSED, AND THAT IS LOAD-BEARING: a new
@@ -311,7 +344,8 @@ export async function POST(req: NextRequest) {
 
   // AI explanation — silent fallback to rule-based summary
   let explanationText: string = proposed.summary
-  try {
+  // Advice with no change behind it is shown as written (§112 Am. 6).
+  if (!proposed.wordsOnly) try {
     // AI-DEPTH-10 — pass the most recent non-pending adjustment as continuity context.
     // Null when this is the user's first adjustment ever.
     const previousAdjustment = lastResolvedAdjustmentRes.data
@@ -476,9 +510,10 @@ export async function POST(req: NextRequest) {
   // — **would forbid all four legitimate chains**, and it needs a migration and a GRANT. The
   // payload is the measured discriminator: identical on the one real duplicate, different on
   // every chain. No migration, and it cannot refuse a move the runner actually made.
-  const openIdentical = duplicateOf(weekRows, adjustmentRow)
+  // Asked for by hand, or by a skip or a move, an offer declined earlier is made again: a declined row has nothing left to confirm.
+  const openIdentical = duplicateOf(isManual || isExplicitSignal ? weekRows.filter(r => r.status !== 'reverted') : weekRows, adjustmentRow)
   if (openIdentical) {
-    await recordAdjustmentCheck(serviceSupabase, user.id, true)
+    await recordAdjustmentCheck(serviceSupabase, user.id, !proposed.wordsOnly && openIdentical.status !== 'reverted')
     const { data: existing } = await serviceSupabase
       .from('plan_adjustments')
       .select('*')
@@ -493,6 +528,7 @@ export async function POST(req: NextRequest) {
       adjustment: existing,
       requires_confirmation: existing?.status === 'pending',
       deduplicated: true,
+      ...(proposed.wordsOnly ? { advice: proposed.summary } : {}),
     })
   }
 
@@ -542,11 +578,11 @@ export async function POST(req: NextRequest) {
     // WATCHED-SIGNALS-DISCLOSURE-01 — and never for a change that changed nothing: a
     // `shadow_load` observation auto-applies with identical before/after sessions, and was
     // announced as "Plan's been shifted." (1 of the 5 such inbox rows in production, 2026-11-21).
-    if (!isManual && changesSessions(proposed)) {
+    if (!isManual && (changesSessions(proposed) || proposed.wordsOnly)) {
       const url = '/dashboard?screen=plan'
       void recordNotification(user.id, {
         type:  'plan_adjustment',
-        title: BRAND.push.planAdjusted,
+        title: proposed.wordsOnly ? BRAND.push.planNeedsReview : BRAND.push.planAdjusted,   // nothing was shifted
         body:  explanationText,
         url,
       })
@@ -579,9 +615,9 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  await recordAdjustmentCheck(serviceSupabase, user.id, true)
+  await recordAdjustmentCheck(serviceSupabase, user.id, !proposed.wordsOnly)
   // RESHAPE-FIX-WAVE3: use the magnitude-derived value, not the builder's
   // pre-Wave-3 ad-hoc flag (kept on the proposal type for backward
   // compatibility but no longer authoritative).
-  return NextResponse.json({ adjustment: inserted, requires_confirmation: requiresConfirmation })
+  return NextResponse.json({ adjustment: inserted, requires_confirmation: requiresConfirmation, ...(proposed.wordsOnly ? { advice: proposed.summary, plan: updatedPlan } : {}) })
 }

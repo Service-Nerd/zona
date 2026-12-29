@@ -68,6 +68,10 @@ export interface LedgerRowLike {
   trigger_detail: unknown
 }
 
+/** The payload as text, keys sorted: jsonb hands an object back with its keys in its own order, so `JSON.stringify` alone never matched some rows. */
+const canonical = (v: unknown): string => JSON.stringify(v ?? null, (_, x) =>
+  x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)
+
 /**
  * The open row this adjustment would merely re-write, or null.
  *
@@ -80,9 +84,9 @@ export function duplicateOf(
   openRowsThisWeek: readonly LedgerRowLike[],
   candidate: { trigger_type: string; trigger_detail: unknown },
 ): LedgerRowLike | null {
-  const key = JSON.stringify(candidate.trigger_detail ?? null)
+  const key = canonical(candidate.trigger_detail)
   return openRowsThisWeek.find(
-    r => r.trigger_type === candidate.trigger_type && JSON.stringify(r.trigger_detail ?? null) === key,
+    r => r.trigger_type === candidate.trigger_type && canonical(r.trigger_detail) === key,
   ) ?? null
 }
 
@@ -97,5 +101,6 @@ export function duplicateOf(
  */
 export const CAPPED_STATUSES = ['pending', 'confirmed', 'auto_applied'] as const
 
-export const countsTowardCap = (row: { status: string }): boolean =>
-  (CAPPED_STATUSES as readonly string[]).includes(row.status)
+/** §112 Am. 6: advice with no change behind it takes none of the week's allowance, or it could silence an injury skip. */
+export const countsTowardCap = (row: { status: string; trigger_detail?: unknown }): boolean =>
+  (CAPPED_STATUSES as readonly string[]).includes(row.status) && !(row.trigger_detail as { words_only?: boolean } | null)?.words_only

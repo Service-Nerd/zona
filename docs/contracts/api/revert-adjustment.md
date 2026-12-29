@@ -26,7 +26,7 @@ The returned plan has the adjustment's `sessions_before` snapshot restored to th
 |--------|-----------|
 | 401 | No valid session |
 | 403 | Free tier |
-| 404 | Adjustment not found (or belongs to another user) |
+| 404 | Adjustment not found (or belongs to another user). `reason: 'closed'` when the read worked and the offer is gone: the client clears its card |
 | 409 | Adjustment already has status `reverted` |
 | 422 | `adjustment_id` missing |
 | 500 | `{ error: 'Could not resolve this change' }`. Week-not-found branch only: the `plan_adjustments` write failed, so the row is still `pending`, the Me flag untouched, and a retry can succeed. The flag is written only after the row; its failure alone is recorded and does not fail the request |

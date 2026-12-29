@@ -67,6 +67,14 @@ const laterChange = {
   trigger_detail: { later_long_runs: [['2027-01-03', 22, 19], ['2027-01-17', 22, 21.5], ['2027-01-24', 27, 25]].map(([date, a, b], i) => ({ weekN: i + 9, day: 'sun', date, before: longRun(a as number), after: longRun(b as number) })) },
 }
 
+// A knee-history beginner's build-up week of three equal runs (§112 Am. 6). The words are the engine's own.
+const equalRun = { type: 'easy', distance_km: 3.2, duration_mins: 26 }
+const dayOff = {
+  id: 'mock-off', trigger_type: 'fatigue_accumulation', status: 'pending',
+  summary: "Three heavy sessions in a row. Wednesday's run becomes a rest day. The plan carries on next week.",
+  sessions_before: [equalRun, null, equalRun, null, equalRun, null, null], sessions_after: [equalRun, null, { type: 'rest', label: 'Rest' }, null, equalRun, null, null],
+}
+
 // The founder's rest-day run of 26 Dec 2026 and the hand log beside it (REST-DAY-RUN-UNSEEN-01).
 const restPlan = { ...plan, weeks: plan.weeks.map((w: any, i: number) => { if (i !== WEEK) return w; const { [todayKey]: _today, ...sessions } = w.sessions; return { ...w, sessions } }) }
 const ran = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString() }
@@ -126,6 +134,9 @@ export default function TodayActionsPreview() {
       </Case>
       <Case title="Today · a change that reaches later weeks">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} pendingAdjustment={laterChange} />
+      </Case>
+      <Case title="Today · worn out, one run becomes a rest day">
+        <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled dailyCoachNote="Keep today easy." firstName="Sam" stravaRuns={[]} allCompletions={{}} pendingAdjustment={dayOff} />
       </Case>
       <Case title="Today · 5K time trial">
         <TodayScreen {...(todayBase as any)} hasPaidAccess coachNoteSettled plan={{ ...plan, weeks: plan.weeks.map((w: any, i: number) => i !== WEEK ? w : { ...w, sessions: { ...w.sessions, [todayKey]: timeTrial } }) }} stravaRuns={[]} allCompletions={{}} />

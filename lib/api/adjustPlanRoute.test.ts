@@ -61,9 +61,11 @@
  *   · **Not the push transport.** `notifyUser` reaches an empty `push_subscriptions`, so
  *     what is asserted is that the route CALLS it, never that a device receives anything.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { generateRulePlan } from '@/lib/plan/ruleEngine'
 import { nextMonday, formatDate } from '@/lib/plan/length'
+import { generateStagedRacePlan } from '@/lib/plan/stagedRacePlan'
+import { BRAND } from '@/lib/brand'
 import type { GeneratorInput, Plan } from '@/types/plan'
 
 const UID = 'u1'
@@ -635,5 +637,114 @@ describe('K — the insert failing', () => {
       'the plan must not be written when the adjustment could not be recorded').toBe(before)
     expect(settings().last_adjustment_check_at,
       'a 500 returns before the stamp').toBeUndefined()
+  })
+})
+
+// ═══ §112 Am. 6 — a worn-out runner in the build-up block ═══════════════════════
+describe('worn out in a build-up week', () => {
+  /** A real beginner block, with the clock on the Monday of its first week of three equal runs. */
+  let at = 0
+  const rampPlan = (cutAlready: boolean): Plan => {
+    const start = nextMonday()
+    const p = generateStagedRacePlan({ race_distance_km: 42.2, race_date: formatDate(new Date(start.getTime() + 40 * 7 * 86_400_000)), race_name: 'X', days_available: 4, goal: 'finish',
+      current_weekly_km: 8, longest_recent_run_km: 4, age: 30, injury_history: ['knee'], training_age: '<6mo', user_declared_level: 'beginner', recent_quality_training: 'none' } as unknown as GeneratorInput, formatDate(start), 12)!
+    at = p.weeks.findIndex((w, i) => { const r = Object.values(w.sessions).filter(s => s && s.type !== 'rest'); return i > 0 && w.phase === 'base_build' && r.length >= 3 && r.every(s => s!.type === 'easy' && !s!.role && !s!.walk_run_level) })
+    expect(at).toBeGreaterThan(0)
+    if (cutAlready) for (const s of Object.values(p.weeks[at].sessions)) if (s?.type === 'easy') s.trimmed = true
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${p.weeks[at].date}T06:00:00Z`) })
+    return p
+  }
+  afterEach(() => { vi.useRealTimers() })
+  const setUp = (cutAlready: boolean) => {
+    const plan = rampPlan(cutAlready)
+    subscribe()
+    S.store.plans.push({ user_id: UID, plan_json: plan })
+    S.store.session_completions = ['mon', 'tue', 'wed'].map(d => ({ user_id: UID, week_n: plan.weeks[at - 1].n, session_day: d, superseded_at: null, status: 'complete', fatigue_tag: 'Wrecked', skip_reason: null }))
+  }
+
+  it('🔴 no change fits: the words are kept as written, the model is not asked, and nothing says the plan shifted', async () => {
+    setUp(true); S.ai = { ok: true, text: 'Reworded by the model.' }
+    const { adjustment, requires_confirmation } = await (await post()).json()
+    expect(adjustment.summary).toMatch(/^Three heavy sessions in a row\. Check sleep/)
+    expect([S.aiPrompts.length, requires_confirmation, adjustment.status]).toEqual([0, false, 'auto_applied'])
+    await vi.waitFor(() => expect(S.store.notifications).toHaveLength(1))
+    expect(S.store.notifications[0]).toMatchObject({ title: BRAND.push.planNeedsReview, body: adjustment.summary })
+    expect(S.store.user_settings[0]?.last_adjustment_check_found_change ?? false).toBe(false)
+  })
+
+  it('🔴 a rest day declined is not asked again by itself, whatever order the database keeps its keys in; by hand it is', async () => {
+    setUp(false)
+    await post()
+    const row = adjustments()[0], d = row.trigger_detail as Record<string, unknown>
+    Object.assign(row, { id: 'offer-1', status: 'reverted', trigger_detail: Object.fromEntries(Object.entries(d).reverse()) })
+    expect((await (await post()).json()).deduplicated).toBe(true)
+    expect(adjustments()).toHaveLength(1)
+    expect(S.store.user_settings[0]?.last_adjustment_check_found_change ?? false, 'nothing is waiting').toBe(false)
+    expect((await (await post({ manual: true })).json()).adjustment.status).toBe('pending')
+  })
+
+  it('🔴 a rest day declined does not stop a different day being offered', async () => {
+    setUp(false)
+    await post(); Object.assign(adjustments()[0], { id: 'offer-1', status: 'reverted' })
+    const first = (adjustments()[0].trigger_detail as { rest_day: string }).rest_day, week = (S.store.plans[0].plan_json as Plan).weeks[at]
+    S.store.session_completions.push({ user_id: UID, week_n: week.n, session_day: first, superseded_at: null, status: 'complete', fatigue_tag: null, skip_reason: null })
+    const body = await (await post()).json()
+    expect([body.deduplicated, body.adjustment.status, body.adjustment.trigger_detail.rest_day === first]).toEqual([undefined, 'pending', false])
+  })
+
+  it('🔴 the words take none of the week\'s allowance, and do not stop a later change being offered', async () => {
+    setUp(true)
+    await post()
+    const { duplicateOf, countsTowardCap } = await import('@/lib/supabase/adjustmentLedger')
+    const [row] = adjustments() as unknown as Parameters<typeof duplicateOf>[0]
+    expect(countsTowardCap(row)).toBe(false)
+    expect(countsTowardCap({ ...row, trigger_detail: { consecutiveCount: 3, threshold: 3 } })).toBe(true)
+    expect(duplicateOf([row], { trigger_type: 'fatigue_accumulation', trigger_detail: { consecutiveCount: 3, threshold: 3 } })).toBeNull()
+  })
+
+  it.each([[true, false], [false, true], [false, false]])('🔴 what the runner did with the week reaches the engine (skipped with no reason: %s, moved: %s)', async (skipped, moved) => {
+    setUp(false)
+    const week = (S.store.plans[0].plan_json as Plan).weeks[at], runs = (['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const).filter(d => week.sessions[d]?.type === 'easy')
+    vi.setSystemTime(new Date(Date.parse(`${week.date}T06:00:00Z`) + 864e5))
+    S.store.session_completions.push({ user_id: UID, week_n: week.n, session_day: runs[0], superseded_at: null, status: skipped ? 'skipped' : 'complete', fatigue_tag: null, skip_reason: null })
+    if (moved) S.store.session_overrides = runs.slice(1).map(d => ({ user_id: UID, week_n: week.n, original_day: d, new_day: 'sun', superseded_at: null }))
+    const { adjustment } = await (await post()).json()
+    expect(adjustment.adjustment_type === 'extend_recovery').toBe(!skipped && !moved)
+  })
+
+  it('🔴 a rest day offered for a run since done is closed, so an injury skip is still answered', async () => {
+    setUp(false)
+    await post(); adjustments()[0].id = 'offer-1'   // the double assigns no ids
+    const first = structuredClone(adjustments()[0]) as Record<string, unknown> & { sessions_before: { type?: string }[]; sessions_after: { type?: string }[] }, week = (S.store.plans[0].plan_json as Plan).weeks[at]
+    const day = (['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const)[first.sessions_after.findIndex((s, i) => s?.type === 'rest' && first.sessions_before[i]?.type === 'easy')]
+    expect((await (await post()).json()).adjustment.id, 'still to do: the same offer comes back').toBe(first.id)
+    S.store.session_completions.push({ user_id: UID, week_n: week.n, session_day: day, superseded_at: null, status: 'complete', fatigue_tag: null, skip_reason: null })
+    const { adjustment } = await (await post({ skipReason: 'Injury / illness', sessionType: 'easy', sessionDay: `week_${week.n}_fri` })).json()
+    expect(adjustment.trigger_type).toBe('skip_with_reason')
+    expect(adjustments().find(r => r.id === first.id)?.superseded_at, 'retired, so it never stops a later offer').toBeTruthy()
+  })
+
+  it('🔴 words alone hand back the saved plan and the advice; asked again, the advice and no green tick', async () => {
+    setUp(true)
+    const one = await (await post({ manual: true })).json(), two = await (await post({ manual: true })).json()
+    expect(one.advice).toMatch(/^Three heavy sessions/)
+    expect(JSON.stringify(one.plan)).toContain('Still worn out?')
+    expect(two).toMatchObject({ adjustment: null, advice: one.advice })
+  })
+
+  it('🔴 the day is the runner\'s own: already Tuesday in Auckland, Monday\'s run is not the one taken out', async () => {
+    const restDay = async () => { const { adjustment: a } = await (await post()).json(); return (a.sessions_after as { type?: string }[]).findIndex((s, i) => s?.type === 'rest' && a.sessions_before[i]?.type === 'easy') }
+    setUp(false)
+    vi.setSystemTime(new Date(Date.parse(`${(S.store.plans[0].plan_json as Plan).weeks[at].date}T20:00:00Z`)))
+    expect(await restDay()).toBe(0)
+    S.store.plan_adjustments = []
+    S.store.user_settings = [{ ...(S.store.user_settings?.[0] ?? {}), id: UID, timezone: 'Pacific/Auckland' }]
+    expect(await restDay()).not.toBe(0)
+  })
+
+  it('a rest day is offered, never applied', async () => {
+    setUp(false)
+    const { adjustment, requires_confirmation } = await (await post()).json()
+    expect([adjustment.adjustment_type, adjustment.status, requires_confirmation]).toEqual(['extend_recovery', 'pending', true])
   })
 })

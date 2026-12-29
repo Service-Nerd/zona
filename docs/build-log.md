@@ -6,6 +6,18 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## EASE-TRIMS-BEGINNER-HOLD-01 — take Wednesday off (2026-12-29)
+
+**Dev.** The tired-runner check cut the long run and the hard session. Most beginner weeks have neither, so it found nothing to cut and said nothing.
+
+**Product.** The obvious fix was to trim every run by a fifth. On a 19-minute run that is three minutes. A day off is something you notice.
+
+**AI-building.** I broke each new rule on purpose to see a test fail. One did not: a run whose day had already gone could have been the one "taken off", and my test only ever used days that were logged.
+
+The review rounds found more than I did. A rest day offered on Monday and accepted on Thursday could have deleted a run already done. And the check that stops the app asking twice compared text, while the database hands the same fields back in another order.
+
+**The honest bit.** No runner has hit this yet. The last three weeks of a build-up plan still get no automatic check, and walk-run weeks still get no offer.
+
 ## LOAD-EASY-TRIM-REPEATS-01 — take a bit off, once (2026-12-28)
 
 **Dev.** Long runs had a mark saying "already cut this week". Easy runs did not. One field, now on both, and undo takes it off.
