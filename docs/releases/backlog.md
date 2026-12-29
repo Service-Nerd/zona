@@ -14144,6 +14144,8 @@ Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refu
 - **The larger gap is the worn-out week of equal runs: 1,379 of 2,026 weeks have no long run, and all 1,379 get no offer.** The cut is written for the long run and the hard session, and these weeks have neither. A load spike in the same weeks is offered a cut in 1,033, none refused.
 - Injury skip: always answered now, 0 refused. A cut fits in 1,189 weeks; 837 get the words alone. Short long runs: 246 refused, 92 offered. Second worn-out week: 274 of 499 refused; with a knee history none of 312 is offered a cut (214 refused, 98 no offer).
 - Real plans: 5 have build-up weeks, 28 weeks open to a change, 27 of them equal runs. One injury skip so far, no long run logged, so no short ones.
+⚖️ **Worn-out part RULED 2026-12-29, not built:** in a week of three equal runs or more, one run becomes a rest day, always asked; two-run weeks are shortened 20%; where nothing fits, words alone. Real runners: the worn-out signal has never been met. Note: `docs/decisions/coaching-2026-12-29-worn-out-beginner-week.md`.
+Still open: short long runs, and the walk-run weeks, where a worn-out runner gets no offer either (not measured).
 Sitting: `docs/decisions/coaching-2026-12-25-the-week-after-a-cut.md`.
 
 ### ✅ `MANUAL-HR-CLAMP-01` — a typed average heart rate is saved as 240 *(founder's report, 2026-12-26)* ⚙️ **NO BOARD**

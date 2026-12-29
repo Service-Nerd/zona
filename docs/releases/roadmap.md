@@ -2070,7 +2070,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | ✅ | S | Closed 2026-12-29, not built: the planned total is the right one to keep |
 | ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
-| 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, which shipped 2026-12-26 for race plans; needs a prototype, then the Coaching Board |
+| 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, shipped 2026-12-26 for race plans. Worn-out week ruled 2026-12-29 (one run becomes a rest day), ready to build; short long runs still need a prototype |
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |
 | ⚙️ **A late skip can overwrite a logged run** (SKIP-OVER-DONE-01) | ✅ | S | Shipped 2026-12-28; no runner was found affected |
