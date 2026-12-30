@@ -144,6 +144,11 @@ export type SaveConcurrency =
   /** No version in hand. The string says what would have to change for this to become a check. */
   | { unchecked: string }
 
+/** Did the database itself refuse this save? A refusal carries a Postgres (`42501`) or PostgREST (`PGRST…`) code. A
+ *  lost connection does not, and its write may still land after we stop waiting (class 08 is a connection too). */
+export const saveWasRefused = (err: unknown): boolean =>
+  /^(?!08)(?=.*\d)[0-9A-Z]{5}$|^PGRST\d+$/.test(String((err as { code?: unknown } | null)?.code ?? ''))
+
 export async function savePlanForUser(
   userId: string,
   plan: Plan,
@@ -429,7 +434,7 @@ export async function savePlanForUser(
       { onConflict: 'user_id' }
     )
   if (upsertRes.error) {
-    throw new Error(`savePlanForUser: plan upsert failed — ${upsertRes.error.message}`)
+    throw Object.assign(new Error(`savePlanForUser: plan upsert failed — ${upsertRes.error.message}`), { code: upsertRes.error.code })
   }
 
   await invalidateAfterPlanWrite(userId, plan, supabase)

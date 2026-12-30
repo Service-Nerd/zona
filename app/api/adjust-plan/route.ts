@@ -18,7 +18,7 @@ import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 // model the engine may not call, and their failure must be silent.
 import { buildAdjustmentExplanationPrompt } from '@/lib/ai/prompts/planAdjustment'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
-import { savePlanForUser, readPlanJson } from '@/lib/plan'
+import { savePlanForUser, saveWasRefused, readPlanJson } from '@/lib/plan'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
 import type { Plan } from '@/types/plan'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'
@@ -558,11 +558,12 @@ export async function POST(req: NextRequest) {
       // or first write" — neither of which exists on this path.
       : { unchecked: 'unreachable: this route 404s when readPlanJson returns no plan, so a save without a version cannot happen here' })
     } catch (err) {
-      // Only when the stored plan is provably the one this route read: a save can land and lose its reply, and
-      // retiring that row would hide a real change and let the next check cut again.
+      // Only when the database refused the save AND the stored plan is the one this route read. A save that lost its
+      // connection may have landed, or land after the read; retiring that row would hide a real change and let the
+      // next check cut again.
       const now = await readPlanJson(serviceSupabase, user.id)
       let adjustment_row = 'left_plan_unconfirmed'
-      if (!now.error && now.version === planVersion) {
+      if (saveWasRefused(err) && !now.error && now.version === planVersion) {
         const { error } = await serviceSupabase.from('plan_adjustments')
           .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
         adjustment_row = error ? 'left_retire_failed' : 'retired'

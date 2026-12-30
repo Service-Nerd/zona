@@ -14,7 +14,7 @@ it specific, no polish. The content system adds the voice.
 
 **AI-building.** The item I had filed said to swap the order. The contract for that route already explained why the order is the way it is: the other way round you can get a changed plan and no way to undo it. My own fix, filed yesterday, would have traded a rare lie for a rare mess.
 
-**The honest bit.** If the database is down for both halves, the note still stays. It is logged, not solved.
+**The honest bit.** If the connection drops halfway, the app cannot know whether the change landed, so the note stays. It is logged, not solved.
 
 ## EASE-TRIMS-BEGINNER-HOLD-01 — take Wednesday off (2026-12-29)
 
