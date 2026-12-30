@@ -455,7 +455,7 @@ adjustment stamp `true`.
   of the two writes in `savePlanForUser` can have landed), the row becomes `status: 'reverted'` with `superseded_at`
   set, which every reader skips: nothing claims the change and the next check can make it. A dropped connection keeps the
   row, because the change may have landed or land later; `ops/reshape-integrity` reports a row with no save after it.
-  Arms I2 to I5.
+  Taking the row back is tried twice; a second failure records `unsaved_change_not_retired`. Arms I2 to I6.
 
 ⚠️ **WHAT THIS DOES NOT PROVE.** No Postgres — the double speaks PostgREST's shapes, not
 RLS, constraints, triggers or real `or()` filtering, so `ADJUST-PLAN-SAVE-CLIENT-01` (an

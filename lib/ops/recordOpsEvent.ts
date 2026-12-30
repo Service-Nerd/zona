@@ -121,6 +121,7 @@ export type OpsEventKind =
   | 'plan_input_refused'
 
   | 'stale_offer_not_retired' // EASE-TRIMS-BEGINNER-HOLD-01: a rest day that can no longer be taken could not be closed
+  | 'unsaved_change_not_retired' // adjust-plan: the save was refused and its row could not be taken back
   | 'adjustment_week_not_found' // ADJUST-WEEK-COORD-01: confirm/revert found no week with the row's week_n
   | 'runner_facts_unavailable'  // ADR027-B2B-PROFILE: generate-plan could not read the runner's stored facts; built from the request alone
   | 'plan_save_failed'          // savePlanForUser threw on a server reshape/write path

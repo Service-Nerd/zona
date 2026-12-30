@@ -569,8 +569,11 @@ export async function POST(req: NextRequest) {
       // would hide a real change and let the next check cut again. `ops/reshape-integrity` reports a row left with no
       // save after it.
       if (refused) {
-        await serviceSupabase.from('plan_adjustments')
+        const retire = () => serviceSupabase.from('plan_adjustments')
           .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
+        let { error } = await retire()
+        if (error) ({ error } = await retire())
+        if (error) await recordOpsEvent('unsaved_change_not_retired', { route: 'adjust-plan', week_n: weekN, adjustment_id: inserted.id, message: error.message }, user.id)
       }
       throw err
     }

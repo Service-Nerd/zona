@@ -145,9 +145,9 @@ export type SaveConcurrency =
   | { unchecked: string }
 
 /** Did the database itself refuse this save? A refusal carries a Postgres (`42501`) or PostgREST (`PGRST204`) code. A
- *  lost connection does not, or carries a connection code (08…, 57P0…, PGRST00…), and its write may still land. */
+ *  lost connection does not, or carries a connection code (08…, 57P0…, PGRST000 or 001), and its write may still land. */
 export const saveWasRefused = (err: unknown): boolean =>
-  /^(?!08|57P0)(?=.*\d)[0-9A-Z]{5}$|^PGRST(?!00)\d+$/.test(String((err as { code?: unknown } | null)?.code ?? ''))
+  /^(?!08|57P0)(?=.*\d)[0-9A-Z]{5}$|^PGRST(?!00[01]$)\d+$/.test(String((err as { code?: unknown } | null)?.code ?? ''))
 
 export async function savePlanForUser(
   userId: string,

@@ -85,6 +85,8 @@ const S = vi.hoisted(() => ({
   planWriteLostReply: false as false | 'landed' | 'late' | 'first_only',
   /** Set to make the `plan_adjustments` insert reject, for the 500 arm. */
   failAdjustmentInsert: false,
+  /** How many `plan_adjustments` updates to refuse, for taking a row back. */
+  failAdjustmentUpdates: 0,
   /** Set to make `fetchWeeklyLoad`'s first read throw, for the 503 arm. */
   failActivityRead: false,
 }))
@@ -149,6 +151,7 @@ function fakeTable(name: string) {
       return { data: [rows()[rows().length - 1]], error: null, count: 1 }
     }
     if (mode === 'update') {
+      if (name === 'plan_adjustments' && S.failAdjustmentUpdates-- > 0) return { data: null, error: { message: 'canceling statement' }, count: 0 }
       const hit = matching()
       for (const r of hit) Object.assign(r, payload)
       return { data: hit, error: null, count: hit.length }
@@ -296,6 +299,7 @@ beforeEach(() => {
   S.failPlanWrite = false
   S.planWriteLostReply = false
   S.failAdjustmentInsert = false
+  S.failAdjustmentUpdates = 0
   S.failActivityRead = false
 })
 
@@ -578,10 +582,18 @@ describe('H/I — the engine proposed something', () => {
     expect(detail.refused).toBe(true)
   })
 
+  it.each([[1, false], [2, true]] as const)('I6 — taking the row back is tried twice, and a second failure is recorded (%i failures)', async (failures, recorded) => {
+    S.failPlanWrite = true
+    S.failAdjustmentUpdates = failures
+    await expect(post({ rpe: 9, sessionType: 'easy' })).rejects.toThrow()
+    expect(events().includes('unsaved_change_not_retired')).toBe(recorded)
+    expect(adjustments()[0].status).toBe(recorded ? 'auto_applied' : 'reverted')
+  })
+
   it('I5 — a refusal is a database code, never a dropped connection', async () => {
     const { saveWasRefused } = await import('@/lib/plan')
-    for (const code of ['42501', '23514', '57014', 'PGRST204']) expect(saveWasRefused({ code }), code).toBe(true)
-    for (const code of ['', undefined, '08006', '57P01', 'PGRST001', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'UND_ERR_SOCKET']) expect(saveWasRefused({ code }), String(code)).toBe(false)
+    for (const code of ['42501', '23514', '57014', 'PGRST204', 'PGRST002', 'PGRST003']) expect(saveWasRefused({ code }), code).toBe(true)
+    for (const code of ['', undefined, '08006', '57P01', 'PGRST000', 'PGRST001', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'UND_ERR_SOCKET']) expect(saveWasRefused({ code }), String(code)).toBe(false)
     expect(saveWasRefused(new Error('x'))).toBe(false)
   })
 
