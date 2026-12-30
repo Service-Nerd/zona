@@ -19089,7 +19089,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-30 (latest) — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
+**State at END of 2026-12-30 (latest) — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
+
+**Superseded state, 2026-12-30 — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
 
 **Superseded state, 2026-12-30 — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
 
