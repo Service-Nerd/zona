@@ -14130,7 +14130,9 @@ Refused 211 → 5 of 3,930 weeks asked. §112 Am. 3. The rest shipped as `EASE-T
 
 A weekly cut, then a recovery ease on the day, then the weekly cut undone, then the ease: each undo writes back its own earlier copy, so the run ends at the weekly cut (review's sample: 140 of 140).
 Also (found 2026-12-28, by replaying a load or worn-out change with an injury skip): undoing the older one brings back strides the skip took off, or a swapped hard session without the skip's note. Undo by field was tried and dropped: it left runs half changed when two cards were open at once.
-Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right. Not measured in production.
+Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRIMS-RACE-PLANS-01`. Undone newest first it is right.
+
+**Measured 2026-12-30: nobody hit, recommend leaving it.** 34 changes ever, 9 runners; 5 undone or declined; the only two undone on the same days (17 Aug, one account) changed notes, no distance. No accepted cut has ever been undone. Read from the code, not tried in the app: Revert is offered only on a change still waiting for an answer, except where "Check now" finds one identical to a change already made and shows it again, and a recovery ease has no such route, so the sequence above cannot be reached by tapping. Look again if an undo is ever added to "Changed this week".
 
 ### ✅ `EASE-TRIMS-HOLD-BACK-01` — the next long runs are held back after a cut, on race plans *(split out 2026-12-26, shipped the same day)* 🏃 **COACHING BOARD** (ruled 2026-12-25) · 🧭 **DESIGN BOARD** (ruled 2026-12-26) · 👤 **FOUNDER** (the words, approved)
 
