@@ -31,14 +31,15 @@ import { limiterLabel } from '@/lib/analysis/limiter'
 import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
 import { LIMITER } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
+import { hasFastFinish, ranSessionLines } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { promptDistanceFormatters, largerSide, shareOfRun } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_HR_LINE, promptDistanceFormatters, largerSide, shareOfRun, spokenType } from '@/lib/ai/prompts/promptFormat'
 import type { ReframeTier } from '@/lib/analysis/reframeTier'
 
 /** Builder version — bump when the prompt structure or instructions change.
  *  Persisted on session_reflections.reframe_prompt_version for regression tracking. */
-export const REFRAME_PROMPT_VERSION = '1.1.0'
+export const REFRAME_PROMPT_VERSION = '1.2.0'
 
 export interface SessionReframePromptInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km', keeping every km
@@ -202,7 +203,9 @@ export function buildSessionReframePrompt(input: SessionReframePromptInput): str
   // §72 — an ultra-distance non-race effort (e.g. a 50km+ long run) is read as
   // time-on-feet: back-half fade is expected, so the CAUSE must not lean on it.
   const isUltraEffort = !isRace && actualDistKm != null && actualDistKm >= LIMITER.SUPPRESS_ULTRA_DISTANCE_KM
-  const suppressFade = isRace || isUltraEffort
+  // AFTER-RUN-LONG-RUN-TYPE-01 — as in sessionFeedback: a long run planned to get faster is never measured against the easy zone.
+  const fastFinish = hasFastFinish(session)
+  const suppressFade = isRace || isUltraEffort || fastFinish
   // RACE-DEBRIEF-02 — the runner's logged account (authoritative) + un-gated
   // conditions on the race path. Both silently omit when absent.
   const raceNarrativeBlock = isRace ? buildRaceNarrativeBlock(raceResult) : ''
@@ -228,12 +231,12 @@ ULTRA-DISTANCE EFFORT (${fmtDist(actualDistKm, 0)}) — for sentence 2 (CAUSE), 
     : `Sentence 4 (anchor): there is no race set — anchor to the next session or "next easy day". Factual, not motivational.`
 
   // Session block — what just happened
-  const hrLine = actualAvgHr
+  const hrLine = actualAvgHr && fastFinish ? FAST_FINISH_HR_LINE : actualAvgHr
     ? `Avg HR: ${actualAvgHr} bpm${hrInZonePct !== null ? `, ${hrInZonePct.toFixed(0)}% in zone` : ''}${hrAboveCeilingPct !== null && hrAboveCeilingPct > 10 ? `, over the zone ceiling for ${shareOfRun(hrAboveCeilingPct)}` : ''}${hrBelowFloorPct !== null && hrBelowFloorPct > 10 ? `, below the zone for ${shareOfRun(hrBelowFloorPct)}` : ''}${largerSide(hrAboveCeilingPct, hrBelowFloorPct)}`
     : 'HR: not recorded'
 
   // Tier A evidence — render when data is present
-  const cohortBlock = cohortContext
+  const cohortBlock = cohortContext && !fastFinish
     ? `
 Past-self cohort — your last ${cohortContext.cohortSize} similar runs (matched on distance ±15% and HR band):
 - Avg HR: ${cohortContext.avgHr ?? '—'} bpm
@@ -245,7 +248,7 @@ Past-self cohort — your last ${cohortContext.cohortSize} similar runs (matched
   // Multi-month HR/pace trend at same distance band. Render only when the
   // series actually crosses the delta threshold — sub-threshold series are
   // noise, not signal. (AI-DEPTH-03)
-  const trendBlock = trendSeries && (trendSeries.hrIsTrending || trendSeries.paceIsTrending)
+  const trendBlock = trendSeries && !fastFinish && (trendSeries.hrIsTrending || trendSeries.paceIsTrending)
     ? `
 Multi-month trend — ${trendSeries.sessionType} runs at ${fmtDist(trendSeries.distanceKm, 1)} (±15%) over the last ${trendSeries.windowMonths} months:
 ${trendSeries.buckets.map(b => `- ${b.shortLabel}: avg HR ${b.avgHr ?? '—'} bpm${b.avgPaceSecPerKm ? `, avg pace ${pace(b.avgPaceSecPerKm)}` : ''} (${b.cohortSize} run${b.cohortSize === 1 ? '' : 's'})`).join('\n')}
@@ -287,14 +290,14 @@ Plan completion — last ${planCompletion.windowWeeks} weeks:
 
   const rpeBlock = recentRpePattern
     ? `
-Recent RPE pattern on ${recentRpePattern.sessionType} sessions — last ${recentRpePattern.windowWeeks} weeks:
+Recent RPE pattern on ${spokenType(recentRpePattern.sessionType)} sessions — last ${recentRpePattern.windowWeeks} weeks:
 - Earlier average: ${recentRpePattern.earlierAvg.toFixed(1)}
 - Recent average: ${recentRpePattern.recentAvg.toFixed(1)}
 - Trend: ${recentRpePattern.recentAvg < recentRpePattern.earlierAvg ? 'descending (adaptation)' : recentRpePattern.recentAvg > recentRpePattern.earlierAvg ? 'rising (accumulating)' : 'flat'}
 `
     : ''
 
-  const previousSimilarBlock = previousSimilarSession
+  const previousSimilarBlock = previousSimilarSession && !fastFinish
     ? `
 Most recent same-type session (single specific run, not averaged):
 - ${previousSimilarSession.dayLabel}, ${previousSimilarSession.daysAgo} day${previousSimilarSession.daysAgo === 1 ? '' : 's'} ago
@@ -377,7 +380,7 @@ Now write the reframe for this runner:
 
 Runner said: "${userNote}"
 
-Session type: ${session.type} (${session.label})
+${ranSessionLines(session)}
 Week: ${weekN} of ${plan.weeks.length}
 Planned distance: ${session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
 Actual distance: ${actualDistKm !== null ? fmtDist(actualDistKm, 1) : 'not logged'}

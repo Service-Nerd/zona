@@ -14090,6 +14090,18 @@ start easy and get faster (not once cut back), and is never the report's named s
 **Limits:** some notes still say "four easy runs, then the long run" for three. A session set in minutes is listed without them: with them, 4 of 10 samples said "a 50 km long run". 2 of 607 stored long runs have a faster
 finish with no stamp, and read as plain. The post-run feedback and reflection prompts still send the raw type, beside the session's name; not measured here.
 
+### ✅ `AFTER-RUN-LONG-RUN-TYPE-01` — the after-run note and the reply to a runner's comment call a long run easy *(filed and shipped 2026-12-30)* ⚙️ **NO BOARD** (§58 restored)
+
+Measured first, read-only: 246 stored notes, 240 matched to the plan in force when written; without a sample account and rule-written lines, 23 AI notes on long runs from three runners, **4 treat it as an easy run**. One was a run planned to finish faster (*"even easy ones"*).
+Both prompts now say "long run". One with a planned faster finish is said to have one, and no easy-zone figure reaches the model for it (heart rate, drift, fade, limiter, similar runs, verdict); once cut back, the finish is not mentioned.
+`/api/analyse-run` also compared a long run with the last *easy* run; now with the last long run, as the reflection route did. Scores unchanged. On the live models with made-up runs: 96 final notes on long runs, 0 say "easy run"; the old wording told a runner who finished faster on purpose to *"hold the zone next time"*.
+**Limits:** the score beside the note is still the easy-zone one. New notes only. The rest is `REFRAME-DRIFT-FAST-FINISH-01`.
+
+### 📋 `REFRAME-DRIFT-FAST-FINISH-01` — a planned faster finish can still be read as a warning sign *(filed 2026-12-30)* 🏃 **COACHING BOARD**
+
+`assessReframeRiskGate` withholds the reply and says *"HR drifted hard in the back third"* when heart rate rises 15 bpm, which a planned faster finish can do. It errs towards caution, so the board rules first. Also `manualMetricsFeedbackText`
+says *"ran hot for an easy day"* of a long run logged by hand with its heart rate. Read from the code, not measured.
+
 ### 📋 `COACH-NOTE-EASED-LATE-01` — the coach note does not know a long run was eased for injury, or after the note was written *(filed 2026-12-25)* 🏃 **COACHING BOARD** first (with `RESHAPE-LR-SEGMENT-NOTE-01`) · then ⚙️ **NO BOARD**
 
 From `COACH-NOTE-LONG-RUN-TYPE-01`'s review. Only a readiness ease stamps `eased_for`, so an injury, load or shortfall trim can still be described with its
@@ -19089,7 +19101,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-30 (latest) — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `PENDINGSHA`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
+
+**Superseded state, 2026-12-30 — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-30 — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
 

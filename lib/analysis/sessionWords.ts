@@ -3,7 +3,7 @@
 
 import { coachingSessionType, isLongRun } from '@/lib/engine'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
-import { spokenType } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_CUT_RULE, FAST_FINISH_DONE_RULE, LONG_RUN_DONE_RULE, spokenType } from '@/lib/ai/prompts/promptFormat'
 
 type PlannedSession = { type?: string; role?: string; label?: string | null; lr_segment_pace?: string | null; eased_for?: 'recovery'; trimmed?: boolean; softened_to?: number }
 type Classifiable = Parameters<typeof isLongRun>[0]
@@ -23,3 +23,10 @@ export const sessionWords = (s: PlannedSession): string => spokenType(coachingSe
 /** A make-up run was added this week. Its label is the only record of it (`buildSkipAdjustment`); the test reads that producer. */
 export const hasMakeUp = (week: { sessions?: Record<string, PlannedSession | null | undefined> | null }): boolean =>
   Object.values(week.sessions ?? {}).some(s => !!s?.label?.startsWith('Make-up '))
+
+/** The lines naming the session in a prompt written after the run. A cut-back run's name is left out: it can still name the faster pace. */
+export function ranSessionLines(s: PlannedSession): string {
+  const cutBack = hasFastFinish(s) && !saysFastFinish(s)
+  const rules = !isLongRun(s as Classifiable) ? [] : [LONG_RUN_DONE_RULE, ...(cutBack ? [FAST_FINISH_CUT_RULE] : hasFastFinish(s) ? [FAST_FINISH_DONE_RULE] : [])]
+  return [`Session type: ${sessionWords(s)}${cutBack ? '' : ` (${s.label})`}`, ...rules.map(r => `${r}.`)].join('\n')
+}

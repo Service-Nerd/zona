@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-30 (latest) — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `PENDINGSHA`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
+
+**Superseded state, 2026-12-30 — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-30 — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
 
@@ -2071,6 +2073,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 👤 **An injury skip says *Rest up.*** (SKIPPED-HURT-WORDS-01) | ✅ 2026-12-25 | S | Founder's answer |
 | ⚙️ **The after-run push no longer judges a fast-finish long run by its easy heart rate** (LONG-RUN-TYPE-READERS-01) | ✅ 2026-12-24 | S | Fixed before the first one, week of 2027-01-18 |
 | ⚙️ **The daily coach note calls a long run a long run** (COACH-NOTE-LONG-RUN-TYPE-01) | ✅ 2026-12-25 | S | 18 of 37 stored notes had it wrong |
+| ⚙️ **The after-run note and comment replies call a long run easy** (AFTER-RUN-LONG-RUN-TYPE-01) | ✅ 2026-12-30 | S | 4 of 23 stored notes had it wrong |
 | ⚙️ **The week-ahead note and weekly report call a long run easy** (WEEKLY-NOTES-LONG-RUN-TYPE-01) | ✅ 2026-12-30 | S | 12 of 18 stored notes had it wrong |
 | ⚙️ **A recovery run after a race carries nothing of the session it replaced** (RECOVERY-RUN-STALE-FINISH-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |

@@ -272,6 +272,11 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 ## Time outside the zone
 
 The share of the run above the ceiling or below the floor reaches the model in words (`shareOfRun`, `lib/ai/prompts/promptFormat.ts`), past 10% as before.
-Time in zone stays a percentage. `POST-RUN-CEILING-WORDS-01`; prompt version `1.1.0`.
+Time in zone stays a percentage. `POST-RUN-CEILING-WORDS-01` (prompt version `1.1.0`).
 When a run spent 10% or more on both sides, the line also says which was larger (`largerSide`).
 The similar-runs average of time in zone is not sent: it is the easy-zone share whatever was prescribed (`FEEDBACK-SPLIT-MISREAD-01`).
+
+## A long run is named as one (`AFTER-RUN-LONG-RUN-TYPE-01`, 2026-12-30)
+
+The prompt says "long run", not the stored `easy` (`ranSessionLines`). When the plan had it finish faster (`lr_segment_pace`), the prompt says so and leaves out every figure read against the easy zone or an even pace.
+Once the app has cut that run back, the faster finish is not mentioned. Prompt version `1.2.0`. The overload check still reads that heart-rate rise (`REFRAME-DRIFT-FAST-FINISH-01`). Response fields are unchanged.

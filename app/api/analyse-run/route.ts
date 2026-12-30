@@ -17,6 +17,7 @@ import {
   coachingSessionType,
   FATIGUE_HIGH_TAGS,
 } from '@/lib/engine'
+import { hasFastFinish } from '@/lib/analysis/sessionWords'
 import { buildSessionFeedbackPrompt } from '@/lib/ai/prompts/sessionFeedback'
 import { isWithinReadBudget, countWords, POST_RUN_READ_MAX_WORDS } from '@/lib/analysis/readBudget'
 import { withoutEmDashes, containsEmDash } from '@/lib/analysis/runnerProse'
@@ -328,7 +329,9 @@ export async function POST(req: NextRequest) {
     const priorWeek    = plan.weeks.find(w => w.n === row.week_n)
     const priorDayKey  = (row.session_day as string).replace(`week_${row.week_n}_`, '')
     const priorSession = priorWeek?.sessions?.[priorDayKey as keyof typeof priorWeek.sessions]
-    if (!priorSession || priorSession.type !== session.type) continue
+    // §58 role axis, as in post-run-reframe: a long run is compared with long runs. One planned to get faster is skipped:
+    // its verdict was measured against the easy zone.
+    if (!priorSession || coachingSessionType(priorSession) !== coachingSessionType(session) || hasFastFinish(priorSession)) continue
     const createdMs = new Date(row.created_at as string).getTime()
     const daysAgo   = Math.max(1, Math.round((Date.now() - createdMs) / 86_400_000))
     previousSimilarSession = {

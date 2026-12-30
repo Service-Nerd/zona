@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## AFTER-RUN-LONG-RUN-TYPE-01 — told off for doing what the plan said (2026-12-30)
+
+**Dev.** Same fault as this morning, two prompts along: a long run is stored as easy, and the model was told so. The worse half was the long run planned to finish faster. Every number we sent measured it against easy.
+
+**Product.** Run the finish the plan asked for and the old note said "hold the zone next time". That is how you teach someone to ignore the coach.
+
+**AI-building.** I took the heart rate out and told the model nobody knows whether the faster part happened. It said "the second half worked as planned" anyway, from tired legs alone. Saying what is unknown did not work. Listing the sentences it may not say did.
+
+**The honest bit.** The score next to the note still marks that run as if it were easy. I fixed the words, not the score.
+
 ## WEEKLY-NOTES-LONG-RUN-TYPE-01 — fifty minutes is not fifty kilometres (2026-12-30)
 
 **Dev.** A long run is stored as an easy run with a tag. The weekly prompts read the first half and dropped the tag, so 12 of 18 stored notes never said "long run".

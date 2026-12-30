@@ -40,6 +40,7 @@ import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
+import { hasFastFinish } from '@/lib/analysis/sessionWords'
 import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prompts/sessionReframe'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
@@ -333,7 +334,7 @@ export async function POST(req: NextRequest) {
         // §58 role axis: a long run compares against long runs, not against every
         // `type: 'easy'` session. The generator models long runs as easy, so raw
         // `.type` equality pooled a 2h long run with a 30-min shakeout.
-        if (!priorSession || coachingSessionType(priorSession) !== coachingSessionType(session)) continue
+        if (!priorSession || coachingSessionType(priorSession) !== coachingSessionType(session) || hasFastFinish(priorSession)) continue
         const createdMs = new Date(row.created_at as string).getTime()
         const daysAgo = Math.max(1, Math.round((Date.now() - createdMs) / 86_400_000))
         previousSimilarSession = {

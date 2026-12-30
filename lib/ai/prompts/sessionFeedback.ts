@@ -9,9 +9,10 @@ import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
 import { LIMITER } from '@/lib/engine'
 import { readBudgetInstruction } from '@/lib/analysis/readBudget'
 import { buildVoiceHeader } from './voiceRules'
+import { hasFastFinish, ranSessionLines } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRaceSigned } from '@/lib/format'
-import { partOfRun, promptDistanceFormatters, zoneSplitLine } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_HR_LINE, partOfRun, promptDistanceFormatters, zoneSplitLine } from '@/lib/ai/prompts/promptFormat'
 
 export interface SessionFeedbackPromptInput {
   session: Session
@@ -154,6 +155,9 @@ export function buildSessionFeedbackPrompt(input: SessionFeedbackPromptInput): s
   // §71 — a race is debriefed, not scored. Suppress the zone/drift/fade
   // citations and the plan-scoring verdict; frame the read as a race debrief.
   const isRace = session.type === 'race'
+  // AFTER-RUN-LONG-RUN-TYPE-01 — every figure below measures the run against the easy zone or an even effort. On a long run
+  // planned to get faster they would report the plan as a fault, so none of them reaches the model.
+  const fastFinish = hasFastFinish(session)
 
   // §72 — an ultra-distance effort is read as time-on-feet. Back-half fade over
   // this distance is expected physiology, not a fault. A non-race ultra effort
@@ -229,18 +233,18 @@ POST-RACE MAINTENANCE — this run is part of a recovery/maintenance block after
   // became "the final quarter", so the line also says the timing is not known (unless the drift block below gives it).
   const hrSplit = zoneSplitLine(hrInZonePct, hrAboveCeilingPct, hrBelowFloorPct)
 
-  const hrLine = actualAvgHr
+  const hrLine = actualAvgHr && fastFinish ? FAST_FINISH_HR_LINE : actualAvgHr
     ? `Avg HR: ${actualAvgHr} bpm${zoneStr ? ` (target: ${zoneStr})` : ''}${hrSplit ? `. Where it was, largest first: ${hrSplit}${streamSummary && !isRace && !isUltraEffort ? '' : '. When in the run the heart rate did this is not recorded: for heart rate, never say first half, back half, final quarter, early or late'}` : ''}`
     : 'HR: not recorded'
 
-  const efLine = efTrendPct !== null
+  const efLine = efTrendPct !== null && !fastFinish
     ? `Aerobic efficiency: ${efTrendPct > 0 ? '+' : ''}${efTrendPct.toFixed(1)}% vs baseline`
     : ''
 
   // AI-DEPTH-10 — last same-type session. Distinct from the averaged cohort:
   // this is a single specific prior run the model can name by day + days-ago.
   // Use sparingly — only when this session's outcome connects to the previous.
-  const previousSimilarBlock = previousSimilarSession
+  const previousSimilarBlock = previousSimilarSession && !fastFinish
     ? `
 Most recent same-type session (single specific run, not averaged):
 - ${previousSimilarSession.dayLabel}, ${previousSimilarSession.daysAgo} day${previousSimilarSession.daysAgo === 1 ? '' : 's'} ago
@@ -253,7 +257,7 @@ Continuity rule: reference this run ONLY if today's outcome continues, reverses,
   // AI-DEPTH-02 — HR drift across the run. Surfaces back-third fade that the
   // aggregate hr_in_zone_pct figure hides. Null block when no usable stream
   // (Strava-sourced or sample-starved).
-  const streamBlock = streamSummary
+  const streamBlock = streamSummary && !fastFinish
     ? `
 HR drift across the run (back third vs first third):
 - First third avg HR: ${streamSummary.firstThirdAvgHr} bpm
@@ -267,7 +271,7 @@ Drift rule: when the absolute drift is ≥ 10 bpm or ≥ 7%, reference it direct
   // Pace fade across the run (Strava per-km splits). Same shape as the HR
   // drift block — surfaces a back-half slowdown that the aggregate avg pace
   // hides. Reference threshold: LIMITER.PACE_FADE_REFERENCE_SEC, restated in the reader's unit.
-  const paceFadeBlock = paceFadeSummary
+  const paceFadeBlock = paceFadeSummary && !fastFinish
     ? `
 Pace fade across the run (back half vs first half, ${paceFadeSummary.splitsUsed} splits):
 - First half: ${pace(paceFadeSummary.firstHalfAvgPaceSecPerKm)}
@@ -294,7 +298,7 @@ Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is 
   // Limiter hypothesis (deterministic — from lib/analysis/limiter.ts). Only
   // surfaced when confidence is medium/high. Low-confidence hypotheses are
   // genuine guesses and Kit lecturing about a guess is worse than silence.
-  const limiterBlock = (limiter && (limiter.confidence === 'high' || limiter.confidence === 'medium'))
+  const limiterBlock = (limiter && !fastFinish && (limiter.confidence === 'high' || limiter.confidence === 'medium'))
     ? `
 Likely limiter (rule-engine hypothesis, ${limiter.confidence} confidence): ${limiterLabel(limiter.category)}.
 Why: ${limiter.reasoning}.
@@ -305,7 +309,7 @@ Limiter rule: when confidence is high, name the limiter as part of the read — 
 
   // Past-self cohort block (CoachingPrinciples §58). Empty string when no cohort.
   // No time in zone: the average is the easy-zone share of every run, whatever was prescribed, so today's cannot be compared with it.
-  const cohortBlock = cohortContext
+  const cohortBlock = cohortContext && !fastFinish
     ? `
 Past-self cohort — your last ${cohortContext.cohortSize} similar runs (matched on distance ±15% and HR band):
 - Avg HR: ${cohortContext.avgHr ?? '—'} bpm
@@ -390,12 +394,12 @@ Now write feedback for this session:
 Race context: ${raceContext}
 ${weekLine}${weekPhase ? ` — ${weekPhase} phase` : ''}
 
-Session type: ${session.type} (${session.label})
+${ranSessionLines(session)}
 Planned distance: ${session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
 Actual distance: ${fmtDist(actualDistKm, 1)}
 ${paceLine ? paceLine + '\n' : ''}${hrLine}
 ${efLine ? efLine + '\n' : ''}RPE: ${rpe !== null ? rpe : 'not logged'}
-Fatigue: ${fatigueTag ?? 'not logged'}${isRace ? '' : `\nVerdict: ${verdict ?? 'NOT SCORED — heart rate was not recorded, so do not state or imply a verdict'}`}
+Fatigue: ${fatigueTag ?? 'not logged'}${isRace ? '' : `\nVerdict: ${fastFinish ? 'none for this run, so do not state or imply one' : verdict ?? 'NOT SCORED — heart rate was not recorded, so do not state or imply a verdict'}`}
 ${isRace ? raceDebriefBlock : `${maintenanceBlock}${previousSimilarBlock}${isUltraEffort ? ultraEffortBlock : `${streamBlock}${paceFadeBlock}`}${cohortBlock}${tempBlock}${limiterBlock}`}
 Write TWO sentences of honest, specific feedback, three at the absolute most. No headers. No bullet points. Plain text only.`
 }

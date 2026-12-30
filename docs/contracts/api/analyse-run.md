@@ -268,3 +268,8 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 The model gets where the heart rate was as a finished comparison in words (`zoneSplitLine`, `lib/ai/prompts/promptFormat.ts`), not three percentages: it
 compared those wrongly (`FEEDBACK-SPLIT-MISREAD-01`). Time in zone on the last run of the type is worded too. The similar-runs average of time in zone is
 not sent: it is the easy-zone share whatever was prescribed. The line says the timing within the run is unknown unless the drift block is shown. Response fields are unchanged.
+
+## A long run is named as one (`AFTER-RUN-LONG-RUN-TYPE-01`, 2026-12-30)
+
+The prompt says "long run", not the stored `easy` (`ranSessionLines`). When the plan had it finish faster (`lr_segment_pace`), the prompt says so and leaves out every figure read against the easy zone or an even pace.
+Once the app has cut that run back, the faster finish is not mentioned. The previous session of the type is matched by role, so a long run is compared with a long run, and never with one that had a faster finish. Response fields are unchanged.

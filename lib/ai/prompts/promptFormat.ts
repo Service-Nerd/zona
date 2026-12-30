@@ -114,6 +114,15 @@ export function zoneSplitLine(inPct: number | null | undefined, abovePct: number
 /** How a session type is said to the model. A bare "long" is not something a runner did. */
 export const spokenType = (type: string): string => (type === 'long' ? 'long run' : type)
 
+/** For a note written AFTER a long run (AFTER-RUN-LONG-RUN-TYPE-01). */
+export const LONG_RUN_DONE_RULE = 'This was the long run. Call it the long run, never an easy run, and never compare it with their easy runs'
+/** The same, for one planned to get faster later on: the easy-zone figures are left out, because they would read as faults. */
+export const FAST_FINISH_DONE_RULE = 'This long run was planned to start easy and get faster later on, on purpose. A faster second half and a rising heart rate are what was asked for: never call them a fault, never say they ran too hard or should have held an even or easy effort, and never say it was meant to be all easy. You have no record of the faster part: a high effort or tired legs do not show it happened. Never say the second half, the finish or the session worked, went to plan, did its job or was missed, and do not name its pace. Talk only about the distance against the plan, the effort and how they felt'
+/** In place of the average, which was read against the easy zone. */
+export const FAST_FINISH_HR_LINE = 'Heart rate: recorded, but one average cannot measure this run, so do not cite a figure or a zone'
+/** One the app cut back after planning it: what the runner was asked to do is no longer the faster finish. */
+export const FAST_FINISH_CUT_RULE = 'The app cut this long run back after it was planned, so its heart rate and pace cannot be judged: say nothing about whether they were right. Talk about the distance against the plan, the effort and how they felt'
+
 /** Said beside a long run that is built to get faster, in a list of the week's sessions. */
 export const FAST_FINISH_NOTE = 'starts easy and gets faster later on, on purpose'
 /** What may not be said about one (COACH-NOTE-LONG-RUN-TYPE-01's rule, for the weekly prompts). */
