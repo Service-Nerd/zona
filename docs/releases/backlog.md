@@ -14140,7 +14140,7 @@ Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRI
 
 `app/api/adjust-plan/route.ts` inserts the `auto_applied` row, then calls `savePlanForUser`. If that save fails, the row says applied and the plan has no change, and the next check matches the row as a duplicate and saves nothing. Every automatic change has this, not only the worn-out words. The failure is recorded (`plan_save_failed`); how often it has happened is not measured. Fix: save first, then write the row, as `applyAnsweredProposal` does.
 
-### 📋 `EASE-TRIMS-BEGINNER-HOLD-01` — what an injury skip or short long runs do in a beginner's build-up block *(split out 2026-12-26)* 🏃 **COACHING BOARD**
+### 📋 `EASE-BEGINNER-INJURY-SHORT-01` — what an injury skip or short long runs do in a beginner's build-up block *(split out 2026-12-26; renamed 2026-12-30, the worn-out week shipped as `EASE-TRIMS-BEGINNER-HOLD-01`)* 🏃 **COACHING BOARD**
 
 Ruled INSUFFICIENT EVIDENCE 2026-12-25: an injury skip (664 of 3,392 offers refused) and short long runs (594 of 720) need a repeat-the-week prototype. Also a second worn-out week, 42 of 144 refused, **all 144 with a knee history**
 (§12's weekly cap); a worn-out week of equal runs, which gets no offer; and, on race plans, a marked week beside an unmarked cut, still read at its planned size (§112 Am. 3, Limits).
