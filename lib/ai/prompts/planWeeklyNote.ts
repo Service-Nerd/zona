@@ -39,6 +39,8 @@ export interface PlanWeeklyNotePromptInput {
    * is a rest week.
    */
   isRestHeavyWeek: boolean
+  /** A make-up sits beside the skipped session it copies, so a count would tell the runner to do both. */
+  hasMakeUp?: boolean
 }
 
 const PHASE_LABELS: Record<string, string> = {
@@ -92,8 +94,7 @@ export function buildPlanWeeklyNotePrompt(input: PlanWeeklyNotePromptInput): str
   // The count is made here: asked to separate the long run, the model still wrote "four easy runs, then the long run" for three.
   const counts = new Map<string, number>()
   for (const s of sessions) counts.set(s.type, (counts.get(s.type) ?? 0) + 1)
-  // Two long runs in a week is a skipped one beside its make-up, so no count is given: it would tell them to do both.
-  const countLine = counts.get('long run') === 1
+  const countLine = counts.has('long run') && !input.hasMakeUp
     ? `Count: ${Array.from(counts, ([type, n]) => `${n} ${type}`).join(', ')} (${sessions.length} in all)`
     : null
 

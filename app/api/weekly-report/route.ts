@@ -432,6 +432,8 @@ export async function POST(req: NextRequest) {
     sessionFlagCounts: flagCounts,
     hrInZoneData,
     efTrendPct,
+    // The stored row does not say what such a run's heart rate was judged against.
+    zoneScoreMixed: analyses.some((a: any) => a.hr_in_zone_pct != null && hasFastFinish(week.sessions[a.session_day as keyof typeof week.sessions] as any)),
   })
 
   // Merge avgRpe back in
@@ -454,11 +456,6 @@ export async function POST(req: NextRequest) {
     week,
     weekN,
   )
-
-  // Its heart rate is in the zone score above, and the stored row does not say what it was judged against.
-  const scoredFastFinish = analyses.filter((a: any) => a.hr_in_zone_pct != null)
-    .map((a: any) => week.sessions[a.session_day as keyof typeof week.sessions] as any).find(hasFastFinish)
-  const fastFinishScored = !scoredFastFinish ? null : saysFastFinish(scoredFastFinish) ? 'planned' : 'cut_back'
 
   // AI report generation — silent fallback to null
   let headline: string | null = null
@@ -484,7 +481,6 @@ export async function POST(req: NextRequest) {
       raceDebrief,
       displayUnits,
       plannedRaceKm,
-      fastFinishScored,
     )
 
     const aiRes = await callAnthropic({

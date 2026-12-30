@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { hasFastFinish, saysFastFinish, sessionWords } from './sessionWords'
-import { pickSpotlightSession, type RunAnalysisRow, type WeeklyReportData } from './weeklyReport'
+import { hasFastFinish, hasMakeUp, saysFastFinish, sessionWords } from './sessionWords'
+import { computeWeeklyReportData, pickSpotlightSession, type RunAnalysisRow, type WeeklyReportData } from './weeklyReport'
 import { buildWeeklyReportPrompt } from '@/lib/ai/prompts/weeklyReport'
 import type { Plan } from '@/types/plan'
 import { buildPlanWeeklyNotePrompt, type PlanWeeklyNotePromptInput } from '@/lib/ai/prompts/planWeeklyNote'
@@ -45,8 +45,12 @@ describe('the weekly note prompt', () => {
     const easy = (day: string) => ({ day, type: 'easy', distanceKm: 6 })
     expect(prompt([easy('Tue'), easy('Thu'), easy('Sat'), { day: 'Sun', type: 'long run', distanceKm: 16 }])).toContain('Count: 3 easy, 1 long run (4 in all)')
     expect(prompt([easy('Tue'), easy('Thu')])).not.toContain('Count')
-    // A skipped long run sits beside its make-up: counting both would tell the runner to do both.
-    expect(prompt([easy('Tue'), { day: 'Sat', type: 'long run', distanceKm: 16 }, { day: 'Sun', type: 'long run', distanceKm: 16 }])).not.toContain('Count')
+    expect(buildPlanWeeklyNotePrompt({ ...base, hasMakeUp: true, sessions: [easy('Tue'), { day: 'Sun', type: 'long run', distanceKm: 16 }] })).not.toContain('Count')
+  })
+  it('knows a make-up by the label its producer writes', () => {
+    expect(hasMakeUp({ sessions: { tue: EASY, fri: { ...EASY, label: 'Make-up easy run' }, sat: null } })).toBe(true)
+    expect(hasMakeUp({ sessions: { tue: EASY } })).toBe(false)
+    expect(readFileSync('lib/coaching/planAdjustment.ts', 'utf8')).toContain('label: `Make-up ${sessionType} run`')
   })
   it('carries the faster-finish rule only for a run that has one', () => {
     const fast = prompt([{ day: 'Sun', type: 'long run', distanceKm: 16, fastFinish: true }])
@@ -75,8 +79,8 @@ describe('the weekly report spotlight', () => {
 describe('the weekly report prompt', () => {
   const data = { sessionsCompleted: 3, sessionsPlanned: 4, totalKmActual: 30, totalKmPlanned: 40, acuteChronicRatio: 1, zoneDisciplineScore: 60, avgRpe: null, dominantFlag: 'watch', primaryInsight: 'zone_drift' } as WeeklyReportData
   const plan = { meta: { race_name: 'Half', race_date: '2027-04-04' }, weeks: [] } as unknown as Plan
-  const report = (remaining: string[], polarity: 'concerning' | 'standout' = 'concerning', scored: 'planned' | 'cut_back' | null = null) => buildWeeklyReportPrompt(data, plan, 6, undefined, 'Saturday', 3, 24, remaining, [],
-    { dayLabel: 'Sunday', type: 'long', distanceKm: 16, totalScore: 34, verdict: 'concerning', hrInZonePct: 21, efTrendPct: null, polarity }, '', null, null, 'km', 0, scored)
+  const report = (remaining: string[], polarity: 'concerning' | 'standout' = 'concerning', over: Partial<WeeklyReportData> = {}) => buildWeeklyReportPrompt({ ...data, ...over }, plan, 6, undefined, 'Saturday', 3, 24, remaining, [],
+    { dayLabel: 'Sunday', type: 'long', distanceKm: 16, totalScore: 34, verdict: 'concerning', hrInZonePct: 21, efTrendPct: null, polarity })
 
   it("says \"Sunday's long run\", never \"long run run\" or a bare \"long\"", () => {
     expect(report([])).toContain("Sunday's long run\"")
@@ -88,14 +92,20 @@ describe('the weekly report prompt', () => {
     expect(report([`Sunday: long run (18km), ${FAST_FINISH_NOTE}`])).toContain(FAST_FINISH_RULE)
     expect(report(['Sunday: long run (18km)'])).not.toContain(FAST_FINISH_RULE)
   })
-  it('says the zone score holds such a run, only when it does', () => {
-    expect(report([], 'standout', 'planned')).toContain('or on any one session')
-    expect(report([])).not.toContain('planned to finish faster')
-    expect(report([], 'standout', 'cut_back')).toMatch(/had cut back[^\n]*never blame it on the easy runs/)
-    expect(report([], 'standout', 'cut_back')).not.toContain('going to plan')
-    // Beside a session it is told to name, it may not also be told to name none.
-    expect(report([], 'concerning', 'planned')).toContain('never blame that run, or the easy runs as a whole')
-    expect(report([], 'concerning', 'planned')).not.toContain('any one session')
+  it('leaves the zone score out of the words when such a run is inside it', () => {
+    expect(report([])).toContain('Zone discipline score: 60/100')
+    expect(report([], 'concerning', { zoneScoreMixed: true })).toMatch(/Zone discipline score: no usable figure this week/)
+    expect(report([], 'concerning', { zoneScoreMixed: true })).not.toContain('60/100')
+  })
+  it('and such a score never chooses the insight, while the stored figure stands', () => {
+    const week = (zoneScoreMixed: boolean) => computeWeeklyReportData({ weekN: 3, sessionsCompleted: 3, sessionsPlanned: 3, sessionsPlannedToDate: 3, linkedKm: 30, offPlanKm: 0, plannedKm: 30, plannedKmToDate: 30,
+      priorWeeksKm: [30, 30, 30, 30], sessionFlagCounts: { ok: 3, watch: 0, flag: 0 }, hrInZoneData: [{ hrInZonePct: 40, actualLoadKm: 18 }], efTrendPct: null, zoneScoreMixed })
+    expect([week(false).primaryInsight, week(true).primaryInsight, week(true).zoneDisciplineScore, week(true).zoneScoreMixed]).toEqual(['zone_drift', 'solid_week', 40, true])
+  })
+  it("does not show the model an example about today's easy run when today is the long run", () => {
+    const solid = { primaryInsight: 'solid_week' as const }
+    expect(report(['Saturday: easy (6km) (today, still to do)'], 'standout', solid)).toContain("Today's easy run is still in front of you")
+    expect(report(['Saturday: long run (18km) (today, still to do)'], 'standout', solid)).not.toContain("Today's easy run")
   })
 })
 
@@ -106,6 +116,7 @@ describe('🔴 the routes never hand a raw type to the model', () => {
     const block = src.slice(src.indexOf('const sessionsBlock ='), src.indexOf('const weekType'))
     expect(block).toMatch(/type:\s+sessionWords\(sess\)/)
     expect(block).toMatch(/fastFinish: saysFastFinish\(sess\)/)
+    expect(src).toContain('hasMakeUp: hasMakeUp(week)')
     expect(block).not.toContain('duration_mins') // minutes came back as km
   })
   it('weekly report: missed and remaining lists', () => {
@@ -114,9 +125,7 @@ describe('🔴 the routes never hand a raw type to the model', () => {
     expect(missed).toMatch(/\.map\(d => sessionWords\(/)
     const remaining = src.slice(src.indexOf('const formatRemainingDay ='), src.indexOf('const todayRemaining ='))
     expect(remaining).toMatch(/: \$\{sessionWords\(/)
-    expect(src).toMatch(/scoredFastFinish = analyses\.filter\([^\n]*hr_in_zone_pct != null\)\n[^\n]*\.find\(hasFastFinish\)/)
-    expect(src).toContain("!scoredFastFinish ? null : saysFastFinish(scoredFastFinish) ? 'planned' : 'cut_back'")
-    expect(src).toMatch(/plannedRaceKm,\n\s+fastFinishScored,\n/)
+    expect(src).toMatch(/zoneScoreMixed: analyses\.some\([^\n]*hr_in_zone_pct != null && hasFastFinish\(/)
     expect(remaining).toMatch(/saysFastFinish\(s as any\) \? `, \$\{FAST_FINISH_NOTE\}`/)
   })
 })

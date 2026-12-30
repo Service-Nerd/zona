@@ -137,6 +137,8 @@ export interface WeeklyReportInput {
   sessionFlagCounts:      Record<CoachingFlag, number>
   hrInZoneData:           { hrInZonePct: number | null; actualLoadKm: number | null }[]
   efTrendPct:             number | null // % change vs baseline
+  /** A long run with a faster finish is inside `hrInZoneData`, so the zone score cannot choose the insight. */
+  zoneScoreMixed?:        boolean
 }
 
 export interface WeeklyReportData {
@@ -147,6 +149,8 @@ export interface WeeklyReportData {
   /** NULL when there is no normal yet (LOAD-SHAPE-NO-HISTORY-01): the tile then says so, never "right on your normal". */
   acuteChronicRatio:   number | null
   zoneDisciplineScore: number | null   // null when no Strava-analysed HR data
+  /** The score stands (the tile and share card show it), but the report's words leave it out this week. */
+  zoneScoreMixed?:     boolean
   avgRpe:              number | null   // not computed here — passed in from session_completions
   dominantFlag:        CoachingFlag
   primaryInsight:      InsightPriority
@@ -172,10 +176,11 @@ export function computeWeeklyReportData(input: WeeklyReportInput): WeeklyReportD
     totalKmPlanned:      input.plannedKm,
     acuteChronicRatio:   ratio,
     zoneDisciplineScore: zdScore,
+    zoneScoreMixed:      input.zoneScoreMixed ?? false,
     avgRpe:              null,
     dominantFlag:        dominant,
     // No history is no spike: 1 keeps the insight exactly as it chose before.
-    primaryInsight:      selectPrimaryInsight(ratio ?? 1, zdScore, shadow, input.efTrendPct, input.sessionsCompleted, input.sessionsPlannedToDate),
+    primaryInsight:      selectPrimaryInsight(ratio ?? 1, input.zoneScoreMixed ? null : zdScore, shadow, input.efTrendPct, input.sessionsCompleted, input.sessionsPlannedToDate),
   }
 }
 

@@ -18,3 +18,7 @@ export const saysFastFinish = (s: PlannedSession | null | undefined): boolean =>
 
 /** "long run", "easy", "quality": the session as the runner would say it. */
 export const sessionWords = (s: PlannedSession): string => spokenType(coachingSessionType(s as Classifiable))
+
+/** A make-up run was added this week. Its label is the only record of it (`buildSkipAdjustment`); the test reads that producer. */
+export const hasMakeUp = (week: { sessions?: Record<string, PlannedSession | null | undefined> | null }): boolean =>
+  Object.values(week.sessions ?? {}).some(s => !!s?.label?.startsWith('Make-up '))
