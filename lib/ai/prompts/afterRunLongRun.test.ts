@@ -84,7 +84,7 @@ it('the comment prompt is not asked for figures it was not sent', () => {
 })
 
 it('a planned faster finish is left out of the effort pattern', () => {
-  expect(readFileSync('app/api/post-run-reframe/route.ts', 'utf8')).toContain('if (!s || coachingSessionType(s) !== sessionRole || saysFastFinish(s)) continue')
+  expect(readFileSync('app/api/post-run-reframe/route.ts', 'utf8')).toContain('if (!s || coachingSessionType(s) !== sessionRole || hasFastFinish(s)) continue')
 })
 
 it.each(['app/api/analyse-run/route.ts', 'app/api/post-run-reframe/route.ts'])('%s compares a long run with long runs, never with one that had a faster finish', path => {
