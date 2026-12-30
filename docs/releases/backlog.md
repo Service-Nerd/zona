@@ -14086,7 +14086,7 @@ passes `session.type` into *"Sunday's easy run"*. Read from the code, not measur
 
 ✅ **SHIPPED 2026-12-30.** Measured first, read-only. **Week-ahead notes: 25 stored, 18 for a week with a long run, 12 never call it one** (one says *"nothing long yet"* in the week it is there).
 **Reports: 174 stored, 2 call a long run easy** (matched to today's plan, so a changed plan can hide more). Both prompts now say "long run"; the note is given a count per kind; a run with a faster finish is said to
-start easy and get faster (not once eased), and is never the report's named session. The report also said `sun` for Sunday; fixed. Old notes regenerate. Run on the live models with made-up weeks: 80 notes of the final wording, 78 say "long run", none tells anyone to speed up; 18 reports, all right.
+start easy and get faster (not once cut back), and is never the report's named session. The report also said `sun` for Sunday; fixed. Old notes regenerate. Run on the live models with made-up weeks: 80 notes of the final wording, 78 say "long run", none tells anyone to speed up; 18 reports, all right.
 **Limits:** some notes still say "four easy runs, then the long run" for three. A session set in minutes is listed without them: with them, 4 of 10 samples said "a 50 km long run". 2 of 607 stored long runs have a faster
 finish with no stamp, and read as plain. The post-run feedback and reflection prompts still send the raw type, beside the session's name; not measured here.
 

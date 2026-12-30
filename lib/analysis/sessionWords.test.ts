@@ -24,10 +24,12 @@ describe('how a planned session is said', () => {
     expect(hasFastFinish({ ...FAST, type: 'recovery', role: 'recovery' })).toBe(false)
     expect(hasFastFinish(null)).toBe(false)
   })
-  it('a run eased for recovery is not said to get faster', () => {
+  it('a run the app has cut back is not said to get faster', () => {
     expect(saysFastFinish(FAST)).toBe(true)
     expect(saysFastFinish(LONG)).toBe(false)
     expect(saysFastFinish({ ...FAST, eased_for: 'recovery' })).toBe(false)
+    expect(saysFastFinish({ ...FAST, trimmed: true })).toBe(false)
+    expect(saysFastFinish({ ...FAST, softened_to: 0.8 })).toBe(false)
   })
 })
 
@@ -85,8 +87,11 @@ describe('the weekly report prompt', () => {
     expect(report(['Sunday: long run (18km)'])).not.toContain(FAST_FINISH_RULE)
   })
   it('says the zone score holds such a run, only when it does', () => {
-    expect(report([], 'concerning', true)).toContain('never blame it on the easy runs')
-    expect(report([])).not.toContain('never blame it on the easy runs')
+    expect(report([], 'standout', true)).toContain('or on any one session')
+    expect(report([])).not.toContain('planned to finish faster')
+    // Beside a session it is told to name, it may not also be told to name none.
+    expect(report([], 'concerning', true)).toContain('never blame that run, or the easy runs as a whole')
+    expect(report([], 'concerning', true)).not.toContain('any one session')
   })
 })
 
@@ -105,7 +110,7 @@ describe('🔴 the routes never hand a raw type to the model', () => {
     expect(missed).toMatch(/\.map\(d => sessionWords\(/)
     const remaining = src.slice(src.indexOf('const formatRemainingDay ='), src.indexOf('const todayRemaining ='))
     expect(remaining).toMatch(/: \$\{sessionWords\(/)
-    expect(src).toMatch(/fastFinishScored = analyses\.some\([^\n]*hr_in_zone_pct != null && hasFastFinish\([^\n]*\n/)
+    expect(src).toMatch(/fastFinishScored = analyses\.some\([^\n]*hr_in_zone_pct != null && saysFastFinish\([^\n]*\n/)
     expect(src).toMatch(/plannedRaceKm,\n\s+fastFinishScored,\n/)
     expect(remaining).toMatch(/saysFastFinish\(s as any\) \? `, \$\{FAST_FINISH_NOTE\}`/)
   })

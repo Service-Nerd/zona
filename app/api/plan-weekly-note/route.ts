@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
 
   // Session list — skip rest days; preserve plan-week day order (Mon–Sun).
   const sessionsBlock = DAYS_OF_WEEK.flatMap(day => {
-    const sess = week.sessions?.[day] as { type?: string; role?: string; label?: string; distance_km?: number; lr_segment_pace?: string; eased_for?: string } | undefined
+    const sess = week.sessions?.[day] as { type?: string; role?: string; label?: string; distance_km?: number; lr_segment_pace?: string; eased_for?: 'recovery'; trimmed?: boolean; softened_to?: number } | undefined
     if (!sess || !sess.type || sess.type === 'rest') return []
     return [{
       day:        DAY_DISPLAY[day],

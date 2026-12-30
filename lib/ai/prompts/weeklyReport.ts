@@ -172,7 +172,9 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
 
   // A race week has its own rule about the zone score.
   const fastFinishScoredLine = fastFinishScored && !raceDebrief
-    ? '\nThis week\'s long run was planned to finish faster, and its heart rate is inside the zone discipline score. A low score may be that run going to plan: say so, and never blame it on the easy runs, on that run, or on any one session.'
+    ? `\nThis week's long run was planned to finish faster, and its heart rate is inside the zone discipline score. ${spotlight?.polarity === 'concerning'
+        ? 'Part of a low score may be that run going to plan: never blame that run, or the easy runs as a whole.'
+        : 'A low score may be that run going to plan: say so, and never blame it on the easy runs, on that run, or on any one session.'}`
     : ''
 
   const missedLine = (missedSessionTypes && missedSessionTypes.length > 0)
