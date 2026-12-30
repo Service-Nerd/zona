@@ -1,6 +1,6 @@
 import { buildVoiceHeader } from './voiceRules'
-import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { type DistanceUnits } from '@/lib/format'
+import { FAST_FINISH_NOTE, FAST_FINISH_RULE, promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 
 export interface PlanWeeklyNotePromptInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km' so km prompts stay
@@ -18,9 +18,10 @@ export interface PlanWeeklyNotePromptInput {
   raceDistance: string | null
   /**
    * Sessions in the week — one row per non-rest day.
-   * Shape: { day: 'Mon'…'Sun', type, distanceKm?: number }
+   * `type` is `sessionWords`, so the long run reads "long run", never "easy". A session set in minutes is listed without
+   * them: given "50 min", the model wrote "a 50 km long run" in 4 of 10 samples.
    */
-  sessions: Array<{ day: string; type: string; distanceKm?: number | null }>
+  sessions: Array<{ day: string; type: string; distanceKm?: number | null; fastFinish?: boolean }>
   /** First name — used for a single optional address per voice rules. */
   firstName?: string | null
   /** Pre-built athlete profile block (from buildAthleteContext). Empty string when no traits captured. */
@@ -84,9 +85,16 @@ export function buildPlanWeeklyNotePrompt(input: PlanWeeklyNotePromptInput): str
           const dist = s.distanceKm != null && s.distanceKm > 0
             ? ` · ${fmtPlanned(s.distanceKm)}`
             : ''
-          return `${s.day}: ${s.type}${dist}`
+          return `${s.day}: ${s.type}${dist}${s.fastFinish ? ` (${FAST_FINISH_NOTE})` : ''}`
         })
         .join('\n')
+
+  // The count is made here: asked to separate the long run, the model still wrote "four easy runs, then the long run" for three.
+  const counts = new Map<string, number>()
+  for (const s of sessions) counts.set(s.type, (counts.get(s.type) ?? 0) + 1)
+  const countLine = counts.has('long run')
+    ? `Count: ${Array.from(counts, ([type, n]) => `${n} ${type}`).join(', ')} (${sessions.length} in all)`
+    : null
 
   const raceLine = weeksToRace !== null
     ? weeksToRace === 0
@@ -114,6 +122,7 @@ export function buildPlanWeeklyNotePrompt(input: PlanWeeklyNotePromptInput): str
     '',
     'Sessions this week:',
     sessionList,
+    countLine,
   ].filter(v => v !== null).join('\n')
 
   const previousBlock = previousWeeklyNote
@@ -133,7 +142,7 @@ Write the week-ahead voice card. Rules:
 - Maximum TWO item lines. One is fine.
 - Honest and specific. Reference the actual session shape — name a day or type when it helps.
 - Never start an ITEM with "Tip:" or "Remember:". Just say it.
-- Race week: address the race; everything else is execution detail.
+${sessions.some(s => s.type === 'long run') ? '- A long run listed above is called the long run, never one of the easy runs: use the Count line above for how many of each. You do not know whether it is their first or longest, so do not say so. Unless the list says it gets faster, never tell them to run any part of it faster or at race effort.\n' : ''}${sessions.some(s => s.fastFinish) ? `- ${FAST_FINISH_RULE}.\n` : ''}- Race week: address the race; everything else is execution detail.
 - Rest-heavy / deload week (only when Week classification says so): name the restraint, don't apologise for it.
 - HARD RULE on the word "rest": only use it when Week classification = "rest-heavy / deload". An easy week, a base-volume week, or a build week with only easy runs is NOT a rest week. Easy runs are not rest. If you're tempted to write "rest week" on a normal-classification week, write "easy week" or name the actual sessions instead.
 

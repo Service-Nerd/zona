@@ -17,6 +17,7 @@ import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan } from '@/types/plan'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import { weeksUntilRace } from '@/lib/format'
+import { hasFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
 
 // OPS-FN-DURATION-01 (2026-11-08) — this route can reach the model, so it states its own
 // ceiling instead of inheriting a platform default that has changed twice (60 s Hobby /
@@ -57,7 +58,8 @@ const DAY_DISPLAY: Record<typeof DAYS_OF_WEEK[number], string> = {
 // the capitalised-keys fix and narrate empty session blocks ("nothing
 // scheduled this week"). Survives migration deploy lag and any future
 // prompt change that requires a forced refresh — bump this constant.
-const CACHE_MIN_GENERATED_AT = '2026-05-22T00:00:00Z'
+// 2026-12-30: earlier notes were told a long run was `easy` (WEEKLY-NOTES-LONG-RUN-TYPE-01).
+const CACHE_MIN_GENERATED_AT = '2026-12-30T21:00:00Z'
 
 export async function POST(req: NextRequest) {
   const user = await getUserFromRequest(req)
@@ -165,12 +167,13 @@ export async function POST(req: NextRequest) {
 
   // Session list — skip rest days; preserve plan-week day order (Mon–Sun).
   const sessionsBlock = DAYS_OF_WEEK.flatMap(day => {
-    const sess = week.sessions?.[day] as { type?: string; distance_km?: number } | undefined
+    const sess = week.sessions?.[day] as { type?: string; role?: string; label?: string; distance_km?: number; lr_segment_pace?: string } | undefined
     if (!sess || !sess.type || sess.type === 'rest') return []
     return [{
       day:        DAY_DISPLAY[day],
-      type:       sess.type,
+      type:       sessionWords(sess),
       distanceKm: sess.distance_km ?? null,
+      fastFinish: hasFastFinish(sess),
     }]
   })
 

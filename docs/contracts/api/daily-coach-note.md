@@ -198,3 +198,5 @@ left the engine because its doctrine is ADR-011 § 3's read boundary and its sub
 column shape, not anything the engine prescribes. **This route is NOT flipped** — it still holds
 deep engine imports; see `docs/contracts/api/phase-summary.md` for the one that reached zero. The
 ADR-011 § 3 obligation to filter bare stubs out of analytics counts is unchanged.
+
+**2026-12-30 (`WEEKLY-NOTES-LONG-RUN-TYPE-01`):** `hasFastFinish` moved to `lib/analysis/sessionWords.ts`, shared with the weekly prompts. Prompt, request and response unchanged.

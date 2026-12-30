@@ -249,3 +249,8 @@ left the engine because its doctrine is ADR-011 § 3's read boundary and its sub
 column shape, not anything the engine prescribes. **This route is NOT flipped** — it still holds
 deep engine imports; see `docs/contracts/api/phase-summary.md` for the one that reached zero. The
 ADR-011 § 3 obligation to filter bare stubs out of analytics counts is unchanged.
+
+### WEEKLY-NOTES-LONG-RUN-TYPE-01 (2026-12-30) — a long run is named as one
+
+Request and response unchanged. The missed list, the remaining list and the spotlight session say "long run", not `easy`. A long run with a faster finish is never the spotlight: its score may have been taken against the easy
+ceiling it was told to pass. While one is still to come, the prompt carries the rule on what may not be said about it.

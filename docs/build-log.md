@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## WEEKLY-NOTES-LONG-RUN-TYPE-01 — fifty minutes is not fifty kilometres (2026-12-30)
+
+**Dev.** A long run is stored as an easy run with a tag. The weekly prompts read the first half and dropped the tag, so 12 of 18 stored notes never said "long run".
+
+**Product.** The long run is the week. A coach who calls it "another easy one" sounds like they have not read your plan.
+
+**AI-building.** While I was in there I helpfully passed the minutes for beginners, who train by time. Every test was green. Then I ran it for real and 4 of 10 notes told a beginner about their "50 km long run". The minutes came straight back out.
+
+**The honest bit.** The model still cannot always count to three. I hand it the count and it sometimes says four.
+
 ## ADJUST-ROW-BEFORE-SAVE-01 — don't say you did it if you didn't (2026-12-30)
 
 **Dev.** The app wrote "changed your plan" and then changed your plan. If the second half failed, the first half stayed. Now it takes the note back.

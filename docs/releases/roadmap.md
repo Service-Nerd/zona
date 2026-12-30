@@ -2069,7 +2069,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | 👤 **An injury skip says *Rest up.*** (SKIPPED-HURT-WORDS-01) | ✅ 2026-12-25 | S | Founder's answer |
 | ⚙️ **The after-run push no longer judges a fast-finish long run by its easy heart rate** (LONG-RUN-TYPE-READERS-01) | ✅ 2026-12-24 | S | Fixed before the first one, week of 2027-01-18 |
 | ⚙️ **The daily coach note calls a long run a long run** (COACH-NOTE-LONG-RUN-TYPE-01) | ✅ 2026-12-25 | S | 18 of 37 stored notes had it wrong |
-| ⚙️ **The week-ahead note and weekly report call a long run easy** (WEEKLY-NOTES-LONG-RUN-TYPE-01) | 📋 | S | Read stored ones first |
+| ⚙️ **The week-ahead note and weekly report call a long run easy** (WEEKLY-NOTES-LONG-RUN-TYPE-01) | ✅ 2026-12-30 | S | 12 of 18 stored notes had it wrong |
 | ⚙️ **A recovery run after a race carries nothing of the session it replaced** (RECOVERY-RUN-STALE-FINISH-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | ✅ | S | Closed 2026-12-29, not built: the planned total is the right one to keep |

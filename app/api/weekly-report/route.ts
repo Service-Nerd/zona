@@ -8,6 +8,7 @@ import { secretMatches } from '@/lib/security/secrets'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { computeWeeklyReportData, pickSpotlightSession } from '@/lib/analysis/weeklyReport'
+import { hasFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 import {
   priorWeeks,
@@ -30,7 +31,7 @@ import type { Plan } from '@/types/plan'
 import { ANTHROPIC_MODEL_DEEP } from '@/lib/ai/models'
 import { callAnthropic } from '@/lib/ai/callAnthropic'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_NOTE, promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
 import { createUserScopedClient } from '@/lib/supabase/userScopedClient'
 import { writeLiveRow } from '@/lib/supabase/liveRowWrite'
 import { recordOpsEvent } from '@/lib/ops/recordOpsEvent'
@@ -325,7 +326,7 @@ export async function POST(req: NextRequest) {
       if (!isCountableSession(week.sessions[d as keyof typeof week.sessions])) return false
       return !completedDays.has(d)
     })
-    .map(d => (week.sessions[d as keyof typeof week.sessions] as any)?.type ?? 'run')
+    .map(d => sessionWords(week.sessions[d as keyof typeof week.sessions] as any))
 
   // PREF-SWEEP-01 — the reader's units are needed HERE, not only at the prompt
   // call. These labels are assembled before `buildWeeklyReportPrompt` runs and
@@ -345,7 +346,7 @@ export async function POST(req: NextRequest) {
     if (!isCountableSession(s)) return null
     const label = DAY_LABELS[DAY_ORDER_REPORT.indexOf(d as typeof DAY_ORDER_REPORT[number])]
     const dist  = (s as any)?.distance_km ? ` (${fmtPlanned((s as any).distance_km)})` : ''
-    return `${label}: ${(s as any)?.type}${dist}`
+    return `${label}: ${sessionWords(s as any)}${dist}${hasFastFinish(s as any) ? `, ${FAST_FINISH_NOTE}` : ''}`
   }
   const todayRemaining = !weekComplete && todayKey && !completedDays.has(todayKey)
     ? formatRemainingDay(todayKey)

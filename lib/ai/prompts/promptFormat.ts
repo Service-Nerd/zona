@@ -110,3 +110,11 @@ export function zoneSplitLine(inPct: number | null | undefined, abovePct: number
   const headline = nearTie ? ', about the same as the next part' : parts.length < 3 ? '' : first.pct > 50 ? ', more than everywhere else put together' : ', the largest part but not most of the run'
   return [`${first.where} for ${partOfRun(first.pct)}${headline}`, ...said, ...never].join('; ')
 }
+
+/** How a session type is said to the model. A bare "long" is not something a runner did. */
+export const spokenType = (type: string): string => (type === 'long' ? 'long run' : type)
+
+/** Said beside a long run that is built to get faster, in a list of the week's sessions. */
+export const FAST_FINISH_NOTE = 'starts easy and gets faster later on, on purpose'
+/** What may not be said about one (COACH-NOTE-LONG-RUN-TYPE-01's rule, for the weekly prompts). */
+export const FAST_FINISH_RULE = 'A long run that gets faster later on starts easy: never tell them to open at a faster pace, never say that run is all easy, all conversational or in one zone, never urge them to push the faster part, and never name its pace or a split'

@@ -10,10 +10,10 @@ import { isFeatureAllowed } from '@/lib/featureAccess'
 import { buildDailyCoachNotePrompt, nailedStreak } from '@/lib/ai/prompts/dailyCoachNote'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { achievementLine } from '@/lib/analysis/goalSequencing'
+import { hasFastFinish } from '@/lib/analysis/sessionWords'
 import {
   zoneForSessionType,
   coachingSessionType,
-  isLongRun,
   getCurrentWeekIndex,
   isDateWithinWeek,
   isPlanComplete,
@@ -64,8 +64,6 @@ const DOW_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 const DOW_OFFSET: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }
 // Strength sessions are excluded from coaching logic until the feature is built out.
 const EXCLUDED_SESSION_TYPES = ['strength']
-// The stamp alone is not enough: a long run turned into a recovery run after a race still carries it.
-const hasFastFinish = (s: any): boolean => !!s && isLongRun(s) && !!s.lr_segment_pace
 
 export async function GET(req: NextRequest) {
   const user = await getUserFromRequest(req)

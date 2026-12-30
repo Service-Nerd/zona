@@ -3,7 +3,7 @@ import type { InsightPriority, SpotlightSession, WeeklyReportData } from '@/lib/
 import { buildVoiceHeader } from './voiceRules'
 import { type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { promptDistanceFormatters } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_NOTE, FAST_FINISH_RULE, promptDistanceFormatters, spokenType } from '@/lib/ai/prompts/promptFormat'
 
 // Few-shot examples — Zonna voice for each insight type
 const FEW_SHOT_EXAMPLES: Partial<Record<InsightPriority, string>> = {
@@ -166,6 +166,8 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
     ? `\n- Remaining sessions already in the plan: ${remainingScheduledSessions.join(', ')}`
     : ''
 
+  const fastFinishLine = (remainingScheduledSessions ?? []).some(s => s.includes(FAST_FINISH_NOTE)) ? `\n${FAST_FINISH_RULE}.` : ''
+
   const missedLine = (missedSessionTypes && missedSessionTypes.length > 0)
     ? `\n- Missed sessions so far: ${missedSessionTypes.join(', ')}`
     : ''
@@ -184,13 +186,15 @@ Continuity rule: you may reference last week's coaching at most ONCE in the Body
 
   const spotlightBlock = spotlight
     ? (() => {
+        const type = spokenType(spotlight.type)
+        const run  = spotlight.type === 'long' ? type : `${type} run`
         const header = spotlight.polarity === 'concerning'
           ? 'Spotlight session (the single session that pulled this week\'s signal down hardest):'
           : 'Spotlight session (the standout session of the week — use as a positive anchor):'
 
         const dataLines = [
           `- Day: ${spotlight.dayLabel}`,
-          `- Session: ${spotlight.type}${spotlight.distanceKm != null ? ` (${fmtPlanned(spotlight.distanceKm)} planned)` : ''}`,
+          `- Session: ${type}${spotlight.distanceKm != null ? ` (${fmtPlanned(spotlight.distanceKm)} planned)` : ''}`,
           `- Score: ${spotlight.totalScore}/100, verdict: ${spotlight.verdict}`,
           spotlight.hrInZonePct != null
             ? `- Time in prescribed zone: ${spotlight.hrInZonePct.toFixed(0)}%`
@@ -201,8 +205,8 @@ Continuity rule: you may reference last week's coaching at most ONCE in the Body
         ].filter(Boolean).join('\n')
 
         const namingRule = spotlight.polarity === 'concerning'
-          ? `Naming rule: in the Body, name this session explicitly by day and type at least once — e.g. "${spotlight.dayLabel}'s ${spotlight.type} run". This is what went wrong. Use only the numbers listed above; do not invent pace, splits, or HR values that aren't in this block.`
-          : `Naming rule: in the Body, name this session as the anchor of the week — e.g. "${spotlight.dayLabel}'s ${spotlight.type} run set the bar" or "${spotlight.dayLabel}'s ${spotlight.type} was the one that mattered". Don't over-celebrate — one line of credit, then move on. Use only the numbers listed above.`
+          ? `Naming rule: in the Body, name this session explicitly by day and type at least once — e.g. "${spotlight.dayLabel}'s ${run}". This is what went wrong. Use only the numbers listed above; do not invent pace, splits, or HR values that aren't in this block.`
+          : `Naming rule: in the Body, name this session as the anchor of the week — e.g. "${spotlight.dayLabel}'s ${run} set the bar" or "${spotlight.dayLabel}'s ${type} was the one that mattered". Don't over-celebrate — one line of credit, then move on. Use only the numbers listed above.`
 
         return `\n\n${header}\n${dataLines}\n\n${namingRule}`
       })()
@@ -218,7 +222,7 @@ Continuity rule: you may reference last week's coaching at most ONCE in the Body
 
   return `${voiceHeader}
 ${athleteContext ?? ''}${isInFlight ? `\nImportant: it is currently ${dayOfWeek} and the day is not over. Today is in flight — sessions due today are NOT missed. Compare what's logged against what was due by end of yesterday only. Today's still-to-do sessions are listed under "remaining" — frame them as present-tense intent ("today's run is still ahead of you"), never as failure.` : ''}${raceDebriefBlock}
-Critical rule: the athlete's sessions are already scheduled in their training plan — never suggest they need to "schedule", "block time", or "plan" their runs. The plan is fixed; the only question is execution.
+Critical rule: the athlete's sessions are already scheduled in their training plan — never suggest they need to "schedule", "block time", or "plan" their runs. The plan is fixed; the only question is execution.${fastFinishLine}
 
 Output format — exactly three fields:
 Headline: [one punchy sentence, 8 words max]

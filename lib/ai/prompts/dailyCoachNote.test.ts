@@ -156,8 +156,8 @@ describe('buildDailyCoachNotePrompt — long runs', () => {
     expect(route).toMatch(/consecutiveNailed = nailedStreak\(/)
     expect(route).toMatch(/fastFinish: hasFastFinish\(lcSession\)/)
     // A long run turned into a recovery run after a race keeps the stamp, so the one read of it asks both.
-    expect(route).toMatch(/!!s && isLongRun\(s\) && !!s\.lr_segment_pace/)
-    expect(route.match(/lr_segment_pace/g)).toHaveLength(1)
+    expect(route).toContain("import { hasFastFinish } from '@/lib/analysis/sessionWords'")
+    expect(route).not.toContain('lr_segment_pace')
   })
 })
 

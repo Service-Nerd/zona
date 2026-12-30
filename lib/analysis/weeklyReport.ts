@@ -1,10 +1,14 @@
 import {
   acuteChronicRatioOrNull,
+  coachingSessionType,
   zoneDisciplineScore,
   shadowLoadPct,
   EF_DECLINE_THRESHOLD_PCT,
 } from '@/lib/engine'
 import type { CoachingFlag } from './coachingFlag'
+import { hasFastFinish } from './sessionWords'
+
+type ReportWeek = { sessions: Record<string, { type: string; role?: string; label?: string | null; distance_km?: number | null; lr_segment_pace?: string | null } | null | undefined> }
 
 export type InsightPriority = 'load_spike' | 'zone_drift' | 'shadow_load' | 'ef_decline' | 'solid_week' | 'low_data'
 
@@ -16,7 +20,7 @@ export type InsightPriority = 'load_spike' | 'zone_drift' | 'shadow_load' | 'ef_
  */
 export interface SpotlightSession {
   dayLabel:    string                 // 'Wednesday'
-  type:        string                 // 'easy', 'quality', 'long', etc.
+  type:        string                 // `coachingSessionType`: 'easy', 'long', 'quality', etc.
   distanceKm:  number | null
   totalScore:  number | null          // 0–100
   verdict:     string | null          // 'off_target' | 'concerning' | 'nailed' | ...
@@ -62,12 +66,14 @@ const DAY_TITLE: Record<string, string> = {
  */
 export function pickSpotlightSession(
   analyses: RunAnalysisRow[],
-  week: { sessions: Record<string, { type: string; distance_km?: number | null } | null | undefined> },
+  week: ReportWeek,
   weekN: number,
 ): SpotlightSession | null {
   if (!analyses.length) return null
 
-  const scored = analyses.filter(a => a.total_score != null)
+  // A long run built to get faster is never singled out: it may have been scored against the easy ceiling it was told to
+  // pass, and the stored row does not say which (as in the daily coach note).
+  const scored = analyses.filter(a => a.total_score != null && !hasFastFinish(week.sessions[a.session_day.replace(`week_${weekN}_`, '')]))
   if (!scored.length) return null
 
   // Try concerning first — the down-pull is the more actionable coaching signal.
@@ -91,7 +97,7 @@ export function pickSpotlightSession(
 
 function toSpotlight(
   row: RunAnalysisRow,
-  week: { sessions: Record<string, { type: string; distance_km?: number | null } | null | undefined> },
+  week: ReportWeek,
   weekN: number,
   polarity: 'concerning' | 'standout',
 ): SpotlightSession | null {
@@ -101,7 +107,7 @@ function toSpotlight(
 
   return {
     dayLabel:    DAY_TITLE[dayKey] ?? dayKey,
-    type:        session.type,
+    type:        coachingSessionType(session as Parameters<typeof coachingSessionType>[0]),
     distanceKm:  session.distance_km ?? null,
     totalScore:  row.total_score,
     verdict:     row.verdict,

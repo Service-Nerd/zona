@@ -8,7 +8,7 @@
 import { buildVoiceHeader } from './voiceRules'
 import { zoneVerdict } from '@/lib/analysis/zoneVerdict'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
-import { promptDistanceFormatters, shareOfRun } from '@/lib/ai/prompts/promptFormat'
+import { promptDistanceFormatters, shareOfRun, spokenType } from '@/lib/ai/prompts/promptFormat'
 
 export interface DailyCoachNoteInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km' so km prompts stay
@@ -196,9 +196,6 @@ export function nailedStreak(rows: readonly { verdict: string | null; fastFinish
   return end === -1 ? judged.length : end
 }
 
-/** How a session type is said to the model. A bare "long" is not something a runner did. */
-const spoken = (type: string): string => (type === 'long' ? 'long run' : type)
-
 /** How much of the run was over the ceiling, in words. The number is a share of the TIME, and given as one it was repeated
  *  as an amount: "ran 99% hot", "past the ceiling by 74 percent" (83 of 612 stored notes, COACH-NOTE-ABOVE-CEILING-WORDS-01). */
 export function overCeiling(pct: number): string {
@@ -223,7 +220,7 @@ export function buildDailyCoachNotePrompt(input: DailyCoachNoteInput): string {
       const ago = ls.daysAgo === 1 ? 'yesterday' : `on ${ls.dayName} (${ls.daysAgo} days ago)`
       facts.push(lastWasRace
         ? `Last session: the goal race, ${ago}`
-        : `Last session: ${spoken(ls.type)} ${ago}${ls.verdict && !ls.fastFinish ? `, verdict: ${ls.verdict}` : ''}`)
+        : `Last session: ${spokenType(ls.type)} ${ago}${ls.verdict && !ls.fastFinish ? `, verdict: ${ls.verdict}` : ''}`)
     } else {
       facts.push('No recent completed sessions')
     }
@@ -276,7 +273,7 @@ Output: one or two short sentences in the voice described above. No quotes. No p
     const dist = input.todayDistanceKm && !input.todayFastFinish ? `${fmtPlanned(input.todayDistanceKm)} ` : ''
     const zone  = input.todayZoneLabel && !input.todayFastFinish ? ` (${input.todayZoneLabel})` : ''
     const label = input.todaySessionLabel && !input.todayFastFinish ? ` — "${input.todaySessionLabel}"` : ''
-    facts.push(`Today (${input.todayDayName}): ${dist}${spoken(input.todaySessionType)}${zone}${label}`)
+    facts.push(`Today (${input.todayDayName}): ${dist}${spokenType(input.todaySessionType)}${zone}${label}`)
     if (input.todayFastFinish) facts.push('This long run starts at EASY pace and gets faster later on, on purpose. The start is always easy: never tell them to open at any faster pace, never say the whole run is easy or in one zone, and never urge them to push the faster part. The session shows where it starts and how fast it is: you do not know, so never name its pace, a distance or a split')
     // An eased run keeps its faster finish on the card (RESHAPE-LR-SEGMENT-NOTE-01 is open), so the note must not sell it.
     if (input.todayFastFinish && (input.todayEased || input.heavyFatigueTrend)) facts.push('Their body is asking for less today. The message is to hold back; do not mention the faster part at all')
@@ -292,7 +289,7 @@ Output: one or two short sentences in the voice described above. No quotes. No p
     const ago = ls.daysAgo === 1
       ? 'yesterday'
       : `on ${ls.dayName} (${ls.daysAgo} days ago)`
-    const parts: string[] = [`${spoken(ls.type)} ${ago}${ls.fastFinish ? ', planned with a faster finish (whether they hit it is not known: say the run is done, never that it went well or badly)' : ''}`]
+    const parts: string[] = [`${spokenType(ls.type)} ${ago}${ls.fastFinish ? ', planned with a faster finish (whether they hit it is not known: say the run is done, never that it went well or badly)' : ''}`]
     // §71.1 — never surface a plan-scoring verdict or a zone-ceiling "ran hot"
     // fact for a race. A race is run at race effort, not held in a zone.
     // The same holds for a long run with a faster finish: it may have been scored against the easy ceiling it was told to pass.
