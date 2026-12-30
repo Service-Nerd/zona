@@ -14136,9 +14136,9 @@ Old mechanism (`applyAdjustmentDays`), reachable by more runners since `EASE-TRI
 
 §112 Am. 4, §66 Am. 2. Refused: long runs finishing short 168 → 11 of 972, injury 16 → 0, a second worn-out week 43 → 1 of 1,070.
 
-### 📋 `ADJUST-ROW-BEFORE-SAVE-01` — an automatic change is written down before the plan is saved *(filed 2026-12-29, code review)* ⚙️ **NO BOARD**
+### ✅ `ADJUST-ROW-BEFORE-SAVE-01` — an automatic change is written down before the plan is saved ⚙️ **NO BOARD**
 
-`app/api/adjust-plan/route.ts` inserts the `auto_applied` row, then calls `savePlanForUser`. If that save fails, the row says applied and the plan has no change, and the next check matches the row as a duplicate and saves nothing. Every automatic change has this, not only the worn-out words. The failure is recorded (`plan_save_failed`); how often it has happened is not measured. Fix: save first, then write the row, as `applyAnsweredProposal` does.
+✅ **SHIPPED 2026-12-30.** Measured first: 3 failed saves ever, one account, all the permissions error fixed in October (17 Aug twice, 11 Oct); none since. The filed fix, "save first, then write the row", was wrong: `docs/contracts/api/adjust-plan.md` puts the row first on purpose, because a plan changed with no row cannot be undone and the next check would cut it again. So the order stays, and a failed save takes its row back, once a re-read shows the stored plan did not change. **Still open to it:** if taking the row back fails too, or another device saved in the same moment, the row stays and `plan_save_failed` says which (`detail.adjustment_row`).
 
 ### 📋 `EASE-BEGINNER-INJURY-SHORT-01` — what an injury skip or short long runs do in a beginner's build-up block *(split out 2026-12-26; renamed 2026-12-30, the worn-out week shipped as `EASE-TRIMS-BEGINNER-HOLD-01`)* 🏃 **COACHING BOARD**
 
@@ -19081,7 +19081,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device. Open: `ADJUST-ROW-BEFORE-SAVE-01`.
+**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-28 — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
 

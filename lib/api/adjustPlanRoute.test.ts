@@ -80,6 +80,8 @@ const S = vi.hoisted(() => ({
   aiPrompts: [] as string[],
   /** Set to make the `plans` upsert reject, for the `plan_save_failed` arm. */
   failPlanWrite: false,
+  /** Set to make the `plans` write land and then report an error, as a lost reply does. */
+  planWriteLostReply: false,
   /** Set to make the `plan_adjustments` insert reject, for the 500 arm. */
   failAdjustmentInsert: false,
   /** Set to make `fetchWeeklyLoad`'s first read throw, for the 503 arm. */
@@ -129,12 +131,13 @@ function fakeTable(name: string) {
   }
 
   const result = () => {
+    if (name === 'plans' && (mode === 'upsert' || mode === 'update')) {
+      if (S.failPlanWrite) return { data: null, error: { message: 'new row violates row-level security policy for table "plans"' }, count: 0 }
+      if (S.planWriteLostReply) { Object.assign(rows()[0], payload); return { data: null, error: { message: 'fetch failed' }, count: 0 } }
+    }
     if (mode === 'insert' || mode === 'upsert') {
       if (name === 'plan_adjustments' && S.failAdjustmentInsert) {
         return { data: null, error: { message: 'insert failed' }, count: 0 }
-      }
-      if (name === 'plans' && S.failPlanWrite) {
-        return { data: null, error: { message: 'new row violates row-level security policy for table "plans"' }, count: 0 }
       }
       if (mode === 'upsert') {
         const i = rows().findIndex(r => eqs.every(([c, v]) => r[c] === v) || r.user_id === payload!.user_id)
@@ -289,6 +292,7 @@ beforeEach(() => {
   S.ai = null
   S.aiPrompts = []
   S.failPlanWrite = false
+  S.planWriteLostReply = false
   S.failAdjustmentInsert = false
   S.failActivityRead = false
 })
@@ -562,9 +566,6 @@ describe('H/I — the engine proposed something', () => {
   })
 
   it('🔴 I2 — a FAILED plan save records `plan_save_failed` and does not swallow the error', async () => {
-    // OPS-01: the `plan_adjustments` row is already written when the save runs, so a
-    // silent failure leaves an "auto_applied" adjustment with no matching plan change —
-    // the 2026-06-26 incident. The route records the event and RE-THROWS.
     S.failPlanWrite = true
     await expect(post({ rpe: 9, sessionType: 'easy' })).rejects.toThrow()
     expect(events()).toContain('plan_save_failed')
@@ -572,10 +573,31 @@ describe('H/I — the engine proposed something', () => {
       .find(r => r.kind === 'plan_save_failed')?.detail as Record<string, unknown>
     expect(detail.route).toBe('adjust-plan')
     expect(String(detail.message)).toMatch(/row-level security/)
-    // ⚠️ AND THE ROW IS ALREADY THERE, which is the defect this event exists to make
-    // visible rather than to prevent. Asserted so nobody reads the event as a fix.
-    expect(adjustments(), 'the adjustment row survives the failed save — by design, recorded')
-      .toHaveLength(1)
+    expect(detail.adjustment_row).toBe('retired')
+  })
+
+  it('I3 — a failed save takes its row back, and the next check makes the change (ADJUST-ROW-BEFORE-SAVE-01)', async () => {
+    S.store.plans[0].updated_at = '2026-12-01T00:00:00.000Z'
+    S.failPlanWrite = true
+    await expect(post({ rpe: 9, sessionType: 'easy' })).rejects.toThrow()
+    expect(adjustments()).toHaveLength(1)
+    expect(adjustments()[0], 'no live row may claim a change the plan does not hold').toMatchObject({ status: 'reverted', superseded_at: expect.any(String) })
+
+    S.failPlanWrite = false
+    const before = JSON.stringify(S.store.plans[0].plan_json)
+    const body = await (await post({ rpe: 9, sessionType: 'easy' })).json()
+    expect(body.deduplicated).toBeUndefined()
+    expect(JSON.stringify(S.store.plans[0].plan_json)).not.toBe(before)
+    expect(adjustments().filter(r => r.superseded_at == null).map(r => r.status)).toEqual(['auto_applied'])
+  })
+
+  it('I4 — a save that landed but reported a failure keeps its row: the change is real', async () => {
+    S.store.plans[0].updated_at = '2026-12-01T00:00:00.000Z'
+    S.planWriteLostReply = true
+    await expect(post({ rpe: 9, sessionType: 'easy' })).rejects.toThrow()
+    expect(adjustments()[0]).toMatchObject({ status: 'auto_applied' })
+    expect(adjustments()[0].superseded_at ?? null).toBeNull()
+    expect((S.store.ops_events ?? []).find(r => r.kind === 'plan_save_failed')?.detail).toMatchObject({ adjustment_row: 'left_plan_unconfirmed' })
   })
 })
 

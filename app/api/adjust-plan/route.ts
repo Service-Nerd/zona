@@ -546,11 +546,9 @@ export async function POST(req: NextRequest) {
   // For auto-applied adjustments, update the plan immediately (updatedPlan was
   // computed + constitutionally validated above).
   if (status === 'auto_applied') {
-    // OPS-01: the plan_adjustments row is already written, so if this save
-    // throws we'd have a recorded "auto_applied" adjustment with no matching
-    // plan_json change — the exact 2026-06-26 incident. Record the failure to
-    // ops_events before rethrowing so it's visible without waiting for the
-    // daily integrity probe (or founder dogfooding).
+    // The row is written first on purpose: the other order can leave a changed plan with nothing recording or undoing
+    // it. So a save that throws takes its row back (ADJUST-ROW-BEFORE-SAVE-01), or the app would list a change that
+    // never happened and the next check would match it as a duplicate and save nothing.
     try {
       await savePlanForUser(user.id, updatedPlan, serviceSupabase, planVersion !== null
       ? { expect_version: planVersion }
@@ -560,9 +558,18 @@ export async function POST(req: NextRequest) {
       // or first write" — neither of which exists on this path.
       : { unchecked: 'unreachable: this route 404s when readPlanJson returns no plan, so a save without a version cannot happen here' })
     } catch (err) {
+      // Only when the stored plan is provably the one this route read: a save can land and lose its reply, and
+      // retiring that row would hide a real change and let the next check cut again.
+      const now = await readPlanJson(serviceSupabase, user.id)
+      let adjustment_row = 'left_plan_unconfirmed'
+      if (!now.error && now.version === planVersion) {
+        const { error } = await serviceSupabase.from('plan_adjustments')
+          .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
+        adjustment_row = error ? 'left_retire_failed' : 'retired'
+      }
       await recordOpsEvent(
         'plan_save_failed',
-        { route: 'adjust-plan', week_n: weekN, message: err instanceof Error ? err.message : String(err) },
+        { route: 'adjust-plan', week_n: weekN, message: err instanceof Error ? err.message : String(err), adjustment_row },
         user.id,
       )
       throw err

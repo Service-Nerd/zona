@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## ADJUST-ROW-BEFORE-SAVE-01 — don't say you did it if you didn't (2026-12-30)
+
+**Dev.** The app wrote "changed your plan" and then changed your plan. If the second half failed, the first half stayed. Now it takes the note back.
+
+**Product.** It has happened three times, all to me, and not since October. Small fix, sized to that.
+
+**AI-building.** The item I had filed said to swap the order. The contract for that route already explained why the order is the way it is: the other way round you can get a changed plan and no way to undo it. My own fix, filed yesterday, would have traded a rare lie for a rare mess.
+
+**The honest bit.** If the database is down for both halves, the note still stays. It is logged, not solved.
+
 ## EASE-TRIMS-BEGINNER-HOLD-01 — take Wednesday off (2026-12-29)
 
 **Dev.** The tired-runner check cut the long run and the hard session. Most beginner weeks have neither, so it found nothing to cut and said nothing.
