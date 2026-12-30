@@ -565,15 +565,12 @@ export async function POST(req: NextRequest) {
         { route: 'adjust-plan', week_n: weekN, message: err instanceof Error ? err.message : String(err), refused },
         user.id,
       )
-      // Only when the database refused the save AND the stored plan is the one this route read. A save that lost its
-      // connection may have landed, or land after the read; retiring that row would hide a real change and let the
-      // next check cut again. A row left behind with no save after it is what `ops/reshape-integrity` reports.
+      // Only when the database refused the save: one that lost its connection may still land, and retiring that row
+      // would hide a real change and let the next check cut again. `ops/reshape-integrity` reports a row left with no
+      // save after it.
       if (refused) {
-        const now = await readPlanJson(serviceSupabase, user.id)
-        if (!now.error && now.version === planVersion) {
-          await serviceSupabase.from('plan_adjustments')
-            .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
-        }
+        await serviceSupabase.from('plan_adjustments')
+          .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
       }
       throw err
     }

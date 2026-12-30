@@ -451,8 +451,8 @@ adjustment stamp `true`.
 - **Insert before save.** A failed `plan_adjustments` insert is **500** and the live plan
   is untouched — the inverse order would produce a changed plan with nothing recording it.
 - **A refused save takes its row back** (ADJUST-ROW-BEFORE-SAVE-01, 2026-12-30). `plan_save_failed` is recorded first,
-  with `refused`, and the error is re-thrown. When the database refused the save (`saveWasRefused`, an error code) and a
-  re-read shows the plan still at the version this route read, the row becomes `status: 'reverted'` with `superseded_at`
+  with `refused`, and the error is re-thrown. When the database refused the save (`saveWasRefused`, an error code: neither
+  of the two writes in `savePlanForUser` can have landed), the row becomes `status: 'reverted'` with `superseded_at`
   set, which every reader skips: nothing claims the change and the next check can make it. A dropped connection keeps the
   row, because the change may have landed or land later; `ops/reshape-integrity` reports a row with no save after it.
   Arms I2 to I5.
