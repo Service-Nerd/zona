@@ -98,6 +98,8 @@ export function buildWeeklyReportPrompt(
   /** The race distance inside `data.totalKmPlanned`, 0 on every other week
    *  (RACE-WEEK-ZERO-KM-01). Optional + last for the same reason as `units`. */
   raceKmPlanned = 0,
+  /** A long run with a planned faster finish is inside this week's zone discipline score. */
+  fastFinishScored = false,
 ): string {
   const { fmtDist, fmtPlanned, fmtRace } = promptDistanceFormatters(units)
   const weeksToRace = weeksUntilRace(plan.meta.race_date)
@@ -168,6 +170,11 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
 
   const fastFinishLine = (remainingScheduledSessions ?? []).some(s => s.includes(FAST_FINISH_NOTE)) ? `\n${FAST_FINISH_RULE}.` : ''
 
+  // A race week has its own rule about the zone score.
+  const fastFinishScoredLine = fastFinishScored && !raceDebrief
+    ? '\nThis week\'s long run was planned to finish faster, and its heart rate is inside the zone discipline score. A low score may be that run going to plan: say so, and never blame it on the easy runs, on that run, or on any one session.'
+    : ''
+
   const missedLine = (missedSessionTypes && missedSessionTypes.length > 0)
     ? `\n- Missed sessions so far: ${missedSessionTypes.join(', ')}`
     : ''
@@ -222,7 +229,7 @@ Continuity rule: you may reference last week's coaching at most ONCE in the Body
 
   return `${voiceHeader}
 ${athleteContext ?? ''}${isInFlight ? `\nImportant: it is currently ${dayOfWeek} and the day is not over. Today is in flight — sessions due today are NOT missed. Compare what's logged against what was due by end of yesterday only. Today's still-to-do sessions are listed under "remaining" — frame them as present-tense intent ("today's run is still ahead of you"), never as failure.` : ''}${raceDebriefBlock}
-Critical rule: the athlete's sessions are already scheduled in their training plan — never suggest they need to "schedule", "block time", or "plan" their runs. The plan is fixed; the only question is execution.${fastFinishLine}
+Critical rule: the athlete's sessions are already scheduled in their training plan — never suggest they need to "schedule", "block time", or "plan" their runs. The plan is fixed; the only question is execution.${fastFinishLine}${fastFinishScoredLine}
 
 Output format — exactly three fields:
 Headline: [one punchy sentence, 8 words max]

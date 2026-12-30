@@ -8,7 +8,7 @@ import { secretMatches } from '@/lib/security/secrets'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { computeWeeklyReportData, pickSpotlightSession } from '@/lib/analysis/weeklyReport'
-import { hasFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
+import { hasFastFinish, saysFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 import {
   priorWeeks,
@@ -346,7 +346,7 @@ export async function POST(req: NextRequest) {
     if (!isCountableSession(s)) return null
     const label = DAY_LABELS[DAY_ORDER_REPORT.indexOf(d as typeof DAY_ORDER_REPORT[number])]
     const dist  = (s as any)?.distance_km ? ` (${fmtPlanned((s as any).distance_km)})` : ''
-    return `${label}: ${sessionWords(s as any)}${dist}${hasFastFinish(s as any) ? `, ${FAST_FINISH_NOTE}` : ''}`
+    return `${label}: ${sessionWords(s as any)}${dist}${saysFastFinish(s as any) ? `, ${FAST_FINISH_NOTE}` : ''}`
   }
   const todayRemaining = !weekComplete && todayKey && !completedDays.has(todayKey)
     ? formatRemainingDay(todayKey)
@@ -455,6 +455,9 @@ export async function POST(req: NextRequest) {
     weekN,
   )
 
+  // Its heart rate is in the zone score above, and the stored row does not say what it was judged against.
+  const fastFinishScored = analyses.some((a: any) => a.hr_in_zone_pct != null && hasFastFinish(week.sessions[a.session_day as keyof typeof week.sessions] as any))
+
   // AI report generation — silent fallback to null
   let headline: string | null = null
   let body:     string | null = null
@@ -479,6 +482,7 @@ export async function POST(req: NextRequest) {
       raceDebrief,
       displayUnits,
       plannedRaceKm,
+      fastFinishScored,
     )
 
     const aiRes = await callAnthropic({

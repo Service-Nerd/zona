@@ -17,7 +17,7 @@ import { callAnthropic } from '@/lib/ai/callAnthropic'
 import type { Plan } from '@/types/plan'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import { weeksUntilRace } from '@/lib/format'
-import { hasFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
+import { saysFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
 
 // OPS-FN-DURATION-01 (2026-11-08) — this route can reach the model, so it states its own
 // ceiling instead of inheriting a platform default that has changed twice (60 s Hobby /
@@ -167,13 +167,13 @@ export async function POST(req: NextRequest) {
 
   // Session list — skip rest days; preserve plan-week day order (Mon–Sun).
   const sessionsBlock = DAYS_OF_WEEK.flatMap(day => {
-    const sess = week.sessions?.[day] as { type?: string; role?: string; label?: string; distance_km?: number; lr_segment_pace?: string } | undefined
+    const sess = week.sessions?.[day] as { type?: string; role?: string; label?: string; distance_km?: number; lr_segment_pace?: string; eased_for?: string } | undefined
     if (!sess || !sess.type || sess.type === 'rest') return []
     return [{
       day:        DAY_DISPLAY[day],
       type:       sessionWords(sess),
       distanceKm: sess.distance_km ?? null,
-      fastFinish: hasFastFinish(sess),
+      fastFinish: saysFastFinish(sess),
     }]
   })
 

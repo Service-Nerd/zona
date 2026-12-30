@@ -47,6 +47,8 @@ const DAY_TITLE: Record<string, string> = {
   friday:    'Friday',
   saturday:  'Saturday',
   sunday:    'Sunday',
+  // What stored rows actually carry.
+  mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
 }
 
 /**
@@ -71,9 +73,10 @@ export function pickSpotlightSession(
 ): SpotlightSession | null {
   if (!analyses.length) return null
 
+  const scored = analyses.filter(a => a.total_score != null)
   // A long run built to get faster is never singled out: it may have been scored against the easy ceiling it was told to
   // pass, and the stored row does not say which (as in the daily coach note).
-  const scored = analyses.filter(a => a.total_score != null && !hasFastFinish(week.sessions[a.session_day.replace(`week_${weekN}_`, '')]))
+  const fastFinish = (a: RunAnalysisRow) => hasFastFinish(week.sessions[a.session_day.replace(`week_${weekN}_`, '')])
   if (!scored.length) return null
 
   // Try concerning first — the down-pull is the more actionable coaching signal.
@@ -81,11 +84,12 @@ export function pickSpotlightSession(
     (a, b) => (a.total_score as number) - (b.total_score as number),
   )[0]
   if (worst && (worst.verdict === 'off_target' || worst.verdict === 'concerning')) {
-    return toSpotlight(worst, week, weekN, 'concerning')
+    // Nor is the next one down: it is not what pulled the week down hardest.
+    return fastFinish(worst) ? null : toSpotlight(worst, week, weekN, 'concerning')
   }
 
   // Fall back to standout — pick the highest-scoring nailed session as a positive anchor.
-  const best = [...scored].sort(
+  const best = scored.filter(a => !fastFinish(a)).sort(
     (a, b) => (b.total_score as number) - (a.total_score as number),
   )[0]
   if (best && best.verdict === 'nailed') {
