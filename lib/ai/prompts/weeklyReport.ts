@@ -78,6 +78,22 @@ Headline: "Race run. Now recover."
 Body: "Saturday's race is done — and you paced most of it under the prescribed zone, which on a race that long is discipline, not drift. The week's load and zone numbers spike on race day by design; they're not a warning. The work is behind you."
 CTA: "Rest properly this week — the plan's finished and the next goal can wait."`
 
+/** The example is copied closely, so it may not praise a zone score the report leaves out, nor call today's long run easy. */
+function fitExample(example: string, noZoneScore: boolean, longRunToday: boolean): string {
+  const swaps: [string, string][] = [
+    ...(noZoneScore ? [
+      ['Zone discipline was above 80%, load came in on plan', 'Load came in on plan'],
+      ['Zone discipline is up, load is on track', 'Load is on track'],
+      ['zone discipline holding, load where it should be', 'load where it should be'],
+    ] as [string, string][] : []),
+    ...(longRunToday ? [
+      ["Today's easy run is still in front of you; the week hangs on how you run it. Easy means easy.", "Today's long run is still in front of you; the week hangs on how you run it."],
+      ["Hold the zone on today's run.", "Start today's long run easy."],
+    ] as [string, string][] : []),
+  ]
+  return swaps.reduce((text, [from, to]) => text.replace(from, to), example)
+}
+
 export function buildWeeklyReportPrompt(
   data: WeeklyReportData,
   plan: Plan,
@@ -130,8 +146,8 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
   const isInFlight = dayOfWeek !== undefined
 
   // Does the runner still have a session scheduled for today?
-  // Its one use is an example about "today's easy run", so a long run does not count.
-  const hasTodayWork = (remainingScheduledSessions ?? []).some(s => /\(today/.test(s) && !/: long run/.test(s))
+  const hasTodayWork = (remainingScheduledSessions ?? []).some(s => /\(today/.test(s))
+  const longRunToday = (remainingScheduledSessions ?? []).some(s => /\(today/.test(s) && /: long run/.test(s))
 
   // Pick the few-shot example:
   //   - in-flight + clean week + still work to do today  → today-in-flight variant
@@ -230,7 +246,7 @@ Headline: [one punchy sentence, 8 words max]
 Body: [2–3 sentences, specific and data-driven]
 CTA: [one actionable sentence starting with a verb]
 
-${example}
+${fitExample(example, !!data.zoneScoreMixed, longRunToday)}
 
 Now write the weekly report for this athlete:
 

@@ -13,7 +13,8 @@ type Classifiable = Parameters<typeof isLongRun>[0]
 export const hasFastFinish = (s: PlannedSession | null | undefined): boolean =>
   !!s && isLongRun(s as Classifiable) && !!s.lr_segment_pace
 
-/** Whether to tell the runner about it: not once the app has cut the run back, for any reason, when the message is to hold back. */
+/** Whether to tell the runner about it: not once the app has cut that run back, when the message is to hold back. A later
+ *  week's run shortened as a knock-on carries no mark, and keeps its faster finish here as it does on its card. */
 export const saysFastFinish = (s: PlannedSession | null | undefined): boolean => hasFastFinish(s) && !isEasedForRecovery(s) && !s?.trimmed && s?.softened_to == null
 
 /** "long run", "easy", "quality": the session as the runner would say it. */

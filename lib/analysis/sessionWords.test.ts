@@ -97,6 +97,14 @@ describe('the weekly report prompt', () => {
     expect(report([], 'concerning', { zoneScoreMixed: true })).toMatch(/Zone discipline score: no usable figure this week/)
     expect(report([], 'concerning', { zoneScoreMixed: true })).not.toContain('60/100')
   })
+  it('nor lets any example praise the zone score it leaves out', () => {
+    const mixed = { primaryInsight: 'solid_week' as const, zoneScoreMixed: true }
+    const done = buildWeeklyReportPrompt({ ...data, ...mixed }, plan, 6)
+    for (const p of [done, report(['Sunday: easy (6km)'], 'standout', mixed), report(['Saturday: easy (6km) (today, still to do)'], 'standout', mixed)]) {
+      expect(p.match(/zone discipline/gi)).toHaveLength(2) // the data line: "no usable figure", "say nothing about"
+    }
+    expect(buildWeeklyReportPrompt({ ...data, primaryInsight: 'solid_week' }, plan, 6)).toContain('Zone discipline was above 80%')
+  })
   it('and such a score never chooses the insight, while the stored figure stands', () => {
     const week = (zoneScoreMixed: boolean) => computeWeeklyReportData({ weekN: 3, sessionsCompleted: 3, sessionsPlanned: 3, sessionsPlannedToDate: 3, linkedKm: 30, offPlanKm: 0, plannedKm: 30, plannedKmToDate: 30,
       priorWeeksKm: [30, 30, 30, 30], sessionFlagCounts: { ok: 3, watch: 0, flag: 0 }, hrInZoneData: [{ hrInZonePct: 40, actualLoadKm: 18 }], efTrendPct: null, zoneScoreMixed })
@@ -105,7 +113,7 @@ describe('the weekly report prompt', () => {
   it("does not show the model an example about today's easy run when today is the long run", () => {
     const solid = { primaryInsight: 'solid_week' as const }
     expect(report(['Saturday: easy (6km) (today, still to do)'], 'standout', solid)).toContain("Today's easy run is still in front of you")
-    expect(report(['Saturday: long run (18km) (today, still to do)'], 'standout', solid)).not.toContain("Today's easy run")
+    expect(report(['Saturday: long run (18km) (today, still to do)'], 'standout', solid)).toMatch(/Today's long run is still in front of you[^]*Start today's long run easy/)
   })
 })
 

@@ -59,7 +59,7 @@ const DAY_DISPLAY: Record<typeof DAYS_OF_WEEK[number], string> = {
 // scheduled this week"). Survives migration deploy lag and any future
 // prompt change that requires a forced refresh — bump this constant.
 // 2026-12-30: earlier notes were told a long run was `easy` (WEEKLY-NOTES-LONG-RUN-TYPE-01).
-const CACHE_MIN_GENERATED_AT = '2026-12-30T18:42:00Z'
+const CACHE_MIN_GENERATED_AT = '2026-12-30T18:46:00Z'
 
 export async function POST(req: NextRequest) {
   const user = await getUserFromRequest(req)
