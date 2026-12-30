@@ -31,10 +31,10 @@ import { limiterLabel } from '@/lib/analysis/limiter'
 import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
 import { LIMITER } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
-import { hasFastFinish, ranSessionLines } from '@/lib/analysis/sessionWords'
+import { hasFastFinish, longRunByTime, ranSessionLines, saysFastFinish } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
-import { FAST_FINISH_HR_LINE, promptDistanceFormatters, largerSide, shareOfRun, spokenType } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_HEAT_RULE, FAST_FINISH_HR_LINE, promptDistanceFormatters, largerSide, shareOfRun, spokenType } from '@/lib/ai/prompts/promptFormat'
 import type { ReframeTier } from '@/lib/analysis/reframeTier'
 
 /** Builder version — bump when the prompt structure or instructions change.
@@ -290,7 +290,7 @@ Plan completion — last ${planCompletion.windowWeeks} weeks:
 
   const rpeBlock = recentRpePattern
     ? `
-Recent RPE pattern on ${spokenType(recentRpePattern.sessionType)} sessions — last ${recentRpePattern.windowWeeks} weeks:
+Recent RPE pattern on ${spokenType(recentRpePattern.sessionType)} sessions — last ${recentRpePattern.windowWeeks} weeks${recentRpePattern.sessionType === 'long' ? ', leaving out those planned with a faster finish' : ''}:
 - Earlier average: ${recentRpePattern.earlierAvg.toFixed(1)}
 - Recent average: ${recentRpePattern.recentAvg.toFixed(1)}
 - Trend: ${recentRpePattern.recentAvg < recentRpePattern.earlierAvg ? 'descending (adaptation)' : recentRpePattern.recentAvg > recentRpePattern.earlierAvg ? 'rising (accumulating)' : 'flat'}
@@ -321,7 +321,7 @@ Plan phase: ${phasePosition.phase} — week ${phasePosition.weekInPhase} of ${ph
   // a different reframe — and saying nothing about the heat is what makes
   // Kit sound like a dashboard rather than someone who's been there.
   const tempBlock = (tempC != null && (tempC >= 22 || tempC <= 4))
-    ? `\nEnvironmental context: ${tempC.toFixed(0)}°C${tempC >= 28 ? ' (hot)' : tempC >= 22 ? ' (warm)' : tempC <= 0 ? ' (freezing)' : ' (cold)'}. If the runner's distress is about HR or pace and the heat plausibly explains it, name the temperature in sentence 2 as part of the cause — don't pretend it wasn't a factor.\n`
+    ? `\nEnvironmental context: ${tempC.toFixed(0)}°C${tempC >= 28 ? ' (hot)' : tempC >= 22 ? ' (warm)' : tempC <= 0 ? ' (freezing)' : ' (cold)'}. ${fastFinish ? `${FAST_FINISH_HEAT_RULE}.` : `If the runner's distress is about HR or pace and the heat plausibly explains it, name the temperature in sentence 2 as part of the cause — don't pretend it wasn't a factor.`}\n`
     : ''
 
   // Limiter hypothesis — drives sentence 2 (CAUSE) when present and confident.
@@ -334,7 +334,7 @@ Plan phase: ${phasePosition.phase} — week ${phasePosition.weekInPhase} of ${ph
 
   // Tier-specific instruction layer — varies the evidence emphasis
   const tierInstruction = fastFinish
-    ? `EVIDENCE: heart rate and pace are left out for this run on purpose, so never quote or imply a figure for either. Sentence 2 uses the distance, the RPE or what this run was planned to be; sentence 3 uses plan completion or the RPE pattern, when given below. The anchor stays as set out above.`
+    ? `EVIDENCE: heart rate and pace are left out for this run on purpose, so never quote or imply a figure for either. Sentence 2 uses the distance${saysFastFinish(session) ? ', the RPE or the planned faster finish' : ' or the RPE'}; sentence 3 uses plan completion or the RPE pattern, when given below. The anchor stays as set out above.`
     : tier === 'A'
     ? `EVIDENCE TIER: A (full history). Sentences 2 and 3 should reach for the most specific numerical claim available — cohort comparison, drift, or recent pattern. Quote actual numbers.`
     : tier === 'B'
@@ -384,7 +384,7 @@ Runner said: "${userNote}"
 
 ${ranSessionLines(session)}
 Week: ${weekN} of ${plan.weeks.length}
-Planned distance: ${session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
+Planned distance: ${longRunByTime(session) ? 'none, set by time' : session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
 Actual distance: ${actualDistKm !== null ? fmtDist(actualDistKm, 1) : 'not logged'}
 ${hrLine}
 RPE: ${rpe !== null ? rpe : 'not logged'}

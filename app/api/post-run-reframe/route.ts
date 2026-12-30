@@ -40,7 +40,7 @@ import { guardAiRequest } from '@/lib/ai/guardAiRequest'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { hasFastFinish } from '@/lib/analysis/sessionWords'
+import { hasFastFinish, saysFastFinish } from '@/lib/analysis/sessionWords'
 import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prompts/sessionReframe'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
@@ -408,7 +408,7 @@ export async function POST(req: NextRequest) {
         const w = findWeekByN(plan.weeks, c.week_n as number) as { sessions?: Record<string, Session> } | undefined
         const s = w?.sessions?.[c.session_day as string]
         // A planned faster finish is harder by design: pooled in, it reads as fatigue building up.
-        if (!s || coachingSessionType(s) !== sessionRole || hasFastFinish(s)) continue
+        if (!s || coachingSessionType(s) !== sessionRole || saysFastFinish(s)) continue
         sameRoleRpes.push({
           rpe: Number(c.rpe),
           ms: new Date(c.updated_at as string).getTime(),

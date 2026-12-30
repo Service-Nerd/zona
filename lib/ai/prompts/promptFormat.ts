@@ -122,6 +122,8 @@ export const FAST_FINISH_DONE_RULE = 'This long run was planned to start easy an
 export const LONG_RUN_BY_TIME_RULE = 'The plan set this run by time, not distance: never say it was short or long, and never tell them to go further next time'
 /** In place of the average, which was read against the easy zone. */
 export const FAST_FINISH_HR_LINE = 'Heart rate: recorded, but one average cannot measure this run, so do not cite a figure or a zone'
+/** On such a run heat may explain how it felt, never the heart rate: that was planned to rise. */
+export const FAST_FINISH_HEAT_RULE = 'The weather can make a run feel harder. Say nothing about what it did to heart rate or pace'
 /** One the app cut back after planning it: what the runner was asked to do is no longer the faster finish. */
 export const FAST_FINISH_CUT_RULE = 'The app cut this long run back after it was planned, so its heart rate and pace cannot be judged: say nothing about whether they were right. About this run, talk only of how far they went (against the plan, if it gives a distance), the effort and how they felt'
 

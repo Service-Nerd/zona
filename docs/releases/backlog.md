@@ -14094,7 +14094,7 @@ finish with no stamp, and read as plain. The post-run feedback and reflection pr
 
 Measured first, read-only: 246 stored notes, 240 matched to the plan in force when written; without a sample account and rule-written lines, 23 AI notes on long runs from three runners, **4 treat it as an easy run**. One was a run planned to finish faster (*"even easy ones"*).
 Both prompts now say "long run". One with a planned faster finish is said to have one, and no easy-zone figure reaches the model for it (heart rate, drift, fade, limiter, similar runs, verdict); once cut back, the finish is not mentioned.
-`/api/analyse-run` also compared a long run with the last *easy* run; now with the last long run, as the reflection route did. Scores unchanged. On the live models with made-up runs: 200 notes of the final wording on long runs, 0 call it an easy run (the old wording: 5 of 24); the old wording told a runner who finished faster on purpose to *"hold the zone next time"*.
+`/api/analyse-run` also compared a long run with the last *easy* run; now with the last long run, as the reflection route did. Scores unchanged. On the live models with made-up runs: 160 notes of the final wording on long runs, 0 call it an easy run (the old wording: 5 of 24); the old wording told a runner who finished faster on purpose to *"hold the zone next time"*.
 **Limits:** the score beside the note is still the easy-zone one. A run set in minutes (11 of the 44 stored faster-finish runs) is told apart, or the model invented a shortfall. New notes only. The rest is `REFRAME-DRIFT-FAST-FINISH-01`.
 
 ### 📋 `REFRAME-DRIFT-FAST-FINISH-01` — a planned faster finish can still be read as a warning sign *(filed 2026-12-30)* 🏃 **COACHING BOARD**

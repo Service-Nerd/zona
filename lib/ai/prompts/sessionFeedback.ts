@@ -9,10 +9,10 @@ import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
 import { LIMITER } from '@/lib/engine'
 import { readBudgetInstruction } from '@/lib/analysis/readBudget'
 import { buildVoiceHeader } from './voiceRules'
-import { hasFastFinish, ranSessionLines } from '@/lib/analysis/sessionWords'
+import { hasFastFinish, longRunByTime, ranSessionLines } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRaceSigned } from '@/lib/format'
-import { FAST_FINISH_HR_LINE, partOfRun, promptDistanceFormatters, zoneSplitLine } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_HEAT_RULE, FAST_FINISH_HR_LINE, partOfRun, promptDistanceFormatters, zoneSplitLine } from '@/lib/ai/prompts/promptFormat'
 
 export interface SessionFeedbackPromptInput {
   session: Session
@@ -291,7 +291,7 @@ Pace-fade rule: when fade is ≥ ${fadeRefThreshold} in the back half, reference
     ? `
 Environmental context — Strava-reported average temperature: ${tempC.toFixed(0)}°C${tempC >= 28 ? ' (hot)' : tempC >= 22 ? ' (warm)' : tempC <= 0 ? ' (freezing)' : ' (cold)'}.
 
-${fastFinish ? 'Heat/cold rule: it can make the run feel harder. Say nothing about what it did to heart rate or pace.' : `Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is expected — name the heat, don't lecture the discipline. When temp ≤ 4°C, first-km HR can be artificially low (warmup creep) and pace can feel harder than the data suggests. Factor this in when reading the session; don't manufacture it as the headline unless it dominates.`}
+${fastFinish ? `${FAST_FINISH_HEAT_RULE}.` : `Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is expected — name the heat, don't lecture the discipline. When temp ≤ 4°C, first-km HR can be artificially low (warmup creep) and pace can feel harder than the data suggests. Factor this in when reading the session; don't manufacture it as the headline unless it dominates.`}
 `
     : ''
 
@@ -395,7 +395,7 @@ Race context: ${raceContext}
 ${weekLine}${weekPhase ? ` — ${weekPhase} phase` : ''}
 
 ${ranSessionLines(session)}
-Planned distance: ${session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
+Planned distance: ${longRunByTime(session) ? 'none, set by time' : session.distance_km ? fmtDist(session.distance_km, 1) : 'not set'}
 Actual distance: ${fmtDist(actualDistKm, 1)}
 ${paceLine ? paceLine + '\n' : ''}${hrLine}
 ${efLine ? efLine + '\n' : ''}RPE: ${rpe !== null ? rpe : 'not logged'}

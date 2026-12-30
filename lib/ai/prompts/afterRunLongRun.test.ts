@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { buildSessionFeedbackPrompt, type SessionFeedbackPromptInput } from './sessionFeedback'
 import { buildSessionReframePrompt, type SessionReframePromptInput } from './sessionReframe'
-import { FAST_FINISH_CUT_RULE, FAST_FINISH_DONE_RULE, FAST_FINISH_HR_LINE, LONG_RUN_BY_TIME_RULE, LONG_RUN_DONE_RULE } from './promptFormat'
+import { FAST_FINISH_CUT_RULE, FAST_FINISH_DONE_RULE, FAST_FINISH_HEAT_RULE, FAST_FINISH_HR_LINE, LONG_RUN_BY_TIME_RULE, LONG_RUN_DONE_RULE } from './promptFormat'
 
 /** AFTER-RUN-LONG-RUN-TYPE-01: both prompts sent the stored `type: 'easy'` for a long run, and judged a planned faster finish by easy heart rate. */
 const LONG = { type: 'easy', role: 'long_run', label: 'Long run — Zone 2', distance_km: 18 }
@@ -36,7 +36,11 @@ describe.each([['after-run feedback', feedback], ["reply to the runner's comment
   })
   it('a long run set by time is never called short', () => {
     for (const s of [LONG, FAST]) {
-      expect(said(build({ ...s, distance_km: undefined, duration_mins: 110 }))).toContain(LONG_RUN_BY_TIME_RULE)
+      for (const byTime of [{ distance_km: undefined }, { distance_km: 23, primary_metric: 'duration' }]) {
+        const p = said(build({ ...s, duration_mins: 150, ...byTime }))
+        expect(p).toContain(LONG_RUN_BY_TIME_RULE)
+        expect(p).toContain('Planned distance: none, set by time')
+      }
       expect(build(s)).not.toContain(LONG_RUN_BY_TIME_RULE)
     }
   })
@@ -54,7 +58,9 @@ describe.each([['after-run feedback', feedback], ["reply to the runner's comment
   })
   it('still hears about the heat, but not as a reason for the heart rate', () => {
     expect(said(build(FAST))).toContain('26°C')
-    expect(build(LONG)).not.toContain('Say nothing about what it did to heart rate')
+    expect(said(build(FAST))).toContain(FAST_FINISH_HEAT_RULE)
+    expect(said(build(FAST))).not.toMatch(/zone ceiling|name the (heat|temperature)/)
+    expect(said(build(LONG))).toMatch(/name the (heat|temperature)/)
   })
   it.each([{ eased_for: 'recovery' }, { trimmed: true }, { softened_to: 0.8 }])('once cut back (%o) the faster finish is not mentioned, nor is the run judged', cut => {
     const p = said(build({ ...FAST, ...cut }))
@@ -66,17 +72,19 @@ describe.each([['after-run feedback', feedback], ["reply to the runner's comment
 })
 
 it('the comment prompt says "long run sessions", never a bare "long"', () => {
-  expect(reframe(LONG)).toContain('Recent RPE pattern on long run sessions')
+  expect(reframe(LONG)).toMatch(/Recent RPE pattern on long run sessions — last 8 weeks, leaving out those planned with a faster finish/)
 })
 
 it('the comment prompt is not asked for figures it was not sent', () => {
   expect(reframe(LONG)).toContain('EVIDENCE TIER: A')
   expect(reframe(FAST)).not.toContain('EVIDENCE TIER')
   expect(reframe(FAST)).toContain('never quote or imply a figure for either')
+  expect(reframe(FAST)).toContain('the planned faster finish')
+  expect(reframe({ ...FAST, trimmed: true })).not.toContain('the planned faster finish')
 })
 
 it('a planned faster finish is left out of the effort pattern', () => {
-  expect(readFileSync('app/api/post-run-reframe/route.ts', 'utf8')).toContain('if (!s || coachingSessionType(s) !== sessionRole || hasFastFinish(s)) continue')
+  expect(readFileSync('app/api/post-run-reframe/route.ts', 'utf8')).toContain('if (!s || coachingSessionType(s) !== sessionRole || saysFastFinish(s)) continue')
 })
 
 it.each(['app/api/analyse-run/route.ts', 'app/api/post-run-reframe/route.ts'])('%s compares a long run with long runs, never with one that had a faster finish', path => {
