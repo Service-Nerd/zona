@@ -113,7 +113,8 @@ describe('the weekly report prompt', () => {
   it("does not show the model an example about today's easy run when today is the long run", () => {
     const solid = { primaryInsight: 'solid_week' as const }
     expect(report(['Saturday: easy (6km) (today, still to do)'], 'standout', solid)).toContain("Today's easy run is still in front of you")
-    expect(report(['Saturday: long run (18km) (today, still to do)'], 'standout', solid)).toMatch(/Today's long run is still in front of you[^]*Start today's long run easy/)
+    expect(report(['Saturday: long run (18km) (today, still to do)'], 'standout', solid)).toMatch(/Today's long run is still in front of you[^]*Keep today's long run easy all the way/)
+    expect(report([`Saturday: long run (18km), ${FAST_FINISH_NOTE} (today, still to do)`], 'standout', solid)).toMatch(/Start today's long run easy\./)
   })
 })
 

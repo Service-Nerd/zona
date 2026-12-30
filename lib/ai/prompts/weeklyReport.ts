@@ -79,7 +79,7 @@ Body: "Saturday's race is done — and you paced most of it under the prescribed
 CTA: "Rest properly this week — the plan's finished and the next goal can wait."`
 
 /** The example is copied closely, so it may not praise a zone score the report leaves out, nor call today's long run easy. */
-function fitExample(example: string, noZoneScore: boolean, longRunToday: boolean): string {
+function fitExample(example: string, noZoneScore: boolean, longRunToday: string | undefined): string {
   const swaps: [string, string][] = [
     ...(noZoneScore ? [
       ['Zone discipline was above 80%, load came in on plan', 'Load came in on plan'],
@@ -88,7 +88,7 @@ function fitExample(example: string, noZoneScore: boolean, longRunToday: boolean
     ] as [string, string][] : []),
     ...(longRunToday ? [
       ["Today's easy run is still in front of you; the week hangs on how you run it. Easy means easy.", "Today's long run is still in front of you; the week hangs on how you run it."],
-      ["Hold the zone on today's run.", "Start today's long run easy."],
+      ["Hold the zone on today's run.", longRunToday.includes(FAST_FINISH_NOTE) ? "Start today's long run easy." : "Keep today's long run easy all the way."],
     ] as [string, string][] : []),
   ]
   return swaps.reduce((text, [from, to]) => text.replace(from, to), example)
@@ -147,7 +147,7 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
 
   // Does the runner still have a session scheduled for today?
   const hasTodayWork = (remainingScheduledSessions ?? []).some(s => /\(today/.test(s))
-  const longRunToday = (remainingScheduledSessions ?? []).some(s => /\(today/.test(s) && /: long run/.test(s))
+  const longRunToday = (remainingScheduledSessions ?? []).find(s => /\(today/.test(s) && /: long run/.test(s))
 
   // Pick the few-shot example:
   //   - in-flight + clean week + still work to do today  → today-in-flight variant
