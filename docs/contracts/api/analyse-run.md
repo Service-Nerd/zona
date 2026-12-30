@@ -272,4 +272,4 @@ not sent: it is the easy-zone share whatever was prescribed. The line says the t
 ## A long run is named as one (`AFTER-RUN-LONG-RUN-TYPE-01`, 2026-12-30)
 
 The prompt says "long run", not the stored `easy` (`ranSessionLines`). When the plan had it finish faster (`lr_segment_pace`), the prompt says so and leaves out every figure read against the easy zone or an even pace.
-Once the app has cut that run back, the faster finish is not mentioned. The previous session of the type is matched by role, so a long run is compared with a long run, and never with one that had a faster finish. Response fields are unchanged.
+Once the app has cut that run back, the faster finish is not mentioned. A long run set by time is never called short. The previous session of the type is matched by role, so a long run is compared with a long run, and never with one that had a faster finish. Response fields are unchanged.

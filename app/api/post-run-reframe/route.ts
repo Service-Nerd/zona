@@ -407,7 +407,8 @@ export async function POST(req: NextRequest) {
         if (c.rpe == null) continue
         const w = findWeekByN(plan.weeks, c.week_n as number) as { sessions?: Record<string, Session> } | undefined
         const s = w?.sessions?.[c.session_day as string]
-        if (!s || coachingSessionType(s) !== sessionRole) continue
+        // A planned faster finish is harder by design: pooled in, it reads as fatigue building up.
+        if (!s || coachingSessionType(s) !== sessionRole || hasFastFinish(s)) continue
         sameRoleRpes.push({
           rpe: Number(c.rpe),
           ms: new Date(c.updated_at as string).getTime(),

@@ -333,7 +333,9 @@ Plan phase: ${phasePosition.phase} — week ${phasePosition.weekInPhase} of ${ph
     : ''
 
   // Tier-specific instruction layer — varies the evidence emphasis
-  const tierInstruction = tier === 'A'
+  const tierInstruction = fastFinish
+    ? `EVIDENCE: heart rate and pace are left out for this run on purpose, so never quote or imply a figure for either. Sentence 2 uses the distance, the RPE or what this run was planned to be; sentence 3 uses plan completion or the RPE pattern, when given below. The anchor stays as set out above.`
+    : tier === 'A'
     ? `EVIDENCE TIER: A (full history). Sentences 2 and 3 should reach for the most specific numerical claim available — cohort comparison, drift, or recent pattern. Quote actual numbers.`
     : tier === 'B'
       ? `EVIDENCE TIER: B (plan + RPE only, no activity history). No cohort/trend/drift available. Sentences 2 and 3 should anchor on plan completion and RPE patterns. Quote actual counts and trend direction.`

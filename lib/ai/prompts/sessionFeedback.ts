@@ -291,7 +291,7 @@ Pace-fade rule: when fade is ≥ ${fadeRefThreshold} in the back half, reference
     ? `
 Environmental context — Strava-reported average temperature: ${tempC.toFixed(0)}°C${tempC >= 28 ? ' (hot)' : tempC >= 22 ? ' (warm)' : tempC <= 0 ? ' (freezing)' : ' (cold)'}.
 
-Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is expected — name the heat, don't lecture the discipline. When temp ≤ 4°C, first-km HR can be artificially low (warmup creep) and pace can feel harder than the data suggests. Factor this in when reading the session; don't manufacture it as the headline unless it dominates.
+${fastFinish ? 'Heat/cold rule: it can make the run feel harder. Say nothing about what it did to heart rate or pace.' : `Heat/cold rule: when temp ≥ 22°C, HR running 5–10bpm above zone ceiling is expected — name the heat, don't lecture the discipline. When temp ≤ 4°C, first-km HR can be artificially low (warmup creep) and pace can feel harder than the data suggests. Factor this in when reading the session; don't manufacture it as the headline unless it dominates.`}
 `
     : ''
 

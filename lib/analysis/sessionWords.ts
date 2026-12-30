@@ -3,9 +3,9 @@
 
 import { coachingSessionType, isLongRun } from '@/lib/engine'
 import { isEasedForRecovery } from '@/lib/ui/easedMark'
-import { FAST_FINISH_CUT_RULE, FAST_FINISH_DONE_RULE, LONG_RUN_DONE_RULE, spokenType } from '@/lib/ai/prompts/promptFormat'
+import { FAST_FINISH_CUT_RULE, FAST_FINISH_DONE_RULE, LONG_RUN_BY_TIME_RULE, LONG_RUN_DONE_RULE, spokenType } from '@/lib/ai/prompts/promptFormat'
 
-type PlannedSession = { type?: string; role?: string; label?: string | null; lr_segment_pace?: string | null; eased_for?: 'recovery'; trimmed?: boolean; softened_to?: number }
+type PlannedSession = { type?: string; role?: string; label?: string | null; distance_km?: number | null; lr_segment_pace?: string | null; eased_for?: 'recovery'; trimmed?: boolean; softened_to?: number }
 type Classifiable = Parameters<typeof isLongRun>[0]
 
 /** A long run built to get faster later on. The stamp alone is not enough: a long run turned into a recovery run after a
@@ -27,6 +27,6 @@ export const hasMakeUp = (week: { sessions?: Record<string, PlannedSession | nul
 /** The lines naming the session in a prompt written after the run. A cut-back run's name is left out: it can still name the faster pace. */
 export function ranSessionLines(s: PlannedSession): string {
   const cutBack = hasFastFinish(s) && !saysFastFinish(s)
-  const rules = !isLongRun(s as Classifiable) ? [] : [LONG_RUN_DONE_RULE, ...(cutBack ? [FAST_FINISH_CUT_RULE] : hasFastFinish(s) ? [FAST_FINISH_DONE_RULE] : [])]
+  const rules = !isLongRun(s as Classifiable) ? [] : [LONG_RUN_DONE_RULE, ...(s.distance_km == null ? [LONG_RUN_BY_TIME_RULE] : []), ...(cutBack ? [FAST_FINISH_CUT_RULE] : hasFastFinish(s) ? [FAST_FINISH_DONE_RULE] : [])]
   return [`Session type: ${sessionWords(s)}${cutBack ? '' : ` (${s.label})`}`, ...rules.map(r => `${r}.`)].join('\n')
 }
