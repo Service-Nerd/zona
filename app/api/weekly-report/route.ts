@@ -8,7 +8,7 @@ import { secretMatches } from '@/lib/security/secrets'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { computeWeeklyReportData, pickSpotlightSession } from '@/lib/analysis/weeklyReport'
-import { saysFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
+import { hasFastFinish, saysFastFinish, sessionWords } from '@/lib/analysis/sessionWords'
 import { fetchWeeklyLoad } from '@/lib/supabase/fetchWeeklyLoad'
 import {
   priorWeeks,
@@ -456,7 +456,9 @@ export async function POST(req: NextRequest) {
   )
 
   // Its heart rate is in the zone score above, and the stored row does not say what it was judged against.
-  const fastFinishScored = analyses.some((a: any) => a.hr_in_zone_pct != null && saysFastFinish(week.sessions[a.session_day as keyof typeof week.sessions] as any))
+  const scoredFastFinish = analyses.filter((a: any) => a.hr_in_zone_pct != null)
+    .map((a: any) => week.sessions[a.session_day as keyof typeof week.sessions] as any).find(hasFastFinish)
+  const fastFinishScored = !scoredFastFinish ? null : saysFastFinish(scoredFastFinish) ? 'planned' : 'cut_back'
 
   // AI report generation — silent fallback to null
   let headline: string | null = null

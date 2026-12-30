@@ -98,8 +98,8 @@ export function buildWeeklyReportPrompt(
   /** The race distance inside `data.totalKmPlanned`, 0 on every other week
    *  (RACE-WEEK-ZERO-KM-01). Optional + last for the same reason as `units`. */
   raceKmPlanned = 0,
-  /** A long run with a planned faster finish is inside this week's zone discipline score. */
-  fastFinishScored = false,
+  /** A long run with a faster finish is inside this week's zone discipline score: as planned, or after the app cut it back. */
+  fastFinishScored: 'planned' | 'cut_back' | null = null,
 ): string {
   const { fmtDist, fmtPlanned, fmtRace } = promptDistanceFormatters(units)
   const weeksToRace = weeksUntilRace(plan.meta.race_date)
@@ -171,11 +171,12 @@ RACE WEEK — this is a debrief, not a scorecard. The athlete's goal race (${rac
   const fastFinishLine = (remainingScheduledSessions ?? []).some(s => s.includes(FAST_FINISH_NOTE)) ? `\n${FAST_FINISH_RULE}.` : ''
 
   // A race week has its own rule about the zone score.
-  const fastFinishScoredLine = fastFinishScored && !raceDebrief
-    ? `\nThis week's long run was planned to finish faster, and its heart rate is inside the zone discipline score. ${spotlight?.polarity === 'concerning'
+  const fastFinishScoredLine = !fastFinishScored || raceDebrief ? ''
+    : fastFinishScored === 'cut_back'
+    ? "\nThis week's long run, which the app had cut back, is inside the zone discipline score. The score cannot say which run lowered it: never blame it on the easy runs."
+    : `\nThis week's long run was planned to finish faster, and its heart rate is inside the zone discipline score. ${spotlight?.polarity === 'concerning'
         ? 'Part of a low score may be that run going to plan: never blame that run, or the easy runs as a whole.'
         : 'A low score may be that run going to plan: say so, and never blame it on the easy runs, on that run, or on any one session.'}`
-    : ''
 
   const missedLine = (missedSessionTypes && missedSessionTypes.length > 0)
     ? `\n- Missed sessions so far: ${missedSessionTypes.join(', ')}`

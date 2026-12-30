@@ -133,5 +133,5 @@ that rule has no exemption for a mechanical repoint — deliberately, since a ga
 
 ## 2026-12-30 — WEEKLY-NOTES-LONG-RUN-TYPE-01: a long run is named as one
 
-Request and response unchanged. Each session's `type` in the prompt comes from `sessionWords` ("long run", not `easy`), with a count per kind when the week has one. `fastFinish` (a long run carrying
+Request and response unchanged. Each session's `type` in the prompt comes from `sessionWords` ("long run", not `easy`), with a count per kind when the week has exactly one (a skipped long run beside its make-up is not counted). `fastFinish` (a long run carrying
 `lr_segment_pace`) adds that it starts easy and gets faster, and the rule on what may not be said; not once the app has cut it back (`eased_for`, `trimmed`, `softened_to`). A session set in minutes is listed without them. `CACHE_MIN_GENERATED_AT` moved, so earlier notes regenerate on next view.
