@@ -14243,6 +14243,8 @@ counts a runner only if the app synced on a date the server was accepting their 
 
 ### ✅ `HK-RECOVERY-STALE-01` — recovery samples stop while runs keep arriving ⚙️ **NO BOARD**
 
+**2026-12-30: `gap:hrv_stopped` re-declared, 1 → 2.** Traced, not this defect. One runner has not synced since 21 Dec, before the fix. The other returned after six weeks with sleep and resting HR every day and no HRV, where before they had HRV and no sleep, read by the fixed client: consistent with a new device that does not write HRV (inferred).
+
 ✅ **SHIPPED 2026-12-22.** Re-measured before building: `gap:recovery_stale` still 1 (the founder, traced below to the source syncing late). Looking at what each runner's rows carry found a real defect in the same feed: **2 runners had HRV every day, then none for their last 10 and 13 days, while resting HR kept arriving.** Cause: `syncRecoverySamples` read 14 days OLDEST first with a cap of 100 HRV and 500 sleep samples, so a watch that writes HRV more often than about seven times a day filled the cap with the oldest days and every newer day came back without HRV; `/api/health/samples` writes `null` for a missing field. Fix: all three reads are newest first in pages of 5,000, followed back while a page is full (up to 10 pages); only if that runs out is the day it may have cut, and every day before it, left unposted, so a partial day is never written as empty (`lib/health/recoveryReadWindow.ts`). `gap:hrv_stopped` counts only days carrying resting HR, so a sleep-only day from another app is not read as HRV stopping. The client code is served from Vercel, so it reaches devices on the next app open; the 14-day re-read then posts the missing days. New production check `gap:hrv_stopped` (declared 2, should fall to 0). Swept for the twin: the other five HealthKit reads are newest first or capped at 10,000 per workout. **Not fixed:** `recovery_stale` still cannot tell a source that has not synced from a dropped sample, because the server cannot see what HealthKit holds; the founder's row stays declared. Sleep gaps for one of the two runners are irregular and not explained by the cap. Not seen on a device.
 
 From `DATA-CONTRACT-RUNS-01`: 1 runner (counting only runners the app saw open, measured from the end of the last sample day) has runs more than two days newer than their last recovery sample. The founder's last `health_daily_samples` row is 16 Dec while runs arrived on 18 and 20 Dec. HRV has never arrived for them at all. Not traced: `syncRecoverySamples` runs beside the workout sweep, and nothing reports when it posts nothing. Tracked by `gap:recovery_stale`.
@@ -19079,7 +19081,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-28 (latest) — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device. Open: `ADJUST-ROW-BEFORE-SAVE-01`.
+
+**Superseded state, 2026-12-28 — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-28 — SKIP-OVER-DONE-01 SHIPPED** (last ship `ba6bd517`). A skip never replaces a completed session. No SQL. Not seen on a device.
 

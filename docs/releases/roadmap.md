@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-28 (latest) — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device. Open: `ADJUST-ROW-BEFORE-SAVE-01`.
+
+**Superseded state, 2026-12-28 — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-28 — SKIP-OVER-DONE-01 SHIPPED** (last ship `ba6bd517`). A skip never replaces a completed session. No SQL. Not seen on a device.
 
@@ -2070,6 +2072,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **A hard session swapped to easy is a real easy run** (SWAP-TO-EASY-KEEPS-SESSION-01) | ✅ 2026-12-25 | S | Before any runner met it |
 | 🏃 **After a confirmed change the week still states its old distance** (RESHAPE-WEEKLY-KM-STALE-01) | ✅ | S | Closed 2026-12-29, not built: the planned total is the right one to keep |
 | ⚙️ **Two changes to one long run, undone oldest first, leave it cut** (UNDO-ORDER-RUN-STAYS-CUT-01) | 📋 | S | Filed 2026-12-26 by review; old mechanism |
+| ⚙️ **An automatic change is written down before the plan is saved** (ADJUST-ROW-BEFORE-SAVE-01) | 📋 | S | Filed 2026-12-29 by review; older mechanism |
 | 🏃 **Injury or short long runs in a beginner's build-up block** (EASE-TRIMS-BEGINNER-HOLD-01) | 📋 | M | Split from the hold-back, shipped 2026-12-26 for race plans. Worn-out week shipped 2026-12-29 (one run becomes a rest day); short long runs still need a prototype |
 | ⚙️ **A typed heart rate is saved as 240** (MANUAL-HR-CLAMP-01) | ✅ | S | Shipped 2026-12-26 |
 | 🧭 **A run on a rest day is stored but not shown** (REST-DAY-RUN-UNSEEN-01) | ✅ | M | Shipped 2026-12-26 |

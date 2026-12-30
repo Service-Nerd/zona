@@ -6,9 +6,9 @@
     "since": "2026-12-20"
   },
   "gap:hrv_stopped": {
-    "value": 1,
-    "reason": "HRV stopped while resting HR kept arriving: the recovery read kept the oldest 100 HRV samples of 14 days, dropping recent days (2 runners, 10 and 13 days). Fixed in the client read; falls to 0 as these runners open the fixed build, since the 14-day re-read posts the missing days.",
+    "value": 2,
+    "reason": "2 runners, traced 2026-12-30. One has not synced since 21 Dec, before the 22 Dec read fix; clears when they next open the app. The other had HRV and no sleep until 1 Nov, nothing for six weeks, then from 14 Dec sleep and resting HR every day and no HRV, read by the fixed client: consistent with a new device that does not write HRV (inferred, not confirmed). That one stays counted by design (see hrvStopped).",
     "item": "HK-RECOVERY-STALE-01",
-    "since": "2026-12-22"
+    "since": "2026-12-30"
   }
 }

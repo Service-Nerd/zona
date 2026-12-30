@@ -67,3 +67,5 @@ The typical run is 19 minutes. Start of the week, three versions, prototyped and
 4. The words: the founder's. The change card must show a run becoming a rest day: Design Board if the card cannot already.
 
 **SLT escalation:** none. **Not settled:** a worn-out runner in the walk-run weeks before the build-up, who is offered nothing either (1,008 such weeks in the sample, not measured); short long runs in the build-up block, still INSUFFICIENT EVIDENCE.
+
+**Built 2026-12-30 (`5ec77607`)** as §112 Amendment 6; the founder approved the words and the card.
