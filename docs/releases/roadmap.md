@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
+
+**Superseded state, 2026-12-30 — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-28 — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
 

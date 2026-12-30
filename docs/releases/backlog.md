@@ -19081,7 +19081,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-30 (latest) — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
+**State at END of 2026-12-30 (latest) — ADJUST-ROW-BEFORE-SAVE-01 SHIPPED** (last ship `f1c02f2c`). A plan change the database refuses to save is no longer listed as made. 3 failures ever, none since 11 Oct. No SQL.
+
+**Superseded state, 2026-12-30 — EASE-TRIMS-BEGINNER-HOLD-01 (worn-out weeks) SHIPPED** (last ship `5ec77607`). A worn-out runner in a build-up week is offered a rest day or shorter runs, and gets advice when neither fits. Words approved by the founder. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-28 — LOAD-EASY-TRIM-REPEATS-01 SHIPPED** (last ship `b655684f`). A run is shortened once a week; an injury skip is always answered. No SQL. Not seen on a device.
 
