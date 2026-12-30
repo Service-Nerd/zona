@@ -558,21 +558,23 @@ export async function POST(req: NextRequest) {
       // or first write" — neither of which exists on this path.
       : { unchecked: 'unreachable: this route 404s when readPlanJson returns no plan, so a save without a version cannot happen here' })
     } catch (err) {
-      // Only when the database refused the save AND the stored plan is the one this route read. A save that lost its
-      // connection may have landed, or land after the read; retiring that row would hide a real change and let the
-      // next check cut again.
-      const now = await readPlanJson(serviceSupabase, user.id)
-      let adjustment_row = 'left_plan_unconfirmed'
-      if (saveWasRefused(err) && !now.error && now.version === planVersion) {
-        const { error } = await serviceSupabase.from('plan_adjustments')
-          .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
-        adjustment_row = error ? 'left_retire_failed' : 'retired'
-      }
+      const refused = saveWasRefused(err)
+      // Recorded before anything else is asked of a database that has just failed.
       await recordOpsEvent(
         'plan_save_failed',
-        { route: 'adjust-plan', week_n: weekN, message: err instanceof Error ? err.message : String(err), adjustment_row },
+        { route: 'adjust-plan', week_n: weekN, message: err instanceof Error ? err.message : String(err), refused },
         user.id,
       )
+      // Only when the database refused the save AND the stored plan is the one this route read. A save that lost its
+      // connection may have landed, or land after the read; retiring that row would hide a real change and let the
+      // next check cut again. A row left behind with no save after it is what `ops/reshape-integrity` reports.
+      if (refused) {
+        const now = await readPlanJson(serviceSupabase, user.id)
+        if (!now.error && now.version === planVersion) {
+          await serviceSupabase.from('plan_adjustments')
+            .update({ status: 'reverted', superseded_at: new Date().toISOString() }).eq('id', inserted.id)
+        }
+      }
       throw err
     }
 

@@ -741,7 +741,7 @@ describe('ENGINE-CONTRACT-01 — the contract matches the engine', () => {
       //    `lib/plan.ts` re-exports the leaf. ⚠️ The barrel kept the necessity argument alive one
       //    day too long — the symbol was engine, so the honest home was the door, not a NECESSITY
       //    note beside a persistence import.
-    ).toEqual(['readPlanJson', 'savePlanForUser'])
+    ).toEqual(['readPlanJson', 'savePlanForUser', 'saveWasRefused'])
 
     // generate-plan reaches the ENGINE through `lib/plan/engine.ts` only. Since
     // BROWSER-PLAN-WRITES-01 (2026-12-06) its enrichment backstop saves through the one

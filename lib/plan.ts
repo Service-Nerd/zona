@@ -144,10 +144,10 @@ export type SaveConcurrency =
   /** No version in hand. The string says what would have to change for this to become a check. */
   | { unchecked: string }
 
-/** Did the database itself refuse this save? A refusal carries a Postgres (`42501`) or PostgREST (`PGRST…`) code. A
- *  lost connection does not, and its write may still land after we stop waiting (class 08 is a connection too). */
+/** Did the database itself refuse this save? A refusal carries a Postgres (`42501`) or PostgREST (`PGRST204`) code. A
+ *  lost connection does not, or carries a connection code (08…, 57P0…, PGRST00…), and its write may still land. */
 export const saveWasRefused = (err: unknown): boolean =>
-  /^(?!08)(?=.*\d)[0-9A-Z]{5}$|^PGRST\d+$/.test(String((err as { code?: unknown } | null)?.code ?? ''))
+  /^(?!08|57P0)(?=.*\d)[0-9A-Z]{5}$|^PGRST(?!00)\d+$/.test(String((err as { code?: unknown } | null)?.code ?? ''))
 
 export async function savePlanForUser(
   userId: string,
@@ -387,6 +387,7 @@ export async function savePlanForUser(
   // the write could return a later writer's version instead, which would make the caller's next
   // compare-and-set match a row it never saw: a lost update with no event. No trigger touches
   // `plans.updated_at`, so the instant written is the version stored.
+  let probeMayLand = false
   if ('expect_version' in concurrency) {
     const probeAt = new Date().toISOString()
     const probe = await supabase
@@ -396,6 +397,7 @@ export async function savePlanForUser(
       .eq('updated_at', concurrency.expect_version)
       .select('user_id')
     if (probe.error) {
+      probeMayLand = !saveWasRefused(probe.error)
       // A failed probe must never cost the runner their save: fall through to the upsert, which is
       // what would have happened before this block existed.
       void recordOpsEvent('plan_save_conflict',
@@ -434,7 +436,7 @@ export async function savePlanForUser(
       { onConflict: 'user_id' }
     )
   if (upsertRes.error) {
-    throw Object.assign(new Error(`savePlanForUser: plan upsert failed — ${upsertRes.error.message}`), { code: upsertRes.error.code })
+    throw Object.assign(new Error(`savePlanForUser: plan upsert failed — ${upsertRes.error.message}`), { code: probeMayLand ? undefined : upsertRes.error.code })
   }
 
   await invalidateAfterPlanWrite(userId, plan, supabase)

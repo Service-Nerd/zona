@@ -80,8 +80,9 @@ const S = vi.hoisted(() => ({
   aiPrompts: [] as string[],
   /** Set to make the `plans` upsert reject, for the `plan_save_failed` arm. */
   failPlanWrite: false,
-  /** The `plans` write loses its reply: `landed` before the route looks again, or `late`, still to land when it does. */
-  planWriteLostReply: false as false | 'landed' | 'late',
+  /** The `plans` write loses its reply: `landed` before the route looks again, or `late`, still to land when it does. `first_only`: the
+   *  conditional update loses its reply, then the upsert is refused. */
+  planWriteLostReply: false as false | 'landed' | 'late' | 'first_only',
   /** Set to make the `plan_adjustments` insert reject, for the 500 arm. */
   failAdjustmentInsert: false,
   /** Set to make `fetchWeeklyLoad`'s first read throw, for the 503 arm. */
@@ -133,7 +134,8 @@ function fakeTable(name: string) {
   const result = () => {
     if (name === 'plans' && (mode === 'upsert' || mode === 'update')) {
       if (S.failPlanWrite) return { data: null, error: { message: 'new row violates row-level security policy for table "plans"', code: '42501' }, count: 0 }
-      if (S.planWriteLostReply) { if (S.planWriteLostReply !== 'late') Object.assign(rows()[0], payload); return { data: null, error: { message: 'fetch failed', code: '' }, count: 0 } }
+      if (S.planWriteLostReply === 'first_only' && mode === 'upsert') return { data: null, error: { message: 'canceling statement', code: '57014' }, count: 0 }
+      if (S.planWriteLostReply) { if (S.planWriteLostReply === 'landed') Object.assign(rows()[0], payload); return { data: null, error: { message: 'fetch failed', code: '' }, count: 0 } }
     }
     if (mode === 'insert' || mode === 'upsert') {
       if (name === 'plan_adjustments' && S.failAdjustmentInsert) {
@@ -573,13 +575,13 @@ describe('H/I — the engine proposed something', () => {
       .find(r => r.kind === 'plan_save_failed')?.detail as Record<string, unknown>
     expect(detail.route).toBe('adjust-plan')
     expect(String(detail.message)).toMatch(/row-level security/)
-    expect(detail.adjustment_row).toBe('retired')
+    expect(detail.refused).toBe(true)
   })
 
   it('I5 — a refusal is a database code, never a dropped connection', async () => {
     const { saveWasRefused } = await import('@/lib/plan')
     for (const code of ['42501', '23514', '57014', 'PGRST204']) expect(saveWasRefused({ code }), code).toBe(true)
-    for (const code of ['', undefined, '08006', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'UND_ERR_SOCKET']) expect(saveWasRefused({ code }), String(code)).toBe(false)
+    for (const code of ['', undefined, '08006', '57P01', 'PGRST001', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'UND_ERR_SOCKET']) expect(saveWasRefused({ code }), String(code)).toBe(false)
     expect(saveWasRefused(new Error('x'))).toBe(false)
   })
 
@@ -598,13 +600,13 @@ describe('H/I — the engine proposed something', () => {
     expect(adjustments().filter(r => r.superseded_at == null).map(r => r.status)).toEqual(['auto_applied'])
   })
 
-  it.each(['landed', 'late'] as const)('I4 — a save that lost its reply (%s) keeps its row: the change may be real', async when => {
+  it.each(['landed', 'late', 'first_only'] as const)('I4 — a save that lost its reply (%s) keeps its row: the change may be real', async when => {
     S.store.plans[0].updated_at = '2026-12-01T00:00:00.000Z'
     S.planWriteLostReply = when
     await expect(post({ rpe: 9, sessionType: 'easy' })).rejects.toThrow()
     expect(adjustments()[0]).toMatchObject({ status: 'auto_applied' })
     expect(adjustments()[0].superseded_at ?? null).toBeNull()
-    expect((S.store.ops_events ?? []).find(r => r.kind === 'plan_save_failed')?.detail).toMatchObject({ adjustment_row: 'left_plan_unconfirmed' })
+    expect((S.store.ops_events ?? []).find(r => r.kind === 'plan_save_failed')?.detail).toMatchObject({ refused: false })
   })
 })
 

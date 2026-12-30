@@ -349,7 +349,7 @@ caller's, not an oversight:
 | `lib/ai/prompts/athleteContext` | same, and the same relocation |
 
 ✅ **SO `adjust-plan` imports **none**** — **one counting the `@/lib/plan` barrel**, which now
-holds `savePlanForUser` and `readPlanJson` and nothing else. This route reaches the engine
+holds `savePlanForUser`, `saveWasRefused` and `readPlanJson` and nothing else. This route reaches the engine
 only through `@/lib/engine`, which is ADR-027 B7's stated exit, met for the **second** route
 (`ADR027-B7-LEDGER-OUT`, 2026-12-04).
 
@@ -450,11 +450,12 @@ adjustment stamp `true`.
 
 - **Insert before save.** A failed `plan_adjustments` insert is **500** and the live plan
   is untouched — the inverse order would produce a changed plan with nothing recording it.
-- **A failed save takes its row back** (ADJUST-ROW-BEFORE-SAVE-01, 2026-12-30), then records `plan_save_failed` and
-  re-throws. The row becomes `status: 'reverted'` with `superseded_at` set, which every reader skips, so nothing claims
-  the change and the next check can make it. Only when the database refused the save (`saveWasRefused`, an error code)
-  and a re-read shows the stored plan still at the version this route read: a dropped connection may have landed, or land later. `detail.adjustment_row` is `retired`, `left_plan_unconfirmed` or
-  `left_retire_failed`; the last two need a person. Arms I2 to I5.
+- **A refused save takes its row back** (ADJUST-ROW-BEFORE-SAVE-01, 2026-12-30). `plan_save_failed` is recorded first,
+  with `refused`, and the error is re-thrown. When the database refused the save (`saveWasRefused`, an error code) and a
+  re-read shows the plan still at the version this route read, the row becomes `status: 'reverted'` with `superseded_at`
+  set, which every reader skips: nothing claims the change and the next check can make it. A dropped connection keeps the
+  row, because the change may have landed or land later; `ops/reshape-integrity` reports a row with no save after it.
+  Arms I2 to I5.
 
 ⚠️ **WHAT THIS DOES NOT PROVE.** No Postgres — the double speaks PostgREST's shapes, not
 RLS, constraints, triggers or real `or()` filtering, so `ADJUST-PLAN-SAVE-CLIENT-01` (an
