@@ -784,7 +784,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
                   const newRpe = isActive ? null : n
                   setRpe(newRpe)
                   saveRPEFatigue(newRpe, fatigueTag)
-                  setReflectResponse(getReflectResponse(session.type, newRpe, fatigueTag))
+                  setReflectResponse(getReflectResponse(session, newRpe, fatigueTag))
                 }} style={{
                   flex: 1, aspectRatio: '1', borderRadius: '8px',
                   border: `0.5px solid ${isActive ? col : 'var(--border-col)'}`,
@@ -805,7 +805,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
             onChange={(newTag) => {
               setFatigueTag(newTag)
               saveRPEFatigue(rpe, newTag)
-              if (!reflectResponse) setReflectResponse(getReflectResponse(session.type, rpe, newTag))
+              if (!reflectResponse) setReflectResponse(getReflectResponse(session, rpe, newTag))
             }}
           />
         </div>
@@ -1924,7 +1924,7 @@ export default function SessionPopupInner({ session, weekN, aiNotes, preloadedRu
           onClose={() => { setShowManualModal(false); setManualAccumulate(false) }}
           onSaved={() => { setShowManualModal(false); setManualAccumulate(false); onSaved?.(); onClose() }}
           sessionName={session.title}
-          sessionType={session.type}
+          plannedSession={session}
           plannedDistanceKm={session.distance_km ?? session.distance ?? undefined}
           plannedDurationMins={session.duration_mins ? Number(session.duration_mins) : undefined}
           loggedDistanceKm={isManualCompletion && !manualAccumulate ? (completion?.strava_activity_km ?? undefined) : undefined}

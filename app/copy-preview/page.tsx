@@ -264,7 +264,7 @@ export default function CopyPreview() {
           <ManualRunModal
             weekN={3} sessionKey="tue" preferredUnits="km"
             onClose={noop} onSaved={noop}
-            sessionName="Easy run" sessionType="easy"
+            sessionName="Easy run" plannedSession={{ type: 'easy' }}
             plannedDistanceKm={8} plannedDurationMins={45}
             sessionDate="2026-09-29"
           />

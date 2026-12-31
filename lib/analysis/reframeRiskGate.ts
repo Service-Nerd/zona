@@ -35,6 +35,8 @@ export interface ReframeRiskInput {
    *  Pass at least REFRAME_RISK.FATIGUE_ACCUMULATION_SESSIONS for full coverage.
    *  readonly — the gate only reads these, so `as const` fixtures/inputs fit. */
   recentFatigueTags: readonly FatigueTag[]
+  /** The plan itself makes this session harder as it goes (`riseIsPlanned`), so a rise warns of nothing. §60 Am. 1. */
+  riseIsPlanned: boolean
   /** Back-third HR drift in bpm (signed — positive = drift up). */
   hrDriftBpm: number | null
   /** Back-third HR drift as a fraction (0–1, NOT percent). */
@@ -121,15 +123,16 @@ export function assessReframeRiskGate(input: ReframeRiskInput): ReframeRiskOutco
     }
   }
 
-  // 4. Severe HR drift on this session
-  if (input.hrDriftBpm != null && Math.abs(input.hrDriftBpm) >= REFRAME_RISK.SEVERE_HR_DRIFT_BPM) {
+  // 4. Severe HR drift on this session. Only a rise is drift (§12 Am. 1), and only one the plan did not ask for.
+  if (input.riseIsPlanned) return NO_RISK
+  if (input.hrDriftBpm != null && input.hrDriftBpm >= REFRAME_RISK.SEVERE_HR_DRIFT_BPM) {
     return {
       silenced: true,
       reason: 'severe_hr_drift',
       message: messageForReframeRiskReason('severe_hr_drift'),
     }
   }
-  if (input.hrDriftPct != null && Math.abs(input.hrDriftPct) >= REFRAME_RISK.SEVERE_HR_DRIFT_PCT) {
+  if (input.hrDriftPct != null && input.hrDriftPct >= REFRAME_RISK.SEVERE_HR_DRIFT_PCT) {
     return {
       silenced: true,
       reason: 'severe_hr_drift',

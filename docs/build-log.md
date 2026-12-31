@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 — we were measuring the warm-up (2026-12-31)
+
+**Dev.** I went to check one rare case: a long run planned to finish faster setting off the overload warning. It had never happened. The same check was firing on 23 of 56 ordinary easy runs, because the first third of a run includes warming up.
+
+**Product.** The warning had been shown once, ever, to somebody who had just finished 100 km. It said their heart rate drifted hard. It had dropped 48 beats.
+
+**AI-building.** The model was never wrong here. It was handed "+19 bpm" and told to call it a fade, so it did, fluently, to three people. Fix the number, not the prompt.
+
+**The honest bit.** Two runners make up most of that data. And the line itself, 15 beats, has no source that anyone can find. We left it and wrote that down.
+
 ## AFTER-RUN-LONG-RUN-TYPE-01 — told off for doing what the plan said (2026-12-30)
 
 **Dev.** Same fault as this morning, two prompts along: a long run is stored as easy, and the model was told so. The worse half was the long run planned to finish faster. Every number we sent measured it against easy.

@@ -12,6 +12,7 @@ const baseInputs = (): LimiterInputs => ({
   prescribedHrCeiling:    null,
   hrAboveCeilingPct:      null,
   hrBelowFloorPct:        null,
+  riseIsPlanned:          false,
   streamSummary:          null,
   paceFadeSummary:        null,
   tempC:                  null,
@@ -249,6 +250,17 @@ describe('inferLimiter', () => {
       })
       // Both fire → aerobic wins (engine led the breakdown)
       expect(r?.category).toBe('aerobic')
+    })
+
+    it('a rise the plan asked for names no cause, with or without a pace fade (§60 Am. 1)', () => {
+      for (const paceFadeSummary of [null, paceFade({ paceFadeSecPerKm: 25 })])
+        expect(inferLimiter({ ...baseInputs(), sessionType: 'quality', riseIsPlanned: true, paceFadeSummary, streamSummary: stream({ hrDriftBpm: 33 }) })).toBeNull()
+    })
+
+    it('says heart rate held only when it was measured', () => {
+      const pace = { ...baseInputs(), paceFadeSummary: paceFade({ paceFadeSecPerKm: 25 }) }
+      expect(inferLimiter({ ...pace, streamSummary: stream({ hrDriftBpm: 4 }) })?.reasoning).toContain('with HR holding')
+      expect(inferLimiter(pace)?.reasoning).not.toContain('HR')
     })
 
     it('fires with no HR stream available', () => {

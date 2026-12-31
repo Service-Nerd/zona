@@ -14097,17 +14097,21 @@ Both prompts now say "long run". One with a planned faster finish is said to hav
 `/api/analyse-run` also compared a long run with the last *easy* run; now with the last long run, as the reflection route did. Scores unchanged. On the live models with made-up runs: 160 notes of the final wording on long runs, 0 call it an easy run (the old wording: 5 of 24); the old wording told a runner who finished faster on purpose to *"hold the zone next time"*.
 **Limits:** the score beside the note is still the easy-zone one. A run set in minutes (11 of the 44 stored faster-finish runs) is told apart, or the model invented a shortfall. New notes only. The rest is `REFRAME-DRIFT-FAST-FINISH-01`.
 
-### 🟢 `REFRAME-DRIFT-FAST-FINISH-01` — a planned faster finish can still be read as a warning sign *(filed 2026-12-30, RULED 2026-12-31, not built)* 🏃 **COACHING BOARD** done · then ⚙️ **NO BOARD**
+### ✅ `REFRAME-DRIFT-FAST-FINISH-01` — a planned faster finish can still be read as a warning sign *(filed 2026-12-30, ruled and shipped 2026-12-31)* 🏃 **COACHING BOARD** done · then ⚙️ **NO BOARD**
 
 Ruled: a rise in heart rate does not warn on a session the plan makes harder at the end; a fall never warns; a planned faster finish is flagged as overload
 from effort 8, not on average heart rate; a long run logged by hand is not *"an easy day"*. No faster-finish run with heart rate has been recorded yet, so
 that part is ruled on the principle. Quality sessions reach the line 3 times in 4. Record: `docs/decisions/coaching-2026-12-31-heart-rate-rise-warning.md`.
 
-### 🟢 `HR-DRIFT-WARMUP-01` — warming up is counted as heart rate drifting *(filed and RULED 2026-12-31, not built)* 🏃 **COACHING BOARD** done · then ⚙️ **NO BOARD**
+Built wider than filed: the screens sent the stored type, so rating a long run by hand, on any tier, said *"Easy days are where most people quietly wreck
+their week"*. The log form takes the whole session now, and the manual route reads the plan. **Limits:** the score beside the note is still the easy-zone one;
+flags and notes already stored are unchanged.
+
+### ✅ `HR-DRIFT-WARMUP-01` — warming up is counted as heart rate drifting *(filed, ruled and shipped 2026-12-31)* 🏃 **COACHING BOARD** done · then ⚙️ **NO BOARD**
 
 `computeHrStreamSummary` compares the last third with a first third that includes the warm-up. 23 of 56 easy runs reach the "severe" line, 8 with the first
 10 minutes left out. The same number feeds the after-run note and the limiter: at least 10 stored notes, to 3 runners, quote a rise that mostly goes away.
-Ruled: measure after 10 minutes, at the owner. Not ruled: naming aerobic fitness as the cause when no pace is recorded (no Apple Health run has any).
+Built: measured after 10 minutes, at the owner. Re-read on production: easy runs over the line 23 of 56 → 8 of 52, and 4 runs too short now make no claim. Not ruled: naming aerobic fitness as the cause when no pace is recorded (no Apple Health run has any).
 
 ### 📋 `COACH-NOTE-EASED-LATE-01` — the coach note does not know a long run was eased for injury, or after the note was written *(filed 2026-12-25)* 🏃 **COACHING BOARD** first (with `RESHAPE-LR-SEGMENT-NOTE-01`) · then ⚙️ **NO BOARD**
 

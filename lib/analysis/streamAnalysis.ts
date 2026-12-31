@@ -10,14 +10,17 @@
  * too sparse to make a defensible coaching claim.
  */
 
+import { HR_DRIFT_SETTLING_MINS } from '@/lib/engine'
+
 /**
- * Stream-derived metrics for the back third of a run vs the first third.
+ * Stream-derived metrics for the back third of a run vs the first third, once the first
+ * `HR_DRIFT_SETTLING_MINS` have been left out (§60 Am. 1): warming up is not drift.
  * Surfaced to the AI prompt so feedback can reference late-run cardiac fade
  * specifically ("HR drifted +14 bpm in the back third") rather than just the
  * aggregate `hr_in_zone_pct` figure that hides drift.
  */
 export interface HrStreamSummary {
-  /** Avg HR across samples in the first third of the workout. */
+  /** Avg HR across samples in the first third, counted after the settling minutes. */
   firstThirdAvgHr: number
   /** Avg HR across samples in the last third of the workout. */
   lastThirdAvgHr: number
@@ -39,7 +42,7 @@ export interface HrStreamSummary {
 /** Minimum samples per third — below this, thirds-analysis is too noisy. */
 const MIN_SAMPLES_PER_THIRD = 3
 
-/** Workouts shorter than this are dominated by warm-up and yield no drift signal. */
+/** Minutes that must be left to compare after the settling ones. Less yields no drift signal. */
 const MIN_DURATION_MIN = 10
 
 /** Samples-per-minute below this is considered sparse. */
@@ -55,7 +58,7 @@ export interface HrSample {
  *
  * Returns null when the data can't support a defensible claim:
  *  - no samples at all
- *  - duration shorter than MIN_DURATION_MIN
+ *  - less than MIN_DURATION_MIN left once the settling minutes are out
  *  - either third has fewer than MIN_SAMPLES_PER_THIRD samples
  *
  * Sparse but otherwise valid runs return a summary with `sparse: true` so
@@ -67,7 +70,7 @@ export function computeHrStreamSummary(
   workoutDurationSeconds: number,
 ): HrStreamSummary | null {
   if (!samples || samples.length === 0) return null
-  if (workoutDurationSeconds < MIN_DURATION_MIN * 60) return null
+  if (workoutDurationSeconds < (HR_DRIFT_SETTLING_MINS + MIN_DURATION_MIN) * 60) return null
 
   // Filter invalid readings (0 / NaN) and parse timestamps once.
   const cleaned = samples
@@ -80,18 +83,18 @@ export function computeHrStreamSummary(
   // Sort ascending by timestamp so partitioning is robust to source ordering.
   cleaned.sort((a, b) => a.t - b.t)
 
-  const startMs = cleaned[0].t
+  const startMs = cleaned[0].t + HR_DRIFT_SETTLING_MINS * 60 * 1000
   const endMs   = cleaned[cleaned.length - 1].t
   const spanMs  = endMs - startMs
 
-  // If the sample window is degenerate (all samples at same instant), bail.
+  // Too little left to compare.
   if (spanMs < MIN_DURATION_MIN * 60 * 1000) return null
 
   const thirdMs       = spanMs / 3
   const firstThirdEnd = startMs + thirdMs
   const lastThirdStart = endMs - thirdMs
 
-  const firstThird = cleaned.filter(s => s.t <= firstThirdEnd)
+  const firstThird = cleaned.filter(s => s.t >= startMs && s.t <= firstThirdEnd)
   const lastThird  = cleaned.filter(s => s.t >= lastThirdStart)
 
   if (firstThird.length < MIN_SAMPLES_PER_THIRD || lastThird.length < MIN_SAMPLES_PER_THIRD) {

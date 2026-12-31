@@ -156,7 +156,7 @@ The voice rules these cases must honour live in [brand.md § Reframe Voice](./br
 | `session_flagged` | Current session's `coaching_flag === 'flag'` | 1 (highest) |
 | `repeated_overload` | ≥2 `flag` rows in last 5 completions | 2 |
 | `fatigue_accumulation` | ≥3 consecutive Heavy/Wrecked tags (newest first) | 3 |
-| `severe_hr_drift` | drift ≥15 bpm or ≥10% on this session | 4 |
+| `severe_hr_drift` | heart rate **rose** ≥15 bpm or ≥10% after the first 10 minutes, on a session meant to be steady (§60 Am. 1) | 4 |
 
 Unit tests for the gate logic live in `lib/analysis/reframeRiskGate.test.ts`.
 

@@ -17,6 +17,7 @@
 export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'
 export type { FatigueTag, SkipReason } from '@/lib/coaching/completionVocab'
 export {
+  ADJUST_ON_RPE_AT_LEAST,
   DUPLICATE_ACTIVITY,
   BEHIND_VERDICT_MIN_SESSIONS,
   COACH_EASY_SHARE_MIN_RUNS,

@@ -18,6 +18,7 @@ import {
   FATIGUE_HIGH_TAGS,
 } from '@/lib/engine'
 import { hasFastFinish } from '@/lib/analysis/sessionWords'
+import { riseIsPlanned } from '@/lib/analysis/plannedRise'
 import { buildSessionFeedbackPrompt } from '@/lib/ai/prompts/sessionFeedback'
 import { isWithinReadBudget, countWords, POST_RUN_READ_MAX_WORDS } from '@/lib/analysis/readBudget'
 import { withoutEmDashes, containsEmDash } from '@/lib/analysis/runnerProse'
@@ -413,6 +414,7 @@ const { units: displayUnits } = await getUserDisplayPrefs(serviceSupabase, userI
       prescribedHrCeiling:    liveBand?.hi ?? null,
       hrAboveCeilingPct:      prescribedHrFigures.hrAboveCeilingPct,
       hrBelowFloorPct:        prescribedHrFigures.hrBelowFloorPct,
+      riseIsPlanned:          riseIsPlanned(session as any),
       streamSummary:          streamSummaryForLimiter,
       paceFadeSummary:        paceFadeSummaryForLimiter,
       tempC:                  tempCNum,

@@ -1,6 +1,6 @@
 // Extracted from DashboardClient.tsx — canonical location going forward.
 // DashboardClient imports from here; do not duplicate.
-import { isHardEffortType } from '@/lib/engine/client'
+import { ADJUST_ON_RPE_AT_LEAST, isHardEffortType } from '@/lib/engine/client'
 
 export const COACHING_FLAGS = ['ok', 'watch', 'flag'] as const
 export type CoachingFlag = typeof COACHING_FLAGS[number]
@@ -11,11 +11,14 @@ export function getCoachingFlag({
   rpe,
   avgHr,
   zone2Ceiling,
+  fastFinish,
 }: {
   sessionType: string
   rpe: number | null
   avgHr: number | null
   zone2Ceiling: number | undefined
+  /** A long run planned to get faster (`hasFastFinish`). Required, so no caller can forget it. */
+  fastFinish: boolean
 }): CoachingFlag | null {
   const isEasy  = ['easy', 'run', 'long', 'recovery'].includes(sessionType)
   const isHard  = isHardEffortType(sessionType)
@@ -25,8 +28,10 @@ export function getCoachingFlag({
   if (rpe === null && avgHr === null) return null
 
   if (isEasy) {
-    if (avgHr !== null && zone2Ceiling !== undefined && avgHr > zone2Ceiling) return 'flag'
-    if (rpe !== null && rpe >= 7) return 'flag'
+    // §60 Am. 1: its average heart rate is meant to pass the easy ceiling, and 7 is a fair score for it.
+    if (fastFinish && rpe === null) return null
+    if (!fastFinish && avgHr !== null && zone2Ceiling !== undefined && avgHr > zone2Ceiling) return 'flag'
+    if (rpe !== null && rpe >= (fastFinish ? ADJUST_ON_RPE_AT_LEAST : 7)) return 'flag'
     if (rpe !== null && rpe >= 5) return 'watch'
     return 'ok'
   }

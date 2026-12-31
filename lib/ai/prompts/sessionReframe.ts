@@ -29,8 +29,9 @@ import type { PaceFadeSummary } from '@/lib/analysis/paceAnalysis'
 import type { LimiterHypothesis } from '@/lib/analysis/limiter'
 import { limiterLabel } from '@/lib/analysis/limiter'
 import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
-import { LIMITER } from '@/lib/engine'
+import { HR_DRIFT_SETTLING_MINS, LIMITER } from '@/lib/engine'
 import { buildVoiceHeader } from './voiceRules'
+import { riseIsPlanned } from '@/lib/analysis/plannedRise'
 import { hasFastFinish, longRunByTime, ranSessionLines, saysFastFinish } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRace } from '@/lib/format'
@@ -39,7 +40,7 @@ import type { ReframeTier } from '@/lib/analysis/reframeTier'
 
 /** Builder version — bump when the prompt structure or instructions change.
  *  Persisted on session_reflections.reframe_prompt_version for regression tracking. */
-export const REFRAME_PROMPT_VERSION = '1.2.0'
+export const REFRAME_PROMPT_VERSION = '1.3.0'
 
 export interface SessionReframePromptInput {
   /** Reader's preferred units (FMT-01). Defaults to 'km', keeping every km
@@ -264,7 +265,7 @@ Trend rule: if HR has dropped (or pace has improved) over the window, this is th
 
   const streamBlock = streamSummary
     ? `
-HR drift across the run (back third vs first third):
+HR drift across the run (back third vs first third, the first ${HR_DRIFT_SETTLING_MINS} minutes left out as warming up):
 - First third avg HR: ${streamSummary.firstThirdAvgHr} bpm
 - Last third avg HR: ${streamSummary.lastThirdAvgHr} bpm
 - Drift: ${streamSummary.hrDriftBpm >= 0 ? '+' : ''}${streamSummary.hrDriftBpm} bpm (${streamSummary.hrDriftPct >= 0 ? '+' : ''}${(streamSummary.hrDriftPct * 100).toFixed(1)}%)${streamSummary.sparse ? '\n- Sample density: sparse — use as a hint, not a hard signal' : ''}
@@ -390,7 +391,7 @@ ${hrLine}
 RPE: ${rpe !== null ? rpe : 'not logged'}
 Fatigue: ${fatigueTag ?? 'not logged'}
 ${raceContext ? `Race: ${raceContext}` : 'Race: none set'}
-${trendBlock}${cohortBlock}${suppressFade ? '' : streamBlock}${suppressFade ? '' : paceFadeBlock}${previousSimilarBlock}${completionBlock}${rpeBlock}${phaseBlock}${sessionsLoggedBlock}${isRace ? raceTempBlock : tempBlock}${suppressFade ? '' : limiterBlock}
+${trendBlock}${cohortBlock}${suppressFade || riseIsPlanned(session) ? '' : streamBlock}${suppressFade ? '' : paceFadeBlock}${previousSimilarBlock}${completionBlock}${rpeBlock}${phaseBlock}${sessionsLoggedBlock}${isRace ? raceTempBlock : tempBlock}${suppressFade ? '' : limiterBlock}
 Write the reframe now. 3-4 sentences. Plain text only. No headers.`
 }
 

@@ -6134,11 +6134,28 @@ When a runner logs a tough session and writes a reflection, the AI's job is refr
 - Risk gate: `lib/analysis/reframeRiskGate.ts`
 - Route: `app/api/post-run-reframe/route.ts`
 
+### §60 Amendment 1 — a rise in heart rate warns only where the effort was meant to be steady *(Coaching Board 2026-12-31, `REFRAME-DRIFT-FAST-FINISH-01`, `HR-DRIFT-WARMUP-01`)*
+
+**Principle.** Heart rate rising through a run is a signal only when the effort was meant to hold steady and the body has settled.
+
+1. **A session the plan makes harder as it goes** (a long run planned with a faster finish, cut back or not, a quality session, a time trial, a race) is never read by its rise: not by the warning, the after-run note or §61's limiter. Every other warning still applies (Willy, binding).
+2. **The first 10 minutes are left out.** Heart rate climbs while the body warms up. If under 10 minutes then remain, no claim is made.
+3. **Only a rise is drift** (§12 Amendment 1). The one warning ever shown told a runner their heart rate had *"drifted hard"* after it fell 48 bpm.
+4. **The overload flag on a planned faster finish** is set by effort from 8, the line that already asks the plan to adjust, and never by average heart rate over the easy ceiling. An average on its own flags nothing and passes nothing.
+
+**Why.** 71 production runs, 8 runners: 23 of 56 easy runs reached the "severe" line, 8 with the first 10 minutes out; quality sessions reached it 3 times in 4.
+
+**Not ruled.** The 15 bpm and 10% lines have no cited source and are unchanged; re-read after 30 runs from 5 runners. Whether §61 may name aerobic fitness when no pace was recorded needs its own sitting: no Apple Health run carries pace splits.
+
+**Numeric.** `HR_DRIFT_SETTLING_MINS`, `ADJUST_ON_RPE_AT_LEAST` (`lib/coaching/constants.ts`). **Enforced** by `streamAnalysis.test.ts`, `reframeRiskGate.test.ts`, `limiter.test.ts`, `plannedRise.test.ts` and `afterRunLongRun.test.ts`. Not a plan rule, so no plan invariant. Record: `docs/decisions/coaching-2026-12-31-heart-rate-rise-warning.md`.
+
 ---
 
 ## 61. Limiter hypothesis — naming the physiological cause
 
 Post-session analysis names ONE most-likely physiological limiter when the signal is strong enough to defend. The hypothesis is specific ("heat" when temp ≥22°C + HR ≥5 bpm over ceiling) or it is not stated. Generic framings ("you were tired") without data are banned. The cause-space: heat, recovery deficit, aerobic limiter (HR drift ≥12 bpm), muscular limiter (pace fade ≥20 sec/km with flat HR), pacing error (>50% of session HR above ceiling), execution (didn't commit — >50% of hard session below floor), fueling (long-run shortfall ≥10%). If none fire, no hypothesis — "no signal → no claim" is always the correct answer when the evidence doesn't stack up.
+
+A rise in heart rate is read as §60 Amendment 1 sets out: after the first 10 minutes, and never on a session planned to get harder.
 
 Config: `LIMITER` in `lib/coaching/constants.ts`.
 

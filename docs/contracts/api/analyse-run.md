@@ -114,6 +114,8 @@ Coaching row for a session completed without a linked device activity. Writes `r
 - **FREE** — verdict + one-line note from RPE/fatigue (`deriveManualVerdict` / `manualFeedbackText`); numeric scores null.
 - **PAID/trial with metrics** — additionally runs `scoreSession` on the entered distance/pace + a coarse avg-HR-vs-band read (`hr_target` ceiling fallback), writing `distance_score` / `pace_score` / `hr_discipline_score` / `total_score` + a metric-anchored verdict. `hr_in_zone_pct` stays null (a single avg HR is not a stream). Gated on `activity_intelligence`.
 
+**Which session it is (`REFRAME-DRIFT-FAST-FINISH-01`, 2026-12-31):** the route reads the planned session for both tiers and uses `coachingSessionType`, so a long run is never called an easy day. The body's `session_type` is the fallback when the slot is not in the plan. A long run planned with a faster finish is not judged on one average heart rate, and a run set by time has no distance to be short of.
+
 The run itself is stored separately as a `source='manual'` row in `strava_activities` via the `/api/health/ingest` manual branch (see ADR-011 §4b) — that row is what counts in history / cohorts / load.
 
 ## The row carries its own session type — ANALYSIS-SUPERSEDE-PATTERN-01 (2026-10-07)
@@ -273,3 +275,7 @@ not sent: it is the easy-zone share whatever was prescribed. The line says the t
 
 The prompt says "long run", not the stored `easy` (`ranSessionLines`). When the plan had it finish faster (`lr_segment_pace`), the prompt says so and leaves out every figure read against the easy zone or an even pace.
 Once the app has cut that run back, the faster finish is not mentioned. A long run set by time is sent with no planned distance and must not be called short (`longRunByTime`). The previous session of the type is matched by role, so a long run is compared with a long run, and never with one that had a faster finish. Response fields are unchanged.
+
+## Heart rate across the run (`HR-DRIFT-WARMUP-01`, `REFRAME-DRIFT-FAST-FINISH-01`, 2026-12-31)
+
+`computeHrStreamSummary` leaves out the first `HR_DRIFT_SETTLING_MINS` (10), and says nothing when under 10 minutes remain. The comparison, and the limiter's reading of it, are not used on a session where `riseIsPlanned` (faster finish, quality, time trial, race). Only a rise is called a fade.

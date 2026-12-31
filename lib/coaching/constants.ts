@@ -482,6 +482,14 @@ export const REFRAME_RISK = {
   REPEATED_OVERLOAD_WINDOW: 5,
 } as const
 
+/** §60 Am. 1 — minutes left out before heart rate is compared across a run. Heart rate climbs as the body warms up, so a
+ *  first third that includes it reads as drift on an ordinary easy run. Read by `computeHrStreamSummary` only. */
+export const HR_DRIFT_SETTLING_MINS = 10
+
+/** Effort (RPE) on an easy or long run that asks the plan to adjust. §60 Am. 1 uses the same line for calling a long run
+ *  planned with a faster finish overloaded, where an easy run is called that at 7. */
+export const ADJUST_ON_RPE_AT_LEAST = 8
+
 // Reframe data-source ladder (POST-RUN-REFRAME-01)
 // The reframe must work for any user — Tier A is rich-data, Tier C is minimum-data.
 // Thresholds calibrate what counts as "enough evidence" for each tier.

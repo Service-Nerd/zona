@@ -70,7 +70,7 @@ describe('the feedback prompt', () => {
   it('says the timing is unknown, unless the drift across the run was measured', () => {
     const unknown = /When in the run the heart rate did this is not recorded/
     expect(data()).toMatch(unknown)
-    expect(data({ streamSummary: { firstThirdAvgHr: 160, lastThirdAvgHr: 172, hrDriftBpm: 12, hrDriftPct: 0.075, sparse: false } as any })).not.toMatch(unknown)
+    expect(data({ session: { type: 'easy', label: 'Easy run', distance_km: 8 } as any, streamSummary: { firstThirdAvgHr: 160, lastThirdAvgHr: 172, hrDriftBpm: 12, hrDriftPct: 0.075, sparse: false } as any })).not.toMatch(unknown)
   })
 
   it('says it on a race and an ultra-distance run too, where the drift is not shown', () => {

@@ -2797,7 +2797,7 @@ export default function TodayScreen({ plan, weekIndex, stagedTotalWeeks, daysToR
           onClose={() => setShowManualLog(false)}
           onSaved={() => { setShowManualLog(false); onManualSaved?.() }}
           sessionName={selectedSession?.title}
-          sessionType={selectedSession?.type}
+          plannedSession={selectedSession ?? undefined}
           plannedDistanceKm={selectedSession?.distance}
         />
       )}

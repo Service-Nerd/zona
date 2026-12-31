@@ -1,6 +1,6 @@
 # Coaching Board: when a rise in heart rate is a warning (2026-12-31)
 
-**Items:** `REFRAME-DRIFT-FAST-FINISH-01`, `HR-DRIFT-WARMUP-01` (found by the measurement). **Ruling only, nothing built.**
+**Items:** `REFRAME-DRIFT-FAST-FINISH-01`, `HR-DRIFT-WARMUP-01` (found by the measurement). **Ruled, then built the same day (§60 Amendment 1).**
 **Trigger:** soft, qualifies: §60 rule 4 and `REFRAME_RISK` change what a runner is told after a run.
 **Change:** which runs the rise in heart rate (last third against first third, 15 bpm or 10%) may warn about.
 

@@ -168,6 +168,7 @@ export async function GET(req: NextRequest) {
     currentSessionFlag:    recentFlags[0] ?? null,
     recentCompletionFlags: recentFlags,
     recentFatigueTags,
+    riseIsPlanned: false,   // no heart rate reaches this route
     hrDriftBpm: null,
     hrDriftPct: null,
   })

@@ -6,9 +6,10 @@ import type { PaceFadeSummary } from '@/lib/analysis/paceAnalysis'
 import type { LimiterHypothesis } from '@/lib/analysis/limiter'
 import { limiterLabel } from '@/lib/analysis/limiter'
 import { buildRaceNarrativeBlock } from '@/lib/analysis/raceNarrative'
-import { LIMITER } from '@/lib/engine'
+import { HR_DRIFT_SETTLING_MINS, LIMITER } from '@/lib/engine'
 import { readBudgetInstruction } from '@/lib/analysis/readBudget'
 import { buildVoiceHeader } from './voiceRules'
+import { riseIsPlanned } from '@/lib/analysis/plannedRise'
 import { hasFastFinish, longRunByTime, ranSessionLines } from '@/lib/analysis/sessionWords'
 import { formatPace, formatPaceDelta, type DistanceUnits } from '@/lib/format'
 import { weeksUntilRaceSigned } from '@/lib/format'
@@ -159,6 +160,9 @@ export function buildSessionFeedbackPrompt(input: SessionFeedbackPromptInput): s
   // planned to get faster they would report the plan as a fault, so none of them reaches the model.
   const fastFinish = hasFastFinish(session)
 
+  // REFRAME-DRIFT-FAST-FINISH-01 — reps and races climb by design, so their first and last thirds are not compared.
+  const plannedRise = riseIsPlanned(session)
+
   // §72 — an ultra-distance effort is read as time-on-feet. Back-half fade over
   // this distance is expected physiology, not a fault. A non-race ultra effort
   // keeps its training-session read (verdict, cohort) but drops the
@@ -234,7 +238,7 @@ POST-RACE MAINTENANCE — this run is part of a recovery/maintenance block after
   const hrSplit = zoneSplitLine(hrInZonePct, hrAboveCeilingPct, hrBelowFloorPct)
 
   const hrLine = actualAvgHr && fastFinish ? FAST_FINISH_HR_LINE : actualAvgHr
-    ? `Avg HR: ${actualAvgHr} bpm${zoneStr ? ` (target: ${zoneStr})` : ''}${hrSplit ? `. Where it was, largest first: ${hrSplit}${streamSummary && !isRace && !isUltraEffort ? '' : '. When in the run the heart rate did this is not recorded: for heart rate, never say first half, back half, final quarter, early or late'}` : ''}`
+    ? `Avg HR: ${actualAvgHr} bpm${zoneStr ? ` (target: ${zoneStr})` : ''}${hrSplit ? `. Where it was, largest first: ${hrSplit}${streamSummary && !plannedRise && !isUltraEffort ? '' : '. When in the run the heart rate did this is not recorded: for heart rate, never say first half, back half, final quarter, early or late'}` : ''}`
     : 'HR: not recorded'
 
   const efLine = efTrendPct !== null && !fastFinish
@@ -257,14 +261,14 @@ Continuity rule: reference this run ONLY if today's outcome continues, reverses,
   // AI-DEPTH-02 — HR drift across the run. Surfaces back-third fade that the
   // aggregate hr_in_zone_pct figure hides. Null block when no usable stream
   // (Strava-sourced or sample-starved).
-  const streamBlock = streamSummary && !fastFinish
+  const streamBlock = streamSummary && !plannedRise
     ? `
-HR drift across the run (back third vs first third):
+HR drift across the run (back third vs first third, the first ${HR_DRIFT_SETTLING_MINS} minutes left out as warming up):
 - First third avg HR: ${streamSummary.firstThirdAvgHr} bpm
 - Last third avg HR: ${streamSummary.lastThirdAvgHr} bpm
 - Drift: ${streamSummary.hrDriftBpm >= 0 ? '+' : ''}${streamSummary.hrDriftBpm} bpm (${streamSummary.hrDriftPct >= 0 ? '+' : ''}${(streamSummary.hrDriftPct * 100).toFixed(1)}%)${streamSummary.sparse ? '\n- Sample density: sparse — treat as a hint, not a hard signal' : ''}
 
-Drift rule: when the absolute drift is ≥ 10 bpm or ≥ 7%, reference it directly as a back-third fade in your feedback (e.g. "HR drifted 14 bpm in the back third — the fade started after the halfway mark"). Below those thresholds, only mention drift if it's the dominant story. Do not invent causes — observation only.
+Drift rule: when heart rate ROSE by ≥ 10 bpm or ≥ 7%, reference it directly as a back-third fade in your feedback (e.g. "HR drifted 14 bpm in the back third — the fade started after the halfway mark"). Below those thresholds, only mention drift if it's the dominant story. A heart rate that fell is never a fade. Do not invent causes — observation only.
 `
     : ''
 

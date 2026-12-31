@@ -93,12 +93,33 @@ describe('computeHrStreamSummary', () => {
     })
   })
 
+  // HR-DRIFT-WARMUP-01 (§60 Am. 1)
+  describe('warming up is not drift', () => {
+    // 45 minutes: 120 → 145 over the first 10, then flat.
+    const warmUp = (frac: number) => Math.min(145, 120 + (frac * 45 / 10) * 25)
+
+    it('a run that climbs for 10 minutes and then holds reads as flat', () => {
+      expect(computeHrStreamSummary(makeSamples(T0, 2700, 270, warmUp), 2700)!.hrDriftBpm).toBe(0)
+    })
+    it('a late rise is still caught, at its full size', () => {
+      const late = (f: number) => warmUp(f) + (f > 0.8 ? 30 : 0)
+      expect(computeHrStreamSummary(makeSamples(T0, 2700, 270, late), 2700)!.hrDriftBpm).toBeGreaterThanOrEqual(15)
+    })
+    it('a run too short to measure that way makes no claim, and one just long enough does', () => {
+      expect(computeHrStreamSummary(makeSamples(T0, 1190, 120, () => 150), 1190)).toBeNull()
+      expect(computeHrStreamSummary(makeSamples(T0, 1200, 120, () => 150), 1200)).not.toBeNull()
+      // The recorded heart rate can be shorter than the run.
+      expect(computeHrStreamSummary(makeSamples(T0, 1100, 120, () => 150), 2700)).toBeNull()
+      // And the running shorter than the recording, when most of it was spent stopped.
+      expect(computeHrStreamSummary(makeSamples(T0, 2700, 270, () => 150), 1100)).toBeNull()
+    })
+  })
+
   describe('sparse flag', () => {
     it('marks sparse when coverage is below 0.3 samples/min', () => {
-      // 30 minutes, 8 samples = ~0.27/min → sparse but enough thirds (3/3 each).
-      // Note 9 samples would land exactly at 0.3/min which is NOT below the threshold.
-      const samples = makeSamples(T0, 1800, 8, () => 150)
-      const result = computeHrStreamSummary(samples, 1800)
+      // 60 minutes, 15 samples = 0.25/min → sparse, but enough in each third once 10 minutes are out.
+      const samples = makeSamples(T0, 3600, 15, () => 150)
+      const result = computeHrStreamSummary(samples, 3600)
       expect(result).not.toBeNull()
       expect(result!.sparse).toBe(true)
     })

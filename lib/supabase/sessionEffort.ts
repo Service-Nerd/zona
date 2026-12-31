@@ -11,10 +11,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { saveSkip, upsertCompletion } from '@/lib/supabase/completions'
 import { getCoachingFlag } from '@/lib/analysis/coachingFlag'
-import { coachingSessionType, isLongRun } from '@/lib/engine/client'
+import { hasFastFinish } from '@/lib/analysis/plannedRise'
+import { ADJUST_ON_RPE_AT_LEAST, coachingSessionType, isLongRun } from '@/lib/engine/client'
 
 export const ADJUST_ON_TAGS = ['Heavy', 'Wrecked', 'Cooked'] as const
-export const ADJUST_ON_RPE_AT_LEAST = 8
 
 export interface SessionEffortWrite {
   weekN: number
@@ -40,6 +40,7 @@ export async function saveSessionEffort(
     rpe: w.rpe,
     avgHr: w.avgHr ?? null,
     zone2Ceiling: w.zone2Ceiling ?? undefined,
+    fastFinish: hasFastFinish(w.session as Parameters<typeof hasFastFinish>[0]),
   })
   const row = {
     week_n: w.weekN,

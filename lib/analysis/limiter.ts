@@ -62,6 +62,8 @@ export interface LimiterInputs {
   prescribedHrCeiling:    number | null
   hrAboveCeilingPct:      number | null
   hrBelowFloorPct:        number | null
+  /** §60 Am. 1 — heart rate rising through this session was planned, so the rise names no cause. */
+  riseIsPlanned:          boolean
   streamSummary:          HrStreamSummary | null
   paceFadeSummary:        PaceFadeSummary | null
   tempC:                  number | null
@@ -154,7 +156,8 @@ export function inferLimiter(inputs: LimiterInputs): LimiterHypothesis | null {
   const paceFade = inputs.paceFadeSummary?.paceFadeSecPerKm ?? null
 
   if (
-    hrDrift != null
+    !inputs.riseIsPlanned
+    && hrDrift != null
     && hrDrift >= LIMITER.AEROBIC_DRIFT_BPM
     && (paceFade == null || paceFade < LIMITER.MUSCULAR_PACE_FADE_SEC)
   ) {
@@ -182,14 +185,14 @@ export function inferLimiter(inputs: LimiterInputs): LimiterHypothesis | null {
     return {
       category:   'muscular',
       confidence: inputs.paceFadeSummary!.sparse ? 'medium' : 'high',
-      reasoning:  `pace faded ${formatPaceDelta(paceFade, inputs.units) ?? `${paceFade}s/km`} in the back half (${formatPace(first, inputs.units) ?? '—'} → ${formatPace(back, inputs.units) ?? '—'}) with HR holding`,
+      reasoning:  `pace faded ${formatPaceDelta(paceFade, inputs.units) ?? `${paceFade}s/km`} in the back half (${formatPace(first, inputs.units) ?? '—'} → ${formatPace(back, inputs.units) ?? '—'})${hrDrift != null ? ' with HR holding' : ''}`,
     }
   }
 
   // Both signals fire significantly — fall back to aerobic with the joint
   // observation in the reasoning (the engine still led the breakdown when
   // HR climbed at all alongside the pace fade).
-  if (hrDrift != null && hrDrift >= LIMITER.AEROBIC_DRIFT_BPM && paceFade != null && paceFade >= LIMITER.MUSCULAR_PACE_FADE_SEC) {
+  if (!inputs.riseIsPlanned && hrDrift != null && hrDrift >= LIMITER.AEROBIC_DRIFT_BPM && paceFade != null && paceFade >= LIMITER.MUSCULAR_PACE_FADE_SEC) {
     return {
       category:   'aerobic',
       confidence: 'medium',

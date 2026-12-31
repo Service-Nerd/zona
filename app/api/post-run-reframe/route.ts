@@ -41,6 +41,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
 import { hasFastFinish } from '@/lib/analysis/sessionWords'
+import { riseIsPlanned } from '@/lib/analysis/plannedRise'
 import { buildSessionReframePrompt, REFRAME_PROMPT_VERSION } from '@/lib/ai/prompts/sessionReframe'
 import { buildAthleteContext } from '@/lib/ai/prompts/athleteContext'
 import { detectReframeTier } from '@/lib/supabase/detectReframeTier'
@@ -482,6 +483,7 @@ export async function POST(req: NextRequest) {
     currentSessionFlag: (completion?.coaching_flag as CoachingFlag | null) ?? null,
     recentCompletionFlags,
     recentFatigueTags,
+    riseIsPlanned: riseIsPlanned(session),
     hrDriftBpm: streamSummary?.hrDriftBpm ?? null,
     hrDriftPct: streamSummary?.hrDriftPct ?? null,
   })
@@ -534,6 +536,7 @@ const { units: displayUnits } = await getUserDisplayPrefs(service, userId)  // U
     prescribedHrCeiling:    liveBand?.hi ?? null,
     hrAboveCeilingPct,
     hrBelowFloorPct,
+    riseIsPlanned:          riseIsPlanned(session),
     streamSummary,
     paceFadeSummary,
     tempC,

@@ -7,7 +7,8 @@ import { scoreSession, parseHRCeiling } from '@/lib/analysis/sessionScore'
 import { getUserDisplayPrefs } from '@/lib/userPrefs'
 import { getUserTier } from '@/lib/trial'
 import { isFeatureAllowed } from '@/lib/featureAccess'
-import { COACHING_RULE_ENGINE_VERSION } from '@/lib/engine'
+import { COACHING_RULE_ENGINE_VERSION, coachingSessionType } from '@/lib/engine'
+import { hasFastFinish, longRunByTime, saysFastFinish } from '@/lib/analysis/sessionWords'
 import type { Plan, Session } from '@/types/plan'
 
 // POST /api/analyse-run/manual
@@ -76,9 +77,17 @@ export async function POST(req: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
 
+  // The planned session, for both tiers: the screens send the stored type, which calls a long run "easy" (§58).
+  const { plan: planRowPlan, error: planRowError } = await readPlanJson(serviceSupabase, user.id)
+  // PLANS-SINGLE-NOT-MAYBE-01 — this read is optional here, so a failure carries on as it did; it is logged.
+  if (planRowError) console.error('[analyse-run/manual] plan read failed:', planRowError)
+  const week        = (planRowPlan as Plan | null)?.weeks.find(w => w.n === week_n)
+  const session     = week?.sessions?.[session_day.replace(`week_${week_n}_`, '') as keyof NonNullable<typeof week>['sessions']] as Session | undefined
+  const sessionKind = session ? coachingSessionType(session) : session_type
+
   // Baseline (FREE) verdict + note from RPE/fatigue.
-  let verdict      = deriveManualVerdict(session_type, rpe)
-  let feedbackText = manualFeedbackText(session_type, rpe, fatigue_tag)
+  let verdict      = deriveManualVerdict(sessionKind, rpe)
+  let feedbackText = manualFeedbackText(sessionKind, rpe, fatigue_tag, saysFastFinish(session))
 
   // DS-06 — richer metric scoring, PAID/trial only, when the run's metrics were
   // entered. Reuses the pure scoreSession scorer; the critical Strava/HK
@@ -111,14 +120,6 @@ export async function POST(req: NextRequest) {
   if (hasMetrics) {
     const tier = await getUserTier(user.id)
     if (isFeatureAllowed('activity_intelligence', tier)) {
-      const { plan: planRowPlan, error: planRowError } = await readPlanJson(serviceSupabase, user.id)
-      // PLANS-SINGLE-NOT-MAYBE-01 — this read is optional here, so a failure carries on as it did; it is now logged.
-      if (planRowError) console.error('[analyse-run/manual] plan read failed:', planRowError)
-      const plan    = planRowPlan as Plan | null
-      const week    = plan?.weeks.find(w => w.n === week_n)
-      const dayKey  = session_day.replace(`week_${week_n}_`, '')
-      const session = week?.sessions?.[dayKey as keyof NonNullable<typeof week>['sessions']] as Session | undefined
-
       if (session) {
         const avgSpeedMs = (distance_km! * 1000) / duration_s!
         const result = scoreSession({
@@ -130,16 +131,17 @@ export async function POST(req: NextRequest) {
           efValue:          null,
           efBaseline:       null,
         })
-        const hrCeiling = session.hr_target ? parseHRCeiling(session.hr_target) : null
+        // §60 Am. 1: one average cannot measure a run planned to get faster, and a run set by time has no distance to fall short of.
+        const hrCeiling = session.hr_target && !hasFastFinish(session) ? parseHRCeiling(session.hr_target) : null
         const { units } = await getUserDisplayPrefs(serviceSupabase, user.id)
         // §108 Amendment 1 — a metric verdict only replaces the RPE-derived one
         // when there IS one. With no HR the composite is withheld, and the FREE
         // baseline (`deriveManualVerdict` from RPE/fatigue) is the honest answer
         // rather than nothing: it is derived from what the runner actually told us.
         if (result.verdict !== null) verdict = result.verdict
-        feedbackText = manualMetricsFeedbackText(session.type, {
+        feedbackText = manualMetricsFeedbackText(sessionKind, {
           distanceKm: distance_km!,
-          plannedKm:  session.distance_km ?? null,
+          plannedKm:  longRunByTime(session) ? null : session.distance_km ?? null,
           avgHr:      avg_hr ?? null,
           hrCeiling,
         }, units)

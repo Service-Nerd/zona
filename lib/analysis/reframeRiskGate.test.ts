@@ -12,6 +12,7 @@ const CLEAN_INPUT = {
   currentSessionFlag: 'ok' as const,
   recentCompletionFlags: ['ok', 'ok', 'ok', 'ok', 'ok'] as const,
   recentFatigueTags: ['Fine', 'Fresh', 'Fine'] as const,
+  riseIsPlanned: false,
   hrDriftBpm: null,
   hrDriftPct: null,
 }
@@ -113,6 +114,18 @@ describe('assessReframeRiskGate', () => {
       const r = assessReframeRiskGate({ ...CLEAN_INPUT, hrDriftPct: 0.11 })
       expect(r.silenced).toBe(true)
       expect(r.reason).toBe('severe_hr_drift')
+    })
+
+    it('a fall is not drift, however large (the 100 km race that dropped 48 bpm)', () => {
+      expect(assessReframeRiskGate({ ...CLEAN_INPUT, hrDriftBpm: -48, hrDriftPct: -0.32 }).silenced).toBe(false)
+    })
+
+    it('a rise the plan asked for warns of nothing, and every other warning still does (Willy)', () => {
+      const planned = { ...CLEAN_INPUT, riseIsPlanned: true, hrDriftBpm: 33, hrDriftPct: 0.21 }
+      expect(assessReframeRiskGate(planned).silenced).toBe(false)
+      expect(assessReframeRiskGate({ ...planned, currentSessionFlag: 'flag' }).reason).toBe('session_flagged')
+      expect(assessReframeRiskGate({ ...planned, recentCompletionFlags: ['ok', 'flag', 'flag'] }).reason).toBe('repeated_overload')
+      expect(assessReframeRiskGate({ ...planned, recentFatigueTags: ['Heavy', 'Wrecked', 'Heavy'] }).reason).toBe('fatigue_accumulation')
     })
 
     it('does not silence when drift is 10 bpm', () => {

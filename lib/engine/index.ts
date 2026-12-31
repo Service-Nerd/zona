@@ -217,12 +217,14 @@ export type { TriggerType } from './contracts/triggers'
 // the engine. Client-reachable files use `lib/engine/client.ts` instead.
 export { FATIGUE_TAGS, isFatigueTag, SKIP_REASONS } from '@/lib/coaching/completionVocab'
 export {
+  ADJUST_ON_RPE_AT_LEAST,
   COACHING_RULE_ENGINE_VERSION,
   COHORT_SIMILARITY,
   DUPLICATE_ACTIVITY,
   EF_BASELINE_WINDOW,
   EF_DECLINE_THRESHOLD_PCT,
   FATIGUE_HIGH_TAGS,
+  HR_DRIFT_SETTLING_MINS,
   LIMITER,
   READINESS,
   REFRAME_RISK,

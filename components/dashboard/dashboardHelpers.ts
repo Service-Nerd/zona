@@ -16,13 +16,16 @@ import SessionPopupInner from '@/components/dashboard/SessionPopupInner'
 import TodayScreen from '@/components/dashboard/TodayScreen'
 import ZoneBar from '@/components/shared/ZoneBar'
 import {
+  ADJUST_ON_RPE_AT_LEAST,
   catalogueRowFor,
+  coachingSessionType,
   isLongRun,
   isHardEffortType,
   prescribedHrBand,
   sessionHRBand,
   zonesFromZoneString,
 } from '@/lib/engine/client'
+import { saysFastFinish } from '@/lib/analysis/plannedRise'
 import type { Session } from '@/types/plan'
 import type { Zone } from '@/components/shared/ZoneBar'
 import { zoneNumberForType, zoneShortName } from '@/components/shared/ZoneBar'
@@ -62,16 +65,22 @@ export function fmtDurationMins(mins: number): string {
   return formatDuration(mins) ?? ''
 }
 
-export function getReflectResponse(sessionType: string, rpe: number | null, fatigueTag: string | null): string {
+export type ReflectSession = { type: string } & Partial<Pick<Session, 'role' | 'label' | 'lr_segment_pace' | 'eased_for' | 'trimmed' | 'softened_to'>>
+
+/** `session` whole, never its raw `type`: a long run is stored as `type: 'easy'` (§58). */
+export function getReflectResponse(session: ReflectSession, rpe: number | null, fatigueTag: string | null): string {
+  const sessionType = coachingSessionType(session)
+  const isEasy = ['easy', 'recovery', 'run'].includes(sessionType)
   if (rpe === null && fatigueTag) {
-    if (fatigueTag === 'Fresh') return "Legs felt good. That's what easy days are for."
+    if (fatigueTag === 'Fresh') return !isEasy ? 'Solid. Nothing to worry about.' : "Legs felt good. That's what easy days are for."
     if (fatigueTag === 'Fine') return "Solid. Nothing to worry about."
     if (fatigueTag === 'Heavy') return "Noted. The load is building."
     if (fatigueTag === 'Wrecked') return "Proper recovery tonight. Not optional."
     return ''
   }
   if (rpe === null) return ''
-  const isEasy = ['easy', 'recovery', 'run'].includes(sessionType)
+  // §60 Am. 1: up to 7, a long run planned with a faster finish is read as the work it asked for, never as run too hot.
+  if (saysFastFinish(session) && rpe < ADJUST_ON_RPE_AT_LEAST) return 'Solid work. Controlled effort where it matters.'
   const isHard = isHardEffortType(sessionType)
   const isLong = sessionType === 'long'
   const isRace = sessionType === 'race'

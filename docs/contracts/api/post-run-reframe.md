@@ -280,3 +280,7 @@ The similar-runs average of time in zone is not sent: it is the easy-zone share 
 
 The prompt says "long run", not the stored `easy` (`ranSessionLines`). When the plan had it finish faster (`lr_segment_pace`), the prompt says so and leaves out every figure read against the easy zone or an even pace.
 Once the app has cut that run back, the faster finish is not mentioned. A long run set by time is sent with no planned distance and must not be called short (`longRunByTime`). Prompt version `1.2.0`. Long runs planned with a faster finish, cut back or not, are left out of the effort pattern (`recentRpePattern`). The overload check still reads that heart-rate rise (`REFRAME-DRIFT-FAST-FINISH-01`). Response fields are unchanged.
+
+## When a rise in heart rate silences the reply (2026-12-31, §60 Am. 1)
+
+`severe_hr_drift` needs a **rise** of 15 bpm or 10%, measured after the first 10 minutes, on a session the plan did not make harder as it went (`riseIsPlanned`). A fall never silences. `coaching_flag` on a long run planned with a faster finish is `flag` from effort 8, not 7, and not on average heart rate. The other three reasons are unchanged. Prompt version `1.3.0`.

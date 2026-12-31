@@ -27,7 +27,7 @@ interface ManualRunModalProps {
   onClose: () => void
   onSaved: () => void
   sessionName?: string
-  sessionType?: string
+  plannedSession?: ReflectSession
   plannedDistanceKm?: number
   plannedDurationMins?: number
   loggedDistanceKm?: number
@@ -123,3 +123,8 @@ replaced tested `sessionType === 'long'`, a type the engine never emits, so a lo
 plan to adjust; the owner uses `isLongRun` on `{ type, label }`.
 
 > 2026-12-14 `CTA-STANDARD-01`: no prop change. The reflect close (*Done* / *Skip for now*) is sentence case at the § 38 label size; it was uppercase 12px.
+
+## `plannedSession` replaces `sessionType` (`REFRAME-DRIFT-FAST-FINISH-01`, 2026-12-31)
+
+The planned session whole. The raw `type` calls a long run easy, so a long run logged here was told *"easy days are where most people quietly wreck
+their week"*, drawn in the easy colour, and could not be told from one planned with a faster finish. Absent for an off-plan run.

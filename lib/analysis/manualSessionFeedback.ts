@@ -28,7 +28,7 @@
  *   no RPE → 'close' (something was logged; we just don't have effort data)
  */
 
-import { isHardEffortType } from '@/lib/engine'
+import { ADJUST_ON_RPE_AT_LEAST, isHardEffortType } from '@/lib/engine'
 import { formatDistance, type DistanceUnits } from '@/lib/format'
 
 export type ManualVerdict = 'nailed' | 'close' | 'off_target' | 'concerning'
@@ -80,17 +80,20 @@ export function manualFeedbackText(
   sessionType: string,
   rpe: number | null,
   fatigueTag: string | null,
+  fastFinish: boolean,
 ): string {
+  const isEasy = ['easy', 'recovery', 'run'].includes(sessionType)
   // Fatigue-only fallback
   if (rpe === null) {
-    if (fatigueTag === 'Fresh')   return "Legs felt good. That's what easy days are for."
+    if (fatigueTag === 'Fresh')   return !isEasy ? 'Solid. Nothing to worry about.' : "Legs felt good. That's what easy days are for."
     if (fatigueTag === 'Fine')    return 'Solid. Nothing to worry about.'
     if (fatigueTag === 'Heavy')   return 'Noted. The load is building.'
     if (fatigueTag === 'Wrecked') return 'Proper recovery tonight. Not optional.'
     return 'No activity data. RPE next time gives a clearer picture.'
   }
 
-  const isEasy = ['easy', 'recovery', 'run'].includes(sessionType)
+  // §60 Am. 1: up to 7, a long run planned with a faster finish is read as the work it asked for, never as run too hot.
+  if (fastFinish && rpe < ADJUST_ON_RPE_AT_LEAST) return 'Solid work. Controlled effort where it matters.'
   const isHard = isHardEffortType(sessionType)
   const isLong = sessionType === 'long'
   const isRace = sessionType === 'race'
@@ -138,7 +141,7 @@ export interface ManualMetrics {
   distanceKm: number
   plannedKm:  number | null
   avgHr:      number | null
-  hrCeiling:  number | null   // parsed from session.hr_target
+  hrCeiling:  number | null   // parsed from session.hr_target; null when the average cannot be judged by it
 }
 
 export function manualMetricsFeedbackText(sessionType: string, m: ManualMetrics, units: DistanceUnits = 'km'): string {
@@ -150,7 +153,7 @@ export function manualMetricsFeedbackText(sessionType: string, m: ManualMetrics,
     if (isEasy) {
       if (breach <= 0) return `Average HR ${m.avgHr}: inside the band. That's the discipline.`
       if (breach <= 8) return `Average HR ${m.avgHr}: a touch over the ceiling. Ease it next time.`
-      return `Average HR ${m.avgHr}: ran hot for an easy day. That's where weeks get quietly wrecked.`
+      return `Average HR ${m.avgHr}: ran hot for ${sessionType === 'long' ? 'a long run' : 'an easy day'}. That's where weeks get quietly wrecked.`
     }
     if (breach >= 0) return `Average HR ${m.avgHr}: up in the work. That's the session.`
     return `Average HR ${m.avgHr}: sat under the target. Room to push next time.`

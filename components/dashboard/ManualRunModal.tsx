@@ -13,7 +13,7 @@ import { InlineError } from '@/components/shared/InlineError'
 import { legacyManualSessionUuid } from '@/lib/health/manualSessionUuid'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { hueText } from '@/lib/ui/hueText'
-import { fmtDurationMins, getReflectResponse, rpeColour } from '@/components/dashboard/dashboardHelpers'
+import { fmtDurationMins, getReflectResponse, rpeColour, type ReflectSession } from '@/components/dashboard/dashboardHelpers'
 import { DurationPicker } from '@/components/shared/DurationPicker'
 import Sheet from '@/components/shared/Sheet'
 import { TextArea } from '@/components/shared/TextArea'
@@ -31,14 +31,15 @@ import type { Session } from '@/types/plan'
 import { useState } from 'react'
 import { TAP_TARGET_MIN_PX } from '@/components/ui/tapTarget'
 
-export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onClose, onSaved, sessionName, sessionType, plannedDistanceKm, plannedDurationMins, loggedDistanceKm, isEdit, accumulate, existingTotalKm, existingEffortCount, offPlan = false, sessionDate }: {
+export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onClose, onSaved, sessionName, plannedSession, plannedDistanceKm, plannedDurationMins, loggedDistanceKm, isEdit, accumulate, existingTotalKm, existingEffortCount, offPlan = false, sessionDate }: {
   weekN: number
   sessionKey: string | null
   preferredUnits: 'km' | 'mi'
   onClose: () => void
   onSaved: () => void
   sessionName?: string
-  sessionType?: string
+  /** The planned session whole: its raw `type` calls a long run easy (§58). */
+  plannedSession?: ReflectSession
   plannedDistanceKm?: number
   plannedDurationMins?: number
   /** DS-07 Part A — when editing an existing manual log, the already-logged
@@ -117,7 +118,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
   const supabase = createClient()
   const [offPlanKey] = useState(() => `manual-offplan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
 
-  const sessionColour = sessionType ? getSessionColor(sessionType) : 'var(--teal)'
+  const sessionColour = plannedSession ? getSessionColor(plannedSession) : 'var(--teal)'
 
   // Sheet owns the enter/exit animation; this is just the semantic teardown it
   // calls once the exit has played. onSaved() fires only if the runner reached
@@ -242,7 +243,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
           body: JSON.stringify({
             week_n:       weekN,
             session_day:  key,
-            session_type: sessionType ?? 'run',
+            session_type: plannedSession?.type ?? 'run',
             distance_km:  +distKm.toFixed(2),
             duration_s:   durationS,
             avg_hr:       avgHr ?? null,
@@ -263,7 +264,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
       const { error } = await saveSessionEffort(
         supabase,
         (url, body) => authedFetch(url, { method: 'POST', body: JSON.stringify(body) }),
-        { weekN, sessionKey: key, session: { type: sessionType ?? '', label: sessionName ?? null }, status: 'complete', rpe: newRpe, fatigueTag: newTag },
+        { weekN, sessionKey: key, session: { ...plannedSession, type: plannedSession?.type ?? '', label: plannedSession?.label ?? sessionName ?? null }, status: 'complete', rpe: newRpe, fatigueTag: newTag },
       )
       if (error) console.error('[effort] manual save failed', error.message)
     } catch {}
@@ -341,7 +342,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
                     <button key={n} onClick={() => {
                       const newRpe = active ? null : n
                       setRpe(newRpe)
-                      const resp = getReflectResponse(sessionType ?? '', newRpe, fatigueTag)
+                      const resp = getReflectResponse(plannedSession ?? { type: '' }, newRpe, fatigueTag)
                       setReflectResponse(resp || null)
                       saveReflect(newRpe, fatigueTag)
                     }} style={{
@@ -364,7 +365,7 @@ export default function ManualRunModal({ weekN, sessionKey, preferredUnits, onCl
                 onChange={(newTag) => {
                   setFatigueTag(newTag)
                   if (!reflectResponse) {
-                    const resp = getReflectResponse(sessionType ?? '', rpe, newTag)
+                    const resp = getReflectResponse(plannedSession ?? { type: '' }, rpe, newTag)
                     setReflectResponse(resp || null)
                   }
                   saveReflect(rpe, newTag)

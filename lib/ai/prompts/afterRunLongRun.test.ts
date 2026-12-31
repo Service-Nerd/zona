@@ -71,6 +71,22 @@ describe.each([['after-run feedback', feedback], ["reply to the runner's comment
   })
 })
 
+it.each([['after-run feedback', feedback], ["reply to the runner's comment", reframe]] as const)('%s: heart rate across the run is compared only where the effort was meant to be steady', (_n, build) => {
+  expect(said(build(LONG))).toContain('the first 10 minutes left out as warming up')
+  expect(said(build(EASY))).toContain('Drift: +23 bpm')
+  for (const type of ['quality', 'intervals', 'tempo', 'hard', 'race']) {
+    const p = said(build({ type, label: 'Session', distance_km: 10 }))
+    expect(p, type).not.toContain('HR drift across')
+    expect(p, type).not.toContain('163')
+  }
+})
+
+it('the feedback prompt calls only a rise a fade', () => {
+  expect(feedback(EASY)).toContain('when heart rate ROSE by')
+  expect(feedback(EASY)).toContain('A heart rate that fell is never a fade')
+  expect(said(feedback({ type: 'quality', label: 'Reps', distance_km: 10 }))).toContain('When in the run the heart rate did this is not recorded')
+})
+
 it('the comment prompt says "long run sessions", never a bare "long"', () => {
   expect(reframe(LONG)).toMatch(/Recent RPE pattern on long run sessions — last 8 weeks, leaving out those planned with a faster finish/)
 })

@@ -89,9 +89,11 @@ describe('manual feedback text carries no em dash (the rule-engine producer)', (
     for (const t of TYPES) {
       for (const rpe of [null, 1, 3, 5, 7, 9, 10]) {
         for (const tag of TAGS) {
-          const out = manualFeedbackText(t, rpe, tag)
-          n++
-          if (containsEmDash(out)) offenders.push(`${t}/${rpe}/${tag}: ${out}`)
+          for (const fastFinish of [false, true]) {
+            const out = manualFeedbackText(t, rpe, tag, fastFinish)
+            n++
+            if (containsEmDash(out)) offenders.push(`${t}/${rpe}/${tag}/${fastFinish}: ${out}`)
+          }
         }
       }
     }
