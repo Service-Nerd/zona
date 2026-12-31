@@ -8589,7 +8589,7 @@ Found while re-measuring items for the 2026-11-20 sittings and held back under *
 said *"file the findings you didn't file"*. ⚠️ Each figure was measured once, by the sitting that found it; re-derive it
 before planning against it (an item is a snapshot).
 
-### 🔲 `STEP4-RUNS-NO-COMPLETIONS-01` — runs arrive and are never logged ⚙️ **NO BOARD** (investigation, `/zona-debug`)
+### 🔲 `STEP4-RUNS-NO-COMPLETIONS-01` — runs arrive and are never logged 🏃 **COACHING BOARD** next (the auto-link threshold, against POST-RUN-01); the investigation is done
 
 📐 From `SESSION-JOURNEY-01`'s re-measure (`scripts/board-evidence-slt-2026-11-20.ts`): **12 `v_metric_users`
 plan-holders have runs arriving and zero `session_completions`**, 6 of them paid or trial and running every week
@@ -8654,6 +8654,11 @@ server and needs a TestFlight build.
 see feature-registry). 🔻 **This item stays open for the read:** on or after **2026-12-21**, measure the share of
 prompted runs (`run_unmatched_prompted`) linked within 48 h. If it has not moved, the threshold goes to the 🏃 Coaching
 Board as above. The prompt's one-per-run index (`20261207_notifications_run_unmatched_unique.sql`) is applied, confirmed in `pg_indexes` 2026-12-07.
+
+📐 **READ 2026-12-31 (production, read-only; ten days late).** Prompted runs at least 48 h old: 23, from 8 runners. **7 linked (30%), from 3 runners**; 17 of
+the 23 were pushed, 6 were inbox only. Runs that missed the threshold (`below_threshold`), prompted or not: 7 of 29 linked from 11-11 to 12-07, 9 of 56
+from 12-09 to 12-29. **No clear improvement, so by the plan above the threshold goes to the Coaching Board.** Limits: a small sample, and nothing here
+shows whether a pushed prompt was seen. Of sessions marked complete, 21 of 36 logged since 12-07 carry a run, 25 of 40 from 11-11 to 12-07.
 
 ### 🔲 `PREPUSH-RUNNER-UNRESOLVED-01` — the pre-push gate says "THE TEST SUITE IS RED" when it could not run the suite at all *(filed 2026-11-25, hit on a real push)* ⚙️ **NO BOARD** (the gate's own message)
 
@@ -14088,7 +14093,7 @@ passes `session.type` into *"Sunday's easy run"*. Read from the code, not measur
 **Reports: 174 stored, 2 call a long run easy** (matched to today's plan, so a changed plan can hide more). Both prompts now say "long run"; the note is given a count per kind; a run with a faster finish is said to
 start easy and get faster (not once cut back), and is never the report's named session. The report also said `sun` for Sunday; fixed. Old notes regenerate. Run on the live models with made-up weeks: 80 notes of the final wording, 78 say "long run", none tells anyone to speed up; 12 reports, all right.
 **Limits:** some notes still say "four easy runs, then the long run" for three. A session set in minutes is listed without them: with them, 4 of 10 samples said "a 50 km long run". 2 of 607 stored long runs have a faster
-finish with no stamp, and read as plain. The post-run feedback and reflection prompts still send the raw type, beside the session's name; not measured here.
+finish with no stamp, and read as plain. The post-run feedback and reflection prompts were fixed the same day (`AFTER-RUN-LONG-RUN-TYPE-01`).
 
 ### ✅ `AFTER-RUN-LONG-RUN-TYPE-01` — the after-run note and the reply to a runner's comment call a long run easy *(filed and shipped 2026-12-30)* ⚙️ **NO BOARD** (§58 restored)
 
@@ -14112,6 +14117,22 @@ flags and notes already stored are unchanged.
 `computeHrStreamSummary` compares the last third with a first third that includes the warm-up. 23 of 56 easy runs reach the "severe" line, 8 with the first
 10 minutes left out. The same number feeds the after-run note and the limiter: at least 10 stored notes, to 3 runners, quote a rise that mostly goes away.
 Built: measured after 10 minutes, at the owner. Re-read on production: easy runs over the line 23 of 56 → 8 of 52, and 4 runs too short now make no claim. Not ruled: naming aerobic fitness as the cause when no pace is recorded (no Apple Health run has any).
+
+### 📋 `FAST-FINISH-SCORE-EASY-01` — a planned faster finish recorded by a watch is still scored as an easy run *(filed 2026-12-31)* 🏃 **COACHING BOARD** (what a fair score is) · then ⚙️ **NO BOARD**
+
+`/api/analyse-run` passes the run's average heart rate, time in zone and pace to `scoreSession`, which holds them to the easy targets, so doing the planned
+finish lowers the score and can lower the verdict beside a note that says nothing is wrong. The hand-logged route no longer scores its heart rate (§60 Am. 1).
+Read from the code, not measured: no faster-finish run with heart rate is stored yet.
+
+### 📋 `LIMITER-AEROBIC-NO-PACE-01` — aerobic fitness is named as the cause when no pace was recorded *(filed 2026-12-31)* 🏃 **COACHING BOARD**, its own sitting
+
+Ruled INSUFFICIENT EVIDENCE 2026-12-31. A rise in heart rate at an unknown pace may be a faster runner, not a fading one, and none of the 71 runs measured has
+pace splits. Requiring pace would silence that line on every Apple Health run, so the choice is between saying less and saying it differently.
+
+### ⏸️ `HR-DRIFT-LINE-REREAD-01` — the 15 bpm and 10% warning lines have no cited source *(filed 2026-12-31)* 🏃 **COACHING BOARD**, blocked on data
+
+Left unchanged on 2026-12-31 as INSUFFICIENT EVIDENCE. **Reopen when** 30 or more runs from 5 or more runners have been recorded since that day's change
+(the first 10 minutes left out). Until then 8 of 52 easy runs reach the line, on runs recorded before it.
 
 ### 📋 `COACH-NOTE-EASED-LATE-01` — the coach note does not know a long run was eased for injury, or after the note was written *(filed 2026-12-25)* 🏃 **COACHING BOARD** first (with `RESHAPE-LR-SEGMENT-NOTE-01`) · then ⚙️ **NO BOARD**
 
@@ -14793,6 +14814,7 @@ move with the engine, and the item's point is the MISSING GATE, not the magnitud
 > manual, 5 carry a HealthKit uuid). Activities by source: apple_health 212, strava 21, manual 6.
 > **So "off-plan" and "did the session but tapped done manually" are indistinguishable in the data**,
 > which is exactly the distinction the cap would be set on.
+> 📐 **2026-12-31:** linking works now: 46 of the 76 sessions marked complete since 11-11 carry a run. Still 9 runners a period, so not unblocked here; re-read before picking up.
 > ⚠️ **0 Strava-linked completions is consistent with the Strava APPLICATION being Inactive** (see
 > `project_strava_app_inactive`) — stated as a correlation, not a proven cause; the auto-link path
 > being dead would produce precisely this.
