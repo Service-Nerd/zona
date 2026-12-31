@@ -91,6 +91,12 @@ it('neither prompt asks for the comparison it was not given', () => {
   expect(reframe(REPS)).toContain('When in the run the heart rate rose or fell is not recorded')
 })
 
+it('the comment prompt says so when heart rate fell, and only then', () => {
+  const fell = buildSessionReframePrompt({ ...shared, session: EASY, tier: 'A', userNote: 'Hard.', streamSummary: { firstThirdAvgHr: 160, lastThirdAvgHr: 140, hrDriftBpm: -20, hrDriftPct: -0.125, sparse: false } } as unknown as SessionReframePromptInput)
+  expect(fell).toContain('It FELL as the run went on. Never call that drift')
+  expect(reframe(EASY)).not.toContain('It FELL')
+})
+
 it('the feedback prompt calls only a rise a fade', () => {
   expect(feedback(EASY)).toContain('when heart rate ROSE by')
   expect(feedback(EASY)).toContain('A heart rate that fell is never a fade')

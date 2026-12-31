@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { hasFastFinish, riseIsPlanned } from './plannedRise'
 import { getCoachingFlag } from './coachingFlag'
 import { manualFeedbackText, manualMetricsFeedbackText } from './manualSessionFeedback'
+import { scoreSession } from './sessionScore'
 import { getReflectResponse } from '@/components/dashboard/dashboardHelpers'
 import { saveSessionEffort } from '@/lib/supabase/sessionEffort'
 import { stripTsComments } from '@/lib/ops/stripTsComments'
@@ -64,6 +65,16 @@ describe('a long run logged by hand is never called an easy day', () => {
   })
 })
 
+describe('what the manual score does without heart rate', () => {
+  const FAST_KM = { ...FAST, distance_km: 18, hr_target: '< 145 bpm' } as never
+  const score = (actualAvgHr: number | null) => scoreSession({ session: FAST_KM, actualDistKm: 18, actualAvgHr, actualAvgSpeedMs: 2.8, hrInZonePct: null, efValue: null, efBaseline: null })
+  it('gives no verdict, so the one from how it felt stands; with it, a planned finish was marked down', () => {
+    expect(score(null).verdict).toBeNull()
+    expect(score(null).hrDisciplineScore).toBeNull()
+    expect(score(166).verdict).not.toBeNull()
+  })
+})
+
 // The functions above are only as good as what is handed to them.
 describe('the call sites', () => {
   const code = (p: string) => stripTsComments(readFileSync(p, 'utf8'))
@@ -74,6 +85,7 @@ describe('the call sites', () => {
     expect(src).toContain('manualFeedbackText(sessionKind, rpe, fatigue_tag, saysFastFinish(session))')
     expect(src).toContain('manualMetricsFeedbackText(sessionKind, {')
     expect(src).toContain('session.hr_target && !hasFastFinish(session) ?')
+    expect(src).toMatch(/actualAvgHr: +hasFastFinish\(session\) \? null : avg_hr \?\? null,/)
     expect(src).toContain('longRunByTime(session) ? null :')
   })
   it.each(['app/api/analyse-run/route.ts', 'app/api/post-run-reframe/route.ts'])('%s tells the limiter which rises were planned', p =>

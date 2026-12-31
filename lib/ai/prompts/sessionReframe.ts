@@ -270,7 +270,7 @@ Trend rule: if HR has dropped (or pace has improved) over the window, this is th
 HR drift across the run (back third vs first third, the first ${HR_DRIFT_SETTLING_MINS} minutes left out as warming up):
 - First third avg HR: ${streamSummary.firstThirdAvgHr} bpm
 - Last third avg HR: ${streamSummary.lastThirdAvgHr} bpm
-- Drift: ${streamSummary.hrDriftBpm >= 0 ? '+' : ''}${streamSummary.hrDriftBpm} bpm (${streamSummary.hrDriftPct >= 0 ? '+' : ''}${(streamSummary.hrDriftPct * 100).toFixed(1)}%)${streamSummary.sparse ? '\n- Sample density: sparse — use as a hint, not a hard signal' : ''}
+- Drift: ${streamSummary.hrDriftBpm >= 0 ? '+' : ''}${streamSummary.hrDriftBpm} bpm (${streamSummary.hrDriftPct >= 0 ? '+' : ''}${(streamSummary.hrDriftPct * 100).toFixed(1)}%)${streamSummary.sparse ? '\n- Sample density: sparse — use as a hint, not a hard signal' : ''}${streamSummary.hrDriftBpm < 0 ? '\n- It FELL as the run went on. Never call that drift, a fade or a warning sign' : ''}
 `
     : ''
 

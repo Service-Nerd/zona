@@ -125,7 +125,8 @@ export async function POST(req: NextRequest) {
         const result = scoreSession({
           session,
           actualDistKm:     distance_km!,
-          actualAvgHr:      avg_hr ?? null,
+          // §60 Am. 1: unscored, so the verdict stays the one from how it felt and cannot contradict the note.
+          actualAvgHr:      hasFastFinish(session) ? null : avg_hr ?? null,
           actualAvgSpeedMs: avgSpeedMs,
           hrInZonePct:      null,   // no stream — coarse avg-HR read only
           efValue:          null,
