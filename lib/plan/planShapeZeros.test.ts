@@ -99,5 +99,7 @@ describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
     expect(plant(1, timed(20), timed(180))).toHaveLength(0)
     expect(plant(1, timed(120), timed(180))).toHaveLength(1)
     expect(plant(1, { distance_km: undefined, duration_mins: undefined })).toHaveLength(1)
+    // Distance decides when there is one: 55% of the km is over, even at 48% of the minutes.
+    expect(plant(1, { distance_km: 11, duration_mins: 72 }, { distance_km: 20, duration_mins: 150 })).toHaveLength(1)
   })
 })
