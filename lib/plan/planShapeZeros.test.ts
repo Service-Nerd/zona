@@ -94,9 +94,12 @@ describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
     expect(plant(0.6)).toHaveLength(1)
   })
 
-  it('compares minutes when there is no pace, and refuses a run with no length', () => {
+  it('prices a timed run at the plan\'s easy pace, and refuses one with no length', () => {
     const timed = (mins: number) => ({ distance_km: undefined, duration_mins: mins, pace_target: undefined })
+    expect(plant(1, timed(20))).toHaveLength(0)
+    expect(plant(1, timed(300))).toHaveLength(1)
     expect(plant(1, timed(20), timed(180))).toHaveLength(0)
+    expect(plant(1, timed(90), timed(180))).toHaveLength(0)
     expect(plant(1, timed(120), timed(180))).toHaveLength(1)
     expect(plant(1, { distance_km: undefined, duration_mins: undefined })).toHaveLength(1)
     // Distance decides when there is one: 55% of the km is over, even at 48% of the minutes.
