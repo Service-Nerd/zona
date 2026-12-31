@@ -19164,7 +19164,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-31 (latest) — PLAN-BUILD-WAVE0-01 SHIPPED** (last ship `e0226563`). Wave 0 of how plans are built: six of nine items closed, one new check and four guards, no plan changes. The half-marathon session time waits for the founder. No SQL.
+**State at END of 2026-12-31 (latest) — PLAN-BUILD-WAVE0-01 SHIPPED** (last ship `06c5fa74`). Wave 0 of how plans are built: six of nine items closed, one new check and four guards, no plan changes. The half-marathon session time waits for the founder. No SQL.
 
 **Superseded state, 2026-12-31 — REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 SHIPPED** (last ship `205551a6`). A rise in heart rate is measured after the first 10 minutes and never on a session planned to get harder; a fall never warns; a long run logged by hand is not called an easy day. New notes and flags only. No SQL. Not seen on a device.
 
