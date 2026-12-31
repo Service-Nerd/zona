@@ -77,7 +77,7 @@ describe('plan shapes measured at zero', () => {
 })
 
 describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
-  const plant = (share: number, shape: Partial<Session> = {}, everyLong: Partial<Session> | null = null) => {
+  const plant = (share: number, shape: Partial<Session> = {}, everyLong: Partial<Session> | null = null, noPace = false) => {
     const c = cases.find(x => x.plan.weeks.some(w => w.type === 'race' && sessions(w).some(s => s.type === 'easy')))!
     const plan = structuredClone(c.plan)
     const longs = plan.weeks.filter(w => w.type !== 'race').map(w => longRunOf(w)?.session).filter(Boolean) as Session[]
@@ -85,6 +85,7 @@ describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
     const race = plan.weeks.find(w => w.type === 'race')!
     const day = Object.entries(race.sessions).find(([, s]) => s?.type === 'easy')![0] as keyof typeof race.sessions
     if (everyLong) for (const w of plan.weeks) for (const s of sessions(w)) if (isLongRun(s)) Object.assign(s, everyLong)
+    if (noPace) for (const w of plan.weeks) for (const s of sessions(w)) if (!isLongRun(s)) { s.distance_km = undefined; s.pace_target = undefined }
     if (share > 0) race.sessions[day] = { ...longest, distance_km: sessionKmSelfPaced(longest)! * share, duration_mins: undefined, ...shape }
     return gateViolations(plan, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING')
   }
@@ -102,6 +103,9 @@ describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
     expect(plant(1, timed(90), timed(180))).toHaveLength(0)
     expect(plant(1, timed(120), timed(180))).toHaveLength(1)
     expect(plant(1, { distance_km: undefined, duration_mins: undefined })).toHaveLength(1)
+    // A plan with no pace written anywhere still prices, from the runner's level.
+    expect(plant(1, timed(20), timed(180), true)).toHaveLength(0)
+    expect(plant(1, timed(120), timed(180), true)).toHaveLength(1)
     // Distance decides when there is one: 55% of the km is over, even at 48% of the minutes.
     expect(plant(1, { distance_km: 11, duration_mins: 72 }, { distance_km: 20, duration_mins: 150 })).toHaveLength(1)
   })

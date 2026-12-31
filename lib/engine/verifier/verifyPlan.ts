@@ -4201,11 +4201,11 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
   //
   // RACE-WEEK-LONG-RUN-GAP-01: the second arm is §26's other half, "long runs above 50% of peak long run distance are
   // prohibited in race week". A long run is `type: 'easy'`, so the quality arm cannot see it. Every run is priced in km, a
-  // timed one at its own pace or the plan's easy pace; a race-week run with no length, or no pace anywhere, fires.
+  // timed one at its own pace or the plan's easy pace; a race-week run with no length fires.
   // ⚠️ Race week here is the CALENDAR week, so a long run days before a midweek race is not seen
   // (`RACE-WEEK-SEVEN-DAYS-01`).
-  'INV-PLAN-RACE-WEEK-SHARPENING': plan => {
-    const easy = easyMinPerKm(plan)
+  'INV-PLAN-RACE-WEEK-SHARPENING': (plan, ctx) => {
+    const easy = easyMinPerKm(plan) ?? pricingEasyPace(plan, ctx)
     const kmOf = (s: Session) =>
       s.distance_km == null && s.duration_mins == null ? null : sessionKmSelfPaced(s, easy) ?? sessionKm(s, easy)
     const longest = Math.max(0, ...plan.weeks.filter(w => w.type !== 'race').flatMap(w =>
