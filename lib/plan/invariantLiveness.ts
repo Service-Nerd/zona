@@ -879,6 +879,16 @@ export const MUTATIONS: Mutation[] = [
     }
   } },
 
+  // §26's other arm (RACE-WEEK-LONG-RUN-GAP-01): the plan's longest run copied into race week.
+  { name: 'long run in race week', apply: p => {
+    const longest = p.weeks.flatMap(w => Object.values(w.sessions ?? {})).filter(s => s && isLongRun(s))
+      .sort((a, b) => (b!.distance_km ?? b!.duration_mins ?? 0) - (a!.distance_km ?? a!.duration_mins ?? 0))[0]
+    const race = p.weeks.find(w => w.type === 'race')
+    const day = race && Object.entries(race.sessions ?? {}).find(([, s]) => s && s.type !== 'race' && s.type !== 'rest')?.[0]
+    if (!longest || !race || !day) return
+    ;(race.sessions as Record<string, unknown>)[day] = { ...longest }
+  } },
+
   // §44 / INV-PLAN-DIFFICULTY-ANNOTATED — 'drop every meta note' matches
   // /note|status|annotat/ and `difficulty_band` matches none of them, so the
   // one field this rule reads survived every existing meta mutation.

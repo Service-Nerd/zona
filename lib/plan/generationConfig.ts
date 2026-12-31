@@ -2355,6 +2355,10 @@ export const GENERATION_CONFIG = {
     '100K':     [1, 1, 1, 0],
   },
 
+  // §26 — a long run in race week may be at most this share of the plan's longest. The figure has been in §26's own
+  // text since it was written; nothing read it until RACE-WEEK-LONG-RUN-GAP-01.
+  RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK: 50,
+
   // ── Taper duration cap (CoachingPrinciples §49) ────────────────────────────
   // Maximum total taper-phase weeks INCLUDING race week. Engine cannot allocate
   // more weeks to taper than these caps; excess weeks flow to base / build.

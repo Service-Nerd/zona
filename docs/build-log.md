@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PLAN-BUILD-WAVE0-01 — nine questions, and the sample had lied about three (2026-12-31)
+
+**Dev.** Nine old worries about how plans get built. I counted them across 112,491 test plans. Six never happen, so they are closed, with a check that shouts if that changes.
+
+**Product.** One is real. Some half-marathon runners would be told a session takes 72 minutes when it takes 99. We time it at the pace you can run now and show it at the pace you are aiming for.
+
+**AI-building.** That morning I had said the half-marathon one did not reproduce. I had looked at 8,482 plans, and none of them belonged to the runner it happens to. A small sample is a fast way to be sure of the wrong thing.
+
+**The honest bit.** The bigger count also turned up 32 plans that break our own rules, on a test set the usual review never reads.
+
 ## REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 — we were measuring the warm-up (2026-12-31)
 
 **Dev.** I went to check one rare case: a long run planned to finish faster setting off the overload warning. It had never happened. The same check was firing on 23 of 56 ordinary easy runs, because the first third of a run includes warming up.

@@ -4,7 +4,7 @@
 waves with understanding of up and downstream impact. If coach engine is touched we must run coach review before we
 start and after and ensure no negative impact."*
 
-**Status:** PLAN ONLY. Nothing here is built or ruled. Item detail stays in `docs/releases/backlog.md`; this file owns
+**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Waves 1 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
 the order and the reasons for it.
 
 ## Where we start
@@ -30,6 +30,10 @@ read-only count of 48 stored plans.
 | BEGINNER-BY-VOLUME-ALONE-01 | 3 of 48 live plans |
 | MONDAY-RACE-TAPER-WEEK-01 | 0 live plans have a Monday race |
 
+🔴 **Corrected the same day on the full test sets (112,491 plans).** Two rows above are wrong: CHECK-FIXED-SHAPE **does**
+reproduce (270 of 474 golden sessions stated short, by up to 27 minutes) and TAPER-EASY-LONGEST is **2,174 of 30,440**
+envelope plans, not 0. The sample could not reach those runners.
+
 ⚠️ These counts size the work. They are not rulings, and a sample of 0 is not proof of impossible.
 
 ## Why this order
@@ -41,6 +45,8 @@ waves run in that order. Doing the taper first would mean measuring it twice.
 ## The waves
 
 ### Wave 0: confirm, guard, close (9 items). No prescription change
+**Done.** Six closed. CHECK-FIXED-SHAPE waits for the founder; LONGRUN-FIT-DELOAD moves to Wave 2 and TAPER-EASY-LONGEST to Wave 5.
+
 RACE-WEEK-LONG-RUN-GAP-01, LONG-RUN-HRS-SECOND-SESSION-01, EASY-FLOOR-DECLARATION-UNREACHABLE-01, TAPER-EASY-LONGEST-01,
 LR-FINISH-WITHHELD-PRICING-01, LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01, HR-SAVE-UNEDITED-CONFIRMS-01 (status quo already
 ratified), CHECK-FIXED-SHAPE-DISTANCE-STEP-01, DELIVERED-TONNAGE-VS-BAND-01.
@@ -61,8 +67,8 @@ BEGINNER-BY-VOLUME-ALONE-01, PACE-GUIDE-PROVENANCE-01, HR-MAX-SOURCE-01.
 - **Screens:** mock-ups to the founder before any code.
 - **Risk:** INJURY-RECENCY loosens a long-run cap. Skipped or unanswered must mean *current* (Willy, binding).
 
-### Wave 2: weekly build-up and lighter weeks (4 items)
-DELOAD-LR-CUT-YIELD-01, SHALLOW-AGE-LOAD-01, DELOAD-ULTRA-PEAK-GROWS-01, RAMP-SILENT-BAND-INJURY-01.
+### Wave 2: weekly build-up and lighter weeks (6 items)
+DELOAD-LR-CUT-YIELD-01, LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01 (from Wave 0), SHALLOW-AGE-LOAD-01, DELOAD-ULTRA-PEAK-GROWS-01, RAMP-SILENT-BAND-INJURY-01.
 
 - **Upstream:** Wave 1 levels and starting volume. **Downstream:** long-run size, step-backs, hard-session budget, taper
   depth (measured against peak), the heavier-week marks.
@@ -90,8 +96,8 @@ HARD-AVERSE-DOSE-REACH-01, QUALITY-VARIETY-SCOPE-01, MARATHON-TT-COUNT-01.
 - **Note:** ONSET-GATE needs a *measured* record of 4 hard sessions in 6 weeks. It reads stored completions, so the route
   fetches it and the engine stays free of the database. Most runs are still unmatched, so few runners will qualify at first.
 
-### Wave 5: taper and race week (5 items)
-TAPER-HELD-AT-PEAK-01, TAPER-DEPTH-AFTER-RACE-EVE-01, TAPER-QUALITY-NOT-DELIVERED-01, BEGINNER-TAPER-RACE-ROW-01 (ruled),
+### Wave 5: taper and race week (6 items)
+TAPER-EASY-LONGEST-01 (from Wave 0), TAPER-HELD-AT-PEAK-01, TAPER-DEPTH-AFTER-RACE-EVE-01, TAPER-QUALITY-NOT-DELIVERED-01, BEGINNER-TAPER-RACE-ROW-01 (ruled),
 MONDAY-RACE-TAPER-WEEK-01.
 
 - **Upstream:** all of the above; taper depth is measured against peak. **Downstream:** race-day notes, race-week

@@ -4199,18 +4199,24 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
   // reach the test and the only thing an exemption could ever match is a session mislabelled as both.
   // Reasoning from the principle's words gave the wrong code; the measurement gave the right one.
   //
-  // ⚠️ SCOPE: `type: 'quality'` only, as the old arm had it. §26's text also bans a race-week LONG
-  // RUN and that arm has never existed in either checker — filed as `RACE-WEEK-LONG-RUN-GAP-01`
-  // rather than added here, because widening a rule is a different change from fixing its detection.
-  'INV-PLAN-RACE-WEEK-SHARPENING': plan =>
-    plan.weeks.filter(w => w.type === 'race').flatMap(w =>
-      running(w).filter(({ session: s }) => s.type === 'quality').flatMap(({ day, session: s }) => {
-        const stim = classifyStimulus(s)
-        return stim === 'race_pace' || stim === 'strides' ? [] : [{
-          rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING' as RuleId, week: w.n, day,
-          detail: `race week prescribes '${stim ?? 'unclassifiable'}' work`,
-        }]
-      })),
+  // RACE-WEEK-LONG-RUN-GAP-01: the second arm is §26's other half, "long runs above 50% of peak long run distance are
+  // prohibited in race week". A long run is `type: 'easy'`, so the quality arm cannot see it. An unpriced one fires.
+  'INV-PLAN-RACE-WEEK-SHARPENING': plan => {
+    const longKms = plan.weeks.filter(w => w.type !== 'race').flatMap(w =>
+      running(w).filter(({ session: s }) => isLongRun(s)).map(({ session: s }) => sessionKmSelfPaced(s) ?? 0))
+    const maxKm = Math.max(0, ...longKms) * GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK / 100
+    return plan.weeks.filter(w => w.type === 'race').flatMap(w =>
+      running(w).flatMap(({ day, session: s }) => {
+        const fire = (detail: string) => [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING' as RuleId, week: w.n, day, detail }]
+        if (s.type === 'quality') {
+          const stim = classifyStimulus(s)
+          return stim === 'race_pace' || stim === 'strides' ? [] : fire(`race week prescribes '${stim ?? 'unclassifiable'}' work`)
+        }
+        if (s.type === 'race' || !isLongRun(s)) return []
+        const km = sessionKmSelfPaced(s)
+        return km == null || km > maxKm ? fire(`race week carries a long run of ${km ?? 'unknown'} km; the most is ${r2(maxKm)}`) : []
+      }))
+  },
 }
 Object.assign(PREDICATES, BATCH_41)
 

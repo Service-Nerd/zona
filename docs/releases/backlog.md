@@ -532,7 +532,13 @@ measured. Then a founder sentence, the swap, and the scorecard back to 0.
 
 ---
 
-### 🔲 `RACE-WEEK-LONG-RUN-GAP-01` — §26 bans a race-week LONG RUN and neither checker has ever looked *(filed 2026-12-04, found while porting `INV-PLAN-RACE-WEEK-SHARPENING` under `HELD-RULE-DERIVE-01`)* 🏃 **COACHING BOARD** — it changes what the engine may prescribe
+### 🔲 `GOLDEN-RULE-ERRORS-01` — 32 wizard-shaped test plans break one of our own rules, and no standing check looks *(filed 2026-12-31)* 🏃 **COACHING BOARD** for which side gives way · then ⚙️ **NO BOARD**
+
+📐 32 of the 2,499 plans the golden corpus serves (`goldenCorpus({ perGroup: 500 })`). `INV-PLAN-QUALITY-EXPECTED` 28: no hard session where one is expected. `INV-PLAN-PEAK-LR-ALTERNATION` 4. **All 32 have an injury history**, most run 1 to 3 days a week, mostly 5K and 10K. In production the error is logged and the plan is still served. The verifier battery counts a refusal under test and does not fail on it, and `review:coaching` does not use this corpus. First: is the rule or the plan wrong for an injured runner on two days?
+
+### ✅ `RACE-WEEK-LONG-RUN-GAP-01` — §26 bans a race-week LONG RUN and neither checker has ever looked *(filed 2026-12-04, found while porting `INV-PLAN-RACE-WEEK-SHARPENING` under `HELD-RULE-DERIVE-01`)* 🏃 **COACHING BOARD** — it changes what the engine may prescribe
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** the check exists: a race-week long run over half the plan's longest is refused. 0 of 112,491 plans had one. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 §26's own text, as quoted in `lib/plan/invariants.ts`: *"race week (final 7 days) bans tempo,
 threshold, progression, hill, **and long-run** sessions. Permits short sharpening reps at race pace
@@ -966,7 +972,9 @@ beginner with no quality anywhere in the plan has no quality in the taper either
 
 ---
 
-### 🔲 `LONG-RUN-HRS-SECOND-SESSION-01` — `long_run_hrs` can describe a different session from the one the cap passes operate on *(filed 2026-11-28)* 🏃 **COACHING BOARD**
+### ✅ `LONG-RUN-HRS-SECOND-SESSION-01` — `long_run_hrs` can describe a different session from the one the cap passes operate on *(filed 2026-11-28)* 🏃 **COACHING BOARD**
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** 0 of 112,491 plans have a week with two long runs or an unpriced one, held by `lib/plan/planShapeZeros.test.ts`. The two readings cannot differ. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 **Found by co-locating the two accessors in ADR-027 B4e.** `longRunOf` returns the **first**
 `isLongRun` session in the week. `computeLongRunHrs` **skips** a session with neither `duration_mins`
@@ -995,7 +1003,9 @@ one long run per week, which would make the question moot?
 
 ---
 
-### 🔲 `EASY-FLOOR-DECLARATION-UNREACHABLE-01` — §82's `floor_protected` stamp cannot fire for any wizard input *(filed 2026-11-28)* 🏃 **COACHING BOARD** · ⚙️ measurement done
+### ✅ `EASY-FLOOR-DECLARATION-UNREACHABLE-01` — §82's `floor_protected` stamp cannot fire for any wizard input *(filed 2026-11-28)* 🏃 **COACHING BOARD** · ⚙️ measurement done
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** reading (a), correct by construction. Stated in §82 and held by `lib/plan/planShapeZeros.test.ts`. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 **Found while producing `WEEK-VOLUME-CAPACITY-01`'s measurement** (ADR-027 B4d), which reported
 `floorProtected: 0` across 135 generated corpus plans. 🔴 **That is not a sampling gap. It is
@@ -1193,6 +1203,8 @@ sitting earlier.** A cheap first step regardless: make §53 **record** its rebal
 is answerable from a plan.
 
 ### 🔲 `LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01` — §114's share bound claims a deload exemption its code does not implement, and the invariant that checks it DOES *(filed 2026-11-29)* ⚙️ **NO BOARD** to measure; 🏃 **COACHING BOARD** only if the exemption should be added
+
+🔴 **Not latent, re-measured 2026-12-31.** The long run passes 60% of a lighter week in 1,488 of 97,344 cohort weeks and 445 of 6,296 golden weeks, almost all on 1 to 3 day plans. Moved to Wave 2. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 **Found while extracting the seam (ADR-027 B4n), not by a gate.**
 
@@ -4346,6 +4358,8 @@ entry is possible by construction. 0 of 3,835 cohort plans and 0 quality session
 
 ### 🔴 `CHECK-FIXED-SHAPE-DISTANCE-STEP-01` — §8's duration-coherence rule is blind to 2 of the 6 fixed-shape rows, and the two it cannot see UNDERSTATE a stated duration by 10–26 minutes *(filed 2026-11-27, found measuring `ADR027-B3-STRICT-01` D3)* 🏃 **COACHING BOARD** (the fix changes a duration a runner reads)
 
+⚖️ **Ruled 2026-12-31: CORRECT to fix (§99), NOT BUILT, waiting for the founder.** Cause: the session is timed at current half-marathon pace and shown at the goal pace (`fixedShapePlan` gets the goal pace only for `goal` rows). Golden: 270 of 474 stated short, by up to 27 minutes. A trialled fix brings all 474 inside half a minute. ⚠️ Separate question kept here: with a goal slower than fitness, the reps can be slower than the recovery jog. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
+
 📐 **Measured, not reasoned.** `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT` prices a fixed-shape
 main set from CLOSED step lengths ("8 min", "1:30", "90 s") and returns `null` on a DISTANCE step
 ("2 km"). Of the six `scaling: 'fixed'` catalogue rows, `hm_pace_intervals` and `mp_blocks` are
@@ -4381,7 +4395,9 @@ first, then the board on the direction.
 ⚠️ **Held, not hidden:** `checkParams.test.ts`'s last arm asserts exactly which two rows are priced
 from distance steps, **and it fails when the blind spot is closed**, so this cannot quietly resolve.
 
-### 🔲 `DELIVERED-TONNAGE-VS-BAND-01` — nobody checks that the tonnage a runner RECEIVES stays inside their assessed band *(filed 2026-11-25, ADR027-B3-STRICT-01 C1; INSUFFICIENT EVIDENCE 2026-11-25)* 🏃 **COACHING BOARD**
+### ✅ `DELIVERED-TONNAGE-VS-BAND-01` — nobody checks that the tonnage a runner RECEIVES stays inside their assessed band *(filed 2026-11-25, ADR027-B3-STRICT-01 C1; INSUFFICIENT EVIDENCE 2026-11-25)* 🏃 **COACHING BOARD**
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** no rule. ADR-022's rounding divergence, at most 3 km, held at that by `lib/plan/planShapeZeros.test.ts`. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 🟡 **INSUFFICIENT EVIDENCE, `STORED-LEVEL-AND-C1-SCOPE-01`, 2026-11-25. Open, no rule authored.** **1 of 44 live plans delivers above its structural band, by 1 km** — a rounding boundary, and ADR-022 already declares and bounds the curve-vs-delivered divergence. ⚡ **Willy vs Hutchinson, recorded not resolved:** Willy holds the gap is real — §79 polices the TARGET, ADR-022 polices the curve, and nothing reads the delivered peak against the band — and would not veto on a finding this size; Hutchinson holds one instance at 1 km is not something you legislate for. ⚠️ **WHAT WOULD SETTLE IT, AND IT IS NOT AN AGGREGATE:** delivered peak against assessed band across the cohort grid AND the targeted grid, reported as **named cohort counts** — how many runners, at what level, which distance, how many kilometres over — with the **injury and masters cells constructed explicitly**, since neither grid varies injury. Per the standing condition on `RUNWALK-ASSESSED-LEVEL-01-PEAK`, an aggregate rate will not be accepted on this item. If the answer is a handful under a kilometre, §52 and ADR-022 cover it and this closes.
 
@@ -4922,7 +4938,9 @@ population: `volumeShortfallNote` fires **1,060** times (→ `SHORTFALL-PINNED-D
 suggestion's *"more room than the 30 min you have allowed"* is **true** for a per-day runner — they did allow 30, on the
 tight days — so it is recorded, not changed.
 
-### 🔲 `HR-SAVE-UNEDITED-CONFIRMS-01` — a RESTING-HR-only save promotes an observed FLOOR to a confirmed max 🏃 **COACHING BOARD** (§50 asymmetry)
+### ✅ `HR-SAVE-UNEDITED-CONFIRMS-01` — a RESTING-HR-only save promotes an observed FLOOR to a confirmed max 🏃 **COACHING BOARD** (§50 asymmetry)
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** status quo stands. 1 runner at risk against a re-open trigger of more than 5. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 ⚖️ **SAT 2026-11-20** (🏃 Coaching Board) — **CORRECT, status quo ratified**: a save while the floor note is showing confirms the max, whichever field changed. At-risk population re-measured at **2** (not 7; the 11-12 count cannot be reproduced). 🎯 McMillan dissent recorded; re-open triggers named (>5 at risk, or a sheet saving the two values separately). `docs/decisions/coaching-2026-11-20-hr-save-unedited-confirms-01.md`.
 
@@ -5428,7 +5446,9 @@ Filed 2026-12-10 while building `GOALPACE-UNBENCHMARKED-MARATHON-01`, where a fi
 
 Filed 2026-12-10 at the build of `STEPBACK-SPECIFICITY-SCOPE-01` (§47 Am. 4 part 2). The full scorecard's plan-read: `QUALITY-LONGER-THAN-LONG-RUN` 525 → 561 (+36, all in the use-case envelope's low-volume plans), `LOADING-WEEK-JUMP-30` +16. The sitting measured errors, `cohort:shape` and `measure:fitness`, not plan-read. In a small beginner 5K/10K plan (8 km a week, long run 8.5 km, a 7 km race simulation) the step-back to ≤80% lands under the quality session. Flooring the step-back at the quality session was tried at build: 432 of 4,608 envelope 10K plans then break §47, since the long run cannot fall below the peak line. **Question for the board:** in a step-back week, should the quality session shrink with the long run, should §47 yield when the quality session sets the floor, or is a step-back long run below a race simulation acceptable? No live-plan impact beyond new plans.
 
-### 🔲 `LR-FINISH-WITHHELD-PRICING-01` — a withheld plan loses its §25 finish entirely for a beginner 🏃 **COACHING BOARD** (§24b seam)
+### ✅ `LR-FINISH-WITHHELD-PRICING-01` — a withheld plan loses its §25 finish entirely for a beginner 🏃 **COACHING BOARD** (§24b seam)
+
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** already delivered. No beginner on an estimated withheld goal has a finish, held by `lib/plan/planShapeZeros.test.ts`. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 ⚖️ **SAT 2026-11-20** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT.** A withheld plan with no current race pace builds its long run as the finish-goal plan would (§120 Am. 2's precedent). The headline is false TODAY: 0 plans lose a finish (withheld HM/MAR keep current-pace segments; 5K/10K keep 864 of 864). Lands only with §120 Am. 4 (2,304 peak long runs). McMillan/Willy disagreement recorded. `docs/decisions/coaching-2026-11-20-lr-finish-withheld-pricing-01.md`.
 
@@ -14323,6 +14343,8 @@ From `FOUNDER-PLAN-REVIEW-02` (F4). §78 puts a 5K trial in every recalibration 
 
 ### 🔲 `TAPER-EASY-LONGEST-01` — taper week 1's easy runs are the plan's longest easy runs 🏃 **COACHING BOARD**
 
+📐 **Re-measured 2026-12-31: still happens.** 2,174 of 30,440 envelope plans, mostly 5K beginners; 512 by more than 1 km. Moved to Wave 5. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
+
 From `FOUNDER-PLAN-REVIEW-02` (F7). In the founder's plan taper week 1 carries 12.5 km easy runs (87 min) while the long run drops 30 → 21. §6 Am. 2 trims easy runs only when the week misses its depth; nothing says a taper easy run may not exceed every build easy run. A doctrine question, not a blocker.
 
 ### ✅ `FOUNDER-PLAN-REVIEW-01` — a dry run of a real London plan finds five defects before the runner generates it 🏃 **COACHING BOARD**
@@ -19134,7 +19156,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-31 (latest) — REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 SHIPPED** (last ship `205551a6`). A rise in heart rate is measured after the first 10 minutes and never on a session planned to get harder; a fall never warns; a long run logged by hand is not called an easy day. New notes and flags only. No SQL. Not seen on a device.
+**State at END of 2026-12-31 (latest) — PLAN-BUILD-WAVE0-01 SHIPPED** (last ship `SHIPSHA`). Wave 0 of how plans are built: six of nine items closed, one new check and four guards, no plan changes. The half-marathon session time waits for the founder. No SQL.
+
+**Superseded state, 2026-12-31 — REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 SHIPPED** (last ship `205551a6`). A rise in heart rate is measured after the first 10 minutes and never on a session planned to get harder; a fall never warns; a long run logged by hand is not called an easy day. New notes and flags only. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-30 — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `7e2b2873`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
 

@@ -3717,7 +3717,7 @@ for this sitting.
 
 **Why.** Detraining fitness gains take ~10 days; gaining fitness takes ~21. In the 7 days before a race, the runner can lose nothing important by NOT training hard, and they can lose everything (a fresh race-day) by training hard. Tempo and progression runs add fatigue without adding fitness — a directly negative trade. Sharpening reps preserve neuromuscular coordination and pace memory at minimal fatigue cost. The engine must never schedule a fatigue-adding session in race week.
 
-**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression.
+**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression. The long-run half of the principle is `GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` (50), read by the same rule since 2026-12-31 (`RACE-WEEK-LONG-RUN-GAP-01`, Coaching Board): before that nothing looked at a race-week long run. 0 of 112,491 generated plans had one.
 
 ---
 
@@ -8101,6 +8101,10 @@ constraint, per Sims). Past the threshold above, the plan must:
 **No load objection (Willy).** 3.5km vs 4.0km easy is inside noise for tissue
 tolerance — this is a coaching-meaningfulness question, not a load-progression
 one.
+
+**Reach (Coaching Board 2026-12-31, `EASY-FLOOR-DECLARATION-UNREACHABLE-01`).** No wizard runner can meet this rule, by
+construction: the smallest weekday limit offered and `EASY_FLOOR_HELD_MINS` are both 30 minutes. It serves an API caller
+below that. Held by `lib/plan/planShapeZeros.test.ts`, which fails if either number moves away from the other.
 
 **Config.** `GENERATION_CONFIG.EASY_RUN_FLOOR_PROTECTION_MAINTENANCE_WEEKS = 2`.
 `MIN_SESSION_DISTANCE_KM.easy` (already 4, §9) is the floor being protected — no
