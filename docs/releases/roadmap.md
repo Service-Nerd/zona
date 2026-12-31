@@ -38,7 +38,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2026-12-30 (latest) — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `7e2b2873`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
+**State at END of 2026-12-31 (latest) — REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 SHIPPED** (last ship `205551a6`). A rise in heart rate is measured after the first 10 minutes and never on a session planned to get harder; a fall never warns; a long run logged by hand is not called an easy day. New notes and flags only. No SQL. Not seen on a device.
+
+**State at END of 2026-12-30 — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `7e2b2873`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-30 — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
 

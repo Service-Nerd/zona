@@ -19112,7 +19112,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2026-12-30 (latest) — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `7e2b2873`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
+**State at END of 2026-12-31 (latest) — REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 SHIPPED** (last ship `205551a6`). A rise in heart rate is measured after the first 10 minutes and never on a session planned to get harder; a fall never warns; a long run logged by hand is not called an easy day. New notes and flags only. No SQL. Not seen on a device.
+
+**State at END of 2026-12-30 — AFTER-RUN-LONG-RUN-TYPE-01 SHIPPED** (last ship `7e2b2873`). The after-run note and the reply to a comment call a long run a long run, and do not judge a planned faster finish by easy heart rate. New notes only. No SQL. Not seen on a device.
 
 **Superseded state, 2026-12-30 — WEEKLY-NOTES-LONG-RUN-TYPE-01 SHIPPED** (last ship `ab4a49e5`). The week-ahead note and weekly report call a long run a long run; 12 of 18 stored notes had not. Old notes regenerate. No SQL. Not seen on a device.
 
