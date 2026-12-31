@@ -81,6 +81,16 @@ it.each([['after-run feedback', feedback], ["reply to the runner's comment", ref
   }
 })
 
+it('neither prompt asks for the comparison it was not given', () => {
+  const REPS = { type: 'quality', label: 'Reps', distance_km: 10 }
+  expect(said(feedback(EASY))).toContain('Cross-reference with HR drift')
+  expect(said(feedback(REPS))).toContain('Pace fade across')
+  expect(said(feedback(REPS))).not.toContain('Cross-reference')
+  expect(reframe(EASY)).toContain('cohort comparison, drift, or recent pattern')
+  expect(reframe(REPS)).toContain('cohort comparison, or recent pattern')
+  expect(reframe(REPS)).toContain('When in the run the heart rate rose or fell is not recorded')
+})
+
 it('the feedback prompt calls only a rise a fade', () => {
   expect(feedback(EASY)).toContain('when heart rate ROSE by')
   expect(feedback(EASY)).toContain('A heart rate that fell is never a fade')

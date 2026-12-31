@@ -168,8 +168,10 @@ export function inferLimiter(inputs: LimiterInputs): LimiterHypothesis | null {
     }
   }
 
+  // Needs heart rate to have held, so it is silent where the rise was planned, and only a guess where heart rate is unknown.
   if (
-    paceFade != null
+    !inputs.riseIsPlanned
+    && paceFade != null
     && paceFade >= LIMITER.MUSCULAR_PACE_FADE_SEC
     && (hrDrift == null || hrDrift < LIMITER.MUSCULAR_HR_DRIFT_BELOW_BPM)
   ) {
@@ -184,7 +186,7 @@ export function inferLimiter(inputs: LimiterInputs): LimiterHypothesis | null {
     // rewritten downstream.
     return {
       category:   'muscular',
-      confidence: inputs.paceFadeSummary!.sparse ? 'medium' : 'high',
+      confidence: inputs.paceFadeSummary!.sparse || hrDrift == null ? 'medium' : 'high',
       reasoning:  `pace faded ${formatPaceDelta(paceFade, inputs.units) ?? `${paceFade}s/km`} in the back half (${formatPace(first, inputs.units) ?? '—'} → ${formatPace(back, inputs.units) ?? '—'})${hrDrift != null ? ' with HR holding' : ''}`,
     }
   }

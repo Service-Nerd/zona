@@ -252,15 +252,16 @@ describe('inferLimiter', () => {
       expect(r?.category).toBe('aerobic')
     })
 
-    it('a rise the plan asked for names no cause, with or without a pace fade (§60 Am. 1)', () => {
-      for (const paceFadeSummary of [null, paceFade({ paceFadeSecPerKm: 25 })])
-        expect(inferLimiter({ ...baseInputs(), sessionType: 'quality', riseIsPlanned: true, paceFadeSummary, streamSummary: stream({ hrDriftBpm: 33 }) })).toBeNull()
+    it('a session planned to get harder is not read by its heart rate, rising or flat, with or without a pace fade (§60 Am. 1)', () => {
+      for (const paceFadeSummary of [null, paceFade({ paceFadeSecPerKm: 25 })]) for (const hrDriftBpm of [4, 9, 33])
+        expect(inferLimiter({ ...baseInputs(), sessionType: 'quality', riseIsPlanned: true, paceFadeSummary, streamSummary: stream({ hrDriftBpm }) })).toBeNull()
     })
 
     it('says heart rate held only when it was measured', () => {
       const pace = { ...baseInputs(), paceFadeSummary: paceFade({ paceFadeSecPerKm: 25 }) }
       expect(inferLimiter({ ...pace, streamSummary: stream({ hrDriftBpm: 4 }) })?.reasoning).toContain('with HR holding')
       expect(inferLimiter(pace)?.reasoning).not.toContain('HR')
+      expect(inferLimiter(pace)?.confidence).toBe('medium')
     })
 
     it('fires with no HR stream available', () => {

@@ -207,6 +207,8 @@ export function buildSessionReframePrompt(input: SessionReframePromptInput): str
   // AFTER-RUN-LONG-RUN-TYPE-01 — as in sessionFeedback: a long run planned to get faster is never measured against the easy zone.
   const fastFinish = hasFastFinish(session)
   const suppressFade = isRace || isUltraEffort || fastFinish
+  // What the drift block needs, and the instruction to quote it: a session planned to get harder has neither (§60 Am. 1).
+  const showsDrift = streamSummary != null && !suppressFade && !riseIsPlanned(session)
   // RACE-DEBRIEF-02 — the runner's logged account (authoritative) + un-gated
   // conditions on the race path. Both silently omit when absent.
   const raceNarrativeBlock = isRace ? buildRaceNarrativeBlock(raceResult) : ''
@@ -337,7 +339,7 @@ Plan phase: ${phasePosition.phase} — week ${phasePosition.weekInPhase} of ${ph
   const tierInstruction = fastFinish
     ? `EVIDENCE: heart rate and pace are left out for this run on purpose, so never quote or imply a figure for either. Sentence 2 uses the distance${saysFastFinish(session) ? ', the RPE or the planned faster finish' : ' or the RPE'}; sentence 3 uses plan completion or the RPE pattern, when given below. The anchor stays as set out above.`
     : tier === 'A'
-    ? `EVIDENCE TIER: A (full history). Sentences 2 and 3 should reach for the most specific numerical claim available — cohort comparison, drift, or recent pattern. Quote actual numbers.`
+    ? `EVIDENCE TIER: A (full history). Sentences 2 and 3 should reach for the most specific numerical claim available — cohort comparison, ${showsDrift ? 'drift, ' : ''}or recent pattern. Quote actual numbers.${showsDrift ? '' : ' When in the run the heart rate rose or fell is not recorded, so never say it.'}`
     : tier === 'B'
       ? `EVIDENCE TIER: B (plan + RPE only, no activity history). No cohort/trend/drift available. Sentences 2 and 3 should anchor on plan completion and RPE patterns. Quote actual counts and trend direction.`
       : `EVIDENCE TIER: C (minimum data, new user). No cohort, no RPE pattern. Sentence 2 should name a structural cause (week-in-phase, new-rhythm adaptation). Sentence 3 may be omitted — 3 sentences is acceptable at this tier. Sentence 4 anchors to the goal or next session.`
@@ -391,7 +393,7 @@ ${hrLine}
 RPE: ${rpe !== null ? rpe : 'not logged'}
 Fatigue: ${fatigueTag ?? 'not logged'}
 ${raceContext ? `Race: ${raceContext}` : 'Race: none set'}
-${trendBlock}${cohortBlock}${suppressFade || riseIsPlanned(session) ? '' : streamBlock}${suppressFade ? '' : paceFadeBlock}${previousSimilarBlock}${completionBlock}${rpeBlock}${phaseBlock}${sessionsLoggedBlock}${isRace ? raceTempBlock : tempBlock}${suppressFade ? '' : limiterBlock}
+${trendBlock}${cohortBlock}${showsDrift ? streamBlock : ''}${suppressFade ? '' : paceFadeBlock}${previousSimilarBlock}${completionBlock}${rpeBlock}${phaseBlock}${sessionsLoggedBlock}${isRace ? raceTempBlock : tempBlock}${suppressFade ? '' : limiterBlock}
 Write the reframe now. 3-4 sentences. Plain text only. No headers.`
 }
 

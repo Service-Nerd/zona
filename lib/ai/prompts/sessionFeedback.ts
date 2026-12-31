@@ -282,7 +282,7 @@ Pace fade across the run (back half vs first half, ${paceFadeSummary.splitsUsed}
 - Back half:  ${pace(paceFadeSummary.backHalfAvgPaceSecPerKm)}
 - Fade: ${paceFadeSummary.paceFadeSecPerKm >= 0 ? '+' : ''}${formatPaceDelta(paceFadeSummary.paceFadeSecPerKm, units)} (${paceFadeSummary.paceFadePct >= 0 ? '+' : ''}${(paceFadeSummary.paceFadePct * 100).toFixed(1)}%)${paceFadeSummary.sparse ? '\n- Splits: minimum sample — treat as hint, not hard signal' : ''}
 
-Pace-fade rule: when fade is ≥ ${fadeRefThreshold} in the back half, reference it directly ("pace dropped ${formatPaceDelta(22, units)} in the back half"). Cross-reference with HR drift: pace fade + flat HR = legs went before lungs (muscular); pace fade + HR rise = engine pushed (aerobic). Negative fade is a negative split — call it out as a strength when the session called for even effort. Below ${fadeRefThreshold}, ignore unless it's the dominant story.
+Pace-fade rule: when fade is ≥ ${fadeRefThreshold} in the back half, reference it directly ("pace dropped ${formatPaceDelta(22, units)} in the back half"). ${streamBlock ? 'Cross-reference with HR drift: pace fade + flat HR = legs went before lungs (muscular); pace fade + HR rise = engine pushed (aerobic). ' : ''}Negative fade is a negative split — call it out as a strength when the session called for even effort. Below ${fadeRefThreshold}, ignore unless it's the dominant story.
 `
     : ''
 
