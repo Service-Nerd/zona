@@ -2088,7 +2088,8 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | ⚙️ **Swapping a session's run leaves the old run held** (RELINK-OLD-ID-STAYS-01) | 📋 | S | Count first |
 | 🏃 **A second change in a week can shorten the same easy runs again** (LOAD-EASY-TRIM-REPEATS-01) | ✅ | S | Shipped 2026-12-28; an injury skip is now always answered. No runner affected |
 | 🏃 **The coach note misses some eased long runs** (COACH-NOTE-EASED-LATE-01) | 📋 | S | Waits on RESHAPE-LR-SEGMENT-NOTE-01 |
-| 🏃 **A planned faster finish can still read as a warning sign** (REFRAME-DRIFT-FAST-FINISH-01) | 📋 | S | The overload check errs towards caution, so the board rules first |
+| 🏃 **A planned faster finish can still read as a warning sign** (REFRAME-DRIFT-FAST-FINISH-01) | 🟢 | S | Ruled 2026-12-31, ready to build with the row below |
+| 🏃 **Warming up is counted as heart rate drifting** (HR-DRIFT-WARMUP-01) | 🟢 | S | Ruled 2026-12-31: leave out the first 10 minutes. Changes the after-run note as well as the warning |
 | ⚙️ **Two runners sync runs but no recovery data** (HK-RECOVERY-ABSENT-01) | ✅ 2026-12-23 | S | Free plan, refused by design. The check was wrong, not the feed |
 | 🧭 **Pinned buttons sit on the tab bar on every screen that has them** (RUN-ACTIONBAR-GROUND-01) | ✅ 2026-12-23 | S | Ruled SHIP. Not seen on a device |
 | 🧭 **Open strength session on the run session's frame; its buttons sit on the tab bar** (STRENGTH-SESSION-V2-01) | ✅ 2026-12-23 | M | Ruled SHIP. Not seen on a device |
