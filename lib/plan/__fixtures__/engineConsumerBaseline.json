@@ -5,11 +5,11 @@
     "lib/coaching",
     "lib/engine"
   ],
-  "measured": "2026-12-27",
+  "measured": "2026-12-31",
   "totals": {
-    "files": 205,
-    "deep_imports": 553,
-    "alias_imports": 155,
+    "files": 206,
+    "deep_imports": 554,
+    "alias_imports": 156,
     "relative_imports": 395,
     "dynamic_imports": 3,
     "distinct_modules": 87
@@ -56,6 +56,7 @@
     "lib/analysis/goalSequencing.ts": 1,
     "lib/analysis/loadPicture.ts": 1,
     "lib/analysis/moments.ts": 1,
+    "lib/analysis/plannedRise.ts": 1,
     "lib/analysis/reframeRiskGate.ts": 2,
     "lib/analysis/runEffort.ts": 1,
     "lib/analysis/sessionAutoMatch.ts": 1,
