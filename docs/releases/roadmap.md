@@ -1,5 +1,7 @@
 # Roadmap — Zonna
 
+> 🏃 **How plans are built: 38 open items in seven waves.** Order, dependencies and the before/after checks: `docs/decisions/coaching-plan-build-waves-2026-12-31.md`. Plan only; nothing approved to build.
+
 > ✅ **EVERYTHING IS SHIPPED AND PUSHED. `main` is what `www.zonna.run` serves** — verified
 > 2026-11-02, `b7393345`, Vercel READY, www 200 / apex 307. Nothing waits on a merge, and branch
 > `design-implementation` is fully merged and safe to delete.
