@@ -4200,11 +4200,18 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
   // Reasoning from the principle's words gave the wrong code; the measurement gave the right one.
   //
   // RACE-WEEK-LONG-RUN-GAP-01: the second arm is §26's other half, "long runs above 50% of peak long run distance are
-  // prohibited in race week". A long run is `type: 'easy'`, so the quality arm cannot see it. An unpriced one fires.
+  // prohibited in race week". A long run is `type: 'easy'`, so the quality arm cannot see it. Compared in km, and in
+  // minutes for timed plans with no pace; one that cannot be compared either way fires. ⚠️ Race week here is the CALENDAR
+  // week, so a long run days before a midweek race is not seen (`RACE-WEEK-SEVEN-DAYS-01`).
   'INV-PLAN-RACE-WEEK-SHARPENING': plan => {
-    const longKms = plan.weeks.filter(w => w.type !== 'race').flatMap(w =>
-      running(w).filter(({ session: s }) => isLongRun(s)).map(({ session: s }) => sessionKmSelfPaced(s) ?? 0))
-    const maxKm = Math.max(0, ...longKms) * GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK / 100
+    const kmOf = (s: Session) => s.distance_km == null && s.duration_mins == null ? null : sessionKmSelfPaced(s)
+    const minsOf = (s: Session) => s.duration_mins ?? null
+    const longs = plan.weeks.filter(w => w.type !== 'race').flatMap(w =>
+      running(w).filter(({ session: s }) => isLongRun(s)).map(({ session: s }) => s))
+    const most = (of: (s: Session) => number | null) => {
+      const known = longs.map(of).filter((n): n is number => n != null)
+      return known.length ? Math.max(...known) * GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK / 100 : null
+    }
     return plan.weeks.filter(w => w.type === 'race').flatMap(w =>
       running(w).flatMap(({ day, session: s }) => {
         const fire = (detail: string) => [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING' as RuleId, week: w.n, day, detail }]
@@ -4213,8 +4220,12 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
           return stim === 'race_pace' || stim === 'strides' ? [] : fire(`race week prescribes '${stim ?? 'unclassifiable'}' work`)
         }
         if (s.type === 'race' || !isLongRun(s)) return []
-        const km = sessionKmSelfPaced(s)
-        return km == null || km > maxKm ? fire(`race week carries a long run of ${km ?? 'unknown'} km; the most is ${r2(maxKm)}`) : []
+        const read = ([['km', kmOf], ['min', minsOf]] as const).flatMap(([unit, of]) => {
+          const n = of(s), max = most(of)
+          return n == null || max == null ? [] : [{ over: n > max, text: `${r2(n)} ${unit}; the most is ${r2(max)}` }]
+        })
+        if (read.length === 0) return fire('race week carries a long run whose length cannot be compared')
+        return read.every(r => r.over) ? fire(`race week carries a long run of ${read[0]!.text}`) : []
       }))
   },
 }

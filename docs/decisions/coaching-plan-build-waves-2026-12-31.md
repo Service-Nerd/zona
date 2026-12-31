@@ -96,8 +96,8 @@ HARD-AVERSE-DOSE-REACH-01, QUALITY-VARIETY-SCOPE-01, MARATHON-TT-COUNT-01.
 - **Note:** ONSET-GATE needs a *measured* record of 4 hard sessions in 6 weeks. It reads stored completions, so the route
   fetches it and the engine stays free of the database. Most runs are still unmatched, so few runners will qualify at first.
 
-### Wave 5: taper and race week (6 items)
-TAPER-EASY-LONGEST-01 (from Wave 0), TAPER-HELD-AT-PEAK-01, TAPER-DEPTH-AFTER-RACE-EVE-01, TAPER-QUALITY-NOT-DELIVERED-01, BEGINNER-TAPER-RACE-ROW-01 (ruled),
+### Wave 5: taper and race week (7 items)
+**RACE-WEEK-SEVEN-DAYS-01 first** (found in Wave 0: a near-full long run two days before a Tuesday race), then TAPER-EASY-LONGEST-01 (from Wave 0), TAPER-HELD-AT-PEAK-01, TAPER-DEPTH-AFTER-RACE-EVE-01, TAPER-QUALITY-NOT-DELIVERED-01, BEGINNER-TAPER-RACE-ROW-01 (ruled),
 MONDAY-RACE-TAPER-WEEK-01.
 
 - **Upstream:** all of the above; taper depth is measured against peak. **Downstream:** race-day notes, race-week

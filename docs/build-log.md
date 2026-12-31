@@ -14,7 +14,7 @@ it specific, no polish. The content system adds the voice.
 
 **AI-building.** That morning I had said the half-marathon one did not reproduce. I had looked at 8,482 plans, and none of them belonged to the runner it happens to. A small sample is a fast way to be sure of the wrong thing.
 
-**The honest bit.** The bigger count also turned up 32 plans that break our own rules, on a test set the usual review never reads.
+**The honest bit.** Then the code review found what I had not. I checked for a long run in race week, and a week starts on Monday. Race on a Tuesday and the plan has you doing your long run on the Sunday. The zero was true and useless.
 
 ## REFRAME-DRIFT-FAST-FINISH-01 + HR-DRIFT-WARMUP-01 — we were measuring the warm-up (2026-12-31)
 

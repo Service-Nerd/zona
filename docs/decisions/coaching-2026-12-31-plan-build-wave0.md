@@ -21,7 +21,7 @@ share does pass 60%.
 
 | Item | Ruling | Evidence |
 |---|---|---|
-| RACE-WEEK-LONG-RUN-GAP-01 | **CORRECT.** §26's second half gets its check: no race-week long run over 50% of the plan's longest | 0 race-week long runs in 112,491 |
+| RACE-WEEK-LONG-RUN-GAP-01 | **CORRECT.** §26's second half gets its check: no race-week long run over 50% of the plan's longest | 0 race-week long runs in 112,491, **by calendar week** |
 | LONG-RUN-HRS-SECOND-SESSION-01 | **CORRECT.** One long run a week, always priced, so the two readings cannot differ | 0 weeks with two, 0 unpriced |
 | EASY-FLOOR-DECLARATION-UNREACHABLE-01 | **Reading (a): correct by construction.** The smallest wizard limit and the held length are both 30 minutes | 0 stamps; every chip × floors of 5 to 90 min |
 | LR-FINISH-WITHHELD-PRICING-01 | **Already delivered.** No current race pace means a plain long run. An intermediate has a level-table pace and keeps the finish at it | 0 beginners with a finish |
@@ -49,6 +49,10 @@ the recovery jog. That is a prescription question and stays with the item.
 
 `GOLDEN-RULE-ERRORS-01`: 32 of 2,499 golden plans break one of our own error rules, and no standing check runs that set
 through the engine's own gate. Filed, not ruled.
+
+🔴 `RACE-WEEK-SEVEN-DAYS-01`: §26 says 7 days, the engine and the check read a calendar week. With the race on a Tuesday, 369 of
+479 sampled plans have a long run two days before, median 89% of the longest. Filed for Wave 5, first. The 4 live plans with
+one inside 6 days are all for races now past.
 
 ## What this does not settle
 

@@ -532,13 +532,21 @@ measured. Then a founder sentence, the swap, and the scorecard back to 0.
 
 ---
 
+### 🔴 `RACE-WEEK-SEVEN-DAYS-01` — a midweek race can have a near-full long run two days before it *(filed 2026-12-31, found by code review of `PLAN-BUILD-WAVE0-01`)* 🏃 **COACHING BOARD** · first in Wave 5
+
+§26 bans a long run over half the longest *"in the final 7 days before race day"*. The engine and the check both read that as the CALENDAR week holding the race, so the long run of the weekend before is unprotected.
+
+📐 479 `cohortGrid` plans with the race moved to each weekday: **Tuesday, 369 of 479 have a long run 2 days before; Wednesday 3 days, Thursday 4, Friday 5, Saturday 6.** Median 89% of the plan's longest. Sunday and Monday: 0 (`MONDAY-RACE-EVE-LONG-RUN-01` fixed the eve only). Golden: 1,625 of 2,499 within 6 days, 650 within 3. Live: 9 of 44 plans race Tuesday to Friday; 4 plans had one inside 6 days, all for races now past, the worst a Tuesday 5K with an 11 km long run two days before.
+
+**For the board:** how many clear days before a race, and does Saturday's 6 count (a normal last long run) or only 2 to 4? Then the producer, and the check in days rather than weeks. Pairs with `MONDAY-RACE-TAPER-WEEK-01`.
+
 ### 🔲 `GOLDEN-RULE-ERRORS-01` — 32 wizard-shaped test plans break one of our own rules, and no standing check looks *(filed 2026-12-31)* 🏃 **COACHING BOARD** for which side gives way · then ⚙️ **NO BOARD**
 
 📐 32 of the 2,499 plans the golden corpus serves (`goldenCorpus({ perGroup: 500 })`). `INV-PLAN-QUALITY-EXPECTED` 28: no hard session where one is expected. `INV-PLAN-PEAK-LR-ALTERNATION` 4. **All 32 have an injury history**, most run 1 to 3 days a week, mostly 5K and 10K. In production the error is logged and the plan is still served. The verifier battery counts a refusal under test and does not fail on it, and `review:coaching` does not use this corpus. First: is the rule or the plan wrong for an injured runner on two days?
 
 ### ✅ `RACE-WEEK-LONG-RUN-GAP-01` — §26 bans a race-week LONG RUN and neither checker has ever looked *(filed 2026-12-04, found while porting `INV-PLAN-RACE-WEEK-SHARPENING` under `HELD-RULE-DERIVE-01`)* 🏃 **COACHING BOARD** — it changes what the engine may prescribe
 
-✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** the check exists: a race-week long run over half the plan's longest is refused. 0 of 112,491 plans had one. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
+✅ **CLOSED 2026-12-31 (Coaching Board, `PLAN-BUILD-WAVE0-01`):** the check exists: a race-week long run over half the plan's longest is refused, by calendar week. 0 of 112,491 plans had one. Days before a midweek race are `RACE-WEEK-SEVEN-DAYS-01`. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
 §26's own text, as quoted in `lib/plan/invariants.ts`: *"race week (final 7 days) bans tempo,
 threshold, progression, hill, **and long-run** sessions. Permits short sharpening reps at race pace

@@ -3717,7 +3717,7 @@ for this sitting.
 
 **Why.** Detraining fitness gains take ~10 days; gaining fitness takes ~21. In the 7 days before a race, the runner can lose nothing important by NOT training hard, and they can lose everything (a fresh race-day) by training hard. Tempo and progression runs add fatigue without adding fitness — a directly negative trade. Sharpening reps preserve neuromuscular coordination and pace memory at minimal fatigue cost. The engine must never schedule a fatigue-adding session in race week.
 
-**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression. The long-run half of the principle is `GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` (50), read by the same rule since 2026-12-31 (`RACE-WEEK-LONG-RUN-GAP-01`, Coaching Board): before that nothing looked at a race-week long run. 0 of 112,491 generated plans had one.
+**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression. The long-run half of the principle is `GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` (50), read by the same rule since 2026-12-31 (`RACE-WEEK-LONG-RUN-GAP-01`, Coaching Board): before that nothing looked at a race-week long run. ⚠️ Both producer and check read "race week" as the calendar week, not the final 7 days, so a midweek race is not protected: `RACE-WEEK-SEVEN-DAYS-01`.
 
 ---
 

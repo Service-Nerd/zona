@@ -77,19 +77,27 @@ describe('plan shapes measured at zero', () => {
 })
 
 describe('§26: a race-week long run (RACE-WEEK-LONG-RUN-GAP-01)', () => {
-  const plant = (share: number) => {
+  const plant = (share: number, shape: Partial<Session> = {}, everyLong: Partial<Session> | null = null) => {
     const c = cases.find(x => x.plan.weeks.some(w => w.type === 'race' && sessions(w).some(s => s.type === 'easy')))!
     const plan = structuredClone(c.plan)
     const longs = plan.weeks.filter(w => w.type !== 'race').map(w => longRunOf(w)?.session).filter(Boolean) as Session[]
     const longest = longs.sort((a, b) => sessionKmSelfPaced(b)! - sessionKmSelfPaced(a)!)[0]!
     const race = plan.weeks.find(w => w.type === 'race')!
     const day = Object.entries(race.sessions).find(([, s]) => s?.type === 'easy')![0] as keyof typeof race.sessions
-    if (share > 0) race.sessions[day] = { ...longest, distance_km: sessionKmSelfPaced(longest)! * share, duration_mins: undefined }
+    if (everyLong) for (const w of plan.weeks) for (const s of sessions(w)) if (isLongRun(s)) Object.assign(s, everyLong)
+    if (share > 0) race.sessions[day] = { ...longest, distance_km: sessionKmSelfPaced(longest)! * share, duration_mins: undefined, ...shape }
     return gateViolations(plan, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING')
   }
   it('is refused above half the longest, allowed at or below it, and silent on the untouched plan', () => {
     expect(plant(0)).toHaveLength(0)
     expect(plant(0.45)).toHaveLength(0)
     expect(plant(0.6)).toHaveLength(1)
+  })
+
+  it('compares minutes when there is no pace, and refuses a run with no length', () => {
+    const timed = (mins: number) => ({ distance_km: undefined, duration_mins: mins, pace_target: undefined })
+    expect(plant(1, timed(20), timed(180))).toHaveLength(0)
+    expect(plant(1, timed(120), timed(180))).toHaveLength(1)
+    expect(plant(1, { distance_km: undefined, duration_mins: undefined })).toHaveLength(1)
   })
 })
