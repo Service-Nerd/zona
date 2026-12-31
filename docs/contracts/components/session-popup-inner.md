@@ -177,3 +177,5 @@ The line under the zone card is `getSessionVoiceLine(session)`. It takes the who
 
 **Skipping (TODAY-SKIPPED-TENSE-01, 2026-12-25).** No prop change. `saveCompletion('skipped')` writes `skip_reason: null`, so a new skip starts with no
 reason and the next screen asks; Today shows the reason, and an older one on the row would have shown as this skip's.
+
+**2026-12-31 (REFRAME-DRIFT-FAST-FINISH-01):** `ManualRunModal` is given the planned session whole, not its type. Props unchanged.
