@@ -2825,9 +2825,11 @@ function continuousTempoMain(s: Session): number | null {
 const BATCH_30: Partial<Record<RuleId, Predicate>> = {
   // §8: a structured session's duration is its main set plus the universal warm-up and cool-down, within the tolerance.
   // 🔴 C1: the progressive tempo's expected main set is keyed by the RUNNER's level, not the plan's label.
+  // §125 Am. 3-5: a time trial re-paces reps set in distance and keeps the minutes, by ruling, so from the trial on it is a warn.
   'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT': (plan, ctx) => {
     const tol = GENERATION_CONFIG.MAIN_SET_ORDERING_TOLERANCE_MINS
     const fitness = levelIntensity(ctx)
+    const trialAfter = plan.meta.prior_pricing?.[0]?.until_week ?? Infinity
     return plan.weeks.flatMap(w => daysOf(w).flatMap(({ day, session: s }) => {
       if (!s || !s.derived_set || s.duration_mins == null) return []
       const progressive = s.catalogue_id === 'progressive_tempo' && fitness && w.phase
@@ -2836,7 +2838,8 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
         : null
       const main = pacedRepMain(s) ?? progressive ?? continuousTempoMain(s) ?? fixedShapeMain(s)
       if (main == null) return []
-      return Math.abs(s.duration_mins - totalForMainSet(main)) > tol ? [{ rule_id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT' as RuleId, week: w.n, day, detail: `${s.duration_mins} min against ${totalForMainSet(main).toFixed(0)}` }] : []
+      const accepted = w.n > trialAfter && (s.derived_set.blocks ?? []).some(b => (b.steps ?? []).some(st => /^[\d.]+\s*k?m$/.test((st.length ?? '').trim())))
+      return Math.abs(s.duration_mins - totalForMainSet(main)) > tol ? [{ rule_id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT' as RuleId, week: w.n, day, severity: accepted ? 'warn' as const : 'error' as const, detail: `${s.duration_mins} min against ${totalForMainSet(main).toFixed(0)}` }] : []
     }))
   },
 

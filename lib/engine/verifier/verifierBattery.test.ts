@@ -709,6 +709,13 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       if (!row || !s) return false
       s.catalogue_id = row.id; delete s.pace_target; s.label = 'Goal-pace hill reps'; return true
     }],
+    // §125 Am. 3-5's accepted case: reps set in distance, out of step in a week a time trial re-paced.
+    ['a distance-rep session short after a time trial', (p: Plan) => {
+      const s = p.weeks.filter(w => w.n > 1).flatMap(w => Object.values(w.sessions ?? {})).find(x => x?.catalogue_id === 'hm_pace_intervals')
+      if (!s) return false
+      p.meta.prior_pricing = [{ until_week: 1, vdot: p.meta.vdot ?? null, vdot_training_anchor: p.meta.vdot_training_anchor ?? null }]
+      s.duration_mins = s.duration_mins! - 10; return true
+    }],
     // Until 2027-01-01 only the half-marathon reps' own short times woke this rule (CHECK-FIXED-SHAPE-DISTANCE-STEP-01).
     ['an effort-governed session too short for its own work', (p: Plan) => {
       const row = V1_SESSION_CATALOGUE.find(r => isEffortGovernedRow(r))
@@ -1030,6 +1037,7 @@ const STATIC_RULES = new Set<string>(['INV-PLAN-PHASE-FOCUS-REACHABLE'])
 /** Each: why it may be ported, and the severities the predicate must be SEEN to produce (both branches of a real
  *  condition), so a CONDITIONAL_PORTED line cannot stand in for logic the predicate does not have. */
 const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'error')[] }> = {
+  'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT': { why: 'warn on reps set in distance after a time trial, which keep their minutes by ruling (§125 Am. 3-5)', branches: ['warn', 'error'] },
   'INV-PLAN-NOT-DETRAINING': { why: 'not conditional: always warn; the note is a planned promotion', branches: ['warn'] },
   'INV-PLAN-SURPLUS-IN-PLAN': { why: 'two arms, two severities: §97 headroom left unspent before a foundation block is warn (an ADR-020 boundary gap, GATED-SURPLUS-COMPOSE-01); a plan past §17\'s bound is error', branches: ['warn', 'error'] },
   // §28's two halves carry different severities for a documented reason: the CARRIER arm warns

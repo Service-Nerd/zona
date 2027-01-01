@@ -10383,7 +10383,8 @@ pace (§120), not current half-marathon pace.
 reps are unchanged. **Enforced by** §8's `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT`, which now times distance steps
 instead of skipping them (`checkParams.test.ts`, `anchorEligibility.test.ts`).
 
-**Not settled.** After a slower time trial the session keeps its minutes (§125 Am. 3 and 5), so it can come up short: 33
+**Not settled.** After a slower time trial the session keeps its minutes (§125 Am. 3 and 5), so the check warns rather than
+errors there, and it can come up short: 33
 of 474 golden sessions at 3% slower, 126 at 12%, against 270 and 420 before. And when the goal is slower than current
 fitness, the reps can be slower than the recovery jog.
 

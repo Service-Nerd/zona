@@ -54,7 +54,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-VO2MAX-MAIN-SET-CAP', principle_ref: '§8', related_refs: ['§88'], scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-REPEATS-REPEAT', principle_ref: '§19 Am. 2', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-RACE-SPECIFIC-RACE-SHARE', principle_ref: '§19 Am. 2', scope: 'session', kind: 'hard', config_key: null, explain: null },
-  { id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT', principle_ref: '§8', scope: 'week', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT', principle_ref: '§8', related_refs: ['§125'], scope: 'week', kind: 'hard', config_key: null, explain: null, severity_note: 'error; warn for reps set in distance in the weeks after a time trial, which keep their minutes (§125)' },
   { id: 'INV-PLAN-VO2MAX-ONSET', principle_ref: '§5', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-BUILD-ONE-VO2MAX', principle_ref: '§5 Am. 3', scope: 'plan', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-NO-SESSIONS-ON-BLOCKED-DAYS', principle_ref: '§18', scope: 'session', kind: 'hard', config_key: null, explain: null },

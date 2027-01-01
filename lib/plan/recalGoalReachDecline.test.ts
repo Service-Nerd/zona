@@ -164,6 +164,10 @@ describe.each([[42.2, 12], [21.1, 11]])('RECAL-GOAL-REACH-DECLINE-01 — a secon
     const noStamp = (k: string, v: unknown) => k === 'hr_band_vdot' ? undefined : v   // RECAL-HR-BAND-01's record, by design
     for (let n = W; n < T2; n++) expect(JSON.stringify(racePaced(second, n), noStamp)).toBe(JSON.stringify(racePaced(first, n), noStamp))
   })
+  it('no finding after a trial is an error the plan log would report as broken', () => {
+    const errors = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.severity === 'error').map(v => `${v.code} wk${v.week}`)
+    expect(errors(second).filter(e => !errors(first).includes(e))).toEqual([])
+  })
   it('the gate finds nothing the second trial introduced', () => {
     expect(beyondResidual(first, second, input)).toEqual([])
   })
