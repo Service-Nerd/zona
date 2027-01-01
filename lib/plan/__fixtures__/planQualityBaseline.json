@@ -8,11 +8,11 @@
   "cohortGrid": {
     "generated": 2882,
     "refused": 118,
-    "NEVER-BUILDS": 1033,
+    "NEVER-BUILDS": 1045,
     "BINGE-WEEK": 273,
     "LONG-RUN-SHORT": 54,
     "BINGE-SEVERE-75": 12,
-    "FLAT-CURVE": 3
+    "FLAT-CURVE": 4
   },
   "targetedGrid": {
     "generated": 1520,

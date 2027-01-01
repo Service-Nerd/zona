@@ -222,6 +222,14 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
     ['a plan claiming a settled injury the runner did not claim', (p: Plan) => {
       p.meta.injury_recency = { back: 'over_a_year' }; return true
     }],
+    ['an easy run two minutes a kilometre too quick on a level-paced plan', (p: Plan) => {
+      if (p.meta.level_paced !== true) return false
+      for (const w of p.weeks.filter(x => x.n > 0 && x.type !== 'race')) for (const s of Object.values(w.sessions ?? {})) {
+        if (s?.type !== 'easy' || !s.pace_target || s.lr_segment_pace) continue
+        s.pace_target = '4:00–4:10 /km'; return true
+      }
+      return false
+    }],
     ['run-walk with a volume-capped injury stamped', (p: Plan) => {
       p.meta.finish_goal_run_walk = true as never
       p.meta.injury_history = [VOLUME_CAPPED_INJURY_KEYWORDS[0]]; return true
@@ -1031,6 +1039,7 @@ const TARGETS: Record<string, string[]> = {
   'a non-peak week above the peak phase (maintenance profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'run-walk with a volume-capped injury stamped': ['INV-PLAN-RUNWALK-CAP-NOT-REDUCED'],
   'a plan claiming a settled injury the runner did not claim': ['INV-PLAN-INJURY-RECENCY-SCOPE'],
+  'an easy run two minutes a kilometre too quick on a level-paced plan': ['INV-PLAN-NO-BENCHMARK-PACES'],
   'a volume-blaming shortfall note on an injury-capped plan': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a volume-blaming shortfall note with the long run at its minute cap': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a race-pace long run one point past the segment band': ['INV-PLAN-LR-RACE-SEGMENT-PCT'],

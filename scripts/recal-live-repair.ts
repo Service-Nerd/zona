@@ -41,7 +41,7 @@ import { hasAiCopy, stampRebuilt } from '../lib/plan/enrichmentState'
 import { createClient } from '@supabase/supabase-js'
 import * as fs from 'fs'
 import {
-  repriceWeeksFrom, buildFallbackPace, applyVdotDiscount, calcVDOTFromBenchmark,
+  repriceWeeksFrom, storedFallbackPace, applyVdotDiscount, calcVDOTFromBenchmark,
   generateRulePlan,
 } from '../lib/plan/ruleEngine'
 import { composePlanWithFoundation } from '../lib/plan/foundationCompose'
@@ -391,7 +391,7 @@ async function main() {
       console.log(`  as priced   BENCHMARK ${giBm.distance_km}km in ${giBm.time}`
         + `  ->  easy ${asPriced.easyPaceStr}  T ${asPriced.qualityPaceStr}`)
     } else if (level && ['beginner', 'intermediate', 'experienced'].includes(level)) {
-      asPriced = buildFallbackPace(level)
+      asPriced = storedFallbackPace(level, before.meta)
       console.log(`  as priced   LEVEL TABLE "${level}" (no benchmark at generation)`
         + `  ->  easy ${asPriced.easyPaceStr}  T ${asPriced.qualityPaceStr}`)
     }

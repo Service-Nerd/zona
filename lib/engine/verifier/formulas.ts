@@ -136,12 +136,19 @@ export function anchorBands(trainingVdot: number, rawVdot: number): Record<'E' |
   }
 }
 
-/** 🔻 The easy pace (min/km) the planner assumes for a runner with no benchmark, by level. A table of coaching numbers
- *  private to `ruleEngine.ts`, not in config: copied so the checker agrees, and raised for the board. */
-export const FALLBACK_EASY_MIN_PER_KM = { beginner: 8.0, intermediate: 7.0, experienced: 6.25 } as const
+/** §136 — the easy and threshold paces (min/km) of a runner with no race time, by level: rule data, read from config. */
+const perLevel = <K extends 'easy_centre' | 'threshold_centre'>(k: K) => {
+  const t = GENERATION_CONFIG.NO_BENCHMARK_PACES
+  return { beginner: t.beginner[k] as number, intermediate: t.intermediate[k] as number, experienced: t.experienced[k] as number }
+}
+export const FALLBACK_EASY_MIN_PER_KM = perLevel('easy_centre')
+export const FALLBACK_T_MIN_PER_KM = perLevel('threshold_centre')
 
-/** 🔻 The threshold pace (min/km) of the same table, copied for the same reason, held equal by a test. */
-export const FALLBACK_T_MIN_PER_KM = { beginner: 7.0, intermediate: 5.75, experienced: 5.0 } as const
+/** The share of VO2max a pace asks of a runner with this VDOT: Daniels' oxygen-cost curve, read forwards. */
+export function fractionAtPace(vdot: number, minPerKm: number): number {
+  const v = 1000 / minPerKm
+  return (-4.60 + 0.182258 * v + 0.000104 * v * v) / vdot
+}
 
 /** §84 Amendment 3 — the VDOT a runner with no benchmark is banded at: the one at which the level table's T pace sits at
  *  the middle of the T fractions. Daniels' oxygen cost at that velocity, over the fraction; 1dp, as the plan stores it.

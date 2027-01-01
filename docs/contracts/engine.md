@@ -714,7 +714,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **241 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **242 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -740,7 +740,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **241 = 189 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **242 = 190 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **241 → 242 on 2027-01-01:** `INV-PLAN-NO-BENCHMARK-PACES`, §136 (`PACE-GUIDE-PROVENANCE-01`), shipped ported, on its own stamp `meta.level_paced`.
 ⚠️ **240 → 241 on 2027-01-01:** `INV-PLAN-INJURY-RECENCY-SCOPE`, §9 Am. 3 (`INJURY-RECENCY-01`), shipped ported.
 ⚠️ **238 → 239 on 2026-12-17:** `INV-PLAN-STEPBACK-NOT-BESIDE-DELOAD`, §9 Am. 6 (`DELOAD-DELIVERED-REDUCTION-01`), shipped ported.
 ⚠️ **235 → 237 on 2026-12-13:** `INV-PLAN-ONRAMP-DELIVERED-MATCHES` and `INV-PLAN-ONRAMP-LR-SHARE`, §116 Amendment 14 (`BASEBUILD-DURATION-01`). Shipped ported; the held list is unchanged at 1.
@@ -768,10 +769,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-19, after `FOUNDER-PLAN-REVIEW-02` (§45's `INV-PLAN-LR-DELOAD-REBOUND`, shipped ported). **`PORTED_RULES` is 188, all `INV-`** — the 52 strength rules are named in
+Measured 2026-12-19, after `FOUNDER-PLAN-REVIEW-02` (§45's `INV-PLAN-LR-DELOAD-REBOUND`, shipped ported). **`PORTED_RULES` is 189, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 188 + 52), and the 1 held rule is
-`189 − 188`, not `241 − 240` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 241
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 189 + 52), and the 1 held rule is
+`190 − 189`, not `242 − 241` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 242
 denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2237,7 +2238,7 @@ Pure, no clock, no I/O. Callers: `buildWeekSessions` passes `makeQualitySession`
 Two modules, because L1 reads half of them.
 
 `lib/plan/runnerPace.ts` (a shared owner, read by L1 and L3): the runner's VDOT and levels (`calcVDOTFromBenchmark`,
-`applyVdotDiscount`, `vdotFor`, `derivedLevelsFor`) and the fallback pace guide (`buildFallbackPace`, `PACE_GUIDE`,
+`applyVdotDiscount`, `vdotFor`, `derivedLevelsFor`) and the fallback pace guide (`buildFallbackPace`, reading `GENERATION_CONFIG.NO_BENCHMARK_PACES`, §136;
 `CV_PACE_RATIO_OF_T`). The first cut put these in L3 and L1's `buildRunnerProfile` imported L3 directly, an UPWARD
 import (ARCH-ENG-001); code review found it, and no arm checked it. L1 already read its other inputs from `lib/plan`
 owners, so these joined them, and `buildRunnerProfile.test.ts` now forbids L1 reaching `lib/engine/planner`.
@@ -2821,7 +2822,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **188 of 189 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **189 of 190 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

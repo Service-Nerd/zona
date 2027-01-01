@@ -14,7 +14,7 @@ export { vdotFor, derivedLevelsFor, applyRecalibration } from './wallClock'
 export { velocityAtFraction, paceAtFraction, formatPace, paceBandStr, buildPaceFromVDOT } from './paceBands'
 export type { PaceGuide } from './paceBands'
 export { parseBenchmarkTime, calcVDOT } from './vdot'
-export { calcVDOTFromBenchmark, applyVdotDiscount, buildFallbackPace } from './runnerPace'
+export { calcVDOTFromBenchmark, applyVdotDiscount, buildFallbackPace, storedFallbackPace } from './runnerPace'
 // `sumWeeklyKm` — `deliveredVolume.test.ts` asserts the two names are the same function object.
 export { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 export { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'

@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PACE-GUIDE-PROVENANCE-01 — we asked for 108% (2027-01-01)
+
+**Dev:** the paces for runners with no race time were a hand-typed table. Easy and threshold held up. The interval column asked for 104 to 111% of what the same runner could do. It is now worked out from the threshold pace, so there is nothing to type wrong.
+
+**Product:** kilometre reps for a mid-level runner go from 4:30–5:00 to 5:04–5:17. The sessions look less impressive. You can finish them.
+
+**AI-building:** the same minutes at an honest pace cover less ground, so several plan measures got slightly worse. I spent a round looking for a fix and the useful move was comparing against runners who do have a race time. On most of them, we were making these plans look better by asking for too much.
+
+**The honest bit:** I told the founder four things got worse, from the quick check. The full one found a fifth. I went back and asked again. Then code review found that the change would have stopped a time trial updating interval paces on every plan already out there. All the tests were green.
+
 ## PLAN-BUILD-WAVE1-01 · WIZARD-PAID-INPUTS-TIER-01 · INJURY-RECENCY-01 — the restraint was behind the paywall (2027-01-01)
 
 **Dev:** the wizard asked paid runners if they overdo hard sessions and never asked free ones. Now everyone gets the same steps. The injury question also asks how long ago, but only where the answer changes the plan.

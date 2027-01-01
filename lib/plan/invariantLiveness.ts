@@ -1029,6 +1029,11 @@ export const MUTATIONS: Mutation[] = [
   // §9 Am. 3 / INV-PLAN-INJURY-RECENCY-SCOPE — the plan claims a settled injury the runner never claimed.
   { name: 'claim a settled injury', apply: p => { p.meta.injury_recency = { back: 'over_a_year' } } },
 
+  // §136 / INV-PLAN-NO-BENCHMARK-PACES — easy runs far quicker than the level table's fitness allows.
+  { name: 'easy pace at race effort', apply: p => {
+    sessionsOf(p).forEach(s => { if (s.type === 'easy' && s.pace_target) s.pace_target = '4:00–4:10 /km' })
+  } },
+
   // §21 / INV-PLAN-INJURY-NO-HILLS — hill work for a runner whose injury
   // history forbids it. Sets the STRUCTURAL half (a catalogue row whose steps
   // are uphill) as well as the label, because the rule accepts either and a

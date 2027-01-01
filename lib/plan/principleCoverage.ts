@@ -332,4 +332,5 @@ export const PRINCIPLE_COVERAGE: readonly PrincipleCoverage[] = [
   // a claim about the code and it rots like any other.** `UNVERIFIED_BASELINE` lowered 1 → 0 exactly
   // as the old entry instructed.
   { n: 120, by: 'invariant', ref: 'INV-PLAN-RACE-ANCHOR-MATCHES-GOAL' },  // HM anchor resolves to goal pace on a time-target plan
+  { n: 136, by: 'invariant', ref: 'INV-PLAN-NO-BENCHMARK-PACES' },  // where the no-race-time paces come from
 ] as const

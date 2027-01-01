@@ -733,6 +733,16 @@ export const GENERATION_CONFIG = {
   // lead with tempo/threshold and VO2max/hills are withheld this long — reusing
   // §79's existing intensity re-entry rather than inventing a second mechanism.
   REENTRY_WEEKS_ONE_WEEK_ONRAMP: 2,
+  // §136 (Coaching Board 2027-01-01, PACE-GUIDE-PROVENANCE-01) — min/km for a runner who has given no race time, by
+  // STRUCTURAL level. Bands are [fast, slow]; `*_centre` is the pace a session is sized at. Priors, checked against the
+  // race results of runners at the same weekly volume; nobody has been checked at experienced. There is no interval row
+  // ON PURPOSE: CV, interval and the HR band are derived from the threshold centre, so they cannot drift from it.
+  NO_BENCHMARK_PACES: {
+    beginner:     { easy: [7.5, 9.0],   easy_centre: 8.0,  threshold: [6.5, 7.5],          threshold_centre: 7.0 },
+    intermediate: { easy: [6.5, 7.5],   easy_centre: 7.0,  threshold: [5.5, 6.0],          threshold_centre: 5.75 },
+    experienced:  { easy: [5.75, 6.75], easy_centre: 6.25, threshold: [4.75, 5 + 20 / 60], threshold_centre: 5.0 },
+  },
+
   // §96 (Coaching Board CB-HSR-01, 2026-09-07) — `hard_session_relationship:
   // 'overdo'` is a BRAKE. Measured across training_age x distance x injury, it
   // was byte-identical to 'neutral' in EVERY cell: four wizard options, one of

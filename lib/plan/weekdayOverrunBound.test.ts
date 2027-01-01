@@ -19,7 +19,9 @@ import type { GeneratorInput, Plan, Session } from '@/types/plan'
 // 167 → 169 (FOUNDER-PLAN-REVIEW-01, §119 Am. 2): one plan (grid row 30899), whose week 10 is now a loading week
 // rather than a deload, carries two HM-pace sessions over its weekday cap. Isolated by switching each of the release's
 // four changes off in turn; only the deload placement moves this count.
-const RATCHET = 169
+// 169 → 175 (PACE-GUIDE-PROVENANCE-01, §136, accepted by the founder 2027-01-01): interval work for a runner with no race
+// time takes longer at an honest pace. Experienced 5K/10K runners with a 30-minute weekday limit, one or two minutes over.
+const RATCHET = 175
 const STRIDE = 53
 // The gate's own bound, never the producer's function: a check sharing the producer's arithmetic goes blind with it.
 const bound = (cap: number) => cap * (1 + GENERATION_CONFIG.LONG_RUN_WEEKDAY_OVERRUN_MAINTENANCE_PCT / 100)

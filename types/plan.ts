@@ -1051,6 +1051,8 @@ export interface PlanMeta {
    *  Not a measurement: `vdot` stays absent at generation. Absent on a plan generated with a benchmark and on any plan
    *  built before 2026-12-16; kept after a later time trial, where it is stamped as `hr_band_vdot` on the sessions not re-priced. */
   vdot_band_estimate?: number
+  /** §136 — paced from the no-race-time level table with its interval pace derived from the threshold pace. New plans only. */
+  level_paced?: true
 
   // 2026-04-28 / H-01 — prep-time validation surface (CoachingPrinciples §44).
   // 'ok' on adequately-resourced plans, 'warned' on plans generated under an

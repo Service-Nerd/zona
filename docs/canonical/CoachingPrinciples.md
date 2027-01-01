@@ -15191,3 +15191,25 @@ declaration.
 **Measured at ratification** (cohortGrid every 211th, 191 per arm): `no_hills` 122 knee / 114 Achilles against a healthy twin that loses hills in 124; Achilles agrees with the twin 114 of 114, knee 114 of 122 (the other 8 are knee's cap changing the rotation, and the line still holds: the plan carries no hills). `weekly_cap` 191 of 191 knee plans; the delivered weeks differ from the twin in 180, and the peak is lower in 44, so the line says *builds more slowly*, not *peaks lower*. `masters_recovery` 96 of 191 at age 50; 0 with no age.
 
 **Enforcement.** `INV-PLAN-ADJUSTMENT-STAMP-TRUE` (every stamp names an age the runner gave or an injury in their history, and the rule it names is one that answer triggers). Whether the rule CHANGED the plan is the producer's counterfactual: `no_hills` and `masters_recovery` are held against a healthy twin by `lib/plan/planAdjustments.test.ts`; `weekly_cap`'s (the same volume request without the cap) lives in the planner and is **not** twin-tested. No new numeric.
+
+## 136. A runner with no race time is paced from one table, and the interval pace is derived from it *(Coaching Board 2027-01-01, PACE-GUIDE-PROVENANCE-01 — CORRECT WITH AMENDMENT)*
+
+**Principle.** With no race time, easy and threshold paces come from the runner's level. The interval pace is never typed: it is the pace the threshold pace's own implied fitness can hold at 95 to 100% of VO2max, the same share asked of a runner with a race time. Critical velocity (§85) and the heart-rate band (§84 Am. 3) already come from that same threshold pace.
+
+**Why.** The table was ported with no stated source. Easy and threshold sat inside the engine's own ranges; the interval column did not. It asked for 104%, 108% and 111% of VO2max at beginner, intermediate and experienced. Nobody holds that for kilometre reps: the last ones fail and the runner blames themselves, and running quicker than intended is the calf and Achilles risk in the runner we know least about.
+
+| Level | Easy | Threshold | Interval, before | Interval, now |
+|---|---|---|---|---|
+| Beginner | 7:30–9:00 | 6:30–7:30 | 5:30–6:30 | 6:11–6:27 |
+| Intermediate | 6:30–7:30 | 5:30–6:00 | 4:30–5:00 | 5:04–5:17 |
+| Experienced | 5:45–6:45 | 4:45–5:20 | 3:50–4:20 | 4:24–4:36 |
+
+**Where the values come from.** Priors, checked against the race results of runners at the same weekly volume: beginner median VDOT 30.9 (n = 9), intermediate 36.5 (n = 13). **No experienced runner has been checked.** The whole table is re-read at 30 runners (§116 Am. 15). Measured fitness inside one level spans 16 to 48, so a race or time trial is the fix for a runner it does not suit, not a better table.
+
+**What it costs, accepted by the founder 2027-01-01.** The same hard minutes at a slower pace cover 0.5 to 1 km less, so five population measures slip. They are listed with their figures in `docs/decisions/coaching-2027-01-01-wave1-who-the-runner-is.md` § 3.
+
+**Dissent.** McMillan: 400 m reps can run quicker than this. The chair: a runner with a race time gets the same pace for 400 m reps, and the two must match.
+
+**Config.** `GENERATION_CONFIG.NO_BENCHMARK_PACES`. New plans only. A plan built before this keeps its paces until a time trial, which reads the band it was built from (`storedFallbackPace`).
+
+**Enforced by** `INV-PLAN-NO-BENCHMARK-PACES`, on the stamp `meta.level_paced`.

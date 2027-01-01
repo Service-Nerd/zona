@@ -139,11 +139,14 @@ export function formatPace(minPerKm: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`
 }
 
+// A band from its two ends, e.g. paceRangeStr(5.5, 6) → "5:30–6:00 /km".
+export function paceRangeStr(fast: number, slow: number): string {
+  return `${formatPace(fast)}–${formatPace(slow)} /km`
+}
+
 // Band around a centre pace, e.g. paceBandStr(5.00, 2) → "4:54–5:06 /km".
 export function paceBandStr(centerMins: number, pctTolerance: number): string {
-  const fast = centerMins * (1 - pctTolerance / 100)
-  const slow = centerMins * (1 + pctTolerance / 100)
-  return `${formatPace(fast)}–${formatPace(slow)} /km`
+  return paceRangeStr(centerMins * (1 - pctTolerance / 100), centerMins * (1 + pctTolerance / 100))
 }
 
 export function buildPaceFromVDOT(discountedVdot: number, rawVdot: number): PaceGuide {

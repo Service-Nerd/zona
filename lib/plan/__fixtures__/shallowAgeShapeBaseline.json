@@ -9,10 +9,10 @@
       "constrainedByInputsPct": 14.5,
       "volumeConstrainedPct": 16.6,
       "timeCompressedPct": 0,
-      "constraintNotePct": 42.8,
+      "constraintNotePct": 42.9,
       "meanQualityPerBuildWeek": 0.63,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 35.89,
+      "meanDeliveredPeakKm": 35.87,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 0,
       "difficultyComfortablePct": 15.8,
@@ -25,9 +25,9 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 820,
-      "warnedWeeks": 510,
-      "plansBackToBack": 143,
+      "silentWeeks": 822,
+      "warnedWeeks": 508,
+      "plansBackToBack": 144,
       "longRunStepsAbsAllowed": 2609,
       "longRunStepsOverBoth": 50
     }
@@ -45,7 +45,7 @@
       "constraintNotePct": 62.3,
       "meanQualityPerBuildWeek": 0.63,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 37.59,
+      "meanDeliveredPeakKm": 37.58,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 0,
       "difficultyComfortablePct": 22,
@@ -58,8 +58,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 816,
-      "warnedWeeks": 447,
+      "silentWeeks": 817,
+      "warnedWeeks": 445,
       "plansBackToBack": 117,
       "longRunStepsAbsAllowed": 2215,
       "longRunStepsOverBoth": 60
@@ -71,30 +71,30 @@
       "generated": 1892,
       "refused": 83,
       "failed": 0,
-      "maintenancePct": 55.1,
+      "maintenancePct": 55.3,
       "constrainedByInputsPct": 16.3,
       "volumeConstrainedPct": 25.1,
       "timeCompressedPct": 0,
-      "constraintNotePct": 63.5,
+      "constraintNotePct": 63.6,
       "meanQualityPerBuildWeek": 0.62,
       "plansWithNoQualityPct": 17.4,
-      "meanDeliveredPeakKm": 36.86,
+      "meanDeliveredPeakKm": 36.83,
       "meanPlanWeeks": 14.34,
       "earlyQualityOnsetPct": 6.1,
       "difficultyComfortablePct": 23.2,
       "maintenanceByDistance": {
-        "5": 57.3,
-        "10": 50.8,
+        "5": 57.9,
+        "10": 51,
         "21.1": 45.3,
         "42.2": 69.3
       }
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 568,
-      "warnedWeeks": 436,
+      "silentWeeks": 564,
+      "warnedWeeks": 434,
       "plansBackToBack": 76,
-      "longRunStepsAbsAllowed": 2085,
+      "longRunStepsAbsAllowed": 2081,
       "longRunStepsOverBoth": 61
     }
   }

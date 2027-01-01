@@ -20,7 +20,7 @@ import { rescalePaceBand, paceBandCentreSecs } from '@/lib/plan/rescalePaceBand'
 import { raceOpeningNote } from '@/lib/engine/planner/raceSessionBuild'
 import { paceStrToMins } from '@/lib/engine/planner/paceString'
 import { currentRacePaceStr } from '@/lib/engine/planner/paceLevel'
-import { applyVdotDiscount, calcVDOTFromBenchmark, buildFallbackPace } from '@/lib/plan/runnerPace'
+import { applyVdotDiscount, calcVDOTFromBenchmark, storedFallbackPace } from '@/lib/plan/runnerPace'
 import { applyHrToPlan, computeZones } from '@/lib/plan/zones'
 import { bandVdotFor } from '@/lib/plan/anchorBand'
 import { CURRENT_PACE_LR_VOICE } from '@/lib/engine/planner/longRunPlace'
@@ -142,7 +142,7 @@ export function applyRecalibration(
   const level = plan.meta.fitness_level
   const oldPace = plan.meta.vdot != null && plan.meta.vdot_training_anchor != null
     ? buildPaceFromVDOT(plan.meta.vdot_training_anchor, plan.meta.vdot)
-    : level === 'beginner' || level === 'intermediate' || level === 'experienced' ? buildFallbackPace(level) : null
+    : level === 'beginner' || level === 'intermediate' || level === 'experienced' ? storedFallbackPace(level, plan.meta) : null
 
   const repriced = repriceWeeksFrom(updated, oldPace, pace, fromWeekN)
 

@@ -10,7 +10,7 @@ import type { GeneratorInput, BenchmarkInput } from '@/types/plan'
 import { parseDateLocal } from '@/lib/plan/length'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { resolveLevels, type FitnessLevel, type ResolvedLevels } from '@/lib/plan/fitnessAssessment'
-import { paceBandStr, vdotAtPace, VDOT_FRACTIONS } from '@/lib/plan/paceBands'
+import { paceAtFraction, paceBandStr, paceRangeStr, vdotAtPace, VDOT_FRACTIONS } from '@/lib/plan/paceBands'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import { parseBenchmarkTime, calcVDOT } from '@/lib/plan/vdot'
 
@@ -147,18 +147,10 @@ export function derivedLevelsFor(input: GeneratorInput, now: Date): ResolvedLeve
 
 // ─── Pace guides by fitness level (fallback when no benchmark) ─────────────────
 
-// CV is deliberately absent here and derived in buildFallbackPace — see CV_PACE_RATIO_OF_T.
-// `vdot` is omitted alongside `source`: this table IS the no-VDOT path (ADR-026).
-const PACE_GUIDE: Record<FitnessLevel, Omit<PaceGuide, 'source' | 'vdot' | 'marathonPaceStr' | 'hmPaceStr' | 'cvPaceStr' | 'minPerKmCV' | 'minPerKmMarathon' | 'minPerKmHM'>> = {
-  beginner:     { easyPaceStr: '7:30–9:00 /km', qualityPaceStr: '6:30–7:30 /km', intervalPaceStr: '5:30–6:30 /km', minPerKmEasy: 8.0,  minPerKmQuality: 7.0,  minPerKmInterval: 6.0 },
-  intermediate: { easyPaceStr: '6:30–7:30 /km', qualityPaceStr: '5:30–6:00 /km', intervalPaceStr: '4:30–5:00 /km', minPerKmEasy: 7.0,  minPerKmQuality: 5.75, minPerKmInterval: 4.75 },
-  experienced:  { easyPaceStr: '5:45–6:45 /km', qualityPaceStr: '4:45–5:20 /km', intervalPaceStr: '3:50–4:20 /km', minPerKmEasy: 6.25, minPerKmQuality: 5.0,  minPerKmInterval: 4.05 },
-}
-
 /**
  * CV pace as a ratio of T pace (§85).
  *
- * DERIVED, never a fourth column in PACE_GUIDE. Pace is inversely proportional
+ * DERIVED, never a column in `NO_BENCHMARK_PACES`. Pace is inversely proportional
  * to velocity, so CV pace = T pace x (T fraction / CV fraction) = 0.855/0.90.
  * Deriving it means the fallback table can never drift into the one ordering
  * that would be incoherent — CV slower than T, or faster than I — which a
@@ -167,8 +159,36 @@ const PACE_GUIDE: Record<FitnessLevel, Omit<PaceGuide, 'source' | 'vdot' | 'mara
  */
 const CV_PACE_RATIO_OF_T = 0.855 / 0.90
 
+/** The interval bands written on plans built before §136, [fast, slow, centre]. History, never prescribed: only for reading what a stored plan was priced at. */
+const TYPED_INTERVALS_BEFORE_136: Record<FitnessLevel, readonly [number, number, number]> = {
+  beginner: [5.5, 6.5, 6.0], intermediate: [4.5, 5.0, 4.75], experienced: [3 + 50 / 60, 4 + 20 / 60, 4.05],
+}
+
+/**
+ * The level guide a STORED plan with no race time was priced from. A plan without `level_paced` carries the old interval
+ * band, and a time trial re-prices a session only when its band is the one its guide produced, so the new band here
+ * would leave every interval session on a live plan at its old pace.
+ */
+export function storedFallbackPace(fitness: FitnessLevel, meta: { level_paced?: true }): PaceGuide {
+  const guide = buildFallbackPace(fitness)
+  if (meta.level_paced) return guide
+  const [fast, slow, centre] = TYPED_INTERVALS_BEFORE_136[fitness]
+  return { ...guide, intervalPaceStr: paceRangeStr(fast, slow), minPerKmInterval: centre }
+}
+
 export function buildFallbackPace(fitness: FitnessLevel): PaceGuide {
-  const base = PACE_GUIDE[fitness]
+  const row = GENERATION_CONFIG.NO_BENCHMARK_PACES[fitness]
+  const tFraction = (VDOT_FRACTIONS.T[0] + VDOT_FRACTIONS.T[1]) / 2
+  // §136 — the fitness this row's threshold pace implies, and the interval band that fitness can run. The interval column
+  // used to be typed by hand and asked for 104–111% of VO2max; a runner with a race time was never asked for more than 100%.
+  const impliedVdot = vdotAtPace(row.threshold_centre, tFraction)
+  const iFast = paceAtFraction(impliedVdot, VDOT_FRACTIONS.I[1])
+  const iSlow = paceAtFraction(impliedVdot, VDOT_FRACTIONS.I[0])
+  const base = {
+    easyPaceStr:     paceRangeStr(row.easy[0], row.easy[1]),           minPerKmEasy:     row.easy_centre,
+    qualityPaceStr:  paceRangeStr(row.threshold[0], row.threshold[1]), minPerKmQuality:  row.threshold_centre,
+    intervalPaceStr: paceRangeStr(iFast, iSlow),                       minPerKmInterval: (iFast + iSlow) / 2,
+  }
   const cvMins = base.minPerKmQuality * CV_PACE_RATIO_OF_T
   // Marathon and HM segment paces derived from quality pace midpoint + offset.
   // Beginners: null — no pace segments prescribed. (CoachingPrinciples §24b)
@@ -201,7 +221,7 @@ export function buildFallbackPace(fitness: FitnessLevel): PaceGuide {
     // §84 Amendment 4 (FOUNDER-PLAN-REVIEW-01 Q5): NOT for a beginner. ADR-026 was accepted with beginners excluded
     // pending §24b, and Am. 3 did not carry that condition: a 5K beginner's first threshold session read Zone 4.
     ...(fitness === 'beginner' ? {} : {
-      vdotEstimate: Math.round(vdotAtPace(base.minPerKmQuality, (VDOT_FRACTIONS.T[0] + VDOT_FRACTIONS.T[1]) / 2) * 10) / 10,
+      vdotEstimate: Math.round(impliedVdot * 10) / 10,
     }),
   }
 }

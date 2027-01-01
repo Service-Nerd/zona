@@ -61,6 +61,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-COACH-NOTES-MATCH-INTENT', principle_ref: '§33', related_refs: ['§78'], scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-DISPLAY-ZONE-MATCHES-WORK', principle_ref: '§84', scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-HR-MATCHES-PACE', principle_ref: '§84 Am. 2', related_refs: ['ADR-026'], scope: 'session', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-NO-BENCHMARK-PACES', principle_ref: '§136', related_refs: ['§84 Am. 3'], scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-NO-INVENTED-AGE', principle_ref: '§50', related_refs: ['§14'], scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-LABEL-MATCHES-PACE', principle_ref: '§19', related_refs: ['§10', '§12'], scope: 'session', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-OVER-UNDER-MEAN-NEAR-THRESHOLD', principle_ref: '§85', scope: 'session', kind: 'hard', config_key: null, explain: null },

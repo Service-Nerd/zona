@@ -3788,6 +3788,9 @@ export function buildPlan(
     // `applyHrToPlan` derives the same band on an HR correction. Only on an unbenchmarked plan: a measured VDOT wins,
     // and its ABSENCE on a plan built before this release keeps that plan on the zone table (forward-only, ADR-026 §8).
     ...(pace.vdot == null && pace.vdotEstimate != null ? { vdot_band_estimate: pace.vdotEstimate } : {}),
+    // §136 — every pace on this plan came from the level table with its interval pace derived. Absent on older plans, whose
+    // interval pace was typed by hand, so `INV-PLAN-NO-BENCHMARK-PACES` never judges a plan built before the rule.
+    ...(pace.source === 'fitness_level' ? { level_paced: true as const } : {}),
 
     // CoachingPrinciples §44 — prep-time status surface. 'ok' or 'warned'.
     // 'block' outcomes never reach this code path (PrepTimeError thrown above).

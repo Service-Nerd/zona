@@ -1,7 +1,7 @@
 {
- "reason": "CHECK-FIXED-SHAPE-DISTANCE-STEP-01, accepted by the founder 2027-01-01: half-marathon rep sessions are timed at the pace on the card. One slowGoalGrid plan's week 12 hard session goes 12 km of 35 to 12.5 km of 34 (34.3% to 36.8%) from half-km rounding; the reps are unchanged. NEVER-BUILDS falls by one.",
- "written_at": "2027-01-01T15:17:51.945Z",
- "git_head": "f373b609",
+ "reason": "PACE-GUIDE-PROVENANCE-01, accepted by the founder 2027-01-01: a runner with no race time gets an interval pace derived from their threshold pace, so the same hard minutes cover 0.5 to 1 km less. Worse: never builds +13, flat curve 3 to 4, shallow deloads +6, first taper week at peak +16, other masters never build 14.9 to 15.3%. Better: quality longer than the long run -37, quality share over 35% -31, loading jumps -5.",
+ "written_at": "2027-01-01T21:36:44.393Z",
+ "git_head": "c2af3b4f",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -92,7 +92,7 @@
     "better": "pass"
    },
    "review.objections.total": {
-    "value": 2881,
+    "value": 2895,
     "better": "lower"
    },
    "review.objections.BEGINNER_MARATHON_priority_one.LONG-RUN-SHORT": {
@@ -104,7 +104,7 @@
     "better": "lower"
    },
    "review.objections.cohortGrid.NEVER-BUILDS": {
-    "value": 1032,
+    "value": 1045,
     "better": "lower"
    },
    "review.objections.cohortGrid.BINGE-WEEK": {
@@ -120,7 +120,7 @@
     "better": "lower"
    },
    "review.objections.cohortGrid.FLAT-CURVE": {
-    "value": 3,
+    "value": 4,
     "better": "lower"
    },
    "review.objections.targetedGrid.BINGE-WEEK": {
@@ -160,7 +160,7 @@
     "better": "lower"
    },
    "review.objections.NEVER-BUILDS": {
-    "value": 1069,
+    "value": 1082,
     "better": "lower"
    },
    "review.objections.BINGE-WEEK": {
@@ -172,7 +172,7 @@
     "better": "lower"
    },
    "review.objections.FLAT-CURVE": {
-    "value": 3,
+    "value": 4,
     "better": "lower"
    },
    "fitness.gate": {
@@ -222,7 +222,7 @@
     "better": "stable"
    },
    "fitness.other_masters.never_builds_pct": {
-    "value": 14.9,
+    "value": 15.3,
     "better": "lower",
     "tol": 0.01
    },
@@ -302,7 +302,7 @@
     "better": "stable"
    },
    "cohort_shape.maintenancePct": {
-    "value": 54.6,
+    "value": 54.9,
     "better": "stable",
     "tol": 0.5
    },
@@ -322,7 +322,7 @@
     "tol": 0.5
    },
    "cohort_shape.constraintNotePct": {
-    "value": 62.9,
+    "value": 63,
     "better": "stable",
     "tol": 0.5
    },
@@ -337,7 +337,7 @@
     "tol": 0.5
    },
    "cohort_shape.meanDeliveredPeakKm": {
-    "value": 37.11,
+    "value": 37.09,
     "better": "stable",
     "tol": 0.3
    },
@@ -357,12 +357,12 @@
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.5": {
-    "value": 56.3,
+    "value": 56.8,
     "better": "stable",
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.10": {
-    "value": 50.9,
+    "value": 51.4,
     "better": "stable",
     "tol": 0.5
    },
@@ -565,7 +565,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 1110,
+    "value": 1116,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -573,7 +573,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@cohortGrid": {
-    "value": 84,
+    "value": 81,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@cohortGrid": {
@@ -581,7 +581,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK@cohortGrid": {
-    "value": 100,
+    "value": 116,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK@cohortGrid": {
@@ -601,11 +601,11 @@
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN@cohortGrid": {
-    "value": 169,
+    "value": 151,
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35@cohortGrid": {
-    "value": 226,
+    "value": 197,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY@cohortGrid": {
@@ -1425,7 +1425,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30@envelope": {
-    "value": 289,
+    "value": 287,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM@envelope": {
@@ -1453,11 +1453,11 @@
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN@envelope": {
-    "value": 301,
+    "value": 282,
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35@envelope": {
-    "value": 323,
+    "value": 321,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY@envelope": {
@@ -2245,7 +2245,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 4859,
+    "value": 4865,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {
@@ -2253,7 +2253,7 @@
     "better": "lower"
    },
    "planread.LOADING-WEEK-JUMP-30": {
-    "value": 1574,
+    "value": 1569,
     "better": "lower"
    },
    "planread.LONG-RUN-STEP-OVER-5KM": {
@@ -2261,7 +2261,7 @@
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-KM-AT-PEAK": {
-    "value": 189,
+    "value": 205,
     "better": "lower"
    },
    "planread.TAPER-FIRST-WEEK-LR-AT-PEAK": {
@@ -2281,11 +2281,11 @@
     "better": "lower"
    },
    "planread.QUALITY-LONGER-THAN-LONG-RUN": {
-    "value": 521,
+    "value": 484,
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35": {
-    "value": 587,
+    "value": 556,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY": {
@@ -2583,7 +2583,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 32,
+    "value": 33,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -4263,7 +4263,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 131,
+    "value": 132,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {

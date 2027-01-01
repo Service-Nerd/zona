@@ -1,6 +1,6 @@
 # Roadmap — Zonna
 
-> 🏃 **How plans are built: 25 of the 38 items left, plus two found since.** Order, dependencies and the before/after checks: `docs/decisions/coaching-plan-build-waves-2026-12-31.md`. Wave 0 done. Wave 1 done except the interval paces, which wait for the founder. Waves 2 to 6 not approved to build.
+> 🏃 **How plans are built: 24 of the 38 items left, plus two found since.** Order, dependencies and the before/after checks: `docs/decisions/coaching-plan-build-waves-2026-12-31.md`. Wave 0 done. Wave 1 done. Waves 2 to 6 not approved to build.
 
 > ✅ **EVERYTHING IS SHIPPED AND PUSHED. `main` is what `www.zonna.run` serves** — verified
 > 2026-11-02, `b7393345`, Vercel READY, www 200 / apex 307. Nothing waits on a merge, and branch
@@ -40,7 +40,9 @@
 > ✅ **VALIDITY SWEEP 2026-11-20 — closed on re-measurement (founder approved):** `MODIFY-CONFIRM-DEVICE-REVIEW-01` · `OPS-FLUID-COMPUTE-CONFIRM-01` · `THRESHOLD-BAND-ANCHOR-01` · `CORPUS-DATELESS-BENCHMARK-01` · `STORED-PLAN-DEBT-QUEUE-01` · `BLOCKED-DAY-OVERRIDE-REPAIR-01`; merged: `RECAL-MIXED-MEAN-01` → `RECAL-DISTANCE-REPS-01`, `STRENGTH-ENTRY-01` → `STRENGTH-RELEASE-01`, `REG-GTM08-STALE-01` → `WAITLIST-UNREACHABLE-01`. Eight more reworded in place. Evidence lines under each heading in `backlog.md`.
 > ✅ **Closed by the founder 2026-11-20, blocked on data that does not exist** (each records its reopen trigger): `RECAL-GOAL-REACH-01` · `RECAL-DISTANCE-REPS-01` · `DELIVERED-TAIL-LEVERS-01` · `SIG-ULTRA-UNBUILT-01`.
 
-**State at END of 2027-01-01 (latest) — PLAN-BUILD-WAVE1-01 SHIPPED** (last ship `21722d8d`). Free runners get the same wizard questions as paid; an old back or plantar injury no longer limits the long run; where a max heart rate came from was already stored. New plans only. Interval paces for runners with no race time are built and held: four measures get worse. Waiting for the founder on those. No SQL.
+**State at END of 2027-01-01 (latest) — PACE-GUIDE-PROVENANCE-01 SHIPPED** (last ship `SHA`). Runners with no race time get interval paces they can hold, derived from their threshold pace. New plans only; plans with a race time are unchanged. Wave 1 is complete. Waiting for the founder: the start of Wave 2. No SQL.
+
+**Prior state block (PLAN-BUILD-WAVE1-01), superseded by the paragraph above** (last ship `21722d8d`). Free runners get the same wizard questions as paid; an old back or plantar injury no longer limits the long run; where a max heart rate came from was already stored. New plans only. Interval paces for runners with no race time are built and held: four measures get worse. Waiting for the founder on those. No SQL.
 
 **Prior state block (CHECK-FIXED-SHAPE-DISTANCE-STEP-01), superseded by the paragraph above** (last ship `dd12e900`). Half-marathon reps state the time they take at the pace on the card. New plans only; no live plan was wrong. Waiting for the founder: the start of Wave 1. No SQL.
 
@@ -1990,7 +1992,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **`quality_pool_sizes` disagrees with the picks on 4 of 44 live plans, both directions** (QUALITY-POOL-PICK-ALIGNMENT-01) | 🔲 | S | ⚙️ Split from B10. 196 entries vs 216 sessions; 3 legacy, 1 at 8-for-9. Long lists silence real findings and two regen scripts copy the field. 🔻 Blocked on the collision item above — the obvious fix was built and reverted because neither guard could see what it broke. |
 | **§117's bound read the largest session of any kind, in four places** (ADR027-B3-STRICT-B14) | ✅ | S | ⚙️ Board row B14, CORRECT WITH AMENDMENT conditional on the builder confirming §117's reading. **Confirmed** from the amendment's own text; **SHIPPED 2026-11-27.** The item named one site; there are four, the fourth (`ruleEngine.ts`'s refusal gate) found by review and the one that DECIDES. **0 of 37 corpus and 0 of 44 live plans differ**; parity is blind so a constructed 432-input cohort was used (54 run-walk plans, 0 differences). Removes a dependency: §9 bounds the long run against EASY runs only. |
 | **Strength route runs S13 and S14** (STRENGTH-S13-S14-LIVE-01) | 🔲 | S | ⚙️ Ruled 2026-11-22. |
-| **No-benchmark paces need a principle** (PACE-GUIDE-PROVENANCE-01) | 🔲 | S | 🏃 Own sitting; 18 of 39 live plans use them. **Ruled 2027-01-01, not built:** interval paces are too fast. **Built and held: four measures get worse. Founder to decide.** |
+| **No-benchmark paces need a principle** (PACE-GUIDE-PROVENANCE-01) | ✅ | S | 🏃 Own sitting; 18 of 39 live plans use them. **Shipped 2027-01-01, new plans only:** interval paces derived from the threshold pace (§136). |
 | **Plans record their max HR's source** (HR-MAX-SOURCE-01) | ✅ | S | 🏃 After the data exists. **Closed 2027-01-01: already stored since 2026-08-31.** |
 | **A run's HR facts are provisional until they settle** (ENGINE-HR-SETTLED-STATE-01) | 🔲 | M | 🏃💼🧭 Lands in ADR-027 B3 step 4 and B4b; filed 2026-11-22. |
 | **The EF baseline as an observed fact** (EF-BASELINE-OBSERVED-FACT-01) | 🔲 | S | 🏃 Rule before B4 reads `ef_trend_pct`. |

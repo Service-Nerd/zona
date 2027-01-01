@@ -36,7 +36,7 @@ beginner plans, both built before that lift (May and July 2026); **0 since**.
 **Seats.** McMillan withdraws the objection: the app recommends intermediate and the runner chose down. Willy: a runner
 asking for less is believed (§79). Others: no objection.
 
-## 3. `PACE-GUIDE-PROVENANCE-01`: CORRECT WITH AMENDMENT. Ruled, not built
+## 3. `PACE-GUIDE-PROVENANCE-01`: CORRECT WITH AMENDMENT. Built 2027-01-01 (§136)
 
 **Question.** What supports the paces given to a runner with no race time?
 
@@ -76,6 +76,33 @@ for 400 m reps, and the two must match.
 
 **Artifacts owed with the build:** a new principle section, the config table, and a check that every pace on a no-benchmark
 plan sits inside its own anchor's range.
+
+### Built 2027-01-01, and what the founder accepted
+
+The same hard minutes at a slower pace cover 0.5 to 1 km less. No fix inside the rules: in 799 of 950 shortened weeks every
+easy run is already at §9's share of the long run or the runner's weekday limit. Full scorecard, before and after:
+
+| Worse | Before | After |
+|---|---|---|
+| Plans that barely build (never-builds objection) | 1,069 | 1,082 |
+| Masters plans that never build | 14.9% | 15.3% |
+| Weekly distance never changes | 3 | 4 |
+| Lighter weeks that are barely lighter | 4,859 | 4,865 |
+| First taper week at or above the last peak week | 189 | 205 |
+| Hard weekday sessions past the time limit (stride 53) | 169 | 175 |
+| 5K plans that hold volume rather than build | 56.3% | 56.8% |
+
+| Better | Before | After |
+|---|---|---|
+| Hard session longer than the long run | 521 | 484 |
+| Hard session over 35% of the week | 587 | 556 |
+| Loading-week jumps of 30% or more | 1,574 | 1,569 |
+
+**Conditions met.** 0 of 6,632 plans with a race time changed. Reps were re-timed by the planner and no gate rule fires. The
+goal-beyond-fitness flag rises 864 to 1,560 of 12,780, and only 3 shown notes change; its 504 new intermediate flags match the
+same runners given a race time. Sweep 0 new; 190 invariants.
+
+**Not checked.** Experienced runners against a matched race time.
 
 ## The two items already ruled
 

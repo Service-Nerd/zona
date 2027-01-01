@@ -36,7 +36,7 @@ import { COPY_CLAIMS_INTENSITY_NAMED, COPY_CLAIMS_INTENSITY_IMPLIED, COPY_CLAIMS
 import { weekIntensityFlags, isOverloadWeek } from '@/lib/plan/weekIntensityFlags'
 import { planWeekCap } from '@/lib/plan/length'
 import { calendarWeeksBetween } from '@/lib/dates'
-import { paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandForPaceAnchors, anchorBands, bandAround, fastEnd, FALLBACK_EASY_MIN_PER_KM, estimatedVdotForLevel, startVolume } from './formulas'
+import { PACE_FRACTIONS, fractionAtPace, paceGuide, racePace, bandForZoneLabel, zonesTouchedBy, zonesIn, bandForPaceAnchors, anchorBands, bandAround, fastEnd, FALLBACK_EASY_MIN_PER_KM, estimatedVdotForLevel, startVolume } from './formulas'
 
 export type VerifierDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 
@@ -3197,9 +3197,31 @@ const BATCH_32: Partial<Record<RuleId, Predicate>> = {
     return out
   }),
 
+  // §136: on a plan paced from the level table, every easy, threshold and interval pace asks for a share of VO2max inside
+  // that anchor's own range, for the fitness the runner's level implies. Forward-only on its stamp, and off once a time
+  // trial has given the plan a measured fitness.
+  'INV-PLAN-NO-BENCHMARK-PACES': (plan, ctx) => {
+    if (plan.meta.level_paced !== true || typeof plan.meta.vdot === 'number') return []
+    const level = levelStructural(ctx)
+    const vdot = estimatedVdotForLevel(level)
+    const SLACK = 0.01   // the estimate is stored to 1dp and a pace is written to the second
+    return plan.weeks.filter(w => governed(w) && w.n > 0).flatMap(w => running(w).flatMap(({ day, session: s }) => {
+      if (typeof s.pace_target !== 'string' || s.lr_segment_pace != null || isTimeTrial(s) || classifyStimulus(s) === 'race_pace') return []
+      const row = s.type === 'quality' ? catalogueRowFor(s) : null
+      const work = row?.category === 'vo2max' ? ['I'] : row ? workAnchorsOf(row) as string[] : []
+      const anchor = s.type === 'easy' ? 'E' : work.length && work.every(a => a === work[0]) ? work[0] : null
+      if (anchor !== 'E' && anchor !== 'T' && anchor !== 'I') return []
+      const mid = parsePaceMidpoint(s.pace_target)
+      if (mid == null) return []
+      const f = fractionAtPace(vdot, mid), [lo, hi] = PACE_FRACTIONS[anchor]
+      return f < lo - SLACK || f > hi + SLACK
+        ? [{ rule_id: 'INV-PLAN-NO-BENCHMARK-PACES' as RuleId, week: w.n, day, detail: `${anchor} pace asks for ${Math.round(f * 100)}% of VO2max, outside ${lo * 100}-${hi * 100}%` }] : []
+    }))
+  },
+
   // §84 Am. 2 (ADR-026): a quality session's HR band is its pace anchor re-expressed in heart rate.
   // §84 Am. 3: an unbenchmarked plan's band is judged against the VDOT its level table implies, which the verifier
-  // re-derives from the runner's structural level and its own copy of the table, not from the stamp's value. Whether the
+  // re-derives from the runner's structural level and the level table in config, not from the stamp's value. Whether the
   // estimate applies at all IS read from the stamp, and must be: a plan built before §84 Am. 3 carries no stamp and keeps
   // its zone-table band (forward-only), so a missing stamp cannot be told from an old plan.
   'INV-PLAN-HR-MATCHES-PACE': (plan, ctx) => {

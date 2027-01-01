@@ -171,6 +171,7 @@ const META_V2_ADDITIONS = {
   hr_max_source: z.enum(['observed', 'user_confirmed']).optional(),
   hr_band_source: z.literal('anchor').optional(),
   vdot_band_estimate: z.number().optional(),
+  level_paced: z.literal(true).optional(),
   prep_time_status: z.enum(['ok', 'warned']).optional(),
   prep_time_warning: z.string().optional(),
   prep_time_alternatives: z.array(z.string()).optional(),
