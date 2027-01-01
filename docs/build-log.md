@@ -6,7 +6,7 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
-## PLAN-BUILD-WAVE1-01 — the restraint was behind the paywall (2027-01-01)
+## PLAN-BUILD-WAVE1-01 · WIZARD-PAID-INPUTS-TIER-01 · INJURY-RECENCY-01 — the restraint was behind the paywall (2027-01-01)
 
 **Dev:** the wizard asked paid runners if they overdo hard sessions and never asked free ones. Now everyone gets the same steps. The injury question also asks how long ago, but only where the answer changes the plan.
 
