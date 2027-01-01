@@ -47,6 +47,7 @@ describe('duplicates', () => {
     const real = at('2026-12-16T16:44:51Z', 1500, 3490)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0), real]).value).toBe(0)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 45), real]).value).toBe(0)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 45, { reported_distance_m: 5000 }), real]).value).toBe(0)
     // Still counted: the clocks overlap, the duration is unknown or impossible, or the time was typed by hand.
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 25, 9000), real]).value).toBe(1)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 1500, 9000), real]).value).toBe(1)
