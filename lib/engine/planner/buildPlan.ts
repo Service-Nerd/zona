@@ -1413,7 +1413,7 @@ export function buildPlan(
   // DIAGNOSTIC: re-run the cap last to test whether a later pass undoes it.
   // Before the note passes, so the notes they add reach the race-eve shakeout rather than the session it replaces.
   const easedLongKm = easeLongRunBeforeRace(weeks, zones, pace, sessionFloorsFor(input.longest_recent_run_km).easy)
-  protectCrossWeekRaceEve(weeks, zones, pace)
+  protectCrossWeekRaceEve(weeks, zones, pace).forEach((km, n) => easedLongKm.set(n, km))
   applyV3HrEstimationNotePropagation(weeks, hrFallback.method, recalibrationWeeks)
   applyV7TaperRationale(weeks, input.race_distance_km)
 

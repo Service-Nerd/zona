@@ -14,7 +14,7 @@ it specific, no polish. The content system adds the voice.
 
 **AI-building:** the grids I test with only race at weekends, so none of them could see this. The new test races on every day of the week.
 
-**The honest bit:** my first version passed every check and still made some runs longer: a low-mileage runner's 28 minute run became a 35 minute one under a note saying save your legs. Two reviews found eight ways it went wrong. Now a test builds each plan with and without the rule and fails if any run grows. And four days is a judgement, matched to what the Sunday racer gets. One of the board wanted five.
+**The honest bit:** my first version passed every check and still made some runs longer: a low-mileage runner's 28 minute run became a 35 minute one under a note saying save your legs. Three reviews found twelve ways it went wrong, some of them already there for Monday races. Now a test builds each plan with and without the rule and fails if any run grows. And four days is a judgement, matched to what the Sunday racer gets. One of the board wanted five.
 
 ## DATA-DUPLICATE-RUN-01 — a false start is not a duplicate (2027-01-01)
 

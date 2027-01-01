@@ -11,6 +11,7 @@ import {
   isTimeTrial,
   FUELLING_PRACTICE_NOTE,
   ULTRA_FUELLING_PREFIX,
+  RACE_TOO_CLOSE_NOTE,
   labelImplications,
   firstPlaceholder,
   EnrichedPlanSchema,
@@ -142,6 +143,10 @@ so do NOT copy them and never reword their numbers. Write voice that fits them: 
 the pace the segment names (marathon pace, half-marathon pace). Never name a different pace than the segment does,
 NEVER describe the whole run as easy, as one zone, or as "the easy pace", and never tell the runner the pace does not
 matter.
+
+RACE TOO CLOSE — an engine-authored line the runner already sees (CoachingPrinciples §26):
+A run in the last days before the race can arrive with a "race_too_close" field: it was a long run and the engine made it
+short. The engine re-attaches that line itself, so do NOT copy it. Fit your voice to a short, easy run.
 
 STRIDES — an engine-authored line you must KEEP (CoachingPrinciples §28):
 Some easy runs arrive with a "strides" field: the exact stride note the engine
@@ -747,6 +752,7 @@ export function buildUserMessage(plan: Plan, input: GeneratorInput, wantPaidFiel
           hr_target: s?.hr_target,
           ...(strideNote ? { strides: strideNote } : {}),
           ...(segment.length ? { segment: [...easyShare, ...segment] } : {}),
+          ...(s?.coach_notes?.includes(RACE_TOO_CLOSE_NOTE) ? { race_too_close: RACE_TOO_CLOSE_NOTE } : {}),
         }]
       })
     ),
@@ -1073,6 +1079,8 @@ export function mergePlan(
           { matches: n => n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX) },
           { matches: n => SEGMENT_NOTE_RE.test(n), stripInvented: true },
           { matches: n => SEGMENT_EASY_SHARE_RE.test(n) },
+          // §26 Am. 1 — why this run is short. Without it the runner sees their long run gone and no reason.
+          { matches: n => n === RACE_TOO_CLOSE_NOTE },
           ...(raceOpening ? [{ matches: (n: string) => n.startsWith(RACE_OPENING_PREFIX) }] : []),
         ])
         session.coach_notes = notes.length ? notes : session.coach_notes

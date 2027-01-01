@@ -72,7 +72,8 @@ On 2,499 golden-corpus plans, which include blocked days, no run got longer; 183
 falls two to four days before the race. Errors 185 before and after. Two advisory counts rose: the two biggest sessions of a week
 close together (6,610 to 6,666: with no long run the two biggest are now easy runs) and taper depth (2 to 5: no long run left to excuse the week).
 Additions the sitting did not spell out: at 4 days a run already half the longest or less stays; a replacement is never longer than
-the run it replaces nor, at 4 days, than the week before's largest easy run; that week is out of §52's share test; the 4-day size check warns.
+the run it replaces nor, at 4 days, than the week before's largest easy run; that week is out of §52's share test; the 4-day size check warns;
+the note is kept when the AI rewrites the card. A Monday race eve (§39 Am. 1) now follows the same two rules: never longer than before, and no relabel.
 
 ## What this does not settle
 

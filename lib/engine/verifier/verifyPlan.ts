@@ -4227,7 +4227,11 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
         const over = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
           ? mins == null || mins > GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
           : w !== raceWeek && (km == null || r2(km) > r2(maxKm))   // race week's own half is the arm below
-        return over ? [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING', week: w.n, day, detail: `a long run ${before} days before the race`,
+        // Sizes, never the day count: a reshape is compared on this text, and a run moved further from the race is no new breach.
+        const detail = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
+          ? `a long run too close to the race: ${mins == null ? 'unknown' : Math.round(mins)} min; the most is ${GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS}`
+          : `a long run close to the race: ${km == null ? 'unknown' : r2(km)} km; the most is ${r2(maxKm)}`
+        return over ? [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING', week: w.n, day, detail,
           severity: before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE ? 'error' as const : 'warn' as const }] : []
       }))
     })

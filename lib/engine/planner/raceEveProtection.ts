@@ -111,12 +111,14 @@ function cappedShakeout(weekN: number, day: Day, zones: ZoneTargets, pace: PaceG
  * 4 of 37 golden plans. §77 already names the remedy: the preceding week carries the priming. So a session over the cap
  * on a protected day of the previous week becomes §30's race-eve shakeout with strides. That week's long run is not
  * moved: the only days left before it are two or more days out, and §26 asks for no fatigue-adding session that close.
+ * Returns the long run's km by week, as `easeLongRunBeforeRace` does and for the same readers (code review, 2027-01-01).
  */
-export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace: PaceGuide): void {
+export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace: PaceGuide): Map<number, number> {
+  const eased = new Map<number, number>()
   const raceIdx = weeks.findIndex(w => Object.values(w.sessions ?? {}).some(s => s?.type === 'race'))
-  if (raceIdx < 1) return
+  if (raceIdx < 1) return eased
   const raceDay = (Object.keys(weeks[raceIdx].sessions) as Day[]).find(d => weeks[raceIdx].sessions[d]?.type === 'race')
-  if (!raceDay) return
+  if (!raceDay) return eased
   const prev = weeks[raceIdx - 1]
   // 🔴 THE ONE PLACE THE FORCED SUBSTITUTION IS *NOT* EQUIVALENT, CLOSED RATHER THAN ARGUED AWAY
   // (code review). `DAY_INDEX[d]` on a key outside the union gives `undefined`, so `undefined - k`
@@ -126,7 +128,7 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
   // so the compiler is not the guard here. Unreachable from the single caller today (the engine
   // builds these weeks), and it stays unreachable by construction rather than by luck.
   const raceDayIdx = DAY_ORDER.indexOf(raceDay)
-  if (raceDayIdx < 0) return
+  if (raceDayIdx < 0) return eased
   const cap = GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
   let changed = false
   for (let k = 1; k <= GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS; k++) {
@@ -137,7 +139,9 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
     if (!s || s.type === 'rest' || s.type === 'race') continue   // the same sessions the race-eve check judges
     const mins = s.duration_mins ?? (s.distance_km != null ? s.distance_km * pace.minPerKmEasy : 0)
     if (mins <= cap && !isLongRun(s)) continue
-    const shake = cappedShakeout(prev.n, day, zones, pace, s)
+    const wasKm = sessionKm(s, pace.minPerKmEasy)
+    if (isLongRun(s) && wasKm != null) eased.set(prev.n, wasKm)
+    const shake = cappedShakeout(prev.n, day, zones, pace, s, wasKm ?? undefined)
     // §28 allows strides on ONE easy run a week and never the day after quality. The race-eve priming (§30, §77) takes
     // the week's stride note when it can; otherwise the week keeps the strides it already has.
     const before = prev.sessions[DAY_ORDER[(DAY_ORDER.indexOf(day) + 6) % 7]]
@@ -155,4 +159,5 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
     prev.weekly_km = sumWeeklyKm(prev.sessions, pace)
     prev.long_run_hrs = computeLongRunHrs(prev.sessions, pace)   // every pass that edits sessions restates it (code review)
   }
+  return eased
 }

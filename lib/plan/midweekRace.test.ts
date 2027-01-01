@@ -10,13 +10,18 @@ import { isDesignedRefusal } from './designedRefusal'
 import { computeTaperRecalibration, resolveTaperPhase } from './taperRecalibration'
 import { isLongRun, isShakeout } from './sessionRole'
 import { gateViolations } from '@/lib/engine/gate'
+import { buildUserMessage, mergePlan } from '@/lib/ai/enrich'
+import { violationFingerprint } from '@/lib/coaching/reshapeIntroduced'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 
 // Lets a plan be built with the rule switched off, to compare the two.
 const rule = vi.hoisted(() => ({ on: true }))
 vi.mock('@/lib/engine/planner/raceEveProtection', async orig => {
   const real = await orig<typeof import('@/lib/engine/planner/raceEveProtection')>()
-  return { ...real, easeLongRunBeforeRace: (...a: Parameters<typeof real.easeLongRunBeforeRace>) => rule.on ? real.easeLongRunBeforeRace(...a) : new Map<number, number>() }
+  const off = () => new Map<number, number>()
+  return { ...real,
+    easeLongRunBeforeRace: (...a: Parameters<typeof real.easeLongRunBeforeRace>) => rule.on ? real.easeLongRunBeforeRace(...a) : off(),
+    protectCrossWeekRaceEve: (...a: Parameters<typeof real.protectCrossWeekRaceEve>) => rule.on ? real.protectCrossWeekRaceEve(...a) : off() }
 })
 
 const START = '2026-04-27'
@@ -92,7 +97,8 @@ describe('§26 Am. 1: the last days before a race on any weekday', () => {
     vi.stubEnv('NODE_ENV', 'production')            // the rule's own check would throw on the plan built without it
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      for (const c of cases.filter(x => eased(x).length > 0)) {
+      // A Monday race's eve is the older rule's (§39 Am. 1): the same promise holds for it.
+      for (const c of cases.filter(x => x.day === 0 || eased(x).length > 0)) {
         const off = composePlanWithFoundation(generateRulePlan(c.input, 'paid', START, undefined, START), c.input, START, 'add').plan
         const was = new Map(runsBefore({ ...c, plan: off }).map(x => [x.before, x.s]))
         const moved = runsBefore(c).filter(x => {
@@ -106,11 +112,11 @@ describe('§26 Am. 1: the last days before a race on any weekday', () => {
     } finally { rule.on = true; vi.unstubAllEnvs(); quiet.mockRestore() }
   })
 
-  it('🔴 a pre-race week left without its long run does not relabel the whole plan', () => {
+  it.each(['2027-04-05', '2027-04-06', '2027-04-07'])('🔴 a pre-race week left without its long run does not relabel the whole plan (race %s)', race_date => {
     // A 79 km/week plan that read as "built to get you round" because its last full week lost the long run.
     const start = '2026-12-21'
     const input = {
-      athlete_name: 'A', race_name: 'R', race_date: '2027-04-07', race_distance_km: 21.1, goal: 'finish', age: 50, current_weekly_km: 130,
+      athlete_name: 'A', race_name: 'R', race_date, race_distance_km: 21.1, goal: 'finish', age: 50, current_weekly_km: 130,
       longest_recent_run_km: 2, days_available: 4, training_age: '5yr+', recent_quality_training: 'none', user_declared_level: 'beginner',
       preferred_long_run_day: 'sun', benchmark: { type: 'race', distance_km: 21.1, time: '1:32:00', benchmark_date: '2026-10-26' },
       days_cannot_train: ['wednesday', 'friday', 'saturday'], max_weekday_mins: 120, injury_history: ['knee', 'hip'],
@@ -122,6 +128,15 @@ describe('§26 Am. 1: the last days before a race on any weekday', () => {
     expect(Math.max(...runs.map(s => sessionKmSelfPaced(s)!)) / week.weekly_km, 'the week no longer tests anything').toBeGreaterThan(G.LONG_RUN_MAX_PCT_OF_WEEKLY / 100)
     expect(plan.meta.volume_profile).toBe('build')
     expect(gateViolations(plan, input, 'saved').filter(v => v.code === 'INV-PLAN-LR-MAX-WEEKLY-PCT' && v.week === week.n)).toEqual([])
+  })
+
+  it('🔴 the reason survives the AI rewrite, and the AI is told about it', () => {
+    const c = cases.find(x => x.name === '10 km, steady, race tue')!
+    const { w } = eased(c)[0]
+    const day = DAYS.find(d => w.sessions[d]?.coach_notes?.includes(RACE_TOO_CLOSE_NOTE))!
+    expect(buildUserMessage(c.plan, c.input, true, 'km')).toContain(RACE_TOO_CLOSE_NOTE)
+    const merged = mergePlan(c.plan, { meta: {}, weeks: [{ n: w.n, label: w.label, theme: w.theme, sessions: { [day]: { coach_notes: ['Loose legs. Nothing to prove here.'] } } }] } as never, 'paid')
+    expect(merged.weeks.find(x => x.n === w.n)!.sessions[day]!.coach_notes).toEqual(['Loose legs. Nothing to prove here.', RACE_TOO_CLOSE_NOTE])
   })
 
   it('🔴 a taper cut for a runner who fell behind leaves the shakeout as it was', () => {
@@ -161,6 +176,13 @@ describe('§26 Am. 1: the last days before a race on any weekday', () => {
       return gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING').length
     }
     expect([plant('sun'), plant('sat'), plant('fri'), plant('thu')]).toEqual([1, 1, 1, 0])
+    // An adjustment that moves the run from 2 to 3 days out on an old plan is no NEW breach, so it is not refused.
+    const found = (day: typeof DAYS[number]) => {
+      const q = structuredClone(c.plan)
+      q.weeks[k - 1].sessions[day] = { ...long }
+      return gateViolations(q, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING').map(violationFingerprint)
+    }
+    expect(found('sat')).toEqual(found('sun'))
     // Four days out the size is a share of the longest run, which an easing weeks earlier can lower: it must not block that.
     const p = structuredClone(c.plan)
     p.weeks[k - 1].sessions.fri = { ...long }
