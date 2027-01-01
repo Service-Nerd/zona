@@ -19171,7 +19171,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2027-01-01 (latest) — RACE-WEEK-SEVEN-DAYS-01 SHIPPED** (last ship `30a03aab`). No long run in the 4 days before a race, whatever day it is on. New plans only. Covers MONDAY-RACE-TAPER-WEEK-01. Waiting for the founder: the half-marathon session time, and the start of Wave 1. No SQL.
+**State at END of 2027-01-01 (latest) — CHECK-FIXED-SHAPE-DISTANCE-STEP-01 SHIPPED** (last ship `dd12e900`). Half-marathon reps state the time they take at the pace on the card. New plans only; no live plan was wrong. Waiting for the founder: the start of Wave 1. No SQL.
+
+**Prior state block (RACE-WEEK-SEVEN-DAYS-01), superseded by the paragraph above** (`30a03aab`). No long run in the 4 days before a race, whatever day it is on. New plans only. Covers MONDAY-RACE-TAPER-WEEK-01.
 
 **Prior — state at 2027-01-01 (earlier) — PLAN-BUILD-WAVE0-01 SHIPPED** (last ship `6972682c`). Wave 0 of how plans are built: six of nine items closed, one new check and four guards, no plan changes. `gap:duplicate_run` no longer counts a false start that ended before the real run began. The half-marathon session time waits for the founder. No SQL.
 
