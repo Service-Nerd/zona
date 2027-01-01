@@ -1,7 +1,7 @@
 {
- "reason": "FOUNDER-PLAN-REVIEW-02 (Coaching Board, defect restoring §45/§9 Am. 4-5): the long run after a deload returns to the pre-deload run, and §45 measures growth from the held long run. Better: NEVER-BUILDS objections 1081->1070, LONG-RUN-SHORT 1004->1000, masters marathon peak LR 61.6->64% of race, marathon maintenance 70->69.2%, TAPER-FIRST-WEEK-LR-AT-PEAK 535->520. Worse, declared: LONG-RUN-STEP-OVER-5KM 302->315 (cohortGrid 57->79, personas 1->2): steps of 5.0-5.5 km that §45's rounding step allows once growth is measured from the held run, 0 INV-PLAN-LR-PROGRESSION-CAP errors; BINGE-WEEK 511->513 and BINGE-SEVERE-75 11->12: longer long runs in 3-day beginner marathons whose easy runs do not grow (one plan 74%->76%); EASY-RUN-150-MIN 500->502.",
- "written_at": "2026-12-20T00:02:22.440Z",
- "git_head": "8cf29b33",
+ "reason": "CHECK-FIXED-SHAPE-DISTANCE-STEP-01, accepted by the founder 2027-01-01: half-marathon rep sessions are timed at the pace on the card. One slowGoalGrid plan's week 12 hard session goes 12 km of 35 to 12.5 km of 34 (34.3% to 36.8%) from half-km rounding; the reps are unchanged. NEVER-BUILDS falls by one.",
+ "written_at": "2027-01-01T15:17:51.945Z",
+ "git_head": "f373b609",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -92,7 +92,7 @@
     "better": "pass"
    },
    "review.objections.total": {
-    "value": 2882,
+    "value": 2881,
     "better": "lower"
    },
    "review.objections.BEGINNER_MARATHON_priority_one.LONG-RUN-SHORT": {
@@ -104,7 +104,7 @@
     "better": "lower"
    },
    "review.objections.cohortGrid.NEVER-BUILDS": {
-    "value": 1033,
+    "value": 1032,
     "better": "lower"
    },
    "review.objections.cohortGrid.BINGE-WEEK": {
@@ -160,7 +160,7 @@
     "better": "lower"
    },
    "review.objections.NEVER-BUILDS": {
-    "value": 1070,
+    "value": 1069,
     "better": "lower"
    },
    "review.objections.BINGE-WEEK": {
@@ -357,7 +357,7 @@
     "tol": 0.5
    },
    "cohort_shape.maintenanceByDistance.5": {
-    "value": 56.4,
+    "value": 56.3,
     "better": "stable",
     "tol": 0.5
    },
@@ -1173,7 +1173,7 @@
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35@slowGoalGrid": {
-    "value": 35,
+    "value": 36,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY@slowGoalGrid": {
@@ -2285,7 +2285,7 @@
     "better": "lower"
    },
    "planread.QUALITY-SHARE-35": {
-    "value": 586,
+    "value": 587,
     "better": "lower"
    },
    "planread.RUN-ON-BLOCKED-DAY": {

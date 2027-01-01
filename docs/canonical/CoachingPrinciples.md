@@ -10388,6 +10388,9 @@ errors there, and it can come up short: 33
 of 474 golden sessions at 3% slower, 126 at 12%, against 270 and 420 before. And when the goal is slower than current
 fitness, the reps can be slower than the recovery jog.
 
+**Cost, accepted by the founder 2027-01-01.** One more scorecard plan has a hard session above 35% of its week (586 to
+587): 12 km of 35 became 12.5 km of 34, from half-kilometre rounding. The reps are the same.
+
 ---
 
 ## 100. A safety trim must not hand its deficit to the next week
