@@ -300,6 +300,9 @@ export interface Violation {
   /** Structured numbers for a consumer that must not parse `message` (INJURY-PEAK-JUMP-01:
    *  the load note is written from the ramp checks' own verdict). Set by the ramp checks only. */
   ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long'; driver?: import('@/lib/engine/verifier/verifyPlan').RampDriver }
+  /** How bad the breach is, each number larger for worse, for a rule whose size a reshape can lower without curing it.
+   *  Read by `classifyReshapeViolations` only. */
+  breach?: number[]
   /** Set by the gate when the rule could not be evaluated (it threw). Not a breach and not a pass: each caller
    *  decides what an unchecked rule means for it (VERIFIER-DETAIL-CARRIES-VALUE-01). */
   unverified?: true

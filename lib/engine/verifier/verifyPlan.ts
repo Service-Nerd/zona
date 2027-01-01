@@ -54,6 +54,8 @@ export interface VerifierFinding {
   /** The two weekly-ramp rules only: the rise and the cap they measured, which the runner's load note is written from
    *  (`lib/plan/loadResidualNote.ts`). Carried as numbers so the note never parses `detail`. */
   ramp?: { rise_pct: number; cap_pct: number; scope: 'week' | 'non_long'; driver?: RampDriver }
+  /** How bad the breach is, each number larger for worse. A reshape that raises none of them has not made a new one. */
+  breach?: number[]
 }
 
 export interface VerifyContext {
@@ -4227,11 +4229,10 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
         const over = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
           ? mins == null || mins > GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
           : w !== raceWeek && (km == null || r2(km) > r2(maxKm))   // race week's own half is the arm below
-        // Sizes, never the day count: a reshape is compared on this text, and a run moved further from the race is no new breach.
-        const detail = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
-          ? `a long run too close to the race: ${mins == null ? 'unknown' : Math.round(mins)} min; the most is ${GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS}`
-          : `a long run close to the race: ${km == null ? 'unknown' : r2(km)} km; the most is ${r2(maxKm)}`
-        return over ? [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING', week: w.n, day, detail,
+        const near = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
+        const size = near ? mins : km
+        const detail = `a long run of ${size == null ? 'unknown' : r2(size)} ${near ? 'min' : 'km'}, ${before} days before the race; the most is ${near ? GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS : r2(maxKm)}`
+        return over ? [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING', week: w.n, day, detail, breach: [size ?? Infinity, -before],
           severity: before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE ? 'error' as const : 'warn' as const }] : []
       }))
     })

@@ -43,6 +43,7 @@ function asViolation(f: VerifierFinding): Violation {
     message: f.detail, actual: '', expected: '',
     ...(isUnverified(f) ? { unverified: true as const } : {}),
     ...(f.ramp ? { ramp: f.ramp } : {}),
+    ...(f.breach ? { breach: f.breach } : {}),
   }
 }
 

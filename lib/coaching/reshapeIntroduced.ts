@@ -99,10 +99,17 @@ export function classifyReshapeViolations(
     budget.set(k, (budget.get(k) ?? 0) + 1)
   }
 
+  // A breach that states its size (`breach`) and is no worse on any of its numbers is the old one, eased: refusing it would
+  // leave the runner with the bigger run. Worse on any number is new, as Willy's first condition asks.
+  const eased = (v: Violation) => v.breach && before.find(b => b.code === v.code && b.week === v.week && b.severity === v.severity
+    && b.breach?.length === v.breach!.length && v.breach!.every((x, i) => x <= b.breach![i]) && (budget.get(violationFingerprint(b)) ?? 0) > 0)
+
   const blocking: Violation[] = []
   const preexisting: Violation[] = []
   for (const v of after) {
-    const k = violationFingerprint(v)
+    const same = violationFingerprint(v)
+    const was = (budget.get(same) ?? 0) > 0 ? null : eased(v)
+    const k = was ? violationFingerprint(was) : same
     const left = budget.get(k) ?? 0
     if (left > 0) {
       budget.set(k, left - 1)

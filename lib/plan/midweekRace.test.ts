@@ -11,7 +11,8 @@ import { computeTaperRecalibration, resolveTaperPhase } from './taperRecalibrati
 import { isLongRun, isShakeout } from './sessionRole'
 import { gateViolations } from '@/lib/engine/gate'
 import { buildUserMessage, mergePlan } from '@/lib/ai/enrich'
-import { violationFingerprint } from '@/lib/coaching/reshapeIntroduced'
+import { classifyReshapeViolations } from '@/lib/coaching/reshapeIntroduced'
+import type { Violation } from './invariants'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 
 // Lets a plan be built with the rule switched off, to compare the two.
@@ -176,13 +177,20 @@ describe('§26 Am. 1: the last days before a race on any weekday', () => {
       return gateViolations(p, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING').length
     }
     expect([plant('sun'), plant('sat'), plant('fri'), plant('thu')]).toEqual([1, 1, 1, 0])
-    // An adjustment that moves the run from 2 to 3 days out on an old plan is no NEW breach, so it is not refused.
-    const found = (day: typeof DAYS[number]) => {
+    // On an old plan an adjustment may shorten the run or move it away from the race. Longer or nearer is a new breach.
+    const found = (day: typeof DAYS[number], mins: number) => {
       const q = structuredClone(c.plan)
-      q.weeks[k - 1].sessions[day] = { ...long }
-      return gateViolations(q, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING').map(violationFingerprint)
+      q.weeks[k - 1].sessions[day] = { ...long, duration_mins: mins }
+      return gateViolations(q, c.input, 'saved').filter(v => v.code === 'INV-PLAN-RACE-WEEK-SHARPENING')
     }
-    expect(found('sat')).toEqual(found('sun'))
+    const refused = (was: Violation[], now: Violation[]) => classifyReshapeViolations(was, now).blocking.length
+    expect(refused(found('sun', 80), found('sun', 68)), 'shorter').toBe(0)
+    expect(refused(found('sun', 80), found('sat', 80)), 'further away').toBe(0)
+    expect(refused(found('sun', 68), found('sun', 80)), 'longer').toBe(1)
+    expect(refused(found('sat', 80), found('sun', 80)), 'nearer').toBe(1)
+    expect(refused(found('sat', 80), found('sun', 68)), 'shorter but nearer').toBe(1)
+    expect(refused(found('sun', 80), [...found('sun', 68), ...found('sun', 68)]), 'one old breach excuses one').toBe(1)
+    expect(refused([...found('sun', 80), ...found('sun', 90)], [...found('sun', 68), ...found('sun', 70)]), 'two excuse two').toBe(0)
     // Four days out the size is a share of the longest run, which an easing weeks earlier can lower: it must not block that.
     const p = structuredClone(c.plan)
     p.weeks[k - 1].sessions.fri = { ...long }
