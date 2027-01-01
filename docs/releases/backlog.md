@@ -1171,7 +1171,9 @@ the last of the eleven post-passes still in `ruleEngine.ts`.
 
 </details>
 
-### 🔲 `BEGINNER-BY-VOLUME-ALONE-01` — a runner with 2–5 or 5+ years' training age is prescribed the beginner catalogue because their weekly volume is 20 km *(filed 2026-11-29)* 🏃 **COACHING BOARD**
+### ✅ `BEGINNER-BY-VOLUME-ALONE-01` — a runner with 2–5 or 5+ years' training age is prescribed the beginner catalogue because their weekly volume is 20 km *(filed 2026-11-29)* 🏃 **COACHING BOARD**
+✅ **CLOSED 2027-01-01 (Coaching Board), premise false.** Every one of these runners had chosen beginner; with no choice made, §79 already gives them intermediate or higher (0 of 9,216 beginner). 0 live plans since the 2026-08-31 lift. `docs/decisions/coaching-2027-01-01-wave1-who-the-runner-is.md` § 2.
+
 
 **McMillan's objection at the 288-plan sitting, recorded because the ruling did not cover it.**
 
@@ -4433,6 +4435,8 @@ either: the eased plan is served through `applyRecoveryEases` unchecked. Run S13
 served and S14 on every load suggestion (Willy, Blagrove).
 
 ### 🔲 `PACE-GUIDE-PROVENANCE-01` — the no-benchmark paces need a principle *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`, INSUFFICIENT EVIDENCE)* 🏃 **COACHING BOARD**
+⚖️ **RULED 2027-01-01, CORRECT WITH AMENDMENT, not built.** Easy and threshold paces ratified. The interval column is too fast (108% of VO2max at intermediate; 4:30 to 5:00 /km where the row supports 5:04 to 5:17) and must be derived from the row. 79% of sampled 5K/10K plans with no race time at intermediate or experienced. Waiting for the founder. `docs/decisions/coaching-2027-01-01-wave1-who-the-runner-is.md` § 3.
+
 `PACE_GUIDE` in `ruleEngine.ts` (easy 8.0 / 7.0 / 6.25 min/km by level, with threshold and interval) sets the paces of
 **18 of 39 live race plans**, outside `GENERATION_CONFIG` and with no principle section. Bring the values' provenance to
 a sitting (Sims carrying) before B4 adopts them. Values unchanged until then.
@@ -14037,7 +14041,9 @@ Both were there before that item, against HEAD's `applyRecalibration`, and are d
 ### 🔲 `RECAL-FORWARD-GATE-01` — what the gate says about the weeks AFTER a time trial, triaged ⚙️ **NO BOARD** to measure; 🏃 **COACHING BOARD** for any that turn out to be prescription *(filed 2026-12-17, found building RECAL-CHECKER-PAST-WEEKS-01)*
 With past weeks judged at their own fitness, a trial still introduces forward-week errors on the same 24-plan grid (5 trials from 19:30 to 36:00, a deliberately wide spread): PACE-ZONE-COHERENT 352, LABEL-MATCHES-PACE 155, LR-MAX-WEEKLY-PCT 90, STRUCTURED-SESSION-DURATION 80, LR-PROGRESSION-CAP 44, STEP-PACE-FROM-GUIDE 36, DELIVERED-RAMP 22, DELOAD-IS-A-REDUCTION 10, PEAK-LR-RACE-RATIO 9, INTENSITY-ORDERING 8, TUNE-UP-CALLOUT 7, VO2MAX-MAIN-SET-CAP 5, TAPER-LR-NOT-ABOVE-PEAK 3. Unchanged by that item (identical on HEAD but PEAK-LR, 15). Some are known and owned: PACE-ZONE after a slower trial is goal-paced work turned interval effort (`RECAL-GOAL-REACH-DECLINE-01`); STRUCTURED-SESSION-DURATION is a re-priced session keeping its minutes (§125 Am. 5). The rest are not yet sorted into "the checker misreads a recalibrated plan" and "a recalibration produces a plan the rules forbid". **Not measured:** how much of it occurs at realistic trial magnitudes (±4–8%) rather than the grid's extremes. Nothing runner-facing yet: the recalibrate route does not run the gate; a later gate on a saved plan (reshape) inherits it.
 
-### 🔲 `BEGINNER-BENCHMARKED-ANCHOR-01` — a beginner with a race time takes anchored (Zone 4) threshold bands that ADR-026 excluded beginners from 🏃 **COACHING BOARD**
+### ✅ `BEGINNER-BENCHMARKED-ANCHOR-01` — a beginner with a race time takes anchored (Zone 4) threshold bands that ADR-026 excluded beginners from 🏃 **COACHING BOARD**
+✅ **CLOSED 2027-01-01 (Coaching Board), correct as it stands.** A beginner with a race time keeps the band worked out from their own threshold pace. 2 live plans carry it, not 16. `docs/decisions/coaching-2027-01-01-wave1-who-the-runner-is.md` § 1.
+
 
 Found by code review of `FOUNDER-PLAN-REVIEW-01`, 2026-12-16. ADR-026 was accepted with beginners excluded pending §24b; §84 Am. 4 restores that for the UNBENCHMARKED beginner only, because the estimate is the only lever it moved. A beginner with a benchmark has a measured VDOT and so takes the anchored band like anyone: `harnessPlan.json` (beginner, VDOT 32.1) carries threshold sessions at 158–164 bpm, Zone 4, and Q1 moved its two progressive tempos there too (previously the zone table's Zone 3). `verify:coaching` rule 7 would call that HIGH on an unbenchmarked beginner; no canonical case is a benchmarked one, so nothing fires. **The question for the board:** does the exclusion cover every structural beginner (gate the anchored band on level), or only the unbenchmarked one? Not measured: how many live beginner plans carry a benchmark.
 
