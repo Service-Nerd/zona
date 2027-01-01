@@ -702,6 +702,12 @@ const randomInputs = Array.from({ length: SWEEP_N }, () => randomInput())
 const observedClones = randomInputs.filter((_, i) => i % 11 === 0).map(inp => ({ ...inp, volume_observed: true }))
 // R5 — `after_walk_run_start`, the same clone pattern: every 13th input repeated with the flag set.
 const walkRunClones = randomInputs.filter((_, i) => i % 13 === 0).map(inp => ({ ...inp, after_walk_run_start: true }))
+// INJURY-RECENCY-01 — every back or plantar fasciitis input repeated with the answer that lifts the long-run ceiling.
+// Clones again, so the seeded sample does not move.
+const liftable = Object.keys(GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR)
+const recencyClones = randomInputs.flatMap(inp => (inp.injury_history as string[])
+  .map(i => i.toLowerCase().replace(/ /g, '_')).filter(k => liftable.includes(k))
+  .map(k => ({ ...inp, injury_recency: { [k]: 'over_a_year' } })))
 // GRID-SLOW-GOALGAP-01 (2026-10-26) — every 17th input repeated as a SLOW runner whose goal outruns current fitness
 // (`lib/plan/slowGoalGrid.ts`). The clone pattern, so the seeded sample stays byte-identical. The 26 Oct RCA's three
 // defects all lived here: no swept runner was slower than an HM of 2:30, and the goal never moved against fitness.
@@ -720,6 +726,7 @@ const inputs = [
   ...CORNERS,
   ...randomInputs,
   ...observedClones,
+  ...recencyClones,
   ...walkRunClones,
   ...slowGoalClones,
 ]

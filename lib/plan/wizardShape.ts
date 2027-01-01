@@ -9,6 +9,7 @@ import { volumePairProblem } from './volumeConsistency'
 import { BENCHMARK_DISTANCES, benchmarkProblem } from './benchmarkCheck'
 import { ACK_FIELD } from './warnAcknowledgement'
 import { isOnRuler } from './inputs'
+import { flareUpKeyFor } from './longRunTimeCap'
 
 /**
  * ADR027-B0-GOLDEN-CORPUS — "could the wizard have posted this row?", answered by one predicate.
@@ -44,7 +45,7 @@ const WIZARD_KEYS = new Set<string>([
   'current_weekly_km', 'longest_recent_run_km', 'days_available',
   'resting_hr', 'max_hr', 'max_hr_source', 'training_age', 'recent_quality_training',
   'user_declared_level', 'preferred_long_run_day', 'benchmark', 'days_cannot_train',
-  'max_weekday_mins', 'day_budgets', 'hard_session_relationship', 'injury_history', 'terrain',
+  'max_weekday_mins', 'day_budgets', 'hard_session_relationship', 'injury_history', 'injury_recency', 'terrain',
   ...Object.values(ACK_FIELD), 'accept_base_build',
   // FOUNDATION-AT-DATE-STEP-01 (2026-12-12): asked at the race date when the gap is the runner's choice.
   'foundation_decision',
@@ -218,9 +219,16 @@ export function wizardShapeViolations(
   enumCheck('hard_session_relationship', WIZARD_HARD_SESSIONS, 'HARD_SESSION_ENUM')
   enumCheck('terrain', WIZARD_TERRAINS, 'TERRAIN_ENUM')
   enumCheck('max_hr_source', ['observed', 'user_confirmed'], 'MAX_HR_SOURCE_ENUM')
-  if (opts.tier === 'free') {
-    for (const k of ['hard_session_relationship', 'terrain']) {
-      if (k in i) add('PAID_ONLY_FIELD', `\`${k}\` is asked only with paid access`)
+  // INJURY-RECENCY-01: an answer rides only with a ticked injury whose question this race shows.
+  if ('injury_recency' in i) {
+    const r = i.injury_recency as Record<string, unknown>
+    const race = { race_distance_km: i.race_distance_km as number, goal: i.goal as GeneratorInput['goal'] }
+    const asked = new Set((Array.isArray(i.injury_history) ? i.injury_history : []).map(x => flareUpKeyFor(String(x), race)))
+    const keys = r && typeof r === 'object' ? Object.keys(r) : []
+    if (!keys.length) add('INJURY_RECENCY_SHAPE', 'injury_recency is sent only non-empty (undefined when unanswered)')
+    for (const k of keys) {
+      if (!asked.has(k as never)) add('INJURY_RECENCY_NOT_ASKED', `${k} is not a question this runner was shown`)
+      if (r[k] !== 'within_year' && r[k] !== 'over_a_year') add('INJURY_RECENCY_ENUM', `${k}: ${JSON.stringify(r[k])}`)
     }
   }
   for (const k of ['resting_hr', 'max_hr']) {

@@ -4206,6 +4206,13 @@ reads as a template, not a decision.
 The full sequence, so a new step can be placed by comparison instead of by guess.
 Keep this in sync with `getStepSequence` in `GeneratePlanScreen.tsx`.
 
+> **One sequence for every tier** (`WIZARD-PAID-INPUTS-TIER-01`, 2026-11-20). Tier shows only as a locked option, never
+> as a missing step or an inline upsell.
+
+> **A follow-up appears only where its answer changes the plan, and the predicate is the engine's**
+> (`INJURY-RECENCY-01`, 2026-11-20). The screen holds no list of its own. An unticked parent forgets its answer, and a
+> hidden answer is never sent.
+
 > **A step's copy may not re-ask another step's question** (`WIZARD-HARD-SESSION-OVERLAP-01`, 2026-12-15). Three
 > steps touch hard sessions and each has one job: `recent-quality` asks what you DID (timing), `your-level` offers
 > what the plan will GIVE (allowance), `hard-sessions` asks how you ARE with them (temperament). Copy that drifts
@@ -4229,8 +4236,8 @@ Keep this in sync with `getStepSequence` in `GeneratePlanScreen.tsx`.
 | `your-week` | Which days do you run? | **WeekGrid** | A whole week, not a list |
 | `weekday-ceiling` | How long on a weekday? | **Chip** | Ordinal minutes, labels self-evident |
 | `hard-sessions` | You and hard sessions | **CardSelect** | Judgement about self |
-| `terrain` | Where do you run? | **CardSelect** | Judgement, each option changes pace targets |
-| `injuries` | Anything to flag? | **Chip** (multi) | Multi-select from a longer list |
+| `terrain` | Where do you run? | **CardSelect** | Judgement; trail and mixed add one effort-leads note, sessions unchanged |
+| `injuries` | Anything to flag? | **Chip** (multi), then **Chip** (single) per follow-up | Multi-select from a longer list. *"Back: when did it last flare up?"* (and plantar fasciitis) sits under its own named label, evaluated per chip as if it were the only chip ticked. Optional; no answer means current |
 
 **`recent-quality` was the one miss**, corrected 2026-09-07. It shipped as three
 bare chips — *Mostly easy / Here and there / Most weeks* — while `your-level`, the
@@ -6463,9 +6470,7 @@ callback lives under `app/`, which vitest does not collect.
 
 ### ⚠️ Anchor to the final CTA, not to a named step
 
-`buildSteps()` appends `hard-sessions` and `terrain` **only when `hasPaidAccess`**. Since
-WIZARD-INJURY-FREE-01 (2026-10-28, restoring SLT 2026-09-11) `injuries` is asked of every
-runner and is the last step for every tier. **Anchoring to `isLastStep` still holds**: a step
+Every tier walks the same steps (WIZARD-PAID-INPUTS-TIER-01) and `injuries` is the last. **Anchoring to `isLastStep` still holds**: a step
 name would move the control the next time the sequence changes.
 
 **Beneath the CTA, not beside it** — Silvanto: the screen before the plan arrives is the

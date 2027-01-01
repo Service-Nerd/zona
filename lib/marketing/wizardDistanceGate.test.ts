@@ -67,9 +67,8 @@ describe('P-08(a) — the distance gate names both routes out of it', () => {
   })
 
   it('the control is anchored to the final CTA, not to a named step', () => {
-    // ⚠️ `buildSteps()` appends `hard-sessions` and `terrain` ONLY when `hasPaidAccess`;
-    // `injuries` is last for every tier since WIZARD-INJURY-FREE-01. A step name would
-    // still move the control the next time the sequence changes.
+    // `injuries` is last for every tier today. A step name would still move the control
+    // the next time the sequence changes.
     const at = WIZ.indexOf(CONTROL)
     expect(at).toBeGreaterThan(-1)
     const before = WIZ.slice(Math.max(0, at - 600), at)

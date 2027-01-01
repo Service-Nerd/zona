@@ -497,9 +497,11 @@ describe('ADR027-B0 — the golden corpus is wizard-shaped, and the predicate is
       expect(plant({ day_budgets: { [running.slice(0, 3)]: 45 }, max_weekday_mins: undefined }))
         .toContain('DAY_BUDGETS_WITHOUT_CAP')
     })
-    it('a paid-only answer on a free row', () => {
-      expect(wizardShapeViolations({ ...base.input, hard_session_relationship: 'love' }, { tier: 'free' })
-        .map(v => v.code)).toContain('PAID_ONLY_FIELD')
+    it('a flare-up answer to a question this race never asked, and an empty one', () => {
+      expect(plant({ race_distance_km: 10, injury_history: ['back'], injury_recency: { back: 'over_a_year' } })).toContain('INJURY_RECENCY_NOT_ASKED')
+      expect(plant({ race_distance_km: 42.2, injury_history: ['knee'], injury_recency: { back: 'over_a_year' } })).toContain('INJURY_RECENCY_NOT_ASKED')
+      expect(plant({ injury_recency: {} })).toContain('INJURY_RECENCY_SHAPE')
+      expect(plant({ race_distance_km: 42.2, injury_history: ['back'], injury_recency: { back: 'over_a_year' } }).filter(c => c.startsWith('INJURY_'))).toEqual([])
     })
   })
 

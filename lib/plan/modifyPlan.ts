@@ -9,6 +9,7 @@ import { formatDuration } from '@/lib/format'
 import { perDayBudgetDays } from './weekdayOverrunNote'
 import { isBaseBuildPlan } from './validateStoredPlan'
 import { stagedRaceOf } from './stagedRacePlan'
+import { flareUpKeyFor, keptRecency } from './longRunTimeCap'
 
 /**
  * P-02 — what a runner may change about a live plan, and what changing it does.
@@ -105,7 +106,7 @@ export const MODIFIABLE_ROWS: readonly ModifiableRow[] = [
   },
   {
     key: 'terrain', group: 'body', label: 'Terrain',
-    consequence: 'Changes the sessions the plan picks, not how much you run.',
+    consequence: 'Adds a note on pacing off-road. Your sessions stay the same.',
   },
   {
     key: 'race_date', group: 'race', label: 'Race date',
@@ -276,6 +277,16 @@ export function applyEdits(base: GeneratorInput, edits: PlanEdits): GeneratorInp
    */
   if (edits.max_weekday_mins != null && perDayBudgetDays(base).length > 0) {
     delete (next as { day_budgets?: unknown }).day_budgets
+  }
+  /** INJURY-RECENCY-01: an edited injury list keeps a flare-up answer only for an injury ticked before AND after. One that
+   *  was unticked and ticked again has not been asked about, and unasked means current (§9 Am. 3). */
+  if (edits.injury_history && base.injury_recency) {
+    const before = base.injury_history ?? []
+    const added = edits.injury_history.filter(i => !before.includes(i)).map(i => flareUpKeyFor(i, next))
+    const kept = keptRecency(before.filter(i => edits.injury_history!.includes(i)), base.injury_recency, next) ?? {}
+    for (const key of added) if (key) delete kept[key]
+    if (Object.keys(kept).length) next.injury_recency = kept
+    else delete next.injury_recency
   }
   return next
 }

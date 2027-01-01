@@ -206,6 +206,10 @@ const SPECS: Record<string, Spec> = {
                              note: '§47 needs 5yr+ and no injury history; §96 made `overdo` a brake' },
   motivation_type:         { values: ['identity', 'achievement', 'health', 'social'] },
   injury_history:          { values: [[], ['knee'], ['shin', 'knee']] },
+  // Only an injury whose ceiling binds can show it, so the pair is varied on a back history at the marathon.
+  injury_recency:          { values: [undefined, { back: 'over_a_year' }],
+                             baseline: { race_distance_km: 42.2, goal: 'finish', target_time: undefined, race_date: raceDate(20),
+                                         current_weekly_km: 70, longest_recent_run_km: 22, injury_history: ['back'] } },
   terrain:                 { values: ['road', 'trail', 'mixed'] },
   athlete_name:            { values: [undefined, 'Alex'] },
   age_declined:            { values: [undefined, true] },

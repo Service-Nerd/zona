@@ -99,9 +99,8 @@ Body: GeneratorInput
   preferred_long_run_day?: 'sat' | 'sun'  // R23 rebuild — soft constraint; default 'sun'
   treadmill_primarily?: boolean   // R23 rebuild — affects strides and hill-work plausibility
 
-  // Profile. hard_session_relationship and terrain: sent by the wizard for paid/trial only.
-  // injury_history: sent for EVERY tier since 2026-10-28 (WIZARD-INJURY-FREE-01, restoring SLT
-  // 2026-09-11: injury adaptation is never paid). Do not add a server-side tier strip for it.
+  // Profile. All four are asked of and sent for EVERY tier (injuries since 2026-10-28, WIZARD-INJURY-FREE-01;
+  // hard sessions and terrain since 2027-01-01, WIZARD-PAID-INPUTS-TIER-01). Do not add a server-side tier strip.
   hard_session_relationship?: 'avoid' | 'neutral' | 'love' | 'overdo'
   injury_history?: string[]       // FREE-FORM, matched by keyword — NOT a closed union.
                                   // The wizard sends its own labels: 'Achilles', 'Knee',
@@ -114,8 +113,13 @@ Body: GeneratorInput
                                   // injuries they correctly declared.
                                   // §12's VOLUME CAP is scoped to knee and shin-splint
                                   // histories only; other entries drive hill exclusion
-                                  // (§ HILL_RESTRICTING_INJURIES) and the 120-minute long-run
-                                  // cap (back, plantar fasciitis).
+                                  // (§ HILL_RESTRICTING_INJURIES) and the long-run time
+                                  // cap (back 135 min, plantar fasciitis 120).
+  injury_recency?: { back?: 'within_year' | 'over_a_year'; plantar_fasciitis?: 'within_year' | 'over_a_year' }
+                                  // §9 Am. 3 (INJURY-RECENCY-01). When that injury last flared up. The wizard asks only where
+                                  // the answer changes the long-run cap (back: marathon and up; plantar: half and up), and
+                                  // sends nothing when unanswered. Absent = current. 'over_a_year' lifts that injury's
+                                  // long-run cap only. Any other key or value is refused (InputEnumError).
   terrain?: 'road' | 'trail' | 'mixed'
   athlete_name?: string   // SERVER-OWNED — see "Athlete name" below. Anything sent here is overridden.
 

@@ -55,7 +55,7 @@ describe('the wizard asks once, and never at the run plan\'s expense', () => {
   })
   it('it sits after the weekday cap, and only when offered', () => {
     expect(wizard).toMatch(/'your-week', 'weekday-ceiling'\)\n\s*if \(offerStrength\) steps\.push\('strength'\)/)
-    expect(wizard.match(/getStepSequence\(!!hasPaidAccess, goal\)/g) ?? [], 'a caller that forgot the offer').toEqual([])
+    expect(wizard.match(/getStepSequence\(goal\)/g) ?? [], 'a caller that forgot the offer').toEqual([])
   })
   it('🔴 strength is saved AFTER the run plan saves, and is not awaited', () => {
     const at = wizard.indexOf('await onPlanSaved(planRef.current)')

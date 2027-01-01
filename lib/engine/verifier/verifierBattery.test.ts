@@ -219,6 +219,9 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       for (const s of ss) { s!.distance_km = Math.min(s!.distance_km ?? 99, GENERATION_CONFIG.FINISH_GOAL_RUNWALK_MIN_PEAK_LR_KM - 0.5); delete s!.duration_mins }
       return true
     }],
+    ['a plan claiming a settled injury the runner did not claim', (p: Plan) => {
+      p.meta.injury_recency = { back: 'over_a_year' }; return true
+    }],
     ['run-walk with a volume-capped injury stamped', (p: Plan) => {
       p.meta.finish_goal_run_walk = true as never
       p.meta.injury_history = [VOLUME_CAPPED_INJURY_KEYWORDS[0]]; return true
@@ -1027,6 +1030,7 @@ const TARGETS: Record<string, string[]> = {
   'a non-peak week above the peak phase (build profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'a non-peak week above the peak phase (maintenance profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'run-walk with a volume-capped injury stamped': ['INV-PLAN-RUNWALK-CAP-NOT-REDUCED'],
+  'a plan claiming a settled injury the runner did not claim': ['INV-PLAN-INJURY-RECENCY-SCOPE'],
   'a volume-blaming shortfall note on an injury-capped plan': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a volume-blaming shortfall note with the long run at its minute cap': ['INV-PLAN-LR-SHORTFALL-CAUSE'],
   'a race-pace long run one point past the segment band': ['INV-PLAN-LR-RACE-SEGMENT-PCT'],
@@ -1047,6 +1051,7 @@ const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'err
   // quality session is an error — it ends §28 Am. 1's safety argument that these are notes on EASY
   // runs, which is what keeps a beginner's quality count at 0 by construction.
   'INV-PLAN-BEGINNER-NEUROMUSCULAR': { why: 'warn on the carrier arm (S28-CAP-ORDER-01), error when a stride note lands on a quality session', branches: ['warn', 'error'] },
+  'INV-PLAN-OVERDO-BRAKE': { why: 'error on early onset; warn on a missing or misplaced §96 Am. 1 cue, which is a note and must not refuse a later change', branches: ['warn', 'error'] },
   'INV-PLAN-PEAK-IN-PEAK-PHASE': { why: 'warn on a maintenance profile, error otherwise (set in the predicate)', branches: ['warn', 'error'] },
   'INV-PLAN-LR-MAX-WEEKLY-PCT': { why: 'warn on a maintenance profile, error otherwise (set in the predicate)', branches: ['warn', 'error'] },
   'INV-PLAN-WALKRUN-START-PROGRESSION': { why: 'warn when the walk-run route is not ratified, error otherwise', branches: ['warn', 'error'] },

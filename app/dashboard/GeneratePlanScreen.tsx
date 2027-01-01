@@ -1,6 +1,6 @@
-// TIER-DIVERGENT — every runner: distance → race → goal → fitness → benchmark → schedule → constraints → injuries
-//                  PAID adds hard-sessions → terrain before injuries. Injuries is asked of every tier
-//                  (WIZARD-INJURY-FREE-01, restoring SLT 2026-09-11: injury adaptation is never paid).
+// FREE — one sequence for every tier: distance → race → goal → fitness → benchmark → schedule → constraints → hard
+//        sessions → terrain → injuries (WIZARD-PAID-INPUTS-TIER-01, SLT + Design Board 2026-11-20). Tier shows only as a
+//        locked distance, never as a missing step or an inline upsell.
 // One decision per screen. Slide transitions between steps.
 'use client'
 
@@ -35,6 +35,10 @@ import {
   planProseContext,
   WIZARD_DISTANCES,
   WIZARD_INJURIES,
+  flareUpKeyFor,
+  keptRecency,
+  type InjuryRecency,
+  type InjuryRecencyAnswer,
   MAX_WEEKDAY_CHIPS,
   WIZARD_DAY_BUDGET_MINS,
   WIZARD_TRAINING_AGES,
@@ -313,10 +317,17 @@ const RECENT_QUALITY_OPTIONS: { label: string; sub: string; value: RecentQuality
   WIZARD_RECENT_QUALITY.map(value => ({ value, ...RECENT_QUALITY_COPY[value] }))
 
 const TERRAIN_COPY: Record<WizardTerrain, { label: string; sub: string }> = {
-  road:  { label: 'Road.',  sub: 'Pavement, tracks, flat surfaces. Speed-focused.' },
-  trail: { label: 'Trail.', sub: 'Off-road, elevation, technical terrain. Effort-focused.' },
-  mixed: { label: 'Mixed.', sub: 'Both. Adapt pace targets to the surface.' },
+  road:  { label: 'Road.',  sub: 'Pavement, track, mostly flat.' },
+  trail: { label: 'Trail.', sub: 'Off-road, hills, rough ground. Effort leads, not pace.' },
+  mixed: { label: 'Mixed.', sub: 'Some of each. Off-road, effort leads, not pace.' },
 }
+
+/** INJURY-RECENCY-01 (words: founder 2026-11-20). Names the injury because two can be asked at once. */
+const flareUpQuestion = (injury: string) => `${injury}: when did it last flare up?`
+const FLARE_UP_ANSWERS: readonly { label: string; value: InjuryRecencyAnswer }[] = [
+  { label: 'In the last year',     value: 'within_year' },
+  { label: 'More than a year ago', value: 'over_a_year' },
+]
 
 const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; optional?: boolean; eyebrow?: string; interstitial?: boolean; cta?: string }> = {
   'distance':        { title: 'How far?',              subtitle: 'Start with the finish line. Work backwards from there.' },
@@ -342,14 +353,14 @@ const STEP_META: Record<WizardSubStep, { title: string; subtitle: string; option
   'your-week':       { title: 'Which days do you run?',  subtitle: 'Tap the days you train. Tap a weekend day again to make it your long run.' },
   'weekday-ceiling': { title: 'How long on a weekday?',  subtitle: 'Your cap Monday–Friday. Weekends stay open. Skip if you\'re flexible.', optional: true },
   'hard-sessions':   { title: 'You and hard sessions.', subtitle: HARD_SESSIONS_SUBTITLE },
-  'terrain':         { title: 'Where do you run?',      subtitle: 'Road, trail, or a bit of both. Off-road, we coach by effort, not pace.' },
-  'injuries':        { title: 'Anything to flag?',      subtitle: 'Old injuries that still show up. Skip if you\'re clean.', optional: true },
+  'terrain':         { title: 'Where do you run?',      subtitle: 'Road, trail, or a bit of both. Off-road, effort leads and pace is a guide.' },
+  'injuries':        { title: 'Anything to flag?',      subtitle: "Anything you've had trouble with, even if it's settled. Skip if there's nothing.", optional: true },
   'strength':        { title: STRENGTH_WIZARD.title, subtitle: STRENGTH_WIZARD.subtitle, optional: true },
 }
 
 // ─── Step sequence ────────────────────────────────────────────────────────────
 
-export function getStepSequence(hasPaidAccess: boolean, goal: 'finish' | 'time_target' | null, offerStrength = false): WizardSubStep[] {
+export function getStepSequence(goal: 'finish' | 'time_target' | null, offerStrength = false): WizardSubStep[] {
   const steps: WizardSubStep[] = ['distance', 'race-details', 'goal']
   if (goal === 'time_target') steps.push('target-time')
   // ⓘ teaching seams (CI-7): ⓘA right after the goal is stated (ambition peaks);
@@ -360,7 +371,7 @@ export function getStepSequence(hasPaidAccess: boolean, goal: 'finish' | 'time_t
   // cap because that is the second half of the same question, and splitting them would
   // put strength between two answers about the run week.
   if (offerStrength) steps.push('strength')
-  if (hasPaidAccess) steps.push('hard-sessions', 'terrain')
+  steps.push('hard-sessions', 'terrain')
   // WIZARD-INJURY-FREE-01 — asked of EVERY runner. Injury adaptation is never paid (SLT 2026-09-11,
   // `featureGates.ts`); the engine adapted on every plan, but this step and the value it sends were
   // gated on paid access, so a free runner's plan was never told and no injury rule reached it.
@@ -578,24 +589,6 @@ function HowHardCard({ band, note, cited, alternatives, score, risks, coachIntro
           {coachIntro}
         </div>
       )}
-    </div>
-  )
-}
-
-// Teaser card shown to free users on the last free step
-function TeaserCard({ onUpgrade }: { onUpgrade?: () => void }) {
-  return (
-    <div style={{ background: 'var(--warn-bg)', borderRadius: 'var(--radius-lg)', padding: '16px 18px', marginTop: 'var(--space-5)' }}>
-      <div style={{ ...MICRO_LABELS.eyebrow, fontFamily: 'var(--font-ui)', color: 'var(--warn-strong)', marginBottom: 'var(--space-2)' }}>
-        Unlock more personalisation
-      </div>
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--coach-ink)', lineHeight: 1.55, marginBottom: 'var(--space-4)' }}>
-        Add terrain, hard session preferences, and training style. Your plan adapts to you, not a template.
-      </div>
-      <Button variant="ghost" 
-        onClick={onUpgrade} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--warn-strong)', padding: 0 }}>
-        Upgrade to personalise →
-      </Button>
     </div>
   )
 }
@@ -857,14 +850,16 @@ export default function GeneratePlanScreen({
   // back to Rest cannot keep a stale budget.
   const [dayBudgets,     setDayBudgets]     = useState<DayBudgets>({})
 
-  // ── Step 9 — Hard sessions (paid) ────────────────────────────────────────
+  // ── Step 9 — Hard sessions ───────────────────────────────────────────────
   const [hardSessions, setHardSessions] = useState<HardSessionRelationship | null>(null)
 
-  // ── Step 10 — Terrain (paid) ──────────────────────────────────────────────
+  // ── Step 10 — Terrain ─────────────────────────────────────────────────────
   const [terrain, setTerrain] = useState<WizardTerrain | null>(null)
 
   // ── Step 11 — Injuries (every tier, WIZARD-INJURY-FREE-01) ───────────────
   const [injuries, setInjuries] = useState<string[]>([])
+  // INJURY-RECENCY-01 — sparse: an unanswered follow-up has no key, and the engine reads that as current.
+  const [injuryRecency, setInjuryRecency] = useState<InjuryRecency>({})
   // STRENGTH-ENTRY-01 — null and 'no' both mean no strength.
   const [strengthChoice, setStrengthChoice] = useState<StrengthWizardChoice | null>(null)
   // WIZARD-ANSWERS-READBACK-01 (C) — one question opened from the preview's readback. Its CTA
@@ -942,6 +937,7 @@ export default function GeneratePlanScreen({
       if (s.hardSessions)    setHardSessions(s.hardSessions)
       if (s.terrain)         setTerrain(s.terrain)
       if (Array.isArray(s.injuries)) setInjuries(s.injuries)
+      if (s.injuryRecency && typeof s.injuryRecency === 'object') setInjuryRecency(s.injuryRecency as InjuryRecency)
       if (s.strengthChoice === 'no' || s.strengthChoice === 'home' || s.strengthChoice === 'gym') setStrengthChoice(s.strengthChoice)
       // Restore sub-step if it's a valid wizard step name
       const validSubSteps: WizardSubStep[] = ['distance','race-details','goal','target-time','teach-easy','weekly-volume','longest-run','training-age','recent-quality','your-level','birth-year','benchmark','teach-easy-day','your-week','weekday-ceiling','hard-sessions','terrain','injuries','strength']
@@ -960,7 +956,7 @@ export default function GeneratePlanScreen({
         benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
         benchmarkDateUnknown, ageDeclined, benchEstimate, benchMode,
         weekPlan, maxWeekdayChip, dayBudgets,
-        hardSessions, terrain, injuries, strengthChoice,
+        hardSessions, terrain, injuries, injuryRecency, strengthChoice,
       }))
     } catch {}
   }, [appStep, distanceKm, raceName, raceDate, foundationChoice, goal,
@@ -969,7 +965,7 @@ export default function GeneratePlanScreen({
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
       benchmarkDateUnknown, ageDeclined, benchEstimate, benchMode,
       weekPlan, maxWeekdayChip, dayBudgets,
-      hardSessions, terrain, injuries, strengthChoice])
+      hardSessions, terrain, injuries, injuryRecency, strengthChoice])
 
   // (The old "clear out-of-range days-per-week when distance gets stricter"
   //  effect is gone: the your-week grid derives the day count live and the
@@ -1078,7 +1074,7 @@ export default function GeneratePlanScreen({
 
   function goNext() {
     if (appStep === 'generating' || appStep === 'preview' || appStep === 'error') return
-    const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+    const sequence = getStepSequence(goal, !!strengthOffer)
     const idx      = sequence.indexOf(appStep as WizardSubStep)
     if (editOne) {
       // One answer can make another one due: "Hit a time." needs a target, a shorter
@@ -1107,7 +1103,7 @@ export default function GeneratePlanScreen({
     // so this is a quick walk-through, not a re-entry. (The error-screen retry
     // still jumps to the last step via its own handler — unchanged.)
     if (appStep === 'preview') {
-      const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+      const sequence = getStepSequence(goal, !!strengthOffer)
       navigateTo(sequence[0], 'back')
       return
     }
@@ -1120,7 +1116,7 @@ export default function GeneratePlanScreen({
       navigateTo('preview', 'back')
       return
     }
-    const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+    const sequence = getStepSequence(goal, !!strengthOffer)
     const idx      = sequence.indexOf(appStep as WizardSubStep)
     if (idx <= 0) { onBack() } else { navigateTo(sequence[idx - 1], 'back') }
   }
@@ -1132,7 +1128,7 @@ export default function GeneratePlanScreen({
       birthYear, ageDeclined, weeklyKm, longestRun, trainingAge, recentQuality, fitnessLevel,
       benchmarkType, benchmarkDistKm, benchHours, benchMins, benchSecs, benchmarkTTDist, benchmarkDate,
       benchmarkDateUnknown, benchEstimate, benchMode,
-      weekPlan, maxWeekdayChip, dayBudgets, hardSessions, terrain, injuries, strengthChoice,
+      weekPlan, maxWeekdayChip, dayBudgets, hardSessions, terrain, injuries, injuryRecency, strengthChoice,
     }
     editRestoreRef.current = () => {
       setDistanceKm(snap.distanceKm); setRaceName(snap.raceName); setRaceDate(snap.raceDate); setGoal(snap.goal)
@@ -1146,7 +1142,7 @@ export default function GeneratePlanScreen({
       setBenchmarkTTDist(snap.benchmarkTTDist); setBenchmarkDate(snap.benchmarkDate)
       setBenchmarkDateUnknown(snap.benchmarkDateUnknown); setBenchEstimate(snap.benchEstimate); setBenchMode(snap.benchMode)
       setWeekPlan(snap.weekPlan); setMaxWeekdayChip(snap.maxWeekdayChip); setDayBudgets(snap.dayBudgets)
-      setHardSessions(snap.hardSessions); setTerrain(snap.terrain); setInjuries(snap.injuries); setStrengthChoice(snap.strengthChoice)
+      setHardSessions(snap.hardSessions); setTerrain(snap.terrain); setInjuries(snap.injuries); setInjuryRecency(snap.injuryRecency); setStrengthChoice(snap.strengthChoice)
     }
     setEditOne(true)
     navigateTo(step, 'fwd')
@@ -1157,12 +1153,12 @@ export default function GeneratePlanScreen({
    *  "Not sure, continue", hijacked an unrelated Terrain edit). */
   function editDueStep(): WizardSubStep | undefined {
     if (!editOne) return undefined
-    return getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+    return getStepSequence(goal, !!strengthOffer)
       .find(s => s !== appStep && !STEP_META[s]?.optional && !canProceedFor(s))
   }
 
   function getLastWizardStep(): WizardSubStep {
-    const sequence = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+    const sequence = getStepSequence(goal, !!strengthOffer)
     return sequence[sequence.length - 1]
   }
 
@@ -1452,9 +1448,11 @@ export default function GeneratePlanScreen({
       // step. Empty map → undefined → the plan is byte-identical to the global
       // chip; the engine sizes each day to its own budget when they are present.
       day_budgets:           week.dayBudgets,
-      hard_session_relationship: hasPaidAccess ? (hardSessions ?? undefined) : undefined,
+      hard_session_relationship: hardSessions ?? undefined,   // every tier (WIZARD-PAID-INPUTS-TIER-01)
       injury_history:            injuries.length ? injuries.map(i => i.toLowerCase()) : undefined,   // every tier (WIZARD-INJURY-FREE-01)
-      terrain:                   hasPaidAccess ? (terrain ?? undefined) : undefined,
+      // Only an answer to a question this runner was shown: a changed race or an unticked injury drops it.
+      injury_recency:            keptRecency(injuries, injuryRecency, { race_distance_km: distanceKm!, goal: goal! }),
+      terrain:                   terrain ?? undefined,
     }
 
     // FIRSTRUN-MOMENTS-01c — stash the payload the moment it is built, not on
@@ -1807,7 +1805,7 @@ export default function GeneratePlanScreen({
 
                 {/* WIZARD-ANSWERS-READBACK-01 — what it was built from, and the door to change one answer. */}
                 <AnswersReadback
-                  groups={readbackGroups(getStepSequence(!!hasPaidAccess, goal, !!strengthOffer), answerValues(),
+                  groups={readbackGroups(getStepSequence(goal, !!strengthOffer), answerValues(),
                     adjustmentLinesByStep(plan.meta?.adjustments))}
                   summary={readbackSummary(answerSummary(), adjustmentSummaryClause(plan.meta?.adjustments))}
                   onEdit={beginEdit}
@@ -1873,7 +1871,7 @@ export default function GeneratePlanScreen({
   // ── Wizard ────────────────────────────────────────────────────────────────
 
   const currentSubStep = appStep as WizardSubStep
-  const sequence       = getStepSequence(!!hasPaidAccess, goal, !!strengthOffer)
+  const sequence       = getStepSequence(goal, !!strengthOffer)
   const currentIdx     = sequence.indexOf(currentSubStep)
   const isLastStep     = currentIdx === sequence.length - 1
   const stepMeta       = STEP_META[currentSubStep] ?? STEP_META['distance']
@@ -2028,11 +2026,9 @@ export default function GeneratePlanScreen({
             wizard for setup but before plan".
 
             ⚠️ ANCHORED TO `isLastStep`, NOT TO A NAMED STEP, and the board made that
-            an amendment rather than leaving it to taste. `buildSteps()` appends
-            `hard-sessions` and `terrain` ONLY when `hasPaidAccess`. Since WIZARD-INJURY-FREE-01
-            (2026-10-28) `injuries` is the last step for every tier, but the anchor stays
-            `isLastStep`: a step name would put this somewhere else the next time the
-            sequence changes.
+            an amendment rather than leaving it to taste. `injuries` is the last step for
+            every tier today, but the anchor stays `isLastStep`: a step name would put this
+            somewhere else the next time the sequence changes.
 
             ⚠️ BENEATH the CTA, not beside it. Silvanto: the screen before the plan
             arrives is the one place in this product where something is about to happen,
@@ -2504,12 +2500,10 @@ export default function GeneratePlanScreen({
               defaultLabel="Same"
               onChange={setDayBudgets}
             />
-
-            {!hasPaidAccess && onUpgrade && <TeaserCard onUpgrade={onUpgrade} />}
           </div>
         )
 
-      // ── Hard sessions (paid) ───────────────────────────────────────────────
+      // ── Hard sessions ──────────────────────────────────────────────────────
       case 'hard-sessions':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
@@ -2519,7 +2513,7 @@ export default function GeneratePlanScreen({
           </div>
         )
 
-      // ── Terrain (paid) ────────────────────────────────────────────────────
+      // ── Terrain ───────────────────────────────────────────────────────────
       case 'terrain':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
@@ -2539,11 +2533,42 @@ export default function GeneratePlanScreen({
                   key={inj}
                   label={inj}
                   active={injuries.includes(inj)}
-                  onClick={() => setInjuries(prev => prev.includes(inj) ? prev.filter(x => x !== inj) : [...prev, inj])}
+                  onClick={() => {
+                    const ticked = injuries.includes(inj) ? injuries.filter(x => x !== inj) : [...injuries, inj]
+                    setInjuries(ticked)
+                    // Unticking forgets its answer, so ticking it again asks afresh.
+                    setInjuryRecency(r => keptRecency(ticked, r, { race_distance_km: distanceKm ?? 0, goal: goal ?? 'finish' }) ?? {})
+                  }}
                 />
               ))}
             </div>
-            <FieldNote>Select any that are still an issue. We'll avoid aggravating them in the plan structure.</FieldNote>
+            <FieldNote>Tick any you've had. We'll shape the plan around them.</FieldNote>
+            {/* INJURY-RECENCY-01 — asked only where the answer changes this plan, and the engine decides where that is. */}
+            {distanceKm != null && INJURIES.filter(inj => injuries.includes(inj)).map(inj => {
+              const key = flareUpKeyFor(inj, { race_distance_km: distanceKm, goal: goal ?? 'finish' })
+              if (!key) return null
+              const question = flareUpQuestion(inj)
+              return (
+                <div key={key} role="group" aria-label={question} style={{ marginTop: 'var(--space-5)' }}>
+                  <FieldLabel>{question}</FieldLabel>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    {FLARE_UP_ANSWERS.map(a => (
+                      <Chip
+                        key={a.value}
+                        label={a.label}
+                        active={injuryRecency[key] === a.value}
+                        onClick={() => setInjuryRecency(r => {
+                          const next = { ...r }
+                          if (next[key] === a.value) delete next[key]
+                          else next[key] = a.value
+                          return next
+                        })}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )
 

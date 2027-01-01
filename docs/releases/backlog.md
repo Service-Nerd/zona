@@ -4436,12 +4436,14 @@ served and S14 on every load suggestion (Willy, Blagrove).
 
 ### 🔲 `PACE-GUIDE-PROVENANCE-01` — the no-benchmark paces need a principle *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`, INSUFFICIENT EVIDENCE)* 🏃 **COACHING BOARD**
 ⚖️ **RULED 2027-01-01, CORRECT WITH AMENDMENT, not built.** Easy and threshold paces ratified. The interval column is too fast (108% of VO2max at intermediate; 4:30 to 5:00 /km where the row supports 5:04 to 5:17) and must be derived from the row. 79% of sampled 5K/10K plans with no race time at intermediate or experienced. Waiting for the founder. `docs/decisions/coaching-2027-01-01-wave1-who-the-runner-is.md` § 3.
+🔴 **BUILT AND HELD 2027-01-01, founder's call.** Slower interval paces make four measures worse: masters plans that never build 14.9% to 15.3%, shallow lighter weeks 131 to 132, weekday sessions past the limit 169 to 175, 5K maintenance share 0.6pp. Taken out of the wave; the code is on local branch `held/no-race-time-interval-paces`.
 
 `PACE_GUIDE` in `ruleEngine.ts` (easy 8.0 / 7.0 / 6.25 min/km by level, with threshold and interval) sets the paces of
 **18 of 39 live race plans**, outside `GENERATION_CONFIG` and with no principle section. Bring the values' provenance to
 a sitting (Sims carrying) before B4 adopts them. Values unchanged until then.
 
-### 🔲 `HR-MAX-SOURCE-01` — a plan records where its max HR came from *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`, not ruled)* 🏃 **COACHING BOARD** after the data exists
+### ✅ `HR-MAX-SOURCE-01` — a plan records where its max HR came from *(filed 2026-11-22, Coaching Board `ADR027-B3-RAISED-LIST-01`, not ruled)* 🏃 **COACHING BOARD** after the data exists
+✅ **CLOSED 2027-01-01, already built.** `meta.hr_max_source` has been stored since 2026-08-31 (27 of 48 live plans carry it; the rest had no observed or confirmed max). The premise below is false: an observed max is method `observed_max`, never `karvonen`, and always carries the assumption note. Held by `rebuildInput.test.ts`.
 `HR-ASSUMPTIONS-SURFACED` exempts every Karvonen plan, including one whose max HR was only observed. Sims: an observed max
 is an assumption until measured. Not rulable until the plan stores the max's source.
 
@@ -5911,7 +5913,8 @@ measured so far quadrupled `INV-PLAN-LR-MAX-WEEKLY-PCT` warnings because it did 
 separately (Willy: plantar has a time-on-feet mechanism, lumbar pain mostly does not), and injury recency
 (`INJURY-RECENCY-01`).
 
-### 🔲 `WIZARD-PAID-INPUTS-TIER-01` — "overdo" changes every plan, and free runners are never asked 💼 **SLT** (tier), then 🏃 **COACHING BOARD** (what each answer prescribes)
+### ✅ `WIZARD-PAID-INPUTS-TIER-01` — "overdo" changes every plan, and free runners are never asked 💼 **SLT** (tier), then 🏃 **COACHING BOARD** (what each answer prescribes)
+✅ **SHIPPED 2027-01-01** as ruled: one wizard for every tier, upsell card gone, terrain wording corrected, §96 Am. 1's cue on every wholly easy long run, §40c note. Sessions unchanged in 1,529 plan pairs. The §40c sentence was false for 55 of 477 plans and was rewritten.
 ⚖️ **SAT 2026-11-20** (💼 SLT, unparked by the founder) — **FREE, both questions, every answer**: `overdo`/`avoid` are caution signals (§96/§110) and never paid; the engine is tier-blind (0/300) and Modify plan already gives free runners both. `overdo` changes 100% of plans, but 96.0% of that is one long-run cue (prescription 4.0%). Route gate (a) resolved by the tier. 🏃 Coaching Board next on the `overdo` dose; 🧭 Design Board on the TeaserCard and step order (b). `docs/decisions/slt-2026-11-20-wizard-paid-inputs-tier-01.md`.
 ⚖️ **SAT 2026-11-20** (🧭 Design Board, follow-up) — **SHIP WITH AMENDMENT**: one wizard for every tier (both steps in today's paid order, no reorder). TeaserCard deleted, no replacement (its nouns are free or asked of nobody: *"training style"*; recorded yield ≤ 1 runner). Terrain keeps its step; its words and Modify plan's terrain line say *note, sessions unchanged*. Collins lost deleting the step. Strings in `docs/decisions/design-2026-11-20-wizard-paid-inputs-tier-01.md`.
 ⚖️ **SAT 2026-11-20** (🏃 Coaching Board, follow-up) — **CORRECT WITH AMENDMENT**: the `overdo` dose stands (onset veto + Z2 cue; `overdo` × any injury = 0.0% prescription change, no compounding). The cue reaches 67.6% of long runs, not "every"; it moves to every wholly Zone 1–2 long run (adds deload and §47 step-back, excludes segmented/negative-split). §24e wording fixed for ultra. `love` × injury silent for 27.7%: §40c note owed, words decided. `INV-PLAN-OVERDO-BRAKE` gains a cue arm. `docs/decisions/coaching-2026-11-20-wizard-paid-inputs-tier-01.md`. 👤 **COPY DECIDED 2026-11-20**: see `founder-2026-11-20-copy-approvals.md`.
@@ -5958,7 +5961,11 @@ volume — which is why it reaches nothing here."*
 gives hip history a strength-side effect first — Blagrove's seat owns that. ⚠️ **Removing a chip four live runners have
 used changes what they are asked, so the step is the Design Board's.**
 
-### 🔲 `INJURY-RECENCY-01` — a recency follow-up for Back and Plantar fasciitis, ruled by both boards 2026-11-20, copy decided 🏃 **COACHING BOARD** (ruled) → 🧭 **DESIGN BOARD** (ruled)
+### 🔲 `ADJUST-FLAREUP-01` — a back or plantar flare-up cannot be recorded in Adjust plan *(filed 2027-01-01, code review of `INJURY-RECENCY-01`)* 🧭 **DESIGN BOARD** (mock-up first) · ⚙️ then a build
+Adjust plan has no Back chip and no flare-up question, so a runner who said *more than a year ago* keeps the longer long-run limit until they redo the wizard. The missing chip predates this and affects everyone. Put the wizard's chip list and its follow-up in the sheet's injury row.
+
+### ✅ `INJURY-RECENCY-01` — a recency follow-up for Back and Plantar fasciitis, ruled by both boards 2026-11-20, copy decided 🏃 **COACHING BOARD** (ruled) → 🧭 **DESIGN BOARD** (ruled)
+✅ **SHIPPED 2027-01-01**, §9 Am. 3 recency clause. The fitness condition is met: a settled back or plantar history builds like its healthy twin (longest run 26.5 and 21.4 km, equal), no new errors or refusals. Residual: `ADJUST-FLAREUP-01`.
 ⚖️ **SAT 2026-11-20** (🧭 Design Board, scope amendment) — **SHIP WITH AMENDMENT, NOT BUILT**: on `LONG-RUN-CAP-INJURY-VALUE-01`'s Back = HM cap, Back's follow-up shows at marathon+ only and Plantar's from the half. The visibility predicate is **per chip, evaluated as if that chip alone were ticked**, because the full input hides Back whenever Plantar is ticked. **READY TO BUILD** with the morning ruling. `docs/decisions/design-2026-11-20-injury-recency-01-scope-amendment.md`.
 
 ⚖️ **SAT 2026-11-20** (🏃 Coaching Board) — **CORRECT WITH AMENDMENT**: the per-injury mapping exists. Bucket = last flare-up; within a year = current; longer ago lifts **only the long-run time cap, for Back and Plantar**; Knee, Shin and Achilles do not vary and are not collected (🎯 McMillan dissents on Knee). Condition: `measure:fitness` on the back/plantar cohort. 🧭 Design Board can now rule the control (two chips). `docs/decisions/coaching-2026-11-20-injury-recency-01.md`.
@@ -19177,7 +19184,9 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2027-01-01 (latest) — CHECK-FIXED-SHAPE-DISTANCE-STEP-01 SHIPPED** (last ship `dd12e900`). Half-marathon reps state the time they take at the pace on the card. New plans only; no live plan was wrong. Waiting for the founder: the start of Wave 1. No SQL.
+**State at END of 2027-01-01 (latest) — PLAN-BUILD-WAVE1-01 SHIPPED** (last ship `SHA`). Free runners get the same wizard questions as paid; an old back or plantar injury no longer limits the long run; where a max heart rate came from was already stored. New plans only. Interval paces for runners with no race time are built and held: four measures get worse. Waiting for the founder on those. No SQL.
+
+**Prior state block (CHECK-FIXED-SHAPE-DISTANCE-STEP-01), superseded by the paragraph above** (last ship `dd12e900`). Half-marathon reps state the time they take at the pace on the card. New plans only; no live plan was wrong. Waiting for the founder: the start of Wave 1. No SQL.
 
 **Prior state block (RACE-WEEK-SEVEN-DAYS-01), superseded by the paragraph above** (`30a03aab`). No long run in the 4 days before a race, whatever day it is on. New plans only. Covers MONDAY-RACE-TAPER-WEEK-01.
 

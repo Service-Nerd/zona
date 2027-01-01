@@ -83,6 +83,7 @@ const ALLOWED = [
   '@/lib/plan/rescalePaceBand',       // rescale a pace band preserving its form
   // B4y — `buildRulePlanOnce`'s body moved to `buildPlan.ts`; each of these is a leaf it called in place. Every one was
   // walked to the bottom of its import tree before it was added, and none reaches `ruleEngine.ts` or `invariants.ts`.
+  '@/lib/plan/coachCues',             // §96 Am. 1's easy cue and §40c's injury line: strings and one insert
   '@/lib/plan/fuellingNotes',         // §24e / §115 fuelling cue strings
   '@/lib/plan/runWalkPlan',           // the beginner run-walk progression
   '@/lib/plan/baseVolume',            // §111 base-build ceiling

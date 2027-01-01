@@ -136,7 +136,6 @@ const BASELINE: Record<string, number> = {
   // CTA-INLINE-PAINT-02 (D, paid): 3 → 1. Continue and Use this plan are plain `regular` now; the free
   // teaser link keeps an inline `padding: 0` and `fontSize: '14px'` (species C: the 30 share no geometry,
   // so no text-control SIZE CLASS was authored, and the site stays counted).
-  'app/dashboard/GeneratePlanScreen.tsx': 1,
   'components/shared/NotificationBell.tsx': 1,
   'components/shared/PendingAdjustmentBanner.tsx': 1,
   'components/training/PostRaceReshapeCard.tsx': 1,

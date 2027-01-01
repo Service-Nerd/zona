@@ -102,7 +102,7 @@ post-generation cards, not the flow. Same harness pattern as the other previews,
 and generation needs a session, so the flow is honest up to submission.
 
 **The full PAID flow walks end to end.** 13 answerable steps + 2 teaching interstitials +
-generation. Free drops `hard-sessions`, `terrain`, `injuries`.
+generation. Every tier walks the same steps since 2027-01-01.
 
 | # | Step | Control |
 |---|---|---|

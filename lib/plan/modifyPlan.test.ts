@@ -86,6 +86,17 @@ describe('P-02 — edits are a sparse overlay, never a second copy of the input'
     expect(JSON.stringify(base)).toBe(before)
   })
 
+  it('INJURY-RECENCY-01 — a flare-up answer survives only for an injury that stayed ticked', () => {
+    const marathon = { ...base, race_distance_km: 42.2, goal: 'finish', injury_history: ['back'], injury_recency: { back: 'over_a_year' } } as GeneratorInput
+    expect(applyEdits(marathon, { days_available: 5 }).injury_recency).toEqual({ back: 'over_a_year' })
+    expect(applyEdits(marathon, { injury_history: ['back', 'knee'] }).injury_recency).toEqual({ back: 'over_a_year' })
+    expect('injury_recency' in applyEdits(marathon, { injury_history: ['knee'] })).toBe(false)
+  })
+
+  it('the terrain row promises only what terrain changes: a note, never the sessions', () => {
+    expect(MODIFIABLE_ROWS.find(r => r.key === 'terrain')!.consequence).toContain('sessions stay the same')
+  })
+
   it('an unchanged value is not a pending edit', () => {
     // Otherwise the bottom bar offers "Apply 1 change" for a picker the runner
     // opened and closed.

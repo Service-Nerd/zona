@@ -4,7 +4,7 @@
 waves with understanding of up and downstream impact. If coach engine is touched we must run coach review before we
 start and after and ensure no negative impact."*
 
-**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Waves 1 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
+**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Wave 1 done 2027-01-01 except PACE-GUIDE-PROVENANCE; Waves 2 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
 the order and the reasons for it.
 
 ## Where we start
@@ -57,7 +57,7 @@ ratified), CHECK-FIXED-SHAPE-DISTANCE-STEP-01, DELIVERED-TONNAGE-VS-BAND-01.
 - **Proof:** `verify:parity` IDENTICAL.
 
 ### Wave 1: who the runner is (6 items)
-**Ruled 2027-01-01** (`coaching-2027-01-01-wave1-who-the-runner-is.md`): two closed without a change, four left. Not approved to build.
+**Ruled 2027-01-01** (`coaching-2027-01-01-wave1-who-the-runner-is.md`): two closed without a change. **Built the same day:** the two wizard items; HR-MAX-SOURCE was already stored. **Held:** PACE-GUIDE-PROVENANCE, which makes four measures worse, so the founder decides.
 
 WIZARD-PAID-INPUTS-TIER-01 and INJURY-RECENCY-01 (both ruled, words decided), BEGINNER-BENCHMARKED-ANCHOR-01,
 BEGINNER-BY-VOLUME-ALONE-01, PACE-GUIDE-PROVENANCE-01, HR-MAX-SOURCE-01.

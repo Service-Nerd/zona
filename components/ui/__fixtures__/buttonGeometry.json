@@ -234,10 +234,10 @@
   "app/dashboard/GeneratePlanScreen.tsx#Button1": {
     "floor": 44,
     "padY": null,
-    "font": 14,
+    "font": null,
     "radius": null,
     "height": 47,
-    "width": "auto"
+    "width": "full"
   },
   "app/dashboard/GeneratePlanScreen.tsx#Button2": {
     "floor": 44,
@@ -261,17 +261,9 @@
     "font": null,
     "radius": null,
     "height": 47,
-    "width": "full"
-  },
-  "app/dashboard/GeneratePlanScreen.tsx#Button5": {
-    "floor": 44,
-    "padY": null,
-    "font": null,
-    "radius": null,
-    "height": 47,
     "width": "auto"
   },
-  "app/dashboard/GeneratePlanScreen.tsx#Button6": {
+  "app/dashboard/GeneratePlanScreen.tsx#Button5": {
     "floor": 44,
     "padY": null,
     "font": null,

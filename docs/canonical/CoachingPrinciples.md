@@ -1785,6 +1785,13 @@ time-on-feet mechanism, lumbar pain mostly does not, so the two should not share
 long run's share of the week. **The value is INSUFFICIENT EVIDENCE.** Reopens on a prototype where the week grows with a
 raised long run, back and plantar separately, and on injury recency, which `injury_history` does not record (SLT).
 
+**Recency clause** *(Coaching Board 2026-11-20, built 2027-01-01, `INJURY-RECENCY-01`).* Where this ceiling is what would
+hold the runner's long run, the wizard asks when that injury last flared up. *More than a year ago* lifts **this ceiling
+for that injury and nothing else**: `GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR` names back and plantar
+fasciitis, each with one limit, and every any-injury gate (§89 onset, §47's exception, §9 Am. 4) stays. **No answer means
+current** (Willy, binding), and so does *in the last year*. Knee, shin splints and Achilles are not asked: their limits do
+not vary with recency. Enforced by `INV-PLAN-INJURY-RECENCY-SCOPE`, which reads the runner's own answer, not the plan's.
+
 **Enforced by** `INV-PLAN-LONG-CAP-MINS`, which reads the injury ceiling from config itself rather than through the
 producer's owner. Tests: `lib/plan/injuryLongRunCap.test.ts`.
 
@@ -3397,7 +3404,7 @@ forbidden state; the test pins it.
 
 ## 24e. Long-run structure — ultra-marathon (protected aerobic)
 
-**Principle.** For ultra-marathon plans (50K and above), long runs are always pure aerobic — Zone 1–2, no embedded pace segments, no Z2-ceiling cues, no negative-split finishes. The long run's sole job in ultra preparation is time-on-feet and glycogen management training. Any pace-overlay on an ultra long run is a coaching defect.
+**Principle.** For ultra-marathon plans (50K and above), long runs are always pure aerobic — Zone 1–2, no pace overlays: no embedded pace segments and no negative-split finishes. §96's easy cue is not an overlay and stays on the ultra long run. The long run's sole job in ultra preparation is time-on-feet and glycogen management training. Any pace-overlay on an ultra long run is a coaching defect.
 
 **Why.** Ultra training stress is fundamentally different from road-racing training: the total weekly volume is higher, the long run already constitutes extreme duration, and the marginal fatigue cost of pace stimulation on a 3–4 hour run is disproportionately large. Pfitzinger's ultra-specific guidance and the ITRA/UTMB approach both converge on the same principle: ultra-distance training is about fatigue resistance, not pace range. Pace specificity lives entirely in the quality sessions. The long run is recovery-constrained time-on-feet.
 
@@ -9945,6 +9952,22 @@ everyone; a per-persona cap would need the measurement §94 explicitly defers).
 
 **Config.** `GENERATION_CONFIG.OVERDO_IS_A_BRAKE` (true). Enforced by
 `INV-PLAN-OVERDO-BRAKE`.
+
+### §96 Amendment 1 — the cue goes on every wholly easy long run, and only those *(Coaching Board 2026-11-20, built 2027-01-01, WIZARD-PAID-INPUTS-TIER-01)*
+
+"Every long run" above was false: the cue reached **67.6%** (17,037 of 25,218). It now sits on every long run whose
+prescription is wholly Zone 1–2, **deload and §47 step-back long runs included**. Two kinds are excluded by name, because
+"back off to a walk" contradicts a faster finish: long runs with a race-pace segment, and §24d's negative split.
+
+The dose is unchanged and is the same for an injured runner (§89 already vetoes early onset for them). No new numeric.
+One wording, owned by `lib/plan/coachCues.ts`; it is the second line of the card and displaces nothing. The AI layer may
+not drop it. **Seiler dissents on deload weeks** (drift needs time, and a deload long run is short).
+
+A runner who answers *"I like them"* and has an injury history gets no more hard sessions for it, at any training age, and
+the plan says so (§40c, `hard_pref_note`). It never says "the standard amount": a knee, shin or Achilles history can mean fewer.
+
+**Enforced by** `INV-PLAN-OVERDO-BRAKE`: the cue arm warns, because a cue is a note and a later change to a week must not
+be refused over it. Tests: `lib/plan/overdoBrake.test.ts`.
 
 **Board:** CB-HSR-01, 2026-09-07 — Coaching Board CORRECT, Hutchinson chairing.
 Completes §35's unbuilt downward rung; consistent with §79's asymmetry. Amends §24c

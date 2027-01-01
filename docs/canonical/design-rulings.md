@@ -7062,7 +7062,7 @@ Mockups to 👤 founder before build; device/simulator before merge (Wroblewski'
 
 💼 Worth-the-surface handed to the SLT, not sat. Pattern `ui-patterns.md` § 10b (guidance line + precedence, shared with `PLAN-NOTE-HEAVIER-WEEK-PLACEMENT-01` — author it once) · check: on its WeekCard when Now/Next, never on a strip, on Today, or on a `load_residual_week` week; falsified both ways. ⚠️ Not seen on a device. Note: `docs/decisions/design-2026-11-20-tune-up-callout-inert-01.md`.
 
-## 🧭 2026-11-20 — `INJURY-RECENCY-01` (follow-up): the recency control, only where it changes the plan · **SHIP WITH AMENDMENT** · NOT BUILT
+## 🧭 2026-11-20 — `INJURY-RECENCY-01` (follow-up): the recency control, only where it changes the plan · **SHIP WITH AMENDMENT** · BUILT 2027-01-01
 
 Discharges the 2026-11-16 CANNOT RULE: the Coaching Board ruled the bucket meaning this morning (last flare-up; absent = current; `longer_ago` lifts the long-run time cap for Back and Plantar only). 📐 **Re-derived: that cap never binds below the half marathon** (`longRunTimeCap` takes the 120-min injury ceiling only when lower: 5K 70/90 · 10K 120 · HM 135 · marathon 210), so at 5K/10K every answer is engine-identical. Live: **5 of 43 plans carry Back or Plantar, three of them 5K; 2 would see an answer that changes anything** (`scripts/board-evidence-injury-recency-01-followup.ts`).
 
@@ -7078,7 +7078,7 @@ Discharges the 2026-11-16 CANNOT RULE: the Coaching Board ruled the bucket meani
 
 Pattern `ui-patterns.md` § Wizard step inventory (`injuries` row) · predicate in `lib/plan/` · check: chip × distance × goal, shown ⇔ cap binds, payload only for shown follow-ups; falsified by adding Knee, showing at 10K, posting a hidden answer. Gated on the Coaching Board's `measure:fitness` condition. ⛔ Veto: none. ⚠️ Not rendered or seen on a device; HM+ share where the cap actually binds not measured; maintenance path not measured. Note: `docs/decisions/design-2026-11-20-injury-recency-01-followup.md`.
 
-## 2026-11-20 — `WIZARD-PAID-INPUTS-TIER-01` (b) · 🟢 SHIP WITH AMENDMENT, NOT BUILT. One wizard for every tier; the upsell card goes
+## 2026-11-20 — `WIZARD-PAID-INPUTS-TIER-01` (b) · 🟢 SHIP WITH AMENDMENT, BUILT 2027-01-01. One wizard for every tier; the upsell card goes
 
 | Ruling | |
 |---|---|
@@ -7094,7 +7094,7 @@ Board. Check (build): `lib/ui/wizardInjuryFree.test.ts` (sequence identical at b
 `modifyPlan.test.ts` terrain arm. Note: `docs/decisions/design-2026-11-20-wizard-paid-inputs-tier-01.md`. Not walked on
 a device.
 
-## 🧭 2026-11-20 — `INJURY-RECENCY-01` (scope amendment): Back from the marathon, Plantar from the half · **SHIP WITH AMENDMENT** · NOT BUILT
+## 🧭 2026-11-20 — `INJURY-RECENCY-01` (scope amendment): Back from the marathon, Plantar from the half · **SHIP WITH AMENDMENT** · BUILT 2027-01-01
 
 Amends **only the visibility row** of this morning's `INJURY-RECENCY-01` (follow-up) ruling, on the Coaching Board's `LONG-RUN-CAP-INJURY-VALUE-01` hand-off (Back's cap = `LONG_RUN_CAP_MINUTES.HM`, 135; Plantar stays 120). 📐 **Re-derived through `longRunTimeCap` with the value set in memory:** Back at the half resolves to `135/distance` (equal, not lower), so its answer is engine-identical there; it still binds at marathon, 50K and 100K; Plantar binds from the half. Live (re-run, read-only): **0 of 43 plans are Back at the half, 0 carry both chips**, so no live runner's view changes; still 2 of 43 asked.
 

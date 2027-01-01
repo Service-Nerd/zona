@@ -246,6 +246,8 @@ describe('button geometry', () => {
   // ⚠️ RE-BASELINED 2026-12-10 (`ICON-ACTION-ROUTE-01`), delta PROVEN on the multiset: 197 -> 193, four boxes REMOVED and
   // none added in SessionPopupInner, no other file: the three underlined escapes (`{floor 0, h44, padY 6}` ×3) and
   // "+ Add another effort" (`{floor 44, h44, padY 6}`). They are ActionStrip's plain <button>s now, ≥52px tall.
+  // ⚠️ RE-BASELINED 2027-01-01 (`WIZARD-PAID-INPUTS-TIER-01`): ONE box removed, the wizard upsell card's button, which was
+  // deleted with the card. The other changed key is the renumbering that follows it.
   // ⚠️ RE-BASELINED 2026-12-12 (`FOUNDATION-AT-DATE-STEP-01`), delta PROVEN on the diff: 194 -> 192, two boxes REMOVED in
   // GeneratePlanScreen (`{floor 44, h47, full}` ×2, the foundation sheet's Add / Start-as-is) and none added; the question is
   // CardSelect rows at the race-date step now. SessionPopupInner's four keys re-index only (same multiset, the match block's

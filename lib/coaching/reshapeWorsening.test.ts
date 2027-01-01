@@ -44,6 +44,7 @@ describe('VERIFIER-DETAIL-CARRIES-VALUE-01', () => {
 /** A finding that states a presence or an absence: two findings with this text in one week are the same breach,
  *  so it carries no value. Anything that compares a measured number with a bound uses `vs()` instead. */
 const PRESENCE = new Set([
+  'easy cue on a long run with a faster finish', 'easy long run without the cue for an overdo runner',
   'a race-week run beyond the shakeouts on a plan that is not time-targeted (§39 scope)',
   'the race-week easy run falls after a shakeout (§39 Am. 2)',
   'race-pace segment note missing', 'VO2 label, not VO2 work', 'VO2 session inside the re-entry window', 'Zone 2-3 long run with no segment pace',

@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## PLAN-BUILD-WAVE1-01 — the restraint was behind the paywall (2027-01-01)
+
+**Dev:** the wizard asked paid runners if they overdo hard sessions and never asked free ones. Now everyone gets the same steps. The injury question also asks how long ago, but only where the answer changes the plan.
+
+**Product:** a back that went ten years ago was capping marathon long runs at about 18 km. Say it's been over a year and you get the same long run as anyone else. Say nothing and you stay on the careful version.
+
+**AI-building:** I built a fourth change, slower interval paces for runners with no race time. The coaching was right and four measures got worse, so it isn't in this release. That was the deal.
+
+**The honest bit:** an approved sentence told injured runners their hard sessions stayed "at the standard amount". For one in nine of them that was false. Review caught it, not my tests. And if an old back flares up mid-plan, there is still nowhere to say so.
+
 ## CHECK-FIXED-SHAPE-DISTANCE-STEP-01 — 72 minutes on the card, 99 on the road (2027-01-01)
 
 **Dev:** half-marathon reps showed one pace and were timed at another. One argument was missing. The check built to catch it skipped any rep written in kilometres.

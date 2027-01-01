@@ -16,6 +16,11 @@ import { GENERATION_CONFIG, raceDistanceKey } from './generationConfig'
 import { hasInjuryKeyword } from './injuryScope'
 import type { GeneratorInput } from '@/types/plan'
 
+export type InjuryRecency = NonNullable<GeneratorInput['injury_recency']>
+export type InjuryRecencyAnswer = NonNullable<InjuryRecency[keyof InjuryRecency]>
+
+type LongRunCapInput = Pick<GeneratorInput, 'race_distance_km' | 'goal' | 'injury_recency'> & { injury_history?: string[] | null }
+
 /**
  * The maximum MINUTES a long run may occupy for this runner's race (§9), including
  * §40's tighter ceiling for a finish-goal 5K.
@@ -47,7 +52,7 @@ export interface LongRunTimeCap {
  * goes through here (LONG-RUN-BELOW-LONGEST-01: three notes read the distance table directly and
  * blamed the wrong cause for an injury-capped runner).
  */
-export function longRunTimeCap(input: Pick<GeneratorInput, 'race_distance_km' | 'goal'> & { injury_history?: string[] | null }): LongRunTimeCap {
+export function longRunTimeCap(input: LongRunCapInput): LongRunTimeCap {
   const distKey = raceDistanceKey(input.race_distance_km)
   let mins: number = GENERATION_CONFIG.LONG_RUN_CAP_MINUTES[distKey]
   if (distKey === '5K' && input.goal === 'finish') {
@@ -55,12 +60,41 @@ export function longRunTimeCap(input: Pick<GeneratorInput, 'race_distance_km' | 
   }
   let out: LongRunTimeCap = { mins, source: 'distance' }
   for (const key of Object.keys(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY) as InjuryCapKey[]) {
+    // §9 Am. 3 recency: a history the runner says last flared up over a year ago stops setting this ceiling. Absent = current.
+    if (input.injury_recency?.[key] === 'over_a_year'
+      && GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR[key].includes('long_run_time_cap')) continue
     const m = GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY[key]
     if (hasInjuryKeyword(input.injury_history, key) && m < out.mins) out = { mins: m, source: 'injury', injury: key }
   }
   return out
 }
 
-export function longRunTimeCapMins(input: Pick<GeneratorInput, 'race_distance_km' | 'goal'> & { injury_history?: string[] | null }): number {
+export function longRunTimeCapMins(input: LongRunCapInput): number {
   return longRunTimeCap(input).mins
+}
+
+/**
+ * INJURY-RECENCY-01 (Design Board 2026-11-20): does asking when THIS injury last flared up change the plan for this race?
+ * The key to store the answer under, or null. Judged as if it were the only injury ticked, so ticking plantar fasciitis
+ * never hides back's question. The wizard asks only where this is non-null, and holds no injury or distance list of its own.
+ */
+export function flareUpKeyFor(injury: string, race: Pick<GeneratorInput, 'race_distance_km' | 'goal'>): InjuryCapKey | null {
+  // Only the race facts: a caller may hand over a whole stored input, whose own answer must not hide the question.
+  const facts = { race_distance_km: race.race_distance_km, goal: race.goal, injury_history: [injury] }
+  const now = longRunTimeCap(facts)
+  if (now.source !== 'injury' || !now.injury) return null
+  const settled = longRunTimeCap({ ...facts, injury_recency: { [now.injury]: 'over_a_year' } })
+  return settled.mins > now.mins ? now.injury : null
+}
+
+/** The recency answers that still belong to a ticked injury that is asked about for this race; undefined when none. */
+export function keptRecency(
+  injuries: readonly string[], recency: InjuryRecency | undefined, race: Pick<GeneratorInput, 'race_distance_km' | 'goal'>,
+): InjuryRecency | undefined {
+  const out: InjuryRecency = {}
+  for (const injury of injuries) {
+    const key = flareUpKeyFor(injury, race)
+    if (key && recency?.[key]) out[key] = recency[key]
+  }
+  return Object.keys(out).length ? out : undefined
 }

@@ -208,6 +208,9 @@ export interface GeneratorInput {
   hard_session_relationship?: 'avoid' | 'neutral' | 'love' | 'overdo'
   motivation_type?: 'identity' | 'achievement' | 'health' | 'social'
   injury_history?: string[]
+  /** §9 Am. 3 (INJURY-RECENCY-01): when a back or plantar fasciitis history last flared up. An absent key means the runner
+   *  was not asked or did not answer, and is treated as current. Never written as a default. */
+  injury_recency?: Partial<Record<'back' | 'plantar_fasciitis', 'within_year' | 'over_a_year'>>
   terrain?: 'road' | 'trail' | 'mixed'
   athlete_name?: string
   /**
@@ -668,6 +671,7 @@ export interface PlanMeta {
   hard_session_relationship?: 'avoid' | 'neutral' | 'love' | 'overdo'
   motivation_type?: 'identity' | 'achievement' | 'health' | 'social'
   injury_history?: string[]               // e.g. ["achilles", "knee"]
+  injury_recency?: GeneratorInput['injury_recency']
   terrain?: 'road' | 'trail' | 'mixed'
 
   // Generator metadata

@@ -63,6 +63,7 @@ export function storedPlanInput(plan: Plan): GeneratorInput {
         user_declared_level:   m.fitness_level_declared,
         training_age:          m.training_age,
         injury_history:        m.injury_history,
+        injury_recency:        m.injury_recency,
         hard_session_relationship: m.hard_session_relationship,
         benchmark:             m.benchmark,
         days_cannot_train:     [], // absent on legacy meta — blocked-days invariant skipped

@@ -2616,6 +2616,14 @@ export const GENERATION_CONFIG = {
   // not the capped plan. Priors: Zonna collects no outcome data.
   LONG_RUN_CAP_MINUTES_BY_INJURY: { back: LONG_RUN_CAP_MINUTES_HM, plantar_fasciitis: 120 },
 
+  // §9 Amendment 3, recency clause (Coaching Board 2026-11-20, INJURY-RECENCY-01) — which limits a history that last
+  // flared up MORE THAN A YEAR AGO stops applying. Only these: knee, shin and Achilles do not vary with recency, every
+  // any-injury gate stays, and an unanswered question means current (Willy, binding).
+  INJURY_LIMITS_LIFTED_AFTER_A_YEAR: {
+    back: ['long_run_time_cap'],
+    plantar_fasciitis: ['long_run_time_cap'],
+  } as Record<'back' | 'plantar_fasciitis', readonly 'long_run_time_cap'[]>,
+
   // §80 Amendment 1 (LR-SHORTFALL-CAUSE-01, Coaching Board 2026-09-18) — how
   // close to LONG_RUN_CAP_MINUTES counts as "the cap is what stopped us".
   //

@@ -5,6 +5,8 @@ import type { GeneratorInput, Plan } from '@/types/plan'
 // TEST-CLOCK-PINSWEEP-01 — pinned, or nextMonday() walks this fixture into §44.
 import { PINNED_PLAN_START_0907 } from './__fixtures__/pinnedPlanStart'
 import { gateViolations } from '@/lib/engine/gate'
+import { isLongRun, isQualitySession } from './sessionRole'
+import { isZ2CeilingCue, withZ2CeilingCue, LOVE_WITH_INJURY_NOTE, Z2_CEILING_CUE, Z2_CEILING_CUE_NO_ZONES } from './coachCues'
 
 /**
  * §96 — `overdo` is a brake, not a preference (CB-HSR-01, 2026-09-07).
@@ -164,6 +166,79 @@ describe('§96 — overdo changes the delivered plan', () => {
     const fired = gateViolations(sabotaged, i, 'saved').filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')
     expect(fired, 'the veto must be mechanically checked, not just implemented').toHaveLength(1)
     expect(fired[0].severity).toBe('error')
+  })
+})
+
+describe('§96 Am. 1 — the easy cue is on every easy long run, and only those', () => {
+  const longs = (p: Plan) => p.weeks.filter(w => w.n > 0 && w.type !== 'race').flatMap(w =>
+    Object.values(w.sessions).filter(s => s && isLongRun(s)).map(s => ({ w, s: s! })))
+  const cued = (s: { coach_notes?: readonly (string | undefined)[] | null }) => (s.coach_notes ?? []).some(isZ2CeilingCue)
+  const SHAPES: Partial<GeneratorInput>[] = [
+    {}, { goal: 'finish', target_time: undefined },
+    { race_distance_km: 42.2, race_date: '2027-02-15', goal: 'time_target', target_time: '3:40:00', longest_recent_run_km: 18 },
+    { race_distance_km: 50, race_date: '2027-02-15', goal: 'finish', target_time: undefined, longest_recent_run_km: 20 },
+  ]
+
+  it('deload and step-back long runs carry it, faster-finish long runs do not, and no card grows past three notes', () => {
+    let deload = 0, segmented = 0
+    for (const o of SHAPES) for (const { w, s } of longs(plan('overdo', o))) {
+      const faster = s.lr_segment_pace != null || /negative.split/i.test(s.label ?? '')
+      expect(cued(s), `${o.race_distance_km ?? 10}k w${w.n} ${s.label}`).toBe(!faster)
+      expect((s.coach_notes ?? []).length).toBeLessThanOrEqual(3)
+      if (w.type === 'deload' || w.badge === 'deload') deload++
+      if (faster) segmented++
+    }
+    expect(deload, 'deload weeks reached').toBeGreaterThan(0)
+    expect(segmented, 'faster-finish long runs reached').toBeGreaterThan(0)
+  })
+
+  it('the cue displaces nothing the plan would otherwise have said on that run', () => {
+    for (const o of SHAPES) {
+      const standard = new Map(longs(plan('neutral', { ...o, recent_quality_training: 'occasional' })).map(({ w, s }) => [w.n, s]))
+      for (const { w, s } of longs(plan('overdo', { ...o, recent_quality_training: 'occasional' }))) {
+        const mine = s.coach_notes ?? []
+        for (const n of standard.get(w.n)?.coach_notes ?? []) expect(mine, `w${w.n}`).toContain(n)
+      }
+    }
+  })
+
+  it('the no-heart-rate-zones wording is the one the plan actually writes', () => {
+    const noHr = plan('overdo', { age: undefined, resting_hr: undefined, max_hr: undefined })
+    const notes = longs(noHr).flatMap(({ s }) => s.coach_notes ?? [])
+    expect(notes).toContain(Z2_CEILING_CUE_NO_ZONES)
+    expect(notes).not.toContain(Z2_CEILING_CUE)
+  })
+
+  it('🔴 the check sees a missing cue and a cue on a faster-finish run', () => {
+    const fired = (p: Plan) => gateViolations(p, input('overdo'), 'saved').filter(v => v.code === 'INV-PLAN-OVERDO-BRAKE')
+    const strip = JSON.parse(JSON.stringify(plan('overdo'))) as Plan
+    const easy = longs(strip).find(({ s }) => cued(s))!.s
+    easy.coach_notes = easy.coach_notes!.filter(n => !isZ2CeilingCue(n)) as unknown as typeof easy.coach_notes
+    expect(fired(strip).map(v => v.severity)).toEqual(['warn'])
+    const wrong = JSON.parse(JSON.stringify(plan('overdo'))) as Plan
+    const fast = longs(wrong).find(({ s }) => s.lr_segment_pace != null)!.s
+    fast.coach_notes = withZ2CeilingCue(fast.coach_notes)
+    expect(fired(wrong)).toHaveLength(1)
+  })
+})
+
+describe('§40c — a runner who likes hard sessions and has an injury history is told why nothing was added', () => {
+  it('at every training age, and never without an injury', () => {
+    for (const training_age of ['6-18mo', '2-5yr', '5yr+'] as const) {
+      expect(plan('love', { training_age, injury_history: ['knee'] }).meta.hard_pref_note).toBe(LOVE_WITH_INJURY_NOTE)
+      expect(plan('love', { training_age, injury_history: [] }).meta.hard_pref_note).not.toBe(LOVE_WITH_INJURY_NOTE)
+    }
+  })
+})
+
+describe('§40c — "does not add more of them" is true of the plan', () => {
+  it('liking hard sessions adds none, whatever the injury, and a knee history can mean fewer', () => {
+    const hard = (over: Parameters<typeof plan>[1], h: 'love' | 'neutral') =>
+      plan(h, over).weeks.flatMap(w => Object.values(w.sessions)).filter(s => s && isQualitySession(s)).length
+    for (const i of ['knee', 'shin splints', 'achilles', 'back', 'hip', 'plantar fasciitis']) {
+      expect(hard({ injury_history: [i] }, 'love'), i).toBe(hard({ injury_history: [i] }, 'neutral'))
+    }
+    expect(LOVE_WITH_INJURY_NOTE).not.toMatch(/standard/)
   })
 })
 

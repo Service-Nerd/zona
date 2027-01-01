@@ -19,6 +19,7 @@ import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { checkParam } from '@/lib/engine/catalogue/checkParams'
 import { strideCarrierDay, isDayAfterLongRun, hasHillRestrictingInjury } from '@/lib/plan/neuromuscular'
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
+import { isZ2CeilingCue } from '@/lib/plan/coachCues'
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { normaliseDays } from '@/lib/plan/days'
 import { sessionKm, sessionKmSelfPaced, sessionKmOrZero, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
@@ -812,10 +813,17 @@ Object.assign(PREDICATES, BATCH_5)
 /** §9 (+ Am. 3): the long run's minute ceiling: a race distance's cap, lowered by any injury on the profile. One
  *  owner for every verifier rule that needs it (the race distance is passed, since one rule reads it from meta). */
 function longCapMinsFor(km: number, profile: RunnerProfile): number {
+  return Math.min(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES[raceDistanceKey(km)], ...injuryLongCaps(profile).map(c => c.mins))
+}
+/** §9 Am. 3: the injury ceilings in force. Recency clause: one the runner says last flared up over a year ago is out. */
+function injuryLongCaps(profile: RunnerProfile): { key: string; mins: number }[] {
   const injuries = profile.injuries?.value ?? []
-  const caps = Object.entries(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY)
-    .filter(([k]) => hasInjuryKeyword(injuries, k)).map(([, m]) => m as number)
-  return Math.min(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES[raceDistanceKey(km)], ...caps)
+  const recency = (profile.injury_recency?.value ?? {}) as Record<string, string | undefined>
+  const lifts = GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR as Record<string, readonly string[] | undefined>
+  return Object.entries(GENERATION_CONFIG.LONG_RUN_CAP_MINUTES_BY_INJURY)
+    .filter(([k]) => hasInjuryKeyword(injuries, k))
+    .filter(([k]) => !(recency[k] === 'over_a_year' && lifts[k]?.includes('long_run_time_cap')))
+    .map(([key, m]) => ({ key, mins: m as number }))
 }
 const longCapMins = (input: GeneratorInput, profile: RunnerProfile) => longCapMinsFor(input.race_distance_km, profile)
 
@@ -835,6 +843,25 @@ const BATCH_6: Partial<Record<RuleId, Predicate>> = {
       return long?.session.duration_mins != null && long.session.duration_mins > cap
         ? [{ rule_id: 'INV-PLAN-LONG-CAP-MINS', week: w.n, day: long.day, detail: `${long.session.duration_mins} min over ${cap}` }] : []
     })
+  },
+
+  // §9 Am. 3 recency: an injury's long-run ceiling is lifted only where the RUNNER answered "over a year ago". A plan whose
+  // own stamp claims that answer without the runner giving it, or whose long run passes a ceiling still in force, fails.
+  'INV-PLAN-INJURY-RECENCY-SCOPE': (plan, { profile }) => {
+    const R = 'INV-PLAN-INJURY-RECENCY-SCOPE' as RuleId
+    const said = (profile.injury_recency?.value ?? {}) as Record<string, string | undefined>
+    const stamped = (plan.meta.injury_recency ?? {}) as Record<string, string | undefined>
+    const out: Raw[] = Object.keys(stamped).filter(k => stamped[k] === 'over_a_year' && said[k] !== 'over_a_year')
+      .map(k => ({ rule_id: R, week: PLAN, day: null, detail: `the plan says ${k} settled over a year ago and the runner did not` }))
+    for (const { key, mins } of injuryLongCaps(profile)) {
+      for (const w of plan.weeks.filter(x => governed(x) && x.n > 0)) {
+        const long = running(w).find(x => isLongRun(x.session))
+        if (long?.session.duration_mins != null && long.session.duration_mins > mins) {
+          out.push({ rule_id: R, week: w.n, day: long.day, detail: vs(`${key} ceiling still in force`, long.session.duration_mins, mins) })
+        }
+      }
+    }
+    return out
   },
 
   // §24: a time-targeted half or marathon's peak long run reaches its share of the race distance, or the
@@ -1127,8 +1154,24 @@ const BATCH_9: Partial<Record<RuleId, Predicate>> = {
   },
 
   // §96: a runner who overdoes hard sessions never gets early onset.
-  'INV-PLAN-OVERDO-BRAKE': (plan, { input }) => plan.meta.early_quality_onset && input.hard_session_relationship === 'overdo'
-    ? [{ rule_id: 'INV-PLAN-OVERDO-BRAKE', week: PLAN, day: null, detail: 'early onset for an overdo runner' }] : [],
+  // §96 Am. 1: and their Zone 2 ceiling cue sits on every wholly easy long run, never on one that finishes faster. WARN, not
+  // error: the cue is a note, and a later change to the week (an adjustment, an older plan) must not be refused over it.
+  'INV-PLAN-OVERDO-BRAKE': (plan, { input }) => {
+    if (input.hard_session_relationship !== 'overdo') return []
+    const R = 'INV-PLAN-OVERDO-BRAKE' as RuleId
+    const out: Raw[] = plan.meta.early_quality_onset ? [{ rule_id: R, week: PLAN, day: null, detail: 'early onset for an overdo runner' }] : []
+    for (const w of plan.weeks.filter(x => governed(x) && x.n > 0)) {
+      for (const { day, session: s } of running(w)) {
+        if (!isLongRun(s)) continue
+        const easyThroughout = s.lr_segment_pace == null && Math.max(0, ...zonesIn(s.zone)) <= 2 && !/negative.split/i.test(s.label ?? '')
+        const cued = (s.coach_notes ?? []).some(isZ2CeilingCue)
+        if (easyThroughout !== cued) {
+          out.push({ rule_id: R, week: w.n, day, severity: 'warn', detail: cued ? 'easy cue on a long run with a faster finish' : 'easy long run without the cue for an overdo runner' })
+        }
+      }
+    }
+    return out
+  },
 
   // §91: base weeks (plus foundation credit) meet the floor; a gated early onset at a short distance has its own.
   'INV-PLAN-ONRAMP-FLOOR': (plan, { input }) => {

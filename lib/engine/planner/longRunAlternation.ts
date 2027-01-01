@@ -8,6 +8,7 @@ import type { PaceGuide } from '@/lib/plan/paceBands'
 import { dur } from '@/lib/plan/sessionDistance'
 import { longRunOf, computeLongRunHrs } from '@/lib/engine/planner/longRunAccess'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
+import { withZ2CeilingCue } from '@/lib/plan/coachCues'
 
 // CoachingPrinciples §47 — peak long-run alternation. Applied as a post-pass so
 // the per-week loop stays simple. Walks peak-phase weeks from last to first and
@@ -229,6 +230,10 @@ export function applyPeakLongRunAlternation(
     lr.session.coach_notes = prevWeek?.phase === 'peak'
       ? ['Step-back week. Easy aerobic: let the legs absorb last week\'s peak before the next push.']
       : ['Step-back week. Easy aerobic, so the legs arrive fresh for next week\'s peak.']
+    // §96 Am. 1: the step-back is now a wholly Zone 2 long run, so a runner who overdoes it gets the cue on it too.
+    if (GENERATION_CONFIG.OVERDO_IS_A_BRAKE && input.hard_session_relationship === 'overdo') {
+      lr.session.coach_notes = withZ2CeilingCue(lr.session.coach_notes)
+    }
     delete (lr.session as any).lr_segment_pace
     // §47's own contract, one field late: "drop race-pace catalogue
     // specificity". It dropped the label, the zone, the notes and the segment

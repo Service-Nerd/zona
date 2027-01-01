@@ -116,3 +116,24 @@ describe('scripts — every plan-writing rebuild overlays the profile heart rate
     }
   })
 })
+
+// HR-MAX-SOURCE-01 — a plan says where its max heart rate came from, and an observed one always says it is an assumption.
+describe('a plan records where its max heart rate came from', () => {
+  const meta = (over: Partial<GeneratorInput>) =>
+    generateRulePlan({ ...STORED, ...over } as GeneratorInput, 'trial', '2026-09-28', undefined, '2026-09-28').meta as any
+  it('observed: the source is stored and the note says it is not a measured max', () => {
+    const m = meta({ max_hr: 198, max_hr_source: 'observed' })
+    expect([m.hr_max_source, m.hr_zone_method]).toEqual(['observed', 'observed_max'])
+    expect(m.hr_assumption_note).toMatch(/not a measured maximum/)
+  })
+  it('observed but below the age estimate: still stored, and the estimate is used', () => {
+    const m = meta({ max_hr: 150, max_hr_source: 'observed' })
+    expect([m.hr_max_source, m.hr_zone_method]).toEqual(['observed', 'age_estimate_max_floor'])
+  })
+  it('none supplied: the method says it was estimated from age', () => {
+    const m = meta({ max_hr: undefined, max_hr_source: undefined })
+    expect(m.hr_max_source).toBeUndefined()
+    expect(m.hr_zone_method).toMatch(/estimated/)
+    expect(m.hr_assumption_note).toBeTruthy()
+  })
+})

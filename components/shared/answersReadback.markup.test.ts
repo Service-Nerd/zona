@@ -10,18 +10,17 @@ import {
 } from '@/lib/ui/wizardReadback'
 
 // WIZARD-ANSWERS-READBACK-01 (Design Board 2026-12-07) — the check the ruling named: every step in
-// the runner's sequence has a row that targets ITSELF, at free and at paid. A readback that quietly
+// the runner's sequence has a row that targets ITSELF. One sequence for every tier (WIZARD-PAID-INPUTS-TIER-01). A readback that quietly
 // drops a question is the defect it exists to prevent.
 ;(globalThis as { React?: unknown }).React = React
 
 const WIZ = readFileSync(join(__dirname, '..', '..', 'app', 'dashboard', 'GeneratePlanScreen.tsx'), 'utf8')
 
-const SEQUENCES = ([false, true] as const).flatMap(paid =>
-  (['finish', 'time_target'] as const).flatMap(goal =>
-    ([false, true] as const).map(strength => ({
-      name: `${paid ? 'paid' : 'free'} · ${goal} · strength ${strength ? 'offered' : 'not offered'}`,
-      seq: getStepSequence(paid, goal, strength),
-    }))))
+const SEQUENCES = (['finish', 'time_target'] as const).flatMap(goal =>
+  ([false, true] as const).map(strength => ({
+    name: `${goal} · strength ${strength ? 'offered' : 'not offered'}`,
+    seq: getStepSequence(goal, strength),
+  })))
 
 const render = (seq: readonly string[]) => renderToStaticMarkup(React.createElement(AnswersReadback<string>, {
   groups: readbackGroups(seq, {}), summary: 'Half', onEdit: () => {}, initiallyOpen: true,
@@ -59,7 +58,7 @@ describe('WIZARD-ANSWERS-READBACK-01 — every question reads back, and each row
   it('a row opens its OWN step: every row clicked, the step it hands over checked', () => {
     // Behavioural, not a source match (a source assertion passes on a comment). ReadbackRows is
     // hook-free, so it is called directly and each row's onClick fired.
-    const seq = getStepSequence(true, 'time_target', true)
+    const seq = getStepSequence('time_target', true)
     const got: string[] = []
     const tree = ReadbackRows<string>({ groups: readbackGroups(seq, {}), onEdit: s => got.push(s) })
     const clicked: string[] = []
@@ -98,7 +97,7 @@ describe('WIZARD-ANSWERS-READBACK-01 — every question reads back, and each row
 
   it('closed by default: title and summary, no rows', () => {
     const html = renderToStaticMarkup(React.createElement(AnswersReadback<string>, {
-      groups: readbackGroups(getStepSequence(false, 'finish'), {}), summary: 'Half · 20 km a week · 4 days', onEdit: () => {},
+      groups: readbackGroups(getStepSequence('finish'), {}), summary: 'Half · 20 km a week · 4 days', onEdit: () => {},
     }))
     expect(html).toContain(READBACK_TITLE)
     expect(html).toContain('Half · 20 km a week · 4 days · tap to check')
@@ -107,7 +106,7 @@ describe('WIZARD-ANSWERS-READBACK-01 — every question reads back, and each row
   })
 
   it('a skipped benchmark says what it costs; a skipped step with no words says Skipped alone', () => {
-    const html = render(getStepSequence(false, 'finish'))
+    const html = render(getStepSequence('finish'))
     expect(html).toContain(`Skipped, ${READBACK_SKIP_NOTE['benchmark']}`)
     expect(html).toMatch(/>Skipped</)
   })
@@ -117,7 +116,7 @@ describe('WIZARD-ANSWERS-READBACK-01 — every question reads back, and each row
 // answer row it comes from, and the closed line names it. Both come from the planner's STAMP, never
 // from the answer: a runner who answered "Hip" gets no line, because no rule stamped one.
 describe('WIZARD-ADJUSTED-FOR-YOU-01 — an adjustment reads back on its own answer', () => {
-  const seq = getStepSequence(false, 'finish', false)
+  const seq = getStepSequence('finish', false)
   const rows = (notes: Record<string, string>) => renderToStaticMarkup(React.createElement(ReadbackRows<string>, {
     groups: readbackGroups(seq, { injuries: 'Knee' }, notes), onEdit: () => {},
   }))

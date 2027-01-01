@@ -24,6 +24,8 @@ import {
 const Level = z.enum(['beginner', 'intermediate', 'experienced'])
 const TrainingAge = z.enum(['<6mo', '6-18mo', '2-5yr', '5yr+'])
 const WeekdayKey = z.enum(['mon', 'tue', 'wed', 'thu', 'fri'])
+/** §9 Am. 3 (INJURY-RECENCY-01): sparse by design, a missing key means current. */
+const InjuryRecencyV2 = z.partialRecord(z.enum(['back', 'plantar_fasciitis']), z.enum(['within_year', 'over_a_year']))
 
 export const BenchmarkV2Schema = z.strictObject({
   type: z.enum(['race', 'tt_30min']),
@@ -66,6 +68,7 @@ export const GeneratorInputV2Schema = z.strictObject({
   hard_session_relationship: z.enum(['avoid', 'neutral', 'love', 'overdo']).optional(),
   motivation_type: z.enum(['identity', 'achievement', 'health', 'social']).optional(),
   injury_history: z.array(z.string()).optional(),
+  injury_recency: InjuryRecencyV2.optional(),
   terrain: z.enum(['road', 'trail', 'mixed']).optional(),
   athlete_name: z.string().optional(),
   foundation_decision: z.enum(['add', 'skip', 'start_now']).optional(),

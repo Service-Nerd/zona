@@ -15,7 +15,7 @@
 //
 // Absence is explicit: `null`, never a default (MAXHR-AGE-ABSENT-01).
 
-import type { TrainingAge } from '@/types/plan'
+import type { GeneratorInput, TrainingAge } from '@/types/plan'
 import type { FatigueTag } from '@/lib/coaching/completionVocab'
 
 export type Level = 'beginner' | 'intermediate' | 'experienced'
@@ -122,6 +122,8 @@ export interface RunnerProfile {
   }
   /** Injury chips (`injury_history`); an empty list is a real answer. */
   injuries: Fact<string[]> | null
+  /** §9 Am. 3: when a back or plantar fasciitis history last flared up. A missing key reads as current. */
+  injury_recency: Fact<NonNullable<GeneratorInput['injury_recency']>> | null
   schedule: {
     days_available: Fact<number>
     blocked_days: Fact<DayKey[]>

@@ -117,6 +117,8 @@ export { loadResidualWeekScope } from '@/lib/plan/loadResidualNote'
 export { tuneUpOfferedOn } from '@/lib/plan/tuneUpPlacement'
 export { isReengagementWeek } from '@/lib/plan/maintenance'
 export { resolveMaxHr } from '@/lib/plan/maxHrGuard'
+export { flareUpKeyFor, keptRecency } from '@/lib/plan/longRunTimeCap'
+export type { InjuryRecency, InjuryRecencyAnswer } from '@/lib/plan/longRunTimeCap'
 export {
   applyEdits,
   canModifyPlan,

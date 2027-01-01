@@ -167,6 +167,7 @@ export function buildRunnerProfile(facts: RunnerFacts, opts: BuildProfileOptions
       recent_quality_training: stated(input.recent_quality_training),
     },
     injuries: stated(input.injury_history),
+    injury_recency: stated(input.injury_recency),
     schedule: {
       days_available: { value: input.days_available, source: 'stated' },
       blocked_days: { value: DAY_ORDER.filter(d => blocked.has(d)), source: 'stated' },

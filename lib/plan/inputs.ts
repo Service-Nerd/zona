@@ -724,6 +724,18 @@ export function validateInputFields(input: GeneratorInput): void {
     }
   }
 
+  // INJURY-RECENCY-01 — it LOOSENS a long-run limit, so an unknown injury or answer is refused, never ignored.
+  if (input.injury_recency !== undefined && input.injury_recency !== null) {
+    const r: unknown = input.injury_recency
+    const entries: [string, unknown][] = typeof r === 'object' && !Array.isArray(r) ? Object.entries(r as object) : [['injury_recency', r]]
+    for (const [key, value] of entries) {
+      if (!(key in GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR)) {
+        throw new InputEnumError('injury_recency', key, Object.keys(GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR))
+      }
+      if (value !== 'within_year' && value !== 'over_a_year') throw new InputEnumError(`injury_recency.${key}`, value, ['within_year', 'over_a_year'])
+    }
+  }
+
   // 🔴 AGE IS NO LONGER REQUIRED, AND IT NEVER REALLY WAS (MAXHR-AGE-ABSENT-01, Coaching Board
   // 2026-11-17). This comment said *"age is always required"* and the throw enforced it — but
   // the only producer of `input.age` was `GeneratePlanScreen`, which satisfied it with a

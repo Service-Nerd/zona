@@ -1,8 +1,8 @@
 // LOCAL DESIGN HARNESS — 404s in production (see the guard below), not linked
 // from anywhere, not in the sitemap.
 //
-// ⚠️ WHY THIS EXISTS. The setup wizard is the longest flow in the product — 15
-// steps on free, 18 on paid — and it lives inside `DashboardClient` behind auth,
+// ⚠️ WHY THIS EXISTS. The setup wizard is the longest flow in the product
+// and it lives inside `DashboardClient` behind auth,
 // so the only way to SEE it was to make a new account and walk it. The Design
 // Board was asked to rule on whether its inputs are modern, correctly typed and
 // bug-free; "no bugs in them" is a measurement, and nobody could take it.
@@ -31,8 +31,8 @@ export default function WizardPreview() {
   // is a compile-time branch, not a runtime check someone can flip.
   if (process.env.NODE_ENV === 'production') notFound()
 
-  // The three axes that change the flow. Tier changes the step COUNT (paid adds
-  // hard-sessions, terrain, injuries); onboarding changes the first step's
+  // The axes that change the flow. Tier changes only which distances are locked
+  // (one sequence for every tier, WIZARD-PAID-INPUTS-TIER-01); onboarding changes the first step's
   // framing; an existing plan changes the exit.
   const [paid, setPaid] = useState(true)
   // STRENGTH-ENTRY-01 — the optional strength step, offered only when strength is available.
@@ -53,7 +53,7 @@ export default function WizardPreview() {
         fontFamily: 'var(--font-ui)', fontSize: 13,
       }}>
         <strong style={{ marginRight: 4 }}>Wizard harness</strong>
-        <Toggle on={paid} label={paid ? 'PAID (18 steps)' : 'FREE (15 steps)'} onClick={() => { setPaid(p => !p); restart() }} />
+        <Toggle on={paid} label={paid ? 'PAID' : 'FREE'} onClick={() => { setPaid(p => !p); restart() }} />
         <Toggle on={onboarding} label={onboarding ? 'onboarding' : 'returning'} onClick={() => { setOnboarding(o => !o); restart() }} />
         <Toggle on={existing} label={existing ? 'has a plan' : 'no plan'} onClick={() => { setExisting(e => !e); restart() }} />
         <Toggle on={units === 'mi'} label={units} onClick={() => { setUnits(u => (u === 'km' ? 'mi' : 'km')); restart() }} />

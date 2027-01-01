@@ -32,6 +32,7 @@ const ALLOWED_NAMES: Record<string, string[]> = {
   '@/lib/plan/benchmarkCheck': ['BENCHMARK_VDOT_MAX'], // a human ceiling: rule data
   '@/lib/plan/sessionCatalogueData': ['V1_SESSION_CATALOGUE'], // the session catalogue: rule data
   '@/lib/plan/fuellingNotes': ['FUELLING_PRACTICE_NOTE', 'ULTRA_FUELLING_PREFIX'], // the notes' identity strings
+  '@/lib/plan/coachCues': ['isZ2CeilingCue'],         // the cue's identity, not where it goes
   '@/lib/plan/planSignatures': ['PLAN_SIGNATURES'],  // per-distance plan shape: rule data
   '@/lib/plan/paceParse': ['parsePaceMidpoint'],       // input format: a pace string to min/km, fixture-tested
   '@/lib/plan/catalogueLink': ['catalogueRowFor'],     // ADR-018's session-to-row join (the stamped id), fixture-tested

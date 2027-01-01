@@ -6,6 +6,7 @@ import { GENERATION_CONFIG } from './generationConfig'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
 
+import { InputEnumError } from './inputs'
 import { isDesignedRefusal } from './designedRefusal'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
@@ -91,3 +92,50 @@ describe('§9 Am. 3 — back-history marathon plans', () => {
   })
 })
 
+
+// §9 Am. 3, recency clause (Coaching Board 2026-11-20, INJURY-RECENCY-01).
+describe('INJURY-RECENCY-01 — a history settled over a year ago stops holding the long run, and nothing else changes', () => {
+  const M = { race_distance_km: 42.2, goal: 'finish' } as const
+
+  it('only the answered injury lifts; unanswered and "in the last year" both mean current', () => {
+    expect(longRunTimeCap({ ...M, injury_history: ['back'], injury_recency: { back: 'over_a_year' } })).toEqual({ mins: 210, source: 'distance' })
+    expect(longRunTimeCapMins({ ...M, injury_history: ['back'] })).toBe(135)
+    expect(longRunTimeCapMins({ ...M, injury_history: ['back'], injury_recency: { back: 'within_year' } })).toBe(135)
+    expect(longRunTimeCapMins({ ...M, injury_history: ['back', 'plantar fasciitis'], injury_recency: { back: 'over_a_year' } })).toBe(120)
+    expect(longRunTimeCapMins({ ...M, injury_history: ['back', 'plantar fasciitis'], injury_recency: { plantar_fasciitis: 'over_a_year' } })).toBe(135)
+  })
+
+  it('the table names two injuries and one limit', () => {
+    expect(GENERATION_CONFIG.INJURY_LIMITS_LIFTED_AFTER_A_YEAR).toEqual({ back: ['long_run_time_cap'], plantar_fasciitis: ['long_run_time_cap'] })
+  })
+
+  const settled = plans.map(({ input, plan }) => {
+    const i = { ...input, injury_recency: { back: 'over_a_year' } } as GeneratorInput
+    return { input: i, plan: generateRulePlan(i, 'paid', COHORT_PLAN_START) as Plan, current: plan }
+  })
+
+  it('a plan changes where the ceiling was what stopped it, and one that says "in the last year" is the plan we give today', () => {
+    expect(settled.filter(x => longMins(x.plan) > 135.5).length).toBeGreaterThan(0)
+    const weeks = (p: Plan) => JSON.stringify(p.weeks)
+    for (const { input, plan } of plans.slice(0, 20)) {
+      expect(weeks(generateRulePlan({ ...input, injury_recency: { back: 'within_year' } }, 'paid', COHORT_PLAN_START) as Plan)).toBe(weeks(plan))
+    }
+  })
+
+  it('🔴 INV-PLAN-INJURY-RECENCY-SCOPE: a lift the runner did not ask for fails', () => {
+    const scope = (p: Plan, i: GeneratorInput) => gateViolations(p, i, 'saved').filter(v => v.code === 'INV-PLAN-INJURY-RECENCY-SCOPE').length
+    const lifted = settled.find(x => longMins(x.plan) > 135.5)!
+    expect(scope(lifted.plan, lifted.input)).toBe(0)
+    const unanswered = { ...lifted.input }; delete unanswered.injury_recency
+    expect(scope(lifted.plan, unanswered)).toBeGreaterThan(0)
+    expect(scope(lifted.plan, { ...lifted.input, injury_recency: { back: 'within_year' } })).toBeGreaterThan(0)
+    expect(scope(lifted.current, unanswered)).toBe(0)
+  })
+
+  it('an answer for an injury that has no such question is refused', () => {
+    const bad = (r: unknown) => () => generateRulePlan({ ...plans[0]!.input, injury_recency: r } as GeneratorInput, 'paid', COHORT_PLAN_START)
+    expect(bad({ knee: 'over_a_year' })).toThrow(InputEnumError)
+    expect(bad({ back: 'ages ago' })).toThrow(InputEnumError)
+    expect(bad('over_a_year')).toThrow(InputEnumError)
+  })
+})

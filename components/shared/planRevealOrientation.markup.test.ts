@@ -60,7 +60,7 @@ describe('the reveal: one stack, each fact once', () => {
     expect(count(REVEAL, '<ConfidenceBadge')).toBe(0)
     expect(count(REVEAL, '<DifficultyBody')).toBe(0)
     expect(count(REVEAL, 'meta.coach_intro')).toBe(2)   // the presence test and the one render, both in HowHardCard's props
-    const how = WIZ.slice(WIZ.indexOf('function HowHardCard('), WIZ.indexOf('function TeaserCard('))
+    const how = WIZ.slice(WIZ.indexOf('function HowHardCard('), WIZ.indexOf('// ADR-020 Option A — foundation-block construction'))
     expect(how).toContain('<ConfidenceBadge')
     expect(how).toContain('<DifficultyBody')
     expect(how).toContain('risks={coachIntro ? undefined : risks}')   // the risks restated the intro line for line

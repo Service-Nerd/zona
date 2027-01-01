@@ -1026,6 +1026,9 @@ export const MUTATIONS: Mutation[] = [
     (p.meta as unknown as Poke).early_quality_onset = true
   } },
 
+  // §9 Am. 3 / INV-PLAN-INJURY-RECENCY-SCOPE — the plan claims a settled injury the runner never claimed.
+  { name: 'claim a settled injury', apply: p => { p.meta.injury_recency = { back: 'over_a_year' } } },
+
   // §21 / INV-PLAN-INJURY-NO-HILLS — hill work for a runner whose injury
   // history forbids it. Sets the STRUCTURAL half (a catalogue row whose steps
   // are uphill) as well as the label, because the rule accepts either and a

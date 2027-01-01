@@ -12,6 +12,7 @@ import { reconcileWeekdayOverrunNotes, weekdayBudgetFor, whenSetPhrase, worstWee
 import type { GeneratorInput, Plan, Week, Session } from '@/types/plan'
 import { getDistanceConfig, calcPlanLength, formatDate, addDays, parseDateLocal } from '@/lib/plan/length'
 import { longRunTimeCapMins, longRunTimeCap, INJURY_CAP_LABEL } from '@/lib/plan/longRunTimeCap'
+import { LOVE_WITH_INJURY_NOTE } from '@/lib/plan/coachCues'
 import { LR_SHORTFALL_UNREHEARSED_FUELLING, FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import { runWalkApplies, runWalkPrescriptionApplies, runWalkPeakKm, applyRunWalk } from '@/lib/plan/runWalkPlan'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
@@ -3456,6 +3457,7 @@ export function buildPlan(
     hard_session_relationship: input.hard_session_relationship,
     motivation_type:           input.motivation_type,
     injury_history:            input.injury_history,
+    ...(input.injury_recency ? { injury_recency: input.injury_recency } : {}),
     terrain:                   input.terrain,
 
     generated_at:      generatedAt,
@@ -3587,7 +3589,11 @@ export function buildPlan(
     // duplication this note's own review flagged. The copy is forward-looking, so it
     // stays honest for a 2-5yr HM runner who did get the recent-run stretch (they still
     // have not earned the 5yr+ exception).
-    ...(input.hard_session_relationship === 'love' && input.training_age !== '5yr+'
+    // §40c (WIZARD-PAID-INPUTS-TIER-01): with an injury history it is the injury, not training age, that stops the plan
+    // adding more, at every training age, so that is the reason given.
+    ...(input.hard_session_relationship === 'love' && !injuryFree
+      ? { hard_pref_note: LOVE_WITH_INJURY_NOTE }
+      : input.hard_session_relationship === 'love' && input.training_age !== '5yr+'
       ? { hard_pref_note: 'You said you like hard sessions. The plan earns longer peak runs and more intensity as your training history deepens, not before your legs have proven they will take it.' }
       : {}),
 

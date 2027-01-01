@@ -39,6 +39,7 @@ import { longRunDayFor, type Day } from '@/lib/plan/days'
 import { dur, roundDistance } from '@/lib/plan/sessionDistance'
 import { zoneStringFromZoneKeys } from '@/lib/coaching/zoneRules'
 import { appendCoachNote } from './coachNotes'
+import { withZ2CeilingCue } from '@/lib/plan/coachCues'
 import { easyZonePair } from './easySessionBuild'
 import type { SessionCatalogueRow } from '@/lib/plan/sessionCatalogueData'
 import type { FitnessLevel } from '@/lib/plan/fitnessAssessment'
@@ -413,16 +414,10 @@ export function placeLongRun(a: {
       // and gets ignored (McMillan: a rule you experience, not one you study).
       const overdoCue = GENERATION_CONFIG.OVERDO_IS_A_BRAKE
         && input.hard_session_relationship === 'overdo'
-      const z2CueApplies = !isDeload && (
-        (is5K10K && input.goal === 'time_target' && phase === 'build') || overdoCue)
-      if (z2CueApplies) {
-        const s = sessions[longDay]!
-        const ceilingNote = 'Zone 2 ceiling: if HR starts climbing, back off to a walk for 30 seconds before resuming.'
-        const existing = s.coach_notes
-        s.coach_notes = existing
-          ? [existing[0], ceilingNote, existing[1]] as [string, string?, string?]
-          : [ceilingNote]
-      }
+      // §96 Am. 1: a deload's long run is wholly Zone 2 too, so this runner gets the cue there as well. §47's step-back
+      // rewrites the notes after this, and puts the cue back itself (`longRunAlternation.ts`).
+      const z2CueApplies = overdoCue || (!isDeload && is5K10K && input.goal === 'time_target' && phase === 'build')
+      if (z2CueApplies) sessions[longDay]!.coach_notes = withZ2CeilingCue(sessions[longDay]!.coach_notes)
     }
   }
   // Stamp the structural role at the placement boundary. The code that DECIDES

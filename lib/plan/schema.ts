@@ -286,6 +286,7 @@ export const PlanMetaSchema = z.object({
   hard_session_relationship: z.enum(['avoid', 'neutral', 'love', 'overdo']).optional(),
   motivation_type:           z.enum(['identity', 'achievement', 'health', 'social']).optional(),
   injury_history:            z.array(z.string()).optional(),
+  injury_recency:            z.partialRecord(z.enum(['back', 'plantar_fasciitis']), z.enum(['within_year', 'over_a_year'])).optional(),
   terrain:                   z.enum(['road', 'trail', 'mixed']).optional(),
 
   generated_at:      z.string().optional(),

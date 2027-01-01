@@ -12,6 +12,7 @@ import {
   FUELLING_PRACTICE_NOTE,
   ULTRA_FUELLING_PREFIX,
   RACE_TOO_CLOSE_NOTE,
+  isZ2CeilingCue,
   labelImplications,
   firstPlaceholder,
   EnrichedPlanSchema,
@@ -1079,6 +1080,8 @@ export function mergePlan(
           { matches: n => n === FUELLING_PRACTICE_NOTE || n.startsWith(ULTRA_FUELLING_PREFIX) },
           { matches: n => SEGMENT_NOTE_RE.test(n), stripInvented: true },
           { matches: n => SEGMENT_EASY_SHARE_RE.test(n) },
+          // §96 Am. 1: the cue a runner who overdoes it is promised, kept word for word.
+          { matches: isZ2CeilingCue },
           // §26 Am. 1 — why this run is short. Without it the runner sees their long run gone and no reason.
           { matches: n => n === RACE_TOO_CLOSE_NOTE },
           ...(raceOpening ? [{ matches: (n: string) => n.startsWith(RACE_OPENING_PREFIX) }] : []),

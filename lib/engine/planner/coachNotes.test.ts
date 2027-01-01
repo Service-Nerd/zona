@@ -189,7 +189,7 @@ describe('ADR-027 B4h — one owner, counted by shape', () => {
     // so an accessor of its own there is doctrine, not duplication.
   })
 
-  it('🔴 SEVEN writers append to `coach_notes`, in FOUR different answers at the cap', () => {
+  it('🔴 EIGHT writers append to `coach_notes`, in FOUR different answers at the cap', () => {
     // 🔴 I PUBLISHED "FOUR" AND CODE REVIEW FOUND THREE MORE — the fourth undercount of the day, in
     // the same direction every time. The three I missed are not variants of the ternary; each has
     // its OWN cap behaviour, which is what makes the count matter:
@@ -197,7 +197,8 @@ describe('ADR-027 B4h — one owner, counted by shape', () => {
     //   · the positional ternary (×3)    — EVICTS slot 3, keeps the new note, re-appends duplicates
     //   · §30/§77's shakeout rebuild     — keeps slot 0 (or a default) and DISCARDS slots 1–2
     //   · §28's shakeout stride note     — keeps slot 0 and DISCARDS slots 1–2
-    //   · §96's Z2 ceiling cue           — INSERTS at slot 1 and drops slot 3, reordering the rest
+    //   · §96's Z2 ceiling cue           — INSERTS at slot 1 and drops slot 3, reordering the rest. Since §96 Am. 1 it
+    //     has an owner, `withZ2CeilingCue` (coachCues.ts), called by both passes that write a long run's notes
     // Pinned by shape across the whole run-plan engine, `foundationBlock.ts` included, so no file
     // can hide behind another's population. ⚠️ Named by RULE, never by line: this brick's own
     // deletions moved two of the ternaries within the hour.
@@ -209,7 +210,7 @@ describe('ADR-027 B4h — one owner, counted by shape', () => {
       'positional ternary':   /coach_notes = e0 && e1 \? \[e0, e1, note\]/g,
       'slot-0 keep':          /coach_notes = e0 \? \[e0, \w+\] : \[\w+\]/g,
       'slot-0 keep or default': /coach_notes = \[\w+\.coach_notes\?\.\[0\] \?\?/g,
-      'insert at slot 1':     /coach_notes = existing\s*\n?\s*\? \[existing\[0\], \w+, existing\[1\]\]/g,
+      'insert at slot 1':     /coach_notes = withZ2CeilingCue\(/g,
     }
     const counts = Object.fromEntries(
       Object.entries(shapes).map(([k, re]) => [k, (code.match(re) ?? []).length]))
@@ -222,7 +223,7 @@ describe('ADR-027 B4h — one owner, counted by shape', () => {
       'positional ternary': 3,
       'slot-0 keep': 1,
       'slot-0 keep or default': 1,
-      'insert at slot 1': 1,
+      'insert at slot 1': 2,
     })
   })
 
