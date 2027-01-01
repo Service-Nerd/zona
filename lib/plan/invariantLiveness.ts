@@ -889,6 +889,28 @@ export const MUTATIONS: Mutation[] = [
     ;(race.sessions as Record<string, unknown>)[day] = { ...longest }
   } },
 
+  // §26 Am. 1: the longest run two days before the race, in the week before when the race is early (RACE-WEEK-SEVEN-DAYS-01).
+  { name: 'long run two days before the race', apply: p => {
+    const longest = p.weeks.flatMap(w => Object.values(w.sessions ?? {})).filter(s => s && isLongRun(s))
+      .sort((a, b) => (b!.distance_km ?? b!.duration_mins ?? 0) - (a!.distance_km ?? a!.duration_mins ?? 0))[0]
+    const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+    const k = p.weeks.findIndex(w => days.some(d => w.sessions?.[d]?.type === 'race'))
+    if (!longest || k < 1) return
+    const at = days.findIndex(d => p.weeks[k].sessions[d]?.type === 'race') - 2
+    ;(p.weeks[at < 0 ? k - 1 : k].sessions as Record<string, unknown>)[days[(at + 7) % 7]] = { ...longest }
+  } },
+
+  // §26 Am. 1's warning half: the race moved to Tuesday, the longest run on the Friday four days before it.
+  { name: 'longest run four days before a Tuesday race', apply: p => {
+    const longest = p.weeks.flatMap(w => Object.values(w.sessions ?? {})).filter(s => s && isLongRun(s))
+      .sort((a, b) => (b!.distance_km ?? b!.duration_mins ?? 0) - (a!.distance_km ?? a!.duration_mins ?? 0))[0]
+    const k = p.weeks.findIndex(w => Object.values(w.sessions ?? {}).some(s => s?.type === 'race'))
+    if (!longest || k < 1) return
+    const race = Object.values(p.weeks[k].sessions).find(s => s?.type === 'race')
+    p.weeks[k].sessions = { tue: race }
+    ;(p.weeks[k - 1].sessions as Record<string, unknown>).fri = { ...longest }
+  } },
+
   // §44 / INV-PLAN-DIFFICULTY-ANNOTATED — 'drop every meta note' matches
   // /note|status|annotat/ and `difficulty_band` matches none of them, so the
   // one field this rule reads survived every existing meta mutation.

@@ -51,6 +51,11 @@ the Bearer token, so a cookie client's `auth.uid()` would be NULL on native and 
 RLS would refuse the upsert (`ADJUST-PLAN-SAVE-CLIENT-01`). Enforced by
 `lib/plan/planRouteClient.test.ts`.
 
+## What it changes
+
+Every taper session is scaled except race week and shakeouts (since 2027-01-01, `RACE-WEEK-SEVEN-DAYS-01`): the easy-run
+floor was raising a pre-race shakeout in the week before an early-week race.
+
 ## Doctrine
 
 CoachingPrinciples §68. ADR-006 — this is the deterministic step only; no AI call.

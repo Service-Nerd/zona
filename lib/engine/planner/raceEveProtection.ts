@@ -28,15 +28,79 @@
 
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import { DAY_ORDER, type Day } from '@/lib/plan/days'
-import { isLongRun } from '@/lib/plan/sessionRole'
+import { isLongRun, isShakeout } from '@/lib/plan/sessionRole'
 import { withoutStrides } from '@/lib/plan/neuromuscular'
-import { roundDistance } from '@/lib/plan/sessionDistance'
+import { roundDistance, sessionKm } from '@/lib/plan/sessionDistance'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { computeLongRunHrs } from '@/lib/engine/planner/longRunAccess'
-import { shakeoutSession } from './easySessionBuild'
+import { easySession, shakeoutSession } from './easySessionBuild'
 import type { PaceGuide } from '@/lib/plan/paceBands'
 import type { ZoneTargets } from '@/lib/plan/zones'
-import type { Week } from '@/types/plan'
+import type { Session, Week } from '@/types/plan'
+
+/** Said to the runner on the run that replaces the long run. No day count: the runner may move the session. */
+export const RACE_TOO_CLOSE_NOTE = 'Too close to the race for a long run. Keep it easy and save your legs.'
+
+/**
+ * §26 Amendment 1 (RACE-WEEK-SEVEN-DAYS-01): no long run in the `NO_LONG_RUN_DAYS_BEFORE_RACE` days before the race.
+ *
+ * Race week holds none already. A race early in the week leaves the PREVIOUS week's long run too close: two days before
+ * a Tuesday race. It becomes a shakeout on the same day (§30's: short, and exempt from §9's minimum by name). At the
+ * furthest protected day a long run already within `RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` of the plan's longest stays; a
+ * longer one becomes an easy run within that, and within the week before's largest easy run (§6 Am. 3). The distance
+ * goes nowhere else (§100): the eased long run's km are returned by week, because §12's later conversion sizes an easy
+ * run against its week's long run. Race eve itself is `protectCrossWeekRaceEve`'s.
+ */
+export function easeLongRunBeforeRace(weeks: Week[], zones: ZoneTargets, pace: PaceGuide, easyFloorKm: number): Map<number, number> {
+  const eased = new Map<number, number>()
+  const raceIdx = weeks.findIndex(w => Object.values(w.sessions ?? {}).some(s => s?.type === 'race'))
+  if (raceIdx < 1) return eased
+  const raceDayIdx = DAY_ORDER.findIndex(d => weeks[raceIdx].sessions[d]?.type === 'race')
+  if (raceDayIdx < 0) return eased
+  const prev = weeks[raceIdx - 1]
+  const last = GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
+  const kmOf = (s: Session) => sessionKm(s, pace.minPerKmEasy) ?? 0
+  const all = (w: Week | undefined) => Object.values(w?.sessions ?? {}).filter((s): s is Session => !!s)
+  const most = Math.max(0, ...weeks.flatMap(all).filter(isLongRun).map(kmOf)) * GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK / 100
+  const easyBefore = Math.max(0, ...all(weeks[raceIdx - 2]).filter(s => s.type === 'easy' && !isLongRun(s) && !isShakeout(s)).map(kmOf))
+  for (let k = GENERATION_CONFIG.RACE_EVE_PROTECTED_DAYS + 1; k <= last; k++) {
+    const idx = raceDayIdx - k
+    if (idx >= 0) continue                          // inside race week: the race-week builder owns it
+    const day = DAY_ORDER[7 + idx]
+    const s = prev.sessions[day]
+    if (!s || !isLongRun(s) || (k === last && kmOf(s) <= most)) continue
+    eased.set(prev.n, kmOf(s))
+    if (k < last) {
+      const shake = cappedShakeout(prev.n, day, zones, pace, s, kmOf(s))
+      shake.coach_notes = [RACE_TOO_CLOSE_NOTE]
+      prev.sessions[day] = shake
+    } else {
+      // Down to the half kilometre, so rounding never lands over the limit; never under §9's easy floor.
+      const km = Math.max(easyFloorKm, Math.floor(Math.min(most, easyBefore || most) * 2) / 2)
+      prev.sessions[day] = easySession(prev.n, day, km, s.primary_metric === 'duration' ? 'duration' : 'distance', zones, pace,
+        undefined, undefined, [RACE_TOO_CLOSE_NOTE])
+    }
+    prev.weekly_km = sumWeeklyKm(prev.sessions, pace)
+    prev.long_run_hrs = computeLongRunHrs(prev.sessions, pace)
+  }
+  return eased
+}
+
+/** §30's shakeout, its minutes held to the cap (a slow runner's 4 km is over 35) and its metric kept from `s`. With
+ *  `mostKm`, never longer than that, in km or at easy pace in minutes: a low-volume long run can be under 35 minutes. */
+function cappedShakeout(weekN: number, day: Day, zones: ZoneTargets, pace: PaceGuide, s: Session, mostKm = Infinity): Session {
+  const cap = Math.min(GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS, s.duration_mins != null && mostKm < Infinity ? s.duration_mins : Infinity)
+  const shake = shakeoutSession(weekN, day, zones, pace, 0)
+  if (shake.duration_mins != null && shake.duration_mins > cap) {
+    const ratio = cap / shake.duration_mins
+    shake.duration_mins = cap
+    if (shake.distance_km != null) shake.distance_km = roundDistance(shake.distance_km * ratio)
+  }
+  if (shake.distance_km != null) shake.distance_km = Math.min(shake.distance_km, mostKm)
+  // A duration-anchored runner keeps duration-anchored sessions (§79's beginner default).
+  if (s.primary_metric === 'duration') { shake.primary_metric = 'duration'; delete shake.distance_km; if (s.duration_anchored) shake.duration_anchored = true }
+  return shake
+}
 
 /**
  * MONDAY-RACE-EVE-LONG-RUN-01 (hotfix, 2026-11-22; Coaching Board ADR027-B3-RAISED-LIST-01 ruled INCORRECT).
@@ -73,13 +137,7 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
     if (!s || s.type === 'rest' || s.type === 'race') continue   // the same sessions the race-eve check judges
     const mins = s.duration_mins ?? (s.distance_km != null ? s.distance_km * pace.minPerKmEasy : 0)
     if (mins <= cap && !isLongRun(s)) continue
-    const shake = shakeoutSession(prev.n, day, zones, pace, 0)
-    // §30's cap binds the shakeout itself, as the race-week builder's enforceCap does (a slow runner's 4 km is > 35 min).
-    if (shake.duration_mins != null && shake.duration_mins > cap) {
-      const ratio = cap / shake.duration_mins
-      shake.duration_mins = cap
-      if (shake.distance_km != null) shake.distance_km = roundDistance(shake.distance_km * ratio)
-    }
+    const shake = cappedShakeout(prev.n, day, zones, pace, s)
     // §28 allows strides on ONE easy run a week and never the day after quality. The race-eve priming (§30, §77) takes
     // the week's stride note when it can; otherwise the week keeps the strides it already has.
     const before = prev.sessions[DAY_ORDER[(DAY_ORDER.indexOf(day) + 6) % 7]]
@@ -90,8 +148,6 @@ export function protectCrossWeekRaceEve(weeks: Week[], zones: ZoneTargets, pace:
       }
       shake.coach_notes = [shake.coach_notes?.[0] ?? 'Short and relaxed. Wake the legs, nothing more.', '4×100m strides at 5K effort, full recovery between.']
     }
-    // A duration-anchored runner keeps duration-anchored sessions (§79's beginner default).
-    if (s.primary_metric === 'duration') { shake.primary_metric = 'duration'; delete shake.distance_km; if (s.duration_anchored) shake.duration_anchored = true }
     prev.sessions[day] = shake
     changed = true
   }

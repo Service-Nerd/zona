@@ -532,13 +532,13 @@ measured. Then a founder sentence, the swap, and the scorecard back to 0.
 
 ---
 
-### 🔴 `RACE-WEEK-SEVEN-DAYS-01` — a midweek race can have a near-full long run two days before it *(filed 2026-12-31, found by code review of `PLAN-BUILD-WAVE0-01`)* 🏃 **COACHING BOARD** · first in Wave 5
+### ✅ `RACE-WEEK-SEVEN-DAYS-01` — a midweek race can have a near-full long run two days before it *(filed 2026-12-31, found by code review of `PLAN-BUILD-WAVE0-01`)* 🏃 **COACHING BOARD** · first in Wave 5
 
 §26 bans a long run over half the longest *"in the final 7 days before race day"*. The engine and the check both read that as the CALENDAR week holding the race, so the long run of the weekend before is unprotected.
 
 📐 479 `cohortGrid` plans with the race moved to each weekday: **Tuesday, 369 of 479 have a long run 2 days before; Wednesday 3 days, Thursday 4, Friday 5, Saturday 6.** Median 89% of the plan's longest. Sunday and Monday: 0 (`MONDAY-RACE-EVE-LONG-RUN-01` fixed the eve only). Golden: 1,625 of 2,499 within 6 days, 650 within 3. Live: 9 of 44 plans race Tuesday to Friday; 4 plans had one inside 6 days, all for races now past, the worst a Tuesday 5K with an 11 km long run two days before.
 
-⚖️ **RULED 2027-01-01, CORRECT WITH AMENDMENT, NOT BUILT, founder first.** No long run in the 4 days before a race: an easy run within 35 minutes at 1 to 3 days, at most half the longest at 4. Friday and Saturday races stay as they are, and so does the short hard session 5 to 7 days out. Willy dissents (5 days). Covers `MONDAY-RACE-TAPER-WEEK-01`. Record and build conditions: `docs/decisions/coaching-2027-01-01-midweek-race.md`.
+✅ **RULED AND SHIPPED 2027-01-01 (§26 Am. 1), new plans only.** No long run in the 4 days before a race: an easy run within 35 minutes at 1 to 3 days, at most half the longest at 4. Friday and Saturday races stay as they are, and so does the short hard session 5 to 7 days out. Willy dissents (5 days). Covers `MONDAY-RACE-TAPER-WEEK-01`. Gate: `midweekRace.test.ts`, a race on every weekday. Record: `docs/decisions/coaching-2027-01-01-midweek-race.md`.
 
 ### 🔲 `GOLDEN-RULE-ERRORS-01` — 32 wizard-shaped test plans break one of our own rules, and no standing check looks *(filed 2026-12-31)* 🏃 **COACHING BOARD** for which side gives way · then ⚙️ **NO BOARD**
 
@@ -3572,13 +3572,13 @@ week, so the gate passes it. Related: §77's open cross-week case (`PV2-G`). **D
 `RACE_EVE_PROTECTED_DAYS` of race day exceeds §30's cap across a week boundary, and the check looks there too.
 ✅ Done. Code review: the new error arm would refuse an adjustment on a STORED plan with a Monday race; not changed, because 0 of 43 live plans has one and every plan generated from now on is fixed at the source.
 
-### 🔲 `MONDAY-RACE-TAPER-WEEK-01` — the week before a Monday race is built as a taper week, not as race week *(filed 2026-11-22, found building `MONDAY-RACE-EVE-LONG-RUN-01`)* 🏃 **COACHING BOARD**
+### ✅ `MONDAY-RACE-TAPER-WEEK-01` — the week before a Monday race is built as a taper week, not as race week *(filed 2026-11-22, found building `MONDAY-RACE-EVE-LONG-RUN-01`)* 🏃 **COACHING BOARD**
 For a Monday race, race week holds only the race, so the seven days before it are an ordinary taper week. With race eve
 fixed, that week can still carry a long run three days out: measured in the 100K envelope, a 100–136 minute Friday run
 before a Monday 100K (it now reads as 62–63% of a lighter week, `BINGE-WEEK`). §26 asks for no fatigue-adding session in
 race week, and §77 names the Monday race as an open cross-week case (`PV2-G`, which "needs ADR"). Rule what the last seven
 days before an early-week race should hold.
-⚖️ **RULED 2027-01-01 with `RACE-WEEK-SEVEN-DAYS-01`, not built:** no long run within 4 days of any race. The 100K case was not in that measurement, so check it in the build.
+✅ **SHIPPED 2027-01-01 with `RACE-WEEK-SEVEN-DAYS-01`:** no long run within 4 days of any race. 50K and 100K Monday races are in `midweekRace.test.ts`.
 
 ### ✅ `VERIFIER-RESHAPE-POLICY-01` — SHIPPED 2026-11-25 — the verifier has the baseline's own strict-vs-reshape policy; 7 live plans → 0 *(filed 2026-11-25, ADR-027 B3 step 3)* ⚙️ **NO BOARD** (restored documented intent; `RESHAPE_SKIP_INVARIANTS`' own comment was the ruling)
 

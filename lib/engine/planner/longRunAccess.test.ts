@@ -117,6 +117,9 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     //     §25 long run whose finish was priced at the goal? Every session in the week is asked; it never finds the long run.
     //   · `recalibration.ts` **+1** (same item, `canDecline`) — the same predicate, asked before the decline of every
     //     forward session so it is all or nothing. A filter, never a finder.
+    //   · `raceEveProtection.ts` **2** (§26 Am. 1, 2027-01-01) — predicates: is the run on THIS protected day a long run,
+    //     and the easy runs of the week before. It reads a day, never "the week's long run".
+    //   · `buildPlan.ts` **+1** (same item) — a predicate: did the eased week keep ANY long run (§52's lopsided test).
     // 🔻 One of the 16 is an unclassified nested loop (`:7924`) that accumulates under a
     // SESSION-KM-01 note. Left alone rather than folded on a guess, and named so it is a known gap.
     const uses = (engineCode(root).match(/isLongRun\(/g) ?? []).length
@@ -126,6 +129,6 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
       'finder, route it through `longRunOf` / `longRunSessionOf`. If it asks a different question ' +
       '(every long run, a predicate, a filter, plan-level), add it to the breakdown in this arm ' +
       'with the question it asks. Do not just update the number.',
-    ).toBe(30)
+    ).toBe(33)
   })
 })

@@ -1340,7 +1340,7 @@ exports[`golden plans > P0-user-a-beginner-3d-hm-finish — full plan snapshot 1
     {
       "date": "2026-11-09",
       "label": "Taper — sharpening",
-      "long_run_hrs": 1.5,
+      "long_run_hrs": null,
       "n": 15,
       "phase": "taper",
       "sessions": {
@@ -1361,15 +1361,17 @@ exports[`golden plans > P0-user-a-beginner-3d-hm-finish — full plan snapshot 1
           "zone": "Zone 2",
         },
         "sat": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 11.5,
-          "duration_mins": 90,
+          "distance_km": 8.5,
+          "duration_mins": 67,
           "hr_target": "< 146 bpm",
           "id": "w15-sat",
-          "label": "Long run — Zone 2",
+          "label": "Easy run — Zone 2",
           "pace_target": "7:11–8:32 /km",
           "primary_metric": "distance",
-          "role": "long_run",
           "rpe_target": 4,
           "type": "easy",
           "zone": "Zone 2",
@@ -1433,7 +1435,7 @@ exports[`golden plans > P0-user-a-beginner-3d-hm-finish — full plan snapshot 1
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 26,
+      "weekly_km": 23,
     },
     {
       "badge": "race",
@@ -2096,7 +2098,7 @@ exports[`golden plans > P1-beginner-3d-5k-finish-free-no-benchmark — full plan
     {
       "date": "2026-11-09",
       "label": "Taper — trust the work",
-      "long_run_hrs": 0.8,
+      "long_run_hrs": null,
       "n": 11,
       "phase": "taper",
       "sessions": {
@@ -2113,17 +2115,20 @@ exports[`golden plans > P1-beginner-3d-5k-finish-free-no-benchmark — full plan
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "duration_mins": 48,
-          "hr_target": "< 150 bpm",
+          "duration_mins": 35,
+          "hr_target": "< 131 bpm",
           "id": "w11-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "7:30–9:00 /km",
           "primary_metric": "duration",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "wed": {
           "coach_notes": [
@@ -2145,7 +2150,7 @@ exports[`golden plans > P1-beginner-3d-5k-finish-free-no-benchmark — full plan
       },
       "theme": "Volume drops. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 15,
+      "weekly_km": 13,
     },
     {
       "badge": "race",
@@ -3368,7 +3373,7 @@ exports[`golden plans > P2-intermediate-4d-10k-time-target — full plan snapsho
     {
       "date": "2026-11-09",
       "label": "Taper — trust the work",
-      "long_run_hrs": 1.2,
+      "long_run_hrs": null,
       "n": 13,
       "phase": "taper",
       "sessions": {
@@ -3403,18 +3408,21 @@ exports[`golden plans > P2-intermediate-4d-10k-time-target — full plan snapsho
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 12,
-          "duration_mins": 71,
-          "hr_target": "< 146 bpm",
+          "distance_km": 5,
+          "duration_mins": 30,
+          "hr_target": "< 133 bpm",
           "id": "w13-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "5:23–6:27 /km",
           "primary_metric": "distance",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "wed": {
           "catalogue_id": "tenk_pace_intervals",
@@ -3466,7 +3474,7 @@ exports[`golden plans > P2-intermediate-4d-10k-time-target — full plan snapsho
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 30,
+      "weekly_km": 23,
     },
     {
       "badge": "race",
@@ -4984,7 +4992,7 @@ exports[`golden plans > P3-intermediate-4d-hm-time-target — full plan snapshot
     {
       "date": "2026-11-09",
       "label": "Taper — sharpening",
-      "long_run_hrs": 1.2,
+      "long_run_hrs": null,
       "n": 15,
       "phase": "taper",
       "sessions": {
@@ -5018,18 +5026,21 @@ exports[`golden plans > P3-intermediate-4d-hm-time-target — full plan snapshot
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 11.5,
-          "duration_mins": 72,
-          "hr_target": "< 142 bpm",
+          "distance_km": 5,
+          "duration_mins": 31,
+          "hr_target": "< 129 bpm",
           "id": "w15-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "5:42–6:49 /km",
           "primary_metric": "distance",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "wed": {
           "catalogue_id": "goal_pace_sharpener",
@@ -5081,7 +5092,7 @@ exports[`golden plans > P3-intermediate-4d-hm-time-target — full plan snapshot
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 29,
+      "weekly_km": 23,
     },
     {
       "badge": "race",
@@ -6788,7 +6799,7 @@ exports[`golden plans > P4-experienced-5d-marathon-time-target — full plan sna
     {
       "date": "2026-11-09",
       "label": "Taper — final cut",
-      "long_run_hrs": 1.1,
+      "long_run_hrs": null,
       "n": 15,
       "phase": "taper",
       "sessions": {
@@ -6819,18 +6830,21 @@ exports[`golden plans > P4-experienced-5d-marathon-time-target — full plan sna
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 11.5,
-          "duration_mins": 64,
-          "hr_target": "< 147 bpm",
+          "distance_km": 5,
+          "duration_mins": 28,
+          "hr_target": "< 132 bpm",
           "id": "w15-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "5:02–6:02 /km",
           "primary_metric": "distance",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "tue": {
           "coach_notes": [
@@ -6907,7 +6921,7 @@ exports[`golden plans > P4-experienced-5d-marathon-time-target — full plan sna
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 33,
+      "weekly_km": 26,
     },
     {
       "badge": "race",
@@ -8295,7 +8309,7 @@ exports[`golden plans > P5-beginner-3d-hm-finish-no-benchmark-masters — full p
     {
       "date": "2026-11-09",
       "label": "Taper — sharpening",
-      "long_run_hrs": 1.1,
+      "long_run_hrs": null,
       "n": 15,
       "phase": "taper",
       "sessions": {
@@ -8316,18 +8330,21 @@ exports[`golden plans > P5-beginner-3d-hm-finish-no-benchmark-masters — full p
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 9.5,
-          "duration_mins": 67,
-          "hr_target": "< 138 bpm",
+          "distance_km": 5,
+          "duration_mins": 35,
+          "hr_target": "< 121 bpm",
           "id": "w15-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "6:30–7:30 /km",
           "primary_metric": "distance",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "wed": {
           "catalogue_id": "progressive_tempo",
@@ -8388,7 +8405,7 @@ exports[`golden plans > P5-beginner-3d-hm-finish-no-benchmark-masters — full p
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 21,
+      "weekly_km": 17,
     },
     {
       "badge": "race",
@@ -10089,7 +10106,7 @@ exports[`golden plans > P6-experienced-5d-marathon-finish — full plan snapshot
     {
       "date": "2026-11-09",
       "label": "Taper — final cut",
-      "long_run_hrs": 1.1,
+      "long_run_hrs": null,
       "n": 15,
       "phase": "taper",
       "sessions": {
@@ -10120,18 +10137,21 @@ exports[`golden plans > P6-experienced-5d-marathon-finish — full plan snapshot
           "zone": "Zone 2",
         },
         "sun": {
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs.",
+          ],
           "detail": null,
-          "distance_km": 11.5,
-          "duration_mins": 65,
-          "hr_target": "< 148 bpm",
+          "distance_km": 5,
+          "duration_mins": 28,
+          "hr_target": "< 134 bpm",
           "id": "w15-sun",
-          "label": "Long run — Zone 2",
+          "label": "Easy shakeout",
           "pace_target": "5:11–6:12 /km",
           "primary_metric": "distance",
-          "role": "long_run",
-          "rpe_target": 4,
+          "role": "shakeout",
+          "rpe_target": 2,
           "type": "easy",
-          "zone": "Zone 2",
+          "zone": "Zone 1",
         },
         "tue": {
           "coach_notes": [
@@ -10208,7 +10228,7 @@ exports[`golden plans > P6-experienced-5d-marathon-finish — full plan snapshot
       },
       "theme": "Volume drops. Intensity stays. Trust the work you have done.",
       "type": "normal",
-      "weekly_km": 32,
+      "weekly_km": 26,
     },
     {
       "badge": "race",

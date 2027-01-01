@@ -52,7 +52,7 @@ import { applyV2Vo2MaxOnsetTiming, vo2MaxOnsetDeadlineWeekN } from '@/lib/engine
 import { applyV1VolumeQualityStimulusSplit, reanchorAfterTendonOnset, reanchorAfterTendonCut } from '@/lib/engine/planner/volumeQualitySplit'
 import { hasTendonOnsetHistory } from '@/lib/plan/injuryScope'
 import { holdTendonOnsetLongRun, boundTendonComebackLongRun, tendonOnsetWeekOf } from '@/lib/engine/planner/tendonOnset'
-import { protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
+import { easeLongRunBeforeRace, protectCrossWeekRaceEve } from '@/lib/engine/planner/raceEveProtection'
 import { easySession } from '@/lib/engine/planner/easySessionBuild'
 import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/planner/peakStepBacks'
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
@@ -1412,6 +1412,7 @@ export function buildPlan(
   }
   // DIAGNOSTIC: re-run the cap last to test whether a later pass undoes it.
   // Before the note passes, so the notes they add reach the race-eve shakeout rather than the session it replaces.
+  const easedLongKm = easeLongRunBeforeRace(weeks, zones, pace, sessionFloorsFor(input.longest_recent_run_km).easy)
   protectCrossWeekRaceEve(weeks, zones, pace)
   applyV3HrEstimationNotePropagation(weeks, hrFallback.method, recalibrationWeeks)
   applyV7TaperRationale(weeks, input.race_distance_km)
@@ -2581,7 +2582,8 @@ export function buildPlan(
         // The week loses the difference, and that is the right direction: §1
         // counts SESSIONS, so a smaller easy run costs the ratio nothing, and
         // less volume on an injury-capped week is what §2's injury cap wanted anyway.
-        const longKmOfWeek = Math.max(0, ...(Object.values(c.w.sessions).filter(Boolean) as Session[])
+        // §26 Am. 1: a long run eased for being too close to the race still sets the limit, at its original size.
+        const longKmOfWeek = Math.max(easedLongKm.get(c.w.n) ?? 0, ...(Object.values(c.w.sessions).filter(Boolean) as Session[])
           .filter(sn => isLongRun(sn))
           // `sessionKmOrZero` is the same resolver `sumWeeklyKm` uses two lines
           // down, so the clamp and the week total can never disagree about how
@@ -2778,6 +2780,8 @@ export function buildPlan(
   const lrCapPct = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
   const lopsidedWeek = weeks.find(w => {
     if (w.type === 'race' || w.type === 'deload' || w.badge === 'deload') return false
+    // §26 Am. 1 took this week's long run out, so what is left is no measure of the plan.
+    if (easedLongKm.has(w.n) && !Object.values(w.sessions).some(s => s && isLongRun(s))) return false
     if (!w.weekly_km || w.weekly_km <= 0) return false
     let longest = 0
     for (const sn of Object.values(w.sessions)) {

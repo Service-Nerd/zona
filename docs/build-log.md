@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## RACE-WEEK-SEVEN-DAYS-01 — the rule said days, the code said weeks (2027-01-01)
+
+**Dev:** our rule protects the last days before a race. The code protected the calendar week the race is in. Race on a Tuesday and your long run was two days before it. Now it counts days.
+
+**Product:** a Tuesday racer was running 77% of their biggest week in the last seven days. A Sunday racer runs 51%. They should arrive equally rested.
+
+**AI-building:** the grids I test with only race at weekends, so none of them could see this. The new test races on every day of the week.
+
+**The honest bit:** my first version passed every check and still made some runs longer: a low-mileage runner's 28 minute run became a 35 minute one under a note saying save your legs. Two reviews found eight ways it went wrong. Now a test builds each plan with and without the rule and fails if any run grows. And four days is a judgement, matched to what the Sunday racer gets. One of the board wanted five.
+
 ## DATA-DUPLICATE-RUN-01 — a false start is not a duplicate (2027-01-01)
 
 **Dev:** the live-data check blocked a push over a fifth "duplicate run". It was a 14-second false start, then the real run 15 seconds later. The check compared start times only. It now leaves out two device recordings where the first ended before the second began.

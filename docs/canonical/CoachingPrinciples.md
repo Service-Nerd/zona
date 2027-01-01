@@ -3717,7 +3717,15 @@ for this sitting.
 
 **Why.** Detraining fitness gains take ~10 days; gaining fitness takes ~21. In the 7 days before a race, the runner can lose nothing important by NOT training hard, and they can lose everything (a fresh race-day) by training hard. Tempo and progression runs add fatigue without adding fitness — a directly negative trade. Sharpening reps preserve neuromuscular coordination and pace memory at minimal fatigue cost. The engine must never schedule a fatigue-adding session in race week.
 
-**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression. The long-run half of the principle is `GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` (50), read by the same rule since 2026-12-31 (`RACE-WEEK-LONG-RUN-GAP-01`, Coaching Board): before that nothing looked at a race-week long run. ⚠️ Both producer and check read "race week" as the calendar week, not the final 7 days, so a midweek race is not protected: `RACE-WEEK-SEVEN-DAYS-01`.
+**Config.** `GENERATION_CONFIG.TAPER_QUALITY_PER_WEEK[distance]` ends with `0` for race week across all distances. Enforced by `INV-PLAN-RACE-WEEK-SHARPENING` in `lib/plan/invariants.ts` — structural guard against future regression. The long-run half of the principle is `GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK` (50), read by the same rule since 2026-12-31 (`RACE-WEEK-LONG-RUN-GAP-01`, Coaching Board): before that nothing looked at a race-week long run.
+
+### Amendment 1 — no long run in the 4 days before a race (Coaching Board 2027-01-01, RACE-WEEK-SEVEN-DAYS-01)
+
+**Principle.** In the 4 days before race day there is no full long run, whatever the weekday. At 1 to 3 days it becomes §30's shakeout, 35 minutes at most and never longer than the run it replaces. At 4 days it is at most half the plan's longest: one already that short stays, a longer one becomes an easy run within that and within the week before's largest easy run (§6 Am. 3). It stays on its day, and the distance goes nowhere else (§100). That week no longer counts towards §52's share test, so it cannot make the plan "maintenance". A taper recalibration (§68) leaves shakeouts alone. This replaces "the final 7 days" above **for long runs only**: 5 and 6 days out (Friday and Saturday races) keep theirs. A short hard session 5 to 7 days before a Monday to Wednesday race also stays: taking it out would leave more than §6's 10 days without one.
+
+**Why.** "Race week" was read as the calendar week, so a Tuesday racer's long run sat two days before the race: 77% of their biggest week in the last 7 days, against 51% for a Sunday racer. With this rule it is 59%. Four is matched to what the Sunday racer gets. It is not a measured physiological limit; Willy would protect five.
+
+**Config.** `GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE = 4`, built by `easeLongRunBeforeRace` (`lib/engine/planner/raceEveProtection.ts`). Enforced by `INV-PLAN-RACE-WEEK-SHARPENING`, which counts days across the week boundary (error at 1 to 3 days; warn for the size at 4, so that easing an earlier long run is never refused for it), and by `lib/plan/midweekRace.test.ts`, which builds a race on every weekday.
 
 ---
 

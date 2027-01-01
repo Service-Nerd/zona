@@ -1,6 +1,6 @@
 # Coaching Board: the last days before a midweek race (2027-01-01)
 
-**Items:** `RACE-WEEK-SEVEN-DAYS-01`, `MONDAY-RACE-TAPER-WEEK-01`. **Trigger:** §26 (hard). **Ruling only. Nothing is built.**
+**Items:** `RACE-WEEK-SEVEN-DAYS-01`, `MONDAY-RACE-TAPER-WEEK-01`. **Trigger:** §26 (hard). **Ruled, then built the same day on the founder's yes.**
 **Proposed change:** count the protected days before a race in days, not calendar weeks.
 
 ## Evidence
@@ -64,6 +64,15 @@ plan in the liveness battery that breaks it.
 only weekend races and the parity grid cannot see this. Blocked days, duration-based beginners, foundation blocks and ultras each checked. New plans only.
 
 **SLT:** none.
+
+## As built (2027-01-01)
+
+Same 4,144 plans: Tue 77 to 59, Wed 78 to 60, Thu 62 to 47; Monday and Friday to Sunday unchanged there. No plan lost or gained.
+On 2,499 golden-corpus plans, which include blocked days, no run got longer; 183 of 384 Monday rows changed too, where the long run
+falls two to four days before the race. Errors 185 before and after. Two advisory counts rose: the two biggest sessions of a week
+close together (6,610 to 6,666: with no long run the two biggest are now easy runs) and taper depth (2 to 5: no long run left to excuse the week).
+Additions the sitting did not spell out: at 4 days a run already half the longest or less stays; a replacement is never longer than
+the run it replaces nor, at 4 days, than the week before's largest easy run; that week is out of §52's share test; the 4-day size check warns.
 
 ## What this does not settle
 

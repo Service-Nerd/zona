@@ -1036,6 +1036,7 @@ const CONDITIONAL_PORTED: Record<string, { why: string; branches: ('warn' | 'err
   'INV-PLAN-WALKRUN-START-PROGRESSION': { why: 'warn when the walk-run route is not ratified, error otherwise', branches: ['warn', 'error'] },
   'INV-PLAN-HEADER-PACE-MATCHES-WORK': { why: 'warn when the header reads the goal pace, error otherwise', branches: ['warn', 'error'] },
   'INV-PLAN-TENDON-ONSET-EASY-HELD': { why: 'error when the long run grows at onset; warn when the easy runs shrink, which the ruled mechanism cannot prevent in a week held flat (ACHILLES-ONSET-FLAT-WEEK-01)', branches: ['warn', 'error'] },
+  'INV-PLAN-RACE-WEEK-SHARPENING': { why: 'warn for a long run four days out over half the longest (§26 Am. 1: easing the longest run lowers that half, and must not be refused for it), error otherwise', branches: ['warn', 'error'] },
   'INV-PLAN-PEAK-STEPBACK-VOLUME': { why: 'warn when the §52 share floor sits above the previous week, error otherwise', branches: ['warn', 'error'] },
   // §32 Am. 1 (2026-11-20, built 2026-12-07): the presence and time-trial arms warn; a callout on a ramp-warned week is an
   // error, because the producer can always move or omit it.

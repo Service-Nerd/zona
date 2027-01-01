@@ -28,6 +28,10 @@ import { gateViolations } from '@/lib/engine/gate'
  * the golden corpus held the §80 Am. 2-adjacent copy too. Nothing else about what these personas
  * are prescribed moved: `npm run verify:parity` over 159 envelope plans is byte-identical once that
  * one key is removed from the baseline.
+ *
+ * **2027-01-01 · RACE-WEEK-SEVEN-DAYS-01** (§26 Am. 1) — every persona races on a Wednesday, so the long run three days
+ * before it is now a shakeout (six) or, four days out, a shorter easy run (one). Read: only that run and its week's
+ * totals move, in 7 of 7.
  */
 
 const PLAN_START = '2026-08-03'

@@ -16,7 +16,7 @@
 
 import type { Plan, Week, Session, Phase } from '@/types/plan'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
-import { isLongRun, isHardEffort } from '@/lib/plan/sessionRole'
+import { isLongRun, isHardEffort, isShakeout } from '@/lib/plan/sessionRole'
 import { sessionFloorsFor, type SessionFloors } from '@/lib/plan/sessionFloors'
 import { scaleSessionAnchors } from '@/lib/plan/scaleSessionAnchors'
 import { findWeekByN, weekNAt } from '@/lib/plan/weekResolution'
@@ -101,6 +101,8 @@ export interface TaperRecalibrationResult {
  * than quietly changed here; if it is wrong it is wrong for both anchors and is its own ruling.
  */
 function scaleSession(session: Session, scaleFactor: number, floors: SessionFloors): Session {
+  // §30 owns a shakeout's size. The week before an early-week race holds one (§26 Am. 1), and the easy floor would raise it.
+  if (isShakeout(session)) return session
   return scaleSessionAnchors(session, scaleFactor, {
     floorKm: isLongRun(session) ? floors.long : isHardEffort(session) ? floors.quality : floors.easy,
     kmPrecision: 0.5,

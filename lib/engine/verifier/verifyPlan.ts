@@ -1974,10 +1974,13 @@ Object.assign(PREDICATES, BATCH_20)
 const BATCH_21: Partial<Record<RuleId, Predicate>> = {
   // §52: no single session (of any running kind) is more than LONG_RUN_MAX_PCT_OF_WEEKLY of its week; a foundation
   // week with under three runs is exempt. CONDITIONAL severity: warn on a maintenance profile, error otherwise.
+  // The week before race week is exempt when it holds no long run: §26 Am. 1 took it out, and the rest is then a large share.
   'INV-PLAN-LR-MAX-WEEKLY-PCT': plan => {
     const cap = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
     const severity = plan.meta.volume_profile === 'maintenance' ? 'warn' as const : 'error' as const
+    const eased = plan.weeks[plan.weeks.findIndex(w => Object.values(w.sessions ?? {}).some(s => s?.type === 'race')) - 1]
     return plan.weeks.filter(w => w.type !== 'race' && w.type !== 'deload' && w.weekly_km > 0).flatMap(w => {
+      if (w === eased && !running(w).some(({ session: s }) => isLongRun(s))) return []
       if (w.phase === 'foundation' && daysOf(w).filter(x => x.session && x.session.type !== 'rest' && x.session.type !== 'cross-train').length < 3) return []
       return daysOf(w).flatMap(({ day, session: s }) => {
         if (!s || s.type === 'strength' || s.type === 'rest') return []
@@ -4202,8 +4205,11 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
   // RACE-WEEK-LONG-RUN-GAP-01: the second arm is §26's other half, "long runs above 50% of peak long run distance are
   // prohibited in race week". A long run is `type: 'easy'`, so the quality arm cannot see it. Every run is priced in km, a
   // timed one at its own pace or the plan's easy pace; a race-week run with no length fires.
-  // ⚠️ Race week here is the CALENDAR week, so a long run days before a midweek race is not seen
-  // (`RACE-WEEK-SEVEN-DAYS-01`).
+  //
+  // §26 Am. 1 (RACE-WEEK-SEVEN-DAYS-01): the third arm counts DAYS, across the week boundary. In the last
+  // `NO_LONG_RUN_DAYS_BEFORE_RACE` a long run may not pass half the longest, nor §30's shakeout cap until the furthest one.
+  // The furthest day's half is a WARNING: it is a share of the longest run, so easing that run weeks earlier would otherwise
+  // turn this one into an error and refuse the easing.
   'INV-PLAN-RACE-WEEK-SHARPENING': (plan, ctx) => {
     const easy = easyMinPerKm(plan) ?? pricingEasyPace(plan, ctx)
     const kmOf = (s: Session) =>
@@ -4211,8 +4217,22 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
     const longest = Math.max(0, ...plan.weeks.filter(w => w.type !== 'race').flatMap(w =>
       running(w).filter(({ session: s }) => isLongRun(s)).map(({ session: s }) => kmOf(s)).filter(km => km != null)))
     const maxKm = longest * GENERATION_CONFIG.RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK / 100
-    return plan.weeks.filter(w => w.type === 'race').flatMap(w =>
-      running(w).flatMap(({ day, session: s }) => {
+    const tooClose = plan.weeks.flatMap((raceWeek, k) => {
+      const raceIdx = DAYS.findIndex(d => raceWeek.sessions?.[d]?.type === 'race')
+      if (raceIdx < 0) return []
+      return [raceWeek, plan.weeks[k - 1]].filter(Boolean).flatMap((w, back) => running(w).flatMap(({ day, session: s }): Raw[] => {
+        const before = raceIdx + 7 * back - DAYS.indexOf(day)
+        if (DAYS.indexOf(day) < 0 || before < 1 || before > GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE || !isLongRun(s)) return []
+        const km = kmOf(s), mins = s.duration_mins ?? (km == null || easy == null ? null : km * easy)
+        const over = before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE
+          ? mins == null || mins > GENERATION_CONFIG.RACE_WEEK_SHAKEOUT_MAX_MINS
+          : w !== raceWeek && (km == null || r2(km) > r2(maxKm))   // race week's own half is the arm below
+        return over ? [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING', week: w.n, day, detail: `a long run ${before} days before the race`,
+          severity: before < GENERATION_CONFIG.NO_LONG_RUN_DAYS_BEFORE_RACE ? 'error' as const : 'warn' as const }] : []
+      }))
+    })
+    return tooClose.concat(plan.weeks.filter(w => w.type === 'race').flatMap(w =>
+      running(w).flatMap(({ day, session: s }): Raw[] => {
         const fire = (detail: string) => [{ rule_id: 'INV-PLAN-RACE-WEEK-SHARPENING' as RuleId, week: w.n, day, detail }]
         if (s.type === 'quality') {
           const stim = classifyStimulus(s)
@@ -4222,7 +4242,7 @@ const BATCH_41: Partial<Record<RuleId, Predicate>> = {
         const km = kmOf(s)
         return km == null || r2(km) > r2(maxKm)
           ? fire(`race week carries a long run of ${km == null ? 'unknown' : r2(km)} km; the most is ${r2(maxKm)}`) : []
-      }))
+      })))
   },
 }
 Object.assign(PREDICATES, BATCH_41)

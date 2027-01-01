@@ -2358,6 +2358,9 @@ export const GENERATION_CONFIG = {
   // §26 — a long run in race week may be at most this share of the plan's longest. The figure has been in §26's own
   // text since it was written; nothing read it until RACE-WEEK-LONG-RUN-GAP-01.
   RACE_WEEK_LONG_RUN_MAX_PCT_OF_PEAK: 50,
+  // §26 Amendment 1 (RACE-WEEK-SEVEN-DAYS-01) — no long run in this many days before the race, counted in days, so the
+  // weekend before a midweek race is covered. 4 brings a Tuesday racer's last week level with a Sunday racer's.
+  NO_LONG_RUN_DAYS_BEFORE_RACE: 4,
 
   // ── Taper duration cap (CoachingPrinciples §49) ────────────────────────────
   // Maximum total taper-phase weeks INCLUDING race week. Engine cannot allocate

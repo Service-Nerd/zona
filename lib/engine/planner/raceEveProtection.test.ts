@@ -18,6 +18,7 @@ import * as buildMod from './easySessionBuild'
 
 const HOMES = {
   protectCrossWeekRaceEve: 'lib/engine/planner/raceEveProtection.ts',
+  easeLongRunBeforeRace:   'lib/engine/planner/raceEveProtection.ts',
   shakeoutSession:         'lib/engine/planner/easySessionBuild.ts',
   easySession:             'lib/engine/planner/easySessionBuild.ts',
   easyZonePair:            'lib/engine/planner/easySessionBuild.ts',
@@ -47,7 +48,7 @@ describe('ADR-027 B4l — one owner each, and no import-back from a pass', () =>
     // they been exported from raceEveProtection.ts, ruleEngine.ts would import from the module that
     // replaced part of it. `planner/longRunAccess.ts` has been the shared-owner shape since B4e.
     expect(Object.keys(passMod).sort(), 'the pass module must export the pass and nothing else')
-      .toEqual(['protectCrossWeekRaceEve'])
+      .toEqual(['RACE_TOO_CLOSE_NOTE', 'easeLongRunBeforeRace', 'protectCrossWeekRaceEve'])
     expect(Object.keys(buildMod).sort()).toEqual(['easySession', 'easyZonePair', 'shakeoutSession'])
 
     const src = ['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n')
