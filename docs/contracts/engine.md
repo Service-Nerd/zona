@@ -851,14 +851,9 @@ rule, holding the numbers that rule reads, plus a `note` opening `slack` or `pre
 - 🔴 **The fixed-shape list had TWO memberships: the producer's four rows against both checkers' two.** Two
   board rulings put `hm_pace_intervals` and `mp_blocks` on the producer's list deliberately, so the
   producer's was the true statement and the checkers held the stale copy. The attribute carries the four.
-- ⚠️ **The move is measured inert** (`verify:parity` IDENTICAL over 6,210): both checkers price a fixed-shape
-  main set from CLOSED step lengths and return `null` on a distance step, so the two rows added to their
-  reach still fall out — at the step rather than at the membership test. 🔻 That is
-  `CHECK-FIXED-SHAPE-DISTANCE-STEP-01`: a 999-minute duration on an `hm_pace_intervals` session raises
-  **0 findings in either checker**, where the same mutation on a `threshold_pyramid` raises 22, and 15 of 20
-  corpus sessions of the two blind rows understate their own structure by 10.6–26.4 min (**0 of 44 live
-  plans**). Filed to the board, not closed here: the fix changes a stated duration a runner reads, and the
-  gate's last arm **fails when it is closed**, so it cannot resolve quietly.
+- ✅ **Both distance-priced rows are judged since 2027-01-01** (`CHECK-FIXED-SHAPE-DISTANCE-STEP-01`, §99 Am. 1): a distance
+  step is timed at the pace shown for it. Before, it was skipped, so a 999-minute `hm_pace_intervals` raised nothing. The
+  gate's last arm now fails if any fixed-shape row stops being timed.
 
 **Readers today:** the L5 verifier reads `RULES` (severity, conditional severity, `skipped_by`);
 `lib/plan/invariants.ts` derives `RESHAPE_SKIP_INVARIANTS` from `rulesSkippedBy('stored')`;

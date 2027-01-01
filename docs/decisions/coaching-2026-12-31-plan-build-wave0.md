@@ -27,7 +27,7 @@ share does pass 60%.
 | LR-FINISH-WITHHELD-PRICING-01 | **Already delivered.** No current race pace means a plain long run. An intermediate has a level-table pace and keeps the finish at it | 0 beginners with a finish |
 | DELIVERED-TONNAGE-VS-BAND-01 | **CORRECT, no rule.** It is ADR-022's declared rounding divergence. Held at the largest gap measured | at most 3 km; over 1 km in 2.4% of weighted envelope plans |
 | HR-SAVE-UNEDITED-CONFIRMS-01 | **Status quo stands** (2026-11-20). Trigger is more than 5 at risk | 1 at risk, 6 with no age |
-| CHECK-FIXED-SHAPE-DISTANCE-STEP-01 | **CORRECT to fix, NOT BUILT.** §99 already says it: the time must match the pace shown. Runners are told a new number, so the founder sees it first | golden 270 of 474 stated short, by up to 27 min |
+| CHECK-FIXED-SHAPE-DISTANCE-STEP-01 | **CORRECT to fix, built 2027-01-01.** §99 already says it: the time must match the pace shown. Runners are told a new number, so the founder sees it first | golden 270 of 474 stated short, by up to 27 min |
 | TAPER-EASY-LONGEST-01 | **INSUFFICIENT EVIDENCE.** Goes to Wave 5 with the other taper items | 2,174 of 30,440 envelope plans, mostly 5K beginners; 512 by over 1 km |
 | LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01 | **Not latent. Goes to Wave 2** with DELOAD-LR-CUT-YIELD-01 | lighter weeks over 60%: cohort 1,488 of 97,344, golden 445 of 6,296 |
 

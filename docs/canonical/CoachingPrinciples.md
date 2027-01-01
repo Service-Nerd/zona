@@ -10371,6 +10371,22 @@ HM-anchored row returned null. Both now generalised, priced through
 **Board:** CB-HMPACE-SIZING-01, 2026-09-10 — Coaching Board CORRECT, Hutchinson
 chairing. Extends §86. Moves no ceiling, no dose, no §1.
 
+### Amendment 1 — the length is worked out at the pace the card shows (Coaching Board 2026-12-31, `CHECK-FIXED-SHAPE-DISTANCE-STEP-01`, built 2027-01-01)
+
+**Principle.** A rep set in distance is timed at the pace the runner is shown for it. On a timed half that is the goal
+pace (§120), not current half-marathon pace.
+
+**Why.** The card showed the goal pace and the minutes came from current fitness, so a runner with an easy goal was told
+72 minutes for a session that takes 99. Golden corpus: 270 of 474 sessions more than 3 minutes short, now 0.
+
+**Config.** No new numeric. `makeQualitySession` passes the goal pace to `fixedShapePlan` for HM-anchored rows too. The
+reps are unchanged. **Enforced by** §8's `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT`, which now times distance steps
+instead of skipping them (`checkParams.test.ts`, `anchorEligibility.test.ts`).
+
+**Not settled.** After a slower time trial the session keeps its minutes (§125 Am. 3 and 5), so it can come up short: 33
+of 474 golden sessions at 3% slower, 126 at 12%, against 270 and 420 before. And when the goal is slower than current
+fitness, the reps can be slower than the recovery jog.
+
 ---
 
 ## 100. A safety trim must not hand its deficit to the next week

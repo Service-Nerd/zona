@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHECK_PARAMS, checkParam } from './checkParams'
 import { INVARIANT_CODES } from '@/lib/plan/invariants'
 import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
+import { goldenCorpus } from '@/lib/corpus/goldenCorpus'
+import { generateRulePlan } from '@/lib/plan/ruleEngine'
+import { isDesignedRefusal } from '@/lib/plan/designedRefusal'
+import { gateViolations } from '@/lib/engine/gate'
+import type { Plan } from '@/types/plan'
 
 /**
  * ADR-027 B3 rows D2/D3 (Coaching Board 2026-11-22) — the check parameters and the row attributes.
@@ -263,16 +268,26 @@ describe('ADR-027 D3 — the row lists became row attributes', () => {
     }
   })
 
-  it('🔻 records the blind spot the wider membership exposes, so it cannot be mistaken for closed', () => {
-    // CHECK-FIXED-SHAPE-DISTANCE-STEP-01. Both checkers price a fixed-shape main set from CLOSED
-    // step lengths and return null on a distance step, so the two rows added to their reach are
-    // still not priced — measured: a 999-minute duration on an `hm_pace_intervals` session raises
-    // 0 findings in either checker, where the same mutation on a `threshold_pyramid` raises 22.
-    // ⚠️ THIS ARM FAILS WHEN THE BLIND SPOT IS CLOSED, on purpose: closing it changes a stated
-    // duration a runner reads (15 of 20 corpus sessions understate by 10.6-26.4 min), which is a
-    // board matter, and this is the one place that says so.
-    const rows = V1_SESSION_CATALOGUE.filter(r => r.sized_from_steps)
-    const distanceStepRows = rows.filter(r => JSON.stringify(r.main_set_structure).includes('"distance"')).map(r => r.id).sort()
-    expect(distanceStepRows, 'the fixed-shape rows priced from distance steps').toEqual(['hm_pace_intervals', 'mp_blocks'])
+  it('🔴 every fixed-shape row is timed, those set in distance too (CHECK-FIXED-SHAPE-DISTANCE-STEP-01, closed 2027-01-01)', () => {
+    const CODE = 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT'
+    const rows = V1_SESSION_CATALOGUE.filter(r => r.sized_from_steps).map(r => r.id)
+    const seen = new Map<string, number>()
+    for (const r of goldenCorpus({ perGroup: 40 })) {
+      let plan: Plan
+      // Built as production builds it: one injured golden plan breaks another rule (GOLDEN-RULE-ERRORS-01) and would throw here.
+      vi.stubEnv('NODE_ENV', 'production'); const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try { plan = generateRulePlan(r.input, 'trial', r.planStart, undefined, r.asOf) } catch (e) { if (!isDesignedRefusal(e)) throw e; continue }
+      finally { vi.unstubAllEnvs(); quiet.mockRestore() }
+      for (const w of plan.weeks) for (const [day, s] of Object.entries(w.sessions)) {
+        if (!s?.catalogue_id || !rows.includes(s.catalogue_id) || (seen.get(s.catalogue_id) ?? 0) >= 3) continue
+        const fires = (p: Plan) => gateViolations(p, r.input, 'saved').some(v => v.code === CODE && v.week === w.n && v.day === day)
+        expect(fires(plan), `${s.catalogue_id} as built`).toBe(false)
+        const bad = structuredClone(plan)
+        bad.weeks.find(x => x.n === w.n)!.sessions[day as 'mon']!.duration_mins = s.duration_mins! - 10
+        expect(fires(bad), `${s.catalogue_id} ten minutes short`).toBe(true)
+        seen.set(s.catalogue_id, (seen.get(s.catalogue_id) ?? 0) + 1)
+      }
+    }
+    expect(Array.from(seen.keys()).sort(), 'a row nothing in the corpus builds').toEqual([...rows].sort())
   })
 })

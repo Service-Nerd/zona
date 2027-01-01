@@ -37,6 +37,19 @@ const introduced = (before: Plan, after: Plan, i: GeneratorInput) => {
   const was = new Set(gateViolations(before, i, 'saved').map(v => `${v.code}|${v.week}`))
   return gateViolations(after, i, 'saved').filter(v => !was.has(`${v.code}|${v.week}`)).map(v => `${v.code} wk${v.week}: ${v.message}`)
 }
+// §125 Am. 3 and 5's accepted residual: reps set in distance take longer at a slower pace and the session keeps its minutes.
+// Seen on the half since 2027-01-01, when §8's check learned to time a distance step. Only a session whose minutes did not
+// move and whose pace did is excused, so a re-sized session or any other finding still fails.
+const keptItsMinutes = (before: Plan, after: Plan) => {
+  const was = new Map(sessions(before).map(x => [`${x.n}`+x.day, x.s]))
+  return new Set(sessions(after).filter(({ n, day, s }) => { const o = was.get(`${n}`+day)
+    return s.catalogue_id === 'hm_pace_intervals' && o?.duration_mins === s.duration_mins && steps(o!).map(x => x.pace).join() !== steps(s).map(x => x.pace).join() })
+    .map(x => `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT wk${x.n}`))
+}
+const beyondResidual = (before: Plan, after: Plan, i: GeneratorInput) => {
+  const ok = keptItsMinutes(before, after)
+  return introduced(before, after, i).filter(f => !ok.has(f.split(':')[0]))
+}
 const W = 5
 
 describe.each([42.2, 21.1, 5])('RECAL-GOAL-REACH-DECLINE-01 — %s km', km => {
@@ -152,7 +165,7 @@ describe.each([[42.2, 12], [21.1, 11]])('RECAL-GOAL-REACH-DECLINE-01 — a secon
     for (let n = W; n < T2; n++) expect(JSON.stringify(racePaced(second, n), noStamp)).toBe(JSON.stringify(racePaced(first, n), noStamp))
   })
   it('the gate finds nothing the second trial introduced', () => {
-    expect(introduced(first, second, input)).toEqual([])
+    expect(beyondResidual(first, second, input)).toEqual([])
   })
 })
 
@@ -287,7 +300,7 @@ describe.each([42.2, 21.1])('RECAL-GOAL-REACH-DECLINE-01 — slower, back inside
     expect(work(c)).not.toEqual(work(b))
     expect(finishes(c)).not.toEqual(finishes(b))
     expect(c.meta.goal_pace_reach!.vdot).not.toBe(b.meta.goal_pace_reach!.vdot)
-    expect(introduced(b, c, input)).toEqual([])
+    expect(beyondResidual(b, c, input)).toEqual([])
   })
 })
 

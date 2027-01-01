@@ -4365,9 +4365,13 @@ real finding it swapped out. **Fix the measurement first, then this is a few lin
 entry is possible by construction. 0 of 3,835 cohort plans and 0 quality sessions without a
 `catalogue_id`, so it is the one route by which §53 could self-disable on engine output.
 
-### 🔴 `CHECK-FIXED-SHAPE-DISTANCE-STEP-01` — §8's duration-coherence rule is blind to 2 of the 6 fixed-shape rows, and the two it cannot see UNDERSTATE a stated duration by 10–26 minutes *(filed 2026-11-27, found measuring `ADR027-B3-STRICT-01` D3)* 🏃 **COACHING BOARD** (the fix changes a duration a runner reads)
+### 🔲 `HM-REPS-SLOWER-THAN-JOG-01` — with an easy goal, half-marathon reps can be slower than the recovery jog *(filed 2027-01-01, split from `CHECK-FIXED-SHAPE-DISTANCE-STEP-01`)* 🏃 **COACHING BOARD**
 
-⚖️ **Ruled 2026-12-31: CORRECT to fix (§99), NOT BUILT, waiting for the founder.** Cause: the session is timed at current half-marathon pace and shown at the goal pace (`fixedShapePlan` gets the goal pace only for `goal` rows). Golden: 270 of 474 stated short, by up to 27 minutes. A trialled fix brings all 474 inside half a minute. ⚠️ Separate question kept here: with a goal slower than fitness, the reps can be slower than the recovery jog. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
+On a timed half the reps run at the goal pace (§120). When the goal is slower than current fitness that pace can be slower than the easy pace the recovery is jogged at, so the hard part is the easy part. Not counted yet. **Question for the board:** what should the reps run at then?
+
+### ✅ `CHECK-FIXED-SHAPE-DISTANCE-STEP-01` — §8's duration-coherence rule is blind to 2 of the 6 fixed-shape rows, and the two it cannot see UNDERSTATE a stated duration by 10–26 minutes *(filed 2026-11-27, found measuring `ADR027-B3-STRICT-01` D3)* 🏃 **COACHING BOARD** (the fix changes a duration a runner reads)
+
+✅ **SHIPPED 2027-01-01 (§99 Am. 1), new plans only.** Half-marathon reps are timed at the pace on the card: golden sessions more than 3 minutes short, 270 of 474 → 0. The check times distance steps, so both blind rows are judged. Live, read only: 15 such sessions across 48 plans, none wrong. The separate question is now `HM-REPS-SLOWER-THAN-JOG-01`.
 
 📐 **Measured, not reasoned.** `INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT` prices a fixed-shape
 main set from CLOSED step lengths ("8 min", "1:30", "90 s") and returns `null` on a DISTANCE step

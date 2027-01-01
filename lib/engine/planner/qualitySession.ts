@@ -785,10 +785,11 @@ export function makeQualitySession(args: {
   // Null for every other row.
   // MP-BLOCKS-ONE-BLOCK-01 — a row whose work is anchored to goal pace needs the goal pace to be priced at all;
   // without it `resolveAnchorPace('goal', …)` is null and the row falls to the generic share (54–100 min measured).
-  // Only goal-anchored rows: `hm_pace_intervals` is HM-anchored and is unchanged (verify:parity).
+  // §99 Am. 1 (CHECK-FIXED-SHAPE-DISTANCE-STEP-01): an HM row too. §120 makes its anchor the goal pace on a timed half, so
+  // the card showed the goal pace while the time was worked out at current fitness, up to 27 minutes short.
   const fixedShape = fixedShapePlan(
     catalogueRow, variant, pace,
-    substituteThresholdWithGoal || (catalogueRow != null && requiredPaceAnchors(catalogueRow).includes('goal'))
+    substituteThresholdWithGoal || (catalogueRow != null && requiredPaceAnchors(catalogueRow).some(a => a === 'goal' || a === 'HM'))
       ? goalPaceMinPerKmForSizing : null,
   )
 

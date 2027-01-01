@@ -459,8 +459,8 @@ upward on intensity); §89 is the one veto a self-declaration must not unlock. C
    `CHECK-FIXED-SHAPE-DISTANCE-STEP-01`** — the producer's fixed-shape list held FOUR rows against both checkers' two,
    and §8's duration-coherence rule raises **0 findings on a 999-minute `hm_pace_intervals` session in either
    checker** (22 on a `threshold_pyramid`), with 15 of 20 corpus sessions understating their own structure by
-   10.6–26.4 min. **0 of 44 live plans.** Filed to the board; not closed here, because the fix changes a stated
-   duration a runner reads. ✅ C1 shipped 2026-11-25, and the chair accepted its scope correction on §23/§46 grounds.
+   10.6–26.4 min. **0 of 44 live plans.** ✅ Closed 2027-01-01 (§99 Am. 1): the time follows the pace shown, and the
+   check times distance steps. ✅ C1 shipped 2026-11-25, and the chair accepted its scope correction on §23/§46 grounds.
    ✅ **B14 SHIPPED 2026-11-27** (`ADR027-B3-STRICT-B14`): §117 Am. 2's bound reads the peak LONG RUN, the reading the
    sitting made its condition — confirmed from the amendment's own text. 🔴 **The item named one site and there are
    FOUR**, the fourth found by code review: both checkers, `planQuality.ts`'s rubric `peakLR`, and

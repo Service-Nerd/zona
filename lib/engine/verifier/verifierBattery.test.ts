@@ -709,6 +709,13 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       if (!row || !s) return false
       s.catalogue_id = row.id; delete s.pace_target; s.label = 'Goal-pace hill reps'; return true
     }],
+    // Until 2027-01-01 only the half-marathon reps' own short times woke this rule (CHECK-FIXED-SHAPE-DISTANCE-STEP-01).
+    ['an effort-governed session too short for its own work', (p: Plan) => {
+      const row = V1_SESSION_CATALOGUE.find(r => isEffortGovernedRow(r))
+      const s = p.weeks.flatMap(w => Object.values(w.sessions ?? {})).find(x => x && x.type === 'quality' && x.derived_set?.blocks?.length)
+      if (!row || !s) return false
+      s.catalogue_id = row.id; s.duration_mins = 5; return true
+    }],
     // A label ending in a word no row produces stays silent; the same label with a wrong shape word fires. ⚠️ This does
     // NOT pin the purpose-word skip: "sharpener" is not a shape word, so the known-word check silences it on its own (code
     // review, batch 24–25). The skip is an equivalent mutant while no row produces that word.

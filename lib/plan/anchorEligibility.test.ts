@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { V1_SESSION_CATALOGUE, selectCatalogueSession, requiredPaceAnchors } from './sessionCatalogueData'
 import { PACE_ANCHORS } from './sessionStructureV2'
 import { generateRulePlan } from './ruleEngine'
+import { durationForMainSet } from './sessionFormat'
 
 /**
  * CAT-ROW-ELIGIBILITY-01 — eligibility can now express "this row needs a pace
@@ -196,6 +197,20 @@ describe('§120 Amendment 1 — the bound withholds the row', () => {
     // protect, and §22 loses its race-specific exposure with it.
     const kept = hmSessions('1:35:00', { time: '0:43:00', distance_km: 10 })
     expect(kept.length).toBeGreaterThan(0)
+  })
+
+  it.each(['1:35:00', '1:45:00', '2:00:00', '2:15:00'])('🔴 §99 Am. 1: the stated time is the time at the pace on the card (goal %s)', target => {
+    // The goal pace is on the card, so an easy goal takes longer. It was worked out at current fitness, up to 27 min short.
+    const clock = (x: string) => { const [a, b] = x.split(':').map(Number); return a + b / 60 }
+    const sessions = hmSessions(target, { time: '0:43:00', distance_km: 10 })
+    expect(sessions.length).toBeGreaterThan(0)
+    for (const sn of sessions) {
+      const mins = sn.derived_set.blocks.reduce((t: number, b: any) => t + b.repeat * b.steps.reduce((u: number, st: any) => {
+        const m = (st.pace?.match(/\d+:\d+/g) ?? []).map(clock)
+        return u + (/km$/.test(st.length) ? parseFloat(st.length) * (m.reduce((x: number, y: number) => x + y, 0) / m.length) : parseFloat(st.length))
+      }, 0), 0)
+      expect(Math.abs(sn.duration_mins - durationForMainSet(mins)), `${sn.duration_mins} min stated`).toBeLessThanOrEqual(1)
+    }
   })
 
   it('the header now states the pace the reps actually run', () => {

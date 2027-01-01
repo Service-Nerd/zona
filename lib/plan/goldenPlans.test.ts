@@ -32,6 +32,9 @@ import { gateViolations } from '@/lib/engine/gate'
  * **2027-01-01 · RACE-WEEK-SEVEN-DAYS-01** (§26 Am. 1) — every persona races on a Wednesday, so the long run three days
  * before it is now a shakeout (six) or, four days out, a shorter easy run (one). Read: only that run and its week's
  * totals move, in 7 of 7.
+ *
+ * **2027-01-01 · CHECK-FIXED-SHAPE-DISTANCE-STEP-01** (§99 Am. 1) — P3's half-marathon reps are timed at the goal pace on
+ * the card. Read: three sessions go from 76 to 74 minutes, and nothing else moves.
  */
 
 const PLAN_START = '2026-08-03'

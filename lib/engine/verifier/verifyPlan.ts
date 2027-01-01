@@ -2780,13 +2780,8 @@ function pacedRepMain(s: Session): number | null {
   return total
 }
 
-/** ADR-027 B3 D3 — the membership is the catalogue ROW's `sized_from_steps`, not a set here. It is
- *  WIDER than the two ids this replaced (the producer's four), and the move is measured inert: the
- *  two added rows are priced from DISTANCE steps, which the loop below cannot resolve, so they
- *  return null at the same place they used to return null at the membership test.
- *  🔻 `CHECK-FIXED-SHAPE-DISTANCE-STEP-01` — that is a real blind spot (a 999-minute duration on an
- *  `hm_pace_intervals` session raises 0 findings in EITHER checker), filed with its numbers and not
- *  closed here, because closing it changes a stated duration a runner reads. */
+/** ADR-027 B3 D3 — the membership is the catalogue ROW's `sized_from_steps`, not a set here. A step given as a distance is
+ *  timed at the pace the card shows for it (§99 Am. 1): until 2027-01-01 it was skipped, and hid sessions 27 minutes short. */
 function fixedShapeMain(s: Session): number | null {
   if (!s.catalogue_id) return null
   if (!V1_SESSION_CATALOGUE.find(r => r.id === s.catalogue_id)?.sized_from_steps) return null
@@ -2799,8 +2794,11 @@ function fixedShapeMain(s: Session): number | null {
       const len = (st.length ?? '').trim()
       const mmss = /^(\d+):(\d{2})$/.exec(len), unit = /^(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(len)
       const m = mmss ? +mmss[1] + +mmss[2] / 60 : unit ? (unit[2] === 's' ? +unit[1] / 60 : +unit[1]) : null
-      if (m == null) return null
-      per += m
+      const dist = /^(\d+(?:\.\d+)?)\s*(km|m)$/.exec(len)
+      const pace = dist ? parsePaceMidpoint(st.pace ?? '') ?? parsePaceMidpoint(s.pace_target ?? '') : null
+      const mins = m ?? (dist && pace != null ? +dist[1] / (dist[2] === 'm' ? 1000 : 1) * pace : null)
+      if (mins == null) return null
+      per += mins
     }
     mins += per * (b.repeat || 1)
   }

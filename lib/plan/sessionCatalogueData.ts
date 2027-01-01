@@ -84,10 +84,8 @@ export interface SessionCatalogueRow {
    * (`ruleEngine.ts`) listed four rows, both checkers listed two. The attribute carries the
    * PRODUCER's four, because the producer's is the true statement — two board rulings put
    * `hm_pace_intervals` (CB-HMPACE-SIZING-01) and `mp_blocks` (MP-BLOCKS-ONE-BLOCK-01) there
-   * deliberately — and the move is measured inert for the checkers, which fall out at the
-   * distance step before the membership is consulted. See `CHECK-FIXED-SHAPE-DISTANCE-STEP-01`
-   * for the blind spot that makes it inert, which this attribute makes attributable rather than
-   * fixing.
+   * deliberately. The check times distance steps too since 2027-01-01
+   * (`CHECK-FIXED-SHAPE-DISTANCE-STEP-01`), so every row here is judged.
    */
   /** This row's main set is summed from its OWN steps rather than taking the flat quality share. */
   sized_from_steps?:    true

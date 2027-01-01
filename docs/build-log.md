@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## CHECK-FIXED-SHAPE-DISTANCE-STEP-01 — 72 minutes on the card, 99 on the road (2027-01-01)
+
+**Dev:** half-marathon reps showed one pace and were timed at another. One argument was missing. The check built to catch it skipped any rep written in kilometres.
+
+**Product:** if you plan a Tuesday night around 72 minutes and it takes 99, you skip it next week. The reps are the same. Only the time is now true.
+
+**AI-building:** fixing it turned a different test red. That test had only ever passed because of this bug. It now has a deliberate break of its own.
+
+**The honest bit:** if you later run a slower time trial, the paces move and the minutes don't, so it can still come up short. That is a rule we chose. It happens less than it did.
+
 ## RACE-WEEK-SEVEN-DAYS-01 — the rule said days, the code said weeks (2027-01-01)
 
 **Dev:** our rule protects the last days before a race. The code protected the calendar week the race is in. Race on a Tuesday and your long run was two days before it. Now it counts days.
