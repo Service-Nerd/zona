@@ -167,6 +167,14 @@ describe.each([[42.2, 12], [21.1, 11]])('RECAL-GOAL-REACH-DECLINE-01 — a secon
   it('no finding after a trial is an error the plan log would report as broken', () => {
     const errors = (p: Plan) => gateViolations(p, input, 'saved').filter(v => v.severity === 'error').map(v => `${v.code} wk${v.week}`)
     expect(errors(second).filter(e => !errors(first).includes(e))).toEqual([])
+    const noHistory = structuredClone(second); delete noHistory.meta.prior_pricing   // re-paced before the history was kept
+    expect(errors(noHistory).filter(e => e.includes('DURATION-COHERENT'))).toEqual([])
+  })
+  it('only the minutes it was built with are excused: a session wrong after a trial is still an error', () => {
+    const bad = structuredClone(second), reps = sessions(bad).filter(x => x.s.catalogue_id === 'hm_pace_intervals')
+    for (const { s } of reps) s.duration_mins = 999
+    const errors = gateViolations(bad, input, 'saved').filter(v => v.severity === 'error' && v.message.startsWith('999 min'))
+    expect(errors.length).toBe(reps.length)
   })
   it('the gate finds nothing the second trial introduced', () => {
     expect(beyondResidual(first, second, input)).toEqual([])

@@ -2781,8 +2781,9 @@ function pacedRepMain(s: Session): number | null {
 }
 
 /** ADR-027 B3 D3 — the membership is the catalogue ROW's `sized_from_steps`, not a set here. A step given as a distance is
- *  timed at the pace the card shows for it (§99 Am. 1): until 2027-01-01 it was skipped, and hid sessions 27 minutes short. */
-function fixedShapeMain(s: Session): number | null {
+ *  timed at the pace the card shows for it (§99 Am. 1), or at `at` (min/km): until 2027-01-01 it was skipped, and hid
+ *  sessions 27 minutes short. */
+function fixedShapeMain(s: Session, at?: number): number | null {
   if (!s.catalogue_id) return null
   if (!V1_SESSION_CATALOGUE.find(r => r.id === s.catalogue_id)?.sized_from_steps) return null
   const blocks = s.derived_set?.blocks
@@ -2795,7 +2796,7 @@ function fixedShapeMain(s: Session): number | null {
       const mmss = /^(\d+):(\d{2})$/.exec(len), unit = /^(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(len)
       const m = mmss ? +mmss[1] + +mmss[2] / 60 : unit ? (unit[2] === 's' ? +unit[1] / 60 : +unit[1]) : null
       const dist = /^(\d+(?:\.\d+)?)\s*(km|m)$/.exec(len)
-      const pace = dist ? parsePaceMidpoint(st.pace ?? '') ?? parsePaceMidpoint(s.pace_target ?? '') : null
+      const pace = dist ? at ?? parsePaceMidpoint(st.pace ?? '') ?? parsePaceMidpoint(s.pace_target ?? '') : null
       const mins = m ?? (dist && pace != null ? +dist[1] / (dist[2] === 'm' ? 1000 : 1) * pace : null)
       if (mins == null) return null
       per += mins
@@ -2803,6 +2804,19 @@ function fixedShapeMain(s: Session): number | null {
     mins += per * (b.repeat || 1)
   }
   return mins > 0 ? mins : null
+}
+
+/** §125 Am. 3-5: a time trial re-paces reps set in distance and the session keeps the minutes it was built with. True only
+ *  on a plan a trial re-paced, and only while the minutes still fit the reps at the pace they were sized at: the goal
+ *  pace, or the runner's own race pace at the plan's first fitness where there is no goal or generation withheld it. */
+function keptItsMinutes(plan: Plan, s: Session, tol: number): boolean {
+  const m = plan.meta, reach = m.goal_pace_reach
+  if (!m.prior_pricing?.length && !m.recalibrations_applied?.length && reach?.declined_from_week == null) return false
+  const goal = m.goal_pace_withheld && reach?.declined_from_week == null ? null : parsePaceMidpoint(m.goal_pace_per_km ?? '')
+  const anchor = sizedAt(plan).anchor
+  const sized = goal ?? (anchor != null && m.race_distance_km ? racePace(anchor, m.race_distance_km) : null)
+  const main = sized != null ? fixedShapeMain(s, sized) : null
+  return main != null && s.duration_mins != null && Math.abs(s.duration_mins - totalForMainSet(main)) <= tol
 }
 
 function continuousTempoMain(s: Session): number | null {
@@ -2825,11 +2839,10 @@ function continuousTempoMain(s: Session): number | null {
 const BATCH_30: Partial<Record<RuleId, Predicate>> = {
   // §8: a structured session's duration is its main set plus the universal warm-up and cool-down, within the tolerance.
   // 🔴 C1: the progressive tempo's expected main set is keyed by the RUNNER's level, not the plan's label.
-  // §125 Am. 3-5: a time trial re-paces reps set in distance and keeps the minutes, by ruling, so from the trial on it is a warn.
+  // §99 Am. 1: reps set in distance are timed at the pace shown. §125 Am. 3-5: a warn where a time trial moved only the pace.
   'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT': (plan, ctx) => {
     const tol = GENERATION_CONFIG.MAIN_SET_ORDERING_TOLERANCE_MINS
     const fitness = levelIntensity(ctx)
-    const trialAfter = plan.meta.prior_pricing?.[0]?.until_week ?? Infinity
     return plan.weeks.flatMap(w => daysOf(w).flatMap(({ day, session: s }) => {
       if (!s || !s.derived_set || s.duration_mins == null) return []
       const progressive = s.catalogue_id === 'progressive_tempo' && fitness && w.phase
@@ -2838,8 +2851,7 @@ const BATCH_30: Partial<Record<RuleId, Predicate>> = {
         : null
       const main = pacedRepMain(s) ?? progressive ?? continuousTempoMain(s) ?? fixedShapeMain(s)
       if (main == null) return []
-      const accepted = w.n > trialAfter && (s.derived_set.blocks ?? []).some(b => (b.steps ?? []).some(st => /^[\d.]+\s*k?m$/.test((st.length ?? '').trim())))
-      return Math.abs(s.duration_mins - totalForMainSet(main)) > tol ? [{ rule_id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT' as RuleId, week: w.n, day, severity: accepted ? 'warn' as const : 'error' as const, detail: `${s.duration_mins} min against ${totalForMainSet(main).toFixed(0)}` }] : []
+      return Math.abs(s.duration_mins - totalForMainSet(main)) > tol ? [{ rule_id: 'INV-PLAN-STRUCTURED-SESSION-DURATION-COHERENT' as RuleId, week: w.n, day, severity: keptItsMinutes(plan, s, tol) ? 'warn' as const : 'error' as const, detail: `${s.duration_mins} min against ${totalForMainSet(main).toFixed(0)}` }] : []
     }))
   },
 

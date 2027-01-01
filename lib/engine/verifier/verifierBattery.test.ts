@@ -710,11 +710,12 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       s.catalogue_id = row.id; delete s.pace_target; s.label = 'Goal-pace hill reps'; return true
     }],
     // §125 Am. 3-5's accepted case: reps set in distance, out of step in a week a time trial re-paced.
-    ['a distance-rep session short after a time trial', (p: Plan) => {
+    ['a distance-rep session re-paced slower by a time trial', (p: Plan) => {
       const s = p.weeks.filter(w => w.n > 1).flatMap(w => Object.values(w.sessions ?? {})).find(x => x?.catalogue_id === 'hm_pace_intervals')
       if (!s) return false
-      p.meta.prior_pricing = [{ until_week: 1, vdot: p.meta.vdot ?? null, vdot_training_anchor: p.meta.vdot_training_anchor ?? null }]
-      s.duration_mins = s.duration_mins! - 10; return true
+      p.meta.recalibrations_applied = [1]
+      for (const st of s.derived_set!.blocks[0].steps) if (/km$/.test(st.length ?? '')) st.pace = '8:00 /km'
+      return true
     }],
     // Until 2027-01-01 only the half-marathon reps' own short times woke this rule (CHECK-FIXED-SHAPE-DISTANCE-STEP-01).
     ['an effort-governed session too short for its own work', (p: Plan) => {
