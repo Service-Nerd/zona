@@ -114,9 +114,11 @@ const FASTEST_RUNNER_MPS = 10
  *  run starts after the run is over. A hand-typed log is never excused (its start time is not a clock reading), and
  *  neither is a row with no duration, or one claiming more ground than anyone covers in it: there the clock is wrong. */
 function ranOneAfterTheOther(first: Row, second: Row): boolean {
-  if (first.source === 'manual' || second.source === 'manual') return false
+  // `manual_uuid` too: a typed log matched to a watch run becomes `apple_health` and keeps its typed clock.
+  if ([first, second].some(r => r.source === 'manual' || present(r.manual_uuid))) return false
   const secs = Math.max(Number(first.elapsed_time_s) || 0, Number(first.moving_time_s) || 0)
-  if (!secs || Number(first.distance_m ?? 0) > secs * FASTEST_RUNNER_MPS) return false
+  const metres = Math.max(Number(first.distance_m) || 0, Number(first.reported_distance_m) || 0)   // a typed distance counts as load too
+  if (!secs || metres > secs * FASTEST_RUNNER_MPS) return false
   return new Date(String(first.start_date)).getTime() + secs * 1000 <= new Date(String(second.start_date)).getTime()
 }
 

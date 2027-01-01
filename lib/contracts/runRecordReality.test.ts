@@ -51,8 +51,10 @@ describe('duplicates', () => {
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 25, 9000), real]).value).toBe(1)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', 1500, 9000), real]).value).toBe(1)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', null, 9000), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0, { reported_distance_m: 5000 }), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0, { manual_uuid: 'typed-then-matched' }), real]).value).toBe(1)
     expect(duplicateRuns([at('2026-12-16T16:44:22Z', null, 0), real]).value).toBe(1)
-    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0, { source: 'manual', apple_health_uuid: null, manual_uuid: 'm' }), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0, { source: 'manual', apple_health_uuid: null }), real]).value).toBe(1)
   })
 })
 
