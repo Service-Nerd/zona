@@ -6,6 +6,14 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## DATA-DUPLICATE-RUN-01 — a false start is not a duplicate (2027-01-01)
+
+**Dev:** the live-data check blocked a push over a fifth "duplicate run". It was a 14-second false start, then the real run 15 seconds later. The check compared start times only. It now leaves out two device recordings where the first ended before the second began.
+
+**AI-building:** my first version excused any recording with a short duration. Review found that a full run stored with a wrong duration would slip through, so the distance has to be possible in the time.
+
+**The honest bit:** a false start that overlaps the real run by a second or two would still be counted.
+
 ## PLAN-BUILD-WAVE0-01 — nine questions, and the sample had lied about three (2026-12-31)
 
 **Dev.** Nine old worries about how plans get built. I counted them across 112,491 test plans. Six never happen, so they are closed, with a check that shouts if that changes.

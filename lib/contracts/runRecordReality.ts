@@ -107,6 +107,19 @@ export const STORED_DUPLICATE_RUNNER_PCT = 40
 /** Below this many rows a share is noise: one pair in three rows is 33%. */
 export const STORED_DUPLICATE_MIN_ROWS = 6
 
+/** Nobody runs faster than this, in metres a second (1:40 a km). */
+const FASTEST_RUNNER_MPS = 10
+
+/** Two DEVICE recordings where the first ended before the second began: a false start, then the run. Nobody's copy of a
+ *  run starts after the run is over. A hand-typed log is never excused (its start time is not a clock reading), and
+ *  neither is a row with no duration, or one claiming more ground than anyone covers in it: there the clock is wrong. */
+function ranOneAfterTheOther(first: Row, second: Row): boolean {
+  if (first.source === 'manual' || second.source === 'manual') return false
+  const secs = Math.max(Number(first.elapsed_time_s) || 0, Number(first.moving_time_s) || 0)
+  if (!secs || Number(first.distance_m ?? 0) > secs * FASTEST_RUNNER_MPS) return false
+  return new Date(String(first.start_date)).getTime() + secs * 1000 <= new Date(String(second.start_date)).getTime()
+}
+
 /** Two runs for one runner starting within two minutes of each other that STILL COUNT TWICE after `dedupeRuns`:
  *  the same run stored twice and not merged on read (a double-saved manual log, or copies the merge refuses).
  *  DATA-DUPLICATE-RUN-01: counting stored pairs instead would fire on every Whoop or Garmin copy the read side
@@ -120,7 +133,7 @@ export function duplicateRuns(rows: Row[]): Finding {
   const dates: string[] = []
   for (let i = 1; i < hk.length; i++) {
     const [a, b] = [hk[i - 1], hk[i]]
-    if (a.user_id === b.user_id && Math.abs(new Date(String(a.start_date)).getTime() - new Date(String(b.start_date)).getTime()) <= 120_000) { n++; dates.push(String(b.start_date)) }
+    if (a.user_id === b.user_id && Math.abs(new Date(String(a.start_date)).getTime() - new Date(String(b.start_date)).getTime()) <= 120_000 && !ranOneAfterTheOther(a, b)) { n++; dates.push(String(b.start_date)) }
   }
   return { id: 'gap:duplicate_run', value: n, limit: 0, unit: 'rows', detail: `${n} runs start within 2 min of another run by the same runner and still count twice`, latest: newest(dates), dates }
 }

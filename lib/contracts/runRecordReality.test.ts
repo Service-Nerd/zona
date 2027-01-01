@@ -41,6 +41,19 @@ describe('duplicates', () => {
     const a = hk('a', 4, 150), b = { ...hk('a', 4, 150), start_date: new Date(Date.parse(String(a.start_date)) + 20 * 60_000).toISOString() }
     expect(duplicateRuns([a, b, hk('c', 4, 150)]).value).toBe(0)
   })
+  it('a false start that ended before the real run began is two recordings, not a duplicate', () => {
+    const at = (iso: string, secs: number | null, distance_m: number, extra: Row = {}) =>
+      ({ ...hk('a', 4, null), id: iso, apple_health_uuid: iso, start_date: iso, elapsed_time_s: secs, moving_time_s: secs, distance_m, ...extra })
+    const real = at('2026-12-16T16:44:51Z', 1500, 3490)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0), real]).value).toBe(0)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 45), real]).value).toBe(0)
+    // Still counted: the clocks overlap, the duration is unknown or impossible, or the time was typed by hand.
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 25, 9000), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 1500, 9000), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', null, 9000), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', null, 0), real]).value).toBe(1)
+    expect(duplicateRuns([at('2026-12-16T16:44:22Z', 14, 0, { source: 'manual', apple_health_uuid: null, manual_uuid: 'm' }), real]).value).toBe(1)
+  })
 })
 
 describe('stored duplicates, per runner (code review rounds 8 and 9)', () => {
