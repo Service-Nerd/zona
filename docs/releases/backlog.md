@@ -19184,7 +19184,7 @@ fails every morning for a reason nobody needs to read is a test everybody learns
 the next real failure in that file arrives pre-ignored. This repo has already recorded that a
 guard which cries wolf gets disabled, which is the same as having no guard.
 
-**State at END of 2027-01-01 (latest) — PLAN-BUILD-WAVE1-01 SHIPPED** (last ship `SHA`). Free runners get the same wizard questions as paid; an old back or plantar injury no longer limits the long run; where a max heart rate came from was already stored. New plans only. Interval paces for runners with no race time are built and held: four measures get worse. Waiting for the founder on those. No SQL.
+**State at END of 2027-01-01 (latest) — PLAN-BUILD-WAVE1-01 SHIPPED** (last ship `21722d8d`). Free runners get the same wizard questions as paid; an old back or plantar injury no longer limits the long run; where a max heart rate came from was already stored. New plans only. Interval paces for runners with no race time are built and held: four measures get worse. Waiting for the founder on those. No SQL.
 
 **Prior state block (CHECK-FIXED-SHAPE-DISTANCE-STEP-01), superseded by the paragraph above** (last ship `dd12e900`). Half-marathon reps state the time they take at the pace on the card. New plans only; no live plan was wrong. Waiting for the founder: the start of Wave 1. No SQL.
 
