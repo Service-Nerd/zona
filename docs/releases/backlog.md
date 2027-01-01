@@ -538,7 +538,7 @@ measured. Then a founder sentence, the swap, and the scorecard back to 0.
 
 📐 479 `cohortGrid` plans with the race moved to each weekday: **Tuesday, 369 of 479 have a long run 2 days before; Wednesday 3 days, Thursday 4, Friday 5, Saturday 6.** Median 89% of the plan's longest. Sunday and Monday: 0 (`MONDAY-RACE-EVE-LONG-RUN-01` fixed the eve only). Golden: 1,625 of 2,499 within 6 days, 650 within 3. Live: 9 of 44 plans race Tuesday to Friday; 4 plans had one inside 6 days, all for races now past, the worst a Tuesday 5K with an 11 km long run two days before.
 
-**For the board:** how many clear days before a race, and does Saturday's 6 count (a normal last long run) or only 2 to 4? Then the producer, and the check in days rather than weeks. Pairs with `MONDAY-RACE-TAPER-WEEK-01`.
+⚖️ **RULED 2027-01-01, CORRECT WITH AMENDMENT, NOT BUILT, founder first.** No long run in the 4 days before a race: an easy run within 35 minutes at 1 to 3 days, at most half the longest at 4. Friday and Saturday races stay as they are, and so does the short hard session 5 to 7 days out. Willy dissents (5 days). Covers `MONDAY-RACE-TAPER-WEEK-01`. Record and build conditions: `docs/decisions/coaching-2027-01-01-midweek-race.md`.
 
 ### 🔲 `GOLDEN-RULE-ERRORS-01` — 32 wizard-shaped test plans break one of our own rules, and no standing check looks *(filed 2026-12-31)* 🏃 **COACHING BOARD** for which side gives way · then ⚙️ **NO BOARD**
 
@@ -3578,6 +3578,7 @@ fixed, that week can still carry a long run three days out: measured in the 100K
 before a Monday 100K (it now reads as 62–63% of a lighter week, `BINGE-WEEK`). §26 asks for no fatigue-adding session in
 race week, and §77 names the Monday race as an open cross-week case (`PV2-G`, which "needs ADR"). Rule what the last seven
 days before an early-week race should hold.
+⚖️ **RULED 2027-01-01 with `RACE-WEEK-SEVEN-DAYS-01`, not built:** no long run within 4 days of any race. The 100K case was not in that measurement, so check it in the build.
 
 ### ✅ `VERIFIER-RESHAPE-POLICY-01` — SHIPPED 2026-11-25 — the verifier has the baseline's own strict-vs-reshape policy; 7 live plans → 0 *(filed 2026-11-25, ADR-027 B3 step 3)* ⚙️ **NO BOARD** (restored documented intent; `RESHAPE_SKIP_INVARIANTS`' own comment was the ruling)
 

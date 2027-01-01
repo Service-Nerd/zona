@@ -2111,7 +2111,7 @@ with the Coaching Board (the week-1 floor for someone who has never run, and
 | **The long run builds through a marathon block** (FOUNDER-PLAN-REVIEW-02) | ✅ 2026-12-19 | M | 🏃 Coaching Board: ruled a defect, built without a sitting |
 | **Three time trials in a marathon build** (MARATHON-TT-COUNT-01) | 🔲 | S | 🏃 Coaching Board: §78 needs its own sitting |
 | **Taper easy runs longer than any build easy run** (TAPER-EASY-LONGEST-01) | 🔲 | S | 🏃 Coaching Board |
-| 🔴 **A midweek race can have a near-full long run two days before it** (RACE-WEEK-SEVEN-DAYS-01) | 🔲 | M | 🏃 Coaching Board, first in Wave 5. 369 of 479 sampled plans with a Tuesday race. No live race ahead is affected |
+| 🔴 **A midweek race can have a near-full long run two days before it** (RACE-WEEK-SEVEN-DAYS-01) | 🔲 | M | ⚖️ RULED 2027-01-01, not built, founder first: no long run in the 4 days before a race. 369 of 479 sampled plans with a Tuesday race. No live race ahead is affected |
 | 🏃 **32 wizard-shaped test plans break one of our own rules** (GOLDEN-RULE-ERRORS-01) | 🔲 | S | Coaching Board. Injured runners, mostly 1 to 3 days a week |
 | **After a large slowdown a declined distance rep outlasts its minutes** (RECAL-DECLINE-REP-DURATION-01) | 🔲 | S | 🏃 Coaching Board: §125 Am. 3 vs Am. 5 at 12%+ slower |
 | **A plan re-priced before the pricing record reads wrong after two more trials** (RECAL-LEGACY-TWO-TRIAL-01) | 🔲 | S | ⚙️ No board: 146 errors at HEAD, 79 after the decline; legacy plans only |
