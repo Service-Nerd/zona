@@ -14,6 +14,8 @@ it specific, no polish. The content system adds the voice.
 
 **The honest bit:** a false start that overlaps the real run by a second or two would still be counted.
 
+**Also:** a test that assumed a June-born runner is 30 all year failed on New Year's Day and blocked the same push. The app had the age right. The test now fixes its own date, before and after the birthday.
+
 ## PLAN-BUILD-WAVE0-01 — nine questions, and the sample had lied about three (2026-12-31)
 
 **Dev.** Nine old worries about how plans get built. I counted them across 112,491 test plans. Six never happen, so they are closed, with a check that shouts if that changes.

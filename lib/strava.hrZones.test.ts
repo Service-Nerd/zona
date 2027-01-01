@@ -33,8 +33,14 @@ describe('getUserHRZones', () => {
     expect((await getUserHRZones(supabase, 'u')).maxHR).toBe(175)
   })
   it('date_of_birth is the fallback when birth_year is missing', async () => {
-    settings.mockReturnValue({ resting_hr: 55, max_hr: 175, max_hr_source: 'observed', birth_year: null, date_of_birth: `${year - 30}-06-01` })
-    expect((await getUserHRZones(supabase, 'u')).maxHR).toBe(tanakaMaxHR(30))
+    settings.mockReturnValue({ resting_hr: 55, max_hr: 175, max_hr_source: 'observed', birth_year: null, date_of_birth: '1996-06-01' })
+    vi.useFakeTimers({ toFake: ['Date'] })   // the birthday may not have come round yet: a live clock failed here from 1 January
+    try {
+      vi.setSystemTime(new Date('2026-10-01T12:00:00Z'))
+      expect((await getUserHRZones(supabase, 'u')).maxHR).toBe(tanakaMaxHR(30))
+      vi.setSystemTime(new Date('2026-01-01T12:00:00Z'))
+      expect((await getUserHRZones(supabase, 'u')).maxHR).toBe(tanakaMaxHR(29))
+    } finally { vi.useRealTimers() }
   })
   it('the ceiling is the top of Zone 2 from GENERATION_CONFIG, not a typed 0.70', async () => {
     settings.mockReturnValue({ resting_hr: 60, max_hr: 190, max_hr_source: 'user_confirmed', birth_year: year - 30 })
