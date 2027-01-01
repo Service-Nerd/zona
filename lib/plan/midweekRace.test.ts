@@ -1,6 +1,6 @@
 // RACE-WEEK-SEVEN-DAYS-01 (§26 Am. 1, Coaching Board 2027-01-01). No long run in the last 4 days before a race, whatever
 // the weekday. The standing grids only race at weekends, so this is the one place every race weekday is built.
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterAll } from 'vitest'
 import { generateRulePlan } from './ruleEngine'
 import { composePlanWithFoundation } from './foundationCompose'
 import { GENERATION_CONFIG as G } from './generationConfig'
@@ -24,6 +24,11 @@ vi.mock('@/lib/engine/planner/raceEveProtection', async orig => {
     easeLongRunBeforeRace: (...a: Parameters<typeof real.easeLongRunBeforeRace>) => rule.on ? real.easeLongRunBeforeRace(...a) : off(),
     protectCrossWeekRaceEve: (...a: Parameters<typeof real.protectCrossWeekRaceEve>) => rule.on ? real.protectCrossWeekRaceEve(...a) : off() }
 })
+
+// The engine ages a benchmark against today, so today is fixed for the whole file.
+vi.useFakeTimers({ toFake: ['Date'] })
+vi.setSystemTime(new Date('2027-01-01T09:00:00Z'))
+afterAll(() => { vi.useRealTimers() })
 
 const START = '2026-04-27'
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const

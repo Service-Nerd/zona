@@ -12,7 +12,7 @@
     "max_hr": 178,
     "zone2_ceiling": 146,
     "version": "2.0",
-    "last_updated": "2026-12-16",
+    "last_updated": "2027-01-01",
     "notes": "Standard plan — 21.1km, 14 weeks",
     "primary_metric": "distance",
     "fitness_level": "beginner",
@@ -33,7 +33,7 @@
     "days_available": 3,
     "hard_session_relationship": "love",
     "terrain": "mixed",
-    "generated_at": "2026-12-16T20:53:21.973Z",
+    "generated_at": "2027-01-01T11:55:58.382Z",
     "generator_version": "2.0",
     "generator_input": {
       "age": 43,
@@ -1014,16 +1014,18 @@
         "sat": {
           "id": "w13-sat",
           "type": "easy",
-          "label": "Long run — Zone 2",
+          "label": "Easy run — Zone 2",
           "detail": null,
-          "distance_km": 11.5,
-          "duration_mins": 93,
+          "distance_km": 8,
+          "duration_mins": 64,
           "primary_metric": "distance",
           "zone": "Zone 2",
           "hr_target": "< 146 bpm",
           "pace_target": "7:21–8:44 /km",
           "rpe_target": 4,
-          "role": "long_run"
+          "coach_notes": [
+            "Too close to the race for a long run. Keep it easy and save your legs."
+          ]
         },
         "wed": {
           "id": "w13-wed",
@@ -1098,8 +1100,8 @@
           ]
         }
       },
-      "long_run_hrs": 1.6,
-      "weekly_km": 26
+      "long_run_hrs": null,
+      "weekly_km": 23
     },
     {
       "n": 14,

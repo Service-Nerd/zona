@@ -144,13 +144,13 @@ describe('PINNED-CLOCK-01 — a pinned test pins the engine', () => {
   })
 
   it('the frozen-clock exemption is EXERCISED, not decorative', () => {
-    // An exemption no file uses is a branch nothing proves. Measured 2026-11-07: of 8 pinned files, 3 freeze.
+    // An exemption no file uses is a branch nothing proves. Measured 2026-11-07: of 8 pinned files, 3 freeze. midweekRace joined 2027-01-01.
     const frozen = files.map(f => f.replace(process.cwd() + '/', ''))
       .filter(f => f !== GATE_FILE)
       .filter(f => { const src = readFileSync(join(process.cwd(), f), 'utf8')
         return pinnedBenchmarkDates(src).length > 0 && freezesTheClock(src) })
-    expect(frozen.sort(), 'these three override any system time a sweep sets, which is why the forward sweep that first justified this register proved nothing about them')
-      .toEqual(['lib/plan/goldenPlans.test.ts', 'lib/plan/intensityOrdering.test.ts', 'lib/plan/raceWeekWeekdayCap.test.ts'])
+    expect(frozen.sort(), 'these override any system time a sweep sets, which is why the forward sweep that first justified this register proved nothing about them')
+      .toEqual(['lib/plan/goldenPlans.test.ts', 'lib/plan/intensityOrdering.test.ts', 'lib/plan/midweekRace.test.ts', 'lib/plan/raceWeekWeekdayCap.test.ts'])
   })
 
   it('the benchmark-date detector, both directions', () => {
