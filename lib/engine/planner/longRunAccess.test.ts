@@ -122,6 +122,8 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
     //   · `buildPlan.ts` **+1** (same item) — a predicate: did the eased week keep ANY long run (§52's lopsided test).
     //   · `deloadEasyTrim.ts` **1** (§3 Am. 3, 2027-01-01) — a "NOT a long run" predicate: the easy runs a recovery
     //     week may trim. The week's long run itself is found by `longRunOf`.
+    //   · `longRunClimb.ts` **1** (§45 Am. 5, 2027-01-02) — a "NOT a long run" predicate: the easy runs that may take a
+    //     lowered long run's kilometres. The week's long run itself is found by `longRunOf`.
     // 🔻 One of the 16 is an unclassified nested loop (`:7924`) that accumulates under a
     // SESSION-KM-01 note. Left alone rather than folded on a guess, and named so it is a known gap.
     const uses = (engineCode(root).match(/isLongRun\(/g) ?? []).length
@@ -131,6 +133,6 @@ describe('ADR-027 B4e — one owner, and it is counted', () => {
       'finder, route it through `longRunOf` / `longRunSessionOf`. If it asks a different question ' +
       '(every long run, a predicate, a filter, plan-level), add it to the breakdown in this arm ' +
       'with the question it asks. Do not just update the number.',
-    ).toBe(35)
+    ).toBe(36)
   })
 })

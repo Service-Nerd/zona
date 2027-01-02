@@ -59,6 +59,7 @@ import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/plan
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { applyDeloadReturnCap } from '@/lib/engine/planner/deloadReturnCap'
+import { spreadLongRunClimb, type ClimbRequest } from '@/lib/engine/planner/longRunClimb'
 import { applyDeloadEasyTrim } from '@/lib/engine/planner/deloadEasyTrim'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
@@ -89,6 +90,9 @@ type PhaseType = GeneratorPhase
 // Notes are prose, so a null (impossible here: every caller passes a finite
 // positive number) must not print "null".
 const durationText = (mins: number): string => formatDuration(mins) ?? `${Math.round(mins)} min`
+
+// Re-exported: the §45 Am. 5 search reads the plan it just built (ruleGeneration.ts).
+export { climbShape, gentlerClimb, type ClimbRequest } from '@/lib/engine/planner/longRunClimb'
 
 // V6 — emit pre-plan buffer guidance when prep_time_weeks_available exceeds
 // prep_time_weeks_required by more than the threshold. Returns the guidance
@@ -128,6 +132,8 @@ export function buildPlan(
   // deload walk uses §87's placement only, dropping the position-2 preference.
   // Never passed by production callers.
   deloadAvoidPosition2 = true,
+  // §45 Amendment 5: build the same plan with a gentler long-run climb. Set by `spreadClimb` in ruleGeneration.ts.
+  climb?: ClimbRequest,
 ): Plan {
 
   // CoachingPrinciples §52 (low-day extension) — days-availability gate.
@@ -1321,11 +1327,14 @@ export function buildPlan(
     if (lrs() !== before) { applyTaperLongRunCap(weeks, pace); applyRacePaceSegmentDuration(weeks, pace) }
   }
 
+  // §45 Am. 5 (LR-STEP-SIZE-01): after everything that decides a long run, before the recovery-week trim that reads them.
+  const longBeforeSpread = climb ? spreadLongRunClimb(weeks, pace, input, climb) : null
+  if (longBeforeSpread) applyRacePaceSegmentDuration(weeks, pace)
+
   // §3 Am. 3 (DELOAD-LR-CUT-YIELD-01) — a recovery week's cut comes from its easy runs. AFTER every pass that sets a long
   // run, §9 Am. 4's hold included: the target is the cut from the long run the runner was GIVEN the week before, and
   // placed before the hold it read a shorter one and left the recovery week too heavy (code review, 2027-01-02).
-  applyDeloadEasyTrim(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy, hasVolumeCappedInjury(input))
-
+  applyDeloadEasyTrim(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy, hasVolumeCappedInjury(input), longBeforeSpread)
 
   // §24e AMENDMENT (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01) — a long
   // run long enough to need fuel says so. THE GATE IS DURATION, NOT THE RACE'S

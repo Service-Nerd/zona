@@ -292,6 +292,36 @@
       "title": "🔴 INV-PLAN-REPEATS-REPEAT is silent on every served plan",
       "ms": 1002,
       "reason": "INV-PLAN-REPEATS-REPEAT's liveness arm. A CORPUS assertion by necessity: it generates across the cohort to show the invariant is SILENT on every served plan, which is the only way to tell a working rule from a dead one — a single traced case proves neither. First baselined 2026-11-08 at 1,005 ms (0.72% of the suite); it sits just over the 1,000 ms reporting line and crosses it with ordinary noise, so expect it to come and go from this register rather than drift."
+    },
+    {
+      "file": "lib/engine/planner/longRunClimb.test.ts",
+      "title": "changes plans, and every changed plan keeps its longest run and gains no finding",
+      "ms": 1958,
+      "reason": "Builds about 190 plans twice, with §45 Am. 5 on and off, and runs the gate on both. The comparison is the claim: nothing is given up on a real plan."
+    },
+    {
+      "file": "lib/plan/deliveredRampTail.test.ts",
+      "title": "🔴 knee and shin plans on the STANDARD grid: weeks over +20% do not grow",
+      "ms": 2073,
+      "reason": "Generates 300+ injury plans by design. Crossed the 1,000 ms line with LR-STEP-SIZE-01: a plan with a steep long-run step is now built up to 13 times."
+    },
+    {
+      "file": "lib/coaching/easeRuns.test.ts",
+      "title": "🔴 injury then load: no run is cut twice, and nothing left is refused for it",
+      "ms": 1616,
+      "reason": "Generates a plan per case by design. Crossed the 1,000 ms line with LR-STEP-SIZE-01: a plan with a steep long-run step is now built up to 13 times."
+    },
+    {
+      "file": "lib/coaching/easeRuns.test.ts",
+      "title": "🔴 the sentence counts the runs when only some were shortened",
+      "ms": 2475,
+      "reason": "Generates a plan per case by design. Crossed the 1,000 ms line with LR-STEP-SIZE-01: a plan with a steep long-run step is now built up to 13 times."
+    },
+    {
+      "file": "lib/coaching/easeRuns.test.ts",
+      "title": "🔴 an injury skip is answered on every run still to do, whatever came first",
+      "ms": 2365,
+      "reason": "Generates a plan per case by design. Crossed the 1,000 ms line with LR-STEP-SIZE-01: a plan with a steep long-run step is now built up to 13 times."
     }
   ]
 }

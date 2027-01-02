@@ -55,7 +55,8 @@ describe('ADR-027 B4j — one owner for each pass', () => {
     const callers = stripComments(['lib/plan/ruleEngine.ts', 'lib/plan/ruleGeneration.ts', 'lib/engine/planner/buildPlan.ts'].map(f => readFileSync(join(root, f), 'utf8')).join('\n'))
     // FOUNDER-PLAN-REVIEW-02: segment pricing is called a SECOND time, only if the final §45 pass after the hold
     // trimmed a long run (it re-prices a segment the trim wrote at easy pace).
-    for (const [fn, calls] of [['applyRacePaceSegmentDuration', 2], ['applyV2Vo2MaxOnsetTiming', 1]] as const) {
+    // LR-STEP-SIZE-01 (§45 Am. 5): a THIRD, only when a gentler climb lowered a long run.
+    for (const [fn, calls] of [['applyRacePaceSegmentDuration', 3], ['applyV2Vo2MaxOnsetTiming', 1]] as const) {
       // An import names the symbol with no following `(`, so it cannot inflate the count.
       expect((callers.match(new RegExp(`${fn}\\(`, 'g')) ?? []).length,
         `${fn} must be CALLED from the planner, not merely imported`).toBe(calls)

@@ -4,7 +4,7 @@
 waves with understanding of up and downstream impact. If coach engine is touched we must run coach review before we
 start and after and ensure no negative impact."*
 
-**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Waves 1 and 2 done 2027-01-01; Waves 3 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
+**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Waves 1 and 2 done 2027-01-01; Wave 3 done 2027-01-02, with one item waiting for the founder; Waves 4 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
 the order and the reasons for it.
 
 ## Where we start
@@ -81,6 +81,8 @@ DELOAD-LR-CUT-YIELD-01, LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01 (from Wave 0), SH
   it changes what is marked, not prescribed, and needs the Design Board on the number of marks.
 
 ### Wave 3: long runs (4 items). The largest build
+**Done 2027-01-02** (`coaching-2027-01-02-plan-build-wave3.md`): LR-STEP-SIZE built, two step-back items closed by ruling. STEPBACK-RATIO-UNITS makes one measure worse and waits for the founder.
+
 STEPBACK-RATIO-UNITS-01, STEPBACK-SHALLOW-RATIO-FLOOR-01, STEPBACK-QUALITY-LONGEST-01, LR-STEP-SIZE-01.
 
 - **Upstream:** Wave 2 volumes and lighter weeks. **Downstream:** race readiness, long-run share of the week, the first

@@ -22,6 +22,9 @@ import type { Session, Week } from '@/types/plan'
 
 export function applyDeloadEasyTrim(
   weeks: Week[], pace: PaceGuide, minEasyKm: number, volumeCappedInjury: boolean,
+  // §45 Am. 5: the long runs before the climb was spread, by week number. A smaller long run the week before must not
+  // make the recovery week's cut smaller, so the cut is measured from the larger of the two.
+  longBeforeSpread?: Map<number, number> | null,
 ): void {
   const prec = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
   const maxShare = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
@@ -34,7 +37,7 @@ export function applyDeloadEasyTrim(
     const before = exactWeeklyKm(prev.sessions, pace)
     if (before <= 0) continue
     const long = longRunOf(w), prevLong = longRunOf(prev)
-    const prevLongKm = prevLong ? kmOf(prevLong.session) : 0
+    const prevLongKm = prevLong ? Math.max(kmOf(prevLong.session), longBeforeSpread?.get(prev.n) ?? 0) : 0
     const longFraction = long && prevLongKm > 0 ? kmOf(long.session) / prevLongKm : most
     const targetKm = before * Math.max(most, Math.min(least, longFraction))
 

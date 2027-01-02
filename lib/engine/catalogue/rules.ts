@@ -40,6 +40,7 @@ export const RULES: readonly Rule[] = [
   { id: 'INV-PLAN-WEEKDAY-OVERRUN-DECLARED', principle_ref: '§81', related_refs: ['§40c', '§82'], scope: 'session', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-EASY-FLOOR-PROTECTION-DECLARED', principle_ref: '§82', scope: 'week', kind: 'hard', config_key: null, explain: null },
   { id: 'INV-PLAN-HELD-LONG-RUN-BOUNDED', principle_ref: '§9 Am. 4', related_refs: ['§3', '§4', '§7', '§29', '§45', '§52'], scope: 'session', kind: 'hard', config_key: null, explain: null },
+  { id: 'INV-PLAN-LR-NEW-TERRITORY', principle_ref: '§45 Am. 5', related_refs: ['§9', '§47'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-DELOAD-EASY-YIELDS', principle_ref: '§3 Am. 3', related_refs: ['§52'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-DELOAD-RETURN-RAMP', principle_ref: '§2 Am. 4', related_refs: ['§2', '§3', '§45', '§47', '§94'], scope: 'week', kind: 'soft', config_key: null, explain: null },
   { id: 'INV-PLAN-TERRAIN-EFFORT-NOTE-DECLARED', principle_ref: '§40b', scope: 'note', kind: 'hard', config_key: null, explain: null },

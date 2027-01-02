@@ -19,7 +19,7 @@ import { hasHillRestrictingInjury, ruleLabelCarriesHillStrides } from './neuromu
 import { wallClock } from './wallClock'
 import { judgeForConstruction, judgeRulesForConstruction } from '@/lib/engine/gate'
 import { refreshWeekCopyIfStale } from '@/lib/engine/planner/weekCopy'
-import { buildPlan } from '@/lib/engine/planner/buildPlan'
+import { buildPlan, climbShape, gentlerClimb, type ClimbRequest } from '@/lib/engine/planner/buildPlan'
 import type { Tier } from '@/lib/engine/planner/tier'
 
 // ─── §98 — the §1 yield ladder (Coaching Board CB-ONSET-YIELD-01, 2026-09-10) ──
@@ -119,8 +119,13 @@ function generate(
   // fixing this was not enough.
   const input = coherentGoal(rawInput)
 
-  const build = (relax: number, ungated: boolean, avoidPos2 = true) =>
-    buildRulePlanOnce(input, tier, planStart, catalogue, todayOverride, relax, ungated, false, avoidPos2)
+  // How each candidate was built, so §45 Am. 5 can rebuild the chosen one and change nothing but its long-run climb.
+  const builtWith = new Map<Plan, [number, boolean, boolean]>()
+  const build = (relax: number, ungated: boolean, avoidPos2 = true, climb?: ClimbRequest) => {
+    const plan = buildRulePlanOnce(input, tier, planStart, catalogue, todayOverride, relax, ungated, false, avoidPos2, climb)
+    builtWith.set(plan, [relax, ungated, avoidPos2])
+    return plan
+  }
 
   // ADR027-B4Z: the two SEARCHES ask the gate — the judge `runEngine` applies to the plan this returns — so the
   // ladder cannot pick a candidate by a verdict the final judgement does not share. `finalise` below asks it too.
@@ -134,6 +139,47 @@ function generate(
   }
   const breachesIntensity = (plan: Plan) =>
     judged(plan).some(v => v.code === 'INV-PLAN-INTENSITY-DISTRIBUTION')
+
+  // §45 Amendment 5 (LR-STEP-SIZE-01) — the plan's own longest run, reached in smaller steps. Each candidate is the
+  // SAME plan with a gentler climb, and replaces it only if the gate finds nothing more on it, rule by rule, and the
+  // runner gives up nothing (`gentlerClimb`). Its own disclosure is left out of that count: one 40% step becoming two
+  // of 21% is the point. Asked last, of the one plan the searches below chose.
+  const spreadClimb = (chosen: Plan): Plan => {
+    const shapeOf = (p: Plan) => climbShape(p, input)
+    const now = shapeOf(chosen)
+    if (now.worstPct <= GENERATION_CONFIG.LONG_RUN_CLIMB_TRIGGER_PCT) return chosen
+    // Rule by rule AND week by week, with how far a load rule was passed: one finding swapped for a worse one is not "nothing more".
+    const findings = (p: Plan) => {
+      const n = new Map<string, { count: number; rise: number }>()
+      for (const v of judged(p)) {
+        if (v.code === 'INV-PLAN-LR-NEW-TERRITORY') continue
+        const key = `${v.code} ${v.week ?? ''}`, at = n.get(key)
+        n.set(key, { count: (at?.count ?? 0) + 1, rise: Math.max(at?.rise ?? 0, v.ramp?.rise_pct ?? 0) })
+      }
+      return n
+    }
+    let before: Map<string, { count: number; rise: number }> | null = null
+    for (const mode of ['shift', 'drop'] as const) {
+      let fromPct: number = GENERATION_CONFIG.LONG_RUN_CLIMB_AIM_PCT
+      for (let t = 0; t < GENERATION_CONFIG.LONG_RUN_CLIMB_MAX_TRIES; t++) {
+        const climb: ClimbRequest = { fromPct, mode, usedPct: null }
+        const plan = build(...builtWith.get(chosen)!, climb)
+        if (climb.usedPct == null) break
+        fromPct = climb.usedPct + GENERATION_CONFIG.LONG_RUN_CLIMB_RETRY_STEP_PCT
+        const shape = shapeOf(plan)
+        if (!gentlerClimb(now, shape) || plan.meta.volume_profile !== chosen.meta.volume_profile) continue
+        before ??= findings(chosen)
+        if (Array.from(findings(plan)).some(([key, f]) => {
+          const was = before!.get(key)
+          return !was || f.count > was.count || f.rise > was.rise + 0.1
+        })) continue
+        // The first that passes: `drop` is asked only where no same-size week passes (§45 Am. 5).
+        if (chosen.meta.deload_position2_yielded) plan.meta.deload_position2_yielded = true
+        return plan
+      }
+    }
+    return chosen
+  }
 
   // §91 — the on-ramp the RUNNER counts: all-easy main-plan base weeks plus the
   // §57 foundation weeks that will be prepended ahead of week 1.
@@ -286,7 +332,7 @@ function generate(
 
   // Not §89-gated, or already compliant: the overwhelming majority. No extra work.
   if (!atFullBenefit.meta.early_quality_onset || !breachesIntensity(atFullBenefit)) {
-    return finalise(atFullBenefit)
+    return finalise(spreadClimb(atFullBenefit))
   }
 
   const ungatedPlan = build(0, true)
@@ -296,10 +342,10 @@ function generate(
     const candidate = build(rung, false)
     // Never trade a §1 breach for the §91 defect.
     if (effectiveOnRamp(candidate) > bound) break
-    if (!breachesIntensity(candidate)) return finalise(candidate, { rungs: rung, bound })
+    if (!breachesIntensity(candidate)) return finalise(spreadClimb(candidate), { rungs: rung, bound })
   }
 
-  return finalise(ungatedPlan, { rungs: 0, bound })
+  return finalise(spreadClimb(ungatedPlan), { rungs: 0, bound })
 }
 
 /**
@@ -337,6 +383,8 @@ function buildRulePlanOnce(
   validate = true,
   // §95 Amendment 1 — set by the yield in generateRulePlan. Never passed by production callers.
   deloadAvoidPosition2 = true,
+  // §45 Am. 5 — set by `spreadClimb` in generateRulePlan. Never passed by production callers.
+  climb?: ClimbRequest,
 ): Plan {
   // ONE read: planStart's default, `today` and the `generated_at` stamp all come from the same instant, so a generation
   // straddling midnight cannot start the plan from one date and stamp it with another (code review, B4y).
@@ -353,7 +401,7 @@ function buildRulePlanOnce(
   validateInputFields(input)
 
   const plan = buildPlan(input, tier, planStartIso, catalogue, today, now, now.toISOString(),
-    onsetRelax, suppressEarlyOnset, deloadAvoidPosition2)
+    onsetRelax, suppressEarlyOnset, deloadAvoidPosition2, climb)
 
   // §32 Am. 1 — the tune-up leaves a ramp-warned week BEFORE anything judges this candidate, so the §95/§98 searches
   // never count a callout the plan will not ship with. Only a plan that carries one pays for the ramp verdict.

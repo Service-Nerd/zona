@@ -737,6 +737,29 @@ const BATCH_5: Partial<Record<RuleId, Predicate>> = {
     return out
   },
 
+  // §45 Am. 5 (LR-STEP-SIZE-01): a long run well past the longest of the last four weeks, which is where a step is new
+  // load. A disclosure, not a defect: the engine keeps such a step when its search finds no climb to the same longest run
+  // without making something else worse. Re-derived here from the delivered sessions, never from the builder's arithmetic.
+  'INV-PLAN-LR-NEW-TERRITORY': (plan, { input }) => {
+    const out: Raw[] = []
+    const seen: number[] = []
+    for (const w of plan.weeks.filter(x => x.n >= 1)) {
+      const s = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(x => !!x && isLongRun(x))
+      const km = s ? sessionKmSelfPaced(s) ?? 0 : 0
+      const window = seen.slice(-GENERATION_CONFIG.LONG_RUN_CLIMB_WINDOW_WEEKS)
+      if (window.length < GENERATION_CONFIG.LONG_RUN_CLIMB_WINDOW_WEEKS) window.push(input.longest_recent_run_km ?? 0)
+      seen.push(km)
+      const light = w.type === 'deload' || w.badge === 'deload' || w.peak_stepback === true
+      if (light || w.type === 'race' || w.phase === 'taper' || km <= 0) continue
+      const recent = Math.max(...window)
+      if (recent <= 0 || km - recent <= GENERATION_CONFIG.LONG_RUN_CLIMB_FREE_STEP_KM + 1e-9) continue
+      if (km <= recent * (1 + GENERATION_CONFIG.LONG_RUN_CLIMB_TRIGGER_PCT / 100) + 1e-9) continue
+      out.push({ rule_id: 'INV-PLAN-LR-NEW-TERRITORY', week: w.n, day: null,
+        detail: `long run ${r2(km)} km, ${Math.round((km / recent - 1) * 100)}% past the ${r2(recent)} km that was the longest in four weeks` })
+    }
+    return out
+  },
+
   // §46: a time-targeted marathon or ultra peaks at or above its distance's floor (not on a maintenance profile).
   // 🔴 C1: THE PEAK IS THE PLACED SESSIONS, NOT THE WEEK'S LABEL. This is the rule the sitting named —
   // a peak whose stated km meets the floor while its sessions do not was passing, and a FLOOR is a

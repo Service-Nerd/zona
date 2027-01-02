@@ -1026,6 +1026,14 @@ export const MUTATIONS: Mutation[] = [
     (p.meta as unknown as Poke).early_quality_onset = true
   } },
 
+  // §45 Am. 5 / INV-PLAN-LR-NEW-TERRITORY — a long run leaps past everything in the last four weeks.
+  { name: 'long run leaps past four weeks', apply: p => {
+    const w = p.weeks.find(x => x.n === 3 && x.type !== 'deload') ?? p.weeks.find(x => x.n === 4)
+    const s = w && Object.values(w.sessions ?? {}).find(x => x && isLongRun(x))
+    if (s?.distance_km != null) s.distance_km += 25
+    else if (s?.duration_mins != null) s.duration_mins += 180
+  } },
+
   // §3 Am. 3 / INV-PLAN-DELOAD-EASY-YIELDS — a recovery week whose easy runs never shrank.
   { name: 'recovery-week easy runs kept long', apply: p => {
     p.weeks.filter(w => w.type === 'deload').forEach(w => Object.values(w.sessions ?? {}).forEach(s => {

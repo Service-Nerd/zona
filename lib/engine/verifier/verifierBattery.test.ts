@@ -218,6 +218,12 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       for (const s of ss) { s!.distance_km = Math.min(s!.distance_km ?? 99, GENERATION_CONFIG.FINISH_GOAL_RUNWALK_MIN_PEAK_LR_KM - 0.5); delete s!.duration_mins }
       return true
     }],
+    ['a long run far past the longest of four weeks', (p: Plan) => {
+      const w = p.weeks.find(x => x.n >= 2 && x.type !== 'deload' && !x.peak_stepback && x.phase !== 'taper' && x.type !== 'race')
+      const s = w && Object.values(w.sessions ?? {}).find(x => x && isLongRun(x))
+      if (s?.distance_km == null) return false
+      s.distance_km += 25; return true
+    }],
     ['a recovery week whose easy runs kept their size', (p: Plan) => {
       let hit = false
       p.weeks.forEach((w, j) => {
@@ -1048,6 +1054,7 @@ const TARGETS: Record<string, string[]> = {
   'a non-peak week above the peak phase (build profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'a non-peak week above the peak phase (maintenance profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'run-walk with a volume-capped injury stamped': ['INV-PLAN-RUNWALK-CAP-NOT-REDUCED'],
+  'a long run far past the longest of four weeks': ['INV-PLAN-LR-NEW-TERRITORY'],
   'a recovery week whose easy runs kept their size': ['INV-PLAN-DELOAD-EASY-YIELDS'],
   'a plan claiming a settled injury the runner did not claim': ['INV-PLAN-INJURY-RECENCY-SCOPE'],
   'an easy run two minutes a kilometre too quick on a level-paced plan': ['INV-PLAN-NO-BENCHMARK-PACES'],

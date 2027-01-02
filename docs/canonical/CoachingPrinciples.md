@@ -5143,6 +5143,31 @@ where the plan already was in 57. It is the plan's own step, not a new one. Twic
 **Check.** `INV-PLAN-LR-PROGRESSION-CAP`, and `INV-PLAN-HELD-LONG-RUN-BOUNDED` where it compares a held run with the runs after it, read `Session.softened_to`, stamped by the fatigue trim, and by a load trim that needs it (§112 Am. 3). A recovery, injury or shortfall trim is not
 stamped.
 
+### Amendment 5 — the same longest run, reached in smaller steps (LR-STEP-SIZE-01, Coaching Board 2027-01-02)
+
+**Principle.** A long run is new load when it passes the longest run of the last `LONG_RUN_CLIMB_WINDOW_WEEKS` (4) weeks, not when it passes last
+week's. Where a plan steps more than `LONG_RUN_CLIMB_TRIGGER_PCT` (20%) past that, the engine looks for the gentlest climb, from
+`LONG_RUN_CLIMB_AIM_PCT` (15%) upward, that still reaches **the plan's own longest run**. A step of `LONG_RUN_CLIMB_FREE_STEP_KM` (2 km) or less is free.
+
+**Never a cap.** A flat cap was vetoed on 2026-12-20 because it lowered first-marathon peaks. The gentler plan is used only if the runner gives up
+nothing: the longest run and the biggest week are unchanged, three near-peak long runs stay where there were three (`LONG_RUN_CLIMB_NEAR_PEAK_RUNS`), no
+recovery week's cut shrinks by more than `LONG_RUN_CLIMB_RECOVERY_SLACK_PCT` (2 points), no week already rising past §2's cap (and by more than
+`DELIVERED_ABSOLUTE_FLOOR_KM`) rises faster, and no check finds anything more than it found before. Otherwise the plan stays as it was.
+
+**Where the kilometres go.** First to that week's easy runs (within §9's ratio, the weekday limit and §7's spacing), so the week is the same size. Where that
+fails a check, they leave the week instead. A recovery week's easy runs are trimmed against the long run as it was before the climb was spread (§3 Am. 3), so a
+gentler climb does not make the rest lighter.
+
+**Why.** The engine climbed as fast as §45 allowed and then repeated the top: 20.5, 25.5, rest, 25.5, 30, rest, 24, 29, 24, 30. The same marathon plan now
+goes 20.5, 23.5, rest, 23.5, 27, rest, 24, 29, 24, 30, on the same weekly kilometres.
+
+**Config.** `LONG_RUN_CLIMB_MIN_GAIN_PCT` (5: smaller gains are not worth changing a plan for), `LONG_RUN_CLIMB_BEFORE_RECOVERY_PCT` (90: a recovery week's
+long run stays below the one before it), `LONG_RUN_CLIMB_SHALLOW_RECOVERY_PCT` and `LONG_RUN_CLIMB_WEEK_JUMP_PCT` (the two week-to-week shapes a gentler
+climb may not add), `LONG_RUN_CLIMB_MAX_TRIES` and `LONG_RUN_CLIMB_RETRY_STEP_PCT` (how many candidates are tried).
+
+**Check.** `INV-PLAN-LR-NEW-TERRITORY` (warn) names every step still more than 20% past the last four weeks. A warning, because the engine's search does not
+always find a gentler way up (§34). That nothing was given up is held by `longRunClimb.test.ts`, on generated plans with the amendment on and off.
+
 ## 46. Peak weekly volume floor for marathon and ultra
 
 **Principle.** Time-targeted plans for the marathon and ultra distances need an absolute weekly-volume floor in peak phase, not just a peak-vs-base ratio. The §23 ratio (peak ≥ 110% of W1) ensures growth but allows a peak of 46km for a 42.2km race — the runner is asked to cover further on race day than in any single training week. That is not a build; it is a hope.

@@ -450,6 +450,7 @@ is still what runs. The engine's prescription code is frozen; nothing here chang
 | `lib/engine/planner/longRunCaps.ts` | **L3: the long-run cap passes** — §45's progression cap (since §45 Am. 3, `DELOAD-SECOND-STEP-01`, its required `easyMaxKmForDay` argument hands the long run's trimmed km to the first week back's easy runs, up to §9's ratio and the weekday limit; `null` for an injury history), §52's step-backs, §6 Am. 1's taper ceiling, §47's ramped specificity floor (B4f), and §4's repeat ceiling, the only CAP pass that can raise a long run (B4i); § L3 below |
 | `lib/engine/planner/longRunHold.ts` | **L3: §9 Am. 4's demonstrated long-run hold** (`LONGRUN-SEED-01`) — `holdsDemonstratedLongRun` (plan-level eligibility) and `applyDemonstratedLongRunHold`, a FINAL pass that moves km from a base or build week's easy runs into its long run (§9 Am. 5 added build, `LONGRUN-HOLD-BUILD-01`; ties among donors go to the run nearest the long run, §7) and stamps `long_run_held`. Runs after every cap pass, so no cross-week pass reacts to it: every other week is unchanged and the held week's total is the same. Bounded by the demonstrated run, `LONG_RUN_HOLD_MAX_SHARE_PCT`, the plan's later build/peak long run, §9/§40's cap and §45 from the previous week |
 | `lib/engine/planner/deloadReturnCap.ts` | **L3: §2 Am. 4's delivered return from a deload** (`DELOAD-SECOND-STEP-01`) — `applyDeloadReturnCap(weeks, pace, minEasyKm, peakStepBackWeeks, hasInjuryHistory)`. The first `DELOAD_RETURN_CAPPED_WEEKS` loading weeks after a deload are bounded by what was delivered (first: the best week so far; second: +`MAX_WEEKLY_VOLUME_INCREASE_PCT` from it), a §47 step-back week by the week before it. Trims easy runs only, nearest the long run first, never below the easy floor or past §52's share line; does nothing for an injury history. Never trims a week followed by a deload (unless it is a §47 step-back), and `windowFloors(weeks, i, capped, grow, stepBacks, pace)` sets a no-cliff floor under each capped week from the window's untrimmed last week (empty when the window is cut short by the taper, the race, a step-back or a gap). Runs after §47's step-back volume, before §6 Am. 2's taper re-anchor and the §9 Am. 4–5 hold. Checked by `INV-PLAN-DELOAD-RETURN-RAMP` |
+| `lib/engine/planner/longRunClimb.ts` | **L3: §45 Am. 5, the same longest run in smaller steps** (`LR-STEP-SIZE-01`): `spreadLongRunClimb(weeks, pace, input, req)` builds ONE candidate (`req.mode` `shift` or `drop`; writes back `req.usedPct`), `climbShape` / `gentlerClimb` compare two plans. The search itself is `spreadClimb` in `lib/plan/ruleGeneration.ts`, which keeps a candidate only if the gate finds nothing more on it. |
 | `lib/engine/planner/deloadEasyTrim.ts` | **L3: §3 Am. 3, a recovery week's cut comes from its easy runs** (`DELOAD-LR-CUT-YIELD-01`): `applyDeloadEasyTrim(weeks, pace, minEasyKm, volumeCappedInjury)`. Target is the long run's own cut, held between `RECOVERY_WEEK_MAX_VOLUME_PCT` and `deloadVolumeFraction`. Trims easy runs in distance or minutes, never the long run, never below the easy floor or past §52's share. After every pass that sets a long run, §9 Am. 4's hold included |
 | `lib/engine/planner/taperDepth.ts` | **L3: §6 Amendment 2's delivered-taper re-anchor** (B4i; § L3 below). Trims easy runs largest first; on a tie, the run nearest the long run (§7; `DELOAD-SECOND-STEP-01`) |
 | `lib/engine/planner/taperEasyCap.ts` | **L3: §6 Amendment 3, an easy run does not grow inside the taper** (`COACH-READ-1027-FOLLOWUPS-01` claim 6). After `taperDepth`; caps each taper week's easy runs at the previous week's largest, never below §9's easy floor; trimmed km leave the week |
@@ -715,7 +716,7 @@ constraint is why two vocabularies moved rather than being imported from where t
 
 | Piece | Where | Pure? |
 |---|---|---|
-| `RULES` — the rule catalogue, **243 entries** | `lib/engine/catalogue/rules.ts` | data |
+| `RULES` — the rule catalogue, **244 entries** | `lib/engine/catalogue/rules.ts` | data |
 | `RuleSchema` / `Rule` / `RuleId` — the row shape, `z.strictObject` | `lib/engine/contracts/rule.ts` | type |
 | `rulesSkippedBy(policy)` — the rules a caller's strictness exempts | `lib/engine/catalogue/rules.ts` | yes |
 | `RUN_EVENTS` + `TRIGGER_EVALUATION_EVENTS` — the three run events | `lib/engine/contracts/events.ts` | data |
@@ -741,7 +742,8 @@ constraint is why two vocabularies moved rather than being imported from where t
   dispatch under three callers. Two lists with a human between them is the shape this repo keeps paying for:
   the verifier's first live shadow run read **6 of its 8 flagged plans off exactly that gap**.
 
-📐 **243 = 191 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+📐 **244 = 192 `INV-` + 52 `S-`, AND THE DECOMPOSITION MATTERS BECAUSE TWO MODULES VERIFY THEM.**
+⚠️ **243 → 244 on 2027-01-02:** `INV-PLAN-LR-NEW-TERRITORY`, §45 Am. 5 (`LR-STEP-SIZE-01`), shipped ported.
 ⚠️ **242 → 243 on 2027-01-01:** `INV-PLAN-DELOAD-EASY-YIELDS`, §3 Am. 3 (`DELOAD-LR-CUT-YIELD-01`), shipped ported.
 ⚠️ **241 → 242 on 2027-01-01:** `INV-PLAN-NO-BENCHMARK-PACES`, §136 (`PACE-GUIDE-PROVENANCE-01`), shipped ported, on its own stamp `meta.level_paced`.
 ⚠️ **240 → 241 on 2027-01-01:** `INV-PLAN-INJURY-RECENCY-SCOPE`, §9 Am. 3 (`INJURY-RECENCY-01`), shipped ported.
@@ -771,10 +773,10 @@ GROWN.** `INV-PLAN-BUILD-ONE-VO2MAX` is §5 Amendment 3's third artifact
 2026-08-20 with **no mechanical check at all**. Unlike §49 Am. 1's, it shipped **UNPORTED**, so on that date the
 verifier had no predicate for it and the cut-over gate widened by one. ✅ **Ported 2026-12-04**
 (`HELD-RULE-DERIVE-01`), with no new permission.
-Measured 2026-12-19, after `FOUNDER-PLAN-REVIEW-02` (§45's `INV-PLAN-LR-DELOAD-REBOUND`, shipped ported). **`PORTED_RULES` is 190, all `INV-`** — the 52 strength rules are named in
+Measured 2026-12-19, after `FOUNDER-PLAN-REVIEW-02` (§45's `INV-PLAN-LR-DELOAD-REBOUND`, shipped ported). **`PORTED_RULES` is 191, all `INV-`** — the 52 strength rules are named in
 `verifyStrength.ts`, a separate entry point that does not feed `PORTED_RULES`. ⚠️ **So ADR-027's
-*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 190 + 52), and the 1 held rule is
-`191 − 190`, not `243 − 242` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 243
+*"222 of 223 ported"* was a SUM OVER BOTH MODULES** (now 191 + 52), and the 1 held rule is
+`192 − 191`, not `244 − 243` applied to `PORTED_RULES`. Reasoning from `PORTED_RULES` against the 244
 denominator gives **53 held**, which is wrong, and `heldRules.test.ts` derives the real list as
 `RULES` INV ids minus `PORTED_RULES`. **Cite the family with the number.**
 ⏱️ **157 → 159 → 162 on 2026-11-27.** Batch 39: `DELIVERED-RAMP` and `TAPER-DELIVERED-DEPTH` left
@@ -2824,7 +2826,7 @@ place of `validatePlan`, which B8 deleted (2026-12-06).
 
 **Coverage, and what the cut-over gate actually is.**
 
-📐 **190 of 191 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
+📐 **191 of 192 `INV-` rules have a predicate; 1 are HELD** and the old checker keeps judging it, so **the
 cut-over gate is the verifier PLUS that 1** (`STAGED-DOOR-RATIO`, which regenerates the block it judges).
 
 ✅ **6 → 1 ON 2026-12-04 (`HELD-RULE-DERIVE-02`).** The five one-dependency rules each took one call: the copy-claim

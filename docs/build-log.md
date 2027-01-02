@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## LR-STEP-SIZE-01 — the same long run, just not all at once (2027-01-02)
+
+**Dev:** plans climbed to the longest run as fast as the rules let them, then sat there. Now the engine looks for a gentler way up to the same number, and only takes it if nothing else gets worse. About a third of the big jumps are gone.
+
+**Product:** my own marathon plan went 20, 25, 25, 30. Now it goes 20, 23, 23, 27, 29, 30. Same peak. Same weeks. I'd rather run the second one.
+
+**AI-building:** the first version looked brilliant. Half the jumps gone, every headline number green. Then I read the actual plans, and a 58-year-old had lost two of their big long runs. The totals never mentioned it.
+
+**The honest bit:** every check I added made the result smaller. Half became a third. Recovery weeks were getting lighter, steep weeks were getting steeper, and I only found those by looking. A third that costs nothing beats a half that does. And one fix on the list made something else worse, so it's sitting there waiting for a decision.
+
 ## DELOAD-LR-CUT-YIELD-01 · RAMP-SILENT-BAND-INJURY-01 — the long run was resting for everyone (2027-01-01)
 
 **Dev:** in a recovery week only the long run was getting shorter. Some of those weeks came out bigger than the week before. Now the easy runs come down with it. No plan lost its biggest week or its longest run.

@@ -1841,6 +1841,23 @@ export const GENERATION_CONFIG = {
   // pre-deload distance is permitted within LONG_RUN_DELOAD_STEP_BACK_TOLERANCE_PCT.
   LONG_RUN_PROGRESSION_CAP_PCT:           20,
   LONG_RUN_PROGRESSION_CAP_ABS_KM:         5,
+  // §45 Amendment 5 (LR-STEP-SIZE-01, Coaching Board 2027-01-02): the same longest run in smaller steps. A step counts as
+  // new load past the longest run of the last WINDOW weeks; one of FREE_STEP km or less is free. Past TRIGGER %, the
+  // engine looks for the gentlest climb from AIM % upward that still reaches the plan's longest run.
+  LONG_RUN_CLIMB_WINDOW_WEEKS:             4,
+  LONG_RUN_CLIMB_TRIGGER_PCT:             20,
+  LONG_RUN_CLIMB_AIM_PCT:                 15,
+  LONG_RUN_CLIMB_FREE_STEP_KM:             2,
+  LONG_RUN_CLIMB_MIN_GAIN_PCT:             5,   // a smaller gain is not worth changing a plan for
+  LONG_RUN_CLIMB_NEAR_PEAK_RUNS:           3,   // near-peak long runs kept, where the plan had them
+  LONG_RUN_CLIMB_BEFORE_RECOVERY_PCT:     90,   // a recovery week's long run stays at or under this % of the one before
+  // A gentler climb may not add a recovery week at or above SHALLOW % of the week before, nor a loading week more than
+  // JUMP % above it (the scorecard's DELOAD-SHALLOW and LOADING-WEEK-JUMP-30).
+  LONG_RUN_CLIMB_SHALLOW_RECOVERY_PCT:    90,
+  LONG_RUN_CLIMB_WEEK_JUMP_PCT:           30,
+  LONG_RUN_CLIMB_RECOVERY_SLACK_PCT:       2,   // points a recovery week's cut may shrink by
+  LONG_RUN_CLIMB_MAX_TRIES:                6,   // candidates per mode; each retry starts RETRY_STEP points higher
+  LONG_RUN_CLIMB_RETRY_STEP_PCT:           3,
   // §45 Am. 4 (Coaching Board 2026-12-25): how many weeks running a long run may be softened (worn out, or a load spike) and
   // the plan still resume from its planned size. Past this, every step is read from what was actually set.
   SOFTENED_LONG_RUN_MAX_RESUMED_WEEKS:     1,

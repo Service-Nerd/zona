@@ -51,7 +51,11 @@ const base = (over: Partial<GeneratorInput> = {}): GeneratorInput => ({
 
 const gen = (over: Partial<GeneratorInput> = {}, off = false): Plan => {
   hold.forceOff = off
-  try { return generateRulePlan(base(over), 'paid', planStart) } finally { hold.forceOff = false }
+  // §45 Am. 5 (LR-STEP-SIZE-01) is switched off for both arms: it re-shapes the climb of whichever plan it is given, and
+  // this file asks what the HOLD alone moves.
+  const cfg = GENERATION_CONFIG as unknown as Record<string, number>, trigger = cfg.LONG_RUN_CLIMB_TRIGGER_PCT
+  cfg.LONG_RUN_CLIMB_TRIGGER_PCT = 1e9
+  try { return generateRulePlan(base(over), 'paid', planStart) } finally { hold.forceOff = false; cfg.LONG_RUN_CLIMB_TRIGGER_PCT = trigger }
 }
 const longOf = (w: Plan['weeks'][number]) =>
   Object.values(w.sessions).find(s => s?.role === 'long_run') as Session | undefined
