@@ -145,6 +145,9 @@ function generate(
   // runner gives up nothing (`gentlerClimb`). Its own disclosure is left out of that count: one 40% step becoming two
   // of 21% is the point. Asked last, of the one plan the searches below chose.
   const spreadClimb = (chosen: Plan): Plan => {
+    // Not for a plan nobody receives: §135's twin, the finish-goal probe, or one `finalise` is about to refuse (the
+    // climb never moves the biggest week, so it never moves that refusal).
+    if (twin || finishProbeDepth > 0 || assessBaseBuild(chosen, input).exceeded) return chosen
     const shapeOf = (p: Plan) => climbShape(p, input)
     const now = shapeOf(chosen)
     if (now.worstPct <= GENERATION_CONFIG.LONG_RUN_CLIMB_TRIGGER_PCT) return chosen
@@ -161,8 +164,9 @@ function generate(
     let before: Map<string, { count: number; rise: number }> | null = null
     for (const mode of ['shift', 'drop'] as const) {
       let fromPct: number = GENERATION_CONFIG.LONG_RUN_CLIMB_AIM_PCT
+      const tried: string[] = []
       for (let t = 0; t < GENERATION_CONFIG.LONG_RUN_CLIMB_MAX_TRIES; t++) {
-        const climb: ClimbRequest = { fromPct, mode, usedPct: null }
+        const climb: ClimbRequest = { fromPct, mode, usedPct: null, tried }
         const plan = build(...builtWith.get(chosen)!, climb)
         if (climb.usedPct == null) break
         fromPct = climb.usedPct + GENERATION_CONFIG.LONG_RUN_CLIMB_RETRY_STEP_PCT

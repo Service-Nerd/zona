@@ -18,11 +18,14 @@
 // that asserted `cause === 'runwalk-inadequate'` would pass just as well on a
 // message that still contained the impossible number.
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { distanceEnvelope, ENVELOPE_PLAN_START } from './useCaseEnvelope'
 import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal } from './designedRefusal'
 import { REFUSAL_NAMES_NEXT_STEP } from './envelopeMeasure'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 interface Bad { cwk: number; min: number; msg: string }
 

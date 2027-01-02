@@ -1,5 +1,5 @@
 // SWAP-TO-EASY-REFUSED-REST-01 — §112 Amendment 2 and §45 Amendment 4.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { checkAdjustmentTriggers } from './planAdjustment'
 import { buildAdjustmentSignals, judgeProposal, runAdjustmentEngine } from './adjustmentEngine'
@@ -17,6 +17,9 @@ import { validateStoredPlan } from '@/lib/plan/validateStoredPlan'
 import { SessionSchema } from '@/lib/plan/schema'
 import { GENERATION_CONFIG } from '@/lib/plan/generationConfig'
 import type { Plan, Session, Week } from '@/types/plan'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 // 865 and 1211 carry a swap §5 or §53 would have refused; the stride alone reaches none.

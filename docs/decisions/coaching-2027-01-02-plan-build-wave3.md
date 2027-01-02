@@ -37,16 +37,16 @@ Old engine against new, 10,114 plans, every figure from the built code. "Steps" 
 
 | Plans | Steps over 20% | Steps over 30% | Plans changed |
 |---|---|---|---|
-| Standard grid, 2,694 | 824 → 632 | 462 → 344 | 311 |
-| Targeted, 1,761 | 1,157 → 760 | 840 → 570 | 642 |
-| Injury histories, 1,761 | 1,158 → 712 | 742 → 509 | 604 |
-| Under two years' running, 1,136 | 404 → 300 | 232 → 171 | 172 |
-| Masters, 969 | 308 → 257 | 180 → 148 | 88 |
+| Standard grid, 2,694 | 824 → 632 | 462 → 344 | 358 |
+| Targeted, 1,761 | 1,157 → 760 | 840 → 570 | 688 |
+| Injury histories, 1,761 | 1,158 → 712 | 742 → 509 | 643 |
+| Under two years' running, 1,136 | 404 → 300 | 232 → 171 | 189 |
+| Masters, 969 | 308 → 257 | 180 → 148 | 112 |
 | Ultras, 1,793 | 394 → 337 | 143 → 76 | 138 |
-| **All** | **4,245 → 2,998** | **2,599 → 1,818** | **1,955** |
+| **All** | **4,245 → 2,998** | **2,599 → 1,818** | **2,128** |
 
 No longest run, biggest week, profile or refusal moved, and no other check found anything new. Heavier-week marks fall.
-Changed plans carry 0.13% fewer kilometres.
+Changed plans carry 0.12% fewer kilometres.
 
 **What it costs.** Some weeks on the way up have a shorter long run than before. Plans with four or five near-peak runs may
 keep three. 2,998 plans still have a large step: the search is limited (six tries each way) and found nothing that passed.

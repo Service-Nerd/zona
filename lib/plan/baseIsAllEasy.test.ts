@@ -35,10 +35,13 @@
  * only ever consumes its HEAD. A stride coprime with the array length visits
  * every region of the grid.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { cohortGrid, targetedGridCore, targetedGridExtra, COHORT_PLAN_START, isDesignedRefusal } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
 import type { Session } from '@/types/plan'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 /** The only intensity the deload week is allowed to place in base (§ recalibration). */
 const BASE_EXEMPT_HARD = new Set(['5K time trial'])

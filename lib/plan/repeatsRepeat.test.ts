@@ -3,7 +3,7 @@
 // 1600 m rep ("Rep three should look like rep one."): 18 slow-grid sessions, 0 cohort. The row now declares a
 // same-stimulus sibling (`tempo_cruise`, §19 Am.) delivered in that slot, and INV-PLAN-REPEATS-REPEAT reads the
 // delivered set for every rep-scaled row.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { runEngine } from './engine'
 import { generateRulePlan } from './ruleEngine'
 
@@ -13,6 +13,9 @@ import { slowGoalDates, slowGoalGrid, SLOW_BENCHMARKS, GOAL_GAPS, targetForGap }
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import type { GeneratorInput, Plan, Session } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 const repScaled = (id: string) => {
   const row = V1_SESSION_CATALOGUE.find(r => r.id === id)!

@@ -15,7 +15,7 @@
 //
 // Willy: the tissue does not care that the plan is labelled maintenance, and one
 // session carrying three-quarters of the load is MORE dangerous at low volume.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 import { GENERATION_CONFIG } from './generationConfig'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
@@ -24,6 +24,9 @@ import { isDesignedRefusal } from './designedRefusal'
 import { auditPlanQuality } from './planQuality'
 import type { GeneratorInput, Plan } from '@/types/plan'
 import { gateViolations } from '@/lib/engine/gate'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 const CAP = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY
 

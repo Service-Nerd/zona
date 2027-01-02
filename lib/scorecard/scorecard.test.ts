@@ -1,10 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import type { Plan } from '@/types/plan'
 import { existingCorpora } from './corpora'
 import { runPlanRead } from './planRead'
 import { compare, failing, readBaseline, verdictFor } from './ratchet'
 import { isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 import { runsOf } from './metrics'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 /**
  * ADR027-B0-SCORECARD — the never-worse gate, fast subset.

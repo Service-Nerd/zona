@@ -2,6 +2,9 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { distanceEnvelope } from './useCaseEnvelope'
 import { generateRulePlan } from './ruleEngine'
 
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
+
 /**
  * COHORT-REVIEW-CLOCK-01 — the harness must measure the cohort it DECLARES.
  *

@@ -25,10 +25,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 813,
-      "warnedWeeks": 502,
+      "silentWeeks": 815,
+      "warnedWeeks": 500,
       "plansBackToBack": 143,
-      "longRunStepsAbsAllowed": 2433,
+      "longRunStepsAbsAllowed": 2434,
       "longRunStepsOverBoth": 50
     }
   },
@@ -58,10 +58,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 807,
-      "warnedWeeks": 439,
+      "silentWeeks": 809,
+      "warnedWeeks": 437,
       "plansBackToBack": 116,
-      "longRunStepsAbsAllowed": 2082,
+      "longRunStepsAbsAllowed": 2083,
       "longRunStepsOverBoth": 60
     }
   },
@@ -91,10 +91,10 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 560,
-      "warnedWeeks": 420,
+      "silentWeeks": 558,
+      "warnedWeeks": 419,
       "plansBackToBack": 76,
-      "longRunStepsAbsAllowed": 1995,
+      "longRunStepsAbsAllowed": 2006,
       "longRunStepsOverBoth": 61
     }
   }

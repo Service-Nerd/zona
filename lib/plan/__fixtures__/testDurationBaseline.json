@@ -152,8 +152,8 @@
     {
       "file": "lib/plan/racePaceLrBuildWindow.test.ts",
       "title": "lands on the LAST NON-DELOAD build week, not merely the final one",
-      "ms": 1787,
-      "reason": "Generates plans across deload placements to prove §25 Am. 2's race-pace long run lands on the last non-deload build week; the claim needs plans with a deload there. Entered unflagged. Alone: 1,436–1,458 ms on HEAD, 1,476–1,481 ms with WEEKDAY-OVERRUN-BOUND-01 (+2%). Recorded 2026-12-13."
+      "ms": 3339,
+      "reason": "Generates plans across deload placements to prove §25 Am. 2's race-pace long run lands on the last non-deload build week; the claim needs plans with a deload there. Entered unflagged. Alone: 1,436–1,458 ms on HEAD, 1,476–1,481 ms with WEEKDAY-OVERRUN-BOUND-01 (+2%). Recorded 2026-12-13. LR-STEP-SIZE-01 (2027-01-02): nearly all its plans have a steep long-run step, so each is rebuilt while a gentler climb is sought. Alone: 1,515-1,525 ms with the search off, 4,341-4,389 ms on."
     },
     {
       "file": "lib/plan/noteLeverInjuryCap.test.ts",

@@ -80,6 +80,20 @@ describe('the climb', () => {
     expect(spreadLongRunClimb(ws, pace, runner, { fromPct: 15, mode: 'drop', usedPct: null })).not.toBeNull()
   })
 
+  it('a retry never builds the same climb twice, and says so when there is no other', () => {
+    const tried: string[] = []
+    const seen: string[] = []
+    for (let i = 0; i < 20; i++) {
+      const ws = steep(), req: ClimbRequest = { fromPct: 15, mode: 'drop', usedPct: null, tried }
+      spreadLongRunClimb(ws, pace, runner, req)
+      if (req.usedPct == null) break
+      seen.push(longs(ws).join())
+    }
+    expect(seen.length).toBeGreaterThan(1)
+    expect(new Set(seen).size).toBe(seen.length)
+    expect(seen.length).toBeLessThan(20)
+  })
+
   it('a run set in minutes stays in minutes', () => {
     const ws = steep().map(w => { const s = w.sessions.sun as Session; delete s.distance_km; s.pace_target = '6:00 /km'; return w })
     expect(spreadLongRunClimb(ws, pace, runner, { fromPct: 15, mode: 'drop', usedPct: null })).not.toBeNull()

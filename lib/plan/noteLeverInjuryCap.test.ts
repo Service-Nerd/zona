@@ -38,12 +38,15 @@
 // because it reads what the runner reads, so a THIRD reason (§45's week-on-week cap, a taper
 // constraint) stays correct here and would silently break a flag gate.
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { cohortGrid, COHORT_PLAN_START } from './cohortGrid'
 import { generateRulePlan } from './ruleEngine'
 import { isDesignedRefusal } from './designedRefusal'
 import { longRunTimeCap } from './longRunTimeCap'
 import type { GeneratorInput, Plan } from '@/types/plan'
+
+// Builds plans in bulk; CI runs it several times slower than a laptop (LR-STEP-SIZE-01).
+vi.setConfig({ testTimeout: 120_000 })
 
 /** The levers the note can offer. All three lift weekly volume; none lifts the long run. */
 const LEVER = /If you want it to build instead:/

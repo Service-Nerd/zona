@@ -71,7 +71,7 @@ describe('targetedGrid — the fields the main grid cannot reach', () => {
       }
     }
     expect(failures, 'These inputs break the constitution.').toEqual([])
-  }, 120_000)
+  }, 300_000)
 
   // ── COHORT-GRID-UNSET-LEVEL-01 (2026-11-03) — ONE ARM BECAME TWO, and the
   // reason is a measured coverage MOVE, not a loosening.

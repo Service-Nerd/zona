@@ -26,6 +26,8 @@ export interface ClimbRequest {
   /** `shift`: the kilometres go to that week's easy runs. `drop`: they leave the week. */
   mode: 'shift' | 'drop'
   usedPct: number | null
+  /** Climbs already built and turned down, so a retry never builds one twice. Added to here. */
+  tried?: string[]
 }
 
 const kmOf = (s: Session | undefined): number => (s ? sessionKmSelfPaced(s) ?? 0 : 0)
@@ -191,6 +193,8 @@ export function spreadLongRunClimb(weeks: Week[], pace: PaceGuide, input: Genera
     if (!t || Math.max(...t.filter((_, i) => inClimb[i])) < longest - 0.01 || nearPeak(plan, t, longest) < keepNear) continue
     // Too small a gain at this growth is not the end: a week that cannot come down is helped by steeper ones before it.
     if (worstStepPct(plan, t, input.longest_recent_run_km) > now - C.LONG_RUN_CLIMB_MIN_GAIN_PCT) continue
+    if (req.tried?.includes(t.join())) continue
+    req.tried?.push(t.join())
     to = t; req.usedPct = pct
     break
   }
