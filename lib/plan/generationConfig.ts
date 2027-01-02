@@ -326,6 +326,10 @@ export const GENERATION_CONFIG = {
   // exceed this. Where a further loading week would, a deload falls on the first peak week at position >= 3.
   MASTERS_MAX_LOADING_RUN_WEEKS: 5,
   RECOVERY_WEEK_VOLUME_PCT: 70,
+  // §3 Amendment 3 (DELOAD-LR-CUT-YIELD-01, Coaching Board 2027-01-01) — the most a recovery week may carry of the week
+  // before it while its easy runs still have room to shrink. Not a new number: the shallowest recovery the board has
+  // ratified for anyone (§2 Am. 2's injury deload). Its own key, so moving the injury depth does not move this.
+  RECOVERY_WEEK_MAX_VOLUME_PCT: 85,
 
   // §119 (Coaching Board DELOAD-PLAN-OPENING-01, 2026-09-21) — the fewest
   // LOADING weeks that may sit between two recovery weeks, or before the first
@@ -2260,8 +2264,8 @@ export const GENERATION_CONFIG = {
   // 1–7 km (median 4); a 3 km floor silences the ≤3 km arithmetic noise (49% of
   // flags) while keeping EVERY rise ≥3 km, so no real low-base spike is masked
   // (Sims' condition — a 5 km floor was rejected for masking the 4–7 km band).
-  // A COACHING numeric (a clinical-triviality threshold), not the inline
-  // DELIVERED_ROUNDING_TOLERANCE_PCT (which absorbs single-km rounding). It gates
+  // A COACHING numeric (a clinical-triviality threshold), not the rounding
+  // allowance (`roundingAllowanceKm`, which absorbs session rounding). It gates
   // the CHECKER's warn, never the engine's trim — the producer still caps to §2's injury cap.
   DELIVERED_ABSOLUTE_FLOOR_KM: 3,  // km; a rise below this is not a delivered-cap breach
 

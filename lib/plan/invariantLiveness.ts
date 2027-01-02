@@ -1026,6 +1026,13 @@ export const MUTATIONS: Mutation[] = [
     (p.meta as unknown as Poke).early_quality_onset = true
   } },
 
+  // §3 Am. 3 / INV-PLAN-DELOAD-EASY-YIELDS — a recovery week whose easy runs never shrank.
+  { name: 'recovery-week easy runs kept long', apply: p => {
+    p.weeks.filter(w => w.type === 'deload').forEach(w => Object.values(w.sessions ?? {}).forEach(s => {
+      if (s?.type === 'easy' && !isLongRun(s) && s.distance_km != null) s.distance_km += 6
+    }))
+  } },
+
   // §9 Am. 3 / INV-PLAN-INJURY-RECENCY-SCOPE — the plan claims a settled injury the runner never claimed.
   { name: 'claim a settled injury', apply: p => { p.meta.injury_recency = { back: 'over_a_year' } } },
 

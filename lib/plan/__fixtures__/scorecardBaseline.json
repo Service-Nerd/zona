@@ -1,7 +1,7 @@
 {
- "reason": "PACE-GUIDE-PROVENANCE-01, accepted by the founder 2027-01-01: a runner with no race time gets an interval pace derived from their threshold pace, so the same hard minutes cover 0.5 to 1 km less. Worse: never builds +13, flat curve 3 to 4, shallow deloads +6, first taper week at peak +16, other masters never build 14.9 to 15.3%. Better: quality longer than the long run -37, quality share over 35% -31, loading jumps -5.",
- "written_at": "2027-01-01T21:36:44.393Z",
- "git_head": "c2af3b4f",
+ "reason": "Wave 2 (DELOAD-LR-CUT-YIELD-01, RAMP-SILENT-BAND-INJURY-01): recovery weeks cut their easy runs with the long run. Full run: 13 lines better, 0 worse. Fast targetedGrid DELOAD-SHALLOW 21 to 27: recovery weeks that used to grow are now level or lighter; the full line falls 895 to 791.",
+ "written_at": "2027-01-02T01:37:45.247Z",
+ "git_head": "2470c4bd",
  "modes": {
   "full": {
    "review.round.gate": {
@@ -561,11 +561,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@cohortGrid": {
-    "value": 87,
+    "value": 53,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 1116,
+    "value": 782,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -845,11 +845,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@targetedGrid": {
-    "value": 71,
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@targetedGrid": {
-    "value": 895,
+    "value": 791,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@targetedGrid": {
@@ -1133,7 +1133,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@slowGoalGrid": {
-    "value": 508,
+    "value": 480,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@slowGoalGrid": {
@@ -1413,11 +1413,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@envelope": {
-    "value": 353,
+    "value": 252,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@envelope": {
-    "value": 597,
+    "value": 356,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@envelope": {
@@ -1697,11 +1697,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
-    "value": 2168,
+    "value": 1290,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@beginnerMarathon": {
-    "value": 1742,
+    "value": 1428,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@beginnerMarathon": {
@@ -1981,11 +1981,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@personas": {
-    "value": 7,
+    "value": 5,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@personas": {
@@ -2241,11 +2241,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {
-    "value": 2680,
+    "value": 1595,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 4865,
+    "value": 3842,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {
@@ -2583,7 +2583,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@cohortGrid": {
-    "value": 33,
+    "value": 21,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@cohortGrid": {
@@ -2863,11 +2863,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@targetedGrid": {
-    "value": 7,
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@targetedGrid": {
-    "value": 21,
+    "value": 27,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@targetedGrid": {
@@ -3435,7 +3435,7 @@
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@envelope": {
-    "value": 14,
+    "value": 4,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@envelope": {
@@ -3715,11 +3715,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@beginnerMarathon": {
-    "value": 44,
+    "value": 23,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@beginnerMarathon": {
-    "value": 33,
+    "value": 28,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@beginnerMarathon": {
@@ -3999,11 +3999,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION@personas": {
-    "value": 1,
+    "value": 0,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW@personas": {
-    "value": 7,
+    "value": 5,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR@personas": {
@@ -4259,11 +4259,11 @@
     "better": "lower"
    },
    "planread.DELOAD-NOT-A-REDUCTION": {
-    "value": 63,
+    "value": 34,
     "better": "lower"
    },
    "planread.DELOAD-SHALLOW": {
-    "value": 132,
+    "value": 109,
     "better": "lower"
    },
    "planread.DELOAD-HARDER-THAN-PRIOR": {

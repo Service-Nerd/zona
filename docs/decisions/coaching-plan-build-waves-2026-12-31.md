@@ -4,7 +4,7 @@
 waves with understanding of up and downstream impact. If coach engine is touched we must run coach review before we
 start and after and ensure no negative impact."*
 
-**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Wave 1 done 2027-01-01; Waves 2 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
+**Status:** Wave 0 done 2026-12-31 (`coaching-2026-12-31-plan-build-wave0.md`); Waves 1 and 2 done 2027-01-01; Waves 3 to 6 are plan only, not approved to build. Item detail stays in `docs/releases/backlog.md`; this file owns
 the order and the reasons for it.
 
 ## Where we start
@@ -69,7 +69,9 @@ BEGINNER-BY-VOLUME-ALONE-01, PACE-GUIDE-PROVENANCE-01, HR-MAX-SOURCE-01.
 - **Screens:** mock-ups to the founder before any code.
 - **Risk:** INJURY-RECENCY loosens a long-run cap. Skipped or unanswered must mean *current* (Willy, binding).
 
-### Wave 2: weekly build-up and lighter weeks (6 items)
+### Wave 2: weekly build-up and lighter weeks (5 items)
+**Done 2027-01-01** (`coaching-2027-01-01-plan-build-wave2.md`): DELOAD-LR-CUT and RAMP-SILENT-BAND-INJURY built; the other three closed by ruling.
+
 DELOAD-LR-CUT-YIELD-01, LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01 (from Wave 0), SHALLOW-AGE-LOAD-01, DELOAD-ULTRA-PEAK-GROWS-01, RAMP-SILENT-BAND-INJURY-01.
 
 - **Upstream:** Wave 1 levels and starting volume. **Downstream:** long-run size, step-backs, hard-session budget, taper

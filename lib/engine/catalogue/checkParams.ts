@@ -77,14 +77,7 @@ export const CHECK_PARAMS: Readonly<Record<string, CheckParams>> = {
     values: { vdot_discount: 0.97 },
   },
 
-  // §90. SLACK. Absorbs session-distance rounding and MIN_SESSION_DISTANCE granularity on
-  // low-volume weeks, where one dropped easy km is a large percentage.
-  'INV-PLAN-INJURY-CAP-DELIVERED': {
-    note: 'slack — absorbs single-km rounding on low-volume weeks, against INJURY_WEEKLY_INCREASE_CAP_PCT',
-    values: { delivered_rounding_tolerance_pct: 10 },
-  },
-
-  // §94's slack LEFT this file on 2026-12-10 (RAMP-SILENT-BAND-01, §94 Am. 6): it now has an owner to reference,
+  // §90's and §94's slack LEFT this file (§94 Am. 6 on 2026-12-10, §90 Am. 4 on 2027-01-01): both are derived by
   // `roundingAllowanceKm` from `DISTANCE_ROUNDING_PRECISION_KM`, which is what ARCH-ENG-003 asks for. It was 10 points.
 } as const
 

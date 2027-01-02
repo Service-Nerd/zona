@@ -147,6 +147,8 @@ const CORPUS: GeneratorInput[] = (() => {
 type Driver = 'quality' | 'easy' | 'both' | 'long_run' | 'unresolved'
 interface Fire {
   segment: Segment; week: number; trimable: number
+  /** The whole week's delivered rise, in per cent, over the week before. */
+  weekPct: number
   /** Does ADR-022's lever set govern this runner? §12/§90's producer cap is knee/shin BY NAME. */
   leverScoped: boolean
   /** GRID-NO-MENOPAUSAL-TENDON-01 — the crossed cell, orthogonal to `segment` (which reads
@@ -245,7 +247,7 @@ const measured: {
       // ⚠️ COLLECTED, NOT THROWN: a firing with no `ramp` fails as a NAMED ARM, not a module-level throw.
       if (!v.ramp) { unparsed.push(v.message); continue }
       const week = v.week ?? 0
-      fires.push({ segment: seg, week, trimable: trimableRiseOf(plan, week), leverScoped, mastersTendon, driver: driverOf(plan, week) })
+      fires.push({ segment: seg, week, trimable: trimableRiseOf(plan, week), weekPct: v.ramp.rise_pct, leverScoped, mastersTendon, driver: driverOf(plan, week) })
     }
   }
   return { fires, plans, bySeg, injuryPlansByScope, mastersTendonPlans }
@@ -284,9 +286,9 @@ const trimableOf = (seg: Segment) => measured.fires.filter(f => f.segment === se
  * reach, and the low 18% was too. A claim about lever count was read off a population
  * containing no instance of the levers governing anyone.
  *
- * ✅ WHAT REPLACES IT IS STRONGER, NOT WEAKER: **where ADR-022's levers apply, the
- * delivered ramp does not fire at all** — 0 of 401 plans. The arms below hold that at
- * EXACT zero, so the day a knee or shin plan fires, this file says so.
+ * ⚠️ CORRECTED 2027-01-01 (§94 Am. 9): the knee and shin zeros were read through §90's 10-point slack,
+ * which hid +16% to +18% weeks here, and `cohortGrid` with a knee history passes 20% on 127 of 1,728 plans.
+ * The arms below stop either count growing.
  */
 const TRIMABLE_BASELINE: Record<Segment, { p99: number; max: number }> = {
   // 📐 MEASURED 2026-10-10 on the corpus above (1,800 inputs, 1,750 generated):
@@ -517,9 +519,15 @@ const MASTERS_TENDON_BASELINE = {
 }
 
 const LEVER_SCOPE_BASELINE = {
-  /** EXACT. Not a ceiling, not a tolerance — the measured fact the vacated sentence should have been.
-   *  The day a knee or shin plan breaches §2 at delivery, this goes red and the board hears about it. */
-  leverScopedFirings: 0,
+  /** May FALL freely, never rise. 🔴 0 → 39 on 2027-01-01 (§94 Am. 9): the 0 was an artefact of §90's 10-point
+   *  slack, which Am. 6 had already ruled is not rounding. No session moved; the check now says what it hid. */
+  leverScopedFirings: 39,
+  /** ON THIS CORPUS ONLY. Full `targetedGrid` (3,072 knee/shin plans): 320 firings, all +16% to +18%. 20 was the old
+   *  silent band's top, so anything above it here is new load, not new wording. */
+  leverScopedMaxWeekPct: 20,
+  /** `cohortGrid` given a knee or shin history: weeks over +20%. Not zero and never was (code review, 2027-01-02):
+   *  127 of 1,728 plans at every 23rd row, the same before §94 Am. 9. Mostly the long run, which §52 exempts. */
+  standardGridOver20: 21,
   /** Share of NOT-lever-scoped firings whose rise the lever set may not act on (quality or both).
    *  May FALL freely; a rise means more unactionable reporting and is a finding, not a pass.
    *
@@ -566,19 +574,31 @@ describe('§94 Am.5 — the injury segment is TWO cohorts, and only one has leve
       .toBeGreaterThan(100)
   })
 
-  it('🔴 where ADR-022 LEVERS APPLY, the delivered ramp does not fire — EXACTLY zero', () => {
-    expect(scoped.length,
-      'A knee or shin-splint plan breached §2 at delivery. ADR-022 gave this cohort three levers '
-      + '(deload re-anchored to the post-cap prior week, the injury peak week yielding its 2nd quality, '
-      + 'easy runs trimming while §52\'s long run never does) and until now they drove this to zero on '
-      + `${measured.injuryPlansByScope.leverScoped} plans. This is a load regression on the cohort with `
-      + 'the strongest tissue argument. Do not re-baseline: take it to the Coaching Board (§94 Am.5).')
-      .toBe(LEVER_SCOPE_BASELINE.leverScopedFirings)
+  it('🔴 where ADR-022 LEVERS APPLY, no week on this corpus passes 20% and the count does not grow (§94 Am. 9)', () => {
+    const why = 'A knee or shin-splint plan rises further at delivery than ADR-022\'s three levers held it to. That is '
+      + 'load on the cohort with the strongest tissue argument: take it to the Coaching Board, do not re-baseline.'
+    expect(scoped.length, why).toBeLessThanOrEqual(LEVER_SCOPE_BASELINE.leverScopedFirings)
+    expect(scoped.length, 'no knee/shin firing at all: has the old 10-point slack come back?').toBeGreaterThan(0)
+    expect(Math.max(...scoped.map(f => f.weekPct)), why).toBeLessThanOrEqual(LEVER_SCOPE_BASELINE.leverScopedMaxWeekPct)
   })
 
-  it('🔴 so the whole injury tail belongs to the cohort with NO levers', () => {
-    expect(unscoped.length).toBe(injuryFires.length)
-    expect(injuryFires.length).toBeGreaterThan(0)
+  it('🔴 knee and shin plans on the STANDARD grid: weeks over +20% do not grow', () => {
+    const rows = (cohortGrid() as GeneratorInput[]).filter((_, k) => k % 115 === 0)
+      .map((i, k) => ({ ...i, injury_history: [k % 2 ? 'Knee' : 'Shin splints'] }))
+    let plans = 0, over = 0
+    for (const i of rows) {
+      let p: Plan
+      try { p = generateRulePlan(i, 'paid', COHORT_PLAN_START) } catch { continue }
+      plans++
+      over += gateViolations(p, i, 'saved').filter(v => v.code === 'INV-PLAN-DELIVERED-RAMP' && (v.ramp?.rise_pct ?? 0) > 20).length
+    }
+    expect(plans).toBeGreaterThan(300)
+    expect(over, 'zero would mean these runners left the corpus').toBeGreaterThan(0)
+    expect(over).toBeLessThanOrEqual(LEVER_SCOPE_BASELINE.standardGridOver20)
+  })
+
+  it('the injury tail is still mostly the cohort with NO levers', () => {
+    expect(unscoped.length).toBeGreaterThan(scoped.length)
   })
 
   it('🔴 VACUITY: the unactionable drivers are PRESENT — a zero here is a finding, not a pass', () => {

@@ -301,9 +301,10 @@ describe('B5-NOTE-TRUTH-01 — the six notes no predicate judged', () => {
   it('the ramp note\'s week, rise and ceiling are what the runner sees', () => {
     const note = 'In week 2 your easy and quality running rises about 50%, above the 5% weekly ceiling your injury history sets. Keep the easy days easy that week.'
     const lr = (km: number) => run({ label: 'Long run', role: 'long_run', distance_km: km } as Partial<Session>)
-    const p = (w2: number) => plan([week(1, { sun: lr(10) }, { weekly_km: 30 }), week(2, { sun: lr(12) }, { weekly_km: w2 })], { load_residual_note: note })
+    // Judged on the sessions (§90 Am. 4). `weekly_km` is set level on purpose: reading it would find no rise.
+    const p = (w2: number) => plan([week(1, { tue: run({ distance_km: 20 }), sun: lr(10) }, { weekly_km: 30 }), week(2, { tue: run({ distance_km: w2 - 12 }), sun: lr(12) }, { weekly_km: 30 })], { load_residual_note: note })
     const i = { ...input, race_distance_km: 10 } as GeneratorInput
-    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(42), i)).toBeNull()   // (42 − 12) / (30 − 10) = +50%
+    expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(42), i)).toBeNull()   // 20 → 30 km without the long run = +50%
     expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(36), i)).toMatch(/W2 rises 20\.0%/)
     expect(pred('NT-LOAD-RESIDUAL-WRONG').test(p(42), { ...i, race_distance_km: 21.1 } as GeneratorInput)).toMatch(/race-sets/)
   })

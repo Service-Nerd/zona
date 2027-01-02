@@ -6,6 +6,16 @@ it specific, no polish. The content system adds the voice.
 
 ---
 
+## DELOAD-LR-CUT-YIELD-01 · RAMP-SILENT-BAND-INJURY-01 — the long run was resting for everyone (2027-01-01)
+
+**Dev:** in a recovery week only the long run was getting shorter. Some of those weeks came out bigger than the week before. Now the easy runs come down with it. No plan lost its biggest week or its longest run.
+
+**Product:** a recovery week you can feel on a Tuesday. Before, you'd only notice on Sunday.
+
+**AI-building:** the order mattered more than the rule. Trim the easy runs one step earlier and 84 plans quietly lose their peak. Same code, different line.
+
+**The honest bit:** we'd written down that knee and shin plans never jump too much in a week. They do. A generous rounding allowance was hiding it, and I'd called that zero a strength. Then I wrote that they never pass 20%, and review found one at 35%. Nothing in the plan changes. It just says so now. And three of the five items on this list were ideas that made plans worse, so they're closed.
+
 ## PACE-GUIDE-PROVENANCE-01 — we asked for 108% (2027-01-01)
 
 **Dev:** the paces for runners with no race time were a hand-typed table. Easy and threshold held up. The interval column asked for 104 to 111% of what the same runner could do. It is now worked out from the threshold pace, so there is nothing to type wrong.

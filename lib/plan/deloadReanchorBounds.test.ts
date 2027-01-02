@@ -111,21 +111,20 @@ describe('SWEEP-W1W2-LONG-CAP-01 — the deload re-anchor respects §9/§113', (
     // by reverting `ruleEngine.ts` alone and re-running (4 red → 4 green).
     //
     // What this case does is keep the FIXTURE honest: it asserts the two
-    // conditions that make the clamp load-bearing — week 2 is a deload, and its
-    // delivered volume EXCEEDS week 1's, so the pass's `prevKm × (currWeekly /
-    // prevWeekly)` target is above the cap. If the engine ever changes so those
-    // stop holding, this goes red to say the fixture has stopped exercising the
-    // defect, rather than passing silently over a test that proves nothing.
+    // conditions that make the clamp load-bearing: week 2 is a deload, and its long
+    // run sits exactly at the capped step. If the engine ever changes so those stop
+    // holding, this goes red rather than passing over a test that proves nothing.
+    // Until 2027-01-01 it read week 2's total exceeding week 1's; §3 Am. 3 now trims
+    // that total afterwards, so the finished plan cannot show it. Re-falsified that
+    // day: with the re-anchor's cap lifted, all four cases here go red.
     const plan = generateRulePlan(BREACH, 'free', PLAN_START)
     const w1 = plan.weeks.find(w => w.n === 1)!
     const w2 = plan.weeks.find(w => w.n === 2)!
     expect(w2.type, 'fixture requires week 2 to be a deload').toBe('deload')
-    // The ratio that made "a deload never ADDS" false.
-    expect(w2.weekly_km!).toBeGreaterThan(w1.weekly_km!)
-    const prevKm = Object.values(w1.sessions).find(s => s && isLongRun(s))!.distance_km!
-    const uncappedTarget = prevKm * (w2.weekly_km! / w1.weekly_km!)
+    const lrKm = Object.values(w2.sessions).find(s => s && isLongRun(s))!.distance_km!
+    const step = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM
     const cap = 12 * GENERATION_CONFIG.WEEK_1_2_LONG_RUN_CAP_MULTIPLIER
-    expect(uncappedTarget, 'the uncapped target must breach the cap, or this test proves nothing')
-      .toBeGreaterThan(cap)
+    expect(lrKm, 'the cap must be what holds week 2, or this test proves nothing').toBe(Math.floor(cap / step) * step)
+    expect(w2.weekly_km!, 'a deload never adds (§3 Am. 3)').toBeLessThanOrEqual(w1.weekly_km!)
   })
 })

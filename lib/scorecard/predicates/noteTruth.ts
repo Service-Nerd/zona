@@ -19,7 +19,7 @@ import { FITNESS_RANK, fitnessFromVdot, fitnessFromVolume, type FitnessLevel } f
 import { vdotFor } from '@/lib/plan/runnerPace'
 import {
   isDeloadWeek, loadingWeeks, longRunKm, longRunOf, metaNote, metaNotes, peakWeekKm, qualityCount,
-  runsOf, sessionNotes, timeTrials, trainingWeeks, km,
+  runsOf, sessionNotes, timeTrials, trainingWeeks, km, weekEasyMinPerKm,
 } from '../metrics'
 import type { Plan } from '@/types/plan'
 import type { PlanPredicate } from '../types'
@@ -483,6 +483,8 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!n) return null
       type W = (typeof p.weeks)[number]
       const sess = (w: W) => Object.values(w.sessions ?? {}).filter(Boolean) as NonNullable<W['sessions'][keyof W['sessions']]>[]
+      // §90 Am. 4's measure: every session but the long run, a minutes-based one priced with the week's easy pace.
+      const nonLongKm = (w: W) => { const e = weekEasyMinPerKm(sess(w)); return sess(w).filter(x => !isLongRun(x)).reduce((a, x) => a + km(x, e), 0) }
       // PLAN-NOTE-MULTIWEEK-RAMP-01: the tile names no week when more than one is stamped. True only if more than one IS
       // stamped, each of those weeks rises in its own scope's measure, and the injury wording matches the scopes.
       if (/^A few weeks rise more than /.test(n)) {
@@ -492,7 +494,7 @@ export const NOTE_TRUTH: PlanPredicate[] = [
         for (const { week, scope } of stamped) {
           const at = p.weeks.findIndex(w => w.n === week)
           if (at < 1) return `no week ${week}`
-          const v = (w: W) => scope === 'non_long' ? (w.weekly_km ?? 0) - km(sess(w).find(x => isLongRun(x))) : sess(w).reduce((a, x) => a + km(x), 0)
+          const v = (w: W) => scope === 'non_long' ? nonLongKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
           if (!(v(p.weeks[at]) > v(p.weeks[at - 1]))) return `W${week} does not rise`
         }
         return null
@@ -514,12 +516,10 @@ export const NOTE_TRUTH: PlanPredicate[] = [
       if (!(rise > cap)) return `rise ${rise}% is not above ${cap}%`
       const at = p.weeks.findIndex(w => w.n === wn)
       if (at < 1) return `no week ${wn}`
-      // The injury variant ("easy and quality running") is the week's total less its long run; the whole-week variant
-      // is the sum of the sessions placed, which is what §94 measures (the volume the runner received).
+      // The injury variant ("easy and quality running") is every session but the long run (§90 Am. 4); the whole-week
+      // variant is every session, which is what §94 measures (the volume the runner received).
       const nonLong = /easy and quality running/.test(n)
-      // Read as the checker reads it: the first long run in the sessions object, and every session's km.
-      const lrKm = (w: W) => km(sess(w).find(x => isLongRun(x)))
-      const vol = (w: W) => nonLong ? (w.weekly_km ?? 0) - lrKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
+      const vol = (w: W) => nonLong ? nonLongKm(w) : sess(w).reduce((a, x) => a + km(x), 0)
       // §94 Am. 7: after a §47 step-back, a runner §90 does not govern is measured against the higher of the step-back
       // and the week before it. This reader does not re-derive §90's scope (an engine import it should not take), so
       // after a step-back it accepts either base; everywhere else the week before is the only one.

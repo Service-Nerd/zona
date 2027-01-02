@@ -25,8 +25,8 @@
     },
     "ramp": {
       "plans": 1892,
-      "silentWeeks": 822,
-      "warnedWeeks": 508,
+      "silentWeeks": 820,
+      "warnedWeeks": 510,
       "plansBackToBack": 144,
       "longRunStepsAbsAllowed": 2609,
       "longRunStepsOverBoth": 50

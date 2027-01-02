@@ -297,7 +297,9 @@ The wizard now sends `foundation_decision` with the plan request, so the deferre
 
 **The screen half (founder approved the direction 2026-12-07, from Runna's start-date screen).** Runna turns the runway into a visible choice: start dates listed as plan lengths (21 / 20 / 16 / 12 weeks), each with a one-line reason. **Crossover, from the code:** our `race-details` step says only *"Date locks the plan length"* (`GeneratePlanScreen.tsx`); §44's verdict reaches the runner only after generation (`DifficultyCard`, and only under an acknowledged `warn`); the long-runway case already has its own decision (`POST /api/generate-plan/foundation`, the >28-day gap). **Extends, not new:** at the race date, read back the plan length with an honest verdict, and when it is short offer the real alternatives (later race, shorter distance, finish goal); for a long runway, ask the foundation question there. Coaching Board first (the thresholds), then Design Board (the step). Founder decision for Enoch (2026-12-07): **leave his plan as it is.** New plans only.
 
-### 🔲 `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
+### ✅ `SHALLOW-AGE-LOAD-01`: a runner under 6 months gets the same load progression as a 2-5 year runner, and measurably a steeper one *(filed 2026-12-07, the Enoch RCA)* 🏃 **COACHING BOARD**
+✅ **CLOSED 2027-01-01, Coaching Board: proposal A INCORRECT.** 796 of 5,676 plans lose peak volume, and the re-entry half does not reduce early hard sessions. Record: `docs/decisions/coaching-2027-01-01-plan-build-wave2.md`.
+
 
 🏃 **RE-SAT 2026-12-07:** C for half marathons at every training age **INCORRECT** (every HM plan at every age steps over 20%; under C ~45% of 12–14 wk time-goal plans and ~half of ≤10 wk `<6mo` finish plans fall below their race-specific long run; it reverses §45 Am. 2). A as prototyped failed its condition (334 better, 160 worse, all at 20 km) and is now ruled to ship only **composed with B's peak bound**. No engine change here reshapes Enoch's plan; the remaining lever for him is D (disclosure, Design Board first). Packet re-sitting section.
 
@@ -352,7 +354,9 @@ The wizard now sends `foundation_decision` with the plan request, so the deferre
 
 ✅ **SHIPPED 2026-12-10 as §94 Amendment 6; corrected 2026-12-12 after code review.** The allowance is `roundingAllowanceKm` (half a 0.5 km rounding step per run in both weeks); the 10-point value left `checkParams.ts`. Measured (15,303 plans, today's engine, old slack vs new): plans marked 16.8% → 20.4%, three marked weeks in a row 0 → 30; 29 plans lose a tune-up. Design Board 2026-12-10: SHIP WITH AMENDMENT, no cap, no grouping. ⚠️ **Not disclosure-only, as filed.** Knee/shin runners keep §90's allowance (§94 Am. 5): see `RAMP-SILENT-BAND-INJURY-01`. ⚠️ The first build exempted every §90 injury, which judged Achilles runners more leniently than healthy ones; review caught it.
 
-### 🔲 `RAMP-SILENT-BAND-INJURY-01`: §90's delivered allowance is still the 10-point slack *(filed 2026-12-10, found building RAMP-SILENT-BAND-01)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (marks)
+### ✅ `RAMP-SILENT-BAND-INJURY-01`: §90's delivered allowance is still the 10-point slack *(filed 2026-12-10, found building RAMP-SILENT-BAND-01)* 🏃 **COACHING BOARD** → 🧭 **DESIGN BOARD** (marks)
+✅ **SHIPPED 2027-01-01, §90 Am. 4 and §94 Am. 9.** Knee and shin plans now say the rises the ten-point slack hid. No session changes. Record: `docs/decisions/coaching-2027-01-01-plan-build-wave2.md`.
+
 
 §94 Am. 6 replaced §94's 10-point slack with the rounding the engine does, but `INV-PLAN-INJURY-CAP-DELIVERED` still carries `delivered_rounding_tolerance_pct: 10` on a 5% cap, and §94 Am. 5 rules that §94 fires **exactly zero** where ADR-022's levers apply. Tightening §94 alone broke that (the suite caught it), so §94 keeps §90's allowance for knee/shin runners, the cohort Am. 5 measured at zero (narrowed from all six §90 injuries on 2026-12-12, code review). Question for the board: does §90's allowance become `roundingAllowanceKm` too? Measure the added injury marks first; Achilles plans already carry the most marks per plan.
 
@@ -1212,7 +1216,9 @@ cannot act, which is exactly what `V5-ESCALATION-UNREACHABLE-BY-ARITHMETIC-01` w
 sitting earlier.** A cheap first step regardless: make §53 **record** its rebalances, so the question
 is answerable from a plan.
 
-### 🔲 `LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01` — §114's share bound claims a deload exemption its code does not implement, and the invariant that checks it DOES *(filed 2026-11-29)* ⚙️ **NO BOARD** to measure; 🏃 **COACHING BOARD** only if the exemption should be added
+### ✅ `LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01` — §114's share bound claims a deload exemption its code does not implement, and the invariant that checks it DOES *(filed 2026-11-29)* ⚙️ **NO BOARD** to measure; 🏃 **COACHING BOARD** only if the exemption should be added
+✅ **CLOSED 2027-01-01, Coaching Board: no exemption.** It would change 0 of 19,412 plans. The comment is corrected and §114 states it. Record: `docs/decisions/coaching-2027-01-01-plan-build-wave2.md`.
+
 
 🔴 **Not latent, re-measured 2026-12-31.** The long run passes 60% of a lighter week in 1,488 of 97,344 cohort weeks and 445 of 6,296 golden weeks, almost all on 1 to 3 day plans. Moved to Wave 2. Record: `docs/decisions/coaching-2026-12-31-plan-build-wave0.md`.
 
@@ -5071,7 +5077,9 @@ outlived its basis by one commit. M7 has no `benchmark`, so even the shipped for
 
 ---
 
-### 🔲 `DELOAD-LR-CUT-YIELD-01` — which yields when a deload's long run is cut harder than its week 🏃 **COACHING BOARD** (re-sit on claim 3 of `COACH-READ-1027-FOLLOWUPS-01`)
+### ✅ `DELOAD-LR-CUT-YIELD-01` — which yields when a deload's long run is cut harder than its week 🏃 **COACHING BOARD** (re-sit on claim 3 of `COACH-READ-1027-FOLLOWUPS-01`)
+✅ **SHIPPED 2027-01-01, §3 Am. 3.** In a recovery week the easy runs shrink with the long run. Record: `docs/decisions/coaching-2027-01-01-plan-build-wave2.md`.
+
 
 The 2026-11-20 ruling: attribute first; a bound → the board re-sits on which yields; no bound → defect fix. **Attributed 2026-12-10** (cohortGrid every 3rd row, 32,472 deloads with a long run both sides; 14,437 = 44.5% cut the long run > 5pp harder than the week, §3 Am.'s own measure):
 
@@ -5095,7 +5103,9 @@ Filed 2026-12-10 building claim 1 of `COACH-READ-1027-FOLLOWUPS-01`. `INV-PLAN-D
 
 Found by code review of `DELOAD-DELIVERED-REDUCTION-01` (2026-12-17), older than it. `applyLongRunStepBacks` reads the easiest easy run as `distance_km ?? duration_mins` and compares it with the long run on the long run's own axis. Where the long run and the easy runs are anchored differently (a km long run beside minute easy runs, or the reverse), the floor is about 6× too strict or too loose: the step-back never fires, or the ratio never binds. Not measured: how many plans mix anchors this way. Remedy shape: price both sides with `sessionKmSelfPaced`. Also: a duration-anchored step-back checks the ratio only, not the runner's long-run floor (§9 Am. 6 now says so).
 
-### 🔲 `DELOAD-ULTRA-PEAK-GROWS-01` — should §3 Am. 2's masters bound reach ultras? 🏃 **COACHING BOARD** (measure first)
+### ✅ `DELOAD-ULTRA-PEAK-GROWS-01` — should §3 Am. 2's masters bound reach ultras? 🏃 **COACHING BOARD** (measure first)
+✅ **CLOSED 2027-01-01, Coaching Board: INCORRECT, road-only stands.** 78 of 15,482 ultra plans lose peak volume. Record: `docs/decisions/coaching-2027-01-01-plan-build-wave2.md`.
+
 
 ⚠️ **Updated 2026-12-10 (code review):** the bound is now ROAD-only, so no ultra gets these deloads; masters ultras run up to 7 loading weeks again, as before claim 7. Scoping it to road also returned 5 masters 50K sweep inputs to a designed volume refusal (they generated only because the bound reshaped their curve).
 

@@ -22,7 +22,7 @@ import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuelli
 import { isZ2CeilingCue } from '@/lib/plan/coachCues'
 import { PLAN_SIGNATURES } from '@/lib/plan/planSignatures'
 import { normaliseDays } from '@/lib/plan/days'
-import { sessionKm, sessionKmSelfPaced, sessionKmOrZero, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
+import { sessionKm, sessionKmSelfPaced, sessionKmOrZero, roundingAllowanceKm, weekEasyMinPerKm } from '@/lib/plan/sessionDistance'
 import { hasInjuryKeyword, hasDeliveredCapInjury, hasVolumeCappedInjuryHistory, hasTendonOnsetHistory } from '@/lib/plan/injuryScope'
 import { BENCHMARK_VDOT_MAX } from '@/lib/plan/benchmarkCheck'
 import { parsePaceMidpoint } from '@/lib/plan/paceParse'
@@ -1464,6 +1464,32 @@ const BATCH_12: Partial<Record<RuleId, Predicate>> = {
     })
   },
 
+  // §3 Am. 3 (DELOAD-LR-CUT-YIELD-01): a recovery week (not following another) is cut as hard as its long run was,
+  // between RECOVERY_WEEK_MAX_VOLUME_PCT and §3's fraction, while an easy run still has room: half a step above the easy
+  // floor, and no session pushed past §52's share by the trim. Re-derived from config and the plan, never the producer.
+  'INV-PLAN-DELOAD-EASY-YIELDS': (plan, { input, profile }) => {
+    const step = GENERATION_CONFIG.DISTANCE_ROUNDING_PRECISION_KM, e = easyMinPerKm(plan)
+    const floor = floors(input.longest_recent_run_km).easy, share = GENERATION_CONFIG.LONG_RUN_MAX_PCT_OF_WEEKLY / 100
+    const most = (hasVolumeCappedInjuryHistory(profile.injuries?.value ?? []) ? GENERATION_CONFIG.INJURY_RECOVERY_WEEK_VOLUME_PCT : GENERATION_CONFIG.RECOVERY_WEEK_VOLUME_PCT) / 100
+    const sizes = (w: Week) => running(w).filter(x => x.session.type !== 'race').map(x => ({ s: x.session, km: sessionKmSelfPaced(x.session, e) }))
+    return plan.weeks.slice(1).flatMap((w, k) => {
+      const prev = plan.weeks[k]
+      if (w.n < 1 || prev.n < 1 || prev.type === 'race' || !isDeloadWeek(w) || isDeloadWeek(prev)) return []
+      const a = sizes(prev), b = sizes(w)
+      if ([...a, ...b].some(x => x.km == null)) return []   // an unpriceable session makes the week unjudgeable
+      const before = a.reduce((t, x) => t + x.km!, 0), now = b.reduce((t, x) => t + x.km!, 0)
+      // The long run's cut, in km or in minutes, whichever is kinder: one week can be set in each.
+      const la = a.find(x => isLongRun(x.s)), lb = b.find(x => isLongRun(x.s))
+      const cut = la?.km && lb?.km ? Math.max(lb.km / la.km, (lb.s.duration_mins ?? 0) / (la.s.duration_mins || Infinity)) : most
+      // Two steps: one is where the producer stops, one covers runs set in whole minutes.
+      if (now - 2 * step <= before * Math.max(most, Math.min(GENERATION_CONFIG.RECOVERY_WEEK_MAX_VOLUME_PCT / 100, cut))) return []
+      // One step of slack on the share too: the week's stored total is rounded to the whole km and the producer reads it.
+      const room = b.some(x => x.s.type === 'easy' && !isLongRun(x.s) && x.km! - step >= floor + 0.05)
+        && Math.max(...b.map(x => x.km!)) <= (now - 2 * step) * share
+      return room ? [{ rule_id: 'INV-PLAN-DELOAD-EASY-YIELDS' as RuleId, week: w.n, day: null, detail: vs('recovery week held up by easy runs with room', now, before) }] : []
+    })
+  },
+
   // §95: no deload in the second week of the build phase.
   'INV-PLAN-DELOAD-PHASE-POSITION': plan => {
     const first = new Map<string, number>()
@@ -1562,9 +1588,6 @@ Object.assign(PREDICATES, BATCH_12)
 /** §90: an injury on the profile that the delivered-volume caps apply to, through the owner (a copied injury
  *  predicate drifted from its owner for nine days once, INJURY-GUARD-PREDICATE-01). */
 const deliveredCapInjury = (profile: RunnerProfile) => hasDeliveredCapInjury(profile.injuries?.value ?? [])
-/** ADR-027 B3 D2/D3 — was a literal here AND twice in `invariants.ts`, three declarations of one
- *  number with nothing holding them equal. The owner is `CHECK_PARAMS`; this is the read. */
-const DELIVERED_ROUNDING_TOLERANCE_PCT = checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct')
 
 const BATCH_13: Partial<Record<RuleId, Predicate>> = {
   // §2: for a delivered-cap injury, the week after a deload never exceeds the week before the deload.
@@ -1645,22 +1668,26 @@ const BATCH_13: Partial<Record<RuleId, Predicate>> = {
     return out
   },
 
-  // §90: for a delivered-cap injury, the non-long volume rises at most the injury cap week on week (plus a
-  // rounding tolerance and an absolute floor), deloads and taper aside.
+  // §90 Am. 4: for a delivered-cap injury, the non-long volume rises at most the injury cap week on week (plus what
+  // rounding those runs can move, `roundingAllowanceKm`, and an absolute floor), deloads and taper aside.
   'INV-PLAN-INJURY-CAP-DELIVERED': (plan, { profile }) => {
     if (!deliveredCapInjury(profile)) return []
-    const lk = (w: Week) => {
-      const l = Object.values((w.sessions ?? {}) as Record<string, Session | undefined>).find(s => !!s && isLongRun(s))
-      return sessionKmSelfPaced(l) ?? 0
+    // Summed from the sessions: `weekly_km` is a whole km, and its rounding is not in the allowance (code review).
+    // A hard session set in minutes has its warm-up and jogs priced at the week's easy pace, not its work pace.
+    const nonLong = (w: Week) => {
+      const ss = running(w).map(x => x.session), e = weekEasyMinPerKm(ss)
+      return ss.filter(s => !isLongRun(s)).map(s => sessionKmSelfPaced(s, e) ?? 0).filter(km => km > 0)
     }
+    const km = (w: Week) => nonLong(w).reduce((t, x) => t + x, 0)
     const out: Raw[] = []
     for (let i = 1; i < plan.weeks.length; i++) {
       const w = plan.weeks[i], prev = plan.weeks[i - 1]
       if (isDeloadWeek(w) || isDeloadWeek(prev) || w.phase === 'taper') continue
-      const now = w.weekly_km - lk(w), before = prev.weekly_km - lk(prev)
+      const now = km(w), before = km(prev)
       if (before <= 0 || now <= before) continue
       const pct = ((now - before) / before) * 100
-      if (pct > GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT + DELIVERED_ROUNDING_TOLERANCE_PCT && now - before > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM)
+      const allowedKm = before * GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100 + roundingAllowanceKm(nonLong(w).length, nonLong(prev).length)
+      if (now - before > allowedKm && now - before > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM)
         out.push({ rule_id: 'INV-PLAN-INJURY-CAP-DELIVERED', week: w.n, day: null, detail: `non-long volume +${pct.toFixed(0)}%`,
           ramp: { rise_pct: pct, cap_pct: GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT, scope: 'non_long' } })
     }
@@ -3821,9 +3848,8 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
   // none — which is why §94 exists and is not a scope restriction.
   'INV-PLAN-DELIVERED-RAMP': (plan, { input, profile }) => {
     const capPct = GENERATION_CONFIG.MAX_WEEKLY_VOLUME_INCREASE_PCT
-    // §94 Am. 5: where ADR-022's levers apply (knee/shin, `hasVolumeCappedInjuryHistory`) this check fires exactly
-    // zero. Am. 6 tightened §94's allowance only, so those runners keep §90's allowance (`RAMP-SILENT-BAND-INJURY-01`).
-    // Every other injury (Achilles, calf, plantar, ITB) has no levers and takes the derived allowance like anyone.
+    // §94 Am. 9: every runner takes the derived rounding allowance, knee and shin included. Am. 7's wider base stays
+    // with runners outside ADR-022's levers.
     const injuryOwned = hasVolumeCappedInjuryHistory(profile.injuries?.value ?? [])
     const runs = (w: Week) => Object.values((w.sessions ?? {}) as Record<string, Session | undefined>)
       .filter(s => (sessionKmSelfPaced(s) ?? 0) > 0).length
@@ -3851,7 +3877,7 @@ const BATCH_39: Partial<Record<RuleId, Predicate>> = {
       const risePct = ((now - before) / before) * 100
       const absRiseKm = now - before
       // §94 Am. 6: the allowance is what rounding can actually move the rise by (`roundingAllowanceKm`), not 10 points.
-      const allowanceKm = injuryOwned ? before * DELIVERED_ROUNDING_TOLERANCE_PCT / 100 : roundingAllowanceKm(runs(w), runs(base))
+      const allowanceKm = roundingAllowanceKm(runs(w), runs(base))
       if (absRiseKm > before * capPct / 100 + allowanceKm
         && absRiseKm > GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM) {
         // The DRIVER (§94 Am. 1 / Am. 3, §45, §100). It never gates the finding. It lived only in the old

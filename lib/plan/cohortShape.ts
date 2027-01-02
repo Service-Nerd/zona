@@ -24,8 +24,7 @@ import { sessionKmSelfPaced, roundingAllowanceKm } from './sessionDistance'
 import { isLongRun } from './sessionRole'
 import { isDeloadWeekObject } from './deloadCadence'
 import { GENERATION_CONFIG } from './generationConfig'
-import { checkParam } from '@/lib/engine/catalogue/checkParams'
-import { hasDeliveredCapInjury, hasVolumeCappedInjuryHistory } from './injuryScope'
+import { hasDeliveredCapInjury } from './injuryScope'
 
 export interface CohortShape {
   /** Inputs attempted, and how they resolved. A drop in `generated` is itself a
@@ -220,9 +219,8 @@ export function rampTally(cases: CohortCase[]): RampTally {
         && (now - before) / before * 100 > cap && now - before > floorKm
       if (over) {
         const runs = (x: Week) => Object.values(x.sessions ?? {}).filter(s => !!s && (sessionKmSelfPaced(s) ?? 0) > 0).length
-        // As the check (§94 Am. 6): knee/shin runners (ADR-022's levers) keep §90's allowance; everyone else gets the derived rounding allowance.
-        const allowance = hasVolumeCappedInjuryHistory(input.injury_history) ? before * checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct') / 100
-          : roundingAllowanceKm(runs(w), runs(base))
+        // As the check (§94 Am. 9): every runner takes the derived rounding allowance.
+        const allowance = roundingAllowanceKm(runs(w), runs(base))
         if (now - before > before * cap / 100 + allowance) t.warnedWeeks++; else t.silentWeeks++
         if (++run >= 2) backToBack = true
       } else run = 0

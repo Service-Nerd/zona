@@ -82,7 +82,7 @@ describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
     const unknown = Object.keys(CHECK_PARAMS).filter(id => !(INVARIANT_CODES as readonly string[]).includes(id))
     expect(unknown, 'CHECK_PARAMS entry for a rule that is not in INVARIANT_CODES').toEqual([])
     // 6 → 5 on 2026-12-10: §94's slack left (§94 Am. 6), it is derived from DISTANCE_ROUNDING_PRECISION_KM now.
-    expect(Object.keys(CHECK_PARAMS).length).toBe(5)
+    expect(Object.keys(CHECK_PARAMS).length).toBe(4)
   })
 
   it('🔴 pins every value, because "no value changes" was the ruling\'s condition', () => {
@@ -94,8 +94,8 @@ describe('ADR-027 D2/D3 — the check-parameter catalogue', () => {
     expect(checkParam('INV-PLAN-OVER-UNDER-MEAN-NEAR-THRESHOLD', 'faster_than_t_max_pct')).toBe(3)
     expect(checkParam('INV-PLAN-RACE-WEEK-SHAKEOUT-CAP', 'max_rpe')).toBe(3)
     expect(checkParam('INV-PLAN-5K10K-LR-PACE-CAP', 'vdot_discount')).toBe(0.97)
-    expect(checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct')).toBe(10)
-    // §94's left this file (§94 Am. 6): a derived allowance with an owner, not a held value.
+    // §94's and §90's left this file (§94 Am. 6, §90 Am. 4): a derived allowance with an owner, not a held value.
+    expect(() => checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct')).toThrow(/no parameter/)
     expect(() => checkParam('INV-PLAN-DELIVERED-RAMP', 'delivered_rounding_tolerance_pct')).toThrow(/no parameter/)
   })
 

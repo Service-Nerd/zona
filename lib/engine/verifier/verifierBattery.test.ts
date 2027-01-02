@@ -18,7 +18,7 @@ import { V1_SESSION_CATALOGUE } from '@/lib/plan/sessionCatalogueData'
 import { isEffortGovernedRow } from '@/lib/plan/hrBand'
 import { goalPaceShapeWord, workAnchorsOf } from '@/lib/plan/sessionStructureV2'
 import { racePaceMinPerKm } from '@/lib/plan/aerobicEstimate'
-import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+import { sessionKmSelfPaced, roundingAllowanceKm } from '@/lib/plan/sessionDistance'
 import { FUELLING_PRACTICE_NOTE, ULTRA_FUELLING_PREFIX } from '@/lib/plan/fuellingNotes'
 import { GENERATION_CONFIG, raceDistanceKey } from '@/lib/plan/generationConfig'
 import { hasInjuryKeyword, VOLUME_CAPPED_INJURY_KEYWORDS } from '@/lib/plan/injuryScope'
@@ -26,7 +26,6 @@ import { BENCHMARK_VDOT_MAX } from '@/lib/plan/benchmarkCheck'
 import { RULES } from '@/lib/engine/catalogue/rules'
 import { verifyPlan, PORTED_RULES, BASE_BUILD_RULES, MAINTENANCE_RULES, isUnverified } from './verifyPlan'
 // ADR-027 B3 D3 — the mutation reads the tolerance from its OWNER, not from a re-export of it.
-import { checkParam } from '@/lib/engine/catalogue/checkParams'
 import { buildRunnerProfile, factsFromInput } from '@/lib/engine/profile/buildRunnerProfile'
 
 const clone = (p: Plan): Plan => JSON.parse(JSON.stringify(p))
@@ -218,6 +217,15 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       p.meta.finish_goal_run_walk = true as never
       for (const s of ss) { s!.distance_km = Math.min(s!.distance_km ?? 99, GENERATION_CONFIG.FINISH_GOAL_RUNWALK_MIN_PEAK_LR_KM - 0.5); delete s!.duration_mins }
       return true
+    }],
+    ['a recovery week whose easy runs kept their size', (p: Plan) => {
+      let hit = false
+      p.weeks.forEach((w, j) => {
+        const prev = p.weeks[j - 1]
+        if (w.type !== 'deload' || !prev || prev.type === 'deload' || w.n < 1) return
+        for (const s of Object.values(w.sessions ?? {})) if (s?.type === 'easy' && !isLongRun(s) && s.distance_km != null) { s.distance_km += 6; hit = true }
+      })
+      return hit
     }],
     ['a plan claiming a settled injury the runner did not claim', (p: Plan) => {
       p.meta.injury_recency = { back: 'over_a_year' }; return true
@@ -636,12 +644,14 @@ const EXTRA_MUTATIONS: { name: string; apply: (p: Plan, input: GeneratorInput) =
       const k = p.weeks.findIndex((w, j) => j >= 1 && !dl(w) && !dl(p.weeks[j - 1]) && w.phase !== 'taper' && p.weeks[j - 1].weekly_km > 0)
       if (k < 1) return false
       i.injury_history = [GENERATION_CONFIG.DELIVERED_CAP_INJURIES[0]]
-      const lk = (w: Plan['weeks'][number]) => { const l = Object.values(w.sessions ?? {}).find(s => s && isLongRun(s)); return sessionKmSelfPaced(l) ?? 0 }
-      const before = p.weeks[k - 1].weekly_km - lk(p.weeks[k - 1])
-      if (before <= 0) return false
-      const pct = GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT + checkParam('INV-PLAN-INJURY-CAP-DELIVERED', 'delivered_rounding_tolerance_pct') + 1
-      const rise = Math.max(before * pct / 100, GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM + 0.5)
-      p.weeks[k].weekly_km = Math.round((before + rise + lk(p.weeks[k])) * 10) / 10; return true
+      const non = (w: Plan['weeks'][number]) => Object.values(w.sessions ?? {}).filter((s): s is NonNullable<typeof s> => !!s && s.type !== 'rest' && s.type !== 'strength' && !isLongRun(s) && (sessionKmSelfPaced(s) ?? 0) > 0)
+      const km = (w: Plan['weeks'][number]) => non(w).reduce((t, s) => t + sessionKmSelfPaced(s)!, 0)
+      const before = km(p.weeks[k - 1]), easy = non(p.weeks[k]).find(s => s.type === 'easy')
+      if (before <= 0 || !easy) return false
+      const cap = before * GENERATION_CONFIG.INJURY_WEEKLY_INCREASE_CAP_PCT / 100 + roundingAllowanceKm(non(p.weeks[k]).length, non(p.weeks[k - 1]).length)
+      const rise = Math.max(cap + 0.2, GENERATION_CONFIG.DELIVERED_ABSOLUTE_FLOOR_KM + 0.5)
+      // The check reads the sessions, so the extra km go on an easy run.
+      easy.distance_km = sessionKmSelfPaced(easy)! + before + rise - km(p.weeks[k]); return true
     }],
     ...(['error', 'warn'] as const).map(branch => [`a climbing peak step-back week (${branch} branch)`, (p: Plan, i: GeneratorInput) => {
       i.injury_history = []
@@ -1038,6 +1048,7 @@ const TARGETS: Record<string, string[]> = {
   'a non-peak week above the peak phase (build profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'a non-peak week above the peak phase (maintenance profile)': ['INV-PLAN-PEAK-IN-PEAK-PHASE'],
   'run-walk with a volume-capped injury stamped': ['INV-PLAN-RUNWALK-CAP-NOT-REDUCED'],
+  'a recovery week whose easy runs kept their size': ['INV-PLAN-DELOAD-EASY-YIELDS'],
   'a plan claiming a settled injury the runner did not claim': ['INV-PLAN-INJURY-RECENCY-SCOPE'],
   'an easy run two minutes a kilometre too quick on a level-paced plan': ['INV-PLAN-NO-BENCHMARK-PACES'],
   'a volume-blaming shortfall note on an injury-capped plan': ['INV-PLAN-LR-SHORTFALL-CAUSE'],

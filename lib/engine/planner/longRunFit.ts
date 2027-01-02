@@ -91,18 +91,11 @@ export function fitLongRunToWeek(
   // than the long run dropping under the easy runs — and §52's warn then
   // declares the residual, which is what it is for (§34).
   //
-  // 🔴 THIS CLAIMED "DELOAD AND RACE WEEKS EXEMPT" AND THE CODE EXEMPTS NEITHER BY TEST.
-  // The guard below is `weeklyKm > 0 && !isRaceWeek`: there is no deload test and never has been,
-  // and `isRaceWeek` is DEAD because `buildWeekSessions` returns for race week before reaching here
-  // (B4m made that an explicit one-line return). The reasoning the old comment gave is still sound —
-  // a deload scales the whole week down together, so bounding the long run to 60% of the REDUCED
-  // week would cut it twice, which is `LR-DELOAD-CUT-01` and what §3 Am. exists to prevent.
-  // 📐 IT IS LATENT, MEASURED RATHER THAN ASSUMED: across 39,744 plans and **97,108 deload weeks,
-  // ALL sit at or under the 60% cap and NONE sits at it** — a deload's long run is proportionally
-  // small, so the bound never binds and the double cut never happens. Filed as
-  // `LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01`; not changed inside an extraction.
-  // ⚠️ `INV-PLAN-LR-MAX-WEEKLY-PCT` DOES carry the deload exemption (`invariants.ts`), so the
-  // checker and the producer disagree about the rule — harmlessly, today.
+  // NO DELOAD EXEMPTION, RULED (§114 Am., LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01, Coaching Board 2027-01-01). This runs
+  // on the PLANNED week, where a deload's long run is already proportionally small, so the bound never binds: exempting
+  // deloads changed 0 of 19,412 plans (exempting EVERY week changed 110 of 1,326, so the switch was live).
+  // `INV-PLAN-LR-MAX-WEEKLY-PCT` does exempt them, and must: it reads the DELIVERED week, which later passes shrink
+  // around the long run. Different weeks, so the two do not disagree. Race week returns before reaching here.
   //
   // ⚠️ THE FREED VOLUME GOES TO THE OTHER DAYS — SIMS'S BINDING CONDITION, MET BY THE
   // DOWNSTREAM EASY-PLACEMENT PASS, NOT HERE. (Read with the note inside the branch below, which

@@ -903,6 +903,32 @@ early (45 cohort plans move, all still ≤ 5).
 Enforced by `INV-PLAN-MASTERS-LOADING-RUN-BOUNDED` (`warn`). Producer: `boundMastersLoadingRun` in
 `lib/plan/deloadCadence.ts`, the placement owner.
 
+**Ultras, ruled 2027-01-01 (`DELOAD-ULTRA-PEAK-GROWS-01`): INCORRECT, the bound stays road-only.** On 15,482 ultra plans
+it would remove a six-week loading run from 138 and cost 78 plans peak volume and 72 their longest run.
+
+### Amendment 3 — the recovery week's cut comes from its easy runs *(Coaching Board 2027-01-01, `DELOAD-LR-CUT-YIELD-01`)*
+
+**Principle.** In a recovery week the easy runs shrink with the long run. The week is cut as hard as its own long run was,
+held between two limits: at least 15% (`RECOVERY_WEEK_MAX_VOLUME_PCT`, the most it may carry of the week before) and at
+most §3's 30% (15% for a §12-capped injury). The long run itself is never touched. Easy runs come down in half-kilometre
+steps, largest first, nearest the long run on a tie (§7), never below the runner's easy floor (§9) and never past §52's
+share. A week that cannot reach its target inside those limits stays as close as they allow.
+
+**Why.** §3 says the week drops and Amendment 1 bounds how hard the long run may be cut. Neither said which gives way when
+the easy runs did not move, so the long run carried the recovery alone, and some recovery weeks were larger than the week
+before. The easy floor alone is not the answer: the 2026-10-06 sitting measured long-run share going 36% to 56% that way.
+
+**Order.** It runs after every pass that sets a long run. Before Amendment 1's raise, the recovery long run comes out
+shorter and 84 of 13,248 plans lose peak volume. Before §9 Am. 4's hold, the target is read from a shorter long run than
+the runner was given, and the recovery week stays too heavy.
+
+**Measured** (old engine against new, runner by runner, 63,295 plans across six grids): no plan's peak week, longest run,
+profile or refusal moved. On the standard grid (19,872 plans) recovery weeks cut 20.2% → 22.2% of the week, the long-run
+cut is unchanged at 24.8%, recovery weeks no lighter than the week before 1,676 → 1,012, and long-run share 39.5% → 40.4%.
+
+**Enforced by** `INV-PLAN-DELOAD-EASY-YIELDS` (`warn`), re-derived from the plan. Producer
+`lib/engine/planner/deloadEasyTrim.ts`.
+
 ## 4. Phase structure — base, build, peak, taper
 
 **Principle.** Plans progress through four phases. Each phase has a different purpose, a different intensity distribution, and a different long-run fraction.
@@ -9004,6 +9030,15 @@ EQUAL the warned weeks, each in its own scope), `components/training/heavierWeek
 the stamped weeks on both renderings, each card's line is its scope's, Today names it; FREE tier), and the
 type-driven reader gate in `planRationale.test.ts` (every declared `*_note` has a reader or a registered item). No new
 numeric: the note keeps `MAX_WEEKLY_VOLUME_INCREASE_PCT` / `INJURY_WEEKLY_INCREASE_CAP_PCT`.
+### §90 Amendment 4 — the injury check's rounding allowance is derived *(Coaching Board 2027-01-01, `RAMP-SILENT-BAND-INJURY-01`)*
+
+**Principle.** `INV-PLAN-INJURY-CAP-DELIVERED` allows a week's non-long running to rise by §2's injury cap plus what
+rounding can move (`roundingAllowanceKm`, over the non-long runs of both weeks). It was the cap plus ten points, so a rise
+of up to 15% on a 5% cap was not said. The volume is summed from the sessions: the stored week total is a whole kilometre,
+and subtracting the long run from it marked weeks that had not risen. §94 Am. 6 made the same correction for the whole week. No session changes; more
+weeks are marked. **Measured** with §94 Am. 9, which carries the figures. **Config.** None; the ten-point value left
+`checkParams.ts`.
+
 ## 91. The on-ramp is counted in weeks the runner runs, not weeks in an array
 
 **Principle.** The all-easy on-ramp that must precede a runner's first quality
@@ -9663,6 +9698,9 @@ one mark 571 → 1,088, three marked weeks in a row 0 → 30, all on no-lever in
 an owner to reference (ARCH-ENG-003). **Invariant.** `INV-PLAN-DELIVERED-RAMP`, unchanged severity (`warn`); held by
 `lib/engine/verifier/deliveredRampAllowance.test.ts` (falsified against the old slack).
 
+> **Superseded in part 2027-01-01 by Amendment 9:** knee and shin runners no longer keep §90's allowance, and Amendment 5's
+> "exactly zero" was an effect of that allowance.
+
 ### §94 Amendment 7 — the week after a peak step-back is measured against the week the runner held *(Coaching Board 2026-12-10, `PEAK-JUMP-NO-CUTBACK-01`)*
 
 **Principle.** For a runner §90 does not govern, the week after a §47 step-back (`week.peak_stepback`) is measured against the **higher** of the step-back week and the week before it, at §2's cap and §94 Am. 6's allowance. It is never exempt outright.
@@ -9767,6 +9805,24 @@ it, nor on a week followed by a deload (§3). A residual stays declared by `INV-
 **Measured:** mean delivered peak 37.06 → 37.02 km; warned ramp weeks down 37 / 24 / 11 across the three training-age cohorts; `review:cohort` unchanged. **Cost, declared:** 24 masters 10K plans of the shape `…25, 22 (step-back), 29` lose the 1 km that had put
 them over `measure:fitness`'s +2% "builds" line (`other masters` never-builds 14.8% → 14.9%); the rise they lose is
 the +16% jump this amendment removes.
+
+### §94 Amendment 9 — knee and shin runners take the derived allowance too *(Coaching Board 2027-01-01, `RAMP-SILENT-BAND-INJURY-01`)*
+
+**Principle.** Every runner's delivered week is judged at §2's cap plus what rounding can move (Amendment 6), whatever the
+injury. Amendment 7's wider base still applies only outside ADR-022's levers.
+
+**Correction to Amendment 5.** It reported that the check fires **exactly zero** for knee and shin, and called that the
+levers working completely. Both halves are wrong. On the grid it used (`targetedGrid`, 3,072 knee and shin plans) 320
+weeks rise 16% to 18%, hidden by the ten-point slack. On the standard grid given a knee or shin history, 127 of 1,728
+plans rise more than 20%, the largest past 35%, and did before this amendment: that grid had never been asked. Two thirds
+of those 135 weeks are the long run growing, which ADR-022's levers never trim (§52); 123 of the 135 are 20 km a week
+runners. `deliveredRampTail.test.ts` now holds both counts.
+
+**Measured** (6,165 plans with a knee, shin, Achilles, plantar or back history): plans with a marked week 1,881 → 1,949,
+marked weeks 2,885 → 3,215, plans with three marked weeks in a row 153 → 229, tune-ups 6,011 → 6,111. No session moves. Design Board
+2027-01-01: same mark, no cap and no grouping.
+
+**Config.** None. **Enforced by** `INV-PLAN-DELIVERED-RAMP`; `lib/engine/verifier/deliveredRampAllowance.test.ts`.
 
 ## 95. A recovery week must not fall on a phase's second week either
 
@@ -12297,6 +12353,7 @@ no behaviour delta at the §79 site.
 - **Applied at CONSTRUCTION, not as a post-pass.** Ten post-hoc bounds were built first and every one destroyed specificity: §45's cap is multiplicative on the previous week's long run, so reducing any week ratchets the trajectory down permanently.
 - **It only ever REDUCES.** Written with the §9 ratio floor as a `Math.max` it could *raise* the long run past §45's week-1 cap — `INV-PLAN-WEEK-1-2-LONG-CAP` threw across the charity cohort.
 - **Race week exempt** — its long run is the race (§77).
+- **Recovery weeks are not exempt, ruled 2027-01-01** (`LONGRUN-FIT-DELOAD-EXEMPTION-LATENT-01`). The bound reads the planned week, where a recovery long run is already in proportion, so exempting them changed 0 of 19,412 plans. `INV-PLAN-LR-MAX-WEEKLY-PCT` does exempt them, because it reads the delivered week.
 - **Floored by §9's long-vs-easy ratio**, so the bound can never make the long run shorter than the easy runs it must exceed. Where that floor sits above the 60% share, the share gives way and §52's warn declares the residual (§34).
 
 **Supersedes, for this cohort, PLAN-FITNESS-01's unconditional §80 floor.** `deloadLongRunCut.test.ts` now asserts a disjunction: the floor is met **or** the shortfall note is present.

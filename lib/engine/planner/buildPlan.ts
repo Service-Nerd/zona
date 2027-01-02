@@ -59,6 +59,7 @@ import { reclampPeakStepBacks, applyPeakStepBackVolume } from '@/lib/engine/plan
 import { sumWeeklyKm } from '@/lib/engine/planner/deliveredVolume'
 import { composeWeekVolumes } from '@/lib/engine/planner/composeWeekVolumes'
 import { applyDeloadReturnCap } from '@/lib/engine/planner/deloadReturnCap'
+import { applyDeloadEasyTrim } from '@/lib/engine/planner/deloadEasyTrim'
 import { appendCoachNote, applyV3HrEstimationNotePropagation, applyV7TaperRationale } from '@/lib/engine/planner/coachNotes'
 import { reconcilePlanNotes } from '@/lib/engine/explain/planNoteTruth'
 import { REENTRY_OPENER, REENTRY_RETURNING_CAUSE } from './reentryCopy'
@@ -1319,6 +1320,11 @@ export function buildPlan(
     applyLongRunProgressionCap(weeks, pace, sessionFloorsFor(input.longest_recent_run_km), null)
     if (lrs() !== before) { applyTaperLongRunCap(weeks, pace); applyRacePaceSegmentDuration(weeks, pace) }
   }
+
+  // §3 Am. 3 (DELOAD-LR-CUT-YIELD-01) — a recovery week's cut comes from its easy runs. AFTER every pass that sets a long
+  // run, §9 Am. 4's hold included: the target is the cut from the long run the runner was GIVEN the week before, and
+  // placed before the hold it read a shorter one and left the recovery week too heavy (code review, 2027-01-02).
+  applyDeloadEasyTrim(weeks, pace, sessionFloorsFor(input.longest_recent_run_km).easy, hasVolumeCappedInjury(input))
 
 
   // §24e AMENDMENT (Coaching Board 2026-09-19, LONG-SESSION-FUEL-01) — a long

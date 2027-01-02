@@ -97,10 +97,13 @@ describe('§94 — INV-PLAN-DELIVERED-RAMP', () => {
     }
   })
 
-  it('never fires for an injury-history runner — §90 owns them, more strictly', () => {
+  it('a knee runner takes the same allowance as anyone (§94 Am. 9): this one week is now said', () => {
     const input = tenK({ injury_history: ['Left knee, posterior, recurring'] })
     const plan = generateRulePlan(input, 'paid', PINNED_PLAN_START_0907)
-    expect(codes(plan, input, 'INV-PLAN-DELIVERED-RAMP')).toHaveLength(0)
+    // Silent until 2027-01-01 under §90's 10-point slack, which was wider than rounding can move.
+    const fired = codes(plan, input, 'INV-PLAN-DELIVERED-RAMP')
+    expect(fired).toHaveLength(1)
+    expect(fired[0].severity).toBe('warn')
   })
 })
 

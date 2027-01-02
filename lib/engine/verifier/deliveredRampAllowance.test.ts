@@ -35,12 +35,33 @@ describe('§94 Am. 6 — the delivered-ramp allowance is derived from rounding',
     expect(fires(40, 44 + allow - 0.1)).toBe(false)
     expect(fires(40, 44 + allow + 0.3)).toBe(true)
   })
-  it('🔴 knee/shin runners keep §90\'s allowance (§94 Am. 5); an Achilles runner takes the derived one', () => {
+  it('🔴 every injury takes the derived allowance, knee and shin included (§94 Am. 9)', () => {
     const at = (injury_history: string[]) => {
       const p = structuredClone(pick.p); set(p.weeks[pick.k - 1]!, 40); set(p.weeks[pick.k]!, 47.6)
       return gateViolations(p, { ...pick.i, injury_history }, 'saved').some(v => v.code === CODE && v.week === p.weeks[pick.k]!.n)
     }
-    expect(at(['knee'])).toBe(false)
+    expect(at(['knee'])).toBe(true)
+    expect(at(['shin_splints'])).toBe(true)
     expect(at(['achilles'])).toBe(true)
+  })
+})
+
+describe('§90 Am. 4 — the injury check reads the sessions the runner gets', () => {
+  const RULE = 'INV-PLAN-INJURY-CAP-DELIVERED'
+  const row = (k: number, injury: string) => {
+    const i = { ...(cohortGrid() as GeneratorInput[])[k]!, injury_history: [injury] }
+    const p = generateRulePlan(i, 'trial', COHORT_PLAN_START, undefined, COHORT_PLAN_START) as Plan
+    return { i, p, weeks: gateViolations(p, i, 'saved').filter(v => v.code === RULE).map(v => v.week) }
+  }
+  it('🔴 a hard session set in minutes is not priced at work pace throughout (cohort row 448, code review)', () => {
+    const { p, weeks } = row(448, 'Knee')
+    const w10 = p.weeks.find(w => w.n === 10)!
+    expect(runs(w10).some(s => s.type === 'quality' && s.distance_km == null), 'precondition: a minutes-based hard session').toBe(true)
+    expect(weeks).not.toContain(10)
+  })
+  it('🔴 the stored whole-km total is not read: moving it alone marks nothing', () => {
+    const { i, p, weeks } = row(448, 'Knee')
+    const q = structuredClone(p); q.weeks.forEach((w, k) => { w.weekly_km += k % 2 ? 8 : 0 })
+    expect(gateViolations(q, i, 'saved').filter(v => v.code === RULE).map(v => v.week)).toEqual(weeks)
   })
 })

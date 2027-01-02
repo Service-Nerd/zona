@@ -12,7 +12,7 @@
  * sessions, for the predicates whose objection is the gap between the two.
  */
 import type { GeneratorInput, Plan, Session, Week } from '@/types/plan'
-import { sessionKmSelfPaced } from '@/lib/plan/sessionDistance'
+import { sessionKmSelfPaced, weekEasyMinPerKm } from '@/lib/plan/sessionDistance'
 import { isLongRun, isQualitySession, isTimeTrial } from '@/lib/plan/sessionRole'
 
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
@@ -32,7 +32,8 @@ export function runsOf(w: Week): Placed[] {
 }
 
 /** Session distance through the single owner. Null-distance sessions it cannot size read 0. */
-export const km = (s: Session | undefined | null): number => (s ? sessionKmSelfPaced(s) ?? 0 : 0)
+export const km = (s: Session | undefined | null, easyMinPerKm?: number | null): number => (s ? sessionKmSelfPaced(s, easyMinPerKm) ?? 0 : 0)
+export { weekEasyMinPerKm }
 export const placedKm = (w: Week): number => runsOf(w).reduce((a, r) => a + km(r.s), 0)
 
 export const isDeloadWeek = (w: Week): boolean => w.type === 'deload' || w.badge === 'deload'
